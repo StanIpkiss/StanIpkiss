@@ -1,10 +1,10 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Ranch.Editeur
 {
-    // L'abreuvoir des poules (prefab Animaux/AbreuvoirPoule, créé une fois, jamais écrasé) : un petit bac bas en
+    // L'abreuvoir des poules (prefab Poulailler/AbreuvoirPoule, créé une fois, jamais écrasé) : un petit bac bas en
     // métal. Mêmes scripts que l'abreuvoir des vaches (Abreuvoir, et Versement pour le remplir au seau), à la
     // taille d'un poulailler. Il prend les matériaux existants sans changer leurs couleurs.
     // Pour les poulaillers d'avant : Migrations/AjoutAbreuvoirPoule (menu « Ranch > Migrations »).
@@ -13,7 +13,7 @@ namespace Ranch.Editeur
         const string PrefabAbreuvoirPoule = "AbreuvoirPoule";
 
         static GameObject PrefabAbreuvoirDesPoules(ReglagesRanch reglages) =>
-            PrefabModele(PrefabAbreuvoirPoule, () => ConstruireModeleAbreuvoirPoule(reglages), DossierAnimaux);
+            PrefabModele(PrefabAbreuvoirPoule, () => ConstruireModeleAbreuvoirPoule(reglages), DossierPoulailler);
 
         // Bac de 60 × 25 cm, 12 cm de haut, orienté comme celui des vaches (on verse côté -Z, la caméra regarde
         // le jet de profil depuis le bout +X).

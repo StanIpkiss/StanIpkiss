@@ -30,7 +30,8 @@ namespace Ranch.Editeur
         // Prefabs créés une seule fois (comme les réglages) : on peut les modifier, ils ne sont jamais écrasés.
         const string DossierPrefabs = "Assets/Ranch/Prefabs";
         // Sous-dossiers de Prefabs où ranger les nouveaux prefabs (comme Benjamin les a organisés).
-        const string DossierVehicules = "Vehicules", DossierPnj = "NPC", DossierAnimaux = "Animaux";
+        const string DossierVehicules = "Vehicules", DossierPnj = "NPC", DossierAnimaux = "Animaux", DossierPoulailler = "Poulailler",
+            DossierFerme = "Ferme", DossierObjets = "Objets";
         const string CheminMateriauParticules = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/ParticlesUnlit.mat";
 
         // Plan du ranch, en mètres (nord = +Z). Le joueur part du sud,
@@ -404,7 +405,7 @@ namespace Ranch.Editeur
             mur.AddComponent<BoxCollider>().size = taille;
         }
 
-        // Un pâturage de départ de la scène : instance d'un prefab de Prefabs/Paturages, un par forme (taille,
+        // Un pâturage de départ de la scène : instance d'un prefab de Prefabs/Paturage, un par forme (taille,
         // côtés ouverts, côté de la porte du troupeau). Le nom affiché et l'horloge sont réglés sur l'instance.
         static Paturage ConstruirePaturage(Materiaux m, ReglagesRanch reglages, Temps temps, Nourriture herbe, string nom, Vector3 centre, Vector2 taille,
             bool sud, bool ouest, bool est, Vector3 porteTroupeau, Vector3 versInterieur, string nomAffiche)
@@ -509,7 +510,7 @@ namespace Ranch.Editeur
             direction.y = 0f;
             var emplacement = Vide("EmplacementBarriere", cloture, new Vector3(gonds.x, 0f, gonds.z));
             emplacement.localRotation = Quaternion.LookRotation(direction.normalized);
-            var barriere = (GameObject)PrefabUtility.InstantiatePrefab(PrefabModele("Barriere", ConstruireModeleBarriere), emplacement);
+            var barriere = (GameObject)PrefabUtility.InstantiatePrefab(PrefabModele("Barriere", ConstruireModeleBarriere, DossierPaturages), emplacement);
             barriere.name = "BarrierePaturage";
         }
 
@@ -538,13 +539,13 @@ namespace Ranch.Editeur
         // L'abreuvoir offert avec chaque pâturage : le simple.
         static Abreuvoir ConstruireAbreuvoir(Materiaux m, ReglagesRanch reglages, Vector3 position) =>
             InstancierPrefab(NomPrefabAbreuvoir(GenreAbreuvoir.Simple), () => ConstruireModeleAbreuvoir(m, reglages, GenreAbreuvoir.Simple),
-                position, Quaternion.identity).GetComponent<Abreuvoir>();
+                position, Quaternion.identity, DossierPaturages).GetComponent<Abreuvoir>();
 
         static string NomPrefabAbreuvoir(GenreAbreuvoir genre) => "Abreuvoir" + genre;
 
         // Le prefab d'une sorte d'abreuvoir (créé s'il n'existe pas), pour que la pose en main le copie.
         static Abreuvoir ModeleAbreuvoir(Materiaux m, ReglagesRanch reglages, GenreAbreuvoir genre) =>
-            PrefabModele(NomPrefabAbreuvoir(genre), () => ConstruireModeleAbreuvoir(m, reglages, genre)).GetComponent<Abreuvoir>();
+            PrefabModele(NomPrefabAbreuvoir(genre), () => ConstruireModeleAbreuvoir(m, reglages, genre), DossierPaturages).GetComponent<Abreuvoir>();
 
         // Simple : bac de 3 × 1 m. Double : bac plus grand (4,5 × 1,3 m), plus d'eau et plus de places.
         // Relié à la source : le bac simple, avec un tuyau qui sort du sol au bout ouest, monte et verse
@@ -658,7 +659,7 @@ namespace Ranch.Editeur
         // et un bassin au pied. Repère local : le filet part vers +Z, la caméra
         // du mini-jeu regarde depuis -X (de profil).
         static Transform ConstruireSource(Materiaux m, ReglagesRanch reglages, Vector3 position) =>
-            InstancierPrefab("Source", () => ConstruireModeleSource(m, reglages), position, RotationSource);
+            InstancierPrefab("Source", () => ConstruireModeleSource(m, reglages), position, RotationSource, DossierFerme);
 
         static Transform ConstruireModeleSource(Materiaux m, ReglagesRanch reglages)
         {
@@ -721,7 +722,7 @@ namespace Ranch.Editeur
         // Râtelier : une caisse à claire-voie sur pieds ; le foin visible monte avec la quantité.
         // Orienté vers +Z comme l'abreuvoir : les bêtes mangent côté nord.
         static Ratelier ConstruireRatelier(Materiaux m, ReglagesRanch reglages, Vector3 position) =>
-            InstancierPrefab("Ratelier", () => ConstruireModeleRatelier(m, reglages), position, Quaternion.identity).GetComponent<Ratelier>();
+            InstancierPrefab("Ratelier", () => ConstruireModeleRatelier(m, reglages), position, Quaternion.identity, DossierPaturages).GetComponent<Ratelier>();
 
         static Transform ConstruireModeleRatelier(Materiaux m, ReglagesRanch reglages)
         {
@@ -767,7 +768,7 @@ namespace Ranch.Editeur
         // sont propres à la scène : réglés sur l'instance.
         static Grange ConstruireGrange(Materiaux m, ReglagesRanch reglages, Nourriture nourritureDepart, Vector3 position, out Transform placeStock)
         {
-            var grange = InstancierPrefab("Grange", () => ConstruireModeleGrange(m, reglages), position, Quaternion.identity);
+            var grange = InstancierPrefab("Grange", () => ConstruireModeleGrange(m, reglages), position, Quaternion.identity, DossierFerme);
             var grangeMiniJeu = grange.GetComponentInChildren<Grange>();
             Lier(grangeMiniJeu, "nourritureDepart", nourritureDepart);
             // Matériau du foin de départ : la scène hors Play montre déjà la bonne couleur.
@@ -926,7 +927,7 @@ namespace Ranch.Editeur
         static Remorque ConstruireRemorque(Materiaux m, Camionnette pickUp)
         {
             var remorque = InstancierPrefab("Remorque", () => ConstruireModeleRemorque(m),
-                pickUp.transform.position - pickUp.transform.forward * 11f, pickUp.transform.rotation).GetComponent<Remorque>();
+                pickUp.transform.position - pickUp.transform.forward * 11f, pickUp.transform.rotation, DossierVehicules).GetComponent<Remorque>();
             Lier(remorque, "pickUp", pickUp);
             return remorque;
         }
@@ -1022,7 +1023,7 @@ namespace Ranch.Editeur
         static Brouette ConstruireBrouette(Materiaux m, ReglagesRanch reglages, Transform[] emplacements)
         {
             var brouette = InstancierPrefab("Brouette", () => ConstruireModeleBrouette(m, reglages),
-                emplacements[0].position, emplacements[0].rotation).GetComponent<Brouette>();
+                emplacements[0].position, emplacements[0].rotation, DossierObjets).GetComponent<Brouette>();
             Regler(brouette, "emplacements", p =>
             {
                 p.arraySize = emplacements.Length;
@@ -1220,7 +1221,7 @@ namespace Ranch.Editeur
         static T ConstruireRecipient<T>(string nom, System.Func<Transform> construire, Transform cameraJoueur,
             CharacterController porteur, bool rangeAuDepart = false) where T : Recipient
         {
-            var t = InstancierPrefab(nom, construire, Vector3.zero, Quaternion.identity);
+            var t = InstancierPrefab(nom, construire, Vector3.zero, Quaternion.identity, DossierObjets);
             t.SetParent(cameraJoueur, false);
             t.localPosition = new Vector3(0.3f, -0.42f, 0.62f);
             t.localRotation = Quaternion.identity;
@@ -1355,7 +1356,7 @@ namespace Ranch.Editeur
         static Chien ConstruireChien(Materiaux m, ReglagesRanch reglages, Transform joueur)
         {
             var chien = InstancierPrefab("Chien", () => ConstruireModeleChien(m, reglages),
-                joueur.position + new Vector3(1.5f, -0.05f, 2.5f), Quaternion.Euler(0f, 180f, 0f)).GetComponent<Chien>();
+                joueur.position + new Vector3(1.5f, -0.05f, 2.5f), Quaternion.Euler(0f, 180f, 0f), DossierAnimaux).GetComponent<Chien>();
             Lier(chien, "joueur", joueur);
             return chien;
         }

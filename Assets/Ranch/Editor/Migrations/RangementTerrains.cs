@@ -1,14 +1,14 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
 namespace Ranch.Editeur
 {
-    // Migration : les anciens terrains de Genere (refaits à chaque reconstruction) passent dans Prefabs/Paturages.
+    // Migration : les anciens terrains de Genere (refaits à chaque reconstruction) passent dans Prefabs/Paturage.
     // Déplacés, pas recréés : ils gardent leur identifiant, donc les scènes qui les utilisent restent branchées.
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Migrations/Ranger les terrains dans Prefabs/Paturages")]
+        [MenuItem("Ranch/Migrations/Ranger les terrains dans Prefabs/Paturage")]
         public static void RangerTerrains()
         {
             var deplaces = new List<string>();
@@ -28,7 +28,7 @@ namespace Ranch.Editeur
                 else Debug.LogError($"Ranch : impossible de déplacer {chemin} : {erreur}");
             }
             Debug.Log(deplaces.Count == 0
-                ? "Ranch : aucun terrain à ranger (déjà dans Prefabs/Paturages, ou pas encore créés)."
+                ? "Ranch : aucun terrain à ranger (déjà dans Prefabs/Paturage, ou pas encore créés)."
                 : $"Ranch : terrains rangés dans {DossierPrefabs}/{DossierPaturages} : {string.Join(", ", deplaces)}.");
         }
     }

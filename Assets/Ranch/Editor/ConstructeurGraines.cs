@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Ranch.Editeur
 {
     // Les graines des poules : la fiche Nourritures/Graines, les sacs (prefabs Objets/SacGraines5kg, 10kg, 20kg,
-    // vendus au magasin d'alimentation, listés dans les réglages) et la mangeoire (prefab Animaux/Mangeoire,
+    // vendus au magasin d'alimentation, listés dans les réglages) et la mangeoire (prefab Poulailler/Mangeoire,
     // posée dans chaque poulailler). Tout est créé une fois, jamais écrasé.
     // Pour les poulaillers et réglages d'avant les graines : Migrations/AjoutGraines.
     public static partial class ConstructeurScene
@@ -152,7 +152,7 @@ namespace Ranch.Editeur
             foreach (var (nom, _, _, _, _) in Sacs) if (!TrouverPrefab(nom)) faits.Add(nom);
             var sacs = PrefabsSacs(graines);
             if (!TrouverPrefab(PrefabMangeoire)) faits.Add(PrefabMangeoire);
-            var mangeoire = PrefabModele(PrefabMangeoire, () => ConstruireModeleMangeoire(reglages), DossierAnimaux);
+            var mangeoire = PrefabModele(PrefabMangeoire, () => ConstruireModeleMangeoire(reglages), DossierPoulailler);
             if (LierSacsAuxReglages(reglages, sacs)) faits.Add("sacs dans les réglages");
             return mangeoire;
         }

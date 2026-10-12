@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 namespace Ranch.Editeur
 {
     // Migration (on peut la relancer : ce qui est déjà fait est laissé tel quel) : les barrières des pâturages.
-    // 1) Prefabs : chaque prefab de pâturage (Prefabs/Paturages, terrains achetables compris) reçoit une barrière
+    // 1) Prefabs : chaque prefab de pâturage (Prefabs/Paturage, terrains achetables compris) reçoit une barrière
     //    (prefab Barriere, fermée au départ) sur chacune de ses ouvertures, entre ses deux grands poteaux.
     // 2) Scènes générées : une barrière posée à part (celle du tutoriel, entre ton pâturage et la parcelle) est
     //    remplacée par celle du pâturage au même endroit (mêmes liens, même état au départ). Dans le tutoriel, les

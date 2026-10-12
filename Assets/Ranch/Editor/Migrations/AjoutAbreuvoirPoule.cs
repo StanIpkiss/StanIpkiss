@@ -1,11 +1,11 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
 namespace Ranch.Editeur
 {
     // Migration (on peut la relancer : un poulailler qui a déjà son abreuvoir est laissé tel quel) : crée le prefab
-    // AbreuvoirPoule (Prefabs/Animaux) s'il n'existe pas et en pose un dans chaque poulailler qui n'en a pas.
+    // AbreuvoirPoule (Prefabs/Poulailler) s'il n'existe pas et en pose un dans chaque poulailler qui n'en a pas.
     // Rien d'autre n'est touché.
     public static partial class ConstructeurScene
     {

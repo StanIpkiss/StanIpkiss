@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -6,7 +6,7 @@ namespace Ranch.Editeur
 {
     // Migration (on peut la relancer : ce qui existe déjà est laissé tel quel) : les graines des poules.
     // Crée la fiche Nourritures/Graines, les sacs (Prefabs/Objets/SacGraines5kg, 10kg, 20kg) et la mangeoire
-    // (Prefabs/Animaux/Mangeoire) ; liste les sacs dans les réglages si la liste est vide (ils sont alors en vente
+    // (Prefabs/Poulailler/Mangeoire) ; liste les sacs dans les réglages si la liste est vide (ils sont alors en vente
     // au magasin d'alimentation) ; pose une mangeoire dans chaque poulailler qui n'en a pas. Rien d'autre n'est touché.
     public static partial class ConstructeurScene
     {

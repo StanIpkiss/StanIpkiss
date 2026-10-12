@@ -1,9 +1,9 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 
 namespace Ranch.Editeur
 {
-    // La barrière du poulailler (prefab Animaux/BarrierePoulailler, créé une fois, jamais écrasé) : un battant
+    // La barrière du poulailler (prefab Poulailler/BarrierePoulailler, créé une fois, jamais écrasé) : un battant
     // de bois et de grillage qui ferme l'entrée de l'enclos (même script Barriere que les pâturages). Fermée au
     // départ. Elle prend les matériaux existants sans changer leurs couleurs.
     // Pour les poulaillers d'avant : Migrations/AjoutBarrieresPoulaillers.
@@ -14,7 +14,7 @@ namespace Ranch.Editeur
         const float LargeurEntreePoulailler = 1f;
 
         static GameObject PrefabBarriereDuPoulailler() =>
-            PrefabModele(PrefabBarrierePoulailler, ConstruireModeleBarrierePoulailler, DossierAnimaux);
+            PrefabModele(PrefabBarrierePoulailler, ConstruireModeleBarrierePoulailler, DossierPoulailler);
 
         // Pivot sur les gonds ; le battant s'étend vers -Z local sur la largeur de l'entrée.
         static Transform ConstruireModeleBarrierePoulailler()

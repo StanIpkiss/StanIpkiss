@@ -1,14 +1,12 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 
 namespace Ranch.Editeur
 {
-    // Les poules : les prefabs Animaux/Poule, Oeuf, les trois poulaillers et Objets/Panier (créés une fois,
-    // jamais écrasés). Pour les poulaillers créés avant le ramassage : Migrations/AjoutRamassageOeufs.
+    // Les poules : les prefabs Animaux/Poule, Poulailler/ (les trois poulaillers, l'œuf…) et Objets/Panier (créés
+    // une fois, jamais écrasés). Pour les poulaillers créés avant le ramassage : Migrations/AjoutRamassageOeufs.
     public static partial class ConstructeurScene
     {
-        const string DossierObjets = "Objets";
-
         // Les trois tailles de poulailler : dimensions de l'enclos (X, Z) et nombre de nids.
         static readonly (string nom, Vector2 taille, int nids)[] Poulaillers =
         {
@@ -44,11 +42,11 @@ namespace Ranch.Editeur
                 });
 
             Creer("Oeuf");
-            var oeuf = PrefabModele("Oeuf", ConstruireModeleOeuf, DossierAnimaux);
+            var oeuf = PrefabModele("Oeuf", ConstruireModeleOeuf, DossierPoulailler);
             Creer(PrefabCouverture);
-            var couverture = PrefabModele(PrefabCouverture, ConstruireModeleCouverture, DossierAnimaux);
+            var couverture = PrefabModele(PrefabCouverture, ConstruireModeleCouverture, DossierPoulailler);
             Creer(PrefabOeufAuSol);
-            var oeufAuSol = PrefabModele(PrefabOeufAuSol, ConstruireModeleOeufAuSol, DossierAnimaux);
+            var oeufAuSol = PrefabModele(PrefabOeufAuSol, ConstruireModeleOeufAuSol, DossierPoulailler);
             var mangeoire = PreparerGraines(reglages, crees);
             Creer(PrefabAbreuvoirPoule);
             var abreuvoir = PrefabAbreuvoirDesPoules(reglages);
@@ -59,7 +57,7 @@ namespace Ranch.Editeur
             {
                 Creer(nom);
                 dernier = PrefabModele(nom, () => ConstruireModelePoulailler(nom, taille, nids, oeuf, couverture, oeufAuSol, mangeoire, abreuvoir,
-                    barriere, reglages), DossierAnimaux);
+                    barriere, reglages), DossierPoulailler);
             }
             Creer("Panier");
             PrefabModele("Panier", ConstruireModelePanier, DossierObjets);

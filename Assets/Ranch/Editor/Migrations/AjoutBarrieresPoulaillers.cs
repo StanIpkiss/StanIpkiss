@@ -1,11 +1,11 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
 namespace Ranch.Editeur
 {
     // Migration (on peut la relancer : un poulailler qui a déjà sa barrière est laissé tel quel) : crée le prefab
-    // BarrierePoulailler (Prefabs/Animaux) s'il n'existe pas et en pose une à l'entrée de chaque poulailler.
+    // BarrierePoulailler (Prefabs/Poulailler) s'il n'existe pas et en pose une à l'entrée de chaque poulailler.
     // Rien d'autre n'est touché.
     public static partial class ConstructeurScene
     {

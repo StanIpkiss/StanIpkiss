@@ -216,7 +216,7 @@ namespace Ranch.Editeur
         // le chien n'en sort pas, il attend à sa niche quand le joueur part en ville.
         static void ConstruireNicheEtZoneDuChien(Materiaux m)
         {
-            var niche = InstancierPrefab("Niche", () => ConstruireModeleNiche(m), new Vector3(-5.5f, 0f, -4f), Quaternion.LookRotation(Vector3.back));
+            var niche = InstancierPrefab("Niche", () => ConstruireModeleNiche(m), new Vector3(-5.5f, 0f, -4f), Quaternion.LookRotation(Vector3.back), DossierAnimaux);
             RendreDeplacable(niche.gameObject, "la niche", "La niche du chien, et sa zone autour.");
             var chien = Object.FindAnyObjectByType<Chien>();
             Lier(chien, "niche", niche.Find("Attente"));
@@ -248,7 +248,7 @@ namespace Ranch.Editeur
         // Son PC organise la propriété de la scène : branchée sur l'instance.
         static PosteDeGestion ConstruireMaison(Materiaux m, ReglagesRanch reglages)
         {
-            var maison = InstancierPrefab("MaisonRanch", () => ConstruireModeleMaison(m, reglages), new Vector3(-18f, 0f, 5f), Quaternion.LookRotation(Vector3.back));
+            var maison = InstancierPrefab("MaisonRanch", () => ConstruireModeleMaison(m, reglages), new Vector3(-18f, 0f, 5f), Quaternion.LookRotation(Vector3.back), DossierFerme);
             RendreDeplacable(maison.gameObject, "la maison", "Ta maison, avec le PC pour organiser le ranch.");
             var poste = maison.GetComponentInChildren<PosteDeGestion>();
             Lier(poste, "zone", ConstruireZoneRanch(m));

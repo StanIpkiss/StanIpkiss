@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace Ranch
@@ -6,7 +6,7 @@ namespace Ranch
     // Un poulailler : un enclos grillagé où vivent les poules, et une cabane avec ses nids où elles pondent.
     // Un nid garde jusqu'à « oeufsParNid » œufs, chacun recouvert de foin et de plumes. Quand tous les nids
     // sont pleins, les poules pondent par terre, là où elles sont (œufs à ramasser au sol).
-    // Trois tailles = trois prefabs (Prefabs/Animaux/PoulaillerPetit, Moyen, Grand), même script.
+    // Trois tailles = trois prefabs (Prefabs/Poulailler/PoulaillerPetit, Moyen, Grand), même script.
     public class Poulailler : MonoBehaviour
     {
         // Les poules restent à cette distance du grillage.
@@ -24,11 +24,11 @@ namespace Ranch
         [Tooltip("Nombre de poules au plus (0 : autant que de nids, soit 2 pour le petit, 4 pour le moyen, 6 pour le grand). " +
                  "Une poule de plus n'y entre pas : elle reste dehors et ne pond pas.")]
         [SerializeField, Min(0)] int maxPoules = 0;
-        [Tooltip("Le prefab de l'œuf dans un nid (Prefabs/Animaux/Oeuf).")]
+        [Tooltip("Le prefab de l'œuf dans un nid (Prefabs/Poulailler/Oeuf).")]
         [SerializeField] GameObject modeleOeuf;
-        [Tooltip("Le foin et les plumes qui recouvrent un œuf pondu (Prefabs/Animaux/CouvertureNid) : à dégager pour le ramasser.")]
+        [Tooltip("Le foin et les plumes qui recouvrent un œuf pondu (Prefabs/Poulailler/CouvertureNid) : à dégager pour le ramasser.")]
         [SerializeField] GameObject modeleCouverture;
-        [Tooltip("Le prefab de l'œuf pondu par terre (Prefabs/Animaux/OeufAuSol) : on le ramasse en le visant, panier en main.")]
+        [Tooltip("Le prefab de l'œuf pondu par terre (Prefabs/Poulailler/OeufAuSol) : on le ramasse en le visant, panier en main.")]
         [SerializeField] GameObject modeleOeufAuSol;
 
         [Header("Test")]

@@ -1,4 +1,4 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 
 namespace Ranch.Editeur
@@ -74,7 +74,7 @@ namespace Ranch.Editeur
         // À construire après le joueur et son interface.
         static Lit ConstruireLit(Temps temps, Transform parent, Vector3 position, Quaternion rotation)
         {
-            var t = InstancierPrefab("Lit", () => ConstruireModeleLit(CreerMateriaux()), Vector3.zero, Quaternion.identity);
+            var t = InstancierPrefab("Lit", () => ConstruireModeleLit(CreerMateriaux()), Vector3.zero, Quaternion.identity, DossierFerme);
             t.SetParent(parent, false);
             t.localPosition = position;
             t.localRotation = rotation;

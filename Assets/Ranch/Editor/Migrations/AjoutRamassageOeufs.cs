@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,7 +8,7 @@ namespace Ranch.Editeur
     // à jour pour le ramassage des œufs. Chaque nid reçoit son collider et son mini-jeu (on vise le nid) ; les
     // versions précédentes sont retirées (mini-jeu sur la cabane, main). Le poulailler reçoit le foin et les
     // plumes qui recouvrent les œufs et l'œuf pondu par terre (si les liens sont vides). Crée aussi les prefabs
-    // CouvertureNid, OeufAuSol (Prefabs/Animaux) et Panier (Prefabs/Objets) s'ils n'existent pas.
+    // CouvertureNid, OeufAuSol (Prefabs/Poulailler) et Panier (Prefabs/Objets) s'ils n'existent pas.
     // Rien d'autre n'est touché.
     public static partial class ConstructeurScene
     {
@@ -18,9 +18,9 @@ namespace Ranch.Editeur
             var faits = new List<string>();
             var reglages = ChargerOuCreerReglages();
             if (!TrouverPrefab(PrefabCouverture)) faits.Add($"prefab {PrefabCouverture}");
-            var couverture = PrefabModele(PrefabCouverture, ConstruireModeleCouverture, DossierAnimaux);
+            var couverture = PrefabModele(PrefabCouverture, ConstruireModeleCouverture, DossierPoulailler);
             if (!TrouverPrefab(PrefabOeufAuSol)) faits.Add($"prefab {PrefabOeufAuSol}");
-            var oeufAuSol = PrefabModele(PrefabOeufAuSol, ConstruireModeleOeufAuSol, DossierAnimaux);
+            var oeufAuSol = PrefabModele(PrefabOeufAuSol, ConstruireModeleOeufAuSol, DossierPoulailler);
             if (!TrouverPrefab("Panier"))
             {
                 PrefabModele("Panier", ConstruireModelePanier, DossierObjets);
