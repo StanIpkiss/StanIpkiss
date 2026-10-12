@@ -1,0 +1,528 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace Ranch
+{
+    [Serializable]
+    public class BeteSauvee
+    {
+        public int numero, sexe;
+        public string paturage;
+        public Vector3 position;
+        public float rotationY;
+        public float soif, faim, sante, poids, ageMinutes, gestationRestante, reposRestant;
+        public float cumulJauges, minutesSuivies, cumulNoteNourriture, unitesMangees;
+    }
+
+    [Serializable]
+    public class LotSauve
+    {
+        public string nourriture;
+        public float quantite, age;
+    }
+
+    // Une petite sauvegarde, un fichier JSON par scène (dossier persistentDataPath) : écrite quand
+    // on appuie sur la touche de sauvegarde (F5), relue au lancement. L'écriture passe par un fichier
+    // temporaire et garde la version précédente (.bak), relue si la dernière est illisible. On garde l'argent, les
+    // bêtes, les terrains achetés, l'inventaire du joueur, l'herbe, l'eau, le foin (râteliers, stock, brouette, benne,
+    // tas) et les positions du joueur et de la camionnette. Menu « Ranch > Effacer les sauvegardes ».
+    public class Sauvegarde : MonoBehaviour
+    {
+        [Serializable]
+        class PaturageSauve
+        {
+            public string nom;
+            public float herbe, eau;
+            public int abreuvoir, ratelierAmelioration;
+            public LotSauve ratelier;
+            // Où l'abreuvoir a été posé dans le pâturage (repère du pâturage) ; faux dans les anciennes sauvegardes.
+            public bool abreuvoirPlace;
+            public Vector3 abreuvoirPosition;
+            public float abreuvoirRotationY;
+            // Les abreuvoirs posés en plus (repère du pâturage).
+            public List<AbreuvoirSauve> abreuvoirsPoses = new List<AbreuvoirSauve>();
+        }
+
+        [Serializable]
+        class AbreuvoirSauve
+        {
+            public Vector3 position;
+            public float rotationY, eau;
+            public int amelioration;
+            // Relié à la source : le stock de sa citerne.
+            public float stock;
+        }
+
+        [Serializable]
+        class TasSauve
+        {
+            public string nom;
+            public float quantite;
+        }
+
+        [Serializable]
+        class ElementSauve
+        {
+            public string nom;
+            public Vector3 position;
+            public float rotationY;
+        }
+
+        [Serializable]
+        class TerrainSauve
+        {
+            public string nom;
+            public int niveau;
+            public Vector3 position;
+            public float rotationY;
+        }
+
+        // Un objet du joueur : dans une case de l'inventaire, ou posé dans le monde (case -1).
+        [Serializable]
+        class ObjetSauve
+        {
+            public string type;
+            public int niveau;
+            public int caseInventaire = -1;
+            public Vector3 position;
+            public float rotationY;
+            public float eau;
+            public LotSauve lot;
+        }
+
+        [Serializable]
+        class Partie
+        {
+            // 2 : les objets du joueur sont dans « objets » (avant : un seul seau, une seule brouette).
+            public int version;
+            public int argent;
+            // Argent gagné (moins dépensé) depuis le début de la journée en cours.
+            public int bilanJournee;
+            // Le jour (0 dans les anciennes sauvegardes : on garde alors l'heure de départ) et l'heure.
+            public int jour;
+            public float heure;
+            public Vector3 joueur;
+            public float joueurRotationY;
+            public Vector3 camionnette;
+            public float camionnetteRotationY;
+            public int camionnettePlace;
+            public LotSauve stock, brouette, benne;
+            public bool bonbonne, citerne, brouetteMoyenne, quad;
+            public Vector3 positionQuad;
+            public float rotationQuadY;
+            public LotSauve remorqueQuad;
+            public Vector3 positionCiterne;
+            public float rotationCiterneY, eauCiterne;
+            public List<ElementSauve> elements = new List<ElementSauve>();
+            public List<TerrainSauve> terrainsPoses = new List<TerrainSauve>();
+            // Ancien format : les terrains achetés, chargés dans le pick-up.
+            public List<int> inventaire = new List<int>();
+            public List<ObjetSauve> objets = new List<ObjetSauve>();
+            public int caseEnMain = -1;
+            public List<PaturageSauve> paturages = new List<PaturageSauve>();
+            public List<TasSauve> tas = new List<TasSauve>();
+            public List<BeteSauvee> betes = new List<BeteSauvee>();
+            // Les terrains achetés qui attendent dans chaque propriété d'être installés.
+            public List<ProprieteSauvee> proprietes = new List<ProprieteSauvee>();
+        }
+
+        [Serializable]
+        class ProprieteSauvee
+        {
+            public string nom;
+            public List<int> terrainsEnAttente = new List<int>();
+            // Les éléments de départ rangés dans le stock (par leur nom).
+            public List<string> elementsEnStock = new List<string>();
+        }
+
+        [SerializeField] ReglagesRanch reglages;
+        [SerializeField] Argent argent;
+        [SerializeField] Joueur joueur;
+        [SerializeField] Camionnette camionnette;
+        [SerializeField] Grange grange;
+        [Tooltip("Seulement pour relire les anciennes sauvegardes (une seule brouette).")]
+        [SerializeField] Brouette brouette;
+        [Tooltip("Facultatif (seulement s'il y a des terrains à acheter).")]
+        [SerializeField] Propriete propriete;
+        [Tooltip("Prefab de la bête, pour recréer le troupeau.")]
+        [SerializeField] Boeuf modele;
+        [Tooltip("Toutes les nourritures, pour les retrouver par leur nom.")]
+        [SerializeField] Nourriture[] nourritures;
+        [Tooltip("Facultatif (seulement si la voiture citerne existe dans la scène).")]
+        [SerializeField] Citerne citerne;
+        [Tooltip("Facultatif (seulement si le quad existe dans la scène).")]
+        [SerializeField] QuadFoin quad;
+        [Tooltip("Pour confirmer la sauvegarde à l'écran.")]
+        [SerializeField] InterfaceJeu interfaceJeu;
+
+        Temps temps;
+        string chemin;
+        bool prete;
+
+        public static string Chemin(string scene) => Path.Combine(Application.persistentDataPath, $"sauvegarde_{scene}.json");
+
+        // Une frame après le lancement : tout le monde a fait son Start (stock de départ, etc.),
+        // on peut alors remplacer l'état de départ par celui de la sauvegarde.
+        IEnumerator Start()
+        {
+            chemin = Chemin(SceneManager.GetActiveScene().name);
+            temps = FindAnyObjectByType<Temps>();
+            if (!reglages.sauvegardeActive) yield break;
+            yield return null;
+            // Le fichier, sinon sa copie précédente (.bak) s'il est illisible.
+            if (File.Exists(chemin) && !Charger(chemin) && File.Exists(chemin + ".bak"))
+                Charger(chemin + ".bak");
+            // Même après un échec de chargement, on peut sauvegarder à nouveau.
+            prete = true;
+        }
+
+        void Update()
+        {
+            var clavier = Keyboard.current;
+            if (!prete || clavier == null || !clavier[reglages.toucheSauvegarde].wasPressedThisFrame) return;
+            Sauver();
+            interfaceJeu.AfficherMessage("Partie sauvegardée");
+        }
+
+        void Sauver()
+        {
+            var partie = new Partie
+            {
+                argent = argent.Solde,
+                bilanJournee = argent.BilanJournee,
+                jour = temps ? temps.Jour : 0,
+                heure = temps ? temps.Heure : 0f,
+                joueur = joueur.transform.position,
+                joueurRotationY = joueur.transform.eulerAngles.y,
+                camionnette = camionnette.transform.position,
+                camionnetteRotationY = camionnette.transform.eulerAngles.y,
+                camionnettePlace = camionnette.IndexPlace,
+                stock = SauverLot(grange.Contenu),
+                version = 2,
+                benne = SauverLot(camionnette.Contenu),
+            };
+            if (quad && quad.gameObject.activeInHierarchy)
+            {
+                var vehicule = quad.GetComponentInParent<Vehicule>().transform;
+                partie.quad = true;
+                partie.positionQuad = vehicule.position;
+                partie.rotationQuadY = vehicule.eulerAngles.y;
+                partie.remorqueQuad = SauverLot(quad.Chargement);
+            }
+            if (citerne && citerne.gameObject.activeInHierarchy)
+            {
+                var voiture = citerne.GetComponentInParent<Vehicule>().transform;
+                partie.citerne = true;
+                partie.positionCiterne = voiture.position;
+                partie.rotationCiterneY = voiture.eulerAngles.y;
+                partie.eauCiterne = citerne.Eau;
+            }
+            // La disposition du ranch (organisée au PC) : les éléments déplaçables, et les terrains posés.
+            foreach (var element in Deplacable.Tous)
+            {
+                var paturage = element.GetComponent<Paturage>();
+                Vector3 position = element.transform.position;
+                float rotationY = element.transform.eulerAngles.y;
+                if (paturage && paturage.Achete)
+                    partie.terrainsPoses.Add(new TerrainSauve { nom = element.name, niveau = paturage.Niveau, position = position, rotationY = rotationY });
+                else
+                    partie.elements.Add(new ElementSauve { nom = element.name, position = position, rotationY = rotationY });
+            }
+            SauverObjets(partie);
+            // Tous les pâturages, même rangés au stock (inactifs) : le chargement les relit tous aussi.
+            foreach (var paturage in FindObjectsByType<Paturage>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                // L'abreuvoir d'origine peut manquer (supprimé à la main dans la scène) : on sauve sans lui.
+                var origine = paturage.Abreuvoir;
+                var sauve = new PaturageSauve
+                {
+                    nom = paturage.name, herbe = paturage.Herbe, eau = origine ? origine.Eau : 0f, abreuvoir = origine ? (int)origine.Genre : 0,
+                    ratelierAmelioration = paturage.Ratelier ? paturage.Ratelier.Amelioration : 0,
+                    ratelier = paturage.Ratelier ? SauverLot(paturage.Ratelier.Contenu) : null,
+                    abreuvoirPlace = origine,
+                    abreuvoirPosition = origine ? paturage.transform.InverseTransformPoint(origine.transform.position) : Vector3.zero,
+                    abreuvoirRotationY = origine ? origine.transform.eulerAngles.y - paturage.transform.eulerAngles.y : 0f,
+                };
+                foreach (var a in paturage.Abreuvoirs)
+                    if (a && a != origine)
+                        sauve.abreuvoirsPoses.Add(new AbreuvoirSauve
+                        {
+                            position = paturage.transform.InverseTransformPoint(a.transform.position),
+                            rotationY = a.transform.eulerAngles.y - paturage.transform.eulerAngles.y,
+                            eau = a.Eau, amelioration = (int)a.Genre, stock = a.StockCiterne,
+                        });
+                partie.paturages.Add(sauve);
+            }
+            foreach (var tas in FindObjectsByType<Fournisseur>(FindObjectsSortMode.None))
+                partie.tas.Add(new TasSauve { nom = tas.name, quantite = tas.Quantite });
+            foreach (var zone in ZoneRanch.Toutes)
+            {
+                var sauvee = new ProprieteSauvee { nom = zone.name, terrainsEnAttente = new List<int>(zone.TerrainsEnAttente) };
+                foreach (var element in zone.ElementsEnStock) sauvee.elementsEnStock.Add(element.name);
+                partie.proprietes.Add(sauvee);
+            }
+            foreach (var bete in FindObjectsByType<Boeuf>(FindObjectsSortMode.InstanceID))
+                partie.betes.Add(bete.Sauver());
+            Ecrire(JsonUtility.ToJson(partie, true));
+        }
+
+        // Écrit d'abord un fichier temporaire, puis le met à la place de l'ancien (gardé en .bak) :
+        // un arrêt pendant l'écriture ne laisse jamais une sauvegarde tronquée.
+        void Ecrire(string json)
+        {
+            string temporaire = chemin + ".tmp";
+            try
+            {
+                File.WriteAllText(temporaire, json);
+                if (File.Exists(chemin)) File.Replace(temporaire, chemin, chemin + ".bak");
+                else File.Move(temporaire, chemin);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"Ranch : la partie n'a pas pu être sauvegardée ({chemin}) : {e.Message}");
+                interfaceJeu.AfficherMessage("Échec de la sauvegarde (voir la console)");
+            }
+        }
+
+        // Faux si le fichier est illisible : il est gardé à côté (.illisible) et rien n'est restauré.
+        bool Charger(string fichier)
+        {
+            Partie partie;
+            try
+            {
+                partie = JsonUtility.FromJson<Partie>(File.ReadAllText(fichier));
+                if (partie == null) throw new Exception("fichier vide");
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"Ranch : sauvegarde illisible ({fichier}) : {e.Message}. Elle est gardée en .illisible, la partie repart de la scène.");
+                try { File.Copy(fichier, fichier + ".illisible", true); } catch (Exception) { }
+                return false;
+            }
+            try
+            {
+                Restaurer(partie);
+            }
+            catch (Exception e)
+            {
+                // Lu mais pas restauré jusqu'au bout : la partie est peut-être à moitié chargée, on le dit clairement.
+                Debug.LogError($"Ranch : erreur pendant le chargement de la sauvegarde ({fichier}), la partie est peut-être " +
+                               $"incomplète : {e}");
+                interfaceJeu.AfficherMessage("Sauvegarde chargée en partie (voir la console)");
+            }
+            return true;
+        }
+
+        void Restaurer(Partie partie)
+        {
+            argent.Restaurer(partie.argent, partie.bilanJournee);
+            if (temps && partie.jour > 0) temps.Restaurer(partie.jour, partie.heure);
+
+            // La disposition d'abord (elle emmène ce qu'elle contient), puis le reste à sa place.
+            foreach (var sauve in partie.elements)
+                foreach (var element in Deplacable.Tous)
+                    if (element.name == sauve.nom)
+                    {
+                        element.Poser(sauve.position, sauve.rotationY);
+                        break;
+                    }
+            if (propriete)
+                foreach (var sauve in partie.terrainsPoses)
+                {
+                    var terrain = Instantiate(propriete.ModeleTerrain(sauve.niveau), sauve.position, Quaternion.Euler(0f, sauve.rotationY, 0f));
+                    terrain.name = sauve.nom;
+                    terrain.MarquerAchete();
+                }
+            foreach (var sauvee in partie.proprietes)
+                foreach (var zone in ZoneRanch.Toutes)
+                    if (zone.name == sauvee.nom)
+                    {
+                        zone.RestaurerTerrains(sauvee.terrainsEnAttente);
+                        foreach (var element in FindObjectsByType<Deplacable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                            if (sauvee.elementsEnStock.Contains(element.name)) zone.Stocker(element);
+                    }
+
+            var corpsJoueur = joueur.GetComponent<CharacterController>();
+            corpsJoueur.enabled = false;
+            joueur.transform.SetPositionAndRotation(partie.joueur, Quaternion.Euler(0f, partie.joueurRotationY, 0f));
+            corpsJoueur.enabled = true;
+            camionnette.Restaurer(partie.camionnette, Quaternion.Euler(0f, partie.camionnetteRotationY, 0f), partie.camionnettePlace);
+            RestaurerLot(grange.Contenu, partie.stock);
+            RestaurerLot(camionnette.Contenu, partie.benne);
+            if (partie.version >= 2) RestaurerObjets(partie);
+            else RestaurerObjetsAncienFormat(partie);
+            if (quad && partie.quad)
+            {
+                var vehicule = quad.GetComponentInParent<Vehicule>(true);
+                vehicule.gameObject.SetActive(true);
+                vehicule.Restaurer(partie.positionQuad, Quaternion.Euler(0f, partie.rotationQuadY, 0f), -1);
+                RestaurerLot(quad.Chargement, partie.remorqueQuad);
+            }
+            if (citerne && partie.citerne)
+            {
+                var voiture = citerne.GetComponentInParent<Vehicule>(true);
+                voiture.gameObject.SetActive(true);
+                voiture.Restaurer(partie.positionCiterne, Quaternion.Euler(0f, partie.rotationCiterneY, 0f), -1);
+                citerne.Restaurer(partie.eauCiterne);
+            }
+
+            var pose = FindAnyObjectByType<PoseObjets>();
+            var paturages = new Dictionary<string, Paturage>();
+            foreach (var paturage in FindObjectsByType<Paturage>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                paturages[paturage.name] = paturage;
+            foreach (var sauve in partie.paturages)
+            {
+                if (!paturages.TryGetValue(sauve.nom, out var paturage)) continue;
+                paturage.RestaurerHerbe(sauve.herbe);
+                if (paturage.Abreuvoir)
+                {
+                    if (sauve.abreuvoirPlace)
+                        paturage.Abreuvoir.transform.SetPositionAndRotation(paturage.transform.TransformPoint(sauve.abreuvoirPosition),
+                            Quaternion.Euler(0f, paturage.transform.eulerAngles.y + sauve.abreuvoirRotationY, 0f));
+                    paturage.Abreuvoir.Restaurer(sauve.eau);
+                }
+                foreach (var a in sauve.abreuvoirsPoses)
+                    pose?.AjouterAbreuvoir(paturage, (GenreAbreuvoir)Mathf.Clamp(a.amelioration, 0, 2), paturage.transform.TransformPoint(a.position),
+                        Quaternion.Euler(0f, paturage.transform.eulerAngles.y + a.rotationY, 0f), a.eau, a.stock);
+                if (paturage.Ratelier)
+                {
+                    paturage.Ratelier.RestaurerAmelioration(sauve.ratelierAmelioration);
+                    RestaurerLot(paturage.Ratelier.Contenu, sauve.ratelier);
+                }
+            }
+            foreach (var tas in FindObjectsByType<Fournisseur>(FindObjectsSortMode.None))
+                foreach (var sauve in partie.tas)
+                    if (sauve.nom == tas.name) tas.Restaurer(sauve.quantite);
+
+            // Le troupeau de départ est remplacé par celui de la sauvegarde.
+            foreach (var bete in FindObjectsByType<Boeuf>(FindObjectsSortMode.None)) Destroy(bete.gameObject);
+            int prochainNumero = 0;
+            foreach (var sauvee in partie.betes)
+            {
+                if (!paturages.TryGetValue(sauvee.paturage, out var paturage)) continue;
+                var bete = Instantiate(modele, sauvee.position, Quaternion.Euler(0f, sauvee.rotationY, 0f));
+                bete.PreparerRestauration(sauvee, paturage);
+                prochainNumero = Mathf.Max(prochainNumero, sauvee.numero + 1);
+            }
+            Paturage.ReprendreNumeros(prochainNumero);
+        }
+
+        // Ancien format (version 1) : un seul seau et une seule brouette (améliorés sur place), terrains dans le pick-up.
+        void RestaurerObjetsAncienFormat(Partie partie)
+        {
+            if (brouette)
+            {
+                RestaurerLot(brouette.Contenu, partie.brouette);
+                if (partie.brouetteMoyenne) brouette.PasserAMoyenne();
+            }
+            // (l'ancien seau « amélioré » en bonbonne : une bonbonne de plus dans l'inventaire)
+            var inventaireJoueur = joueur.GetComponent<Mains>().Inventaire;
+            if (partie.bonbonne) inventaireJoueur.Ajouter(inventaireJoueur.NouveauRecipient(TypeObjet.Bonbonne));
+            foreach (int niveau in partie.inventaire) EnvoyerTerrainAuRanch(niveau);
+        }
+
+        // Les objets du joueur : ceux de l'inventaire (par case), puis les seaux posés et les brouettes laissées dans le monde.
+        void SauverObjets(Partie partie)
+        {
+            var inventaireJoueur = joueur.GetComponent<Mains>().Inventaire;
+            partie.caseEnMain = inventaireJoueur.CaseEnMain;
+            for (int i = 0; i < InventaireJoueur.NombreCases; i++)
+            {
+                var objet = inventaireJoueur.Cases[i];
+                if (objet != null) partie.objets.Add(SauverObjet(objet, i));
+            }
+            foreach (var r in Recipient.Tous)
+                if (r.EstPose) partie.objets.Add(SauverObjet(r, -1));
+            foreach (var b in Brouette.Toutes)
+                if (b.gameObject.activeSelf && !inventaireJoueur.Contient(b)) partie.objets.Add(SauverObjet(b, -1));
+        }
+
+        static ObjetSauve SauverObjet(IObjetInventaire objet, int caseInventaire)
+        {
+            var sauve = new ObjetSauve { type = objet.Type.ToString(), niveau = objet.Niveau, caseInventaire = caseInventaire };
+            if (objet is Component composant)
+            {
+                sauve.position = composant.transform.position;
+                sauve.rotationY = composant.transform.eulerAngles.y;
+            }
+            if (objet is Recipient r) sauve.eau = r.Eau;
+            if (objet is Brouette b) sauve.lot = SauverLot(b.Contenu);
+            return sauve;
+        }
+
+        // Les seaux, bonbonnes et brouettes de la scène servent d'abord (cachés, puis repris un à un, chacun pour
+        // un objet de sa sorte) ; il en manque : on en copie.
+        void RestaurerObjets(Partie partie)
+        {
+            var inventaireJoueur = joueur.GetComponent<Mains>().Inventaire;
+            var recipients = new List<Recipient>(Recipient.Tous);
+            var brouettes = new List<Brouette>(Brouette.Toutes);
+            inventaireJoueur.Restaurer(new IObjetInventaire[0], -1);
+            foreach (var r in recipients) r.Ranger();
+            foreach (var b in brouettes) b.Ranger();
+
+            var cases = new IObjetInventaire[InventaireJoueur.NombreCases];
+            foreach (var sauve in partie.objets)
+            {
+                if (!Enum.TryParse(sauve.type, out TypeObjet type)) continue;
+                IObjetInventaire objet;
+                if (type == TypeObjet.Seau || type == TypeObjet.Bonbonne)
+                {
+                    var s = recipients.Find(r => r.Type == type) ?? inventaireJoueur.NouveauRecipient(type);
+                    if (!s) continue; // pas de modèle pour en recréer un (signalé par l'inventaire)
+                    recipients.Remove(s);
+                    s.RestaurerEau(sauve.eau);
+                    if (sauve.caseInventaire < 0) s.PoserA(sauve.position, sauve.rotationY);
+                    objet = s;
+                }
+                else if (type == TypeObjet.Brouette || type == TypeObjet.BrouetteMoyenne)
+                {
+                    var b = brouettes.Count > 0 ? brouettes[0] : inventaireJoueur.NouvelleBrouette(false);
+                    if (!b) continue; // pas de brouette modèle dans cette scène
+                    brouettes.Remove(b);
+                    b.DefinirMoyenne(type == TypeObjet.BrouetteMoyenne);
+                    RestaurerLot(b.Contenu, sauve.lot);
+                    if (sauve.caseInventaire < 0) b.PoserA(sauve.position, sauve.rotationY);
+                    objet = b;
+                }
+                else if (type == TypeObjet.Terrain)
+                {
+                    // Ancienne sauvegarde : un terrain dans l'inventaire attend désormais dans la propriété.
+                    EnvoyerTerrainAuRanch(sauve.niveau);
+                    continue;
+                }
+                else objet = new ObjetAPoser(type, sauve.niveau);
+                if (sauve.caseInventaire >= 0 && sauve.caseInventaire < cases.Length) cases[sauve.caseInventaire] = objet;
+            }
+            inventaireJoueur.Restaurer(cases, partie.caseEnMain);
+        }
+
+        static void EnvoyerTerrainAuRanch(int niveau)
+        {
+            if (ZoneRanch.Toutes.Count > 0) ZoneRanch.Toutes[0].RecevoirTerrain(niveau);
+        }
+
+        static LotSauve SauverLot(Lot lot) =>
+            lot.Vide ? null : new LotSauve { nourriture = lot.nourriture.name, quantite = lot.quantite, age = lot.age };
+
+        void RestaurerLot(Lot lot, LotSauve sauve)
+        {
+            lot.nourriture = null;
+            lot.quantite = 0f;
+            lot.age = 0f;
+            if (sauve == null || string.IsNullOrEmpty(sauve.nourriture)) return;
+            foreach (var nourriture in nourritures)
+                if (nourriture.name == sauve.nourriture)
+                {
+                    lot.nourriture = nourriture;
+                    lot.quantite = sauve.quantite;
+                    lot.age = sauve.age;
+                }
+        }
+    }
+}

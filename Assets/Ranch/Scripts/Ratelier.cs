@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Ranch
+{
+    // Le râtelier d'un pâturage : on y vide la brouette de foin,
+    // les bêtes affamées viennent y manger. Comme l'abreuvoir, il prévient
+    // les bêtes quand on le remplit, pour qu'elles accourent.
+    public class Ratelier : MonoBehaviour, IInteractif
+    {
+        [SerializeField] ReglagesRanch reglages;
+        [Tooltip("Pivot du foin visible, étiré en hauteur selon la quantité.")]
+        [SerializeField] Transform niveauFoin;
+        [SerializeField] ParticleSystem brins;
+        [Tooltip("Longueur utile, pour répartir les bêtes.")]
+        [SerializeField] float longueur = 2f;
+        [Tooltip("Distance entre le râtelier et le centre d'une bête qui mange (côté +Z local).")]
+        [SerializeField] float distanceBete = 1.4f;
+
+        // Une seule nourriture à la fois.
+        readonly Lot contenu = new Lot();
+        public Lot Contenu => contenu;
+        [Tooltip("0 : petit (offert), 1 : grand. S'achète au magasin de matériel.")]
+        [SerializeField, Range(0, 1)] int amelioration;
+
+        [Header("Stockage")]
+        [Tooltip("Foin que contient le petit râtelier (en unités de place).")]
+        [SerializeField] float contenancePetit = 80f;
+        [Tooltip("Foin que contient le grand râtelier (en unités de place).")]
+        [SerializeField] float contenanceGrand = 160f;
+        [Tooltip("Secondes pour remplir le râtelier vide à la remorque du quad (la brouette, elle, se vide d'un coup).")]
+        [SerializeField] float tempsRemplissage = 1.3f;
+
+        public float CapacitePlace => amelioration >= 1 ? contenanceGrand : contenancePetit;
+        public float ContenancePetit => contenancePetit;
+        public float ContenanceGrand => contenanceGrand;
+        // Foin qu'on peut y déposer par seconde : de vide à plein en « temps de remplissage ».
+        public float DebitEntree => CapacitePlace / Mathf.Max(0.1f, tempsRemplissage);
+        public int Amelioration => amelioration;
+        public void Ameliorer() => amelioration = 1;
+        public void RestaurerAmelioration(int niveau) => amelioration = Mathf.Clamp(niveau, 0, 1);
+
+        public event Action FoinDepose;
+
+        void Update()
+        {
+            contenu.VieillirCetteFrame();
+            contenu.Afficher(niveauFoin, CapacitePlace);
+        }
+
+        public float Retirer(float quantite)
+        {
+            return contenu.Retirer(quantite);
+        }
+
+        // Une place par bête, côte à côte le long du bord ; quand il est complet, les suivantes
+        // attendent sur une deuxième rangée, juste derrière, et avancent dès qu'une place se libère.
+        readonly List<Boeuf> places = new List<Boeuf>();
+        const float EcartBetes = 1.05f;
+
+        int PlacesParRangee => Mathf.Max(1, Mathf.FloorToInt((longueur + 0.3f) / EcartBetes));
+
+        public Vector3 PlacePour(Boeuf bete)
+        {
+            places.RemoveAll(b => !b);
+            if (!places.Contains(bete)) places.Add(bete);
+            int i = places.IndexOf(bete);
+            int colonne = i % PlacesParRangee, rangee = i / PlacesParRangee;
+            float x = (colonne - (PlacesParRangee - 1) / 2f) * EcartBetes;
+            return transform.position + transform.right * x + transform.forward * (distanceBete + rangee * 2f);
+        }
+
+        // Au bord (première rangée) : elle peut boire ou manger ; sinon elle attend derrière.
+        public bool AuBord(Boeuf bete) => places.IndexOf(bete) is int i && i >= 0 && i < PlacesParRangee;
+
+        public void Liberer(Boeuf bete) => places.Remove(bete);
+
+        public string Decrire(Mains mains, out bool peutAgir)
+        {
+            peutAgir = false;
+            var charge = mains.Brouette ? mains.Brouette.Contenu : null;
+            if (charge == null || charge.Vide) return "Il te faut la brouette pleine de nourriture";
+            if (!contenu.Accepte(charge.nourriture)) return $"Le râtelier contient du {contenu.Nom}";
+            if (contenu.QuantiteMax(charge.nourriture, CapacitePlace) < 0.5f) return "Râtelier plein";
+            peutAgir = true;
+            return $"Vider la brouette dans le râtelier ({charge.Nom})";
+        }
+
+        public void Interagir(Mains mains)
+        {
+            var charge = mains.Brouette.Contenu;
+            charge.Retirer(Deposer(charge.nourriture, charge.quantite, charge.age));
+        }
+
+        // Du foin déposé (brouette, remorque du quad) : les bêtes affamées accourent. Retourne ce qui est entré.
+        public float Deposer(Nourriture nourriture, float quantite, float age)
+        {
+            float depose = contenu.Ajouter(nourriture, quantite, age, CapacitePlace);
+            if (depose <= 0f) return 0f;
+            brins.transform.SetPositionAndRotation(niveauFoin.position + Vector3.up * 0.3f, Quaternion.LookRotation(Vector3.up, Vector3.forward));
+            brins.Emit(Mathf.Clamp(Mathf.RoundToInt(depose * 2f), 2, 40));
+            FoinDepose?.Invoke();
+            return depose;
+        }
+    }
+}

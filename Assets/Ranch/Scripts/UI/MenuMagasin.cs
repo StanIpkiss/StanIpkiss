@@ -1,0 +1,337 @@
+using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Ranch
+{
+    // Base des magasins (matériel, bêtes, terrains, foin) : à gauche la liste des produits (image, nom,
+    // prix), rangés par groupe ; à droite la fiche du produit choisi (grande image, prix, détails,
+    // description), la quantité (− / +, jusqu'à ce qu'on peut prendre) et le bouton pour l'acheter.
+    // Ce qu'on ne peut pas acheter est grisé, avec la raison. Ce qui va dans l'inventaire du joueur
+    // demande une case libre par exemplaire : inventaire plein, pas d'achat.
+    public abstract class MenuMagasin : MenuPnj
+    {
+        [SerializeField] protected Argent argent;
+
+        [Header("Interface")]
+        [SerializeField] TMP_Text texteTitre;
+        [Tooltip("Le contenu de la liste qui défile : une ligne par produit, un titre par groupe.")]
+        [SerializeField] RectTransform liste;
+        [Tooltip("Ligne modèle (cachée), avec ses enfants Image, Nom, Etat et Prix.")]
+        [SerializeField] Button modeleLigne;
+        [Tooltip("Titre de groupe modèle (caché).")]
+        [SerializeField] TMP_Text modeleGroupe;
+        [SerializeField] Image grandeImage;
+        [SerializeField] TMP_Text texteNom;
+        [SerializeField] TMP_Text textePrix;
+        [SerializeField] TMP_Text texteDetails;
+        [SerializeField] TMP_Text texteDescription;
+        [SerializeField] Button boutonAcheter;
+        [SerializeField] TMP_Text texteQuantite;
+        [SerializeField] Button boutonMoins;
+        [SerializeField] Button boutonPlus;
+
+        static readonly Color CouleurLigne = new Color(0.24f, 0.2f, 0.15f);
+        static readonly Color CouleurChoisie = new Color(0.3f, 0.45f, 0.2f);
+        static readonly Color Or = new Color(1f, 0.85f, 0.4f);
+
+        protected class Produit
+        {
+            public string groupe, nom, details, description, refus;
+            public Sprite image;
+            public int prix;
+            // Ce que le joueur reçoit pour un exemplaire, une fois payé.
+            public Action donner;
+            // Chaque exemplaire prend une case de l'inventaire du joueur.
+            public bool versInventaire;
+            // Le plus qu'on peut en prendre (hors argent et cases libres).
+            public int limite = 99;
+            // Calculé : combien le joueur peut en prendre maintenant.
+            public int max;
+            // Le message à l'achat, quand il ne va pas dans l'inventaire (où le trouver).
+            public string annonce;
+            // S'il y en a : « Acheter » demande d'abord où l'envoyer (une ligne par destination),
+            // et c'est « donnerA » (index de la destination) qui le donne.
+            public List<Destination> destinations;
+            public Action<int> donnerA;
+        }
+
+        protected class Destination
+        {
+            public string nom, details;
+            // Le message une fois acheté et envoyé là.
+            public string annonce;
+        }
+
+        class Ligne
+        {
+            public Image fond, image;
+            public TMP_Text nom, etat, prix;
+        }
+
+        List<Produit> produits = new List<Produit>();
+        // Les produits (prix, stock, refus) sont recalculés quelques fois par seconde, et tout de suite après un achat.
+        const float IntervalleCalcul = 0.25f;
+        float prochainCalcul;
+        bool aRecalculer = true;
+        readonly List<Ligne> lignes = new List<Ligne>();
+        readonly List<GameObject> objetsListe = new List<GameObject>();
+        string formeAffichee;
+        int choisi;
+        int quantite = 1;
+        // Vrai pendant qu'on choisit où envoyer le produit choisi ; la destination sélectionnée (-1 : aucune).
+        bool choixDestination;
+        int destinationChoisie = -1;
+
+        protected abstract string Titre { get; }
+        protected abstract List<Produit> Produits();
+
+        protected override void Awake()
+        {
+            base.Awake();
+            modeleLigne.gameObject.SetActive(false);
+            modeleGroupe.gameObject.SetActive(false);
+            boutonAcheter.onClick.AddListener(Acheter);
+            boutonMoins.onClick.AddListener(() => quantite--);
+            boutonPlus.onClick.AddListener(() => quantite++);
+        }
+
+        void Acheter()
+        {
+            if (choixDestination)
+            {
+                // Le bouton valide alors la destination sélectionnée.
+                if (destinationChoisie >= 0) EnvoyerVers(destinationChoisie);
+                return;
+            }
+            if (choisi >= produits.Count) return;
+            var produit = produits[choisi];
+            if (produit.refus != null) return;
+            if (produit.destinations != null)
+            {
+                choixDestination = true;
+                destinationChoisie = -1;
+                return;
+            }
+            if (produit.donner == null) return;
+            int achetes = 0;
+            for (int i = 0; i < Mathf.Clamp(quantite, 1, produit.max); i++)
+            {
+                if (!argent.Depenser(produit.prix)) break;
+                produit.donner();
+                achetes++;
+            }
+            if (achetes > 0 && produit.versInventaire)
+                mains.Inventaire.Annoncer($"{(achetes > 1 ? $"{achetes} × " : "")}{produit.nom} : dans ton inventaire");
+            else if (achetes > 0 && produit.annonce != null)
+                mains.Inventaire.Annoncer(produit.annonce);
+            quantite = 1;
+            aRecalculer = true;
+        }
+
+        // Une destination choisie : on paie et on y envoie chaque exemplaire, puis retour aux produits.
+        void EnvoyerVers(int destination)
+        {
+            choixDestination = false;
+            destinationChoisie = -1;
+            if (choisi >= produits.Count) return;
+            var produit = produits[choisi];
+            if (produit.refus != null || produit.donnerA == null || destination >= produit.destinations.Count) return;
+            int achetes = 0;
+            for (int i = 0; i < Mathf.Clamp(quantite, 1, produit.max); i++)
+            {
+                if (!argent.Depenser(produit.prix)) break;
+                produit.donnerA(destination);
+                achetes++;
+            }
+            if (achetes > 0)
+                mains.Inventaire.Annoncer($"{(achetes > 1 ? $"{achetes} × " : "")}{produit.nom} : {produit.destinations[destination].annonce}");
+            quantite = 1;
+            aRecalculer = true;
+        }
+
+        // Combien on peut en prendre, et la raison du refus si c'est zéro.
+        void Limiter(Produit produit)
+        {
+            int max = produit.limite;
+            if (produit.versInventaire) max = Mathf.Min(max, mains.Inventaire.CasesLibres);
+            if (produit.prix > 0) max = Mathf.Min(max, argent.Solde / produit.prix);
+            produit.max = Mathf.Max(0, max);
+            if (produit.refus != null || produit.max > 0) return;
+            if (produit.versInventaire && !mains.Inventaire.APlace) produit.refus = "Inventaire plein";
+            else if (argent.Solde < produit.prix) produit.refus = "Pas assez d'argent";
+            else produit.refus = "Plus disponible";
+        }
+
+        protected override bool Rafraichir()
+        {
+            texteTitre.text = Titre;
+            if (aRecalculer || Time.unscaledTime >= prochainCalcul)
+            {
+                produits = Produits();
+                foreach (var produit in produits) Limiter(produit);
+                prochainCalcul = Time.unscaledTime + IntervalleCalcul;
+                aRecalculer = false;
+            }
+            if (produits.Count == 0) return false;
+            choisi = Mathf.Clamp(choisi, 0, produits.Count - 1);
+            if (choixDestination && (produits[choisi].refus != null || produits[choisi].destinations == null)) choixDestination = false;
+            if (choixDestination) return AfficherDestinations(produits[choisi]);
+
+            // La liste ne se reconstruit que si les groupes ou le nombre de produits changent.
+            var forme = new System.Text.StringBuilder();
+            foreach (var produit in produits) forme.Append(produit.groupe).Append('|');
+            if (forme.ToString() != formeAffichee)
+            {
+                formeAffichee = forme.ToString();
+                Reconstruire();
+            }
+
+            for (int i = 0; i < produits.Count; i++)
+            {
+                var produit = produits[i];
+                var ligne = lignes[i];
+                bool grise = produit.refus != null;
+                ligne.fond.color = i == choisi ? CouleurChoisie : CouleurLigne;
+                ligne.image.sprite = produit.image;
+                ligne.image.enabled = produit.image;
+                ligne.nom.text = produit.nom;
+                ligne.etat.text = produit.refus ?? produit.details;
+                ligne.prix.text = $"{produit.prix} €";
+                var teinte = grise ? new Color(1f, 1f, 1f, 0.5f) : Color.white;
+                ligne.image.color = teinte;
+                ligne.nom.color = teinte;
+                ligne.prix.color = grise ? new Color(Or.r, Or.g, Or.b, 0.5f) : Or;
+            }
+
+            var fiche = produits[choisi];
+            grandeImage.sprite = fiche.image;
+            grandeImage.enabled = fiche.image;
+            texteNom.text = fiche.nom;
+            textePrix.text = $"{fiche.prix} €";
+            texteDetails.text = fiche.details;
+            texteDescription.text = fiche.description;
+            quantite = Mathf.Clamp(quantite, 1, Mathf.Max(1, fiche.max));
+            bool possible = fiche.refus == null;
+            texteQuantite.text = possible ? $"Quantité : <b>{quantite}</b>   (tu peux en prendre {fiche.max})" : "";
+            boutonMoins.gameObject.SetActive(possible);
+            boutonPlus.gameObject.SetActive(possible);
+            boutonMoins.interactable = quantite > 1;
+            boutonPlus.interactable = quantite < fiche.max;
+            boutonAcheter.interactable = possible;
+            boutonAcheter.GetComponentInChildren<TMP_Text>().text = fiche.refus ??
+                (quantite > 1 ? $"Acheter {quantite} · {quantite * fiche.prix} €" : $"Acheter · {fiche.prix} €");
+            return true;
+        }
+
+        // « Où l'envoyer ? » : la liste montre un retour aux produits puis les destinations ; un clic
+        // en sélectionne une, et le bouton de la fiche valide (paie et envoie là).
+        bool AfficherDestinations(Produit produit)
+        {
+            var destinations = produit.destinations;
+            if (destinationChoisie >= destinations.Count) destinationChoisie = -1;
+            string forme = "destinations|" + destinations.Count;
+            if (forme != formeAffichee)
+            {
+                formeAffichee = forme;
+                ViderListe();
+                AjouterTitre("Où l'envoyer ?");
+                AjouterLigne(() => choixDestination = false);
+                for (int i = 0; i < destinations.Count; i++)
+                {
+                    int index = i;
+                    AjouterLigne(() => destinationChoisie = index);
+                }
+            }
+            var retour = lignes[0];
+            retour.fond.color = CouleurLigne;
+            retour.image.enabled = false;
+            retour.nom.text = "← Retour aux produits";
+            retour.nom.color = Color.white;
+            retour.etat.text = "";
+            retour.prix.text = "";
+            for (int i = 0; i < destinations.Count; i++)
+            {
+                var ligne = lignes[i + 1];
+                ligne.fond.color = i == destinationChoisie ? CouleurChoisie : CouleurLigne;
+                ligne.image.enabled = false;
+                ligne.nom.text = destinations[i].nom;
+                ligne.nom.color = Color.white;
+                ligne.etat.text = destinations[i].details;
+                ligne.prix.text = "";
+            }
+            grandeImage.sprite = produit.image;
+            grandeImage.enabled = produit.image;
+            texteNom.text = produit.nom;
+            textePrix.text = quantite > 1 ? $"{quantite} × {produit.prix} €" : $"{produit.prix} €";
+            texteDetails.text = produit.details;
+            bool choisie = destinationChoisie >= 0;
+            texteDescription.text = choisie
+                ? $"Il sera envoyé à {destinations[destinationChoisie].nom}. Valide pour l'acheter."
+                : "Sélectionne dans la liste la propriété où l'envoyer, puis valide.";
+            texteQuantite.text = "";
+            boutonMoins.gameObject.SetActive(false);
+            boutonPlus.gameObject.SetActive(false);
+            boutonAcheter.interactable = choisie;
+            boutonAcheter.GetComponentInChildren<TMP_Text>().text = choisie
+                ? $"Valider · {Mathf.Max(1, quantite) * produit.prix} €"
+                : "Choisis une propriété";
+            return true;
+        }
+
+        void ViderListe()
+        {
+            foreach (var objet in objetsListe) Destroy(objet);
+            objetsListe.Clear();
+            lignes.Clear();
+        }
+
+        void AjouterTitre(string texte)
+        {
+            var titre = Instantiate(modeleGroupe, liste);
+            titre.gameObject.SetActive(true);
+            titre.text = texte;
+            objetsListe.Add(titre.gameObject);
+        }
+
+        void AjouterLigne(UnityEngine.Events.UnityAction clic)
+        {
+            var bouton = Instantiate(modeleLigne, liste);
+            bouton.gameObject.SetActive(true);
+            bouton.onClick.AddListener(clic);
+            objetsListe.Add(bouton.gameObject);
+            var t = bouton.transform;
+            lignes.Add(new Ligne
+            {
+                fond = bouton.GetComponent<Image>(),
+                image = t.Find("Image").GetComponent<Image>(),
+                nom = t.Find("Nom").GetComponent<TMP_Text>(),
+                etat = t.Find("Etat").GetComponent<TMP_Text>(),
+                prix = t.Find("Prix").GetComponent<TMP_Text>(),
+            });
+        }
+
+        // Une ligne par produit, sous le titre de son groupe (créées à partir des modèles cachés).
+        void Reconstruire()
+        {
+            ViderListe();
+            string groupe = null;
+            for (int i = 0; i < produits.Count; i++)
+            {
+                if (produits[i].groupe != groupe)
+                {
+                    groupe = produits[i].groupe;
+                    AjouterTitre(groupe);
+                }
+                int index = i;
+                AjouterLigne(() =>
+                {
+                    choisi = index;
+                    quantite = 1;
+                });
+            }
+        }
+    }
+}

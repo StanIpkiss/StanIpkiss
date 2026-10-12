@@ -1,0 +1,128 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2045730cf6a0b24eb54da0bdf5489e6, type: 3}
+  m_Name: ReglagesRanch
+  m_EditorClassIdentifier: 
+  secondesSoifPleineAVide: 300
+  secondesFaimPleineAVide: 225
+  multiplicateurPrisePoids: 2.5
+  perteSanteParMinute: 2
+  gainSanteParMinute: 0.5
+  seuilBienNourri: 50
+  poidsDepart: 250
+  soifDepart: 80
+  faimDepart: 80
+  santeDepart: 100
+  minutesGestation: 1.1
+  minutesReposApresNaissance: 5
+  minutesCroissance: 3.3
+  poidsNaissance: 60
+  multiplicateurCroissanceVeau: 3
+  secondesParMois: 60
+  seuilSoif: 60
+  seuilAppelEau: 85
+  seuilFaim: 60
+  vitesseErrance: 0.8
+  vitesseVersAbreuvoir: 1.6
+  pauseErrance: {x: 2, y: 6}
+  vitesseBeteMenee: 4
+  soifRegagneeParSeconde: 15
+  faimRegagneeParSeconde: 8
+  eauDepartAbreuvoir: 50
+  eauParPointDeSoif: 0.2
+  seauPleinAuDepart: 0
+  toucheLacherSeau: 21
+  sensibiliteDeplacement: 1
+  modeInclinaison: 1
+  sensibiliteInclinaison: 1
+  sensibiliteMolette: 0.05
+  toucheInclinaison: 32
+  toucheChien: 17
+  porteeOrdreChien: 40
+  vitesseChien: 6
+  vitesseConduite: 2.2
+  capaciteFourche: 50
+  minutesRatelierPourUneBete: 3
+  seuilAppelNourriture: 85
+  stockDepart: 300
+  argentDepartTutoriel: 20
+  stockDepartTutoriel: 60
+  prixFoinTutoriel: 20
+  prixVeauVenteMaintenant: 450
+  prixVeauVenteApres: 650
+  prixParcelleTutoriel: 400
+  prixJeuneVeauTutoriel: 150
+  touchePasserEtape: 102
+  minutesParJour: 12
+  heureDepart: 6
+  heureReveil: 6
+  heureLeverSoleil: 6
+  heureCoucherSoleil: 20
+  sauvegardeActive: 1
+  toucheSauvegarde: 98
+  argentDepart: 20
+  terrainsMaxNiveau1: 2
+  niveauxTerrain:
+  - nom: Niveau 1
+    taille: {x: 12, y: 10}
+    maxBetes: 3
+    prix: 300
+  - nom: Niveau 2
+    taille: {x: 18, y: 14}
+    maxBetes: 6
+    prix: 600
+  - nom: Niveau 3
+    taille: {x: 20, y: 16}
+    maxBetes: 8
+    prix: 900
+  - nom: Niveau 4
+    taille: {x: 26, y: 20}
+    maxBetes: 12
+    prix: 1400
+  - nom: Niveau 5
+    taille: {x: 32, y: 24}
+    maxBetes: 18
+    prix: 2200
+  prixSeau: 50
+  prixBonbonne: 600
+  prixCiterne: 10000
+  prixAbreuvoirSimple: 300
+  prixAbreuvoirDouble: 550
+  prixAbreuvoirSource: 3000
+  prixBrouette: 50
+  prixBrouetteMoyenne: 150
+  prixQuad: 3500
+  prixGrandRatelier: 250
+  prixVeauFemelle: 300
+  prixVeauMale: 500
+  prixVacheAdulte: 2000
+  prixTaureauAdulte: 3100
+  prixStockFoin: 10
+  foinParAchat: 300
+  vitesseCamionnette: 12
+  vitesseRotationCamionnette: 70
+  noteNourritureFaible: 40
+  noteNourritureMoyenne: 70
+  noteNourritureElevee: 100
+  qualiteElevageExcellent: 90
+  qualiteElevageBon: 70
+  qualiteElevageMoyen: 50
+  rayonVente: 100
+  repousseSeulementSansBetes: 1
+  herbeMax: 100
+  herbeDepart: 100
+  minutesEpuisementHerbe: 3
+  betesReference: 3
+  minutesRepousseHerbe: 2.2
+  couleurHerbeRiche: {r: 0.25, g: 0.6, b: 0.2, a: 1}
+  couleurHerbeAbimee: {r: 0.7, g: 0.45, b: 0.18, a: 1}
+  couleurSolNu: {r: 0.42, g: 0.35, b: 0.25, a: 1}

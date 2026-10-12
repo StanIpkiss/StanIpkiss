@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Ranch
+{
+    // Une propriété du joueur : un rectangle (centré sur cet objet) où il construit son ranch.
+    // Sur le terrain, des piquets en marquent la limite ; en vue du ciel (PC), elle est tracée en jaune.
+    // Les terrains achetés pour cette propriété l'attendent ici, jusqu'à ce qu'on les installe depuis son PC.
+    public class ZoneRanch : MonoBehaviour
+    {
+        [Tooltip("Nom affiché quand on choisit où envoyer un terrain acheté.")]
+        [SerializeField] string nom = "Ton ranch";
+        [Tooltip("Dimensions de la propriété en mètres (X, Z).")]
+        [SerializeField] Vector2 taille = new Vector2(56f, 54f);
+        [Tooltip("Le tracé de la limite, affiché seulement en vue du ciel.")]
+        [SerializeField] LineRenderer trace;
+
+        static readonly List<ZoneRanch> toutes = new List<ZoneRanch>();
+        public static IReadOnlyList<ZoneRanch> Toutes => toutes;
+
+        // Niveaux des terrains achetés pour cette propriété, pas encore installés.
+        readonly List<int> terrainsEnAttente = new List<int>();
+        public IReadOnlyList<int> TerrainsEnAttente => terrainsEnAttente;
+        public void RecevoirTerrain(int niveau) => terrainsEnAttente.Add(niveau);
+        public void RetirerTerrain(int niveau) => terrainsEnAttente.Remove(niveau);
+        public void RestaurerTerrains(IEnumerable<int> niveaux)
+        {
+            terrainsEnAttente.Clear();
+            terrainsEnAttente.AddRange(niveaux);
+        }
+
+        // Les éléments de départ rangés dans le stock : cachés, jusqu'à ce qu'on les réinstalle.
+        readonly List<Deplacable> elementsEnStock = new List<Deplacable>();
+        public IReadOnlyList<Deplacable> ElementsEnStock => elementsEnStock;
+
+        // Raison pour laquelle un élément posé ne peut pas aller dans le stock (null : il peut).
+        // Tout se range, sauf la maison (c'est là qu'est le PC) et un pâturage qui a des bêtes.
+        public static string RefusStock(Deplacable element)
+        {
+            if (element.GetComponentInChildren<PosteDeGestion>(true)) return "la maison reste en place (c'est là qu'est le PC)";
+            var paturage = element.GetComponent<Paturage>();
+            if (paturage)
+                foreach (var bete in FindObjectsByType<Boeuf>(FindObjectsSortMode.None))
+                    if (bete.Paturage == paturage) return "il y a des bêtes dedans";
+            return null;
+        }
+
+        // Range un élément posé : un terrain acheté redevient un terrain à installer ; un élément de départ est caché.
+        public void Stocker(Deplacable element)
+        {
+            var paturage = element.GetComponent<Paturage>();
+            if (paturage && paturage.Achete)
+            {
+                RecevoirTerrain(paturage.Niveau);
+                Destroy(element.gameObject);
+                return;
+            }
+            if (!elementsEnStock.Contains(element)) elementsEnStock.Add(element);
+            element.gameObject.SetActive(false);
+        }
+
+        // Réinstallé depuis le stock : il réapparaît (le PC le pose ensuite à sa nouvelle place).
+        public void Sortir(Deplacable element)
+        {
+            elementsEnStock.Remove(element);
+            element.gameObject.SetActive(true);
+        }
+
+        public string Nom => nom;
+        public Vector2 Taille => taille;
+
+        void OnEnable() => toutes.Add(this);
+        void OnDisable() => toutes.Remove(this);
+
+        void Awake()
+        {
+            float x = taille.x / 2f, z = taille.y / 2f;
+            trace.positionCount = 4;
+            trace.loop = true;
+            trace.SetPositions(new[]
+            {
+                transform.TransformPoint(-x, 0.3f, -z), transform.TransformPoint(x, 0.3f, -z),
+                transform.TransformPoint(x, 0.3f, z), transform.TransformPoint(-x, 0.3f, z),
+            });
+            Afficher(false);
+        }
+
+        public void Afficher(bool visible) => trace.enabled = visible;
+
+        public bool Contient(Vector3 position)
+        {
+            Vector3 local = transform.InverseTransformPoint(position);
+            return Mathf.Abs(local.x) <= taille.x / 2f && Mathf.Abs(local.z) <= taille.y / 2f;
+        }
+
+        void OnDrawGizmosSelected()
+        {
+            Gizmos.color = Color.yellow;
+            Gizmos.matrix = transform.localToWorldMatrix;
+            Gizmos.DrawWireCube(Vector3.zero, new Vector3(taille.x, 0.1f, taille.y));
+        }
+    }
+}

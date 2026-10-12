@@ -1,0 +1,56 @@
+namespace Ranch
+{
+    // Tout ce qui peut aller dans l'inventaire du joueur.
+    public enum TypeObjet
+    {
+        Seau, Bonbonne, Brouette, BrouetteMoyenne,
+        AbreuvoirDouble, AbreuvoirSource, GrandRatelier, Terrain,
+        // Ajouté à la fin : l'ordre des valeurs est enregistré dans les scènes.
+        AbreuvoirSimple,
+    }
+
+    // Un objet de l'inventaire.
+    public interface IObjetInventaire
+    {
+        TypeObjet Type { get; }
+        // Le niveau d'un terrain (0 pour le reste).
+        int Niveau { get; }
+        // Le met dans les mains du joueur.
+        void Sortir(Mains mains);
+        // Le range : il disparaît du monde, avec ce qu'il contient.
+        void Ranger();
+    }
+
+    // Un objet à poser ou à installer, qui n'existe dans le monde qu'une fois posé : un abreuvoir (posé
+    // où l'on veut dans un pâturage) ou un grand râtelier (installé sur celui d'un pâturage).
+    // En main, rien n'est tenu : c'est PoseObjets qui montre où il ira.
+    public class ObjetAPoser : IObjetInventaire
+    {
+        public TypeObjet Type { get; }
+        public int Niveau { get; }
+
+        public ObjetAPoser(TypeObjet type, int niveau = 0)
+        {
+            Type = type;
+            Niveau = niveau;
+        }
+
+        public void Sortir(Mains mains) { }
+        public void Ranger() { }
+
+        public static string Nom(TypeObjet type, int niveau = 0) => type switch
+        {
+            TypeObjet.Seau => "Seau",
+            TypeObjet.Bonbonne => "Bonbonne",
+            TypeObjet.Brouette => "Brouette",
+            TypeObjet.BrouetteMoyenne => "Brouette moyenne",
+            TypeObjet.AbreuvoirSimple => "Abreuvoir simple",
+            TypeObjet.AbreuvoirDouble => "Abreuvoir double",
+            TypeObjet.AbreuvoirSource => "Abreuvoir relié à la source",
+            TypeObjet.GrandRatelier => "Grand râtelier",
+            _ => $"Terrain niveau {niveau}",
+        };
+
+        public static string Nom(IObjetInventaire objet) => Nom(objet.Type, objet.Niveau);
+    }
+}
