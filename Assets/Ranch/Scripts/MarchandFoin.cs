@@ -19,19 +19,78 @@ namespace Ranch
 
         protected override string Titre => "Magasin d'alimentation";
 
-        protected override List<Produit> Produits() => new List<Produit>
+        protected override List<Produit> Produits()
         {
-            new Produit
+            var produits = new List<Produit>();
+            if (!reglages)
             {
-                groupe = "Foin",
-                nom = $"Stock de {tas.Nourriture.Nom}",
-                image = image,
-                prix = Prix,
-                details = $"Quantité : {reglages.foinParAchat:0} · sur le tas : {tas.Quantite:0}",
-                description = "Posé sur le tas de la cour, à côté. Gare le pick-up sur la planche et charge-le à la fourche, puis vide-le dans le stock de la grange.",
-                limite = 10,
-                donner = () => tas.Livrer(reglages.foinParAchat),
-            },
-        };
+                Debug.LogError("Ranch : le marchand de foin n'a pas de réglages : menu « Ranch > Migrations > Réparer les liens vers les réglages ».", this);
+                return produits;
+            }
+            // Sans son tas (lien vide dans la scène), il ne vend que les graines.
+            if (tas) produits.Add(
+                new Produit
+                {
+                    groupe = "Foin",
+                    nom = $"Stock de {tas.Nourriture.Nom}",
+                    image = image,
+                    prix = Prix,
+                    details = $"Quantité : {reglages.foinParAchat:0} · sur le tas : {tas.Quantite:0}",
+                    description = "Posé sur le tas de la cour, à côté. Gare le pick-up sur la planche et charge-le à la fourche, puis vide-le dans le stock de la grange.",
+                    limite = 10,
+                    donner = () => tas.Livrer(reglages.foinParAchat),
+                });
+            // Les sacs de graines des poules (réglages : un prefab par taille).
+            foreach (var sac in reglages.sacsGraines)
+            {
+                if (!sac) continue;
+                produits.Add(new Produit
+                {
+                    groupe = "Graines (poules)",
+                    nom = sac.NomProduit,
+                    image = sac.Image,
+                    prix = sac.Prix,
+                    details = $"{sac.Contenance:0} kg de graines",
+                    description = "Dans ton inventaire. Sac en main, vise la mangeoire d'un poulailler et verse-le : les poules qui ont faim viennent picorer.",
+                    versInventaire = true,
+                    donner = () => mains.Inventaire.Ajouter(sac.Nouveau()),
+                });
+            }
+            // Il rachète les œufs des paniers de l'inventaire du joueur.
+            int oeufs = OeufsAVendre(out var panierImage);
+            produits.Add(new Produit
+            {
+                groupe = "Vendre",
+                nom = "Œuf",
+                image = panierImage,
+                prix = reglages.prixOeuf,
+                vente = true,
+                limite = oeufs,
+                details = oeufs > 0 ? $"{oeufs} œuf{(oeufs > 1 ? "s" : "")} dans tes paniers" : "Aucun œuf dans tes paniers",
+                description = "Le marchand rachète les œufs des paniers de ton inventaire. Ramasse-les dans les nids du poulailler, panier en main.",
+                donner = RetirerUnOeuf,
+            });
+            return produits;
+        }
+
+        // Les œufs de tous les paniers de l'inventaire (et l'image d'un panier, pour la fiche).
+        int OeufsAVendre(out Sprite imagePanier)
+        {
+            int total = 0;
+            imagePanier = null;
+            foreach (var objet in mains.Inventaire.Cases)
+                if (objet is Panier panier)
+                {
+                    total += panier.Oeufs;
+                    if (!imagePanier) imagePanier = panier.Image;
+                }
+            return total;
+        }
+
+        void RetirerUnOeuf()
+        {
+            foreach (var objet in mains.Inventaire.Cases)
+                if (objet is Panier panier && panier.RetirerOeuf()) return;
+        }
     }
 }

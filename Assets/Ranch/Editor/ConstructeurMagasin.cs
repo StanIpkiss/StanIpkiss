@@ -256,7 +256,9 @@ namespace Ranch.Editeur
         // d'abreuvoir a son prefab (simple, double, relié à la source) : c'est lui qui est posé.
         static void ConstruirePoseObjets(Materiaux m, ReglagesRanch reglages, Mains mains, InterfaceJeu interfaceJeu, Interaction interaction)
         {
-            var pose = mains.gameObject.AddComponent<PoseObjets>();
+            // Celle du prefab Joueur s'il en a une (sinon il y en aurait deux, dont une sans ses liens).
+            var pose = mains.GetComponent<PoseObjets>();
+            if (!pose) pose = mains.gameObject.AddComponent<PoseObjets>();
             Lier(pose, "reglages", reglages);
             Lier(pose, "modeleSimple", ModeleAbreuvoir(m, reglages, GenreAbreuvoir.Simple));
             Lier(pose, "modeleDouble", ModeleAbreuvoir(m, reglages, GenreAbreuvoir.Double));
@@ -306,7 +308,9 @@ namespace Ranch.Editeur
             texteEnMain.rectTransform.pivot = new Vector2(0.5f, 0f);
             FabriqueUI.Contourer(texteEnMain, new Color(0f, 0f, 0f, 0.9f));
 
-            var inventaire = mains.gameObject.AddComponent<InventaireJoueur>();
+            // Celui du prefab Joueur s'il en a un (sinon il y en aurait deux, dont un sans ses liens).
+            var inventaire = mains.GetComponent<InventaireJoueur>();
+            if (!inventaire) inventaire = mains.gameObject.AddComponent<InventaireJoueur>();
             Lier(inventaire, "mains", mains);
             Lier(inventaire, "reglages", reglages);
             Lier(inventaire, "modeleSeau", seau);

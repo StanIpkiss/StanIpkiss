@@ -157,10 +157,14 @@ namespace Ranch.Editeur
             carte.parcelle = ConstruirePaturage(m, reglages, temps, n.herbe, "ParcelleWalt", CentreParcelleWalt, TailleParcelle,
                 sud: false, ouest: true, est: false, porteTroupeau: new Vector3(-TailleParcelle.x / 2f, 0f, 0f), versInterieur: Vector3.right,
                 nomAffiche: nomParcelle);
-            carte.barriere = ConstruireBarriere(m, CentreRanchTuto + new Vector3(TailleParcelle.x / 2f, 0f, LargeurPortail / 2f));
-            // La barrière fait partie de ton pâturage : elle le suit s'il est déplacé.
-            carte.barriere.transform.SetParent(carte.ranch.transform, true);
-            Regler(carte.barriere, "ouverteAuDepart", p => p.boolValue = barriereOuverte);
+            // Chaque ouverture a sa barrière (celles des prefabs de pâturage). Pendant le tutoriel, les bêtes ne
+            // s'échappent pas : toutes sont ouvertes, sauf celle que le tutoriel apprend à ouvrir (vers la parcelle).
+            foreach (var paturage in new[] { carte.ranch, carte.parcelle })
+                foreach (var autre in paturage.GetComponentsInChildren<Barriere>(true))
+                    Regler(autre, "ouverteAuDepart", p => p.boolValue = true);
+            carte.barriere = BarriereLaPlusProche(carte.ranch, CentreRanchTuto + new Vector3(TailleParcelle.x / 2f, 0f, 0f));
+            if (carte.barriere) Regler(carte.barriere, "ouverteAuDepart", p => p.boolValue = barriereOuverte);
+            else Debug.LogError("Ranch : les pâturages n'ont pas de barrière : lance d'abord « Ranch > Migrations > Ajouter les barrières des pâturages ».");
 
             carte.modele = ConstruirePrefabBoeuf(m, reglages);
             carte.troupeau = new Boeuf[troupeau.Length];
@@ -781,22 +785,34 @@ namespace Ranch.Editeur
             ecrit.textWrappingMode = TextWrappingModes.NoWrap;
         }
 
-        // La barrière entre ton pâturage et la parcelle de Walt (prefab Barriere), posée sur ses gonds.
-        static Barriere ConstruireBarriere(Materiaux m, Vector3 gonds) =>
-            InstancierPrefab("Barriere", () => ConstruireModeleBarriere(m), gonds, Quaternion.identity).GetComponent<Barriere>();
-
-        // Un battant de deux lisses qui pivote sur ses gonds (à l'origine, l'ouverture vers -Z) et, ouvert,
-        // se plaque contre la clôture.
-        static Transform ConstruireModeleBarriere(Materiaux m)
+        // La barrière de pâturage (prefab Barriere) : un battant de deux lisses qui pivote sur ses gonds (à l'origine,
+        // l'ouverture vers -Z) et, ouvert, se plaque contre la clôture. Chaque ouverture de pâturage en a une.
+        // Prend le matériau existant sans changer sa couleur.
+        static Transform ConstruireModeleBarriere()
         {
+            var bois = MateriauExistant("BoisSombre", new Color(0.33f, 0.21f, 0.12f));
             var racine = new GameObject("Barriere").transform;
             var battant = Vide("Battant", racine, Vector3.zero);
             foreach (float y in new[] { 0.45f, 1.0f })
-                Bloc(PrimitiveType.Cube, "Lisse", battant, new Vector3(0f, y, -LargeurPortail / 2f), new Vector3(0.1f, 0.14f, LargeurPortail), m.boisSombre);
-            Bloc(PrimitiveType.Cube, "Montant", battant, new Vector3(0f, 0.7f, -LargeurPortail + 0.1f), new Vector3(0.1f, 1.2f, 0.12f), m.boisSombre);
+                Bloc(PrimitiveType.Cube, "Lisse", battant, new Vector3(0f, y, -LargeurPortail / 2f), new Vector3(0.1f, 0.14f, LargeurPortail), bois);
+            Bloc(PrimitiveType.Cube, "Montant", battant, new Vector3(0f, 0.7f, -LargeurPortail + 0.1f), new Vector3(0.1f, 1.2f, 0.12f), bois);
             var barriere = racine.gameObject.AddComponent<Barriere>();
             Lier(barriere, "battant", battant);
+            Regler(barriere, "largeur", p => p.floatValue = LargeurPortail);
             return racine;
+        }
+
+        // La barrière d'un pâturage la plus proche de ce point (null : aucune).
+        static Barriere BarriereLaPlusProche(Paturage paturage, Vector3 point)
+        {
+            Barriere meilleure = null;
+            float distance = float.MaxValue;
+            foreach (var barriere in paturage.GetComponentsInChildren<Barriere>(true))
+            {
+                float d = (barriere.Milieu - point).sqrMagnitude;
+                if (d < distance) { distance = d; meilleure = barriere; }
+            }
+            return meilleure;
         }
 
         // L'interface du tutoriel (objectif, dialogue, écran de fin), le marqueur et le Tutoriel lui-même.

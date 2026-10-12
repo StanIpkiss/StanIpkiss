@@ -16,8 +16,11 @@ namespace Ranch
     public abstract class Recipient : MonoBehaviour, IInteractif, IObjetInventaire
     {
         [SerializeField] protected ReglagesRanch reglages;
-        [Tooltip("Sert au balancement quand on marche.")]
+        [Tooltip("Sert au balancement quand on marche (vide : le corps du joueur qui le tient, trouvé tout seul).")]
         [SerializeField] CharacterController porteur;
+        [Tooltip("Position dans les mains, par rapport à la caméra (en bas à droite de l'écran). Réglée ici, sur le " +
+                 "récipient : elle ne dépend pas de sa place dans le prefab du joueur.")]
+        [SerializeField] Vector3 positionEnMain = new Vector3(0.3f, -0.42f, 0.62f);
 
         [Header("Stockage")]
         [Tooltip("Eau qu'il contient.")]
@@ -53,7 +56,6 @@ namespace Ranch
         [Tooltip("Tremblement (m) quand un jet le frappe.")]
         [SerializeField] float amplitudeTremblement = 0.0025f;
 
-        Vector3 positionEnMain;
         float phasePas;
         float poidsMonde;              // 0 = en main, 1 = sur la cible dans le monde
         Vector3 cibleMonde;
@@ -106,7 +108,9 @@ namespace Ranch
         {
             tous.Add(this);
             main = transform.parent;
-            positionEnMain = transform.localPosition;
+            // Sous la caméra du joueur : remis à sa place en main (sa position dans la scène ou le prefab ne compte pas).
+            if (main) transform.localPosition = positionEnMain;
+            if (!porteur) porteur = GetComponentInParent<CharacterController>(true);
             positionPrecedente = transform.position;
             rotationPrecedente = transform.rotation;
             if (reglages.seauPleinAuDepart) Eau = contenance;

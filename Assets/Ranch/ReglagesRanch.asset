@@ -106,6 +106,10 @@ MonoBehaviour:
   prixVeauMale: 500
   prixVacheAdulte: 2000
   prixTaureauAdulte: 3100
+  sacsGraines:
+  - {fileID: 6320886381384880402, guid: 5071047b9d2ba684681be27eacd63118, type: 3}
+  - {fileID: 6249393777651553561, guid: dce528aac28f9454da45d8be242eb1c6, type: 3}
+  - {fileID: 2182086211338852181, guid: 43fdf33d123d6b546a2ce54675990847, type: 3}
   prixStockFoin: 10
   foinParAchat: 300
   vitesseCamionnette: 12

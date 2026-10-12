@@ -113,6 +113,46 @@ namespace Ranch
             }
             return meilleur;
         }
+        // ───── Barrières ─────
+        // Les barrières de ses ouvertures (fermées au départ). Ouvertes, les bêtes peuvent s'échapper par là ;
+        // le chien ouvre et referme celle de la porte du troupeau quand il le mène ailleurs.
+
+        Barriere[] barrieres = new Barriere[0];
+        public IReadOnlyList<Barriere> Barrieres => barrieres;
+
+        // Une barrière ouverte au hasard (null : toutes fermées).
+        public Barriere BarriereOuverte()
+        {
+            int ouvertes = 0;
+            foreach (var b in barrieres) if (b && b.Ouverte) ouvertes++;
+            if (ouvertes == 0) return null;
+            int choisie = Random.Range(0, ouvertes);
+            foreach (var b in barrieres)
+                if (b && b.Ouverte && choisie-- == 0) return b;
+            return null;
+        }
+
+        // La barrière de la porte du troupeau (celle par où passe le chien) : la plus proche de la porte.
+        public Barriere BarriereDeLaPorte
+        {
+            get
+            {
+                Barriere meilleure = null;
+                float meilleure2 = float.MaxValue;
+                foreach (var b in barrieres)
+                {
+                    if (!b) continue;
+                    float d = (b.Milieu - porte.position).sqrMagnitude;
+                    if (d < meilleure2) { meilleure2 = d; meilleure = b; }
+                }
+                return meilleure;
+            }
+        }
+
+        // Juste devant une barrière, dans le pâturage, et juste derrière, dehors (« recul » mètres).
+        public Vector3 DevantLaBarriere(Barriere b, float recul = 2f) => b.Milieu - b.VersLExterieur(transform.position) * recul;
+        public Vector3 DerriereLaBarriere(Barriere b, float recul = 2.5f) => b.Milieu + b.VersLExterieur(transform.position) * recul;
+
         public Ratelier Ratelier => ratelier;
         public Nourriture NourritureHerbe => herbe;
         public Transform Porte => porte;
@@ -167,6 +207,19 @@ namespace Ranch
             };
         }
 
+        // Chemin d'une bête échappée (dehors) pour rentrer ici : devant la porte du troupeau côté dehors, la porte,
+        // puis l'intérieur.
+        public Vector3[] CheminDepuisDehors()
+        {
+            return new[]
+            {
+                porte.position - porte.forward * 4f,
+                porte.position,
+                porte.position + porte.forward * 3f,
+                PointAleatoire(),
+            };
+        }
+
         public void Arrivee() => Occupants++;
         public void Depart() => Occupants--;
 
@@ -175,7 +228,8 @@ namespace Ranch
             if (!temps) temps = FindAnyObjectByType<Temps>();
             if (!temps) Debug.LogError($"Ranch : pas d'horloge (Temps) dans la scène : l'herbe et les bêtes de {name} restent figées.", this);
             AjouterRatelier(ratelier);
-            Herbe = Mathf.Clamp(reglages.herbeDepart, 0f, reglages.herbeMax);
+            barrieres = GetComponentsInChildren<Barriere>(true);
+            Herbe =Mathf.Clamp(reglages.herbeDepart, 0f, reglages.herbeMax);
             if (sol) materiauSol = sol.material;
         }
 

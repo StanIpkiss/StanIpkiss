@@ -7,6 +7,8 @@ namespace Ranch
         AbreuvoirDouble, AbreuvoirSource, GrandRatelier, Terrain,
         // Ajouté à la fin : l'ordre des valeurs est enregistré dans les scènes.
         AbreuvoirSimple,
+        Panier,
+        SacGraines5, SacGraines10, SacGraines20,
     }
 
     // Un objet de l'inventaire.
@@ -48,6 +50,10 @@ namespace Ranch
             TypeObjet.AbreuvoirDouble => "Abreuvoir double",
             TypeObjet.AbreuvoirSource => "Abreuvoir relié à la source",
             TypeObjet.GrandRatelier => "Grand râtelier",
+            TypeObjet.Panier => "Panier",
+            TypeObjet.SacGraines5 => "Sac de graines 5 kg",
+            TypeObjet.SacGraines10 => "Sac de graines 10 kg",
+            TypeObjet.SacGraines20 => "Sac de graines 20 kg",
             _ => $"Terrain niveau {niveau}",
         };
 

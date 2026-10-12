@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace Ranch
 {
-    // Le texte d'interaction au centre et la fiche du bœuf regardé.
+    // Le texte d'interaction au centre et la fiche de la bête regardée.
     // N'a aucune logique de jeu : il lit l'état et l'affiche.
     public class InterfaceJeu : MonoBehaviour
     {
@@ -31,13 +31,13 @@ namespace Ranch
             finMessage = Time.unscaledTime + 2f;
         }
 
-        Boeuf boeufInspecte;
+        Animal animalInspecte;
 
         void Update()
         {
             texteArgent.text = $"{argent.Solde} €";
             if (texteMessage.gameObject.activeSelf && Time.unscaledTime > finMessage) texteMessage.gameObject.SetActive(false);
-            if (boeufInspecte) texteInspection.text = DecrireBoeuf(boeufInspecte);
+            if (animalInspecte) texteInspection.text = Decrire(animalInspecte);
             else if (panneauInspection.activeSelf) panneauInspection.SetActive(false);
         }
 
@@ -57,28 +57,48 @@ namespace Ranch
             if (visible) texteConsigne.text = texte;
         }
 
-        public void AfficherInspection(Boeuf boeuf)
+        // La fiche de la bête regardée (null : aucune).
+        public void AfficherInspection(Animal animal)
         {
-            boeufInspecte = boeuf;
-            panneauInspection.SetActive(boeuf);
+            animalInspecte = animal;
+            panneauInspection.SetActive(animal);
         }
+
+        // Chaque espèce a sa fiche : on n'y montre que ce qu'elle a.
+        string Decrire(Animal animal) => animal switch
+        {
+            Boeuf b => DecrireBoeuf(b),
+            Poule p => DecrirePoule(p),
+            _ => "",
+        };
 
         string DecrireBoeuf(Boeuf b)
         {
             return $"<b>{b.Nom}</b>\n" +
                    $"<i>{b.Description}</i>\n" +
-                   $"Soif : {Colorer(b.Soif)}\n" +
-                   $"Faim : {Colorer(b.Faim)}\n" +
-                   $"Santé : {Colorer(b.Sante)}\n" +
+                   $"Soif : {Colorer(b.Soif, reglages.seuilBienNourri)}\n" +
+                   $"Faim : {Colorer(b.Faim, reglages.seuilBienNourri)}\n" +
+                   $"Santé : {Colorer(b.Sante, reglages.seuilBienNourri)}\n" +
                    $"Poids : {b.Poids:0} kg · {b.AgeMois:0} mois\n" +
                    $"Qualité : {b.Qualite:0} ({reglages.QualiteElevage(b)})";
         }
 
-        // Rouge = danger (santé qui baisse bientôt), orange = ne grossit plus, vert = profite.
-        string Colorer(float valeur)
+        string DecrirePoule(Poule p)
+        {
+            return $"<b>{p.Nom}</b>\n" +
+                   (p.Ponte != "" ? $"<i>{p.Ponte}</i>\n" : "") +
+                   $"Soif : {Colorer(p.Soif, p.SeuilBienNourri)}\n" +
+                   $"Faim : {Colorer(p.Faim, p.SeuilBienNourri)}\n" +
+                   $"Santé : {Colorer(p.Sante, p.SeuilBienNourri)}\n" +
+                   $"Poids : {p.Poids:0.00} kg / {p.PoidsMaxAdulte:0.00} kg · {p.AgeMois:0} mois\n" +
+                   $"Qualité : {p.Qualite:0} ({reglages.QualiteElevage(p)})";
+        }
+
+        // Rouge = danger, orange = sous le seuil (ne grossit plus, ou a faim), vert = profite.
+        string Colorer(float valeur, float seuilAttention)
         {
             string couleur = valeur <= 20f ? CouleursTexte.Danger
-                : valeur <= reglages.seuilBienNourri ? CouleursTexte.Attention
+                : valeur <= seuilAttention ? CouleursTexte.Attention
                 : CouleursTexte.Ok;
             return $"<color={couleur}>{valeur:0}</color>";
         }

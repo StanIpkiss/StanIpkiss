@@ -8,7 +8,7 @@ namespace Ranch
     // Côté eau, tout est pensé pour que le geste du joueur ait une réponse :
     // une bête assoiffée attend devant le bac vide, les bêtes accourent quand
     // on verse, et elles remuent la queue en buvant.
-    public class Boeuf : MonoBehaviour, IInteractif
+    public class Boeuf : Animal, IInteractif
     {
         public enum Sexe { Vache, Taureau }
 
@@ -31,6 +31,8 @@ namespace Ranch
         public static bool GestationEnPause;
         // Vrai pendant le tutoriel : la santé ne descend jamais à 0 (aucune bête ne meurt).
         public static bool Immortelles;
+        // Faux pendant le tutoriel : les bêtes ne s'échappent pas par une barrière ouverte.
+        public static bool EvasionsPossibles = true;
 
         // Toutes les bêtes du ranch : sert à trouver un taureau dans le même pâturage.
         static readonly List<Boeuf> toutes = new List<Boeuf>();
@@ -49,10 +51,9 @@ namespace Ranch
         const float Rassasiee = 98f;
         const float AngleTeteBaissee = 60f;
         const float DureeContentement = 3f;
-        // Au-delà, une bête qui n'avance plus (coincée contre une clôture ou une autre bête) change de but.
-        const float DureeBlocageMax = 1.5f;
 
-        enum Activite { Errance, VersAbreuvoir, Boit, Broute, VersRatelier, MangeFoin, Conduite, Menee, Transportee }
+        // Les dernières : s'échapper par une barrière ouverte (aller devant, passer), puis errer dehors.
+        enum Activite { Errance, VersAbreuvoir, Boit, Broute, VersRatelier, MangeFoin, Conduite, Menee, Transportee, VersLaBarriere, Sort, Echappee }
 
         [SerializeField] ReglagesRanch reglages;
         [SerializeField] Paturage paturage;
@@ -106,46 +107,30 @@ namespace Ranch
         int etapeChemin;
         Paturage paturageVise;
         Vector3 destination;
-        CharacterController corps;
         Mains meneur;
         Remorque vehicule;
-        // Effet sur la santé : ce que la bête mange, et depuis combien de minutes elle ne mange que ça.
-        Nourriture dernierRepas;
-        float minutesMemeNourriture;
         [Tooltip("Coché : la bête commence veau (poids de naissance, âge 0).")]
         [SerializeField] bool estNe;
-        float tempsBloque;
         float finPause;
         float finContentement;
 
         public string Nom { get; private set; }
-        public float Soif => soif;
-        public float Faim => faim;
-        public float Sante => sante;
+        public override float Soif => soif;
+        public override float Faim => faim;
+        public override float Sante => sante;
         public float Poids => poids;
         public Sexe SexeBete => sexe;
 
-        // Qualité de l'élevage (0-100) : moitié la moyenne des jauges (soif, faim, santé) sur toute
-        // la vie de la bête, moitié la note moyenne de ce qu'elle a mangé.
-        // Les bêtes de départ ont l'âge adulte mais n'ont pas d'historique : la moyenne part de leur arrivée.
-        // Non sérialisés : un veau (copie de sa mère) repart de zéro.
-        float cumulJauges, minutesSuivies, cumulNoteNourriture, unitesMangees;
-        float JaugesActuelles => (soif + faim + sante) / 3f;
-        public float Qualite
-        {
-            get
-            {
-                float jauges = minutesSuivies > 0f ? cumulJauges / minutesSuivies : JaugesActuelles;
-                return unitesMangees > 0f ? (jauges + cumulNoteNourriture / unitesMangees) / 2f : jauges;
-            }
-        }
+        // Les bêtes de départ ont l'âge adulte mais n'ont pas d'historique : leur qualité part de leur arrivée.
         public bool EstAdulte => ageMinutes >= reglages.minutesCroissance;
         public float AgeMois => ageMinutes * 60f / reglages.secondesParMois;
         // Minutes avant la naissance du veau (0 = pas pleine).
         public float MinutesAvantNaissance => gestationRestante;
 
-        // Ce que montre la fiche : sexe, veau, ou vache pleine avec le temps avant la naissance.
-        public string Description
+        // Ce que montre la fiche : sexe, veau, ou vache pleine avec le temps avant la naissance ; échappée, d'abord ça.
+        public string Description => Echappee ? $"{DescriptionBete} · ÉCHAPPÉE : ramène-la au licol ou avec le chien" : DescriptionBete;
+
+        string DescriptionBete
         {
             get
             {
@@ -199,18 +184,14 @@ namespace Ranch
         public BeteSauvee Sauver() => new BeteSauvee
         {
             numero = numero, sexe = (int)sexe, paturage = paturage ? paturage.name : "",
-            position = AvecLeJoueur || EnConduite ? paturage.PointAleatoire() : transform.position,
+            // Une bête échappée est sauvée dans son pâturage (au rechargement, elle y est).
+            position = AvecLeJoueur || EnConduite || Echappee ? paturage.PointAleatoire() : transform.position,
             rotationY = transform.eulerAngles.y,
             soif = soif, faim = faim, sante = sante, poids = poids, ageMinutes = ageMinutes,
             gestationRestante = gestationRestante, reposRestant = reposRestant,
             cumulJauges = cumulJauges, minutesSuivies = minutesSuivies,
             cumulNoteNourriture = cumulNoteNourriture, unitesMangees = unitesMangees,
         };
-
-        void Awake()
-        {
-            corps = GetComponent<CharacterController>();
-        }
 
         void Start()
         {
@@ -286,11 +267,12 @@ namespace Ranch
         public bool EnConduite => activite == Activite.Conduite;
 
         // Poussée par le chien : la bête suit le chemin de barrière en barrière jusqu'au pâturage visé.
+        // Échappée : depuis dehors, par la porte du pâturage visé (même si c'est le sien).
         public void Conduire(Paturage cible)
         {
-            if (cible == paturage || AvecLeJoueur) return;
+            if (AvecLeJoueur || (cible == paturage && !Echappee)) return;
             LibererPlaces();
-            chemin = paturage.CheminVers(cible);
+            chemin = Echappee ? cible.CheminDepuisDehors() : paturage.CheminVers(cible);
             etapeChemin = 0;
             paturageVise = cible;
             activite = Activite.Conduite;
@@ -438,27 +420,11 @@ namespace Ranch
             soif = Mathf.Max(0f, soif - reglages.BaisseSoifParMinute * minutes);
             faim = Mathf.Max(0f, faim - reglages.BaisseFaimParMinute * Stats.multiplicateurFaim * minutes);
 
-            bool enManque = soif <= 0f || faim <= 0f;
-            bool bienNourrie = soif > reglages.seuilBienNourri && faim > reglages.seuilBienNourri;
-
-            // Effet de la nourriture sur la santé : positif tant qu'elle en mange, négatif si
-            // c'est sa seule nourriture depuis trop longtemps.
-            if (dernierRepas)
-            {
-                minutesMemeNourriture += minutes;
-                if (dernierRepas.effetSante == EffetSante.Positif) sante += dernierRepas.santeParMinute * minutes;
-                else if (dernierRepas.effetSante == EffetSante.NegatifALaLongue && minutesMemeNourriture > dernierRepas.minutesAvantEffetNegatif)
-                    sante -= dernierRepas.santeParMinute * minutes;
-            }
-
-            if (enManque) sante -= reglages.perteSanteParMinute * minutes;
-            else if (bienNourrie) sante += reglages.gainSanteParMinute * minutes;
-            sante = Mathf.Clamp(sante, Immortelles ? 1f : 0f, 100f);
+            sante = Mathf.Clamp(sante + SanteGagnee(minutes, reglages.seuilBienNourri, reglages.perteSanteParMinute, reglages.gainSanteParMinute),
+                Immortelles ? 1f : 0f, 100f);
 
             ageMinutes += minutes;
-            cumulJauges += JaugesActuelles * minutes;
-            minutesSuivies += minutes;
-
+            SuivreJauges(minutes);
         }
 
         bool BienNourrie => soif > reglages.seuilBienNourri && faim > reglages.seuilBienNourri;
@@ -643,6 +609,38 @@ namespace Ranch
                     {
                         finPause = Time.time + Random.Range(reglages.pauseErrance.x, reglages.pauseErrance.y);
                         destination = paturage.PointAleatoire();
+                        TenterEvasion();
+                    }
+                    break;
+
+                case Activite.VersLaBarriere:
+                    // Refermée entre-temps : elle retourne flâner.
+                    if (!barriereEvasion || !barriereEvasion.Ouverte) CommencerErrance();
+                    else if (Avancer(destination, reglages.vitesseErrance) || ArriveeGenee())
+                    {
+                        destination = paturage.DerriereLaBarriere(barriereEvasion);
+                        activite = Activite.Sort;
+                    }
+                    else if (Bloquee()) CommencerErrance();
+                    break;
+
+                case Activite.Sort:
+                    if (Avancer(destination, reglages.vitesseErrance) || ArriveeGenee())
+                    {
+                        activite = Activite.Echappee;
+                        centreEchappee = transform.position;
+                        destination = PointDehors();
+                    }
+                    else if (Bloquee()) CommencerErrance();
+                    break;
+
+                case Activite.Echappee:
+                    // Elle erre dehors, sans boire ni manger, et ne rentre pas seule.
+                    if (Time.time < finPause) break;
+                    if (Avancer(destination, reglages.vitesseErrance) || Bloquee())
+                    {
+                        finPause = Time.time + Random.Range(reglages.pauseErrance.x, reglages.pauseErrance.y);
+                        destination = PointDehors();
                     }
                     break;
 
@@ -703,15 +701,10 @@ namespace Ranch
         void Manger(Nourriture nourriture, float unites)
         {
             if (unites <= 0f) return;
-            if (nourriture != dernierRepas) minutesMemeNourriture = 0f;
-            dernierRepas = nourriture;
             faim += unites * nourriture.valeurNutritive;
-            cumulNoteNourriture += reglages.NoteNourriture(nourriture) * unites;
-            unitesMangees += unites;
-            float rapport = poids / Mathf.Max(1f, Stats.poidsMax);
-            float ralenti = Mathf.Max(0f, 1f - rapport * rapport);
-            poids += unites * nourriture.gainPoids * reglages.multiplicateurPrisePoids
-                     * (EstAdulte ? 1f : reglages.multiplicateurCroissanceVeau) * ralenti;
+            NoterRepas(nourriture, unites, reglages.NoteNourriture(nourriture));
+            poids += PoidsPris(unites * nourriture.gainPoids * reglages.multiplicateurPrisePoids
+                     * (EstAdulte ? 1f : reglages.multiplicateurCroissanceVeau), poids, Mathf.Max(1f, Stats.poidsMax));
         }
 
         // Appelé pendant qu'on verse : la réponse immédiate du troupeau au geste du joueur.
@@ -758,6 +751,38 @@ namespace Ranch
             destination = abreuvoir.PlacePour(this);
         }
 
+        // ───── S'échapper ─────
+
+        // Sortie par une barrière ouverte : elle erre dehors autour de l'endroit où elle est sortie.
+        public bool Echappee => activite == Activite.Echappee;
+        Barriere barriereEvasion;
+        Vector3 centreEchappee;
+
+        // Elle vient de choisir où flâner : si une barrière de son pâturage est ouverte, elle peut aller voir dehors.
+        // (Pas pendant le tutoriel, ni pendant que le chien mène le troupeau.)
+        void TenterEvasion()
+        {
+            if (!EvasionsPossibles || Chien.AuTravail || Random.value >= reglages.chanceEvasion) return;
+            var barriere = paturage.BarriereOuverte();
+            if (!barriere) return;
+            LibererPlaces();
+            barriereEvasion = barriere;
+            destination = paturage.DevantLaBarriere(barriere);
+            activite = Activite.VersLaBarriere;
+        }
+
+        // Un point dehors, près de l'endroit où elle est sortie : jamais dans un pâturage (elle ne rentre pas seule).
+        Vector3 PointDehors()
+        {
+            for (int essai = 0; essai < 8; essai++)
+            {
+                var cercle = Random.insideUnitCircle * reglages.rayonEchappee;
+                Vector3 point = centreEchappee + new Vector3(cercle.x, 0f, cercle.y);
+                if (!Paturage.Contenant(point)) return point;
+            }
+            return transform.position;
+        }
+
         void CommencerErrance()
         {
             LibererPlaces();
@@ -781,55 +806,12 @@ namespace Ranch
             if (ratelier) ratelier.Liberer(this);
         }
 
-        // Déplacement vers la cible avec un vrai corps (CharacterController) : la bête
-        // glisse le long des clôtures et des autres bêtes au lieu de les traverser.
-        // Retourne vrai une fois arrivée.
-        bool Avancer(Vector3 cible, float vitesse)
-        {
-            Vector3 versCible = cible - transform.position;
-            versCible.y = 0f;
-            float distance = versCible.magnitude;
-            if (distance < 0.15f)
-            {
-                tempsBloque = 0f;
-                return true;
-            }
-
-            Vector3 direction = versCible / distance;
-            Regarder(cible);
-            // Ralentit tant qu'elle n'est pas tournée vers sa cible : évite de « glisser » de côté.
-            float alignement = Mathf.Max(0.2f, Vector3.Dot(transform.forward, direction));
-            float voulu = Mathf.Min(vitesse * alignement * Time.deltaTime, distance);
-            Vector3 avant = transform.position;
-            corps.Move(direction * voulu + Vector3.down * 5f * Time.deltaTime);
-            Vector3 fait = transform.position - avant;
-            fait.y = 0f;
-            tempsBloque = fait.magnitude < voulu * 0.3f ? tempsBloque + Time.deltaTime : 0f;
-            return false;
-        }
-
-        bool Bloquee()
-        {
-            if (tempsBloque < DureeBlocageMax) return false;
-            tempsBloque = 0f;
-            return true;
-        }
-
         // Coincée tout près de sa place (une autre bête la gêne) : elle s'arrête là.
         bool ArriveeGenee()
         {
             Vector3 ecart = destination - transform.position;
             ecart.y = 0f;
             return tempsBloque > 0.5f && ecart.magnitude < 1.5f;
-        }
-
-        void Regarder(Vector3 point)
-        {
-            Vector3 direction = point - transform.position;
-            direction.y = 0f;
-            if (direction.sqrMagnitude < 0.0001f) return;
-            transform.rotation = Quaternion.RotateTowards(
-                transform.rotation, Quaternion.LookRotation(direction), 120f * Time.deltaTime);
         }
 
         void AnimerTeteEtQueue()

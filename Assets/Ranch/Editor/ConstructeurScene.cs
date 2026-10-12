@@ -498,6 +498,19 @@ namespace Ranch.Editeur
             // Grands poteaux sombres pour repérer la barrière de loin.
             Bloc(PrimitiveType.Cube, "Barriere", cloture, milieu - demi + Vector3.up * 1.1f, new Vector3(0.25f, 2.2f, 0.25f), m.boisSombre);
             Bloc(PrimitiveType.Cube, "Barriere", cloture, milieu + demi + Vector3.up * 1.1f, new Vector3(0.25f, 2.2f, 0.25f), m.boisSombre);
+            // La barrière qui ferme l'ouverture (fermée au départ) : gonds sur le poteau côté b, battant vers a.
+            AjouterBarriereOuverture(cloture, milieu + demi, b - a);
+        }
+
+        // Une barrière de pâturage (prefab Barriere) sur un emplacement de la clôture, à sa place exacte : le prefab
+        // imbriqué n'a aucune position à retenir. « direction » : de l'autre poteau vers les gonds.
+        static void AjouterBarriereOuverture(Transform cloture, Vector3 gonds, Vector3 direction)
+        {
+            direction.y = 0f;
+            var emplacement = Vide("EmplacementBarriere", cloture, new Vector3(gonds.x, 0f, gonds.z));
+            emplacement.localRotation = Quaternion.LookRotation(direction.normalized);
+            var barriere = (GameObject)PrefabUtility.InstantiatePrefab(PrefabModele("Barriere", ConstruireModeleBarriere), emplacement);
+            barriere.name = "BarrierePaturage";
         }
 
         static void Troncon(Transform parent, Vector3 a, Vector3 b, Material materiau)
@@ -1139,12 +1152,28 @@ namespace Ranch.Editeur
 
         // ───────────────────────────── Joueur ─────────────────────────────
 
+        // Le joueur (prefab Joueur/Joueur, créé une fois, jamais écrasé) : son corps, sa caméra, ce qu'il tient
+        // (seau, bonbonne rangée, pancarte). Seuls les liens vers la scène (chien, interface, inventaire…) sont
+        // faits sur l'instance. Pour les scènes d'avant le prefab : Migrations/JoueurEnPrefab.
         static Joueur ConstruireJoueur(Materiaux m, ReglagesRanch reglages, Vector3 position, bool avecChien,
             out Camera cameraJoueur, out Mains mains, out Interaction interaction)
         {
-            var racine = new GameObject("Joueur");
+            var t = InstancierPrefab(PrefabJoueur, () => ConstruireModeleJoueur(m, reglages), position, Quaternion.identity, DossierJoueur);
+            t.name = PrefabJoueur;
+            var joueur = t.GetComponent<Joueur>();
+            interaction = t.GetComponent<Interaction>();
+            mains = t.GetComponent<Mains>();
+            cameraJoueur = t.GetComponentInChildren<Camera>(true);
+            if (avecChien) Lier(interaction, "chien", ConstruireChien(m, reglages, t));
+            return joueur;
+        }
+
+        const string PrefabJoueur = "Joueur", DossierJoueur = "Joueur";
+
+        static Transform ConstruireModeleJoueur(Materiaux m, ReglagesRanch reglages)
+        {
+            var racine = new GameObject(PrefabJoueur);
             racine.tag = "Player";
-            racine.transform.position = position;
 
             var controleur = racine.AddComponent<CharacterController>();
             controleur.height = 1.8f;
@@ -1153,13 +1182,13 @@ namespace Ranch.Editeur
             controleur.stepOffset = 0.3f;
 
             var joueur = racine.AddComponent<Joueur>();
-            interaction = racine.AddComponent<Interaction>();
+            var interaction = racine.AddComponent<Interaction>();
 
             var objetCamera = new GameObject("Camera");
             objetCamera.tag = "MainCamera";
             objetCamera.transform.SetParent(racine.transform, false);
             objetCamera.transform.localPosition = new Vector3(0f, 1.6f, 0f);
-            cameraJoueur = objetCamera.AddComponent<Camera>();
+            var cameraJoueur = objetCamera.AddComponent<Camera>();
             cameraJoueur.nearClipPlane = 0.05f;
             cameraJoueur.fieldOfView = 70f;
             // Le ciel (skybox du jour et de la nuit) ; la couleur unie seulement si la scène n'en a pas.
@@ -1172,14 +1201,18 @@ namespace Ranch.Editeur
             ConstruireRecipient<Bonbonne>("Bonbonne", () => ConstruireModeleBonbonne(m, reglages), objetCamera.transform, controleur, rangeAuDepart: true);
             Lier(joueur, "cameraJoueur", objetCamera.transform);
 
-            mains = racine.AddComponent<Mains>();
+            var mains = racine.AddComponent<Mains>();
             Lier(mains, "reglages", reglages);
             Lier(mains, "joueur", joueur);
             Lier(mains, "cameraJoueur", objetCamera.transform);
             Lier(mains, "seauDeDepart", seau);
 
-            if (avecChien) Lier(interaction, "chien", ConstruireChien(m, reglages, racine.transform));
-            return joueur;
+            ConstruirePancarteEnMain(m, objetCamera.transform, reglages);
+            Lier(interaction, "joueur", joueur);
+            Lier(interaction, "cameraJoueur", cameraJoueur);
+            Lier(interaction, "mains", mains);
+            Lier(interaction, "reglages", reglages);
+            return racine.transform;
         }
 
         // Un récipient du joueur (prefab Seau ou Bonbonne), tenu en bas à droite de l'écran.
@@ -1414,8 +1447,7 @@ namespace Ranch.Editeur
         static Argent ConstruireJoueurEtVente(Materiaux m, ReglagesRanch reglages, Remorque remorque,
             Vector3 positionJoueur, bool avecChien, Vector3 positionAcheteur, Vector3 regardeAcheteur, out Transform acheteur, out Transform canvasInterface)
         {
-            var joueur = ConstruireJoueur(m, reglages, positionJoueur, avecChien, out var cameraJoueur, out var mains, out var interaction);
-            ConstruirePancarteEnMain(m, cameraJoueur.transform, reglages);
+            ConstruireJoueur(m, reglages, positionJoueur, avecChien, out _, out var mains, out var interaction);
             var argent = new GameObject("Argent").AddComponent<Argent>();
             Lier(argent, "reglages", reglages);
             var interfaceJeu = ConstruireInterface(reglages, argent, out var canvas);
@@ -1425,11 +1457,7 @@ namespace Ranch.Editeur
             ConstruirePoseObjets(m, reglages, mains, interfaceJeu, interaction);
             acheteur = ConstruireAcheteur(m, reglages, argent, remorque, menuVente, positionAcheteur, regardeAcheteur);
 
-            Lier(interaction, "joueur", joueur);
-            Lier(interaction, "cameraJoueur", cameraJoueur);
-            Lier(interaction, "mains", mains);
             Lier(interaction, "interfaceJeu", interfaceJeu);
-            Lier(interaction, "reglages", reglages);
             return argent;
         }
 

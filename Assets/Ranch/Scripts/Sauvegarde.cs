@@ -93,6 +93,9 @@ namespace Ranch
             public float rotationY;
             public float eau;
             public LotSauve lot;
+            public int oeufs;
+            // Sac de graines : ce qui reste dedans (kg).
+            public float graines;
         }
 
         [Serializable]
@@ -123,6 +126,10 @@ namespace Ranch
             // Ancien format : les terrains achetés, chargés dans le pick-up.
             public List<int> inventaire = new List<int>();
             public List<ObjetSauve> objets = new List<ObjetSauve>();
+            // Faux dans les sauvegardes d'avant le panier : les paniers de la scène restent alors où ils sont.
+            public bool paniersSauves;
+            // Même chose pour les sacs de graines.
+            public bool sacsSauves;
             public int caseEnMain = -1;
             public List<PaturageSauve> paturages = new List<PaturageSauve>();
             public List<TasSauve> tas = new List<TasSauve>();
@@ -440,6 +447,11 @@ namespace Ranch
                 if (r.EstPose) partie.objets.Add(SauverObjet(r, -1));
             foreach (var b in Brouette.Toutes)
                 if (b.gameObject.activeSelf && !inventaireJoueur.Contient(b)) partie.objets.Add(SauverObjet(b, -1));
+            foreach (var p in Panier.Tous)
+                if (p.EstPose) partie.objets.Add(SauverObjet(p, -1));
+            foreach (var s in SacGraines.Tous)
+                if (s.EstPose) partie.objets.Add(SauverObjet(s, -1));
+            partie.paniersSauves = partie.sacsSauves = true;
         }
 
         static ObjetSauve SauverObjet(IObjetInventaire objet, int caseInventaire)
@@ -452,6 +464,8 @@ namespace Ranch
             }
             if (objet is Recipient r) sauve.eau = r.Eau;
             if (objet is Brouette b) sauve.lot = SauverLot(b.Contenu);
+            if (objet is Panier p) sauve.oeufs = p.Oeufs;
+            if (objet is SacGraines s) sauve.graines = s.Quantite;
             return sauve;
         }
 
@@ -462,9 +476,13 @@ namespace Ranch
             var inventaireJoueur = joueur.GetComponent<Mains>().Inventaire;
             var recipients = new List<Recipient>(Recipient.Tous);
             var brouettes = new List<Brouette>(Brouette.Toutes);
+            var paniers = new List<Panier>(Panier.Tous);
             inventaireJoueur.Restaurer(new IObjetInventaire[0], -1);
             foreach (var r in recipients) r.Ranger();
             foreach (var b in brouettes) b.Ranger();
+            if (partie.paniersSauves) foreach (var p in paniers) p.Ranger();
+            var sacs = new List<SacGraines>(SacGraines.Tous);
+            if (partie.sacsSauves) foreach (var s in sacs) s.Ranger();
 
             var cases = new IObjetInventaire[InventaireJoueur.NombreCases];
             foreach (var sauve in partie.objets)
@@ -489,6 +507,24 @@ namespace Ranch
                     RestaurerLot(b.Contenu, sauve.lot);
                     if (sauve.caseInventaire < 0) b.PoserA(sauve.position, sauve.rotationY);
                     objet = b;
+                }
+                else if (type == TypeObjet.Panier)
+                {
+                    var p = paniers.Count > 0 ? paniers[0] : inventaireJoueur.NouveauPanier();
+                    if (!p) continue; // aucun panier dans cette scène pour en copier un
+                    paniers.Remove(p);
+                    p.RestaurerOeufs(sauve.oeufs);
+                    if (sauve.caseInventaire < 0) p.PoserA(sauve.position, sauve.rotationY);
+                    objet = p;
+                }
+                else if (type == TypeObjet.SacGraines5 || type == TypeObjet.SacGraines10 || type == TypeObjet.SacGraines20)
+                {
+                    var s = sacs.Find(x => x.Type == type) ?? inventaireJoueur.NouveauSac(type);
+                    if (!s) continue; // pas de sac de ce type dans les réglages
+                    sacs.Remove(s);
+                    s.RestaurerQuantite(sauve.graines);
+                    if (sauve.caseInventaire < 0) s.PoserA(sauve.position, sauve.rotationY);
+                    objet = s;
                 }
                 else if (type == TypeObjet.Terrain)
                 {

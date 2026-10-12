@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Ranch
@@ -29,6 +29,12 @@ namespace Ranch
         [Tooltip("Hauteur du point tenu (ouverture du seau, tête de la fourche) : min / max.")]
         [SerializeField] protected Vector2 limitesHauteur = new Vector2(0.4f, 1.4f);
         [SerializeField] float hauteurDepart = 0.4f;
+        [Tooltip("Vitesse à laquelle la souris (haut/bas) monte ou descend l'outil, pour ce mini-jeu : 1 = normal, " +
+                 "0,5 = deux fois plus lent, 2 = deux fois plus rapide. S'ajoute au réglage général « sensibilité de déplacement ».")]
+        [SerializeField, Min(0.01f)] float vitesseHauteur = 1f;
+        [Tooltip("Vitesse à laquelle la souris (ou la molette) incline l'outil, pour ce mini-jeu : 1 = normal, " +
+                 "0,5 = deux fois plus lent, 2 = deux fois plus rapide. S'ajoute aux réglages généraux d'inclinaison.")]
+        [SerializeField, Min(0.01f)] float vitesseInclinaison = 1f;
         [Tooltip("Inclinaison de l'outil en degrés.")]
         [SerializeField] Vector2 limitesInclinaison = new Vector2(-60f, 80f);
         [SerializeField] Key toucheSortie = Key.E;
@@ -106,6 +112,10 @@ namespace Ranch
         // Hauteur la plus basse permise (l'eau dormante y fait flotter le seau).
         protected virtual float HauteurMinimale(float inclinaisonActuelle) => limitesHauteur.x;
 
+        // Le cadrage de la caméra (repère local) : fixe par défaut, un mini-jeu peut le faire suivre l'outil.
+        protected virtual Vector3 PositionCadrage => positionCadrage;
+        protected virtual Vector3 PointVise => pointVise;
+
         protected virtual void Update()
         {
             if (actif) Piloter();
@@ -127,21 +137,21 @@ namespace Ranch
                 // (mode Souris) ou par la touche maintenue + souris (mode Touche).
                 Vector2 delta = souris.delta.ReadValue();
                 bool toucheTenue = InclinaisonActive && !inclinaisonALaSouris && orienter;
-                if (toucheTenue) inclinaison += delta.x * DegresParPixel * reglages.sensibiliteInclinaison;
+                if (toucheTenue) inclinaison += delta.x * DegresParPixel * reglages.sensibiliteInclinaison * vitesseInclinaison;
                 else
                 {
                     // Vue depuis -X : la droite de l'écran est vers -Z local.
                     distance -= delta.x * MetresParPixel * reglages.sensibiliteDeplacement;
-                    hauteur += delta.y * MetresParPixel * reglages.sensibiliteDeplacement;
+                    hauteur += delta.y * MetresParPixel * reglages.sensibiliteDeplacement * vitesseHauteur;
                 }
-                if (InclinaisonActive && inclinaisonALaSouris) inclinaison += souris.scroll.ReadValue().y * DegresParUniteMolette * reglages.sensibiliteMolette;
+                if (InclinaisonActive && inclinaisonALaSouris) inclinaison += souris.scroll.ReadValue().y * DegresParUniteMolette * reglages.sensibiliteMolette * vitesseInclinaison;
                 distance = Mathf.Clamp(distance, limitesDistance.x, limitesDistance.y);
             }
             else if (souris != null)
             {
                 Vector2 delta = souris.delta.ReadValue();
-                if (inclinaisonALaSouris || !orienter) hauteur += delta.y * MetresParPixel * reglages.sensibiliteDeplacement;
-                if (orienter) inclinaison += delta.x * DegresParPixel * reglages.sensibiliteInclinaison;
+                if (inclinaisonALaSouris || !orienter) hauteur += delta.y * MetresParPixel * reglages.sensibiliteDeplacement * vitesseHauteur;
+                if (orienter) inclinaison += delta.x * DegresParPixel * reglages.sensibiliteInclinaison * vitesseInclinaison;
             }
             inclinaison = Mathf.Clamp(inclinaison, limitesInclinaison.x, limitesInclinaison.y);
             hauteur = Mathf.Max(HauteurMinimale(inclinaison), Mathf.Min(hauteur, limitesHauteur.y));
@@ -149,12 +159,16 @@ namespace Ranch
             PlacerOutil();
 
             // La frame d'entrée, [E] est la touche qui vient d'ouvrir le mini-jeu.
-            if (Time.frameCount != frameEntree && clavier != null && clavier[toucheSortie].wasPressedThisFrame)
-            {
-                actif = false;
-                mains.Consigne = null;
-                Terminer();
-            }
+            if (Time.frameCount != frameEntree && clavier != null && clavier[toucheSortie].wasPressedThisFrame) Quitter();
+        }
+
+        // Fin du mini-jeu ([E], ou le mini-jeu décide qu'il est fini) : la caméra revient au joueur.
+        protected void Quitter()
+        {
+            if (!actif) return;
+            actif = false;
+            mains.Consigne = null;
+            Terminer();
         }
 
         protected Vector3 VersMonde(Vector2 plan) => Repere.TransformPoint(0f, plan.y, plan.x);
@@ -177,8 +191,8 @@ namespace Ranch
             poidsCamera = Mathf.MoveTowards(poidsCamera, actif ? 1f : 0f, Time.deltaTime / Mathf.Max(dureeCamera, 0.0001f));
 
             Transform tete = cameraJoueur.parent;
-            Vector3 cadrage = Repere.TransformPoint(positionCadrage);
-            Quaternion vise = Quaternion.LookRotation(Repere.TransformPoint(pointVise) - cadrage);
+            Vector3 cadrage = Repere.TransformPoint(PositionCadrage);
+            Quaternion vise = Quaternion.LookRotation(Repere.TransformPoint(PointVise) - cadrage);
             float s = Mathf.SmoothStep(0f, 1f, poidsCamera);
             cameraJoueur.SetPositionAndRotation(
                 Vector3.Lerp(tete.TransformPoint(cameraPositionLocale), cadrage, s),

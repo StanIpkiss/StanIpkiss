@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -84,6 +84,7 @@ namespace Ranch
             Boeuf.ReproductionNaturelle = false;
             Boeuf.GestationEnPause = true;
             Boeuf.Immortelles = true;
+            Boeuf.EvasionsPossibles = false;
             // L'heure ne tourne pas pendant le tutoriel : il ne peut pas être bloqué par un commerce fermé ou par minuit.
             if (!temps) temps = FindAnyObjectByType<Temps>();
             if (temps) temps.HeureFigee = true;
@@ -110,6 +111,7 @@ namespace Ranch
             Boeuf.ReproductionNaturelle = true;
             Boeuf.GestationEnPause = false;
             Boeuf.Immortelles = false;
+            Boeuf.EvasionsPossibles = true;
             if (temps) temps.HeureFigee = false;
         }
 

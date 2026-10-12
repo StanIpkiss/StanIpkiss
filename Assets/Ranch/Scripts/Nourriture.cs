@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Ranch
 {
-    public enum TypeNourriture { Herbe, Foin, Cereales }
+    // Toujours ajouter à la fin : les fiches existantes gardent leur type (enregistré comme un numéro).
+    public enum TypeNourriture { Herbe, Foin, Cereales, Graines }
     public enum QualiteNourriture { Faible, Moyenne, Elevee }
     public enum EffetSante { Positif, Neutre, NegatifALaLongue }
 
@@ -43,13 +44,15 @@ namespace Ranch
         {
             get
             {
-                string nom = type == TypeNourriture.Herbe ? "herbe" : type == TypeNourriture.Cereales ? "céréales" : "foin";
+                string nom = type == TypeNourriture.Herbe ? "herbe" : type == TypeNourriture.Cereales ? "céréales"
+                    : type == TypeNourriture.Graines ? "graines" : "foin";
                 if (type == TypeNourriture.Herbe) return nom;
+                bool feminin = type == TypeNourriture.Cereales || type == TypeNourriture.Graines;
                 switch (qualite)
                 {
-                    case QualiteNourriture.Faible: return nom + (type == TypeNourriture.Cereales ? " faibles" : " faible");
+                    case QualiteNourriture.Faible: return nom + (feminin ? " faibles" : " faible");
                     case QualiteNourriture.Elevee: return nom + " de qualité";
-                    default: return nom + (type == TypeNourriture.Cereales ? " moyennes" : " moyen");
+                    default: return nom + (feminin ? " moyennes" : " moyen");
                 }
             }
         }
@@ -80,7 +83,9 @@ namespace Ranch
         public float Ajouter(Nourriture n, float q, float ageArrivee, float capacitePlace)
         {
             if (!n || !Accepte(n)) return 0f;
-            if (Vide) { nourriture = n; quantite = 0f; age = ageArrivee; }
+            // Vide (ou presque) d'une autre nourriture : on repart de zéro. De la même, on garde le peu qui reste :
+            // versée par petites quantités (des graines, quelques grammes par image), elle doit s'accumuler.
+            if (!nourriture || (Vide && n != nourriture)) { nourriture = n; quantite = 0f; age = ageArrivee; }
             float ajoute = Mathf.Clamp(q, 0f, QuantiteMax(n, capacitePlace));
             if (ajoute <= 0f) return 0f;
             age = (age * quantite + ageArrivee * ajoute) / (quantite + ajoute);

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a06e9c353d2d644a83e72f32eb1090d, type: 3}
+  m_Name: Graines
+  m_EditorClassIdentifier: 
+  type: 3
+  qualite: 1
+  valeurNutritive: 15
+  gainPoids: 30
+  effetSante: 1
+  santeParMinute: 0
+  minutesAvantEffetNegatif: 20
+  prixAchat: 0
+  conservationMinutes: 3000
+  encombrement: 1

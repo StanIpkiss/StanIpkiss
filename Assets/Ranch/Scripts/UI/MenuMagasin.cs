@@ -52,6 +52,9 @@ namespace Ranch
             public int max;
             // Le message à l'achat, quand il ne va pas dans l'inventaire (où le trouver).
             public string annonce;
+            // Vrai : c'est le marchand qui achète (le joueur vend, et reçoit le prix). « limite » dit alors combien
+            // le joueur en a à vendre ; « donner » retire un exemplaire de chez lui.
+            public bool vente;
             // S'il y en a : « Acheter » demande d'abord où l'envoyer (une ligne par destination),
             // et c'est « donnerA » (index de la destination) qui le donne.
             public List<Destination> destinations;
@@ -116,6 +119,19 @@ namespace Ranch
                 return;
             }
             if (produit.donner == null) return;
+            if (produit.vente)
+            {
+                int vendus = Mathf.Clamp(quantite, 1, produit.max);
+                for (int i = 0; i < vendus; i++)
+                {
+                    produit.donner();
+                    argent.Ajouter(produit.prix);
+                }
+                mains.Inventaire.Annoncer($"{(vendus > 1 ? $"{vendus} × " : "")}{produit.nom} vendu{(vendus > 1 ? "s" : "")} : +{vendus * produit.prix} €");
+                quantite = 1;
+                aRecalculer = true;
+                return;
+            }
             int achetes = 0;
             for (int i = 0; i < Mathf.Clamp(quantite, 1, produit.max); i++)
             {
@@ -157,10 +173,11 @@ namespace Ranch
         {
             int max = produit.limite;
             if (produit.versInventaire) max = Mathf.Min(max, mains.Inventaire.CasesLibres);
-            if (produit.prix > 0) max = Mathf.Min(max, argent.Solde / produit.prix);
+            if (produit.prix > 0 && !produit.vente) max = Mathf.Min(max, argent.Solde / produit.prix);
             produit.max = Mathf.Max(0, max);
             if (produit.refus != null || produit.max > 0) return;
-            if (produit.versInventaire && !mains.Inventaire.APlace) produit.refus = "Inventaire plein";
+            if (produit.vente) produit.refus = "Rien à vendre";
+            else if (produit.versInventaire && !mains.Inventaire.APlace) produit.refus = "Inventaire plein";
             else if (argent.Solde < produit.prix) produit.refus = "Pas assez d'argent";
             else produit.refus = "Plus disponible";
         }
@@ -199,7 +216,7 @@ namespace Ranch
                 ligne.image.enabled = produit.image;
                 ligne.nom.text = produit.nom;
                 ligne.etat.text = produit.refus ?? produit.details;
-                ligne.prix.text = $"{produit.prix} €";
+                ligne.prix.text = produit.vente ? $"+{produit.prix} €" : $"{produit.prix} €";
                 var teinte = grise ? new Color(1f, 1f, 1f, 0.5f) : Color.white;
                 ligne.image.color = teinte;
                 ligne.nom.color = teinte;
@@ -210,19 +227,22 @@ namespace Ranch
             grandeImage.sprite = fiche.image;
             grandeImage.enabled = fiche.image;
             texteNom.text = fiche.nom;
-            textePrix.text = $"{fiche.prix} €";
+            textePrix.text = fiche.vente ? $"Rachat : {fiche.prix} € pièce" : $"{fiche.prix} €";
             texteDetails.text = fiche.details;
             texteDescription.text = fiche.description;
             quantite = Mathf.Clamp(quantite, 1, Mathf.Max(1, fiche.max));
             bool possible = fiche.refus == null;
-            texteQuantite.text = possible ? $"Quantité : <b>{quantite}</b>   (tu peux en prendre {fiche.max})" : "";
+            texteQuantite.text = !possible ? "" : fiche.vente
+                ? $"Quantité : <b>{quantite}</b>   (tu peux en vendre {fiche.max})"
+                : $"Quantité : <b>{quantite}</b>   (tu peux en prendre {fiche.max})";
             boutonMoins.gameObject.SetActive(possible);
             boutonPlus.gameObject.SetActive(possible);
             boutonMoins.interactable = quantite > 1;
             boutonPlus.interactable = quantite < fiche.max;
             boutonAcheter.interactable = possible;
+            string verbe = fiche.vente ? "Vendre" : "Acheter";
             boutonAcheter.GetComponentInChildren<TMP_Text>().text = fiche.refus ??
-                (quantite > 1 ? $"Acheter {quantite} · {quantite * fiche.prix} €" : $"Acheter · {fiche.prix} €");
+                (quantite > 1 ? $"{verbe} {quantite} · {quantite * fiche.prix} €" : $"{verbe} · {fiche.prix} €");
             return true;
         }
 

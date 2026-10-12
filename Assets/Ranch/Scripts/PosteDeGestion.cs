@@ -80,6 +80,8 @@ namespace Ranch
         Vector3 positionCamera;
         Quaternion rotationCamera;
         bool seauVisible;
+        // L'objet tenu en main (panier, sac), caché le temps de la vue (il suit la caméra).
+        ObjetTenu objetCache;
         int frameOuverture, frameClicUI;
 
         // Ce qu'on est en train de poser : un élément existant, ou le niveau d'un terrain en attente (0 : aucun).
@@ -128,6 +130,8 @@ namespace Ranch
             // Le seau tenu en main suit la caméra : on le cache le temps de la vue.
             seauVisible = mains.Recipient.gameObject.activeSelf;
             if (mains.Recipient.EnMain) mains.Recipient.gameObject.SetActive(false);
+            objetCache = mains.Inventaire.EnMain as ObjetTenu;
+            if (objetCache) objetCache.gameObject.SetActive(false);
 
             mains.MiniJeuEnCours = true;
             mains.Joueur.RegardBloque = true;
@@ -146,6 +150,8 @@ namespace Ranch
             cameraJoueur.localPosition = positionCamera;
             cameraJoueur.localRotation = rotationCamera;
             mains.Recipient.gameObject.SetActive(seauVisible);
+            if (objetCache) objetCache.gameObject.SetActive(true);
+            objetCache = null;
             mains.MiniJeuEnCours = false;
             mains.Joueur.RegardBloque = false;
             mains.Consigne = null;

@@ -53,7 +53,7 @@ namespace Ranch
             public bool occupee;
             [Tooltip("Un terrain ne va pas dans l'inventaire : la case reste vide.")]
             public TypeObjet objet;
-            [Tooltip("Eau dans le seau ou la bonbonne (0 = vide, 1 = plein).")]
+            [Tooltip("Eau dans le seau ou la bonbonne, graines dans un sac (0 = vide, 1 = plein).")]
             [Range(0f, 1f)] public float remplissage;
         }
 
@@ -147,6 +147,7 @@ namespace Ranch
                 else
                     nouvelles[i] = Nouveau(voulu.objet);
                 if (nouvelles[i] is Recipient recipient) recipient.RestaurerEau(voulu.remplissage * recipient.Capacite);
+                if (nouvelles[i] is SacGraines sac) sac.RestaurerQuantite(voulu.remplissage * sac.Contenance);
             }
             int enMain = caseEnMain;
             RangerEnMain();
@@ -170,12 +171,15 @@ namespace Ranch
             texteEnMain.text = EnMain switch
             {
                 null => "",
+                Panier panier => $"Panier {panier.Oeufs}/{panier.Contenance} œufs    [{toucheLacher}] poser",
+                SacGraines sac => $"Sac de graines · {sac.Quantite:0.#} / {sac.Contenance:0} kg    [{toucheLacher}] poser",
                 Recipient or Brouette => $"{ObjetAPoser.Nom(EnMain)}    [{toucheLacher}] poser",
                 _ => ObjetAPoser.Nom(EnMain),
             };
         }
 
-        public Sprite Image(IObjetInventaire objet) => objet?.Type switch
+        // Les objets tenus (panier, sacs) portent leur image (prise sur leur prefab).
+        public Sprite Image(IObjetInventaire objet) => objet is ObjetTenu tenu ? tenu.Image : objet?.Type switch
         {
             TypeObjet.Seau => imageSeau,
             TypeObjet.Bonbonne => imageBonbonne,
@@ -203,6 +207,11 @@ namespace Ranch
         public void Choisir(int index)
         {
             if (mains.Pancarte) return;
+            if (mains.PouleTenue)
+            {
+                interfaceJeu.AfficherMessage("Les mains sont prises par la poule : pose-la d'abord");
+                return;
+            }
             if (mains.Tuyau)
             {
                 interfaceJeu.AfficherMessage("Les mains sont prises par le tuyau de la citerne");
@@ -277,11 +286,51 @@ namespace Ranch
 
         public Brouette NouvelleBrouette(bool moyenne) => modeleBrouette ? modeleBrouette.Copier(moyenne) : null;
 
+        // Un panier vide, copié d'un panier de la scène (posé, rangé ou en main). Null s'il n'y en a aucun :
+        // poser le prefab Prefabs/Objets/Panier dans la scène. (Dans l'éditeur, pour le débogage : son prefab.)
+        public Panier NouveauPanier()
+        {
+            if (Panier.Tous.Count > 0) return Panier.Tous[0].Copier();
+#if UNITY_EDITOR
+            foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab Panier", new[] { "Assets/Ranch/Prefabs" }))
+            {
+                var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<Panier>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+                if (prefab) return prefab.Copier();
+            }
+#endif
+            Debug.LogWarning("Ranch : aucun panier dans la scène pour en créer un autre (pose le prefab Prefabs/Objets/Panier).", this);
+            return null;
+        }
+
+        // Un sac de graines neuf de ce type : le prefab des réglages, sinon un sac de ce type déjà dans la scène,
+        // sinon (dans l'éditeur seulement, pour le débogage) son prefab dans Assets/Ranch/Prefabs. Null s'il n'y en a pas.
+        public SacGraines NouveauSac(TypeObjet type)
+        {
+            var modele = reglages ? reglages.SacDeType(type) : null;
+            if (!modele)
+                foreach (var sac in SacGraines.Tous)
+                    if (sac.Type == type) { modele = sac; break; }
+#if UNITY_EDITOR
+            if (!modele)
+                foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab SacGraines", new[] { "Assets/Ranch/Prefabs" }))
+                {
+                    var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<SacGraines>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+                    if (prefab && prefab.Type == type) { modele = prefab; break; }
+                }
+#endif
+            if (modele) return modele.Nouveau();
+            Debug.LogWarning($"Ranch : aucun sac « {ObjetAPoser.Nom(type)} » trouvé : lance « Ranch > Migrations > Ajouter les graines " +
+                             "et les mangeoires des poules » (elle crée les sacs et les met dans les réglages).", this);
+            return null;
+        }
+
         public IObjetInventaire Nouveau(TypeObjet type, int niveau = 0) => type switch
         {
             TypeObjet.Seau or TypeObjet.Bonbonne => NouveauRecipient(type),
             TypeObjet.Brouette => NouvelleBrouette(false),
             TypeObjet.BrouetteMoyenne => NouvelleBrouette(true),
+            TypeObjet.Panier => NouveauPanier(),
+            TypeObjet.SacGraines5 or TypeObjet.SacGraines10 or TypeObjet.SacGraines20 => NouveauSac(type),
             _ => new ObjetAPoser(type, niveau),
         };
 

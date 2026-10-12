@@ -94,6 +94,11 @@ namespace Ranch
         public float soifRegagneeParSeconde = 15f;
         [Tooltip("Points de Faim regagnés par seconde réelle en broutant.")]
         public float faimRegagneeParSeconde = 8f;
+        [Tooltip("Barrière du pâturage ouverte : chance (0 à 1), chaque fois qu'une bête choisit où flâner, qu'elle aille " +
+                 "s'échapper par là (0,15 = environ une fois sur sept).")]
+        [Range(0f, 1f)] public float chanceEvasion = 0.15f;
+        [Tooltip("Une bête échappée erre à cette distance (m) au plus de l'endroit où elle est sortie.")]
+        [Min(1f)] public float rayonEchappee = 6f;
 
         // Les contenances et temps de remplissage sont sur chaque prefab (Seau, Abreuvoir…, Citerne, QuadFoin…).
         [Section("Eau")]
@@ -234,6 +239,16 @@ namespace Ranch
         [Tooltip("Taureau adulte (reproducteur).")]
         public int prixTaureauAdulte = 3100;
 
+        [Section("Poules (magasin d'alimentation)")]
+        [Tooltip("Les sacs de graines vendus (prefabs Prefabs/Objets/SacGraines…) : contenance et prix se règlent sur chaque prefab.")]
+        public SacGraines[] sacsGraines = new SacGraines[0];
+
+        [Tooltip("Prix auquel le magasin d'alimentation rachète un œuf.")]
+        [Min(0)] public int prixOeuf = 5;
+
+        // Le prefab du sac de ce type (null s'il n'y en a pas).
+        public SacGraines SacDeType(TypeObjet type) => System.Array.Find(sacsGraines, s => s && s.Type == type);
+
         [Section("Achat de foin (marchand)")]
         [Tooltip("Prix d'un stock de foin chez le marchand.")]
         public int prixStockFoin = 10;
@@ -284,7 +299,7 @@ namespace Ranch
         [Tooltip("Plus d'herbe : terre nue.")]
         public Color couleurSolNu = new Color(0.42f, 0.35f, 0.25f);
 
-        public NiveauElevage NiveauElevageDe(Boeuf b) =>
+        public NiveauElevage NiveauElevageDe(Animal b) =>
             b.Qualite > qualiteElevageExcellent ? NiveauElevage.Excellent : b.Qualite >= qualiteElevageBon ? NiveauElevage.Bon
             : b.Qualite > qualiteElevageMoyen ? NiveauElevage.Moyen : NiveauElevage.Mauvais;
 
@@ -292,7 +307,7 @@ namespace Ranch
             niveau == NiveauElevage.Excellent ? "excellent" : niveau == NiveauElevage.Bon ? "bon"
             : niveau == NiveauElevage.Moyen ? "moyen" : "mauvais";
 
-        public string QualiteElevage(Boeuf b) => NomNiveau(NiveauElevageDe(b));
+        public string QualiteElevage(Animal b) => NomNiveau(NiveauElevageDe(b));
 
         // Les durées ci-dessus, converties en valeurs utilisées par le jeu.
         public float BaisseSoifParMinute => 100f * 60f / Mathf.Max(1f, secondesSoifPleineAVide);

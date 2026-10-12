@@ -43,8 +43,18 @@ namespace Ranch
             // La même touche lâche ce qu'on tient : la bête menée, la brouette poussée, sinon le seau ou la bonbonne.
             if (clavier != null && !mains.Occupe && clavier[reglages.toucheLacherSeau].wasPressedThisFrame)
             {
-                if (mains.BeteMenee) mains.BeteMenee.Lacher();
+                if (mains.PouleTenue)
+                {
+                    string refus = mains.PouleTenue.Poser(joueur.transform);
+                    if (refus != null) interfaceJeu.AfficherMessage(refus);
+                }
+                else if (mains.BeteMenee) mains.BeteMenee.Lacher();
                 else if (mains.Brouette) mains.Brouette.Lacher();
+                else if (mains.Inventaire.EnMain is ObjetTenu tenu)
+                {
+                    tenu.Poser(joueur.transform);
+                    mains.Inventaire.Retirer(tenu);
+                }
                 else if (recipient && recipient.EnMain)
                 {
                     recipient.Poser();
@@ -53,18 +63,26 @@ namespace Ranch
             }
 
             IInteractif cible = null;
-            Boeuf boeuf = null;
+            Animal animal = null;
             // Rayon droit devant la caméra, c'est-à-dire au centre de l'écran.
             var rayon = new Ray(cameraJoueur.transform.position, cameraJoueur.transform.forward);
             float portee = Mathf.Max(porteeInteraction, porteeInspection);
             if (Physics.Raycast(rayon, out RaycastHit impact, portee, ~0, QueryTriggerInteraction.Ignore))
             {
-                boeuf = impact.collider.GetComponentInParent<Boeuf>();
+                animal = impact.collider.GetComponentInParent<Animal>();
                 if (impact.distance <= porteeInteraction)
                     cible = impact.collider.GetComponentInParent<IInteractif>();
             }
 
-            interfaceJeu.AfficherInspection(boeuf);
+            interfaceJeu.AfficherInspection(animal);
+
+            // Une poule dans les bras : on ne fait rien d'autre que la poser.
+            if (mains.PouleTenue)
+            {
+                interfaceJeu.AfficherConsigne(null);
+                interfaceJeu.AfficherInvite($"[{reglages.toucheLacherSeau}] Poser la poule (dans un poulailler, elle y vivra)", true);
+                return;
+            }
 
             // Pendant un geste, seule sa consigne éventuelle s'affiche (en bas de l'écran).
             interfaceJeu.AfficherConsigne(mains.Occupe ? mains.Consigne : null);

@@ -26,11 +26,39 @@ namespace Ranch
         [SerializeField] Transform niche;
 
         readonly List<Boeuf> conduits = new List<Boeuf>();
+        // Les barrières qu'il a ouvertes pour faire passer le troupeau : il les referme une fois tout le monde passé.
+        readonly List<Barriere> ouvertesParLeChien = new List<Barriere>();
         Etat etat;
         Paturage destination;
         bool rejoint;
 
         public bool Disponible => etat == Etat.AuPied;
+        // Vrai tant qu'un chien mène le troupeau : les bêtes ne cherchent pas à s'échapper par les barrières qu'il a ouvertes.
+        public static bool AuTravail { get; private set; }
+
+        // Une bête à mener : qui n'est pas avec le joueur, et pas déjà dans ce pâturage (sauf échappée : elle est dehors).
+        static bool AMener(Boeuf boeuf, Paturage cible) => !boeuf.AvecLeJoueur && (boeuf.Paturage != cible || boeuf.Echappee);
+
+        // Il ouvre la barrière de la porte du troupeau de chaque pâturage sur le chemin (départs et arrivée).
+        void OuvrirLeChemin()
+        {
+            ouvertesParLeChien.Clear();
+            var paturages = new HashSet<Paturage> { destination };
+            foreach (var boeuf in conduits) if (!boeuf.Echappee && boeuf.Paturage) paturages.Add(boeuf.Paturage);
+            foreach (var paturage in paturages)
+            {
+                var barriere = paturage.BarriereDeLaPorte;
+                if (!barriere || barriere.Ouverte) continue;
+                barriere.Ouvrir();
+                ouvertesParLeChien.Add(barriere);
+            }
+        }
+
+        void RefermerLeChemin()
+        {
+            foreach (var barriere in ouvertesParLeChien) if (barriere) barriere.Fermer();
+            ouvertesParLeChien.Clear();
+        }
 
         // Le pâturage peut-il accueillir tout le troupeau (les bêtes qui y sont et celles à y mener) ?
         public bool AssezDePlace(Paturage cible)
@@ -47,10 +75,12 @@ namespace Ranch
             if (!AssezDePlace(cible)) return false;
             conduits.Clear();
             foreach (var boeuf in FindObjectsByType<Boeuf>(FindObjectsSortMode.None))
-                if (boeuf.Paturage != cible && !boeuf.AvecLeJoueur) conduits.Add(boeuf);
+                if (AMener(boeuf, cible)) conduits.Add(boeuf);
             if (conduits.Count == 0) return false;
             destination = cible;
             etat = Etat.VersTroupeau;
+            AuTravail = true;
+            OuvrirLeChemin();
             return true;
         }
 
@@ -83,7 +113,7 @@ namespace Ranch
         public bool TroupeauDejaDans(Paturage cible)
         {
             foreach (var boeuf in FindObjectsByType<Boeuf>(FindObjectsSortMode.None))
-                if (boeuf.Paturage != cible && !boeuf.AvecLeJoueur) return false;
+                if (AMener(boeuf, cible)) return false;
             return true;
         }
 
@@ -120,6 +150,9 @@ namespace Ranch
                     conduits.RemoveAll(b => !b || !b.EnConduite);
                     if (conduits.Count == 0)
                     {
+                        // Tout le monde est passé : il referme derrière lui.
+                        RefermerLeChemin();
+                        AuTravail = false;
                         etat = Etat.AuPied;
                         rejoint = true;
                     }
@@ -127,6 +160,8 @@ namespace Ranch
                     break;
             }
         }
+
+        void OnDisable() => AuTravail = false;
 
         bool AuRanch(Vector3 position)
         {
