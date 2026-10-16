@@ -1,0 +1,67 @@
+# Pâturages : herbe, capacité, barrières, pancartes, râteliers
+
+Dossier : `Assets/Ranch/Scripts/Paturage/` (`Paturage`, `Barriere`, `Pancarte`, `Ratelier`).
+Prefabs : `Prefabs/Paturage/` (TerrainNiveau1…5, AbreuvoirSimple/Double/Source, Ratelier, Barriere). Les pâturages de
+départ sont construits dans chaque scène par le générateur.
+Relu le 2026-10-16.
+
+## Paturage
+
+- **Zone** : rectangle `taille` (X, Z) centré sur l'objet. `Contient(position, marge)`, statique
+  `Paturage.Contenant(position)`, `PointAleatoire()` (à `marge` de la clôture). Liste statique `Tous`.
+- **Capacité** : `niveau` → `CapaciteBetes` = `ReglagesRanch.Niveau(niveau).maxBetes`. `Occupants` (les bêtes
+  appellent `Arrivee`/`Depart` ; une bête menée ou en route compte encore pour son pâturage), `Plein`.
+- **Herbe** : une réserve commune `Herbe` (0 à `herbeMax`). Chaque image :
+  − Occupants × `ConsommationHerbeParBeteParMinute` × minutes, et + `RepousseHerbeParMinute` s'il n'y a pas de bêtes
+  (ou toujours, si `repousseSeulementSansBetes` est décoché). Plus il y a de bêtes, plus elle s'épuise vite : il faut
+  alterner. Le sol se colore : vert au-dessus de 50 %, abîmé entre 15 et 50 %, terre nue en dessous. `RestaurerHerbe`.
+- **Horloge** : `temps` (Temps) → `DeltaMinutes`, lu par l'herbe et par les bœufs qui y vivent. Sans horloge : erreur,
+  tout reste figé.
+- **Abreuvoirs** : `Abreuvoir` = celui d'origine (lien) ; `Abreuvoirs` = tous ceux dont la position est dans la zone
+  (y compris ceux posés par le joueur) ; `AbreuvoirPour(position)` = le plus proche qui a de l'eau, sinon le plus
+  proche ; `EauDisponible` ; événement `EauVersee`, déclenché par `SignalerEau()` (appelé par `Abreuvoir.Ajouter` et
+  par les employés).
+- **Râteliers** : `Ratelier` (d'origine), `Rateliers` (liste ; `AjouterRatelier`), `RatelierPour(position)`,
+  `FoinDisponible`, événement `FoinDepose` (relayé depuis chaque râtelier).
+- **Barrières** : toutes les `Barriere` enfants. `BarriereOuverte()` (une ouverte au hasard, ou null),
+  `BarriereDeLaPorte` (la plus proche de `porte`), `DevantLaBarriere(b, recul)`, `DerriereLaBarriere(b, recul)`.
+- **Chemins** (pour le chien) : `porte` (Transform, Z local vers l'intérieur). `CheminVers(autre)` : devant notre
+  porte → notre porte → leur porte → devant, dedans → un point au hasard (suppose des pâturages convexes dont les
+  portes se font face). `CheminDepuisDehors()` : pour une bête échappée.
+- **Noms des bêtes** : `AttribuerNumero()` (statique, remis à 0 à chaque Play), `ReprendreNumeros(n)` après un
+  chargement.
+- `Achete` / `MarquerAchete()` : un terrain acheté à l'agence (sauvé par son niveau ; rangé au stock du PC, il
+  redevient un terrain à installer). `NomAffiche` (ordres au chien, pancarte), `Niveau`, `Taille`, `NourritureHerbe`.
+
+## Barriere
+
+- Un battant qui pivote sur ses gonds (l'objet lui-même) et s'étend vers son -Z local sur `largeur`. [E] ouvre ou
+  ferme (toujours permis). `ouverteAuDepart`, `angleOuverture` (180 : plaqué contre la clôture).
+- `Ouvrir()` / `Fermer()` (chien, employés, tutoriel), `Ouverte`, `Milieu`, `VersLExterieur(pointDansLEnclos)`.
+- Fermée, le battant bloque ; ouverte, les bêtes (et les poules) peuvent s'échapper par là.
+- Même script pour les poulaillers (prefab `Poulailler/BarrierePoulailler`) et la clôture de la ferme de Stanley.
+  Liste statique `Toutes`.
+
+## Pancarte
+
+- Accrochée à la clôture d'un pâturage (`paturage`) ou au grillage d'un poulailler (`poulailler`).
+- [E] « Prendre la pancarte (2 / 3 bêtes) » : `mains.Pancarte = this`, le panneau accroché se cache, `FichePancarte`
+  (voir `UI.md`) s'affiche devant le joueur, qui ne peut plus marcher ; [E] `Remettre()`.
+- Le lien `fiche` est posé par `LierPancartes()` du générateur ; sinon la pancarte la trouve au lancement.
+
+## Ratelier
+
+- Un `Lot` (une seule nourriture à la fois). `amelioration` : 0 = petit (`contenancePetit` 80, offert), 1 = grand
+  (`contenanceGrand` 160 ; acheté au magasin de matériel, installé par PoseObjets → `Ameliorer()`).
+  `CapacitePlace`, `DebitEntree` (`tempsRemplissage`, pour la remorque du quad), `RestaurerAmelioration`.
+- [E] avec la brouette pleine : la vide d'un coup (même nourriture, s'il y a la place).
+- `Deposer(nourriture, quantite, age)` : brins de foin, événement `FoinDepose` ; retourne ce qui est entré.
+- Places des bêtes : une rangée le long de `longueur`, côté +Z local à `distanceBete`, les rangées suivantes derrière
+  (`PlacePour`, `AuBord`, `Liberer`).
+- Le lot vieillit ; le foin visible (`niveauFoin`) s'étire et prend la teinte de sa qualité.
+
+## Où c'est construit
+
+`ConstructeurScene` : `ConstruirePaturage` / `ConstruireModelePaturage` (clôture, barrières sur les ouvertures,
+pancarte, abreuvoir, râtelier, coffre). Terrains achetables : `ConstructeurTerrains` (TerrainNiveau1…5, un par niveau
+des réglages). Migrations : `AjoutBarrieresPaturages`, `AjoutCoffresPaturages`, `AjoutPancartesPaturages`.

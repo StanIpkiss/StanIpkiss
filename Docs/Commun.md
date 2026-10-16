@@ -1,0 +1,85 @@
+# Commun : interaction, mini-jeux, réglages
+
+Dossier : `Assets/Ranch/Scripts/Commun/` (`IInteractif`, `MiniJeu`, `ReglagesRanch`, `SectionAttribute`, `RepereCarte`).
+Relu le 2026-10-16.
+
+## IInteractif — tout ce qu'on utilise avec [E]
+
+```csharp
+string Decrire(Mains mains, out bool peutAgir); // texte de l'invite ; null ou "" = rien d'affiché
+void Interagir(Mains mains);                    // appelé sur [E], seulement si peutAgir
+```
+
+- Trouvé par `Interaction` (sur le joueur) : rayon depuis la caméra, `GetComponentInParent<IInteractif>()` sur le
+  collider touché, portée 3 m, triggers ignorés. Il faut donc un collider non trigger sur l'objet ou un enfant.
+- `peutAgir = false` : le texte s'affiche grisé, sans « [E] » (sert à expliquer pourquoi on ne peut pas).
+- Motif répandu dans `Decrire` : refuser quand les mains sont prises, avec les phrases toutes faites de `Mains` :
+  `mains.BeteMenee`, `mains.Brouette` (`mains.LibererBrouette`), `mains.Recipient.EnMain` (`mains.LibererRecipient`),
+  `mains.Pancarte`, `mains.PouleTenue`, `mains.Tuyau`.
+- Le tutoriel peut bloquer [E] : `ActionsJoueur.PeutUtiliser(cible)` (voir `Tutoriel.md`).
+- Commerce fermé : si un `HorairesOuverture` est sur l'objet ou un parent et qu'il est fermé, `Interaction` affiche
+  « Fermé · ouvre à … » sans appeler `Decrire`.
+
+Implémenté par : Boeuf, Poule, Chien, Cheval, Barriere, Pancarte, Ratelier, Recipient (seau, bonbonne), ObjetTenu
+(panier, sac, cigarette, lasso), Brouette, OeufAuSol, Stockage (coffre, armoire), Employe, Vehicule (et Camionnette),
+Remorque, QuadFoin, Citerne, BoutonPompe, PoigneeTuyau, Acheteur, VendeurMenu, VenteParcelle, PosteDeGestion, Lit,
+ChaiseABascule, et tous les `MiniJeu`.
+
+## MiniJeu — base des gestes « caméra cadrée »
+
+[E] : la caméra glisse de la tête du joueur vers un cadrage de profil ; la souris règle la HAUTEUR et l'INCLINAISON
+de l'outil (ou sa position horizontale) ; [E] fait repartir.
+
+- **Repère** : `repere` (vide = l'objet lui-même). L'outil vit dans le plan YZ local, la caméra regarde depuis -X.
+  Cadrage : `positionCadrage`, `pointVise` (locaux), `dureeCamera`.
+- **État** : `hauteur`, `inclinaison`, `distance` (le long de Z local), bornés par `limitesHauteur`,
+  `limitesInclinaison`, `limitesDistance` ; départ `hauteurDepart`, `distanceOutil`. Vitesses propres au mini-jeu :
+  `vitesseHauteur`, `vitesseInclinaison`.
+- **Pendant le geste** : `mains.MiniJeuEnCours = true` (donc `mains.Occupe`), `Joueur.RegardBloque = true`,
+  `mains.Consigne` = texte en bas de l'écran. Remis à faux seulement quand la caméra est revenue (LateUpdate).
+- **À écrire dans un dérivé** : `Decrire` (abstrait), `PlacerOutil()` (chaque image pendant le geste), `Terminer()`
+  (à la sortie : rendre l'outil), `MettreAJour()` (chaque image, actif ou non). Optionnels : `Commencer()`,
+  `TexteConsigne()`, `DeplacementHorizontal` (la souris déplace l'outil en Z ; inclinaison à la molette ou à la
+  touche), `InclinaisonActive`, `HauteurMinimale(inclinaison)` (sert à faire flotter le seau), `PositionCadrage` /
+  `PointVise` (cadrage qui suit l'outil).
+- `Quitter()` : finit le geste depuis le code. `VersMonde(plan)` : point (Z, Y) du plan vers le monde.
+  `Emettre(particules, position, parSeconde, ref accumulateur)` : émission continue.
+- **Employés** : `utilisateur` (l'Employe qui s'en sert), `Libre`, `EnCours`, `PlaceDuGeste` (où se tenir),
+  `PointDuGeste`. Seuls les mini-jeux de l'eau et de la fourche savent se piloter sans souris (voir `Eau.md`, `Foin.md`).
+- **Réglages communs** (`ReglagesRanch`, section « Mini-jeux des points d'eau ») : `sensibiliteDeplacement`,
+  `modeInclinaison` (Souris / ToucheMaintenue), `sensibiliteInclinaison`, `sensibiliteMolette`, `toucheInclinaison` (R).
+
+Dérivés : `PointEauMiniJeu` → `Source`, `SourceDormante`, `Versement` ; `MiniJeuFourche` → `Grange`, `Fournisseur` ;
+`RamassageOeufs` ; `RemplissageMangeoire`.
+
+## ReglagesRanch — l'équilibrage (ScriptableObject)
+
+- Un seul asset : `Assets/Ranch/ReglagesRanch.asset`, créé une fois par le générateur, jamais réécrit. Une valeur
+  changée en Play est gardée (voulu).
+- `ReglagesRanch.Charges` : l'instance chargée (posée dans `OnEnable`), pour le code qui n'a pas de lien (`Argent`).
+- L'inspecteur est fait de volets repliables : chaque `[Section("…")]` (voir `SectionAttribute`), dessinés par
+  `Editor/ReglagesRanchEditeur.cs` (état mémorisé dans EditorPrefs).
+- **Règle** : tous les prix sont ici, jamais sur un prefab. Les contenances et temps de remplissage, eux, sont sur
+  chaque prefab (seau, abreuvoir, citerne, remorque du quad…).
+- Sections : Bœuf — besoins · Bœuf — valeurs de départ · Reproduction · Bœuf — comportement · Eau · Seau · Mini-jeux
+  des points d'eau · Chien · Foin · Nourriture · Tutoriel (sert à l'ancien tutoriel de Walt) · Journée · Sauvegarde ·
+  Interface · Argent · Terrains · Matériel d'eau · Matériel de foin · Matériel pour les bêtes · Achat de bêtes · Poules
+  (sacs de graines, œuf, abreuvoirs et mangeoires de poulailler) · Employés · Achat de foin · Véhicules · Vente des
+  bêtes (abattoir, boucher, paliers) · Qualité d'élevage et vente · Herbe.
+- Touches réglables : `toucheLacherSeau` (G, poser/lâcher), `toucheInclinaison` (R), `toucheChien` (C),
+  `touchePasserEtape` (F9, ancien tutoriel), `toucheSauvegarde` (F5), `toucheMasquerInterface` (F1).
+- Types déclarés dans ce fichier : `ModeInclinaison`, `NiveauElevage` (Mauvais, Moyen, Bon, Excellent),
+  `NiveauTerrain` (nom, taille, maxBetes, prix).
+- Calculs utiles : `BaisseSoifParMinute`, `BaisseFaimParMinute`, `FoinRatelierParPointDeFaim(contenance)`,
+  `ConsommationHerbeParBeteParMinute`, `RepousseHerbeParMinute`, `NoteNourriture(n)`, `NiveauElevageDe(animal)`,
+  `QualiteElevage(animal)`, `NomNiveau`, `NiveauPourTaille(taille)`, `Niveau(n)`.
+- Listes « par rang » (0 simple, 1 moyen, 2 grand) : `sacsGraines`/`prixSacsGraines` (`PrixSac`, `SacDeType`),
+  `abreuvoirsPoules`/`imagesAbreuvoirsPoules`/`prixAbreuvoirsPoules` (`AbreuvoirPoule(rang)`…),
+  `mangeoires`/`imagesMangeoires`/`prixMangeoires` (`MangeoireDeRang(rang)`…). `RangAbreuvoirPoule(type)` et
+  `RangMangeoire(type)` convertissent un `TypeObjet` en rang.
+
+## Petits outils
+
+- `SectionAttribute` : début d'un volet repliable dans l'inspecteur (remplace `[Header]`).
+- `RepereCarte` : un nom, une couleur et une hauteur ; dessiné dans la vue Scene seulement
+  (`Editor/RepereCarteEditeur.cs`), ne fait rien en jeu. Posé sur la racine des domaines des clans.
