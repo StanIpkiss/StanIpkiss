@@ -5,6 +5,8 @@ namespace Ranch
 {
     // Déplacement à la première personne : marcher, sprinter, s'accroupir, sauter. Lit le clavier/souris
     // directement (nouveau Input System) : un prototype n'a pas besoin d'un asset d'actions.
+    // Au sol, la vitesse suit deux courbes (démarrage, arrêt) ; la caméra balance au rythme des pas, penche un peu
+    // en pas de côté, s'élargit en sprint et se tasse à l'atterrissage.
     // Tout se règle sur le prefab Joueur.
     [RequireComponent(typeof(CharacterController))]
     public class Joueur : MonoBehaviour
@@ -14,10 +16,42 @@ namespace Ranch
         [Tooltip("Degrés par pixel de mouvement de souris.")]
         [SerializeField] float sensibiliteSouris = 0.12f;
         [SerializeField] float gravite = -20f;
-        [Tooltip("Accélération au sol (m/s²) : plus bas, on démarre et on s'arrête plus en douceur.")]
-        [SerializeField, Min(1f)] float accelerationSol = 40f;
         [Tooltip("Accélération en l'air (m/s²) : on garde un peu de contrôle pendant un saut.")]
         [SerializeField, Min(0f)] float accelerationAir = 8f;
+
+        [Header("Courbes de vitesse (au sol)")]
+        [Tooltip("Part de la vitesse (0 à 1, verticalement) selon l'élan (0 à 1, horizontalement) quand on démarre.")]
+        [SerializeField] AnimationCurve courbeDemarrage = new AnimationCurve(new Keyframe(0f, 0f, 0f, 2.2f), new Keyframe(1f, 1f, 0f, 0f));
+        [Tooltip("Secondes pour passer de l'arrêt à pleine vitesse (le long de la courbe de démarrage).")]
+        [SerializeField, Min(0.01f)] float dureeDemarrage = 0.35f;
+        [Tooltip("Part de la vitesse selon l'élan quand on lâche les touches : l'élan redescend de 1 à 0 (lu de droite à gauche).")]
+        [SerializeField] AnimationCurve courbeArret = new AnimationCurve(new Keyframe(0f, 0f, 0f, 0f), new Keyframe(1f, 1f, 2f, 0f));
+        [Tooltip("Secondes pour passer de pleine vitesse à l'arrêt (le long de la courbe d'arrêt).")]
+        [SerializeField, Min(0.01f)] float dureeArret = 0.25f;
+        [Tooltip("Degrés par seconde pour changer de direction en marchant (au-delà de 90°, on freine d'abord).")]
+        [SerializeField, Min(1f)] float vitesseVirage = 720f;
+        [Tooltip("Secondes pour passer d'une allure à l'autre (marche, sprint, accroupi).")]
+        [SerializeField, Min(0.01f)] float dureeChangementAllure = 0.25f;
+
+        [Header("Caméra")]
+        [Tooltip("Longueur d'un pas (m) : le balancement suit la distance parcourue.")]
+        [SerializeField, Min(0.1f)] float longueurPas = 0.9f;
+        [Tooltip("Petit rebond vertical (m) à chaque pas, à la vitesse de marche (0 : aucun).")]
+        [SerializeField, Min(0f)] float rebondPas = 0.004f;
+        [Tooltip("Balancement de gauche à droite (m) sur deux pas, à la vitesse de marche.")]
+        [SerializeField, Min(0f)] float balancementCote = 0.012f;
+        [Tooltip("Degrés dont la caméra roule de gauche à droite avec le balancement.")]
+        [SerializeField, Min(0f)] float roulisPas = 0.4f;
+        [Tooltip("Degrés de penché de la caméra en pas de côté.")]
+        [SerializeField, Min(0f)] float penchePasDeCote = 1.5f;
+        [Tooltip("Degrés de champ de vision en plus à pleine vitesse de sprint.")]
+        [SerializeField, Min(0f)] float champSprint = 6f;
+        [Tooltip("Tassement de la caméra (m) par m/s de vitesse de chute à l'atterrissage.")]
+        [SerializeField, Min(0f)] float tassementAtterrissage = 0.012f;
+        [Tooltip("Tassement maximum (m) à l'atterrissage.")]
+        [SerializeField, Min(0f)] float tassementMax = 0.2f;
+        [Tooltip("Secondes pour que la caméra revienne après un atterrissage.")]
+        [SerializeField, Min(0.01f)] float dureeRetourAtterrissage = 0.15f;
 
         [Header("Sprint")]
         [SerializeField] Key toucheSprint = Key.LeftShift;
@@ -44,13 +78,24 @@ namespace Ranch
         [SerializeField, Min(0f)] float tempsGraceSaut = 0.12f;
 
         CharacterController controleur;
+        Camera vue;
         float inclinaisonCamera;
         float vitesseVerticale;
         Vector3 vitesseHorizontale;
         float dernierSol = float.NegativeInfinity;
         // Debout : la hauteur du corps et de la caméra au départ ; « hauteur » est celle du moment.
-        float hauteurDebout, cameraDebout, hauteur;
+        float hauteurDebout, cameraDebout, cameraCote, hauteur;
         bool veutAccroupi;
+
+        // Au sol : l'élan (0 à 1) le long de la courbe en cours, la direction suivie, la vitesse de l'allure du moment.
+        float elan;
+        bool demarre;
+        Vector3 directionSuivie;
+        float vitesseAllure, changementAllure;
+        bool etaitAuSol = true;
+
+        // Caméra : la phase des pas, la force du balancement, le penché, le tassement d'atterrissage, le champ de départ.
+        float phasePas, forceBalancement, penche, tassement, retourTassement, champDeBase;
 
         // Pendant un geste (puiser, verser) on peut regarder mais pas marcher.
         public bool DeplacementBloque { get; set; }
@@ -60,11 +105,29 @@ namespace Ranch
 
         public bool Accroupi => hauteur < hauteurDebout - 0.01f;
 
+        // Hauteur des yeux au-dessus des pieds, debout : un cheval y pose les yeux de son cavalier.
+        public float HauteurYeux => cameraDebout;
+
+        // Ce qui porte le joueur (un cheval) fait bouger son regard : tangage et roulis (degrés), champ de vision en
+        // plus. Celui qui le porte les remet à zéro quand il descend.
+        public float TangagePorte { get; set; }
+        public float RoulisPorte { get; set; }
+        public float ChampPorte { get; set; }
+
+        // Une secousse du regard (degrés : tangage, roulis), par exemple une bête qui tire sur la corde du lasso. Celui
+        // qui secoue la remet à zéro quand il a fini.
+        public Vector2 SecousseCamera { get; set; }
+
         void Awake()
         {
             controleur = GetComponent<CharacterController>();
             hauteurDebout = hauteur = controleur.height;
             cameraDebout = cameraJoueur.localPosition.y;
+            cameraCote = cameraJoueur.localPosition.x;
+            vue = cameraJoueur.GetComponent<Camera>();
+            if (vue) champDeBase = vue.fieldOfView;
+            vitesseAllure = vitesseMarche;
+            directionSuivie = transform.forward;
         }
 
         void Start()
@@ -109,7 +172,6 @@ namespace Ranch
                     transform.Rotate(0f, delta.x, 0f);
                     inclinaisonCamera = Mathf.Clamp(inclinaisonCamera - delta.y, -85f, 85f);
                 }
-                cameraJoueur.localEulerAngles = new Vector3(inclinaisonCamera, 0f, 0f);
             }
 
             Accroupir(libre && AccroupiVoulu(clavier));
@@ -117,11 +179,21 @@ namespace Ranch
             bool auSol = controleur.isGrounded;
             if (auSol) dernierSol = Time.time;
 
-            // Vitesse voulue : accroupi, sprint (en avançant, debout, au sol), ou marche.
+            // Allure voulue : accroupi, sprint (en avançant, debout, au sol), ou marche ; on passe de l'une à l'autre en douceur.
             bool sprint = libre && !Accroupi && auSol && direction.y > 0f && clavier[toucheSprint].isPressed;
-            float vitesse = Accroupi ? vitesseAccroupi : sprint ? vitesseSprint : vitesseMarche;
-            Vector3 voulue = Vector3.ClampMagnitude(transform.forward * direction.y + transform.right * direction.x, 1f) * vitesse;
-            vitesseHorizontale = Vector3.MoveTowards(vitesseHorizontale, voulue, (auSol ? accelerationSol : accelerationAir) * Time.deltaTime);
+            float allure = Accroupi ? vitesseAccroupi : sprint ? vitesseSprint : vitesseMarche;
+            vitesseAllure = Mathf.SmoothDamp(vitesseAllure, allure, ref changementAllure, dureeChangementAllure);
+            Vector3 voulue = Vector3.ClampMagnitude(transform.forward * direction.y + transform.right * direction.x, 1f);
+
+            if (auSol && !etaitAuSol)
+            {
+                // Atterrissage : la caméra se tasse selon la chute, et l'élan reprend la vitesse qu'on avait en l'air.
+                tassement = -Mathf.Min(tassementMax, Mathf.Max(0f, -vitesseVerticale - 4f) * tassementAtterrissage);
+                ReprendreElan();
+            }
+            if (auSol) Avancer(voulue);
+            else vitesseHorizontale = Vector3.MoveTowards(vitesseHorizontale, voulue * vitesseAllure, accelerationAir * Time.deltaTime);
+            etaitAuSol = auSol;
 
             // Saut : au sol (ou juste après l'avoir quitté), debout.
             if (libre && clavier[toucheSaut].wasPressedThisFrame && !Accroupi && Time.time - dernierSol <= tempsGraceSaut && vitesseVerticale <= 0f)
@@ -140,7 +212,108 @@ namespace Ranch
                 // La tête touche un plafond : le saut s'arrête là.
                 if ((contacts & CollisionFlags.Above) != 0 && vitesseVerticale > 0f) vitesseVerticale = 0f;
             }
-            else vitesseHorizontale = Vector3.zero;
+            else
+            {
+                vitesseHorizontale = Vector3.zero;
+                elan = 0f;
+            }
+
+            AnimerCamera(auSol, direction.x);
+        }
+
+        // Au sol : l'élan monte le long de la courbe de démarrage tant qu'on appuie, redescend le long de la courbe
+        // d'arrêt quand on lâche. Pour faire demi-tour, on freine d'abord, puis on repart dans l'autre sens.
+        void Avancer(Vector3 voulue)
+        {
+            bool appuie = voulue.sqrMagnitude > 0.01f;
+            if (appuie)
+            {
+                Vector3 sens = voulue.normalized;
+                if (elan > 0.05f && Vector3.Dot(sens, directionSuivie) < 0f) appuie = false;
+                else directionSuivie = elan <= 0.05f ? sens : Vector3.RotateTowards(directionSuivie, sens, vitesseVirage * Mathf.Deg2Rad * Time.deltaTime, 0f);
+            }
+            if (appuie != demarre)
+            {
+                // On change de courbe : l'élan est replacé pour garder la même vitesse (pas d'à-coup).
+                float part = Part();
+                demarre = appuie;
+                elan = ElanPour(demarre ? courbeDemarrage : courbeArret, part);
+            }
+            elan = Mathf.Clamp01(elan + (demarre ? Time.deltaTime / dureeDemarrage : -Time.deltaTime / dureeArret));
+            // En diagonale au clavier comme en droite : la vitesse ne dépend que de l'élan (et d'un appui partiel).
+            float appui = demarre ? Mathf.Clamp01(voulue.magnitude) : 1f;
+            vitesseHorizontale = directionSuivie * (Part() * appui * vitesseAllure);
+        }
+
+        float Part() => Mathf.Clamp01((demarre ? courbeDemarrage : courbeArret).Evaluate(elan));
+
+        // En touchant le sol, l'élan reprend la vitesse horizontale qu'on avait (on ne s'arrête pas net après un saut).
+        void ReprendreElan()
+        {
+            Vector3 v = vitesseHorizontale;
+            v.y = 0f;
+            if (v.sqrMagnitude > 0.0001f) directionSuivie = v.normalized;
+            elan = ElanPour(demarre ? courbeDemarrage : courbeArret, Mathf.Clamp01(v.magnitude / Mathf.Max(0.01f, vitesseAllure)));
+        }
+
+        // L'élan qui donne cette part de vitesse sur la courbe (courbe croissante de 0 à 1).
+        static float ElanPour(AnimationCurve courbe, float part)
+        {
+            float bas = 0f, haut = 1f;
+            for (int i = 0; i < 16; i++)
+            {
+                float milieu = (bas + haut) / 2f;
+                if (courbe.Evaluate(milieu) < part) bas = milieu;
+                else haut = milieu;
+            }
+            return (bas + haut) / 2f;
+        }
+
+        // Le regard, le balancement des pas, le penché en pas de côté, le tassement d'atterrissage et le champ du sprint.
+        // Rien quand un mini-jeu ou le PC tient la caméra ailleurs.
+        void AnimerCamera(bool auSol, float pasDeCote)
+        {
+            float vitesse = new Vector2(vitesseHorizontale.x, vitesseHorizontale.z).magnitude;
+            float dt = Time.deltaTime;
+
+            // La phase avance avec la distance parcourue ; un cycle complet = deux pas (gauche, droite).
+            phasePas += vitesse * dt / longueurPas * Mathf.PI;
+            float voulue = auSol && controleur.enabled ? Mathf.Clamp(vitesse / Mathf.Max(0.01f, vitesseMarche), 0f, 1.4f) : 0f;
+            forceBalancement = Mathf.Lerp(forceBalancement, voulue, 1f - Mathf.Exp(-10f * dt));
+            if (forceBalancement < 0.01f) phasePas = 0f;
+            float haut = (Mathf.Cos(2f * phasePas) - 1f) * 0.5f * rebondPas * forceBalancement;
+            float cote = Mathf.Sin(phasePas) * balancementCote * forceBalancement;
+            float roulis = -Mathf.Sin(phasePas) * roulisPas * forceBalancement;
+
+            penche = Mathf.Lerp(penche, -pasDeCote * penchePasDeCote * Mathf.Min(1f, vitesse / Mathf.Max(0.01f, vitesseMarche)), 1f - Mathf.Exp(-8f * dt));
+            tassement = Mathf.SmoothDamp(tassement, 0f, ref retourTassement, dureeRetourAtterrissage);
+
+            bool tenue = !RegardBloque && cameraJoueur.parent == transform;
+            if (vue)
+            {
+                float sprint = Mathf.InverseLerp(vitesseMarche, vitesseSprint, vitesse);
+                float champ = champDeBase + (tenue ? sprint * champSprint + ChampPorte : 0f);
+                vue.fieldOfView = tenue ? Mathf.Lerp(vue.fieldOfView, champ, 1f - Mathf.Exp(-6f * dt)) : champDeBase;
+            }
+            if (!tenue) return;
+            cameraJoueur.localPosition = new Vector3(cameraCote + cote, cameraDebout - (hauteurDebout - hauteur) + haut + tassement, cameraJoueur.localPosition.z);
+            cameraJoueur.localRotation = Quaternion.Euler(inclinaisonCamera + TangagePorte + SecousseCamera.x, 0f,
+                penche + roulis + RoulisPorte + SecousseCamera.y);
+        }
+
+        // Après une cinématique qui a tenu la caméra : le corps prend le cap de la caméra, le regard son inclinaison,
+        // et le joueur repart à l'arrêt.
+        public void ReprendreRegard()
+        {
+            Vector3 angles = cameraJoueur.eulerAngles;
+            transform.rotation = Quaternion.Euler(0f, angles.y, 0f);
+            inclinaisonCamera = Mathf.Clamp(Mathf.DeltaAngle(0f, angles.x), -85f, 85f);
+            cameraJoueur.localRotation = Quaternion.Euler(inclinaisonCamera, 0f, 0f);
+            vitesseHorizontale = Vector3.zero;
+            vitesseVerticale = 0f;
+            elan = 0f;
+            demarre = false;
+            etaitAuSol = true;
         }
 
         // Maintenu : enfoncée = accroupi. Bascule : chaque appui change d'état.
@@ -160,12 +333,7 @@ namespace Ranch
             hauteur = Mathf.MoveTowards(hauteur, cible, (hauteurDebout - hauteurAccroupi) / dureeAccroupi * Time.deltaTime);
             controleur.height = hauteur;
             controleur.center = new Vector3(controleur.center.x, hauteur / 2f, controleur.center.z);
-            // La caméra suit, sauf quand un mini-jeu ou le PC la tient ailleurs.
-            if (!RegardBloque && cameraJoueur.parent == transform)
-            {
-                var position = cameraJoueur.localPosition;
-                cameraJoueur.localPosition = new Vector3(position.x, cameraDebout - (hauteurDebout - hauteur), position.z);
-            }
+            // La caméra descend d'autant : voir AnimerCamera.
         }
 
         // Y a-t-il la place de grandir de « montee » au-dessus de la tête ?

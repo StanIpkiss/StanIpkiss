@@ -1,56 +1,92 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Ranch
 {
-    // Le porte-monnaie du joueur : alimenté par les ventes de bêtes, dépensé chez le marchand.
-    // Somme de départ : ReglagesRanch (argentDepart). En Play, le solde se modifie aussi ici.
+    // Le porte-monnaie du joueur : alimenté par les ventes, dépensé dans les magasins. Ce n'est pas un objet de la
+    // scène : tout le monde l'utilise directement (Argent.Solde, Argent.Depenser…).
+    // Sommes de départ : ReglagesRanch, section Argent (partie, tutoriel, bac à sable), lues au premier usage de la partie.
     // Il compte aussi l'argent gagné (moins l'argent dépensé) depuis le début de la journée.
-    public class Argent : MonoBehaviour
+    public static class Argent
     {
-        [SerializeField] ReglagesRanch reglages;
-        [Tooltip("Si 0 ou plus : remplace l'argent de départ des réglages pour cette scène (bac à sable).")]
-        [SerializeField] int argentDepartScene = -1;
-        [Tooltip("Argent actuel du joueur (modifiable en Play pour tester).")]
-        [SerializeField] int solde;
+        static int solde, bilanJournee;
+        // Ce qui reste de l'argent prêté (Preter) : le dépenser n'est pas une perte du bilan, puisqu'il n'y est jamais entré.
+        static int pretRestant;
+        static bool pret;
 
-        int bilanJournee;
+        // À chaque Play, la partie repart de la somme de départ (même sans rechargement du code).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Vider() => pret = false;
 
-        public int Solde => solde;
-        public int BilanJournee => bilanJournee;
-
-        // Dans Awake : prêt avant le Start de tous ceux qui paient ou encaissent.
-        void Awake()
+        static void Preparer()
         {
-            solde = argentDepartScene >= 0 ? argentDepartScene : reglages.argentDepart;
+            if (pret) return;
+            bilanJournee = 0;
+            pretRestant = 0;
+            var reglages = ReglagesRanch.Charges;
+            if (!reglages)
+            {
+                // Pas prête : on réessaiera au prochain appel (les réglages peuvent ne pas être encore chargés).
+                Debug.LogError("Ranch : pas de ReglagesRanch chargé, l'argent de départ est à 0.");
+                solde = 0;
+                return;
+            }
+            pret = true;
+            solde = SceneManager.GetActiveScene().name == ScenesRanch.BacASable ? reglages.argentDepartBacASable : reglages.argentDepart;
         }
 
-        public void Restaurer(int montant, int bilan = 0)
+        public static int Solde { get { Preparer(); return solde; } }
+        public static int BilanJournee { get { Preparer(); return bilanJournee; } }
+
+        // Sauvegarde rechargée, début du tutoriel : le solde est remplacé.
+        public static void Restaurer(int montant, int bilan = 0)
         {
+            pret = true;
             solde = montant;
             bilanJournee = bilan;
+            pretRestant = 0;
         }
 
-        public void Ajouter(int montant)
+        public static void Ajouter(int montant)
         {
+            Preparer();
             solde += montant;
             bilanJournee += montant;
         }
 
         // Un prêt (Walt dans le tutoriel) : de l'argent en plus, mais pas gagné, donc hors du bilan de la journée.
-        public void Preter(int montant) => solde += montant;
+        public static void Preter(int montant)
+        {
+            Preparer();
+            solde += montant;
+            pretRestant += montant;
+        }
+
+        // Rend un achat qui n'a pas pu être livré : le solde et le bilan reviennent comme avant la dépense.
+        public static void Rembourser(int montant)
+        {
+            Preparer();
+            solde += montant;
+            bilanJournee += montant;
+        }
 
         // Retourne faux (et ne dépense rien) s'il n'y a pas assez.
-        public bool Depenser(int montant)
+        public static bool Depenser(int montant)
         {
+            Preparer();
             if (solde < montant) return false;
             solde -= montant;
-            bilanJournee -= montant;
+            // D'abord l'argent prêté (hors bilan), puis le reste, qui pèse sur le bilan.
+            int surLePret = Mathf.Min(pretRestant, montant);
+            pretRestant -= surLePret;
+            bilanJournee -= montant - surLePret;
             return true;
         }
 
         // Fin de la journée : ce qu'elle a rapporté, et le compte repart à zéro pour la suivante.
-        public int FinirJournee()
+        public static int FinirJournee()
         {
+            Preparer();
             int bilan = bilanJournee;
             bilanJournee = 0;
             return bilan;

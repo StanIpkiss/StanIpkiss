@@ -31,20 +31,34 @@ namespace Ranch
         [Tooltip("Le prefab de l'œuf pondu par terre (Prefabs/Poulailler/OeufAuSol) : on le ramasse en le visant, panier en main.")]
         [SerializeField] GameObject modeleOeufAuSol;
 
+        [Header("Couvaison")]
+        [Tooltip("Le prefab de la poule (Prefabs/Animaux/Poule) : un œuf qui éclot en fait un poussin de ce modèle.")]
+        [SerializeField] Poule modelePoule;
+        [Tooltip("Minutes (de jeu) pour qu'un œuf laissé à couver éclose.")]
+        [SerializeField, Min(0.1f)] float minutesEclosion = 2f;
+
         [Header("Test")]
         [Tooltip("Œufs déjà dans les nids au lancement (répartis nid par nid, au plus ce que les nids peuvent garder).")]
         [SerializeField, Min(0)] int oeufsAuDepart;
 
+        // 0 : poulailler de départ ; 1, 2 ou 3 : acheté à l'agence (petit, moyen, grand) : il peut retourner au stock.
+        [SerializeField, HideInInspector] int rang;
+        public int Rang => rang;
+        public void MarquerAchete(int rangAchete) => rang = rangAchete;
+
         static readonly List<Poulailler> tous = new List<Poulailler>();
+
+        // Par nid : l'œuf qu'on y laisse couver (null : aucun) et le temps qu'il lui reste avant d'éclore (minutes).
+        GameObject[] couves;
+        float[] minutesAvantEclosion;
 
         // Par nid : ses places (un œuf ou rien), et la poule qui y va pour pondre.
         GameObject[][] oeufs;
         Poule[] reservations;
 
-        // Sa mangeoire (dans l'enclos), où les poules mangent les graines (null : aucune).
-        public Mangeoire Mangeoire { get; private set; }
-        // Son abreuvoir (dans l'enclos), où les poules boivent (null : aucun).
-        public Abreuvoir Abreuvoir { get; private set; }
+        // Ses mangeoires et ses abreuvoirs (dans l'enclos) : celui d'origine, plus ceux achetés et posés par le joueur.
+        readonly List<Mangeoire> mangeoires = new List<Mangeoire>();
+        readonly List<Abreuvoir> abreuvoirs = new List<Abreuvoir>();
         // La barrière de l'entrée (null : pas de barrière, l'entrée reste ouverte… mais les poules ne s'en vont pas).
         public Barriere Barriere { get; private set; }
         public bool BarriereOuverte => Barriere && Barriere.Ouverte;
@@ -52,10 +66,65 @@ namespace Ranch
         public Vector3 DevantLaBarriere => Barriere ? Barriere.Milieu - Barriere.VersLExterieur(transform.position) * 0.6f : transform.position;
         public Vector3 DerriereLaBarriere => Barriere ? Barriere.Milieu + Barriere.VersLExterieur(transform.position) * 0.9f : transform.position;
 
+        public static IReadOnlyList<Poulailler> Tous => tous;
+        public Vector2 Taille => taille;
+        public IReadOnlyList<Abreuvoir> Abreuvoirs => abreuvoirs;
+        public IReadOnlyList<Mangeoire> Mangeoires => mangeoires;
+        // Son coffre (où le ramasseur prend et range ses paniers ; null : aucun).
+        public Coffre Coffre => GetComponentInChildren<Coffre>();
+
+        // Une mangeoire de plus (achetée au magasin de matériel), vide, posée par le joueur dans l'enclos.
+        public Mangeoire AjouterMangeoire(Mangeoire modele, Vector3 position, Quaternion rotation)
+        {
+            var nouvelle = Instantiate(modele, position, rotation, transform);
+            nouvelle.name = modele.name;
+            mangeoires.Add(nouvelle);
+            return nouvelle;
+        }
+
+        // Pareil pour un abreuvoir (vide).
+        public Abreuvoir AjouterAbreuvoir(Abreuvoir modele, Vector3 position, Quaternion rotation)
+        {
+            var nouveau = Instantiate(modele, position, rotation, transform);
+            nouveau.name = modele.name;
+            nouveau.Restaurer(0f);
+            abreuvoirs.Add(nouveau);
+            return nouveau;
+        }
+
+        // La mangeoire la plus proche de cette position qui a des graines acceptées (null : aucune).
+        public Mangeoire MangeoireUtile(Vector3 position, System.Func<Nourriture, bool> accepte)
+        {
+            Mangeoire choisie = null;
+            float meilleur = float.MaxValue;
+            foreach (var m in mangeoires)
+            {
+                if (!m || !m.AGraines || !accepte(m.Contenu.nourriture)) continue;
+                float distance = (m.transform.position - position).sqrMagnitude;
+                if (distance < meilleur) { meilleur = distance; choisie = m; }
+            }
+            return choisie;
+        }
+
+        // L'abreuvoir le plus proche qui a de l'eau (null : aucun).
+        public Abreuvoir AbreuvoirUtile(Vector3 position)
+        {
+            Abreuvoir choisi = null;
+            float meilleur = float.MaxValue;
+            foreach (var a in abreuvoirs)
+            {
+                if (!a || a.EauABoire <= 0.01f) continue;
+                float distance = (a.transform.position - position).sqrMagnitude;
+                if (distance < meilleur) { meilleur = distance; choisi = a; }
+            }
+            return choisi;
+        }
+
         // Les poules qui y vivent.
         readonly List<Poule> poules = new List<Poule>();
         public int MaxPoules => maxPoules > 0 ? maxPoules : nids.Length;
         public int NombreDePoules => poules.Count;
+        public IReadOnlyList<Poule> Poules => poules;
         public bool Plein => poules.Count >= MaxPoules;
 
         // Une poule s'y installe (faux s'il est plein : elle reste dehors).
@@ -101,6 +170,56 @@ namespace Ranch
             foreach (var oeuf in oeufs[i]) if (oeuf) yield return oeuf;
         }
 
+        // ───── Couvaison ─────
+
+        // Un œuf couve dans ce nid.
+        public bool Couve(int i) => couves[i];
+        public int NombreDeCouvaisons
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < couves.Length; i++) if (couves[i]) n++;
+                return n;
+            }
+        }
+        // Reste-t-il de la place pour une poule de plus (celles qui y vivent et les œufs en train d'éclore comptent) ?
+        public bool PlacePourCouver => poules.Count + NombreDeCouvaisons < MaxPoules;
+        public int SecondesAvantEclosion(int i) => Mathf.CeilToInt(minutesAvantEclosion[i] * 60f);
+
+        // Le joueur laisse couver un œuf dans ce nid (vide, sans œuf ni couvaison) : faux si ce n'est pas possible.
+        public bool LaisserCouver(int i)
+        {
+            if (!modeleOeuf || !modelePoule || couves[i] || reservations[i] || OeufsDans(i) > 0 || !PlacePourCouver) return false;
+            var oeuf = Instantiate(modeleOeuf, nids[i]);
+            oeuf.transform.localPosition = Vector3.zero;
+            oeuf.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            couves[i] = oeuf;
+            minutesAvantEclosion[i] = minutesEclosion;
+            return true;
+        }
+
+        void Update()
+        {
+            float minutes = Temps.MinutesEcoulees;
+            for (int i = 0; i < couves.Length; i++)
+            {
+                if (!couves[i]) continue;
+                minutesAvantEclosion[i] -= minutes;
+                if (minutesAvantEclosion[i] <= 0f) Eclore(i);
+            }
+        }
+
+        // L'œuf éclot : un poussin sort du nid et vit dans le poulailler.
+        void Eclore(int i)
+        {
+            Vector3 position = nids[i].position + Vector3.up * 0.05f;
+            Destroy(couves[i]);
+            couves[i] = null;
+            var poussin = Instantiate(modelePoule, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+            poussin.PreparerNaissance();
+        }
+
         bool NidPlein(int i) => !System.Array.Exists(oeufs[i], o => !o);
         public bool NidsPleins
         {
@@ -120,8 +239,10 @@ namespace Ranch
             oeufs = new GameObject[nids.Length][];
             for (int i = 0; i < nids.Length; i++) oeufs[i] = new GameObject[oeufsParNid];
             reservations = new Poule[nids.Length];
-            Mangeoire = GetComponentInChildren<Mangeoire>();
-            Abreuvoir = GetComponentInChildren<Abreuvoir>();
+            couves = new GameObject[nids.Length];
+            minutesAvantEclosion = new float[nids.Length];
+            mangeoires.AddRange(GetComponentsInChildren<Mangeoire>());
+            abreuvoirs.AddRange(GetComponentsInChildren<Abreuvoir>());
             Barriere = GetComponentInChildren<Barriere>();
         }
 
@@ -132,6 +253,32 @@ namespace Ranch
 
         void OnEnable() => tous.Add(this);
         void OnDisable() => tous.Remove(this);
+
+        // Des œufs de plus dans les nids (répartis nid par nid, tant qu'il y a de la place) : pour le tutoriel.
+        public void AjouterOeufs(int nombre)
+        {
+            for (int n = 0; n < nombre && !NidsPleins; n++)
+            {
+                int nid = System.Array.FindIndex(oeufs, places => System.Array.Exists(places, o => !o));
+                if (nid < 0) return;
+                PoserOeuf(nid);
+            }
+        }
+
+        // Tous les œufs des nids sont retirés (détruits) : rend leur nombre. Pour le tutoriel (passer le ramassage).
+        public int ViderLesNids()
+        {
+            int retires = 0;
+            for (int i = 0; i < nids.Length; i++)
+                for (int place = 0; place < oeufs[i].Length; place++)
+                {
+                    if (!oeufs[i][place]) continue;
+                    Destroy(oeufs[i][place]);
+                    oeufs[i][place] = null;
+                    retires++;
+                }
+            return retires;
+        }
 
         // Test (en Play, menu ⋮ du composant) : remplit tous les nids.
         [ContextMenu("Remplir les nids d'œufs")]
@@ -174,6 +321,120 @@ namespace Ranch
                     Physics.IgnoreCollision(corps, collider);
         }
 
+        // Le poulailler est déplacé (PC) : les poules, les poussins et les œufs au sol qui sont dans l'enclos suivent le mouvement.
+        public void SuivreDeplacement(System.Func<Vector3, Vector3> suivre, Quaternion tour)
+        {
+            foreach (var poule in poules.ToArray()) if (poule) poule.Teleporter(suivre(poule.transform.position), tour * poule.transform.rotation);
+        }
+
+        // ───── Coffres contre le grillage (dehors) ─────
+
+        // Deux coffres au plus par partie de grillage (entre deux poteaux), sauf sur le côté de la barrière (on y entre) : ils ne se
+        // chevauchent pas. Le coffre se cale sur le côté visé, à la place la plus proche du regard.
+        // Le dos du coffre est accroché au grillage (le pivot du modèle est au milieu de son dos) : juste derrière les poteaux.
+        const float DistanceAuGrillage = 0.06f;
+        readonly List<(GameObject coffre, int cote, Rect rectangle)> coffresContreLeGrillage = new List<(GameObject, int, Rect)>();
+
+        // Les côtés (normale locale vers dehors) hors celui de la barrière.
+        List<Vector2> CotesLibres()
+        {
+            var cotes = new List<Vector2> { Vector2.right, Vector2.left, Vector2.up, Vector2.down };
+            if (Barriere)
+            {
+                Vector3 local = transform.InverseTransformPoint(Barriere.Milieu);
+                Vector2 devant = Mathf.Abs(local.x) / Mathf.Max(0.01f, taille.x) > Mathf.Abs(local.z) / Mathf.Max(0.01f, taille.y)
+                    ? new Vector2(Mathf.Sign(local.x), 0f) : new Vector2(0f, Mathf.Sign(local.z));
+                cotes.Remove(devant);
+            }
+            return cotes;
+        }
+
+        // Où se cale un coffre (« tailleCoffre » : largeur X, profondeur Z) visé en « visee » : le côté le plus proche (à moins de
+        // « portee »), la position le long de ce côté (entre les angles), son centre et la direction vers l'extérieur.
+        // « refus » dit pourquoi on ne peut pas l'y mettre (null : possible).
+        public bool Amarrer(Vector3 visee, Vector2 tailleCoffre, float portee, out Vector3 centre, out Vector3 versDehors, out int cote, out string refus)
+        {
+            centre = default;
+            versDehors = Vector3.forward;
+            cote = -1;
+            refus = null;
+            var cotes = CotesLibres();
+            Vector3 local = transform.InverseTransformPoint(visee);
+            float meilleure = portee;
+            for (int i = 0; i < cotes.Count; i++)
+            {
+                bool lateral = Mathf.Abs(cotes[i].x) > 0.5f;
+                float centreCote = lateral ? cotes[i].x * taille.x * 0.5f : cotes[i].y * taille.y * 0.5f;
+                float demi = lateral ? taille.y * 0.5f : taille.x * 0.5f;
+                float along = lateral ? local.z : local.x, perp = lateral ? local.x : local.z;
+                // Distance à la ligne du grillage (le bout compte : au-delà d'un angle, on tombe sur le côté voisin).
+                float horsBout = Mathf.Max(0f, Mathf.Abs(along) - demi);
+                float d = Mathf.Sqrt(horsBout * horsBout + (perp - centreCote) * (perp - centreCote));
+                if (d < meilleure) { meilleure = d; cote = i; }
+            }
+            if (cote < 0) return false;
+
+            Vector2 n = cotes[cote];
+            bool lat = Mathf.Abs(n.x) > 0.5f;
+            float longueur = lat ? taille.y : taille.x;
+            float largeur = tailleCoffre.x, profondeur = tailleCoffre.y;
+            // Le grillage est fait de parties entre deux poteaux (tous les 1,5 m environ, comme à la construction) : chacune accueille
+            // deux coffres, au quart et aux trois quarts de sa longueur (jamais à cheval sur un poteau). Le coffre se cale sur la
+            // place la plus proche du regard.
+            int parties = Mathf.Max(1, Mathf.CeilToInt(longueur / 1.5f));
+            float partie = longueur / parties, regard = lat ? local.z : local.x, position = 0f, ecartMin = float.MaxValue;
+            for (int k = 0; k < parties; k++)
+                foreach (float fraction in new[] { 0.25f, 0.75f })
+                {
+                    float place = -longueur * 0.5f + (k + fraction) * partie;
+                    if (Mathf.Abs(place - regard) < ecartMin) { ecartMin = Mathf.Abs(place - regard); position = place; }
+                }
+            Vector3 dehorsLocal = new Vector3(n.x, 0f, n.y);
+            Vector3 alongLocal = lat ? Vector3.forward : Vector3.right;
+            Vector3 centreLocal = new Vector3(n.x * taille.x * 0.5f, 0f, n.y * taille.y * 0.5f)
+                                  + dehorsLocal * (DistanceAuGrillage + profondeur * 0.5f) + alongLocal * position;
+            centre = transform.TransformPoint(centreLocal);
+            versDehors = transform.TransformDirection(dehorsLocal);
+
+            // Le rectangle du coffre au sol (tourné de 90° si le côté est latéral).
+            float yaw = Quaternion.LookRotation(versDehors).eulerAngles.y;
+            var rect = Deplacable.Rectangle(centre, yaw, Vector2.zero, tailleCoffre);
+            foreach (var (coffre, coteDuCoffre, rectangleDuCoffre) in coffresContreLeGrillage)
+            {
+                if (!coffre) continue;
+                var marge = new Rect(rect.x + 0.03f, rect.y + 0.03f, rect.width - 0.06f, rect.height - 0.06f);
+                if (rectangleDuCoffre.Overlaps(marge)) refus = "la place est prise par un autre coffre : déplace-toi le long du grillage";
+            }
+            return true;
+        }
+
+        // Le coffre posé : retenu pour ce côté (il compte, et on ne pose rien dessus).
+        public void RetenirCoffre(GameObject coffre, int cote, Vector3 centre, Vector3 versDehors, Vector2 tailleCoffre)
+        {
+            float yaw = Quaternion.LookRotation(versDehors).eulerAngles.y;
+            coffresContreLeGrillage.Add((coffre, cote, Deplacable.Rectangle(centre, yaw, Vector2.zero, tailleCoffre)));
+        }
+
+        public void OublierCoffre(GameObject coffre) => coffresContreLeGrillage.RemoveAll(c => c.coffre == coffre || !c.coffre);
+
+        // Le poulailler contre le grillage duquel ce coffre se caleraient (le plus proche), ou null.
+        public static Poulailler Amarre(Vector3 visee, Vector2 tailleCoffre, float portee, out Vector3 centre, out Vector3 versDehors, out int cote, out string refus)
+        {
+            centre = default;
+            versDehors = Vector3.forward;
+            cote = -1;
+            refus = null;
+            Poulailler meilleur = null;
+            float distance = portee;
+            foreach (var p in tous)
+            {
+                if (!p.Amarrer(visee, tailleCoffre, portee, out var c, out var v, out int k, out var r)) continue;
+                float d = (c - visee).magnitude;
+                if (d < distance) { distance = d; meilleur = p; centre = c; versDehors = v; cote = k; refus = r; }
+            }
+            return meilleur;
+        }
+
         // Le poulailler dont l'enclos contient cette position (null : aucun).
         public static Poulailler Contenant(Vector3 position)
         {
@@ -205,7 +466,7 @@ namespace Ranch
             float meilleur = float.MaxValue;
             for (int i = 0; i < nids.Length; i++)
             {
-                if (NidPlein(i) || reservations[i]) continue;
+                if (NidPlein(i) || reservations[i] || couves[i]) continue;
                 float distance = (nids[i].position - poule.transform.position).sqrMagnitude;
                 if (distance < meilleur) { meilleur = distance; choisi = i; }
             }

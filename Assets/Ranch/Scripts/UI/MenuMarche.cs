@@ -7,20 +7,23 @@ namespace Ranch
     // La bête achetée apparaît devant l'étal, déjà au licol du joueur.
     public class MenuMarche : MenuMagasin
     {
-        static readonly (string nom, Boeuf.Sexe sexe, bool veau, string description)[] Offres =
+        static readonly (string nom, Bovin.Sexe sexe, bool veau, string description)[] Offres =
         {
-            ("Veau femelle", Boeuf.Sexe.Vache, true, "Une jeune femelle. Adulte et bien nourrie, elle fera des veaux avec un taureau du même pâturage."),
-            ("Veau mâle", Boeuf.Sexe.Taureau, true, "Un jeune mâle. Engraissé, un taureau se vend plus cher au kilo qu'une vache."),
-            ("Vache adulte", Boeuf.Sexe.Vache, false, "Une reproductrice, prête à faire des veaux avec un taureau adulte du même pâturage."),
-            ("Taureau adulte", Boeuf.Sexe.Taureau, false, "Un reproducteur : il féconde les vaches adultes de son pâturage. Le plus cher au kilo à la vente."),
+            ("Veau femelle", Bovin.Sexe.Vache, true, "Une jeune femelle. Adulte et bien nourrie, elle fera des veaux avec un taureau du même pâturage."),
+            ("Veau mâle", Bovin.Sexe.Taureau, true, "Un jeune mâle. Engraissé, un taureau se vend plus cher au kilo qu'une vache."),
+            ("Vache adulte", Bovin.Sexe.Vache, false, "Une reproductrice, prête à faire des veaux avec un taureau adulte du même pâturage."),
+            ("Taureau adulte", Bovin.Sexe.Taureau, false, "Un reproducteur : il féconde les vaches adultes de son pâturage. Le plus cher au kilo à la vente."),
         };
 
         [Tooltip("Prefab de la bête.")]
-        [SerializeField] Boeuf modele;
+        [SerializeField] Bovin modele;
         [Tooltip("Où apparaît la bête achetée.")]
         [SerializeField] Transform pointArrivee;
         [Tooltip("Une image par offre : veau femelle, veau mâle, vache adulte, taureau adulte.")]
         [SerializeField] Sprite[] images;
+        [Tooltip("Prefab de la poule (Prefabs/Animaux/Poule) : sans lui, le marché ne vend pas de poule.")]
+        [SerializeField] Poule modelePoule;
+        [SerializeField] Sprite imagePoule;
 
         int prixVeauImpose = -1;
 
@@ -28,17 +31,27 @@ namespace Ranch
         public void ImposerPrixVeaux(int prix) => prixVeauImpose = prix;
 
         // La dernière bête achetée (le tutoriel la suit jusqu'au ranch).
-        public Boeuf DerniereAchetee { get; private set; }
+        public Bovin DerniereAchetee { get; private set; }
 
-        int Prix(int offre) => offre <= 1 && prixVeauImpose >= 0 ? prixVeauImpose : offre switch
+        // Le prix est sur le prefab de la bête (Vache ou Taureau).
+        int Prix(int offre)
         {
-            0 => reglages.prixVeauFemelle,
-            1 => reglages.prixVeauMale,
-            2 => reglages.prixVacheAdulte,
-            _ => reglages.prixTaureauAdulte,
-        };
+            var (_, sexe, veau, _) = Offres[offre];
+            if (veau && prixVeauImpose >= 0) return prixVeauImpose;
+            var bete = ModeleDe(sexe);
+            return veau ? bete.PrixAchatVeau : bete.PrixAchatAdulte;
+        }
 
         protected override string Titre => "Marché aux bêtes";
+
+        // Le prefab du bon sexe (Vache ou Taureau, avec ses réglages), sinon le prefab Bovin.
+        Bovin ModeleDe(Bovin.Sexe sexe) => modele.ModelePour(sexe) ?? modele;
+
+        string DetailsBete(Bovin.Sexe sexe, bool veau)
+        {
+            var bete = ModeleDe(sexe);
+            return veau ? $"{bete.PoidsNaissance:0} kg · adulte en {bete.MinutesCroissance:0} min" : $"{bete.PoidsDepart:0} kg · adulte";
+        }
 
         // Raison pour laquelle on ne peut pas acheter (null : on peut).
         string Refus()
@@ -67,18 +80,46 @@ namespace Ranch
                     refus = Refus(),
                     // Une seule bête au licol à la fois.
                     limite = 1,
-                    details = veau ? $"{r.poidsNaissance:0} kg · adulte en {r.minutesCroissance:0} min" : $"{r.poidsDepart:0} kg · adulte",
+                    details = DetailsBete(sexe, veau),
                     description = description + " Achetée, la bête apparaît devant l'étal et te suit au licol.",
                     donner = () =>
                     {
-                        var bete = Instantiate(modele, pointArrivee.position, pointArrivee.rotation);
+                        var bete = Instantiate(ModeleDe(sexe), pointArrivee.position, pointArrivee.rotation);
                         bete.PreparerAchat(sexe, veau, mains);
                         DerniereAchetee = bete;
                         Fermer();
                     },
                 });
             }
+            if (modelePoule) liste.Add(ProduitPoule());
             return liste;
+        }
+
+        // Une poule adulte (prix sur le prefab de la poule) : elle arrive dans les bras du joueur.
+        Produit ProduitPoule() => new Produit
+        {
+            groupe = "Poules",
+            nom = "Poule",
+            image = imagePoule,
+            prix = modelePoule.PrixAchat,
+            refus = RefusPoule(),
+            limite = 1,
+            details = "Adulte · pond des œufs, mange des graines",
+            description = "Une poule adulte : elle pond des œufs dans un poulailler, à condition d'avoir à manger et à boire. " +
+                          "Achetée, elle arrive dans tes bras : pose-la dans un poulailler [G].",
+            donner = () =>
+            {
+                var poule = Instantiate(modelePoule, pointArrivee.position, pointArrivee.rotation);
+                poule.Interagir(mains);
+                Fermer();
+            },
+        };
+
+        string RefusPoule()
+        {
+            if (mains.PouleTenue) return "Tu tiens déjà une poule";
+            if (mains.Inventaire.EnMain != null) return "Range d'abord ce que tu tiens";
+            return Refus();
         }
     }
 }

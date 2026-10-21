@@ -58,9 +58,9 @@ namespace Ranch.Editeur
         // Pas de maison dans la scène de test : le lit est dans la cour, près du départ du joueur.
         static readonly Vector3 PositionLit = new Vector3(-4f, 0f, -15f);
         // Le troupeau de départ : un taureau et une vache (position par rapport au centre du pâturage).
-        static readonly (Vector3 position, Boeuf.Sexe sexe)[] Troupeau =
+        static readonly (Vector3 position, Bovin.Sexe sexe)[] Troupeau =
         {
-            (new Vector3(-4f, 0f, 2f), Boeuf.Sexe.Taureau), (new Vector3(3f, 0f, 4f), Boeuf.Sexe.Vache)
+            (new Vector3(-4f, 0f, 2f), Bovin.Sexe.Taureau), (new Vector3(3f, 0f, 4f), Bovin.Sexe.Vache)
         };
         static readonly Color CouleurCiel = new Color(0.55f, 0.74f, 0.93f);
 
@@ -100,7 +100,7 @@ namespace Ranch.Editeur
         {
             (CheminScene, CleVersion),
             (CheminNiveau1, CleVersionNiveau1),
-            (CheminTutoriel, CleVersionTutoriel),
+            (CheminCartePrincipale, CleVersionCartePrincipale),
             (CheminBacASable, CleVersionBacASable),
         };
 
@@ -141,8 +141,8 @@ namespace Ranch.Editeur
                 porteTroupeau: new Vector3(-TaillePaturage.x / 2f, 0f, 0f), versInterieur: Vector3.right, nomAffiche: "le pâturage de l'est");
             ConstruirePaturage(m, reglages, temps, n.herbe, "PaturageFrais", CentrePaturageFrais, TaillePaturage, sud: false, ouest: false, est: true,
                 porteTroupeau: new Vector3(TaillePaturage.x / 2f, 0f, 0f), versInterieur: Vector3.left, nomAffiche: "le pâturage de l'ouest");
-            var modeleBoeuf = ConstruirePrefabBoeuf(m, reglages);
-            PlacerBoeufs(modeleBoeuf, paturage);
+            var modeleBovin = ConstruirePrefabBovin(m, reglages);
+            PlacerBovins(modeleBovin, paturage);
             var stock = ConstruireGrange(m, reglages, n.foinFaible, PositionGrange, out var placeStock);
             var camionnette = ConstruireCamionnette(m, reglages, stock, placeStock, PositionCamionnette);
             var placesFournisseur = ConstruireFournisseur(m, reglages, n, camionnette);
@@ -161,7 +161,7 @@ namespace Ranch.Editeur
 
             LierPancartes();
             DonnerHorairesAuxCommercants();
-            ConstruireSauvegarde(reglages, n, modeleBoeuf, camionnette, stock);
+            ConstruireSauvegarde(reglages, n, modeleBovin, camionnette, stock);
             EditorSceneManager.SaveScene(scene, CheminScene);
             AssetDatabase.SaveAssets();
             EditorPrefs.SetInt(CleVersion, VersionGenerateur);
@@ -199,21 +199,21 @@ namespace Ranch.Editeur
             return new Nourritures
             {
                 herbe = FicheNourriture("Herbe", TypeNourriture.Herbe, QualiteNourriture.Moyenne,
-                    valeur: 2f, gain: 0.8f, EffetSante.Neutre, sante: 0f, prix: 0f, conservation: 99999f, encombrement: 1f),
-                // Faible : pas chère, se garde longtemps ; rassasie peu ; seule plusieurs jours, la santé baisse un peu.
+                    valeur: 2f, gain: 0.8f, EffetSante.Neutre, sante: 0f, conservation: 99999f, encombrement: 1f),
+                // Faible : se garde longtemps ; rassasie peu ; seule plusieurs jours, la santé baisse un peu.
                 foinFaible = FicheNourriture("FoinFaible", TypeNourriture.Foin, QualiteNourriture.Faible,
-                    valeur: 1f, gain: 0.3f, EffetSante.NegatifALaLongue, sante: 0.3f, prix: 2f, conservation: 400f, encombrement: 1f),
+                    valeur: 1f, gain: 0.3f, EffetSante.NegatifALaLongue, sante: 0.3f, conservation: 400f, encombrement: 1f),
                 // Moyenne : équilibrée, aucun effet négatif, aucun bonus.
                 foinMoyen = FicheNourriture("FoinMoyen", TypeNourriture.Foin, QualiteNourriture.Moyenne,
-                    valeur: 2f, gain: 0.8f, EffetSante.Neutre, sante: 0f, prix: 5f, conservation: 150f, encombrement: 1f),
-                // Élevée : rassasie beaucoup, prise de poids rapide ; chère, s'abîme vite.
+                    valeur: 2f, gain: 0.8f, EffetSante.Neutre, sante: 0f, conservation: 150f, encombrement: 1f),
+                // Élevée : rassasie beaucoup, prise de poids rapide ; s'abîme vite.
                 foinEleve = FicheNourriture("FoinEleve", TypeNourriture.Foin, QualiteNourriture.Elevee,
-                    valeur: 3f, gain: 2.4f, EffetSante.Neutre, sante: 0f, prix: 15f, conservation: 50f, encombrement: 1f),
+                    valeur: 3f, gain: 2.4f, EffetSante.Neutre, sante: 0f, conservation: 50f, encombrement: 1f),
             };
         }
 
         static Nourriture FicheNourriture(string nom, TypeNourriture type, QualiteNourriture qualite, float valeur, float gain,
-            EffetSante effet, float sante, float prix, float conservation, float encombrement)
+            EffetSante effet, float sante, float conservation, float encombrement)
         {
             string chemin = $"{DossierNourritures}/{nom}.asset";
             var fiche = AssetDatabase.LoadAssetAtPath<Nourriture>(chemin);
@@ -225,7 +225,6 @@ namespace Ranch.Editeur
             fiche.gainPoids = gain;
             fiche.effetSante = effet;
             fiche.santeParMinute = sante;
-            fiche.prixAchat = prix;
             fiche.conservationMinutes = conservation;
             fiche.encombrement = encombrement;
             AssetDatabase.CreateAsset(fiche, chemin);
@@ -369,7 +368,9 @@ namespace Ranch.Editeur
 
         // ───────────────────────────── Monde ─────────────────────────────
 
-        static void ConstruireEnvironnement(Materiaux m, Material sol)
+        // Le soleil, la lumière ambiante, et (sauf « solEtLimites » faux : la carte principale a son propre relief)
+        // un sol plat de 100 m bordé de murs invisibles.
+        static void ConstruireEnvironnement(Materiaux m, Material sol, bool solEtLimites = true)
         {
             var soleil = new GameObject("Soleil");
             var lumiere = soleil.AddComponent<Light>();
@@ -385,6 +386,7 @@ namespace Ranch.Editeur
             RenderSettings.ambientSkyColor = new Color(0.62f, 0.7f, 0.82f);
             RenderSettings.ambientEquatorColor = new Color(0.52f, 0.52f, 0.47f);
             RenderSettings.ambientGroundColor = new Color(0.3f, 0.27f, 0.22f);
+            if (!solEtLimites) return;
 
             Bloc(PrimitiveType.Plane, "Sol", null, Vector3.zero, new Vector3(10f, 1f, 10f), sol);
 
@@ -455,14 +457,13 @@ namespace Ranch.Editeur
             Regler(paturage, "taille", p => p.vector2Value = taille);
             Regler(paturage, "niveau", p => p.intValue = reglages.NiveauPourTaille(taille));
 
-            // La pancarte, dehors, à droite de l'entrée sud : un poteau et un panneau qu'on prend en main.
-            var pancarte = Vide("Pancarte", t, new Vector3(LargeurPortail / 2f + 1.2f, 0f, -taille.y / 2f - 0.7f));
-            Bloc(PrimitiveType.Cube, "Poteau", pancarte, new Vector3(0f, 0.6f, 0f), new Vector3(0.1f, 1.2f, 0.1f), m.boisSombre);
-            var panneau = Vide("Panneau", pancarte, new Vector3(0f, 1.3f, -0.06f));
-            Bloc(PrimitiveType.Cube, "Planche", panneau, Vector3.zero, new Vector3(0.9f, 0.6f, 0.05f), m.cloture);
+            // La pancarte, accrochée dehors sur la clôture, à droite de l'entrée sud, qu'on prend en main.
+            var pancarte = Vide("Pancarte", t, PositionPancartePaturage(LargeurPortail / 2f + 1.2f, taille));
+            var panneau = AccrocherPanneau(pancarte, HauteurPancartePaturage, m.boisSombre, m.cloture);
             var composant = pancarte.gameObject.AddComponent<Pancarte>();
             Lier(composant, "paturage", paturage);
             Lier(composant, "panneau", panneau);
+            AjouterCoffrePaturage(t, taille, PrefabCoffre(), CasesCoffrePaturage(reglages.NiveauPourTaille(taille)));
 
             // Déplaçable depuis le PC : la clôture, plus la pancarte au sud.
             var deplacable = racine.AddComponent<Deplacable>();
@@ -471,6 +472,21 @@ namespace Ranch.Editeur
             Regler(deplacable, "emprise", p => p.vector2Value = new Vector2(taille.x + 0.6f, taille.y + 1.8f));
             Lier(deplacable, "image", Photographier(racine, "Element " + nomAffiche, cadreAuSol: true));
             return paturage;
+        }
+
+        // La pancarte d'un pâturage, contre la lisse du haut de la clôture sud (lisses de 8 cm d'épaisseur, voir Troncon).
+        const float HauteurPancartePaturage = 0.85f;
+        static Vector3 PositionPancartePaturage(float x, Vector2 taille) => new Vector3(x, 0f, -taille.y / 2f - 0.06f);
+
+        // Le panneau accroché d'une pancarte (pâturage ou poulailler), le même que celui qu'on tient en main (voir
+        // ConstruirePancarteEnMain) : une planche de 0,3 × 0,42 m dans son cadre sombre, le cadre côté clôture (+Z).
+        static Transform AccrocherPanneau(Transform pancarte, float hauteur, Material bois, Material planche)
+        {
+            const float largeur = 0.3f, haut = 0.42f;
+            var panneau = Vide("Panneau", pancarte, new Vector3(0f, hauteur, 0f));
+            Bloc(PrimitiveType.Cube, "Cadre", panneau, new Vector3(0f, 0f, 0.012f), new Vector3(largeur + 0.03f, haut + 0.03f, 0.012f), bois, false);
+            Bloc(PrimitiveType.Cube, "Planche", panneau, Vector3.zero, new Vector3(largeur, haut, 0.01f), planche);
+            return panneau;
         }
 
         // Une ouverture (barrière) au milieu de chaque côté demandé.
@@ -1069,20 +1085,20 @@ namespace Ranch.Editeur
 
         // ───────────────────────────── Bœufs ─────────────────────────────
 
-        // Le bœuf (prefab Animaux/Boeuf, créé une fois, jamais écrasé) et ses photos pour le marché,
+        // Le bœuf (prefab Animaux/Bovin, créé une fois, jamais écrasé) et ses photos pour le marché,
         // prises sur le prefab (avec tes réglages).
-        static Boeuf ConstruirePrefabBoeuf(Materiaux m, ReglagesRanch reglages)
+        static Bovin ConstruirePrefabBovin(Materiaux m, ReglagesRanch reglages)
         {
-            var prefab = PrefabModele("Boeuf", () => ConstruireModeleBoeuf(m, reglages), DossierAnimaux);
+            var prefab = PrefabModele("Bovin", () => ConstruireModeleBovin(m, reglages), DossierAnimaux);
             PhotographierBetes(prefab, reglages);
-            return prefab.GetComponent<Boeuf>();
+            return prefab.GetComponent<Bovin>();
         }
 
-        static Transform ConstruireModeleBoeuf(Materiaux m, ReglagesRanch reglages)
+        static Transform ConstruireModeleBovin(Materiaux m, ReglagesRanch reglages)
         {
             // Pivot au sol (entre les pattes) : l'échelle liée au poids ne fait
             // pas s'enfoncer la bête dans le sol.
-            var racine = new GameObject("Boeuf");
+            var racine = new GameObject("Bovin");
             var t = racine.transform;
 
             var corps = Bloc(PrimitiveType.Cube, "Corps", t, new Vector3(0f, 1f, 0f), new Vector3(0.9f, 0.8f, 1.7f), m.robe, false);
@@ -1115,18 +1131,20 @@ namespace Ranch.Editeur
             // Les bêtes marchent lentement : à haute fréquence d'images, leurs pas passeraient sous le seuil par défaut et seraient ignorés.
             corpsPhysique.minMoveDistance = 0f;
 
-            var boeuf = racine.AddComponent<Boeuf>();
-            Lier(boeuf, "reglages", reglages);
-            Lier(boeuf, "tete", tete);
-            Lier(boeuf, "queue", queue);
-            Lier(boeuf, "pis", pis);
-            Regler(boeuf, "cornes", p =>
+            var bovin = racine.AddComponent<Bovin>();
+            // Peut être sauvage (case « Sauvage », décochée : une bête du ranch).
+            racine.AddComponent<BeteSauvage>();
+            Lier(bovin, "reglages", reglages);
+            Lier(bovin, "tete", tete);
+            Lier(bovin, "queue", queue);
+            Lier(bovin, "pis", pis);
+            Regler(bovin, "cornes", p =>
             {
                 p.arraySize = 2;
                 p.GetArrayElementAtIndex(0).objectReferenceValue = corneG;
                 p.GetArrayElementAtIndex(1).objectReferenceValue = corneD;
             });
-            Regler(boeuf, "rendusRobe", p =>
+            Regler(bovin, "rendusRobe", p =>
             {
                 p.arraySize = 2;
                 p.GetArrayElementAtIndex(0).objectReferenceValue = corps.GetComponent<Renderer>();
@@ -1136,17 +1154,17 @@ namespace Ranch.Editeur
             return t;
         }
 
-        static Boeuf[] PlacerBoeufs(Boeuf modele, Paturage paturage)
+        static Bovin[] PlacerBovins(Bovin modele, Paturage paturage)
         {
-            var betes = new System.Collections.Generic.List<Boeuf>();
+            var betes = new System.Collections.Generic.List<Bovin>();
             foreach (var (position, sexe) in Troupeau)
             {
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(modele.gameObject);
                 instance.transform.SetPositionAndRotation(paturage.transform.position + position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-                var boeuf = instance.GetComponent<Boeuf>();
-                Lier(boeuf, "paturage", paturage);
-                Regler(boeuf, "sexe", p => p.enumValueIndex = (int)sexe);
-                betes.Add(boeuf);
+                var bovin = instance.GetComponent<Bovin>();
+                Lier(bovin, "paturage", paturage);
+                Regler(bovin, "sexe", p => p.enumValueIndex = (int)sexe);
+                betes.Add(bovin);
             }
             return betes.ToArray();
         }
@@ -1155,7 +1173,7 @@ namespace Ranch.Editeur
 
         // Le joueur (prefab Joueur/Joueur, créé une fois, jamais écrasé) : son corps, sa caméra, ce qu'il tient
         // (seau, bonbonne rangée, pancarte). Seuls les liens vers la scène (chien, interface, inventaire…) sont
-        // faits sur l'instance. Pour les scènes d'avant le prefab : Migrations/JoueurEnPrefab.
+        // faits sur l'instance. Les scènes d'avant le prefab se mettent à jour avec « Ranch > Mettre à jour les prefabs et les scènes ».
         static Joueur ConstruireJoueur(Materiaux m, ReglagesRanch reglages, Vector3 position, bool avecChien,
             out Camera cameraJoueur, out Mains mains, out Interaction interaction)
         {
@@ -1385,7 +1403,7 @@ namespace Ranch.Editeur
         // ───────────────────────────── Interface ─────────────────────────────
 
         // Le strict nécessaire : un point de visée, le texte d'interaction et la fiche du bœuf regardé.
-        static InterfaceJeu ConstruireInterface(ReglagesRanch reglages, Argent argent, out Transform canvasInterface)
+        static InterfaceJeu ConstruireInterface(ReglagesRanch reglages, out Transform canvasInterface)
         {
             var objetCanvas = new GameObject("Interface", typeof(RectTransform));
             objetCanvas.layer = LayerMask.NameToLayer("UI");
@@ -1426,9 +1444,12 @@ namespace Ranch.Editeur
             var texteArgent = FabriqueUI.Texte(c, "Argent", "", 28, TextAnchor.UpperRight, new Color(1f, 0.85f, 0.3f));
             FabriqueUI.Placer(texteArgent.rectTransform, new Vector2(1f, 1f), new Vector2(-24f, -18f), new Vector2(300f, 40f));
 
-            // Message de confirmation (sauvegarde), en haut au centre, caché au départ.
+            // La boussole, tout en haut au centre.
+            ConstruireBoussole(c);
+
+            // Message de confirmation (sauvegarde), en haut au centre sous la boussole, caché au départ.
             var texteMessage = FabriqueUI.Texte(c, "Message", "", 26, TextAnchor.UpperCenter, Color.white);
-            FabriqueUI.Placer(texteMessage.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(600f, 40f));
+            FabriqueUI.Placer(texteMessage.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -124f), new Vector2(600f, 40f));
             FabriqueUI.Contourer(texteMessage, new Color(0f, 0f, 0f, 0.8f));
             texteMessage.gameObject.SetActive(false);
 
@@ -1438,28 +1459,24 @@ namespace Ranch.Editeur
             Lier(interfaceJeu, "texteConsigne", consigne);
             Lier(interfaceJeu, "panneauInspection", inspection.gameObject);
             Lier(interfaceJeu, "texteInspection", texteInspection);
-            Lier(interfaceJeu, "argent", argent);
             Lier(interfaceJeu, "texteArgent", texteArgent);
             Lier(interfaceJeu, "texteMessage", texteMessage);
             return interfaceJeu;
         }
 
-        // Le joueur, l'interface, l'argent et l'acheteur de bêtes : communs à toutes les scènes.
-        static Argent ConstruireJoueurEtVente(Materiaux m, ReglagesRanch reglages, Remorque remorque,
+        // Le joueur, l'interface et l'acheteur de bêtes : communs à toutes les scènes.
+        static void ConstruireJoueurEtVente(Materiaux m, ReglagesRanch reglages, Remorque remorque,
             Vector3 positionJoueur, bool avecChien, Vector3 positionAcheteur, Vector3 regardeAcheteur, out Transform acheteur, out Transform canvasInterface)
         {
             ConstruireJoueur(m, reglages, positionJoueur, avecChien, out _, out var mains, out var interaction);
-            var argent = new GameObject("Argent").AddComponent<Argent>();
-            Lier(argent, "reglages", reglages);
-            var interfaceJeu = ConstruireInterface(reglages, argent, out var canvas);
+            var interfaceJeu = ConstruireInterface(reglages, out var canvas);
             canvasInterface = canvas;
             var menuVente = ConstruireMenuVente(canvas, reglages);
             ConstruireInventaireJoueur(m, reglages, canvas, mains, interfaceJeu);
             ConstruirePoseObjets(m, reglages, mains, interfaceJeu, interaction);
-            acheteur = ConstruireAcheteur(m, reglages, argent, remorque, menuVente, positionAcheteur, regardeAcheteur);
+            acheteur = ConstruireAcheteur(m, reglages, remorque, menuVente, positionAcheteur, regardeAcheteur);
 
             Lier(interaction, "interfaceJeu", interfaceJeu);
-            return argent;
         }
 
         // Un PNJ immobile (prefab Pnj + son nom, un par PNJ : chacun son habit), tourné vers « regarde ».
@@ -1485,8 +1502,8 @@ namespace Ranch.Editeur
         }
 
         // L'abattoir (prefab PnjAbattoir, son script et ses prix dessus), tourné vers l'endroit d'où l'on arrive.
-        // Seuls les liens vers la scène (argent, remorque, menu) sont faits sur l'instance.
-        static Transform ConstruireAcheteur(Materiaux m, ReglagesRanch reglages, Argent argent, Remorque remorque, MenuVente menu,
+        // Seuls les liens vers la scène (remorque, menu) sont faits sur l'instance.
+        static Transform ConstruireAcheteur(Materiaux m, ReglagesRanch reglages, Remorque remorque, MenuVente menu,
             Vector3 position, Vector3 regarde)
         {
             Vector3 direction = regarde - position;
@@ -1495,7 +1512,6 @@ namespace Ranch.Editeur
                 Quaternion.LookRotation(direction), DossierPnj).gameObject;
             racine.name = "Abattoir";
             var acheteur = racine.GetComponent<Abattoir>();
-            Lier(acheteur, "argent", argent);
             Lier(acheteur, "remorque", remorque);
             Lier(acheteur, "menu", menu);
             return racine.transform;
@@ -1505,7 +1521,7 @@ namespace Ranch.Editeur
         const string PrefabBoucher = "PnjBoucher";
 
         // Le boucher (prefab PnjBoucher, son script, ses prix et ses paliers dessus), tourné vers « regarde ».
-        // Branché sur l'argent, la remorque et la fiche de vente de la scène ouverte (celle de l'abattoir).
+        // Branché sur la remorque et la fiche de vente de la scène ouverte (celle de l'abattoir).
         // « m » ne sert qu'à créer le prefab s'il n'existe pas encore.
         static Boucher ConstruireBoucher(Materiaux m, ReglagesRanch reglages, Vector3 position, Vector3 regarde)
         {
@@ -1515,7 +1531,6 @@ namespace Ranch.Editeur
                 Quaternion.LookRotation(direction), DossierPnj).gameObject;
             racine.name = "Boucher";
             var boucher = racine.GetComponent<Boucher>();
-            Lier(boucher, "argent", Object.FindAnyObjectByType<Argent>());
             Lier(boucher, "remorque", Object.FindAnyObjectByType<Remorque>());
             Lier(boucher, "menu", Object.FindAnyObjectByType<MenuVente>(FindObjectsInactive.Include));
             return boucher;
@@ -1590,11 +1605,10 @@ namespace Ranch.Editeur
         }
 
         // La sauvegarde automatique de la scène (voir Sauvegarde) : à construire en dernier.
-        static void ConstruireSauvegarde(ReglagesRanch reglages, Nourritures n, Boeuf modele, Camionnette camionnette, Grange grange)
+        static Sauvegarde ConstruireSauvegarde(ReglagesRanch reglages, Nourritures n, Bovin modele, Camionnette camionnette, Grange grange)
         {
             var sauvegarde = new GameObject("Sauvegarde").AddComponent<Sauvegarde>();
             Lier(sauvegarde, "reglages", reglages);
-            Lier(sauvegarde, "argent", Object.FindAnyObjectByType<Argent>());
             Lier(sauvegarde, "joueur", Object.FindAnyObjectByType<Joueur>());
             Lier(sauvegarde, "camionnette", camionnette);
             Lier(sauvegarde, "grange", grange);
@@ -1610,6 +1624,7 @@ namespace Ranch.Editeur
                 p.arraySize = toutes.Length;
                 for (int i = 0; i < toutes.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = toutes[i];
             });
+            return sauvegarde;
         }
 
         [MenuItem("Ranch/Effacer les sauvegardes")]
@@ -1673,24 +1688,36 @@ namespace Ranch.Editeur
         }
 
         // Rend un élément déplaçable depuis le PC : son emprise au sol est celle de ses formes visibles.
-        static void RendreDeplacable(GameObject racine, string nom, string description)
+        // L'emprise au sol d'un objet dans son propre repère : la boîte de chacun de ses meshes (la boîte du MESH, tournée avec lui : mesurer la
+        // boîte du monde d'un objet tourné d'un angle quelconque le ferait paraître trop grand).
+        static void MesurerEmprise(GameObject racine, out Vector2 centre, out Vector2 taille)
         {
             var t = racine.transform;
             Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = -min;
             foreach (var rendu in racine.GetComponentsInChildren<MeshRenderer>())
             {
-                var b = rendu.bounds;
+                var filtre = rendu.GetComponent<MeshFilter>();
+                if (!filtre || !filtre.sharedMesh) continue;
+                var b = filtre.sharedMesh.bounds;
                 for (int i = 0; i < 8; i++)
                 {
-                    var coin = t.InverseTransformPoint(new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z));
+                    var coinLocal = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                    var coin = t.InverseTransformPoint(rendu.transform.TransformPoint(coinLocal));
                     min = Vector2.Min(min, new Vector2(coin.x, coin.z));
                     max = Vector2.Max(max, new Vector2(coin.x, coin.z));
                 }
             }
+            centre = (min + max) / 2f;
+            taille = max - min;
+        }
+
+        static void RendreDeplacable(GameObject racine, string nom, string description)
+        {
+            MesurerEmprise(racine, out var centreEmprise, out var tailleEmprise);
             var deplacable = racine.AddComponent<Deplacable>();
             Regler(deplacable, "nom", p => p.stringValue = nom);
-            Regler(deplacable, "centreEmprise", p => p.vector2Value = (min + max) / 2f);
-            Regler(deplacable, "emprise", p => p.vector2Value = max - min);
+            Regler(deplacable, "centreEmprise", p => p.vector2Value = centreEmprise);
+            Regler(deplacable, "emprise", p => p.vector2Value = tailleEmprise);
             // Au PC, dans la liste des éléments du joueur : sa photo et ce qu'il fait.
             Regler(deplacable, "description", p => p.stringValue = description);
             Lier(deplacable, "image", Photographier(racine, "Element " + nom));
@@ -1717,6 +1744,19 @@ namespace Ranch.Editeur
                 objet.AddComponent<MeshCollider>().sharedMesh = objet.GetComponent<MeshFilter>().sharedMesh;
             }
             return objet;
+        }
+
+        // Un piquet : un objet « Piquet » posé en ce point du monde (sur le sol si « surLeSol »), son bois et sa tête CENTRÉS dessus
+        // (positions locales (0, 0.4, 0) et (0, 0.85, 0)). Un seul endroit pour les trois générateurs de piquets : l'objet et ce qu'on voit
+        // ne doivent jamais être décalés (la clôture du terrain se pose sur le bois).
+        static Transform PoserPiquet(Transform racine, Vector3 monde, Material bois, Material tete, bool surLeSol)
+        {
+            var piquet = Vide("Piquet", racine, Vector3.zero);
+            if (surLeSol) monde.y = TrajetVoiture.HauteurSol(monde, monde.y);
+            piquet.position = monde;
+            Bloc(PrimitiveType.Cube, "Bois", piquet, new Vector3(0f, 0.4f, 0f), new Vector3(0.08f, 0.8f, 0.08f), bois, false);
+            Bloc(PrimitiveType.Cube, "Tete", piquet, new Vector3(0f, 0.85f, 0f), new Vector3(0.12f, 0.1f, 0.12f), tete, false);
+            return piquet;
         }
 
         static Transform Vide(string nom, Transform parent, Vector3 positionLocale)

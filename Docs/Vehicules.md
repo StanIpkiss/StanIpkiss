@@ -33,7 +33,7 @@ Relu le 2026-10-16.
 
 - Indépendante du pick-up. Pick-up arrêté, attelage à moins de `distanceAccroche` (4 m) : [E] l'accroche (elle se cale
   et devient enfant du pick-up) ; [E] la décroche.
-- Avec une bête menée : [E] « Faire monter X dans la remorque » (`Boeuf.MonterDans`). Viser la bête transportée :
+- Avec une bête menée : [E] « Faire monter X dans la remorque » (`Bovin.MonterDans`). Viser la bête transportée :
   « Faire descendre » (`Decharger` : posée à côté, au licol).
 - `Betes` (les places), `Accrochee`, `CorpsPickUp` (le pick-up roule à travers sa remorque).
 - Les acheteurs prennent aussi une bête de la remorque si elle est à portée.
@@ -54,3 +54,7 @@ Un Vehicule qui refuse de partir tant que le tuyau est sorti. Tout le reste est 
 
 Le pick-up (position, place de garage, benne), le quad (position, remorque) et la voiture citerne (position, eau) sont
 sauvegardés s'ils sont actifs ; la remorque à bétail ne l'est pas (voir `Systeme.md`).
+
+## Poules dans la benne du pick-up (2026-10-21)
+
+`ITransportePoules` (`Camionnette` et `Remorque`) : avec une poule dans les bras, viser la benne du pick-up (ou la remorque) et [E] « Mettre la poule dans la benne ». `Camionnette` : `poulesMax` (4) et `placesPoules` (optionnel : sinon deux de front sur le plancher de la benne, une rangée tous les 0,6 m). La poule transportée est immobile (`Poule.Activite.Transportee`, jauges figées), suit le véhicule et ne le gêne pas ; la viser puis [E] la reprend dans les bras. Pas sauvegardé.

@@ -25,6 +25,8 @@ namespace Ranch
         readonly Lot stock = new Lot();
 
         public Lot Contenu => stock;
+        // Où l'on gare la brouette pour la charger à la fourche (les employés aussi).
+        public Transform EmplacementBrouette => emplacementBrouette;
         public float CapacitePlace => contenance;
         // Foin qu'on peut y verser par seconde : de vide à plein en « temps de remplissage ».
         public float DebitEntree => contenance / Mathf.Max(0.1f, tempsRemplissage);
@@ -58,6 +60,7 @@ namespace Ranch
         public override string Decrire(Mains mainsDuJoueur, out bool peutAgir)
         {
             peutAgir = false;
+            if (Utilisateur) return $"{Utilisateur.Nom} s'en sert";
             if (mainsDuJoueur.Recipient.EnMain) return mainsDuJoueur.LibererRecipient;
             if (mainsDuJoueur.Brouette) return $"Lâche la brouette à côté du stock [{reglages.toucheLacherSeau}]";
             if (stock.Vide) return "Stock vide (va chercher à manger avec la camionnette)";

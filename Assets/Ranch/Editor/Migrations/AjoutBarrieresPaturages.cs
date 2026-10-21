@@ -14,7 +14,6 @@ namespace Ranch.Editeur
     //    autres barrières sont ouvertes au départ (les bêtes ne s'y échappent pas). Rien d'autre n'est touché.
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Migrations/Ajouter les barrières des pâturages")]
         public static void AjouterBarrieresPaturages()
         {
             var faits = new List<string>();

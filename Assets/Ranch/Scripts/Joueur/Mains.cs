@@ -26,7 +26,7 @@ namespace Ranch
         public Brouette Brouette { get; set; }
 
         // La bête menée au licol (null sinon).
-        public Boeuf BeteMenee { get; set; }
+        public Bovin BeteMenee { get; set; }
 
         // La poule tenue dans les bras (null sinon) : [G] la pose (dans un poulailler, elle y vit).
         public Poule PouleTenue { get; set; }
@@ -36,6 +36,12 @@ namespace Ranch
 
         // Le véhicule conduit (null sinon).
         public Vehicule Vehicule { get; set; }
+
+        // Le cheval monté (null sinon) : il ne marche pas, il mène son cheval ; [E] le fait descendre.
+        public Cheval Monture { get; set; }
+
+        // La chaise où le joueur est assis (null sinon) : il ne marche pas, [E] le relève.
+        public ChaiseABascule Siege { get; set; }
 
         // Le tuyau de la voiture citerne, tenu en main (null sinon).
         public TuyauCiterne Tuyau { get; set; }
@@ -53,7 +59,7 @@ namespace Ranch
         {
             // Sans seau de départ ni inventaire, rien de ce qu'on tient ne marche : le dire tout de suite.
             if (!seauDeDepart) Debug.LogError("Ranch : Mains n'a pas de seau de départ (champ « Seau De Depart » vide). " +
-                                              "Menu « Ranch > Migrations > Réparer les liens du seau et de la bonbonne ».", this);
+                                              "Menu « Ranch > Mettre à jour les prefabs et les scènes ».", this);
             if (!inventaire) Debug.LogError("Ranch : Mains n'a pas d'inventaire (champ « Inventaire » vide).", this);
         }
 

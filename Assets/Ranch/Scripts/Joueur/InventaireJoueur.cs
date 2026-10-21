@@ -53,8 +53,20 @@ namespace Ranch
             public bool occupee;
             [Tooltip("Un terrain ne va pas dans l'inventaire : la case reste vide.")]
             public TypeObjet objet;
-            [Tooltip("Eau dans le seau ou la bonbonne, graines dans un sac (0 = vide, 1 = plein).")]
+            [Tooltip("Eau dans le seau ou la bonbonne, graines dans un sac, œufs dans un panier (0 = vide, 1 = plein).")]
             [Range(0f, 1f)] public float remplissage;
+        }
+
+        // Débogage (inventaire, rangements) : remplit l'objet à cette part de sa contenance (0 = vide, 1 = plein) : l'eau
+        // d'un seau ou d'une bonbonne, les graines d'un sac, les œufs d'un panier. Sans effet sur le reste.
+        public static void Remplir(IObjetInventaire objet, float part)
+        {
+            switch (objet)
+            {
+                case Recipient recipient: recipient.RestaurerEau(part * recipient.Capacite); break;
+                case SacGraines sac: sac.RestaurerQuantite(part * sac.Contenance); break;
+                case Panier panier: panier.RestaurerOeufs(Mathf.RoundToInt(part * panier.Contenance)); break;
+            }
         }
 
         [Header("Débogage")]
@@ -90,10 +102,12 @@ namespace Ranch
         // La touche de la case d'un objet (pour les messages : « Range le seau [1] »).
         public string Touche(IObjetInventaire objet) => (System.Array.IndexOf(cases, objet) + 1).ToString();
 
-        // Le joueur a-t-il un objet de ce type, dans l'inventaire ou posé dans le monde ?
+        // Le joueur a-t-il un objet de ce type, dans l'inventaire, dans un rangement (coffre…) ou posé dans le monde ?
         public bool Possede(TypeObjet type)
         {
             foreach (var objet in cases) if (objet != null && objet.Type == type) return true;
+            foreach (var stockage in Stockage.Tous) if (stockage.Contient(type)) return true;
+            foreach (var employe in Employe.Tous) if (employe.Seau && employe.Seau.Type == type) return true;
             foreach (var recipient in Recipient.Tous) if (recipient.Type == type && recipient.EstPose) return true;
             foreach (var brouette in Brouette.Toutes) if (brouette.Type == type && brouette.gameObject.activeSelf) return true;
             return false;
@@ -103,9 +117,46 @@ namespace Ranch
         {
             // Les modèles servent à créer les objets achetés : sans eux, l'achat (ou le chargement) échoue.
             if (!modeleSeau) Debug.LogError("Ranch : InventaireJoueur n'a pas de modèle de seau. " +
-                                            "Menu « Ranch > Migrations > Réparer les liens du seau et de la bonbonne ».", this);
+                                            "Menu « Ranch > Mettre à jour les prefabs et les scènes ».", this);
             if (!modeleBonbonne) Debug.LogError("Ranch : InventaireJoueur n'a pas de modèle de bonbonne. " +
-                                                "Menu « Ranch > Migrations > Réparer les liens du seau et de la bonbonne ».", this);
+                                                "Menu « Ranch > Mettre à jour les prefabs et les scènes ».", this);
+            RetrouverBarre();
+        }
+
+        // Liens vers la barre perdus dans la scène (réglage du prefab Joueur qui ne s'applique plus) : on la retrouve
+        // dans l'interface (l'objet « Inventaire » et ses cases Case1…Case6) plutôt que de lancer une erreur à chaque image.
+        void RetrouverBarre()
+        {
+            if (!interfaceJeu) interfaceJeu = FindAnyObjectByType<InterfaceJeu>(FindObjectsInactive.Include);
+            bool casesOk = fondsCases != null && fondsCases.Length == NombreCases && System.Array.TrueForAll(fondsCases, f => f)
+                           && imagesCases != null && imagesCases.Length == NombreCases && System.Array.TrueForAll(imagesCases, i => i);
+            if (barre && casesOk && texteEnMain) return;
+
+            Transform trouvee = barre ? barre.transform : null;
+            if (!trouvee)
+                foreach (var rect in FindObjectsByType<RectTransform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (rect.name == "Inventaire" && rect.Find("Case1")) { trouvee = rect; break; }
+            if (!trouvee)
+            {
+                Debug.LogError("Ranch : InventaireJoueur ne trouve pas la barre d'inventaire (objet « Inventaire » avec Case1…Case6 " +
+                               "dans l'interface) : reconstruis la scène (menu Ranch).", this);
+                enabled = false;
+                return;
+            }
+            barre = trouvee.gameObject;
+            fondsCases = new Image[NombreCases];
+            imagesCases = new Image[NombreCases];
+            for (int i = 0; i < NombreCases; i++)
+            {
+                var fond = trouvee.Find($"Case{i + 1}");
+                fondsCases[i] = fond ? fond.GetComponent<Image>() : null;
+                var image = fond ? fond.Find("Image") : null;
+                imagesCases[i] = image ? image.GetComponent<Image>() : null;
+            }
+            var enMain = trouvee.Find("EnMain");
+            if (!texteEnMain && enMain) texteEnMain = enMain.GetComponent<TMP_Text>();
+            Debug.LogWarning("Ranch : InventaireJoueur avait perdu ses liens vers la barre d'inventaire (dans la scène) : " +
+                             "retrouvés au lancement.", this);
         }
 
         void Start()
@@ -117,6 +168,16 @@ namespace Ranch
                 caseEnMain = 0;
             }
             debogageAAppliquer = deboguerCases;
+        }
+
+        // Le tutoriel décide de ce que le joueur a : les cases de débogage ne s'appliquent pas pendant cette partie
+        // (le réglage du prefab n'est pas modifié). Vrai si elles étaient cochées.
+        public bool IgnorerDebogage()
+        {
+            bool etaitCoche = deboguerCases;
+            deboguerCases = false;
+            debogageAAppliquer = false;
+            return etaitCoche;
         }
 
         // Modifié dans l'inspecteur : appliqué à la prochaine image (créer des objets ici est interdit).
@@ -146,8 +207,7 @@ namespace Ranch
                     Debug.LogWarning("Inventaire (débogage) : pas de brouette modèle dans cette scène.");
                 else
                     nouvelles[i] = Nouveau(voulu.objet);
-                if (nouvelles[i] is Recipient recipient) recipient.RestaurerEau(voulu.remplissage * recipient.Capacite);
-                if (nouvelles[i] is SacGraines sac) sac.RestaurerQuantite(voulu.remplissage * sac.Contenance);
+                if (nouvelles[i] != null) Remplir(nouvelles[i], voulu.remplissage);
             }
             int enMain = caseEnMain;
             RangerEnMain();
@@ -159,9 +219,11 @@ namespace Ranch
         void Update()
         {
             if (debogageAAppliquer && !mains.Occupe) AppliquerDebogage();
+            // À cheval, l'inventaire reste ouvert (prendre le lasso en selle) ; au volant, non.
             bool libre = !mains.Occupe && !mains.Vehicule;
-            barre.SetActive(!mains.Vehicule && (libre || mains.MenuOuvert));
-            if (libre && !mains.MenuOuvert) LireTouches();
+            // Pas encore expliqué dans le tutoriel (ActionsJoueur) : ni barre ni touches.
+            barre.SetActive(ActionsJoueur.Inventaire && !mains.Vehicule && (libre || mains.MenuOuvert));
+            if (libre && !mains.MenuOuvert && ActionsJoueur.Inventaire) LireTouches();
             for (int i = 0; i < NombreCases; i++)
             {
                 fondsCases[i].color = Time.time < finEclat[i] ? FondCaseNouvelle : i == caseEnMain ? FondCaseEnMain : FondCase;
@@ -173,10 +235,15 @@ namespace Ranch
                 null => "",
                 Panier panier => $"Panier {panier.Oeufs}/{panier.Contenance} œufs    [{toucheLacher}] poser",
                 SacGraines sac => $"Sac de graines · {sac.Quantite:0.#} / {sac.Contenance:0} kg    [{toucheLacher}] poser",
+                Cigarette => $"Cigarette    [clic gauche maintenu] tirer    [{toucheLacher}] poser",
+                Lasso lasso => lasso.Aide(toucheLacher),
                 Recipient or Brouette => $"{ObjetAPoser.Nom(EnMain)}    [{toucheLacher}] poser",
                 _ => ObjetAPoser.Nom(EnMain),
             };
         }
+
+        // L'image du seau (pour les boutiques).
+        public Sprite ImageSeau => imageSeau;
 
         // Les objets tenus (panier, sacs) portent leur image (prise sur leur prefab).
         public Sprite Image(IObjetInventaire objet) => objet is ObjetTenu tenu ? tenu.Image : objet?.Type switch
@@ -188,6 +255,12 @@ namespace Ranch
             TypeObjet.AbreuvoirDouble => imageAbreuvoirDouble ? imageAbreuvoirDouble : imageAbreuvoir,
             TypeObjet.AbreuvoirSource => imageAbreuvoirSource ? imageAbreuvoirSource : imageAbreuvoir,
             TypeObjet.GrandRatelier => imageRatelier,
+            TypeObjet.AbreuvoirPouleSimple or TypeObjet.AbreuvoirPouleMoyen or TypeObjet.AbreuvoirPouleGrand =>
+                reglages ? reglages.ImageAbreuvoirPoule(ReglagesRanch.RangAbreuvoirPoule(objet.Type)) : null,
+            TypeObjet.MangeoireSimple or TypeObjet.MangeoireMoyenne or TypeObjet.MangeoireGrande =>
+                reglages ? reglages.ImageMangeoire(ReglagesRanch.RangMangeoire(objet.Type)) : null,
+            TypeObjet.CoffrePetit or TypeObjet.Coffre or TypeObjet.CoffreGrand =>
+                reglages ? reglages.ImageCoffre(ReglagesRanch.RangCoffre(objet.Type)) : null,
             _ => null,
         };
 
@@ -252,17 +325,33 @@ namespace Ranch
             return true;
         }
 
-        // Un objet acheté : rangé dans une case libre, qui s'éclaire un moment. Faux si l'inventaire est plein.
+        // Un objet acheté : rangé dans la première case libre, qui s'éclaire un moment (sauf « eclairer » faux : objet
+        // repris d'un coffre). Faux si l'inventaire est plein.
         // Un terrain n'y va jamais : il attend dans une propriété (voir ZoneRanch).
-        public bool Ajouter(IObjetInventaire objet)
+        public bool Ajouter(IObjetInventaire objet, bool eclairer = true)
         {
             int libre = System.Array.IndexOf(cases, null);
             if (objet == null || libre < 0 || objet.Type == TypeObjet.Terrain) return false;
             cases[libre] = objet;
             objet.Ranger();
-            finEclat[libre] = Time.time + 1.5f;
+            if (eclairer) finEclat[libre] = Time.time + 1.5f;
             return true;
         }
+
+        // Menu d'un rangement (MenuStockage) : met cet objet (ou rien) dans la case i et rend celui qui y était.
+        // Celui qu'on avait en main est d'abord rangé.
+        public IObjetInventaire Remplacer(int i, IObjetInventaire objet)
+        {
+            if (i == caseEnMain) RangerEnMain();
+            var ancien = cases[i];
+            cases[i] = objet;
+            objet?.Ranger();
+            return ancien;
+        }
+
+        // Les cases de la barre : le menu d'un rangement s'en sert pour le glisser-déposer.
+        public Image FondDeCase(int i) => fondsCases[i];
+        public Image ImageDeCase(int i) => imagesCases[i];
 
         // L'objet est posé, lâché ou installé dans le monde : sa case se libère.
         public void Retirer(IObjetInventaire objet)
@@ -286,21 +375,34 @@ namespace Ranch
 
         public Brouette NouvelleBrouette(bool moyenne) => modeleBrouette ? modeleBrouette.Copier(moyenne) : null;
 
-        // Un panier vide, copié d'un panier de la scène (posé, rangé ou en main). Null s'il n'y en a aucun :
-        // poser le prefab Prefabs/Objets/Panier dans la scène. (Dans l'éditeur, pour le débogage : son prefab.)
-        public Panier NouveauPanier()
+        // Un objet neuf copié d'un objet de la scène (posé, rangé ou en main). Null s'il n'y en a aucun : poser son prefab dans la scène.
+        // (Dans l'éditeur, pour le débogage : son prefab, cherché par son nom dans Assets/Ranch/Prefabs.)
+        T NouveauDepuisLaScene<T>(System.Collections.Generic.IReadOnlyList<T> dansLaScene, string nomPrefab, System.Func<T, T> copier, string absent)
+            where T : Component
         {
-            if (Panier.Tous.Count > 0) return Panier.Tous[0].Copier();
+            if (dansLaScene.Count > 0) return copier(dansLaScene[0]);
 #if UNITY_EDITOR
-            foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab Panier", new[] { "Assets/Ranch/Prefabs" }))
+            foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab " + nomPrefab, new[] { "Assets/Ranch/Prefabs" }))
             {
-                var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<Panier>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
-                if (prefab) return prefab.Copier();
+                var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<T>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+                if (prefab) return copier(prefab);
             }
 #endif
-            Debug.LogWarning("Ranch : aucun panier dans la scène pour en créer un autre (pose le prefab Prefabs/Objets/Panier).", this);
+            Debug.LogWarning(absent, this);
             return null;
         }
+
+        // Un panier vide (poser le prefab Prefabs/Objets/Panier dans la scène s'il n'y en a aucun).
+        public Panier NouveauPanier() => NouveauDepuisLaScene(Panier.Tous, "Panier", p => p.Copier(),
+            "Ranch : aucun panier dans la scène pour en créer un autre (pose le prefab Prefabs/Objets/Panier).");
+
+        // Une cigarette neuve (prefab Prefabs/Objets/Cigarette, créé par « Ranch > Créer le prefab de la cigarette »).
+        public Cigarette NouvelleCigarette() => NouveauDepuisLaScene(Cigarette.Toutes, "Cigarette", c => c.Copier(),
+            "Ranch : aucune cigarette dans la scène pour en créer une autre (pose le prefab Prefabs/Objets/Cigarette, créé par le menu « Ranch > Créer le prefab de la cigarette »).");
+
+        // Un lasso neuf (prefab Prefabs/Objets/Lasso, posé par « Ranch > Mettre à jour les prefabs et les scènes »).
+        public Lasso NouveauLasso() => NouveauDepuisLaScene(Lasso.Tous, "Lasso", l => l.Copier(),
+            "Ranch : aucun lasso dans la scène pour en créer un autre (pose le prefab Prefabs/Objets/Lasso, avec « Ranch > Mettre à jour les prefabs et les scènes »).");
 
         // Un sac de graines neuf de ce type : le prefab des réglages, sinon un sac de ce type déjà dans la scène,
         // sinon (dans l'éditeur seulement, pour le débogage) son prefab dans Assets/Ranch/Prefabs. Null s'il n'y en a pas.
@@ -319,8 +421,8 @@ namespace Ranch
                 }
 #endif
             if (modele) return modele.Nouveau();
-            Debug.LogWarning($"Ranch : aucun sac « {ObjetAPoser.Nom(type)} » trouvé : lance « Ranch > Migrations > Ajouter les graines " +
-                             "et les mangeoires des poules » (elle crée les sacs et les met dans les réglages).", this);
+            Debug.LogWarning($"Ranch : aucun sac « {ObjetAPoser.Nom(type)} » trouvé : lance « Ranch > Mettre à jour les prefabs et les scènes » " +
+                             "(elle crée les sacs de graines et les met dans les réglages).", this);
             return null;
         }
 
@@ -331,6 +433,8 @@ namespace Ranch
             TypeObjet.BrouetteMoyenne => NouvelleBrouette(true),
             TypeObjet.Panier => NouveauPanier(),
             TypeObjet.SacGraines5 or TypeObjet.SacGraines10 or TypeObjet.SacGraines20 => NouveauSac(type),
+            TypeObjet.Cigarette => NouvelleCigarette(),
+            TypeObjet.Lasso => NouveauLasso(),
             _ => new ObjetAPoser(type, niveau),
         };
 

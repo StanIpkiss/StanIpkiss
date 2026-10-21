@@ -15,16 +15,19 @@ namespace Ranch
     // Tout se règle sur le prefab (Prefabs/Animaux/Poule).
     public class Poule : Animal, IInteractif
     {
-        // Rassasiée un peu avant 100 : sinon la baisse continue de la faim l'empêcherait de jamais finir de manger.
-        const float Rassasiee = 98f;
         const float AngleTeteBaissee = 70f;
 
-        enum Activite { Errance, VersNid, Pond, VersMangeoire, Mange, VersAbreuvoir, Boit, VersLaBarriere, Sort, Tenue }
+        enum Activite { Errance, VersNid, Pond, VersMangeoire, Mange, VersAbreuvoir, Boit, VersLaBarriere, Sort, Tenue, Transportee }
 
         [Tooltip("Pour la note de la nourriture (qualité d'élevage) et la durée d'un mois (âge).")]
         [SerializeField] ReglagesRanch reglages;
         [Tooltip("Son poulailler. Vide : celui dans lequel elle est posée au lancement.")]
         [SerializeField] Poulailler poulailler;
+
+        [Header("Prix")]
+        [Tooltip("Prix d'une poule adulte au marché aux bêtes (€).")]
+        [SerializeField, Min(0)] int prixAchat = 40;
+        public int PrixAchat => prixAchat;
 
         [Header("Croissance")]
         [Tooltip("Poids (kg) d'un poussin qui vient d'éclore.")]
@@ -35,22 +38,28 @@ namespace Ranch
         [SerializeField, Min(0f)] float vitessePrisePoids = 0.05f;
         [Tooltip("Âge (minutes) auquel le poussin devient une poule.")]
         [SerializeField, Min(0f)] float minutesCroissance = 20f;
-        [Tooltip("Taille du poussin qui vient d'éclore, par rapport à la poule adulte (0,4 = 40 %). Elle grandit avec son poids.")]
+        [Tooltip("Taille du poussin qui vient d'éclore, par rapport à la poule adulte (0,4 = 40 %). Elle grandit avec son âge, jusqu'à minutesCroissance.")]
         [SerializeField, Range(0.05f, 1f)] float tailleNaissance = 0.4f;
 
         [Header("Ponte")]
         [Tooltip("Minutes entre deux œufs (le temps qu'elle met à faire un œuf). Le compte n'avance que si elle est adulte, " +
                  "bien nourrie (soif et faim au-dessus du seuil « bien nourri ») et dans un poulailler.")]
         [SerializeField, Min(0.1f)] float minutesEntrePontes = 3f;
+        [Tooltip("Tous les nids sont pleins : minutes entre deux œufs qu'elle pond PAR TERRE (0 = comme d'habitude, " +
+                 "« Minutes Entre Pontes »). Plus long : un joueur qui oublie de ramasser perd moins d'œufs au sol.")]
+        [SerializeField, Min(0f)] float minutesEntrePontesAuSol = 0f;
+        [Tooltip("Tous les nids sont pleins : coché, elle pond par terre ; décoché, elle ne pond plus (son œuf attend qu'un nid se libère).")]
+        [SerializeField] bool pondParTerre = true;
         [Tooltip("Secondes passées à pondre (dans le nid, ou par terre si tous les nids sont pleins).")]
         [SerializeField, Min(0f)] float secondesDansLeNid = 3f;
 
         [Header("Faim")]
         [Tooltip("Secondes pour que la jauge de faim passe de pleine (100) à vide.")]
         [SerializeField, Min(1f)] float secondesFaimPleineAVide = 120f;
-        [Tooltip("Plus elle est grosse, plus elle mange : unités de nourriture pour remplir sa jauge (de 0 à 100), " +
-                 "par kg de poule, divisées par la valeur nutritive de la nourriture.")]
-        [SerializeField, Min(0.001f)] float rationParKg = 1f;
+        [Tooltip("Ce que consomme une poule adulte, en kg par minute, en moyenne : 1 = 1 kg par minute, 0,3 = 300 g par minute. " +
+                 "Elle mange seulement quand elle a faim, et ce qu'elle prend remplit exactement la faim perdue. " +
+                 "Un poussin, plus léger, consomme moins (proportionnel à son poids).")]
+        [SerializeField, Min(0.001f)] float kgParMinute = 0.25f;
         [Tooltip("En dessous, elle a faim et va manger.")]
         [SerializeField, Range(0f, 100f)] float seuilFaim = 60f;
         [Tooltip("Secondes de repas pour remplir sa jauge de faim de vide (0) à pleine (100). Plus haut, elle reste plus longtemps à manger.")]
@@ -71,8 +80,12 @@ namespace Ranch
         [Header("Santé")]
         [Tooltip("Au-dessus de ce seuil (soif et faim), elle guérit.")]
         [SerializeField, Range(0f, 100f)] float seuilBienNourri = 50f;
-        [Tooltip("Perte de santé par minute si la soif OU la faim est à 0.")]
-        [SerializeField, Min(0f)] float perteSanteParMinute = 2f;
+        [Tooltip("Santé perdue d'un coup, à chaque palier, quand la soif ou la faim est à 0 (elle rougit, chancelle et crie).")]
+        [SerializeField, Min(0f)] float perteSante = 5f;
+        [Tooltip("Secondes entre deux pertes de santé si la soif OU la faim est à 0.")]
+        [SerializeField, Min(1f)] float secondesPerteUneJaugeVide = 60f;
+        [Tooltip("Secondes entre deux pertes de santé si la soif ET la faim sont à 0.")]
+        [SerializeField, Min(1f)] float secondesPerteDeuxJaugesVides = 30f;
         [Tooltip("Gain de santé par minute si la soif ET la faim sont au-dessus du seuil « bien nourri ».")]
         [SerializeField, Min(0f)] float gainSanteParMinute = 0.5f;
 
@@ -94,6 +107,16 @@ namespace Ranch
         [SerializeField] Vector2 pauseErrance = new Vector2(1f, 4f);
         [Tooltip("Pivot de la tête, baissé quand elle picore.")]
         [SerializeField] Transform tete;
+        [Tooltip("Hauteur (m) de la plus haute marche qu'elle enjambe en marchant : bas, elle ne grimpe pas sur " +
+                 "l'abreuvoir, la mangeoire ou le coffre.")]
+        [SerializeField, Min(0f)] float marcheMax = 0.04f;
+        [Tooltip("Mètres entre elle et le bord de l'abreuvoir ou de la mangeoire quand elle y boit ou mange.")]
+        [SerializeField, Min(0f)] float distanceAuBord = 0.12f;
+        [Tooltip("Portée du bec devant elle quand elle picore dans un bac (m, à l'échelle 1) : la distance entre son pivot " +
+                 "et son bec, tête baissée (celle du modèle animé). Elle se place à cette distance du point à picorer.")]
+        [SerializeField, Min(0f)] float porteeBec = 0.36f;
+        [Tooltip("De combien son bec dépasse le bord du bac, au-dessus des graines ou de l'eau (m, à l'échelle 1).")]
+        [SerializeField, Min(0f)] float enfoncementBec = 0.07f;
 
         [Header("État — piloté en jeu (modifiable en Play pour tester)")]
         [Tooltip("Coché : elle commence poussin (poids de naissance, âge 0) ; décoché : adulte, à son poids max.")]
@@ -149,6 +172,9 @@ namespace Ranch
             }
         }
 
+        // Les nids sont tous pleins : son prochain œuf sera pondu par terre, avec son propre délai (s'il est réglé).
+        float IntervallePonte => poulailler && poulailler.NidsPleins && minutesEntrePontesAuSol > 0f ? minutesEntrePontesAuSol : minutesEntrePontes;
+
         float BaisseFaimParMinute => 100f * 60f / secondesFaimPleineAVide;
         float BaisseSoifParMinute => 100f * 60f / secondesSoifPleineAVide;
 
@@ -163,6 +189,8 @@ namespace Ranch
                 Debug.LogError("Ranch : la poule n'a pas de réglages (champ « Reglages » vide sur le prefab).", this);
                 enabled = false;
             }
+            corps.stepOffset = Mathf.Min(marcheMax, corps.height * 0.5f);
+            toutes.Add(this);
         }
 
         void Start()
@@ -170,15 +198,20 @@ namespace Ranch
             poids = estNee ? poidsNaissance : poidsMaxAdulte;
             ageMinutes = estNee ? 0f : minutesCroissance;
             minutesAvantPonte = minutesEntrePontes;
-            if (!poulailler) poulailler = Poulailler.Contenant(transform.position);
-            // Poulailler plein : elle n'y est pas comptée (elle flâne là où elle est et ne pond pas).
-            if (poulailler && !poulailler.Accueillir(this))
+            // Prise dans les bras dès sa création (achetée en boutique) : elle n'est dans aucun poulailler tant qu'on ne l'y a pas posée
+            // (la pose s'en occupe), même si elle apparaît dans une zone de poulailler.
+            if (activite != Activite.Tenue)
             {
-                Debug.LogWarning($"Ranch : {poulailler.name} est plein ({poulailler.MaxPoules} poules au plus) : cette poule n'y entre pas.", this);
-                poulailler = null;
-                refusee = true;
+                if (!poulailler) poulailler = Poulailler.Contenant(transform.position);
+                // Poulailler plein : elle n'y est pas comptée (elle flâne là où elle est et ne pond pas).
+                if (poulailler && !poulailler.Accueillir(this))
+                {
+                    Debug.LogWarning($"Ranch : {poulailler.name} est plein ({poulailler.MaxPoules} poules au plus) : cette poule n'y entre pas.", this);
+                    poulailler = null;
+                    refusee = true;
+                }
+                if (poulailler) poulailler.LaisserPasser(corps);
             }
-            if (poulailler) poulailler.LaisserPasser(corps);
             centreErrance = transform.position;
             destination = PointAleatoire();
             finPause = Time.time + UnityEngine.Random.Range(0f, pauseErrance.y);
@@ -187,8 +220,10 @@ namespace Ranch
 
         void OnDestroy()
         {
+            toutes.Remove(this);
             if (poulailler) poulailler.Quitter(this);
             if (porteur) porteur.PouleTenue = null;
+            vehicule?.RetirerPoule(this);
         }
 
         // Vrai si son poulailler était plein quand elle est arrivée.
@@ -196,7 +231,15 @@ namespace Ranch
 
         void Update()
         {
-            EvoluerAvecLeTemps(Temps.MinutesEcoulees);
+            // Dans un véhicule, tout est figé (jauges, santé) : le trajet ne la pénalise pas.
+            if (activite != Activite.Transportee) EvoluerAvecLeTemps(Temps.MinutesEcoulees);
+            // Perchée sur un abreuvoir, une mangeoire, un coffre ou une autre bête : elle redescend d'abord.
+            if (activite != Activite.Tenue && activite != Activite.Transportee && Redescendre())
+            {
+                AnimerTete();
+                AjusterTaille();
+                return;
+            }
             switch (activite)
             {
                 case Activite.Errance: Flaner(); break;
@@ -209,6 +252,7 @@ namespace Ranch
                 case Activite.VersLaBarriere: AllerALaBarriere(); break;
                 case Activite.Sort: SortirParLaBarriere(); break;
                 case Activite.Tenue: break;
+                case Activite.Transportee: break;
             }
             AnimerTete();
             AjusterTaille();
@@ -218,32 +262,35 @@ namespace Ranch
         {
             soif = Mathf.Max(0f, soif - BaisseSoifParMinute * minutes);
             faim = Mathf.Max(0f, faim - BaisseFaimParMinute * minutes);
-            sante = Mathf.Clamp(sante + SanteGagnee(minutes, seuilBienNourri, perteSanteParMinute, gainSanteParMinute), 0f, 100f);
+            sante = Mathf.Clamp(sante + SanteGagnee(minutes, seuilBienNourri, gainSanteParMinute,
+                perteSante, secondesPerteUneJaugeVide, secondesPerteDeuxJaugesVides), 0f, 100f);
             ageMinutes += minutes;
             SuivreJauges(minutes);
             // L'œuf se fait seulement chez une poule adulte, bien nourrie, dans son poulailler.
             // Plafonné au réglage : si on raccourcit le temps entre deux œufs, elle en profite tout de suite.
             if (EstAdulte && BienNourrie && poulailler && !echappee && activite != Activite.Tenue)
-                minutesAvantPonte = Mathf.Max(0f, Mathf.Min(minutesAvantPonte, minutesEntrePontes) - minutes);
+                minutesAvantPonte = Mathf.Max(0f, Mathf.Min(minutesAvantPonte, IntervallePonte) - minutes);
         }
 
         // ───── Manger et boire (appelé par ce qui la nourrit : mangeoire, abreuvoir du poulailler…) ─────
 
         public bool Accepte(Nourriture nourriture) => nourriture && Array.IndexOf(nourrituresAcceptees, nourriture.type) >= 0;
 
-        // Unités de cette nourriture pour regagner « points » de faim : plus elle est grosse, plus il en faut.
-        public float UnitesPourPoints(Nourriture nourriture, float points) =>
-            points / 100f * rationParKg * poids / Mathf.Max(0.01f, nourriture.valeurNutritive);
+        // Kg à manger pour regagner « points » de faim. En une minute la faim baisse de BaisseFaimParMinute et il faut
+        // alors kgParMinute (à son poids adulte, moins si elle est plus légère) : en moyenne elle consomme kgParMinute.
+        // Quelle que soit la nourriture.
+        public float UnitesPourPoints(float points) =>
+            points / BaisseFaimParMinute * kgParMinute * poids / Mathf.Max(0.001f, poidsMaxAdulte);
 
         // Ce qu'elle mange pendant cette frame si elle est à table (0 si elle est rassasiée).
         public float UnitesVoulues(Nourriture nourriture) =>
-            Rassasie ? 0f : UnitesPourPoints(nourriture, 100f / secondesPourManger * Time.deltaTime);
+            Rassasie ? 0f : UnitesPourPoints(100f / secondesPourManger * Time.deltaTime);
 
-        // Elle mange « unites » de nourriture : la faim remonte, le poids aussi.
+        // Elle mange « unites » kg de nourriture : la faim remonte, le poids aussi.
         public void Manger(Nourriture nourriture, float unites)
         {
             if (unites <= 0f || !Accepte(nourriture)) return;
-            faim = Mathf.Min(100f, faim + unites / UnitesPourPoints(nourriture, 1f));
+            faim = Mathf.Min(100f, faim + unites / UnitesPourPoints(1f));
             NoterRepas(nourriture, unites, reglages.NoteNourriture(nourriture));
             poids += PoidsPris(unites * nourriture.gainPoids * vitessePrisePoids, poids, poidsMaxAdulte);
         }
@@ -254,6 +301,69 @@ namespace Ranch
         // ───── Comportement ─────
 
         bool EnPause => Time.time < finPause;
+
+        // Lu par PouleAnimation (le modèle animé choisit ses clips là-dessus). Pendant une pause de flânerie, une fois sur
+        // deux elle picore (tirage fait au début de la pause) ; sinon elle regarde autour d'elle.
+        bool picoreEnPause;
+        public bool EstTenue => activite == Activite.Tenue;
+        // Dans un véhicule (benne du pick-up, remorque) : elle ne bouge pas, ses jauges sont figées.
+        public bool EstTransportee => activite == Activite.Transportee;
+        public bool EnTrainDeManger => activite == Activite.Mange || activite == Activite.Boit
+                                       || (activite == Activite.Errance && EnPause && picoreEnPause);
+        // Le point où son bec doit arriver pour picorer dans cet objet : le plus proche d'elle, un peu enfoncé au-dessus de ce
+        // qu'il contient. Mangeoire : la surface des graines, juste sous le rebord. Abreuvoir siphoïde : l'eau de la coupelle
+        // (sinon le haut de son emprise). La logique est celle de Animal.PointDeBouche, avec la portée du bec de la poule.
+        Vector3 PointDeBec(Transform objet, bool eau)
+        {
+            Bounds emprise = EmpriseRepas(objet, eau, out float hauteur);
+            return PointDeBouche(emprise, transform.position, enfoncementBec * transform.lossyScale.x, hauteur);
+        }
+
+        // L'emprise de ce qu'elle picore (la coupelle d'un abreuvoir siphoïde, sinon tout l'objet) et la hauteur de sa surface.
+        static Bounds EmpriseRepas(Transform objet, bool eau, out float hauteur)
+        {
+            Bounds emprise = Emprise(objet);
+            hauteur = emprise.max.y - 0.03f;
+            if (eau)
+            {
+                var coupelle = objet.Find("Coupelle");
+                var rendu = coupelle ? coupelle.GetComponent<Renderer>() : null;
+                if (rendu)
+                {
+                    emprise = rendu.bounds;
+                    hauteur = emprise.max.y - 0.01f;
+                }
+            }
+            return emprise;
+        }
+
+        // Les poules qui existent : pour ne pas se mettre à la même place qu'une autre.
+        static readonly System.Collections.Generic.List<Poule> toutes = new System.Collections.Generic.List<Poule>();
+
+        // Hauteur (m, au-dessus du sol) du point qu'elle picore ; 0 quand elle picore le sol. Lue par PouleAnimation : le
+        // modèle animé mélange le geste du sol et celui du bac selon cette hauteur.
+        // Recalculée 5 fois par seconde au plus (lue à chaque image par PouleAnimation : l'emprise du bac coûte cher à mesurer).
+        public float HauteurRepas
+        {
+            get
+            {
+                bool mange = activite == Activite.Mange && mangeoire, boit = activite == Activite.Boit && abreuvoir;
+                if (!mange && !boit)
+                {
+                    hauteurRepas = 0f;
+                    prochainCalculHauteur = 0f;
+                    return 0f;
+                }
+                if (Time.time >= prochainCalculHauteur)
+                {
+                    prochainCalculHauteur = Time.time + 0.2f;
+                    var bac = mange ? mangeoire.transform : abreuvoir.transform;
+                    hauteurRepas = Mathf.Max(0f, PointDeBec(bac, boit).y - transform.position.y);
+                }
+                return hauteurRepas;
+            }
+        }
+        float hauteurRepas, prochainCalculHauteur;
 
         void Flaner()
         {
@@ -273,24 +383,24 @@ namespace Ranch
                     activite = Activite.VersNid;
                     return;
                 }
-                if (poulailler.NidsPleins)
+                if (poulailler.NidsPleins && pondParTerre)
                 {
                     activite = Activite.Pond;
                     finPonte = Time.time + secondesDansLeNid;
                     return;
                 }
             }
-            // La soif passe avant la faim : elle a soif et l'abreuvoir a de l'eau, elle y va.
-            if (soif < seuilSoif && AbreuvoirUtile)
+            // La soif passe avant la faim : elle a soif et un abreuvoir a de l'eau, elle va au plus proche.
+            if (soif < seuilSoif && poulailler && (abreuvoir = poulailler.AbreuvoirUtile(transform.position)))
             {
-                destination = PresDe(Abreuvoir.transform, 0.4f);
+                destination = PlaceAuBord(abreuvoir.transform, true);
                 activite = Activite.VersAbreuvoir;
                 return;
             }
-            // Elle a faim et la mangeoire a des graines qu'elle mange : elle y va.
-            if (AFaim && MangeoireUtile)
+            // Elle a faim et une mangeoire a des graines qu'elle mange : elle va à la plus proche.
+            if (AFaim && poulailler && (mangeoire = poulailler.MangeoireUtile(transform.position, Accepte)))
             {
-                destination = poulailler.Mangeoire.PlaceAuHasard();
+                destination = PlaceAuBord(mangeoire.transform, false);
                 activite = Activite.VersMangeoire;
                 return;
             }
@@ -310,6 +420,7 @@ namespace Ranch
             if (EnPause) return false;
             if (!Avancer(destination, vitesseErrance) && !Bloquee()) return false;
             finPause = Time.time + UnityEngine.Random.Range(pauseErrance.x, pauseErrance.y);
+            picoreEnPause = UnityEngine.Random.value < 0.5f;
             destination = PointAleatoire();
             return true;
         }
@@ -338,6 +449,8 @@ namespace Ranch
             if (Avancer(destination, vitesseErrance) || ArriveePres(0.4f))
             {
                 echappee = true;
+                // Dehors : elle ne tient plus de place dans le poulailler (le joueur peut y faire éclore un œuf).
+                if (poulailler) poulailler.Quitter(this);
                 centreErrance = transform.position;
                 RetournerFlaner();
             }
@@ -367,9 +480,34 @@ namespace Ranch
             return $"Attraper {(EstAdulte ? "la poule" : "le poussin")}";
         }
 
+        // Dans un véhicule (benne du pick-up, remorque) : elle tient sur sa place, immobile ; l'attraper la rend aux bras du joueur.
+        ITransportePoules vehicule;
+
+        public void MonterDans(ITransportePoules transporteur, Transform place, Vector3 positionLocale)
+        {
+            if (porteur) porteur.PouleTenue = null;
+            porteur = null;
+            vehicule = transporteur;
+            activite = Activite.Transportee;
+            corps.enabled = false;
+            transform.SetParent(place, false);
+            transform.localPosition = positionLocale;
+            transform.localRotation = Quaternion.identity;
+            // Le corps reste actif (on peut la viser pour la reprendre), sans gêner le pick-up.
+            corps.enabled = true;
+            Physics.IgnoreCollision(corps, transporteur.CorpsDuVehicule, true);
+        }
+
         public void Interagir(Mains mains)
         {
-            if (poulailler) poulailler.LibererNid(this);
+            if (vehicule != null)
+            {
+                Physics.IgnoreCollision(corps, vehicule.CorpsDuVehicule, false);
+                vehicule.RetirerPoule(this);
+                vehicule = null;
+            }
+            // Attrapée : elle ne tient plus de place dans son poulailler (elle la reprend en y étant reposée).
+            if (poulailler) { poulailler.LibererNid(this); poulailler.Quitter(this); }
             nid = null;
             porteur = mains;
             mains.PouleTenue = this;
@@ -388,7 +526,7 @@ namespace Ranch
             Vector3 sol = Physics.Raycast(devant, Vector3.down, out RaycastHit impact, 3f, ~0, QueryTriggerInteraction.Ignore)
                 ? impact.point : devant + Vector3.down;
             var ici = Poulailler.Contenant(sol);
-            if (ici && ici != poulailler && !ici.Accueillir(this)) return $"Ce poulailler est plein ({ici.MaxPoules} poules au plus)";
+            if (ici && !ici.Accueillir(this)) return $"Ce poulailler est plein ({ici.MaxPoules} poules au plus)";
             if (ici && ici != poulailler)
             {
                 if (poulailler) poulailler.Quitter(this);
@@ -406,6 +544,17 @@ namespace Ranch
             finPause = Time.time + 1f;
             RetournerFlaner();
             return null;
+        }
+
+        // Déplacée avec son poulailler (le PC le pose ailleurs).
+        public void Teleporter(Vector3 position, Quaternion rotation)
+        {
+            bool actif = corps.enabled;
+            corps.enabled = false;
+            transform.SetPositionAndRotation(position, rotation);
+            corps.enabled = actif;
+            centreErrance = position;
+            destination = position;
         }
 
         void AllerAuNid()
@@ -427,12 +576,14 @@ namespace Ranch
             if (Time.time < finPonte) return;
             if (nid) poulailler.Pondre(this, nid);
             else poulailler.PondreAuSol(transform.position);
-            minutesAvantPonte = minutesEntrePontes;
+            minutesAvantPonte = IntervallePonte;
             RetournerFlaner();
         }
 
-        Mangeoire Mangeoire => poulailler ? poulailler.Mangeoire : null;
-        bool MangeoireUtile => Mangeoire && Mangeoire.AGraines && Accepte(Mangeoire.Contenu.nourriture);
+        // La mangeoire et l'abreuvoir où elle va (choisis quand la faim ou la soif la prend).
+        Mangeoire mangeoire;
+        Abreuvoir abreuvoir;
+        bool MangeoireUtile => mangeoire &&mangeoire.AGraines && Accepte(mangeoire.Contenu.nourriture);
 
         void AllerALaMangeoire()
         {
@@ -444,8 +595,10 @@ namespace Ranch
             Vector3 ecart = destination - transform.position;
             ecart.y = 0f;
             // Arrivée, ou coincée tout près (d'autres poules picorent déjà) : elle se met à manger.
-            if (Avancer(destination, vitesseErrance * 1.3f) || (tempsBloque > 0.4f && ecart.magnitude < 0.35f)) activite = Activite.Mange;
-            else if (Bloquee()) destination = Mangeoire.PlaceAuHasard();
+            // Précision de 4 cm : son bec doit tomber sur les graines (à 15 cm près, il s'arrêtait au bord).
+            if (Avancer(destination, vitesseErrance * 1.3f, 0.04f) || (tempsBloque > 0.4f && ecart.magnitude < 0.35f))
+                activite = Activite.Mange;
+            else if (Bloquee()) destination = PlaceAuBord(mangeoire.transform, false);
         }
 
         // Elle picore jusqu'à être rassasiée (ou que la mangeoire soit vide).
@@ -456,19 +609,158 @@ namespace Ranch
                 RetournerFlaner();
                 return;
             }
-            Regarder(Mangeoire.transform.position);
-            var graines = Mangeoire.Contenu.nourriture;
-            Manger(graines, Mangeoire.Retirer(UnitesVoulues(graines)));
+            Regarder(PointDeBec(mangeoire.transform, false));
+            var graines = mangeoire.Contenu.nourriture;
+            Manger(graines, mangeoire.Retirer(UnitesVoulues(graines)));
         }
 
-        Abreuvoir Abreuvoir => poulailler ? poulailler.Abreuvoir : null;
-        bool AbreuvoirUtile => Abreuvoir && Abreuvoir.Eau > 0.01f;
+        bool AbreuvoirUtile => abreuvoir && abreuvoir.EauABoire > 0.01f;
 
-        // Une place au hasard autour de cet objet, au sol.
-        static Vector3 PresDe(Transform objet, float rayon)
+        // Une place au sol au bord de cet objet (abreuvoir, mangeoire), jamais dessus, où son bec tombe sur la nourriture :
+        // une place libre du pourtour (24 places régulières, tournées au hasard à chaque fois), dans l'enclos, pas sur un
+        // autre objet, et pas déjà prise par une autre poule (qui y va ou y mange) ; la plus proche d'elle. Si toutes sont
+        // prises, la moins proche des autres (elles se serrent, mais ne se superposent pas).
+        Vector3 PlaceAuBord(Transform objet, bool eau)
         {
-            var cercle = UnityEngine.Random.insideUnitCircle.normalized * rayon;
-            return objet.position + new Vector3(cercle.x, 0f, cercle.y);
+            Bounds emprise = EmpriseRepas(objet, eau, out _);
+            float echelle = transform.lossyScale.x;
+            // À la portée de son bec moins ce dont il dépasse le bord : le bec arrive au-dessus de la nourriture (au moins
+            // « distanceAuBord » entre elle et le bord, pour ne pas monter dessus).
+            float ecart = Mathf.Max(RayonCorps + distanceAuBord, (porteeBec - enfoncementBec) * echelle);
+            float espace = LargeurPoule * echelle;
+            Vector3 sol = new Vector3(0f, objet.position.y, 0f);
+            Vector3 demi = emprise.extents;
+
+            const int NombrePlaces = 24;
+            float depart = UnityEngine.Random.value * Mathf.PI * 2f / NombrePlaces;
+            bool libreTrouvee = false, secoursTrouvee = false;
+            Vector3 meilleureLibre = emprise.center, meilleureSecours = emprise.center;
+            float distanceLibre = float.MaxValue, ecartSecours = -1f;
+            for (int i = 0; i < NombrePlaces; i++)
+            {
+                float angle = depart + i * Mathf.PI * 2f / NombrePlaces;
+                float cx = Mathf.Cos(angle), cz = Mathf.Sin(angle);
+                // Le point du pourtour dans cette direction depuis le centre, et la normale (vers l'extérieur) de la face touchée.
+                float tx = Mathf.Abs(cx) < 0.0001f ? float.MaxValue : demi.x / Mathf.Abs(cx);
+                float tz = Mathf.Abs(cz) < 0.0001f ? float.MaxValue : demi.z / Mathf.Abs(cz);
+                Vector3 normale = tx < tz ? new Vector3(Mathf.Sign(cx), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(cz));
+                float t = Mathf.Min(tx, tz);
+                Vector3 place = new Vector3(emprise.center.x + cx * t, 0f, emprise.center.z + cz * t) + normale * ecart + sol;
+                if (poulailler && !poulailler.Contient(place, RayonCorps)) continue;
+                if (!PlaceLibre(place)) continue;
+
+                float libre = DistanceAuxPlacesPrises(place, eau);
+                Vector3 enChemin = place - transform.position;
+                enChemin.y = 0f;
+                float distance = enChemin.magnitude;
+                if (libre >= espace)
+                {
+                    if (distance < distanceLibre) { distanceLibre = distance; meilleureLibre = place; libreTrouvee = true; }
+                }
+                else if (libre > ecartSecours) { ecartSecours = libre; meilleureSecours = place; secoursTrouvee = true; }
+            }
+            if (libreTrouvee) return meilleureLibre;
+            return secoursTrouvee ? meilleureSecours : emprise.center + sol;
+        }
+
+        // Largeur d'une poule adulte (m, à l'échelle 1) : deux poules à un bac sont à au moins cet écart.
+        const float LargeurPoule = 0.34f;
+
+        // Distance de cette place à la place la plus proche déjà prise par une autre poule du même bac (qui y va ou qui y
+        // mange) ; très grande s'il n'y en a pas.
+        float DistanceAuxPlacesPrises(Vector3 place, bool eau)
+        {
+            float plusProche = float.MaxValue;
+            foreach (var autre in toutes)
+            {
+                if (!autre || autre == this) continue;
+                Vector3 sa;
+                if (!eau && mangeoire && autre.mangeoire == mangeoire)
+                {
+                    if (autre.activite == Activite.VersMangeoire) sa = autre.destination;
+                    else if (autre.activite == Activite.Mange) sa = autre.transform.position;
+                    else continue;
+                }
+                else if (eau && abreuvoir && autre.abreuvoir == abreuvoir)
+                {
+                    if (autre.activite == Activite.VersAbreuvoir) sa = autre.destination;
+                    else if (autre.activite == Activite.Boit) sa = autre.transform.position;
+                    else continue;
+                }
+                else continue;
+                Vector3 ecart = sa - place;
+                ecart.y = 0f;
+                plusProche = Mathf.Min(plusProche, ecart.magnitude);
+            }
+            return plusProche;
+        }
+
+        // Tampon réutilisé par Emprise (pas de tableau alloué à chaque mesure).
+        static readonly System.Collections.Generic.List<Collider> collidersEmprise = new System.Collections.Generic.List<Collider>();
+
+        // L'emprise au sol de l'objet : ses colliders solides (sinon sa position).
+        static Bounds Emprise(Transform objet)
+        {
+            var emprise = new Bounds(objet.position, Vector3.zero);
+            bool premiere = true;
+            objet.GetComponentsInChildren(false, collidersEmprise);
+            foreach (var collider in collidersEmprise)
+            {
+                if (collider.isTrigger || !collider.enabled) continue;
+                if (premiere) emprise = collider.bounds;
+                else emprise.Encapsulate(collider.bounds);
+                premiere = false;
+            }
+            return emprise;
+        }
+
+        float RayonCorps => corps.radius * transform.lossyScale.x;
+
+        // Rien de solide à cet endroit, à hauteur de poule (le sol, les nids et les autres bêtes ne comptent pas).
+        bool PlaceLibre(Vector3 place)
+        {
+            float rayon = RayonCorps + 0.03f;
+            var touches = Physics.OverlapCapsule(place + Vector3.up * (0.1f + rayon), place + Vector3.up * 0.45f, rayon, ~0, QueryTriggerInteraction.Ignore);
+            foreach (var touche in touches)
+                if (EstUnObstacle(touche)) return false;
+            return true;
+        }
+
+        // Un objet sur lequel elle ne doit ni viser ni rester : abreuvoir, mangeoire, coffre, cabane… (pas le sol,
+        // les nids, les bêtes).
+        bool EstUnObstacle(Collider collider)
+        {
+            if (collider == corps || collider is TerrainCollider) return false;
+            if (collider.GetComponentInParent<Animal>()) return false;
+            if (collider.GetComponent<RamassageOeufs>()) return false;
+            // Un sol plat (le plan du sol) n'est pas un obstacle.
+            return collider.bounds.size.y > 0.02f;
+        }
+
+        // Perchée sur un objet (abreuvoir, mangeoire, coffre, une autre bête) : elle marche vers le bord le plus
+        // proche et se laisse tomber. Vrai tant qu'elle redescend.
+        bool Redescendre()
+        {
+            if (!corps.enabled) return false;
+            Vector3 depart = transform.position + Vector3.up * 0.1f;
+            if (!Physics.Raycast(depart, Vector3.down, out RaycastHit dessous, 0.3f, ~0, QueryTriggerInteraction.Ignore)) return false;
+            var support = dessous.collider;
+            if (support == corps || support is TerrainCollider || support.GetComponent<RamassageOeufs>()) return false;
+            bool surUneBete = support.GetComponentInParent<Animal>();
+            bool surUnObjet = support.GetComponentInParent<Abreuvoir>() || support.GetComponentInParent<Mangeoire>() || support.GetComponentInParent<Stockage>();
+            if (!surUneBete && !surUnObjet) return false;
+
+            var emprise = support.bounds;
+            Vector3 dehors = transform.position - emprise.center;
+            dehors.y = 0f;
+            if (dehors.sqrMagnitude < 0.0001f) dehors = transform.forward;
+            // Vers le bord le plus proche : l'axe où elle est la plus près de sortir.
+            Vector3 local = transform.position - emprise.center;
+            float resteX = emprise.extents.x - Mathf.Abs(local.x), resteZ = emprise.extents.z - Mathf.Abs(local.z);
+            dehors = resteX < resteZ ? new Vector3(Mathf.Sign(dehors.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(dehors.z));
+            Regarder(transform.position + dehors);
+            corps.Move((dehors * vitesseErrance * 1.3f + Vector3.down * 5f) * Time.deltaTime);
+            return true;
         }
 
         void AllerAlAbreuvoir()
@@ -481,8 +773,8 @@ namespace Ranch
             Vector3 ecart = destination - transform.position;
             ecart.y = 0f;
             // Arrivée, ou coincée tout près (d'autres poules boivent déjà) : elle se met à boire.
-            if (Avancer(destination, vitesseErrance * 1.3f) || (tempsBloque > 0.4f && ecart.magnitude < 0.35f)) activite = Activite.Boit;
-            else if (Bloquee()) destination = PresDe(Abreuvoir.transform, 0.4f);
+            if (Avancer(destination, vitesseErrance * 1.3f, 0.04f) || (tempsBloque > 0.4f && ecart.magnitude < 0.35f)) activite = Activite.Boit;
+            else if (Bloquee()) destination = PlaceAuBord(abreuvoir.transform, true);
         }
 
         // Elle boit jusqu'à ne plus avoir soif (ou que l'abreuvoir soit vide) ; l'eau bouge un peu.
@@ -493,10 +785,10 @@ namespace Ranch
                 RetournerFlaner();
                 return;
             }
-            Regarder(Abreuvoir.transform.position);
+            Regarder(PointDeBec(abreuvoir.transform, true));
             float points = 100f / secondesPourBoire * Time.deltaTime;
-            Boire(eauParPointDeSoif > 0f ? Abreuvoir.Retirer(points * eauParPointDeSoif) / eauParPointDeSoif : points);
-            Abreuvoir.Agiter(0.15f * Time.deltaTime);
+            Boire(eauParPointDeSoif > 0f ? abreuvoir.Retirer(points * eauParPointDeSoif) / eauParPointDeSoif : points);
+            abreuvoir.Agiter(0.15f * Time.deltaTime);
         }
 
         void RetournerFlaner()
@@ -509,15 +801,21 @@ namespace Ranch
 
         // Dans son poulailler ; échappée, autour de l'endroit où elle est sortie (jamais dans un enclos : elle ne
         // revient pas seule) ; sans poulailler, autour de son point de départ.
+        // Un point libre : pas sur l'abreuvoir, la mangeoire, la cabane…
         Vector3 PointAleatoire()
         {
-            if (poulailler && !echappee) return poulailler.PointAleatoire();
+            if (poulailler && !echappee)
+            {
+                Vector3 point = poulailler.PointAleatoire();
+                for (int essai = 0; essai < 10 && !PlaceLibre(point); essai++) point = poulailler.PointAleatoire();
+                return point;
+            }
             float rayon = echappee ? rayonEchappee : rayonErrance;
             for (int essai = 0; essai < 6; essai++)
             {
                 var cercle = UnityEngine.Random.insideUnitCircle * rayon;
                 Vector3 point = centreErrance + new Vector3(cercle.x, 0f, cercle.y);
-                if (!echappee || !Poulailler.Contenant(point)) return point;
+                if ((!echappee || !Poulailler.Contenant(point)) && PlaceLibre(point)) return point;
             }
             return transform.position;
         }
@@ -536,12 +834,12 @@ namespace Ranch
             tete.localRotation = Quaternion.RotateTowards(tete.localRotation, cible, 900f * Time.deltaTime);
         }
 
-        // La taille suit le poids : de « tailleNaissance » au poids de naissance jusqu'à la taille du prefab au
-        // poids max. Racine carrée : le poussin grandit vite au début, on le voit profiter.
+        // La taille suit l'âge, en ligne droite : « tailleNaissance » à la naissance, la taille du prefab quand elle
+        // devient adulte (âge ≥ minutesCroissance), quoi qu'elle ait mangé.
         void AjusterTaille()
         {
-            float croissance = Mathf.Clamp01((poids - poidsNaissance) / Mathf.Max(0.001f, poidsMaxAdulte - poidsNaissance));
-            transform.localScale = Vector3.one * Mathf.Lerp(tailleNaissance, 1f, Mathf.Sqrt(croissance));
+            float croissance = Mathf.Clamp01(ageMinutes / Mathf.Max(0.001f, minutesCroissance));
+            transform.localScale = Vector3.one * Mathf.Lerp(tailleNaissance, 1f, croissance);
         }
     }
 }

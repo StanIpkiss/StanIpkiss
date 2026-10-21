@@ -42,11 +42,16 @@ namespace Ranch
 
         // … et tous ses abreuvoirs : tous ceux qui se trouvent dans sa zone (celui d'origine, ceux qu'on a posés).
         // Les bêtes boivent au plus proche qui a de l'eau.
+        // La liste est refaite une fois par image au plus (chaque bête la lit à chaque image) : pendant une image, elle ne change pas,
+        // donc deux boucles imbriquées dessus ne se gênent pas.
         readonly List<Abreuvoir> abreuvoirs = new List<Abreuvoir>();
+        int imageDesAbreuvoirs = -1;
         public IReadOnlyList<Abreuvoir> Abreuvoirs
         {
             get
             {
+                if (imageDesAbreuvoirs == Time.frameCount) return abreuvoirs;
+                imageDesAbreuvoirs = Time.frameCount;
                 abreuvoirs.Clear();
                 foreach (var a in Abreuvoir.Tous) if (a && Contient(a.transform.position)) abreuvoirs.Add(a);
                 return abreuvoirs;
@@ -78,8 +83,10 @@ namespace Ranch
         {
             if (!nouveau || rateliers.Contains(nouveau)) return;
             rateliers.Add(nouveau);
-            nouveau.FoinDepose += () => FoinDepose?.Invoke();
+            nouveau.FoinDepose += SignalerFoin;
         }
+
+        void SignalerFoin() => FoinDepose?.Invoke();
 
         public bool FoinDisponible
         {
@@ -175,6 +182,13 @@ namespace Ranch
         void OnEnable() => tous.Add(this);
         void OnDisable() => tous.Remove(this);
 
+        // Les râteliers ne doivent plus appeler ce pâturage une fois détruit.
+        void OnDestroy()
+        {
+            foreach (var r in rateliers)
+                if (r) r.FoinDepose -= SignalerFoin;
+        }
+
         // Remis à zéro à chaque lancement (sinon les noms continueraient d'une partie à l'autre).
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reinitialiser() => prochainNumero = 0;
@@ -184,6 +198,94 @@ namespace Ranch
             foreach (var paturage in tous)
                 if (paturage.Contient(position)) return paturage;
             return null;
+        }
+
+        // ───── Coffres accrochés à la clôture (dehors) ─────
+
+        // Seulement sur la clôture du devant (côté -Z, celui de l'entrée), sur les deux parties blanches de part et d'autre de la
+        // barrière (4 m de large, au milieu) : le coffre s'accroche à hauteur de main, entre les deux lisses (comme celui qui est
+        // offert avec le pâturage), le dos contre la clôture, ouvert vers l'extérieur. Chaque partie entre deux poteaux (tous les
+        // 3 m environ) a deux places, au quart et aux trois quarts, jamais à cheval sur un poteau.
+        public const float LargeurEntree = 4f, HauteurCoffre = 0.55f;
+
+        public bool Amarrer(Ray regard, Vector2 tailleCoffre, float portee, out Vector3 centre, out Vector3 versDehors, out string refus)
+        {
+            centre = default;
+            versDehors = -transform.forward;
+            refus = null;
+            // Le côté de l'entrée (celui de la barrière ; sinon le devant, -Z) : sa normale locale vers dehors.
+            Vector2 cote = new Vector2(0f, -1f);
+            bool entree = false;
+            Vector3 barriereLocale = default;
+            var porte = BarriereDeLaPorte;
+            if (porte)
+            {
+                barriereLocale = transform.InverseTransformPoint(porte.Milieu);
+                cote = Mathf.Abs(barriereLocale.x) / Mathf.Max(0.01f, taille.x) > Mathf.Abs(barriereLocale.z) / Mathf.Max(0.01f, taille.y)
+                    ? new Vector2(Mathf.Sign(barriereLocale.x), 0f) : new Vector2(0f, Mathf.Sign(barriereLocale.z));
+                entree = true;
+            }
+            bool lateral = Mathf.Abs(cote.x) > 0.5f;
+            float signe = lateral ? cote.x : cote.y;
+            float ligne = signe * (lateral ? taille.x : taille.y) * 0.5f;
+            float longueurCote = lateral ? taille.y : taille.x;
+            // Le point visé est celui où le regard coupe le plan vertical de la clôture de ce côté : le rayon passe entre les lisses
+            // (et atteint le sol du pâturage, un abreuvoir, une bête), son impact ne dit donc rien de l'endroit visé.
+            Vector3 origine = transform.InverseTransformPoint(regard.origin), sens = transform.InverseTransformDirection(regard.direction);
+            float origPerp = lateral ? origine.x : origine.z, sensPerp = lateral ? sens.x : sens.z;
+            if (Mathf.Abs(sensPerp) < 1e-4f) return false;
+            float t = (ligne - origPerp) / sensPerp;
+            if (t < 0f || t > portee) return false;
+            Vector3 local = origine + sens * t;
+            float along = lateral ? local.z : local.x;
+            if (Mathf.Abs(along) > longueurCote * 0.5f + 0.5f) return false;
+
+            // Les deux parties blanches : de chaque angle au bord de l'entrée.
+            float milieu = entree ? (lateral ? barriereLocale.z : barriereLocale.x) : 0f;
+            var troncons = entree
+                ? new[] { (-longueurCote * 0.5f, milieu - LargeurEntree * 0.5f), (milieu + LargeurEntree * 0.5f, longueurCote * 0.5f) }
+                : new[] { (-longueurCote * 0.5f, longueurCote * 0.5f) };
+
+            float meilleur = float.MaxValue, place = 0f;
+            foreach (var (debut, fin) in troncons)
+            {
+                float longueur = fin - debut;
+                if (longueur < 0.3f) continue;
+                int parties = Mathf.Max(1, Mathf.RoundToInt(longueur / 3f));
+                float partie = longueur / parties;
+                for (int k = 0; k < parties; k++)
+                    foreach (float fraction in new[] { 0.25f, 0.75f })
+                    {
+                        float x = debut + (k + fraction) * partie;
+                        if (Mathf.Abs(x - along) < meilleur) { meilleur = Mathf.Abs(x - along); place = x; }
+                    }
+            }
+            if (meilleur == float.MaxValue) return false;
+
+            // Le dos à 10 cm de la clôture (les poteaux font 15 cm), la profondeur vers l'extérieur, à hauteur de main.
+            float dehors = ligne + signe * (0.1f + tailleCoffre.y * 0.5f);
+            Vector3 centreLocal = lateral ? new Vector3(dehors, 0f, place) : new Vector3(place, 0f, dehors);
+            centre = transform.TransformPoint(centreLocal);
+            centre.y = transform.position.y + HauteurCoffre;
+            versDehors = transform.TransformDirection(new Vector3(cote.x, 0f, cote.y));
+            versDehors.y = 0f;
+            return true;
+        }
+
+        // Le pâturage et la place où ce coffre s'accrocherait (le plus proche du regard), ou null.
+        public static Paturage Amarre(Ray regard, Vector2 tailleCoffre, float portee, out Vector3 centre, out Vector3 versDehors)
+        {
+            centre = default;
+            versDehors = Vector3.back;
+            Paturage meilleur = null;
+            float distance = portee;
+            foreach (var p in tous)
+            {
+                if (!p.Amarrer(regard, tailleCoffre, portee, out var c, out var v, out _)) continue;
+                float d = Vector3.Cross(regard.direction, c - regard.origin).magnitude;
+                if (d < distance) { distance = d; meilleur = p; centre = c; versDehors = v; }
+            }
+            return meilleur;
         }
 
         // Dans la zone (à « marge » au moins de la clôture si on en donne une).

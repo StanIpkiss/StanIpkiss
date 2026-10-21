@@ -9,15 +9,14 @@ namespace Ranch
         public override string NomAffiche => "l'abattoir";
         public override string Titre => "Abattoir";
 
-        // Ses prix de départ (les plus bas), posés à l'ajout du composant.
-        void Reset()
-        {
-            prixParKgVache = 1.5f;
-            prixParKgTaureau = 1.8f;
-        }
+        protected override float PrixAuKg(Bovin bete) => bete.PrixKgAbattoir;
 
-        protected override int PrixPropose(Boeuf bete) => Mathf.RoundToInt(bete.Poids * PrixAuKg(bete));
+        // Un veau est payé à prix fixe (celui de son prefab) ; un adulte, au poids.
+        protected override int PrixPropose(Bovin bete) =>
+            bete.EstAdulte ? Mathf.RoundToInt(bete.Poids * PrixAuKg(bete)) : bete.PrixVenteVeau;
 
-        public override string DetailPrix(Boeuf bete) => $"{bete.Poids:0} kg × {PrixAuKg(bete):0.##} €/kg ({Genre(bete)})";
+        public override string DetailPrix(Bovin bete) => bete.EstAdulte
+            ? $"{bete.Poids:0} kg × {PrixAuKg(bete):0.##} €/kg ({Genre(bete)})"
+            : $"Veau {(bete.SexeBete == Bovin.Sexe.Taureau ? "mâle" : "femelle")} : prix fixe";
     }
 }

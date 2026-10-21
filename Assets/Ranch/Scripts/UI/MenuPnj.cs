@@ -32,6 +32,9 @@ namespace Ranch
             horaires = horairesDuCommerce;
             frameOuverture = Time.frameCount;
             panneau.SetActive(true);
+            // Une scène sans EventSystem (la carte principale…) : les clics n'arriveraient pas au menu.
+            var canvas = panneau.GetComponentInParent<Canvas>();
+            if (canvas) FabriqueUI.AssurerClics(canvas.rootCanvas);
             mains.MiniJeuEnCours = true;
             mains.MenuOuvert = true;
             mains.Joueur.RegardBloque = true;

@@ -24,7 +24,7 @@ namespace Ranch
             var produits = new List<Produit>();
             if (!reglages)
             {
-                Debug.LogError("Ranch : le marchand de foin n'a pas de réglages : menu « Ranch > Migrations > Réparer les liens vers les réglages ».", this);
+                Debug.LogError("Ranch : le marchand de foin n'a pas de réglages : menu « Ranch > Mettre à jour les prefabs et les scènes ».", this);
                 return produits;
             }
             // Sans son tas (lien vide dans la scène), il ne vend que les graines.
@@ -49,7 +49,7 @@ namespace Ranch
                     groupe = "Graines (poules)",
                     nom = sac.NomProduit,
                     image = sac.Image,
-                    prix = sac.Prix,
+                    prix = reglages.PrixSac(sac),
                     details = $"{sac.Contenance:0} kg de graines",
                     description = "Dans ton inventaire. Sac en main, vise la mangeoire d'un poulailler et verse-le : les poules qui ont faim viennent picorer.",
                     versInventaire = true,

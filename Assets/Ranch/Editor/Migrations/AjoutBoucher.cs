@@ -8,7 +8,6 @@ namespace Ranch.Editeur
     // trottoir est, ou à côté de l'abattoir dans une scène sans ville. Une scène qui a déjà un boucher n'est pas touchée.
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Migrations/Ajouter le boucher aux scènes")]
         public static void AjouterBoucherAuxScenes() =>
             ModifierScenesGenerees("boucher (prefab Prefabs/NPC/PnjBoucher)", _ =>
             {

@@ -1,0 +1,215 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Ranch
+{
+    // La petite boutique de la suite du tutoriel (carte principale) : un seul marchand vend tout ce qu'il faut pour
+    // démarrer les poules : une poule, un sac de graines de 5 kg, un panier et un seau. Le terrain s'achète à la pancarte « À VENDRE » (PanneauTerrain) :
+    // tant qu'il n'est pas acheté, la boutique est grisée (« Achète d'abord ton terrain »). Les prix viennent des réglages
+    // (sac, panier, seau) et du prefab de la poule.
+    // Les étapes du tutoriel (EtapeTerrain, EtapeAchat) lisent ce qui a été acheté ; « Offrir » donne un objet sans le faire
+    // payer, pour passer l'étape avec [F9].
+    public class MenuBoutiqueTutoriel : MenuMagasin
+    {
+        public enum Objet { Poule, Sac, Panier, Seau, Oeuf }
+
+        [Header("Le terrain")]
+        [Tooltip("La pancarte « À VENDRE » : on y achète le terrain (pas ici). Tant qu'il n'est pas acheté, la boutique est grisée.")]
+        [SerializeField] PanneauTerrain terrain;
+
+        [Header("Ce que vend ce magasin")]
+        [Tooltip("Les objets en vente ici (vide : tout). Le tutoriel a deux magasins : les aliments (poule, sac) et le matériel (panier, seau).")]
+        [SerializeField] Objet[] vend;
+        [SerializeField] string titreMagasin = "Boutique";
+
+        [Header("La poule")]
+        [Tooltip("Prefab de la poule (Prefabs/Animaux/Poule) : sans lui, la boutique ne vend pas de poule.")]
+        [SerializeField] Poule modelePoule;
+        [SerializeField] Sprite imagePoule;
+        [Tooltip("Où une poule offerte ([F9]) apparaît : le poulailler du terrain.")]
+        [SerializeField] Poulailler poulailler;
+
+        // Le terrain a été acheté (ou passé avec [F9]).
+        public bool TerrainAchete => terrain && terrain.Achete;
+
+        protected override string Titre => titreMagasin;
+
+        // Cet objet est-il en vente ici ?
+        bool Vendu(Objet objet) => vend == null || vend.Length == 0 || System.Array.IndexOf(vend, objet) >= 0;
+
+        Mains Joueur => mains ? mains : (mains = FindAnyObjectByType<Mains>());
+
+        protected override List<Produit> Produits()
+        {
+            var liste = new List<Produit>();
+            // Tant que le terrain n'est pas acheté, le reste est grisé ; pendant le tutoriel, seul ce que l'étape en cours demande s'achète,
+            // et un seul exemplaire (sans cela, prendre une chose avant l'heure ferait sauter la consigne).
+            bool restreint = EtapeAchat.Restreint(out var permis) || EtapeVendreOeufs.Restreint;
+            string RefusDe(Objet objet) => !TerrainAchete ? "Achète d'abord ton terrain"
+                : restreint && permis != objet ? "Pas maintenant"
+                : restreint && DejaPris(objet) ? "Tu l'as déjà" : null;
+            int limite = restreint ? 1 : 99;
+            if (modelePoule && Vendu(Objet.Poule)) liste.Add(ProduitPoule(RefusDe(Objet.Poule)));
+            var sac = SacDe5Kg();
+            if (sac && Vendu(Objet.Sac))
+                liste.Add(new Produit
+                {
+                    groupe = "Matériel",
+                    nom = sac.NomProduit,
+                    image = sac.Image,
+                    prix = reglages.PrixSac(sac),
+                    details = $"{sac.Contenance:0} kg de graines",
+                    description = "Pour nourrir les poules : sac en main, vise la mangeoire et verse-le.",
+                    versInventaire = true,
+                    limite = limite,
+                    refus = RefusDe(Objet.Sac),
+                    donnerOuEchoue = () => Donner(Objet.Sac),
+                });
+            if (Vendu(Objet.Panier)) liste.Add(ProduitObjet("Panier", Objet.Panier, reglages.prixPanier, "Pour ramasser les œufs des nids.", RefusDe(Objet.Panier), limite,
+                Panier.Tous.Count > 0 ? Panier.Tous[0].Image : null));
+            if (Vendu(Objet.Seau)) liste.Add(ProduitObjet("Seau", Objet.Seau, reglages.prixSeau, "Pour apporter l'eau de la source à l'abreuvoir.", RefusDe(Objet.Seau), limite,
+                Joueur ? Joueur.Inventaire.ImageSeau : null));
+            // Le rachat des œufs des paniers (chez Reed) : pendant le tutoriel, seulement à l'étape de la vente.
+            if (Vendu(Objet.Oeuf) && Joueur)
+            {
+                int oeufs = OeufsAVendre(out var imagePanier);
+                bool ferme = restreint && !EtapeVendreOeufs.VenteOuverte;
+                liste.Add(new Produit
+                {
+                    groupe = "Vendre",
+                    nom = "Œuf",
+                    image = imagePanier,
+                    prix = reglages.prixOeuf,
+                    vente = true,
+                    limite = oeufs,
+                    refus = !TerrainAchete ? "Achète d'abord ton terrain" : ferme ? "Pas maintenant" : null,
+                    details = oeufs > 0 ? $"{oeufs} œuf{(oeufs > 1 ? "s" : "")} dans tes paniers" : "Aucun œuf dans tes paniers",
+                    description = "Le marchand rachète les œufs des paniers de ton inventaire.",
+                    donner = RetirerUnOeuf,
+                });
+            }
+            return liste;
+        }
+
+        // Les œufs de tous les paniers de l'inventaire (et l'image d'un panier, pour la fiche).
+        int OeufsAVendre(out Sprite imagePanier)
+        {
+            int total = 0;
+            imagePanier = null;
+            foreach (var objet in Joueur.Inventaire.Cases)
+                if (objet is Panier panier)
+                {
+                    total += panier.Oeufs;
+                    if (!imagePanier) imagePanier = panier.Image;
+                }
+            return total;
+        }
+
+        void RetirerUnOeuf()
+        {
+            foreach (var objet in Joueur.Inventaire.Cases)
+                if (objet is Panier panier && panier.RetirerOeuf())
+                {
+                    EtapeVendreOeufs.NoterOeufVendu();
+                    return;
+                }
+        }
+
+        Produit ProduitObjet(string nom, Objet objet, int prix, string description, string refus, int limite, Sprite image) => new Produit
+        {
+            groupe = "Matériel", nom = nom, image = image, prix = prix, description = description,
+            versInventaire = true, limite = limite, refus = refus, donnerOuEchoue = () => Donner(objet),
+        };
+
+        Produit ProduitPoule(string refusTerrain) => new Produit
+        {
+            groupe = "Animaux",
+            nom = "Poule",
+            image = imagePoule,
+            prix = modelePoule.PrixAchat,
+            limite = 1,
+            details = "Adulte · pond des œufs, mange des graines",
+            description = "Une poule adulte : elle pond dans un poulailler, à condition d'avoir à manger et à boire. " +
+                          "Achetée, elle arrive dans tes bras : pose-la dans le poulailler [G].",
+            refus = refusTerrain ?? RefusPoule(),
+            donnerOuEchoue = () =>
+            {
+                bool donnee = Donner(Objet.Poule);
+                if (donnee) Fermer();
+                return donnee;
+            },
+        };
+
+        // L'objet est déjà pris (l'étape ne s'est pas encore terminée) : pas de deuxième exemplaire.
+        bool DejaPris(Objet objet)
+        {
+            var m = Joueur;
+            if (!m) return false;
+            if (objet == Objet.Poule) return m.PouleTenue != null || EtapeAchat.PouleDejaAchetee;
+            foreach (var pris in m.Inventaire.Cases)
+                if ((objet == Objet.Sac && pris is SacGraines) || (objet == Objet.Panier && pris is Panier) || (objet == Objet.Seau && pris is Seau)) return true;
+            return false;
+        }
+
+        string RefusPoule()
+        {
+            var m = Joueur;
+            if (!m) return null;
+            if (m.PouleTenue) return "Tu tiens déjà une poule";
+            if (m.BeteMenee) return $"Tu mènes déjà {m.BeteMenee.Nom}";
+            if (m.Brouette) return m.LibererBrouette;
+            if (m.Pancarte) return "Remets d'abord la pancarte";
+            if (m.Inventaire.EnMain != null) return "Range d'abord ce que tu tiens";
+            return null;
+        }
+
+        SacGraines SacDe5Kg()
+        {
+            foreach (var sac in reglages.sacsGraines)
+                if (sac && sac.Type == TypeObjet.SacGraines5) return sac;
+            return null;
+        }
+
+        // Donne l'objet au joueur : dans l'inventaire, ou dans les bras pour la poule.
+        // Faux : rien n'a pu être donné (le joueur, un modèle ou la case manque) : l'achat est rendu.
+        bool Donner(Objet objet)
+        {
+            var m = Joueur;
+            if (!m) return false;
+            if (objet == Objet.Poule)
+            {
+                if (!modelePoule) return false;
+                var poule = Instantiate(modelePoule, m.transform.position, Quaternion.identity);
+                poule.Interagir(m);
+                return true;
+            }
+            var voulu = objet switch
+            {
+                Objet.Sac => m.Inventaire.Nouveau(TypeObjet.SacGraines5),
+                Objet.Panier => m.Inventaire.Nouveau(TypeObjet.Panier),
+                _ => m.Inventaire.Nouveau(TypeObjet.Seau),
+            };
+            if (voulu == null)
+            {
+                Debug.LogWarning($"Ranch : la boutique n'a pas pu créer « {objet} » (le modèle manque dans la scène) : l'achat est rendu.", this);
+                return false;
+            }
+            m.Inventaire.Ajouter(voulu);
+            return true;
+        }
+
+        // ───── Pour passer une étape avec [F9] : sans payer ─────
+
+        // Un objet offert. La poule apparaît directement dans le poulailler du terrain.
+        public void Offrir(Objet objet)
+        {
+            if (objet == Objet.Poule && modelePoule && poulailler)
+            {
+                var poule = Instantiate(modelePoule, poulailler.transform.position + Vector3.up * 0.1f, Quaternion.identity);
+                poule.name = "Poule";
+                return;
+            }
+            Donner(objet);
+        }
+    }
+}

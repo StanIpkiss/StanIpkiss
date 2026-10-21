@@ -26,8 +26,6 @@ namespace Ranch
         public float santeParMinute = 0.3f;
         [Tooltip("Négatif à la longue : minutes où c'est la seule nourriture avant que la santé baisse.")]
         public float minutesAvantEffetNegatif = 20f;
-        [Tooltip("Prix d'une unité chez le marchand (utilisé quand le marchand existera).")]
-        public float prixAchat = 5f;
         [Tooltip("Minutes avant qu'un lot s'abîme (il est alors perdu).")]
         public float conservationMinutes = 150f;
         [Tooltip("Place prise par une unité dans la grange, la benne et la brouette.")]

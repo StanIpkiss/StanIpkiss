@@ -20,12 +20,14 @@ namespace Ranch
         [SerializeField] float distanceRappel = 8f;
         [Tooltip("Distance à laquelle il s'arrête près du joueur (m).")]
         [SerializeField] float distanceArret = 3f;
+        [Tooltip("En dessous de cette distance du joueur, le chien s'écarte (m).")]
+        [SerializeField] float distanceGene = 1.5f;
         [Tooltip("La zone du ranch : il ne suit pas le joueur au-dehors (vide = partout).")]
         [SerializeField] Bounds[] zonesRanch;
         [Tooltip("Où il attend quand le joueur quitte le ranch (sa niche).")]
         [SerializeField] Transform niche;
 
-        readonly List<Boeuf> conduits = new List<Boeuf>();
+        readonly List<Bovin> conduits = new List<Bovin>();
         // Les barrières qu'il a ouvertes pour faire passer le troupeau : il les referme une fois tout le monde passé.
         readonly List<Barriere> ouvertesParLeChien = new List<Barriere>();
         Etat etat;
@@ -37,14 +39,15 @@ namespace Ranch
         public static bool AuTravail { get; private set; }
 
         // Une bête à mener : qui n'est pas avec le joueur, et pas déjà dans ce pâturage (sauf échappée : elle est dehors).
-        static bool AMener(Boeuf boeuf, Paturage cible) => !boeuf.AvecLeJoueur && (boeuf.Paturage != cible || boeuf.Echappee);
+        // (Pas une bête sauvage : elle n'est pas du troupeau.)
+        static bool AMener(Bovin bovin, Paturage cible) => !bovin.Sauvage && !bovin.AvecLeJoueur && (bovin.Paturage != cible || bovin.Echappee);
 
         // Il ouvre la barrière de la porte du troupeau de chaque pâturage sur le chemin (départs et arrivée).
         void OuvrirLeChemin()
         {
             ouvertesParLeChien.Clear();
             var paturages = new HashSet<Paturage> { destination };
-            foreach (var boeuf in conduits) if (!boeuf.Echappee && boeuf.Paturage) paturages.Add(boeuf.Paturage);
+            foreach (var bovin in conduits) if (!bovin.Echappee && bovin.Paturage) paturages.Add(bovin.Paturage);
             foreach (var paturage in paturages)
             {
                 var barriere = paturage.BarriereDeLaPorte;
@@ -64,8 +67,8 @@ namespace Ranch
         public bool AssezDePlace(Paturage cible)
         {
             int total = 0;
-            foreach (var boeuf in FindObjectsByType<Boeuf>(FindObjectsSortMode.None))
-                if (!boeuf.AvecLeJoueur) total++;
+            for (int i = 0; i < Bovin.Toutes.Count; i++)
+                if (!Bovin.Toutes[i].AvecLeJoueur && !Bovin.Toutes[i].Sauvage) total++;
             return total <= cible.CapaciteBetes;
         }
 
@@ -74,8 +77,8 @@ namespace Ranch
         {
             if (!AssezDePlace(cible)) return false;
             conduits.Clear();
-            foreach (var boeuf in FindObjectsByType<Boeuf>(FindObjectsSortMode.None))
-                if (AMener(boeuf, cible)) conduits.Add(boeuf);
+            for (int i = 0; i < Bovin.Toutes.Count; i++)
+                if (AMener(Bovin.Toutes[i], cible)) conduits.Add(Bovin.Toutes[i]);
             if (conduits.Count == 0) return false;
             destination = cible;
             etat = Etat.VersTroupeau;
@@ -112,13 +115,30 @@ namespace Ranch
 
         public bool TroupeauDejaDans(Paturage cible)
         {
-            foreach (var boeuf in FindObjectsByType<Boeuf>(FindObjectsSortMode.None))
-                if (AMener(boeuf, cible)) return false;
+            for (int i = 0; i < Bovin.Toutes.Count; i++)
+                if (AMener(Bovin.Toutes[i], cible)) return false;
             return true;
         }
 
+        float prochainReglage;
+
+        // Le chien ne bloque personne (ni le joueur, ni sa caméra, ni un passage de porte) : les colliders des corps (le joueur, un
+        // employé…) l'ignorent. Le rayon d'interaction le touche toujours : on peut le viser et lui parler. Refait toutes les
+        // 2 s (un corps peut apparaître après lui : le joueur d'une autre scène, un ouvrier embauché).
+        void ReglerCollisions()
+        {
+            prochainReglage = Time.time + 2f;
+            var colliders = GetComponentsInChildren<Collider>();
+            foreach (var corps in FindObjectsByType<CharacterController>(FindObjectsSortMode.None))
+                foreach (var collider in colliders)
+                    if (collider && corps.enabled) Physics.IgnoreCollision(corps, collider, true);
+        }
+
+        void Start() => ReglerCollisions();
+
         void Update()
         {
+            if (Time.time >= prochainReglage) ReglerCollisions();
             switch (etat)
             {
                 case Etat.AuPied:
@@ -135,13 +155,16 @@ namespace Ranch
                     ecart.y = 0f;
                     if (ecart.magnitude > distanceRappel) rejoint = true;
                     if (rejoint && Courir(joueur.position, reglages.vitesseChien, distanceArret)) rejoint = false;
+                    // Trop près du joueur (il est venu sur lui) : le chien s'écarte, pour ne pas rester dans un passage.
+                    if (!rejoint && ecart.magnitude < distanceGene)
+                        transform.position -= ecart.normalized * (Mathf.Max(reglages.vitesseChien, 3f) * Time.deltaTime);
                     break;
                 }
                 case Etat.VersTroupeau:
                     // Une fois derrière le troupeau, les bêtes se mettent en marche.
                     if (Courir(DerriereTroupeau(), reglages.vitesseChien, 1.5f))
                     {
-                        foreach (var boeuf in conduits) boeuf.Conduire(destination);
+                        foreach (var bovin in conduits) bovin.Conduire(destination);
                         etat = Etat.Conduit;
                     }
                     break;
@@ -175,7 +198,7 @@ namespace Ranch
         Vector3 DerriereTroupeau()
         {
             Vector3 centre = Vector3.zero;
-            foreach (var boeuf in conduits) centre += boeuf.transform.position;
+            foreach (var bovin in conduits) centre += bovin.transform.position;
             centre /= Mathf.Max(1, conduits.Count);
             Vector3 versBut = destination.Porte.position - centre;
             versBut.y = 0f;

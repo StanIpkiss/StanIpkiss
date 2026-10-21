@@ -9,7 +9,6 @@ namespace Ranch.Editeur
     // Rien d'autre n'est touché.
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Migrations/Ajouter les barrières des poulaillers")]
         public static void AjouterBarrieresPoulaillers()
         {
             var faits = new List<string>();

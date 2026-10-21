@@ -96,6 +96,8 @@ namespace Ranch
             public int oeufs;
             // Sac de graines : ce qui reste dedans (kg).
             public float graines;
+            // Cigarette : ce qui reste à fumer (1 = neuve).
+            public float reste;
         }
 
         [Serializable]
@@ -130,12 +132,30 @@ namespace Ranch
             public bool paniersSauves;
             // Même chose pour les sacs de graines.
             public bool sacsSauves;
+            // Même chose pour les cigarettes.
+            public bool cigarettesSauvees;
+            // Même chose pour les lassos.
+            public bool lassosSauves;
             public int caseEnMain = -1;
             public List<PaturageSauve> paturages = new List<PaturageSauve>();
             public List<TasSauve> tas = new List<TasSauve>();
             public List<BeteSauvee> betes = new List<BeteSauvee>();
             // Les terrains achetés qui attendent dans chaque propriété d'être installés.
             public List<ProprieteSauvee> proprietes = new List<ProprieteSauvee>();
+            // Une partie sauvegardée à la main (menu de partie, [F10]) : son nom, sa date et les statistiques du playtest.
+            // « aPlaytest » faux dans les autres sauvegardes (l'objet est alors vide).
+            public string nom, dateSauvegarde;
+            public bool aPlaytest;
+            public SessionPlaytest playtest;
+        }
+
+        // Ce qu'on sait d'une partie sauvegardée sans la charger : de quoi la montrer dans une liste.
+        public class ResumePartie
+        {
+            public string fichier, nom, date;
+            public int argent;
+            // Les statistiques de playtest de la partie (null si elle n'en avait pas).
+            public SessionPlaytest stats;
         }
 
         [Serializable]
@@ -148,7 +168,6 @@ namespace Ranch
         }
 
         [SerializeField] ReglagesRanch reglages;
-        [SerializeField] Argent argent;
         [SerializeField] Joueur joueur;
         [SerializeField] Camionnette camionnette;
         [SerializeField] Grange grange;
@@ -157,7 +176,7 @@ namespace Ranch
         [Tooltip("Facultatif (seulement s'il y a des terrains à acheter).")]
         [SerializeField] Propriete propriete;
         [Tooltip("Prefab de la bête, pour recréer le troupeau.")]
-        [SerializeField] Boeuf modele;
+        [SerializeField] Bovin modele;
         [Tooltip("Toutes les nourritures, pour les retrouver par leur nom.")]
         [SerializeField] Nourriture[] nourritures;
         [Tooltip("Facultatif (seulement si la voiture citerne existe dans la scène).")]
@@ -166,12 +185,23 @@ namespace Ranch
         [SerializeField] QuadFoin quad;
         [Tooltip("Pour confirmer la sauvegarde à l'écran.")]
         [SerializeField] InterfaceJeu interfaceJeu;
+        [Tooltip("Coché : la dernière sauvegarde ([F5]) est relue au lancement. Décoché (le Bac à sable) : la partie repart à neuf, " +
+                 "et on ne charge que la sauvegarde choisie dans le menu de partie.")]
+        [SerializeField] bool chargerAuLancement = true;
 
         Temps temps;
         string chemin;
         bool prete;
 
         public static string Chemin(string scene) => Path.Combine(Application.persistentDataPath, $"sauvegarde_{scene}.json");
+
+        // Le dossier des parties sauvegardées à la main (une par fichier), pour cette scène.
+        public static string DossierParties(string scene) => Path.Combine(Application.persistentDataPath, "Parties", scene);
+
+        // La sauvegarde à charger après le prochain rechargement de la scène (survit au rechargement) : sans elle, la scène
+        // rechargée repartirait à neuf.
+        static string chargementEnAttente;
+        public static void DemanderChargement(string fichier) => chargementEnAttente = fichier;
 
         // Une frame après le lancement : tout le monde a fait son Start (stock de départ, etc.),
         // on peut alors remplacer l'état de départ par celui de la sauvegarde.
@@ -181,8 +211,15 @@ namespace Ranch
             temps = FindAnyObjectByType<Temps>();
             if (!reglages.sauvegardeActive) yield break;
             yield return null;
+            if (chargementEnAttente != null)
+            {
+                // Une partie choisie dans le menu : c'est elle qu'on charge, pas la dernière sauvegarde.
+                string choisie = chargementEnAttente;
+                chargementEnAttente = null;
+                Charger(choisie);
+            }
             // Le fichier, sinon sa copie précédente (.bak) s'il est illisible.
-            if (File.Exists(chemin) && !Charger(chemin) && File.Exists(chemin + ".bak"))
+            else if (chargerAuLancement && File.Exists(chemin) && !Charger(chemin) && File.Exists(chemin + ".bak"))
                 Charger(chemin + ".bak");
             // Même après un échec de chargement, on peut sauvegarder à nouveau.
             prete = true;
@@ -192,16 +229,73 @@ namespace Ranch
         {
             var clavier = Keyboard.current;
             if (!prete || clavier == null || !clavier[reglages.toucheSauvegarde].wasPressedThisFrame) return;
-            Sauver();
-            interfaceJeu.AfficherMessage("Partie sauvegardée");
+            Ecrire(JsonUtility.ToJson(Construire(), true), chemin);
+            if (interfaceJeu) interfaceJeu.AfficherMessage("Partie sauvegardée");
         }
 
-        void Sauver()
+        // ───── Les parties sauvegardées à la main (menu de partie) ─────
+
+        // Sauvegarde la partie sous ce nom dans son propre fichier, avec les statistiques du playtest. Retourne le fichier
+        // (null en cas d'échec).
+        public string SauverSous(string nomDeLaPartie)
+        {
+            var partie = Construire();
+            partie.nom = string.IsNullOrWhiteSpace(nomDeLaPartie) ? "Partie" : nomDeLaPartie.Trim();
+            partie.dateSauvegarde = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            var tracker = PlaytestTracker.Instance;
+            if (tracker)
+            {
+                partie.aPlaytest = true;
+                partie.playtest = tracker.Instantane();
+            }
+            string dossier = DossierParties(SceneManager.GetActiveScene().name);
+            string fichier = Path.Combine(dossier, "partie_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".json");
+            try { Directory.CreateDirectory(dossier); }
+            catch (Exception e)
+            {
+                Debug.LogError($"Ranch : dossier des parties impossible à créer ({dossier}) : {e.Message}");
+                return null;
+            }
+            return Ecrire(JsonUtility.ToJson(partie, true), fichier) ? fichier : null;
+        }
+
+        // Les parties sauvegardées de cette scène, la plus récente d'abord.
+        public static List<ResumePartie> Lister(string scene)
+        {
+            var liste = new List<ResumePartie>();
+            string dossier = DossierParties(scene);
+            if (!Directory.Exists(dossier)) return liste;
+            foreach (var fichier in Directory.GetFiles(dossier, "partie_*.json"))
+            {
+                try
+                {
+                    var partie = JsonUtility.FromJson<Partie>(File.ReadAllText(fichier));
+                    if (partie == null) continue;
+                    liste.Add(new ResumePartie
+                    {
+                        fichier = fichier, nom = string.IsNullOrEmpty(partie.nom) ? "Partie" : partie.nom,
+                        date = partie.dateSauvegarde, argent = partie.argent, stats = partie.aPlaytest ? partie.playtest : null,
+                    });
+                }
+                catch (Exception) { /* un fichier illisible n'apparaît pas dans la liste */ }
+            }
+            // Le nom du fichier commence par la date : le tri par nom met les plus récentes en premier.
+            liste.Sort((a, b) => string.CompareOrdinal(b.fichier, a.fichier));
+            return liste;
+        }
+
+        public static void Supprimer(string fichier)
+        {
+            try { File.Delete(fichier); } catch (Exception e) { Debug.LogWarning($"Ranch : partie non supprimée ({e.Message})."); }
+        }
+
+        // L'état de la partie, prêt à être écrit.
+        Partie Construire()
         {
             var partie = new Partie
             {
-                argent = argent.Solde,
-                bilanJournee = argent.BilanJournee,
+                argent = Argent.Solde,
+                bilanJournee = Argent.BilanJournee,
                 jour = temps ? temps.Jour : 0,
                 heure = temps ? temps.Heure : 0f,
                 joueur = joueur.transform.position,
@@ -273,26 +367,32 @@ namespace Ranch
                 foreach (var element in zone.ElementsEnStock) sauvee.elementsEnStock.Add(element.name);
                 partie.proprietes.Add(sauvee);
             }
-            foreach (var bete in FindObjectsByType<Boeuf>(FindObjectsSortMode.InstanceID))
-                partie.betes.Add(bete.Sauver());
-            Ecrire(JsonUtility.ToJson(partie, true));
+            // Pas les bêtes sauvages : elles ne sont pas au joueur (elles reviennent sur leur territoire au rechargement).
+            // Dans l'ordre de leur création (stable d'une sauvegarde à l'autre).
+            var lesBetes = new List<Bovin>(Bovin.Toutes);
+            lesBetes.Sort((a, b) => a.GetInstanceID().CompareTo(b.GetInstanceID()));
+            foreach (var bete in lesBetes)
+                if (!bete.Sauvage) partie.betes.Add(bete.Sauver());
+            return partie;
         }
 
         // Écrit d'abord un fichier temporaire, puis le met à la place de l'ancien (gardé en .bak) :
-        // un arrêt pendant l'écriture ne laisse jamais une sauvegarde tronquée.
-        void Ecrire(string json)
+        // un arrêt pendant l'écriture ne laisse jamais une sauvegarde tronquée. Faux en cas d'échec.
+        bool Ecrire(string json, string fichier)
         {
-            string temporaire = chemin + ".tmp";
+            string temporaire = fichier + ".tmp";
             try
             {
                 File.WriteAllText(temporaire, json);
-                if (File.Exists(chemin)) File.Replace(temporaire, chemin, chemin + ".bak");
-                else File.Move(temporaire, chemin);
+                if (File.Exists(fichier)) File.Replace(temporaire, fichier, fichier + ".bak");
+                else File.Move(temporaire, fichier);
+                return true;
             }
             catch (Exception e)
             {
-                Debug.LogError($"Ranch : la partie n'a pas pu être sauvegardée ({chemin}) : {e.Message}");
-                interfaceJeu.AfficherMessage("Échec de la sauvegarde (voir la console)");
+                Debug.LogError($"Ranch : la partie n'a pas pu être sauvegardée ({fichier}) : {e.Message}");
+                if (interfaceJeu) interfaceJeu.AfficherMessage("Échec de la sauvegarde (voir la console)");
+                return false;
             }
         }
 
@@ -320,14 +420,14 @@ namespace Ranch
                 // Lu mais pas restauré jusqu'au bout : la partie est peut-être à moitié chargée, on le dit clairement.
                 Debug.LogError($"Ranch : erreur pendant le chargement de la sauvegarde ({fichier}), la partie est peut-être " +
                                $"incomplète : {e}");
-                interfaceJeu.AfficherMessage("Sauvegarde chargée en partie (voir la console)");
+                if (interfaceJeu) interfaceJeu.AfficherMessage("Sauvegarde chargée en partie (voir la console)");
             }
             return true;
         }
 
         void Restaurer(Partie partie)
         {
-            argent.Restaurer(partie.argent, partie.bilanJournee);
+            Argent.Restaurer(partie.argent, partie.bilanJournee);
             if (temps && partie.jour > 0) temps.Restaurer(partie.jour, partie.heure);
 
             // La disposition d'abord (elle emmène ce qu'elle contient), puis le reste à sa place.
@@ -406,13 +506,16 @@ namespace Ranch
                 foreach (var sauve in partie.tas)
                     if (sauve.nom == tas.name) tas.Restaurer(sauve.quantite);
 
-            // Le troupeau de départ est remplacé par celui de la sauvegarde.
-            foreach (var bete in FindObjectsByType<Boeuf>(FindObjectsSortMode.None)) Destroy(bete.gameObject);
+            // Le troupeau de départ est remplacé par celui de la sauvegarde (les bêtes sauvages de la scène restent).
+            foreach (var bete in Bovin.Toutes)
+                if (!bete.Sauvage) Destroy(bete.gameObject);
             int prochainNumero = 0;
             foreach (var sauvee in partie.betes)
             {
                 if (!paturages.TryGetValue(sauvee.paturage, out var paturage)) continue;
-                var bete = Instantiate(modele, sauvee.position, Quaternion.Euler(0f, sauvee.rotationY, 0f));
+                // Le prefab du bon sexe (Vache ou Taureau, avec ses réglages), sinon le prefab Bovin.
+                var prefab = modele.ModelePour((Bovin.Sexe)sauvee.sexe) ?? modele;
+                var bete = Instantiate(prefab, sauvee.position, Quaternion.Euler(0f, sauvee.rotationY, 0f));
                 bete.PreparerRestauration(sauvee, paturage);
                 prochainNumero = Mathf.Max(prochainNumero, sauvee.numero + 1);
             }
@@ -451,7 +554,11 @@ namespace Ranch
                 if (p.EstPose) partie.objets.Add(SauverObjet(p, -1));
             foreach (var s in SacGraines.Tous)
                 if (s.EstPose) partie.objets.Add(SauverObjet(s, -1));
-            partie.paniersSauves = partie.sacsSauves = true;
+            foreach (var c in Cigarette.Toutes)
+                if (c.EstPose) partie.objets.Add(SauverObjet(c, -1));
+            foreach (var l in Lasso.Tous)
+                if (l.EstPose) partie.objets.Add(SauverObjet(l, -1));
+            partie.paniersSauves = partie.sacsSauves = partie.cigarettesSauvees = partie.lassosSauves = true;
         }
 
         static ObjetSauve SauverObjet(IObjetInventaire objet, int caseInventaire)
@@ -466,6 +573,7 @@ namespace Ranch
             if (objet is Brouette b) sauve.lot = SauverLot(b.Contenu);
             if (objet is Panier p) sauve.oeufs = p.Oeufs;
             if (objet is SacGraines s) sauve.graines = s.Quantite;
+            if (objet is Cigarette c) sauve.reste = c.Reste;
             return sauve;
         }
 
@@ -483,6 +591,10 @@ namespace Ranch
             if (partie.paniersSauves) foreach (var p in paniers) p.Ranger();
             var sacs = new List<SacGraines>(SacGraines.Tous);
             if (partie.sacsSauves) foreach (var s in sacs) s.Ranger();
+            var cigarettes = new List<Cigarette>(Cigarette.Toutes);
+            if (partie.cigarettesSauvees) foreach (var c in cigarettes) c.Ranger();
+            var lassos = new List<Lasso>(Lasso.Tous);
+            if (partie.lassosSauves) foreach (var l in lassos) l.Ranger();
 
             var cases = new IObjetInventaire[InventaireJoueur.NombreCases];
             foreach (var sauve in partie.objets)
@@ -525,6 +637,23 @@ namespace Ranch
                     s.RestaurerQuantite(sauve.graines);
                     if (sauve.caseInventaire < 0) s.PoserA(sauve.position, sauve.rotationY);
                     objet = s;
+                }
+                else if (type == TypeObjet.Cigarette)
+                {
+                    var c = cigarettes.Count > 0 ? cigarettes[0] : inventaireJoueur.NouvelleCigarette();
+                    if (!c) continue; // aucune cigarette dans cette scène pour en copier une
+                    cigarettes.Remove(c);
+                    c.RestaurerReste(sauve.reste);
+                    if (sauve.caseInventaire < 0) c.PoserA(sauve.position, sauve.rotationY);
+                    objet = c;
+                }
+                else if (type == TypeObjet.Lasso)
+                {
+                    var l = lassos.Count > 0 ? lassos[0] : inventaireJoueur.NouveauLasso();
+                    if (!l) continue; // aucun lasso dans cette scène pour en copier un
+                    lassos.Remove(l);
+                    if (sauve.caseInventaire < 0) l.PoserA(sauve.position, sauve.rotationY);
+                    objet = l;
                 }
                 else if (type == TypeObjet.Terrain)
                 {

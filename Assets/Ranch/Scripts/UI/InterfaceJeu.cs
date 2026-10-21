@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Ranch
@@ -16,11 +17,13 @@ namespace Ranch
         [SerializeField] TMP_Text texteConsigne;
         [SerializeField] GameObject panneauInspection;
         [SerializeField] TMP_Text texteInspection;
-        [SerializeField] Argent argent;
         [SerializeField] TMP_Text texteArgent;
         [Tooltip("Court message de confirmation (sauvegarde), en haut au centre.")]
         [SerializeField] TMP_Text texteMessage;
 
+        Canvas canvas;
+        // La touche de ReglagesRanch a inversé l'option « Masquer l'interface » (le temps de la partie).
+        bool basculee;
         float finMessage;
 
         public void AfficherMessage(string message)
@@ -35,7 +38,13 @@ namespace Ranch
 
         void Update()
         {
-            texteArgent.text = $"{argent.Solde} €";
+            // Masquer l'interface : l'option de ReglagesRanch, inversée par sa touche.
+            var clavier = Keyboard.current;
+            if (reglages && clavier != null && clavier[reglages.toucheMasquerInterface].wasPressedThisFrame) basculee = !basculee;
+            if (!canvas) canvas = GetComponentInParent<Canvas>();
+            if (canvas) canvas.enabled = !(reglages && reglages.masquerInterface) ^ basculee;
+
+            texteArgent.text = $"{Argent.Solde} €";
             if (texteMessage.gameObject.activeSelf && Time.unscaledTime > finMessage) texteMessage.gameObject.SetActive(false);
             if (animalInspecte) texteInspection.text = Decrire(animalInspecte);
             else if (panneauInspection.activeSelf) panneauInspection.SetActive(false);
@@ -67,12 +76,11 @@ namespace Ranch
         // Chaque espèce a sa fiche : on n'y montre que ce qu'elle a.
         string Decrire(Animal animal) => animal switch
         {
-            Boeuf b => DecrireBoeuf(b),
-            Poule p => DecrirePoule(p),
-            _ => "",
+            Bovin b => DecrireBovin(b),
+            Poule p => DecrirePoule(p),            _ => "",
         };
 
-        string DecrireBoeuf(Boeuf b)
+        string DecrireBovin(Bovin b)
         {
             return $"<b>{b.Nom}</b>\n" +
                    $"<i>{b.Description}</i>\n" +

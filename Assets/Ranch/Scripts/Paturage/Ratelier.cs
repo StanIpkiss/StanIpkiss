@@ -56,12 +56,12 @@ namespace Ranch
 
         // Une place par bête, côte à côte le long du bord ; quand il est complet, les suivantes
         // attendent sur une deuxième rangée, juste derrière, et avancent dès qu'une place se libère.
-        readonly List<Boeuf> places = new List<Boeuf>();
+        readonly List<Bovin> places = new List<Bovin>();
         const float EcartBetes = 1.05f;
 
         int PlacesParRangee => Mathf.Max(1, Mathf.FloorToInt((longueur + 0.3f) / EcartBetes));
 
-        public Vector3 PlacePour(Boeuf bete)
+        public Vector3 PlacePour(Bovin bete)
         {
             places.RemoveAll(b => !b);
             if (!places.Contains(bete)) places.Add(bete);
@@ -72,9 +72,9 @@ namespace Ranch
         }
 
         // Au bord (première rangée) : elle peut boire ou manger ; sinon elle attend derrière.
-        public bool AuBord(Boeuf bete) => places.IndexOf(bete) is int i && i >= 0 && i < PlacesParRangee;
+        public bool AuBord(Bovin bete) => places.IndexOf(bete) is int i && i >= 0 && i < PlacesParRangee;
 
-        public void Liberer(Boeuf bete) => places.Remove(bete);
+        public void Liberer(Bovin bete) => places.Remove(bete);
 
         public string Decrire(Mains mains, out bool peutAgir)
         {

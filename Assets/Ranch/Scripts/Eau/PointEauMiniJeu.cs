@@ -21,20 +21,90 @@ namespace Ranch
         float gerbes;
         readonly AnimationCurve courbeEpaisseur = new AnimationCurve();
 
-        // Le récipient du joueur (seau, bonbonne), connu dès le premier mini-jeu.
-        protected Recipient recipient => mains ? mains.Recipient : null;
+        // Le récipient qui fait le geste : celui de l'employé qui s'en sert, sinon celui du joueur.
+        protected Recipient recipient => utilisateur ? recipientEmploye : mains ? mains.Recipient : null;
 
         public sealed override string Decrire(Mains mainsDuJoueur, out bool peutAgir)
         {
             var tenu = mainsDuJoueur.Recipient;
-            // Sans récipient en main, rien à faire ici : aucun message.
+            // Sans récipient en main, rien à faire ici : au plus un état (ce qui reste dans un abreuvoir).
             if (!tenu.EnMain)
             {
                 peutAgir = false;
-                return null;
+                return DecrireSansRecipient();
+            }
+            if (utilisateur)
+            {
+                peutAgir = false;
+                return $"{utilisateur.Nom} s'en sert";
             }
             return DecrireAvecRecipient(tenu, out peutAgir);
         }
+
+        // ───── Un employé s'en sert : les mêmes gestes (le même seau tenu, la même eau), sans caméra ni souris ─────
+
+        Recipient recipientEmploye;
+
+        // La hauteur et la distance auxquelles un employé commence son geste.
+        protected virtual float HauteurDepartEmploye => hauteurDepart;
+        protected virtual float DistanceEmploye => distanceOutil;
+
+        // La pose du seau au début du geste (l'employé l'y amène avant de commencer).
+        public void PoseDepart(Recipient seau, out Vector3 position, out Quaternion rotation) =>
+            PoseDuSeau(seau, HauteurDepartEmploye, 0f, DistanceEmploye, out position, out rotation);
+
+        public bool Utiliser(Employe employe, Recipient seau)
+        {
+            if (!Libre || !seau) return false;
+            utilisateur = employe;
+            recipientEmploye = seau;
+            hauteur = HauteurDepartEmploye;
+            inclinaison = 0f;
+            distance = DistanceEmploye;
+            QuandEmployeCommence();
+            return true;
+        }
+
+        // Un employé commence son geste (pour remettre à zéro ce que le point d'eau retient de son geste précédent).
+        protected virtual void QuandEmployeCommence() { }
+
+        public void Liberer(Employe employe)
+        {
+            if (utilisateur != employe) return;
+            utilisateur = null;
+            recipientEmploye = null;
+            QuandEmployeFinit();
+        }
+
+        // Un employé a fini son geste (pour remettre en place ce qu'il a ouvert).
+        protected virtual void QuandEmployeFinit() { }
+
+        // Chaque image où un employé s'en sert : il règle hauteur, inclinaison (et distance) comme le ferait la souris.
+        protected virtual void PiloterEmploye() { }
+
+        protected override void Update()
+        {
+            if (utilisateur && recipientEmploye)
+            {
+                PiloterEmploye();
+                inclinaison = Mathf.Clamp(inclinaison, limitesInclinaison.x, limitesInclinaison.y);
+                hauteur = Mathf.Clamp(hauteur, limitesHauteur.x, limitesHauteur.y);
+                PoseDuSeau(recipientEmploye, hauteur, inclinaison, distance, out var position, out var rotation);
+                recipientEmploye.transform.SetPositionAndRotation(position, rotation);
+            }
+            base.Update();
+        }
+
+        // Le seau tenu par le centre de son ouverture (à « h » et « d »), penché de « incl » degrés.
+        void PoseDuSeau(Recipient seau, float h, float incl, float d, out Vector3 position, out Quaternion rotation)
+        {
+            float angle = incl * Mathf.Deg2Rad;
+            Vector3 axe = new Vector3(0f, Mathf.Cos(angle), -Mathf.Sin(angle));
+            position = Repere.TransformPoint(new Vector3(0f, h, d) - axe * seau.HauteurTotale);
+            rotation = Repere.rotation * Quaternion.Euler(-incl, 0f, 0f);
+        }
+
+        protected virtual string DecrireSansRecipient() => null;
 
         protected virtual string DecrireAvecRecipient(Recipient recipientDuJoueur, out bool peutAgir)
         {

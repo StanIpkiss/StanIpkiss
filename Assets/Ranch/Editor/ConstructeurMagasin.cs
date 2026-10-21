@@ -332,7 +332,8 @@ namespace Ranch.Editeur
         static void PhotographierBetes(GameObject modele, ReglagesRanch reglages)
         {
             float rayonAdulte = Rayon(modele);
-            float echelleVeau = Mathf.Sqrt(reglages.poidsNaissance / Mathf.Max(1f, reglages.poidsDepart));
+            var bete = modele.GetComponent<Bovin>();
+            float echelleVeau = Mathf.Sqrt(bete.PoidsNaissance / Mathf.Max(1f, bete.PoidsDepart));
             for (int i = 0; i < NomsImagesBetes.Length; i++)
             {
                 bool veau = i < 2, male = i % 2 == 1;
@@ -383,7 +384,10 @@ namespace Ranch.Editeur
         // Les bornes des parties visibles (une copie dans la scène : un prefab hors scène n'a pas de bornes).
         static Bounds Bornes(GameObject objet)
         {
-            var rendus = objet.GetComponentsInChildren<MeshRenderer>();
+            // Les maillages posés et les maillages animés (la poule du marché est animée : sans eux, aucune borne).
+            var rendus = new System.Collections.Generic.List<Renderer>(objet.GetComponentsInChildren<MeshRenderer>());
+            rendus.AddRange(objet.GetComponentsInChildren<SkinnedMeshRenderer>());
+            if (rendus.Count == 0) return new Bounds(objet.transform.position + Vector3.up * 0.5f, Vector3.one);
             var bornes = rendus[0].bounds;
             foreach (var rendu in rendus) bornes.Encapsulate(rendu.bounds);
             return bornes;
@@ -413,7 +417,7 @@ namespace Ranch.Editeur
             preparer?.Invoke(copie);
             foreach (var t in copie.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = CoucheIcone;
             var bornes = Bornes(copie);
-            float rayon = rayonCadre > 0f ? rayonCadre : bornes.extents.magnitude;
+            float rayon = Mathf.Max(0.25f, rayonCadre > 0f ? rayonCadre : bornes.extents.magnitude);
             // Cadré sur un rayon commun, l'objet est posé en bas de l'image (au sol), pas flottant au milieu.
             Vector3 centre = cadreAuSol && rayonCadre > 0f ? new Vector3(bornes.center.x, -500f + rayon * 0.55f, bornes.center.z) : bornes.center;
 

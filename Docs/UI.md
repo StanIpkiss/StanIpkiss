@@ -22,7 +22,7 @@ manquent.
 
 - `AfficherInvite(texte, peutAgir)` (au centre, grisé si on ne peut pas), `AfficherConsigne(texte)` (en bas : les
   commandes d'un geste), `AfficherMessage(texte)` (en haut, 2 s en temps réel), `AfficherInspection(animal)` (la fiche
-  de la bête regardée : Boeuf ou Poule, jauges colorées : rouge ≤ 20, orange ≤ seuil, vert au-dessus).
+  de la bête regardée : Bovin ou Poule, jauges colorées : rouge ≤ 20, orange ≤ seuil, vert au-dessus).
 - L'argent en continu.
 - Masquer toute l'interface : `ReglagesRanch.masquerInterface` (aussi en Play), inversé par [F1]
   (`toucheMasquerInterface`).

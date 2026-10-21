@@ -98,7 +98,72 @@ namespace Ranch
                 Objet(paturages, TypeObjet.GrandRatelier, imageRatelier, r.prixGrandRatelier,
                     ratelier ? $"Contenance : {ratelier.ContenanceGrand:0} (petit : {ratelier.ContenancePetit:0})" : "",
                     "Remplace le petit râtelier d'un pâturage : plus de foin entre deux passages." + aInstaller),
+                AbreuvoirPoule(TypeObjet.AbreuvoirPouleSimple),
+                AbreuvoirPoule(TypeObjet.AbreuvoirPouleMoyen),
+                AbreuvoirPoule(TypeObjet.AbreuvoirPouleGrand),
+                Mangeoire(TypeObjet.MangeoireSimple),
+                Mangeoire(TypeObjet.MangeoireMoyenne),
+                Mangeoire(TypeObjet.MangeoireGrande),
+                ProduitPanier(),
+                ProduitLasso(),
+                ProduitCoffre(TypeObjet.CoffrePetit),
+                ProduitCoffre(TypeObjet.Coffre),
+                ProduitCoffre(TypeObjet.CoffreGrand),
             };
+        }
+
+        // Un coffre de plus : posé où l'on veut dans la propriété (autour d'un poulailler, par exemple).
+        Produit ProduitCoffre(TypeObjet type)
+        {
+            int rang = ReglagesRanch.RangCoffre(type);
+            var modele = reglages.CoffreDeRang(rang);
+            return Objet("Rangements", type, reglages.ImageCoffre(rang), reglages.PrixCoffre(rang),
+                modele ? $"{modele.NombreCases} cases" : "",
+                "Un coffre à poser où tu veux dans ta propriété, au bord d'un poulailler par exemple : range-y paniers, seaux et sacs. " +
+                "Va dans ton inventaire : prends-le en main et pose-le [E] ([R] pour le tourner) ; tu peux le déplacer ensuite depuis le PC.",
+                refus: modele ? null : "Pas encore disponible");
+        }
+
+        // Le panier : son image et sa contenance viennent d'un panier de la scène (le modèle des paniers achetés).
+        Produit ProduitPanier()
+        {
+            var modele = Panier.Tous.Count > 0 ? Panier.Tous[0] : null;
+            return Objet("Pour les poulaillers", TypeObjet.Panier, modele ? modele.Image : null, reglages.prixPanier,
+                modele ? $"Contenance : {modele.Contenance} œufs" : "",
+                "Pour ramasser les œufs des nids : prends-le en main et vise un nid [E].");
+        }
+
+        // Le lasso : son image et sa longueur de corde viennent d'un lasso de la scène (le modèle des lassos achetés).
+        Produit ProduitLasso()
+        {
+            var modele = Lasso.Tous.Count > 0 ? Lasso.Tous[0] : null;
+            return Objet("Pour les bêtes", TypeObjet.Lasso, modele ? modele.Image : null, reglages.prixLasso,
+                modele ? $"Corde : {modele.LongueurCorde:0} m" : "",
+                "Pour attraper les bêtes.");
+        }
+
+        // Une mangeoire de poulailler (réglages : prefab, image et prix par taille) : posée en plus dans un enclos.
+        Produit Mangeoire(TypeObjet type)
+        {
+            int rang = ReglagesRanch.RangMangeoire(type);
+            var modele = reglages.MangeoireDeRang(rang);
+            return Objet("Pour les poulaillers", type, reglages.ImageMangeoire(rang), reglages.PrixMangeoire(rang),
+                modele ? $"Stock de graines : {modele.Contenance:0} kg" : "",
+                "Une mangeoire de plus dans un poulailler : plus de graines entre deux sacs, et plus de poules mangent en même temps. " +
+                "Va dans ton inventaire : prends-la en main et pose-la où il y a de la place dans l'enclos [E] ([R] pour la tourner).",
+                refus: modele ? null : "Pas encore disponible");
+        }
+
+        // Un abreuvoir de poulailler (réglages : prefab, image et prix par taille) : posé en plus dans un enclos.
+        Produit AbreuvoirPoule(TypeObjet type)
+        {
+            int rang = ReglagesRanch.RangAbreuvoirPoule(type);
+            var modele = reglages.AbreuvoirPoule(rang);
+            return Objet("Pour les poulaillers", type, reglages.ImageAbreuvoirPoule(rang), reglages.PrixAbreuvoirPoule(rang),
+                modele ? $"Stock d'eau : {modele.Capacite:0}" : "",
+                "Un abreuvoir de plus dans un poulailler : plus d'eau entre deux passages au seau, et plus de poules boivent en même temps. " +
+                "Va dans ton inventaire : prends-le en main et pose-le où il y a de la place dans l'enclos [E] ([R] pour le tourner).",
+                refus: modele ? null : "Pas encore disponible");
         }
     }
 }

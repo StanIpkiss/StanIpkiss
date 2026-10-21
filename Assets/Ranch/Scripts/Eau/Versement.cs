@@ -36,7 +36,68 @@ namespace Ranch
         [Tooltip("Le récipient tremble un peu pendant que l'eau sort (selon la force du jet).")]
         [SerializeField] float secousse = 0.4f;
 
+        [Header("Abreuvoir siphoïde (on verse dans le trou en haut de la cuve)")]
+        [Tooltip("Hauteur (repère) où s'arrête le jet une fois entré par l'ouverture. -1 : à la surface de l'eau de " +
+                 "l'abreuvoir (bac ouvert). Siphoïde : juste sous le trou, l'eau disparaît dans la cuve.")]
+        [SerializeField] float arriveeDansLeBac = -1f;
+        [Tooltip("Le bouchon de la cuve (vide : pas de bouchon). Au début du geste, le joueur clique dessus pour l'ouvrir ; " +
+                 "il se referme quand on repart.")]
+        [SerializeField] BouchonAbreuvoir bouchon;
+        [Tooltip("Distance (pixels, sur un écran de 1080 de haut) à laquelle un clic touche le bouchon.")]
+        [SerializeField, Min(1f)] float rayonClicBouchon = 60f;
+
+        // Pendant le geste du joueur : le bouchon est encore fermé, la souris sert à cliquer dessus (le seau attend).
+        bool attendBouchon;
+
         readonly Vector3[] trajectoire = new Vector3[80];
+
+        // Ce qu'a fait le jet à l'image précédente (l'employé corrige son geste d'après lui) : l'eau coule-t-elle, où
+        // est-elle tombée, et à quel endroit le long de Z.
+        bool coule;
+        Impact dernierImpact;
+        float arrivee, derniereForce;
+        // La force de jet que vise l'employé : juste assez pour verser au débit maximal de l'abreuvoir (comme un joueur
+        // qui penche franchement) ; baissée si le jet passe par-dessus le bac.
+        float forceVoulue = -1f;
+
+        // L'employé tient l'ouverture au-dessus de la moitié proche du bac, assez haut pour que le seau passe le bord.
+        protected override float DistanceEmploye => demiLargeurInterieure * 0.3f + (recipient ? recipient.RayonOuverture : 0.1f);
+        protected override float HauteurDepartEmploye => hauteurBords + (recipient ? recipient.HauteurTotale : 0.25f) + 0.08f;
+        // Il se tient de son côté du bac (+Z), à bout de bras du seau.
+        public override Vector3 PlaceDuGeste => Repere.TransformPoint(0f, 0f, DistanceEmploye + 0.65f);
+
+        // Comme un joueur : il penche vite le seau jusqu'à ce que l'eau coule, puis encore jusqu'au plein débit, en
+        // corrigeant d'après le jet : moins s'il passe par-dessus le bac (et il vise alors un jet un peu moins fort), plus
+        // s'il tombe trop court ou faiblit (le seau se vide).
+        protected override void PiloterEmploye()
+        {
+            if (forceVoulue < 0f) forceVoulue = Mathf.Clamp(abreuvoir.DebitEntree / Mathf.Max(debitMax, 0.01f) * 1.1f, 0.3f, 1f);
+            distance = DistanceEmploye;
+            hauteur = Mathf.MoveTowards(hauteur, HauteurDepartEmploye, 0.5f * Time.deltaTime);
+            if (!coule) inclinaison += 120f * Time.deltaTime;
+            else if (dernierImpact == Impact.Bac)
+            {
+                if (derniereForce < forceVoulue) inclinaison += 40f * Time.deltaTime;
+            }
+            else if (arrivee < 0f)
+            {
+                inclinaison -= 40f * Time.deltaTime;
+                forceVoulue = Mathf.Max(0.2f, Mathf.Min(forceVoulue, derniereForce - 0.1f));
+            }
+            else inclinaison += 40f * Time.deltaTime;
+        }
+
+        // Un employé ouvre le bouchon pour verser, et le referme après.
+        protected override void QuandEmployeCommence()
+        {
+            forceVoulue = -1f;
+            if (bouchon) bouchon.Ouvrir();
+        }
+
+        protected override void QuandEmployeFinit()
+        {
+            if (bouchon) bouchon.Fermer();
+        }
 
         void Start()
         {
@@ -51,16 +112,71 @@ namespace Ranch
             peutAgir = false;
             if (abreuvoir.EstPlein) return "Abreuvoir plein";
             string nom = recipientDuJoueur.Nom;
-            if (recipientDuJoueur.EstVide) return $"{char.ToUpper(nom[0])}{nom.Substring(1)} est vide";
+            if (recipientDuJoueur.EstVide) return $"{char.ToUpper(nom[0])}{nom.Substring(1)} est vide · {abreuvoir.Etat}";
             peutAgir = true;
-            return $"Vider {nom}";
+            return $"Vider {nom} · {abreuvoir.Etat}";
+        }
+
+        protected override string DecrireSansRecipient() => abreuvoir ? abreuvoir.Etat : null;
+
+        // ───── Le bouchon (abreuvoir siphoïde) : d'abord cliquer dessus, ensuite verser ─────
+
+        protected override bool OutilALaSouris => !attendBouchon;
+
+        protected override string TexteConsigne() =>
+            attendBouchon ? "Clique sur le bouchon pour l'ouvrir    [E] Repartir" : base.TexteConsigne();
+
+        protected override void Commencer()
+        {
+            attendBouchon = bouchon && !bouchon.Ouvert;
+            mains.Consigne = TexteConsigne();
+            if (!attendBouchon) return;
+            bouchon.Souligner(true);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        // On repart : le bouchon se referme, la souris redevient le regard.
+        protected override void Terminer()
+        {
+            base.Terminer();
+            if (bouchon)
+            {
+                bouchon.Souligner(false);
+                bouchon.Fermer();
+            }
+            if (attendBouchon) VerrouillerCurseur();
+            attendBouchon = false;
+        }
+
+        static void VerrouillerCurseur()
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        // Un clic près du bouchon (à l'écran) l'ouvre ; la souris reprend alors le seau.
+        void CliquerBouchon()
+        {
+            var souris = UnityEngine.InputSystem.Mouse.current;
+            if (!actif || !attendBouchon || souris == null || !souris.leftButton.wasPressedThisFrame) return;
+            var vue = mains.CameraJoueur.GetComponent<Camera>();
+            Vector3 ecran = vue.WorldToScreenPoint(bouchon.Centre);
+            if (ecran.z <= 0f || Vector2.Distance(ecran, souris.position.ReadValue()) > rayonClicBouchon * Screen.height / 1080f) return;
+            bouchon.Souligner(false);
+            bouchon.Ouvrir();
+            attendBouchon = false;
+            VerrouillerCurseur();
+            mains.Consigne = TexteConsigne();
         }
 
         protected override void FaireCoulerEau()
         {
+            CliquerBouchon();
             float volumeCible = 0f;
             jet.positionCount = 0;
-            if (actif && recipient && !recipient.EstVide)
+            coule = false;
+            if (EnCours && recipient && !recipient.EstVide && !attendBouchon)
             {
                 LireRecipient(out Vector2 ouverture, out Vector2 axe);
                 Vector2 travers = new Vector2(axe.y, -axe.x);
@@ -89,6 +205,10 @@ namespace Ranch
                     recipient.Secouer(secousse * force);
 
                     Vector3 point = trajectoire[n - 1];
+                    coule = true;
+                    derniereForce = force;
+                    dernierImpact = impact;
+                    arrivee = Repere.InverseTransformPoint(point).z;
                     if (impact == Impact.Bac)
                     {
                         bool deborde = abreuvoir.Ajouter(sortie) < sortie - 0.0001f;
@@ -112,7 +232,7 @@ namespace Ranch
         // la surface de l'eau du bac, le haut d'un bord du bac, ou le sol.
         Impact TracerJet(Vector2 depart, Vector2 vitesse, out int n)
         {
-            float surface = abreuvoir.HauteurSurface - Repere.position.y;
+            float surface = arriveeDansLeBac >= 0f ? arriveeDansLeBac : abreuvoir.HauteurSurface - Repere.position.y;
             n = 0;
             trajectoire[n++] = VersMonde(depart);
             bool dansLeBac = false;

@@ -1,11 +1,11 @@
 # Eau : récipients, sources, abreuvoirs, voiture citerne
 
 Dossier : `Assets/Ranch/Scripts/Eau/` (`Recipient`, `Seau`, `Bonbonne`, `PointEauMiniJeu`, `Source`,
-`SourceDormante`, `Versement`, `Abreuvoir`, `Citerne`, `TuyauCiterne`, `BoutonPompe`, `PoigneeTuyau`, `SonsEau`).
+`SourceDormante`, `Versement`, `Abreuvoir`, `BouchonAbreuvoir`, `Citerne`, `TuyauCiterne`, `BoutonPompe`, `PoigneeTuyau`, `SonsEau`).
 Prefabs : Objets/Seau, Objets/Bonbonne, Ferme/Source, Paturage/AbreuvoirSimple|Double|Source,
 Poulailler/AbreuvoirPoule|AbreuvoirPouleMoyen|AbreuvoirPouleGrand, Vehicules/VoitureCiterne.
 Shader : `Assets/Ranch/Shaders/EauDansRecipient.shader`.
-Relu le 2026-10-16.
+Relu le 2026-10-16 (abreuvoir siphoïde des poules ajouté ; eau restante au survol).
 
 ## La chaîne de l'eau
 
@@ -38,8 +38,9 @@ Relu le 2026-10-16.
 
 ## PointEauMiniJeu — base de Source, SourceDormante, Versement
 
-- `Decrire` est scellé : sans récipient en main → rien ; utilisé par un employé → « X s'en sert » ; sinon
-  `DecrireAvecRecipient` (surchargeable).
+- `Decrire` est scellé : sans récipient en main → `DecrireSansRecipient` (rien par défaut ; un Versement montre
+  `abreuvoir.Etat`, « Abreuvoir : 16 / 20 L ») ; utilisé par un employé → « X s'en sert » ; sinon
+  `DecrireAvecRecipient` (surchargeable ; le Versement y ajoute aussi l'état : « Vider le seau · Abreuvoir : … »).
 - `PlacerOutil` : le seau tenu par le centre de son ouverture, à (hauteur, distance), penché de `inclinaison`.
   `LireRecipient(out ouverture, out axe)` : la position réelle du seau dans le plan du point d'eau.
 - `FaireCoulerEau()` (abstrait), chaque image. `DessinerEpaisseur(...)` : un filet d'eau en LineRenderer qui s'affine
@@ -69,6 +70,20 @@ l'ouverture regarde vers le bas (`inclinaisonMax`). Plouf en touchant l'eau. Les
   ou au sol (perdu). Seule l'eau qui tombe dans le bac entre (`abreuvoir.Ajouter`).
 - Repère : +Z côté joueur, le bac centré sur l'origine ; `demiLargeurInterieure`, `demiLargeurExterieure`,
   `hauteurBords`.
+- **Abreuvoir siphoïde** (poulailler) : le « bac » est le trou du haut de la cuve (`demiLargeurInterieure` = rayon du
+  trou, `demiLargeurExterieure` = rayon de la cuve : l'eau qui tombe à côté est perdue) ; `arriveeDansLeBac` arrête le
+  jet dans le col (au lieu de la surface de l'eau) ; `bouchon` (`BouchonAbreuvoir`) : au début du geste du joueur,
+  s'il est fermé (`attendBouchon`), le curseur apparaît et la souris ne pilote pas le seau (`OutilALaSouris` faux) :
+  un clic près du bouchon à l'écran (`rayonClicBouchon`, 60 px en 1080 p) l'ouvre, puis le curseur se verrouille et
+  on verse. En repartant (`Terminer`), le bouchon se referme. Un employé l'ouvre au début de son geste
+  (`QuandEmployeCommence`) et le referme à la fin (`QuandEmployeFinit`, appelé par `PointEauMiniJeu.Liberer`).
+
+### BouchonAbreuvoir
+Sur la charnière du bouchon d'un abreuvoir siphoïde (pas un IInteractif : on l'ouvre dans le mini-jeu) : `Ouvert`,
+`Ouvrir()`, `Fermer()`, `Centre` (là où l'on clique), `Souligner(bool)` (le `contour` blanc très léger, montré tant
+qu'on doit cliquer dessus : une copie un peu plus grosse de ses formes, matériau `Genere/Materiaux/Contour` sur le
+shader `Shaders/Contour.shader` qui ne dessine que les faces arrière, blanc à 50 % : seul le bord se voit), `angleOuvert`, `dureeOuverture`, `ouvertAuDepart`. Il pivote
+autour de l'axe X de la charnière.
 - Employé : il penche vite jusqu'à ce que l'eau coule, puis corrige d'après le point d'impact (moins si le jet passe
   par-dessus, plus s'il tombe court).
 
@@ -76,7 +91,20 @@ l'ouverture regarde vers le bas (`inclinaisonMax`). Plouf en touchant l'eau. Les
 
 - `GenreAbreuvoir` : Simple, Double, Source (l'ordre est sauvegardé). AbreuvoirSimple est offert avec chaque
   pâturage ; Double et Source s'achètent. Poulailler : AbreuvoirPoule (posé dans chaque poulailler),
-  AbreuvoirPouleMoyen et AbreuvoirPouleGrand (magasin de matériel ; listés dans les réglages).
+  AbreuvoirPouleMoyen et AbreuvoirPouleGrand (magasin de matériel ; listés dans les réglages) : des abreuvoirs
+  **siphoïdes** (voir `Poulailler.md`).
+- **Siphoïde** (`siphoide` coché) : `Eau` est le total (cuve + coupelle). La coupelle est une vraie petite réserve
+  (`partCoupelle` du stock, 0,1) : on verse dans la cuve (`Ajouter`), la cuve la remplit par le tube petit à petit :
+  débit le plus fort = coupelle / `secondesRemplissageCoupelle` (10 s), multiplié par l'ouverture du flotteur
+  (1 − niveau de la coupelle, au moins 0,15) : fort au début, puis de plus en plus lent (~15 s de vide à pleine). On
+  voit l'eau arriver en flaque sous le filet, qui s'étale jusqu'aux bords pendant le premier tiers (`EtendueSurface` :
+  la coupelle est plate, une surface de toute sa largeur ferait croire qu'elle est pleine), puis monte ; la surface
+  n'apparaît que quand la coupelle a de l'eau (pas la cuve). Le filet (`filetCoupelle`, du flotteur à la surface qui
+  monte, plus fin quand le débit baisse), les gouttes là
+  où il touche l'eau (`gouttesCoupelle`), la surface qui ondule, et on entend un glouglou (`sonCoupelle`,
+  `volumeCoupelle`) ; on boit dans la coupelle (`Retirer`, `EauABoire`). Les
+  poules ne viennent boire que si la coupelle a de l'eau. Tant que la cuve en a, la coupelle se remet à niveau. Le
+  niveau de la cuve se lit sur la pancarte du poulailler.
 - **Bac** : `contenance`, `remplirAuDepart` + `remplissageDepart`, `tempsRemplissage` → `DebitEntree`. `Eau`, `Niveau`,
   `Ajouter(q)` (déclenche `EauVersee` et `SignalerEau` du pâturage où il se trouve ; retourne ce qui est entré),
   `Retirer(q)`, `Restaurer(eau)` (sans faire accourir les bêtes), `Agiter(force)` (la surface ondule), `EstPlein`.
@@ -119,3 +147,7 @@ son monte avec le remplissage, comme une bouteille.
 - Le seau de départ doit être lié dans `Mains.seauDeDepart`, et les modèles dans `InventaireJoueur.modeleSeau` /
   `modeleBonbonne` : sinon erreurs au lancement, achats impossibles.
 - Ne pas supprimer/recréer le prefab Seau (bug « seau sur la tête », voir la mémoire du projet).
+
+## Contour du bouchon : matériau « Contour » réservé (2026-10-21)
+
+Le matériau `Genere/Materiaux/Contour` (shader `Ranch/Contour` : liseré, faces arrière seulement) ne sert qu'au bouchon de l'abreuvoir. Le trait de sélection du PC a son propre matériau `ContourPC` (URP Unlit) : avant, les deux se partageaient « Contour », et reconstruire une maison le remettait en URP Unlit (bouchon tout blanc). Migration « Contours : bouchon de l'abreuvoir et contour du PC » (aussi dans « Mettre à jour les prefabs et les scènes »).

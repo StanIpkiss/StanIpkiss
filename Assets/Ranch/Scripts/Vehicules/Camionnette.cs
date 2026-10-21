@@ -6,7 +6,7 @@ namespace Ranch
     // à la fourche ; garé à côté du stock de la grange, [E] fait basculer la benne et le foin coule dans le
     // stock. Une seule qualité à la fois ; le foin transporté s'abîme comme en stock.
     // Derrière, l'attelage où l'on accroche la remorque à bétail (voir Remorque).
-    public class Camionnette : Vehicule, IReceptacleFoin
+    public class Camionnette : Vehicule, IReceptacleFoin, ITransportePoules
     {
         [Header("Benne")]
         [Tooltip("Pivot de la benne (charnière à l'arrière) : il bascule pour verser.")]
@@ -29,9 +29,40 @@ namespace Ranch
         [SerializeField] Transform placeStock;
         [SerializeField] Grange stock;
 
+        [Header("Poules")]
+        [Tooltip("Où se tiennent les poules transportées dans la benne (une place par poule). Vide : elles se rangent sur le plancher de la benne.")]
+        [SerializeField] Transform[] placesPoules;
+        [Tooltip("Combien de poules la benne peut porter.")]
+        [SerializeField, Min(0)] int poulesMax = 4;
+
         [Header("Remorque")]
         [Tooltip("Point d'attelage, à l'arrière : l'attache de la remorque vient s'y placer.")]
         [SerializeField] Transform attelage;
+
+        Poule[] poules;
+        Poule[] Poules => poules ??= new Poule[poulesMax];
+        public Collider CorpsDuVehicule => Corps;
+
+        int PlacePouleLibre() => System.Array.FindIndex(Poules, p => !p);
+
+        public void RetirerPoule(Poule poule)
+        {
+            int place = System.Array.IndexOf(Poules, poule);
+            if (place >= 0) Poules[place] = null;
+        }
+
+        // La poule n° « index » : sa place, sinon sur le plancher de la benne (deux de front, une rangée tous les 0,6 m).
+        void PlaceDePoule(int index, out Transform parent, out Vector3 local)
+        {
+            if (placesPoules != null && index < placesPoules.Length && placesPoules[index])
+            {
+                parent = placesPoules[index];
+                local = Vector3.zero;
+                return;
+            }
+            parent = plancherBenne;
+            local = new Vector3(index % 2 == 0 ? -0.45f : 0.45f, 0.05f, -0.6f + (index / 2) * 0.6f);
+        }
 
         float bascule, accumulateurBrins;
         bool verse;
@@ -52,10 +83,13 @@ namespace Ranch
             return ecart.magnitude <= rayonGarage * 2f;
         }
 
+        public Vector3 CentreOuverture => plancherBenne.position;
+
         public bool EstAuDessus(Vector3 point)
         {
             Vector3 p = plancherBenne.InverseTransformPoint(point);
-            return Mathf.Abs(p.x) <= 0.95f && Mathf.Abs(p.z) <= 1.25f && p.y >= 0.4f;
+            // Au-dessus de la benne ou déjà dedans (la fourche traverse les ridelles) : dès le plancher.
+            return Mathf.Abs(p.x) <= 0.95f && Mathf.Abs(p.z) <= 1.25f && p.y >= 0.05f;
         }
 
         public float Recevoir(Nourriture nourriture, float quantite, float age) =>
@@ -68,12 +102,19 @@ namespace Ranch
 
         protected override string Refus(Mains mains)
         {
+            if (mains.PouleTenue) return "Mets d'abord la poule dans la benne";
             if (mains.BeteMenee) return $"Fais monter {mains.BeteMenee.Nom} dans la remorque";
             return base.Refus(mains);
         }
 
         public override string Decrire(Mains mains, out bool peutAgir)
         {
+            // Une poule dans les bras : on la met dans la benne (de n'importe quel côté).
+            if (mains.PouleTenue)
+            {
+                peutAgir = PlacePouleLibre() >= 0 && !verse;
+                return peutAgir ? "Mettre la poule dans la benne" : verse ? "La benne se vide…" : "La benne est pleine de poules";
+            }
             if (verse)
             {
                 peutAgir = false;
@@ -98,6 +139,15 @@ namespace Ranch
 
         public override void Interagir(Mains mains)
         {
+            if (mains.PouleTenue)
+            {
+                int rang = PlacePouleLibre();
+                if (rang < 0 || verse) return;
+                PlaceDePoule(rang, out var parent, out var local);
+                Poules[rang] = mains.PouleTenue;
+                Poules[rang].MonterDans(this, parent, local);
+                return;
+            }
             if (PeutVerser) verse = true;
             else Monter(mains);
         }

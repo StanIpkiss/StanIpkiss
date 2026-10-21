@@ -35,7 +35,6 @@ namespace Ranch
 
         [Header("Le ranch")]
         [SerializeField] internal Mains mains;
-        [SerializeField] internal Argent argent;
         [Tooltip("L'horloge : l'heure est figée pendant le tutoriel (les commerces ne ferment pas en plein milieu).")]
         [SerializeField] internal Temps temps;
         [SerializeField] internal Seau seau;
@@ -50,9 +49,9 @@ namespace Ranch
         [SerializeField] internal Brouette brouette;
         [SerializeField] internal Camionnette pickUp;
         [SerializeField] internal Remorque remorque;
-        [SerializeField] internal Boeuf vache;
+        [SerializeField] internal Bovin vache;
         [Tooltip("Prefab de la bête (pour le veau, si on passe l'étape d'achat).")]
-        [SerializeField] internal Boeuf modele;
+        [SerializeField] internal Bovin modele;
 
         [Header("La ville")]
         [SerializeField] internal MarchandFoin marchandFoin;
@@ -71,8 +70,8 @@ namespace Ranch
         [SerializeField] internal GameObject beck;
 
         // Le veau né au vêlage, puis celui acheté au marchand de bêtes.
-        internal Boeuf veau;
-        internal Boeuf veauAchete;
+        internal Bovin veau;
+        internal Bovin veauAchete;
 
         List<EtapeTutoriel> etapes;
         int index = -1;
@@ -81,20 +80,20 @@ namespace Ranch
 
         IEnumerator Start()
         {
-            Boeuf.ReproductionNaturelle = false;
-            Boeuf.GestationEnPause = true;
-            Boeuf.Immortelles = true;
-            Boeuf.EvasionsPossibles = false;
+            Bovin.ReproductionNaturelle = false;
+            Bovin.GestationEnPause = true;
+            Bovin.Immortelles = true;
+            Bovin.EvasionsPossibles = false;
             // L'heure ne tourne pas pendant le tutoriel : il ne peut pas être bloqué par un commerce fermé ou par minuit.
             if (!temps) temps = FindAnyObjectByType<Temps>();
             if (temps) temps.HeureFigee = true;
             // Une frame : tout le monde a fait son Start (argent et stock de départ…), on règle le départ du tutoriel.
             yield return null;
-            argent.Restaurer(reglages.argentDepartTutoriel);
+            Argent.Restaurer(reglages.argentDepartTutoriel);
             // Un peu de foin dans la grange pour le premier repas (étape « nourrir »).
             grange.Contenu.quantite = 0f;
             grange.AjouterAuStock(tasFoin.Nourriture, reglages.stockDepartTutoriel, 0f);
-            vache.RendrePleine(reglages.minutesGestation);
+            vache.RendrePleine(vache.MinutesGestation);
             marchandFoin.ImposerPrix(reglages.prixFoinTutoriel);
             agence.ImposerPrix(reglages.prixParcelleTutoriel);
             marche.ImposerPrixVeaux(reglages.prixJeuneVeauTutoriel);
@@ -108,10 +107,10 @@ namespace Ranch
 
         void OnDestroy()
         {
-            Boeuf.ReproductionNaturelle = true;
-            Boeuf.GestationEnPause = false;
-            Boeuf.Immortelles = false;
-            Boeuf.EvasionsPossibles = true;
+            Bovin.ReproductionNaturelle = true;
+            Bovin.GestationEnPause = false;
+            Bovin.Immortelles = false;
+            Bovin.EvasionsPossibles = true;
             if (temps) temps.HeureFigee = false;
         }
 
@@ -194,10 +193,10 @@ namespace Ranch
         // Le tutoriel ne doit jamais bloquer faute d'argent : Walt avance ce qui manque.
         internal IEnumerator AvancerSiBesoin(int prix)
         {
-            int manque = prix - argent.Solde;
+            int manque = prix - Argent.Solde;
             if (manque <= 0) yield break;
             yield return Parler(Walt, $"Il te manque {manque} €. Tiens, je te les avance, tu me les rendras plus tard.");
-            argent.Preter(manque);
+            Argent.Preter(manque);
         }
 
         internal static bool Proches(Transform a, Transform b, float distance) =>

@@ -28,7 +28,7 @@ namespace Ranch
         [SerializeField] protected Vector2 limitesDistance = new Vector2(0.5f, 3f);
         [Tooltip("Hauteur du point tenu (ouverture du seau, tête de la fourche) : min / max.")]
         [SerializeField] protected Vector2 limitesHauteur = new Vector2(0.4f, 1.4f);
-        [SerializeField] float hauteurDepart = 0.4f;
+        [SerializeField] protected float hauteurDepart = 0.4f;
         [Tooltip("Vitesse à laquelle la souris (haut/bas) monte ou descend l'outil, pour ce mini-jeu : 1 = normal, " +
                  "0,5 = deux fois plus lent, 2 = deux fois plus rapide. S'ajoute au réglage général « sensibilité de déplacement ».")]
         [SerializeField, Min(0.01f)] float vitesseHauteur = 1f;
@@ -36,7 +36,7 @@ namespace Ranch
                  "0,5 = deux fois plus lent, 2 = deux fois plus rapide. S'ajoute aux réglages généraux d'inclinaison.")]
         [SerializeField, Min(0.01f)] float vitesseInclinaison = 1f;
         [Tooltip("Inclinaison de l'outil en degrés.")]
-        [SerializeField] Vector2 limitesInclinaison = new Vector2(-60f, 80f);
+        [SerializeField] protected Vector2 limitesInclinaison = new Vector2(-60f, 80f);
         [SerializeField] Key toucheSortie = Key.E;
 
         [Header("Caméra pendant le mini-jeu (repère local)")]
@@ -56,11 +56,24 @@ namespace Ranch
 
         protected Transform Repere => repere ? repere : transform;
 
+        // ───── Un employé peut faire le même geste (sans caméra ni souris) : chaque mini-jeu le pilote ─────
+
+        // L'employé qui s'en sert (null : personne).
+        protected Employe utilisateur;
+        public Employe Utilisateur => utilisateur;
+        // Le geste est en cours (joueur ou employé).
+        protected bool EnCours => actif || utilisateur;
+        public bool Libre => !actif && !utilisateur;
+
+        // Où se tient celui qui fait le geste (du côté d'où regarde la caméra du mini-jeu), et le point qu'il regarde.
+        public virtual Vector3 PlaceDuGeste => Repere.TransformPoint(-0.7f, 0f, distanceOutil);
+        public Vector3 PointDuGeste => Repere.TransformPoint(0f, hauteurDepart, distanceOutil);
+
         public abstract string Decrire(Mains mainsDuJoueur, out bool peutAgir);
 
-        public void Interagir(Mains mainsDuJoueur)
+        public virtual void Interagir(Mains mainsDuJoueur)
         {
-            if (actif || mainsDuJoueur.Occupe) return;
+            if (actif || utilisateur || mainsDuJoueur.Occupe) return;
             mains = mainsDuJoueur;
             cameraJoueur = mains.CameraJoueur;
             if (poidsCamera <= 0f)
@@ -85,6 +98,10 @@ namespace Ranch
 
         // Faux si l'outil ne s'incline pas (la fourche reste à l'horizontale).
         protected virtual bool InclinaisonActive => true;
+
+        // Faux pendant un moment où la souris sert à autre chose (cliquer sur le bouchon de l'abreuvoir) : l'outil reste
+        // où il est.
+        protected virtual bool OutilALaSouris => true;
 
         protected virtual string TexteConsigne()
         {
@@ -131,6 +148,7 @@ namespace Ranch
             // relâchée, la souris le monte/descend et il garde son inclinaison.
             bool orienter = inclinaisonALaSouris
                 || (clavier != null && clavier[reglages.toucheInclinaison].isPressed);
+            if (!OutilALaSouris) souris = null;
             if (souris != null && DeplacementHorizontal)
             {
                 // La souris déplace l'outil comme une main ; l'inclinaison passe par la molette

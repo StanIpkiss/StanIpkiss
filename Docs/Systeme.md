@@ -39,8 +39,10 @@ Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDel
   illisible est copié en `.illisible` et la partie repart de la scène (le `.bak` est essayé). Une erreur pendant la
   restauration est signalée (« Sauvegarde chargée en partie »).
 - `ReglagesRanch.sauvegardeActive` décoché : rien n'est lu ni écrit. Menu « Ranch > Effacer les sauvegardes ».
-- **Scènes avec un composant Sauvegarde** : RanchTest et Niveau1. **Sans** : BacASable (chaque Play repart à neuf),
-  CartePrincipale et Tutoriel.
+- **Scènes avec un composant Sauvegarde** : RanchTest et Niveau1 (relue au lancement), et BacASable (`chargerAuLancement`
+  décoché : chaque Play repart à neuf, seule la partie choisie dans le menu [F10] est relue ; composant ajouté par la migration
+  « Sauvegarde dans le Bac à sable (scène ouverte) »). **Sans** : CartePrincipale et Tutoriel (qui a ses propres sauvegardes, voir
+  Tutoriel.md).
 
 ### Ce qui est sauvegardé (classe `Partie`, version 2)
 - L'argent et le bilan du jour ; le jour et l'heure.
@@ -73,3 +75,19 @@ Les anciennes sauvegardes se relisent : `version` 1 (un seul seau, une seule bro
 booléens `paniersSauves`, `sacsSauves`, `cigarettesSauvees`, `lassosSauves` (faux dans une sauvegarde plus ancienne :
 les objets de la scène restent où ils sont), `abreuvoirPlace`, `jour` à 0. Pour ajouter une donnée : un nouveau champ
 avec une valeur par défaut qui veut dire « absent ».
+
+### Les parties sauvegardées à la main (menu de partie, Bac à sable)
+`MenuPartie` (`Scripts/UI/`, se pose seul dans BacASable) : **[F10]** ouvre un menu IMGUI (le jeu est en pause) à trois onglets :
+« Cette partie » (infos du suivi de partie : argent de départ, dépensé, gagné par source, temps de jeu, achats avec leur
+minute), « Sauvegarder » (on donne un nom : `Sauvegarde.SauverSous`), « Charger » (la liste, avec les mêmes infos pour la partie
+choisie ; `Sauvegarde.Lister`, `Supprimer`). Une partie = un JSON dans `persistentDataPath/Parties/<scène>/` : la `Partie`
+habituelle + `nom`, `dateSauvegarde` et les statistiques (`SessionPlaytest`, voir Playtest.md). **Charger** : `Sauvegarde.
+DemanderChargement(fichier)`, le suivi reprend avec les statistiques de la partie (`PlaytestTracker.Restaurer`), la scène est
+rechargée (`LoadSceneInPlayMode` dans l'éditeur) et `Sauvegarde.Start` relit ce fichier au lieu de la dernière sauvegarde.
+Mêmes limites que la sauvegarde du jeu (poules, poulaillers, coffres, employés non sauvés).
+
+## Menus de test et argent : nettoyage (2026-10-20)
+
+- `Commun/OutilsMenusDebug.cs` : `ScenesRanch.BacASable`, `PoseAutomatique.Abonner<T>` (pose un composant tout seul dans les scènes voulues : MenuPartie, PlaytestTracker, SauvegardeTutoriel, ArriveeApresTutoriel), `JoueurFigePourMenu` (souris libre, regard bloqué, pause : ouvrir/fermer un menu IMGUI) et `Formats.Duree`.
+- `Argent` : l'argent prêté (`Preter`) est suivi à part (`pretRestant`) : le dépenser ne pèse pas sur le bilan de la journée (plus de première nuit à « −150 € » après le prêt de 110 €). `Preparer` ne se marque « prête » que si les réglages sont chargés.
+- `PlaytestTracker.SessionCourante` n'est recalculée que 2 fois par seconde au plus ; `SauvegardeTutoriel` cherche ses moments une fois à l'ouverture du menu.

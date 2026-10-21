@@ -29,6 +29,12 @@ namespace Ranch
             terrainsEnAttente.AddRange(niveaux);
         }
 
+        // Rangs (1 petit, 2 moyen, 3 grand) des poulaillers achetés pour cette propriété, pas encore installés.
+        readonly List<int> poulaillersEnAttente = new List<int>();
+        public IReadOnlyList<int> PoulaillersEnAttente => poulaillersEnAttente;
+        public void RecevoirPoulailler(int rang) => poulaillersEnAttente.Add(rang);
+        public void RetirerPoulailler(int rang) => poulaillersEnAttente.Remove(rang);
+
         // Les éléments de départ rangés dans le stock : cachés, jusqu'à ce qu'on les réinstalle.
         readonly List<Deplacable> elementsEnStock = new List<Deplacable>();
         public IReadOnlyList<Deplacable> ElementsEnStock => elementsEnStock;
@@ -40,14 +46,25 @@ namespace Ranch
             if (element.GetComponentInChildren<PosteDeGestion>(true)) return "la maison reste en place (c'est là qu'est le PC)";
             var paturage = element.GetComponent<Paturage>();
             if (paturage)
-                foreach (var bete in FindObjectsByType<Boeuf>(FindObjectsSortMode.None))
+                foreach (var bete in Bovin.Toutes)
                     if (bete.Paturage == paturage) return "il y a des bêtes dedans";
+            var rangement = element.GetComponent<Stockage>();
+            if (rangement && rangement.Occupees > 0) return "il contient des objets : vide-le d'abord";
+            var poulailler = element.GetComponent<Poulailler>();
+            if (poulailler && poulailler.NombreDePoules + poulailler.NombreDeCouvaisons > 0) return "il y a des poules dedans";
             return null;
         }
 
         // Range un élément posé : un terrain acheté redevient un terrain à installer ; un élément de départ est caché.
         public void Stocker(Deplacable element)
         {
+            var poulailler = element.GetComponent<Poulailler>();
+            if (poulailler && poulailler.Rang > 0)
+            {
+                RecevoirPoulailler(poulailler.Rang);
+                Destroy(element.gameObject);
+                return;
+            }
             var paturage = element.GetComponent<Paturage>();
             if (paturage && paturage.Achete)
             {

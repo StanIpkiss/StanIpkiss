@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Ranch
@@ -41,35 +41,33 @@ namespace Ranch
     [CreateAssetMenu(menuName = "Ranch/Réglages", fileName = "ReglagesRanch")]
     public class ReglagesRanch : ScriptableObject
     {
-        [Section("Bœuf — besoins")]
-        [Tooltip("Secondes pour que la jauge de soif passe de pleine (100) à vide.")]
-        [Min(1f)] public float secondesSoifPleineAVide = 120f;
-        [Tooltip("Secondes pour que la jauge de faim passe de pleine (100) à vide.")]
-        [Min(1f)] public float secondesFaimPleineAVide = 90f;
+        // Les réglages chargés (ceux des objets de la scène) : pour ce qui n'est pas un objet de la scène (Argent).
+        public static ReglagesRanch Charges { get; private set; }
+        void OnEnable() => Charges = this;
+
+        // Les réglages propres à chaque bête (poids, croissance, faim, soif, foin par minute, gestation) sont sur les
+        // prefabs Vache et Taureau (composant Bovin) ; ici, ce que les bovins ont en commun.
+        [Section("Bovins — santé et croissance")]
         [Tooltip("Multiplie le poids pris en mangeant. La bête grossit selon ce qu'elle mange : si la faim baisse " +
                  "moins vite, elle mange moins ; monter ce multiplicateur d'autant garde la même vitesse de croissance.")]
         [Min(0f)] public float multiplicateurPrisePoids = 1f;
-        [Tooltip("Perte de santé par minute si Soif OU Faim est à 0.")]
-        public float perteSanteParMinute = 2f;
+        [Tooltip("Santé perdue d'un coup, à chaque palier, quand la Soif ou la Faim est à 0 (la bête rougit, chancelle et crie).")]
+        [Min(0f)] public float perteSante = 5f;
+        [Tooltip("Secondes entre deux pertes de santé si la Soif OU la Faim est à 0.")]
+        [Min(1f)] public float secondesPerteUneJaugeVide = 60f;
+        [Tooltip("Secondes entre deux pertes de santé si la Soif ET la Faim sont à 0.")]
+        [Min(1f)] public float secondesPerteDeuxJaugesVides = 30f;
         [Tooltip("Gain de santé par minute si Soif ET Faim sont au-dessus du seuil « bien nourri ».")]
         public float gainSanteParMinute = 0.5f;
         [Tooltip("Au-dessus de ce seuil (Soif et Faim), la bête grossit et guérit.")]
         public float seuilBienNourri = 50f;
 
-        [Section("Bœuf — valeurs de départ")]
-        public float poidsDepart = 250f;
+        [Section("Bovins — valeurs de départ")]
         public float soifDepart = 80f;
         public float faimDepart = 80f;
         public float santeDepart = 100f;
 
-        [Section("Reproduction (durées en minutes)")]
-        [Tooltip("Durée pendant laquelle la vache est pleine avant de mettre bas.")]
-        public float minutesGestation = 30f;
-        [Tooltip("Repos de la vache après une naissance, avant de pouvoir être pleine à nouveau.")]
-        public float minutesReposApresNaissance = 20f;
-        [Tooltip("Âge auquel un veau devient adulte (et peut se reproduire).")]
-        public float minutesCroissance = 50f;
-        public float poidsNaissance = 60f;
+        [Section("Veaux")]
         [Tooltip("Un veau prend ce multiple du gain de poids de sa nourriture (il grandit plus vite qu'un adulte).")]
         public float multiplicateurCroissanceVeau = 3f;
         [Tooltip("Secondes réelles pour qu'une bête vieillisse d'un mois (âge affiché en mois).")]
@@ -100,9 +98,8 @@ namespace Ranch
         [Tooltip("Une bête échappée erre à cette distance (m) au plus de l'endroit où elle est sortie.")]
         [Min(1f)] public float rayonEchappee = 6f;
 
-        // Les contenances et temps de remplissage sont sur chaque prefab (Seau, Abreuvoir…, Citerne, QuadFoin…).
+        // Les contenances, temps de remplissage et l'eau au départ sont sur chaque prefab (Seau, Abreuvoir…, Citerne, QuadFoin…).
         [Section("Eau")]
-        public float eauDepartAbreuvoir = 50f;
         [Tooltip("Unités d'eau retirées de l'abreuvoir pour 1 point de Soif.")]
         public float eauParPointDeSoif = 0.2f;
 
@@ -137,9 +134,6 @@ namespace Ranch
         [Section("Foin")]
         [Tooltip("Foin qu'on prend en une fourchée.")]
         public float capaciteFourche = 20f;
-        [Tooltip("Minutes pendant lesquelles un râtelier plein nourrit UNE bête (deux bêtes : moitié moins). " +
-                 "Ne change pas ce que la nourriture apporte à la bête.")]
-        [Min(0.1f)] public float minutesRatelierPourUneBete = 3f;
         [Tooltip("Quand on dépose du foin, les bêtes en dessous de ce seuil de Faim accourent.")]
         public float seuilAppelNourriture = 85f;
 
@@ -148,7 +142,6 @@ namespace Ranch
         public float stockDepart = 200f;
 
         [Section("Tutoriel")]
-        public int argentDepartTutoriel = 20;
         [Tooltip("Foin dans le stock de la grange au début du tutoriel (de quoi remplir une brouette).")]
         public float stockDepartTutoriel = 60f;
         [Tooltip("Prix d'un stock de foin au magasin d'alimentation pendant le tutoriel.")]
@@ -157,6 +150,7 @@ namespace Ranch
         public int prixVeauVenteMaintenant = 450;
         [Tooltip("Prix du veau si on attend qu'il grossisse.")]
         public int prixVeauVenteApres = 650;
+        [Tooltip("Prix de la parcelle de Walt à l'agence foncière.")]
         public int prixParcelleTutoriel = 400;
         [Tooltip("Prix d'un jeune veau chez le marchand de bêtes pendant le tutoriel.")]
         public int prixJeuneVeauTutoriel = 150;
@@ -181,9 +175,20 @@ namespace Ranch
         [Tooltip("Touche pour sauvegarder la partie (elle est rechargée au lancement suivant).")]
         public Key toucheSauvegarde = Key.F5;
 
+        [Section("Interface")]
+        [Tooltip("Coché : toute l'interface du joueur est cachée (argent, heure, inventaire, invites, viseur), pour filmer ou " +
+                 "faire des captures. Se coche aussi en Play.")]
+        public bool masquerInterface;
+        [Tooltip("Touche qui cache ou remontre l'interface en jeu (sans toucher à la case ci-dessus).")]
+        public Key toucheMasquerInterface = Key.F1;
+
         [Section("Argent")]
-        [Tooltip("Argent du joueur au début de la partie.")]
+        [Tooltip("Argent du joueur au début de la partie (une partie sauvegardée reprend avec son propre argent).")]
         public int argentDepart = 0;
+        [Tooltip("Argent du joueur au début du tutoriel.")]
+        public int argentDepartTutoriel = 20;
+        [Tooltip("Argent du joueur dans le bac à sable (pour tout tester librement).")]
+        public int argentDepartBacASable = 100000;
 
         [Section("Terrains")]
         [Tooltip("Nombre max de terrains (pâturages) de la propriété au niveau 1, celui de départ compris.")]
@@ -231,23 +236,120 @@ namespace Ranch
         public int prixQuad = 3500;
         public int prixGrandRatelier = 250;
 
-        [Section("Achat de bêtes (marché)")]
-        public int prixVeauFemelle = 300;
-        public int prixVeauMale = 500;
-        [Tooltip("Vache adulte (reproductrice).")]
-        public int prixVacheAdulte = 2000;
-        [Tooltip("Taureau adulte (reproducteur).")]
-        public int prixTaureauAdulte = 3100;
+        [Section("Matériel pour les bêtes (magasin)")]
+        [Tooltip("Le lasso : attraper une bête (même échappée, même à cheval) et la mener comme au licol.")]
+        public int prixLasso = 120;
+        [Tooltip("Le panier : ramasser les œufs des nids.")]
+        public int prixPanier = 10;
+
+        // Le prix d'achat d'une bête (veau, adulte, poule) et ses prix au kilo à l'abattoir et chez le boucher sont sur
+        // son prefab (Vache, Taureau : composant Bovin ; Poule : composant Poule).
 
         [Section("Poules (magasin d'alimentation)")]
-        [Tooltip("Les sacs de graines vendus (prefabs Prefabs/Objets/SacGraines…) : contenance et prix se règlent sur chaque prefab.")]
+        [Tooltip("Les sacs de graines vendus (prefabs Prefabs/Objets/SacGraines…) : leur contenance se règle sur chaque prefab.")]
         public SacGraines[] sacsGraines = new SacGraines[0];
+        [Tooltip("Leurs prix au magasin d'alimentation, dans le même ordre (5 kg, 10 kg, 20 kg).")]
+        public int[] prixSacsGraines = { 20, 30, 40 };
+
+        public int PrixSac(SacGraines sac)
+        {
+            int rang = System.Array.IndexOf(sacsGraines, sac);
+            return rang >= 0 && rang < prixSacsGraines.Length ? prixSacsGraines[rang] : 0;
+        }
+
+        [Tooltip("Les poulaillers vendus à l'agence foncière : petit, moyen, grand (2, 4 et 6 poules). Avec leur mangeoire, leur abreuvoir et leur coffre.")]
+        public int[] prixPoulaillers = { 170, 340, 510 };
+        public int PrixPoulailler(int rang) => rang >= 1 && rang <= prixPoulaillers.Length ? prixPoulaillers[rang - 1] : 0;
+
+        [Tooltip("Les coffres vendus au magasin de matériel (Prefabs/Stockage/CoffrePetit, Coffre, CoffreGrand) : petit, moyen, grand. " +
+                 "Le joueur les pose où il veut dans sa propriété (autour d'un poulailler, par exemple) et peut les déplacer depuis le PC. " +
+                 "Leur nombre de cases et leur prix se règlent sur chaque prefab.")]
+        public Coffre[] coffresAchetes = new Coffre[0];
+        [Tooltip("Leurs images (magasin, inventaire), dans le même ordre.")]
+        public Sprite[] imagesCoffres = new Sprite[0];
+
+        // 0 : petit, 1 : moyen (le coffre d'origine), 2 : grand ; -1 : ce n'est pas un coffre.
+        public static int RangCoffre(TypeObjet type) => type switch
+        {
+            TypeObjet.CoffrePetit => 0,
+            TypeObjet.Coffre => 1,
+            TypeObjet.CoffreGrand => 2,
+            _ => -1,
+        };
+        public Coffre CoffreDeRang(int rang) => rang >= 0 && rang < coffresAchetes.Length ? coffresAchetes[rang] : null;
+        public Sprite ImageCoffre(int rang) => rang >= 0 && rang < imagesCoffres.Length ? imagesCoffres[rang] : null;
+        // Le prix est sur le prefab de chaque coffre (champ « Prix » de son composant Coffre).
+        public int PrixCoffre(int rang) { var coffre = CoffreDeRang(rang); return coffre ? coffre.Prix : 0; }
 
         [Tooltip("Prix auquel le magasin d'alimentation rachète un œuf.")]
         [Min(0)] public int prixOeuf = 5;
 
+        [Tooltip("Les abreuvoirs de poulailler vendus au magasin de matériel, du plus petit au plus grand (prefabs " +
+                 "Prefabs/Poulailler/AbreuvoirPoule…) : simple, moyen, grand. Leur stock d'eau se règle sur chaque prefab.")]
+        public Abreuvoir[] abreuvoirsPoules = new Abreuvoir[0];
+        [Tooltip("Leurs images (magasin, inventaire), dans le même ordre.")]
+        public Sprite[] imagesAbreuvoirsPoules = new Sprite[0];
+        [Tooltip("Leurs prix, dans le même ordre.")]
+        public int[] prixAbreuvoirsPoules = { 150, 600, 800 };
+
+        // 0 : simple, 1 : moyen, 2 : grand ; -1 : ce n'est pas un abreuvoir de poulailler.
+        public static int RangAbreuvoirPoule(TypeObjet type) => type switch
+        {
+            TypeObjet.AbreuvoirPouleSimple => 0,
+            TypeObjet.AbreuvoirPouleMoyen => 1,
+            TypeObjet.AbreuvoirPouleGrand => 2,
+            _ => -1,
+        };
+        public Abreuvoir AbreuvoirPoule(int rang) => rang >= 0 && rang < abreuvoirsPoules.Length ? abreuvoirsPoules[rang] : null;
+        public Sprite ImageAbreuvoirPoule(int rang) => rang >= 0 && rang < imagesAbreuvoirsPoules.Length ? imagesAbreuvoirsPoules[rang] : null;
+        public int PrixAbreuvoirPoule(int rang) => rang >= 0 && rang < prixAbreuvoirsPoules.Length ? prixAbreuvoirsPoules[rang] : 0;
+
+        [Tooltip("Les mangeoires de poulailler vendues au magasin de matériel, de la plus petite à la plus grande (prefabs " +
+                 "Prefabs/Poulailler/Mangeoire…) : simple, moyenne, grande. Leur stock de graines se règle sur chaque prefab.")]
+        public Mangeoire[] mangeoires = new Mangeoire[0];
+        [Tooltip("Leurs images (magasin, inventaire), dans le même ordre.")]
+        public Sprite[] imagesMangeoires = new Sprite[0];
+        [Tooltip("Leurs prix, dans le même ordre.")]
+        public int[] prixMangeoires = { 150, 600, 800 };
+
+        // 0 : simple, 1 : moyenne, 2 : grande ; -1 : ce n'est pas une mangeoire.
+        public static int RangMangeoire(TypeObjet type) => type switch
+        {
+            TypeObjet.MangeoireSimple => 0,
+            TypeObjet.MangeoireMoyenne => 1,
+            TypeObjet.MangeoireGrande => 2,
+            _ => -1,
+        };
+        public Mangeoire MangeoireDeRang(int rang) => rang >= 0 && rang < mangeoires.Length ? mangeoires[rang] : null;
+        public Sprite ImageMangeoire(int rang) => rang >= 0 && rang < imagesMangeoires.Length ? imagesMangeoires[rang] : null;
+        public int PrixMangeoire(int rang) => rang >= 0 && rang < prixMangeoires.Length ? prixMangeoires[rang] : 0;
+
         // Le prefab du sac de ce type (null s'il n'y en a pas).
         public SacGraines SacDeType(TypeObjet type) => System.Array.Find(sacsGraines, s => s && s.Type == type);
+
+        [Section("Employés")]
+        [Tooltip("Salaire d'un employé par jour, payé chaque jour au PC (bouton « Payer » ; l'embauche ne coûte rien). Pas payé, il ne travaille pas.")]
+        [Min(0)] public int salaireEmploye = 50;
+        [Tooltip("Heure à laquelle les employés commencent leur journée.")]
+        [Range(0f, 24f)] public float heureDebutTravail = 7f;
+        [Tooltip("Heure à laquelle ils rentrent chez eux.")]
+        [Range(0f, 24f)] public float heureFinTravail = 19f;
+        [Tooltip("Vitesse de marche d'un employé (m/s).")]
+        [Min(0.1f)] public float vitesseEmploye = 2.5f;
+        [Tooltip("Soigneur : nombre de stocks (abreuvoirs, râteliers, mangeoires) qu'il peut remplir au plus.")]
+        [Min(1)] public int stocksMaxSoigneur = 4;
+        [Tooltip("Ramasseur : nombre de poulaillers dont il peut s'occuper au plus.")]
+        [Min(1)] public int poulaillersMaxRamasseur = 2;
+        [Tooltip("Abreuveur : il remplit un abreuvoir dès qu'il est en dessous de cette part de sa contenance (0,6 = 60 %).")]
+        [Range(0f, 1f)] public float seuilAbreuvoirEmploye = 0.6f;
+        [Tooltip("Soigneur : il remplit un râtelier dès qu'il est en dessous de cette part de sa contenance (0,5 = 50 %).")]
+        [Range(0f, 1f)] public float seuilRatelierEmploye = 0.5f;
+        [Tooltip("Soigneur : il remplit une mangeoire de poulailler dès qu'elle est en dessous de cette part de sa contenance.")]
+        [Range(0f, 1f)] public float seuilMangeoireEmploye = 0.4f;
+        [Tooltip("Soigneur : graines versées par seconde dans une mangeoire (kg/s).")]
+        [Min(0.1f)] public float grainesParSecondeEmploye = 2f;
+        [Tooltip("Ramasseur : secondes pour dégager et ramasser un œuf.")]
+        [Min(0.1f)] public float secondesParOeufEmploye = 1.2f;
 
         [Section("Achat de foin (marchand)")]
         [Tooltip("Prix d'un stock de foin chez le marchand.")]
@@ -261,7 +363,15 @@ namespace Ranch
         [Tooltip("Vitesse de braquage (degrés par seconde).")]
         public float vitesseRotationCamionnette = 70f;
 
-        // Les prix sont sur chaque acheteur (abattoir, boucher) : chacun a ses tarifs et ses exigences.
+        [Section("Vente des bêtes (boucher) — les prix au kilo sont sur les prefabs Vache et Taureau")]
+        [Tooltip("Paliers du boucher, du moins exigeant au plus exigeant : il paie selon le plus haut palier atteint et " +
+                 "refuse une bête qui n'en atteint aucun.")]
+        public Boucher.Palier[] paliersBoucher =
+        {
+            new Boucher.Palier("Supérieur", 80f, 500f, new Vector2(18f, 24f), NiveauElevage.Bon, 1f),
+            new Boucher.Palier("Excellent", 90f, 560f, new Vector2(20f, 22f), NiveauElevage.Excellent, 1.2f),
+        };
+
         [Section("Qualité d'élevage et vente")]
         // Qualité = moitié jauges (soif, faim, santé en moyenne sur toute la vie de la bête),
         // moitié nourriture (note moyenne de ce qu'elle a mangé). Chaque minute de soin compte.
@@ -308,13 +418,6 @@ namespace Ranch
             : niveau == NiveauElevage.Moyen ? "moyen" : "mauvais";
 
         public string QualiteElevage(Animal b) => NomNiveau(NiveauElevageDe(b));
-
-        // Les durées ci-dessus, converties en valeurs utilisées par le jeu.
-        public float BaisseSoifParMinute => 100f * 60f / Mathf.Max(1f, secondesSoifPleineAVide);
-        public float BaisseFaimParMinute => 100f * 60f / Mathf.Max(1f, secondesFaimPleineAVide);
-        // Foin retiré du râtelier par point de faim regagné : un râtelier plein couvre la faim d'une bête pendant la durée voulue.
-        public float FoinRatelierParPointDeFaim(float contenanceRatelier) =>
-            contenanceRatelier / (BaisseFaimParMinute * Mathf.Max(0.1f, minutesRatelierPourUneBete));
 
         public float NoteNourriture(Nourriture n) =>
             n.qualite == QualiteNourriture.Faible ? noteNourritureFaible

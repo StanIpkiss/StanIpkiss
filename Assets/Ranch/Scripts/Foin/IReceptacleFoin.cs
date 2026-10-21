@@ -12,6 +12,9 @@ namespace Ranch
         // Le point (foin sur la fourche) est-il au-dessus de l'ouverture ?
         bool EstAuDessus(Vector3 point);
 
+        // Le centre de l'ouverture, là où viser (un employé y porte sa fourchée).
+        Vector3 CentreOuverture { get; }
+
         // Retourne la quantité réellement entrée (0 si autre nourriture ou plein).
         float Recevoir(Nourriture nourriture, float quantite, float age);
     }

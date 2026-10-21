@@ -49,7 +49,7 @@ namespace Ranch
         {
             var bete = acheteur.BeteApportee(mains);
             if (!bete) return false;
-            int type = (bete.EstAdulte ? 2 : 0) + (bete.SexeBete == Boeuf.Sexe.Taureau ? 1 : 0);
+            int type = (bete.EstAdulte ? 2 : 0) + (bete.SexeBete == Bovin.Sexe.Taureau ? 1 : 0);
             grandeImage.sprite = images != null && type < images.Length ? images[type] : null;
             grandeImage.enabled = grandeImage.sprite;
             // Le poids et la santé bougent : la fiche et le prix sont rafraîchis en continu.

@@ -9,6 +9,12 @@ namespace Ranch
         AbreuvoirSimple,
         Panier,
         SacGraines5, SacGraines10, SacGraines20,
+        AbreuvoirPouleSimple, AbreuvoirPouleMoyen, AbreuvoirPouleGrand,
+        MangeoireSimple, MangeoireMoyenne, MangeoireGrande,
+        Cigarette,
+        Lasso,
+        Coffre,
+        CoffrePetit, CoffreGrand,
     }
 
     // Un objet de l'inventaire.
@@ -54,7 +60,18 @@ namespace Ranch
             TypeObjet.SacGraines5 => "Sac de graines 5 kg",
             TypeObjet.SacGraines10 => "Sac de graines 10 kg",
             TypeObjet.SacGraines20 => "Sac de graines 20 kg",
-            _ => $"Terrain niveau {niveau}",
+            TypeObjet.AbreuvoirPouleSimple => "Abreuvoir simple (poulailler)",
+            TypeObjet.AbreuvoirPouleMoyen => "Abreuvoir moyen (poulailler)",
+            TypeObjet.AbreuvoirPouleGrand => "Abreuvoir grand (poulailler)",
+            TypeObjet.MangeoireSimple => "Mangeoire simple",
+            TypeObjet.MangeoireMoyenne => "Mangeoire moyenne",
+            TypeObjet.MangeoireGrande => "Mangeoire grande",
+            TypeObjet.Cigarette => "Cigarette",
+            TypeObjet.Lasso => "Lasso",
+            TypeObjet.CoffrePetit => "Petit coffre",
+            TypeObjet.Coffre => "Coffre moyen",
+            TypeObjet.CoffreGrand => "Grand coffre",
+            _ => $"Pâturage niveau {niveau}",
         };
 
         public static string Nom(IObjetInventaire objet) => Nom(objet.Type, objet.Niveau);

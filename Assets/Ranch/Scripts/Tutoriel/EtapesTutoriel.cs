@@ -100,7 +100,7 @@ namespace Ranch
     {
         public override IEnumerator Jouer()
         {
-            Boeuf.GestationEnPause = false;
+            Bovin.GestationEnPause = false;
             yield return t.Parler(Walt, $"{t.vache.Nom} est pleine : son veau va bientôt naître.",
                 "En attendant, veille à ce que tes bêtes ne manquent ni d'eau ni de foin.");
             while (!Fini())
@@ -117,7 +117,7 @@ namespace Ranch
 
         public override void Passer()
         {
-            Boeuf.GestationEnPause = false;
+            Bovin.GestationEnPause = false;
             t.veau = t.vache.DernierVeau ? t.vache.DernierVeau : t.vache.MettreBasMaintenant();
         }
     }
@@ -154,7 +154,7 @@ namespace Ranch
         public override void Passer()
         {
             if (!t.veau) return;
-            t.argent.Ajouter(t.reglages.prixVeauVenteMaintenant);
+            Argent.Ajouter(t.reglages.prixVeauVenteMaintenant);
             Object.Destroy(t.veau.gameObject);
         }
     }
@@ -200,8 +200,9 @@ namespace Ranch
         public override void Passer()
         {
             if (t.marche.DerniereAchetee) return;
-            var veau = Object.Instantiate(t.modele, t.ranch.PointAleatoire(), Quaternion.identity);
-            veau.PreparerNaissance(Random.value < 0.5f ? Boeuf.Sexe.Vache : Boeuf.Sexe.Taureau);
+            var sexe = Random.value < 0.5f ? Bovin.Sexe.Vache : Bovin.Sexe.Taureau;
+            var veau = Object.Instantiate(t.modele.ModelePour(sexe) ?? t.modele, t.ranch.PointAleatoire(), Quaternion.identity);
+            veau.PreparerNaissance(sexe);
             veau.PreparerPaturage(t.ranch);
         }
     }
@@ -233,7 +234,7 @@ namespace Ranch
         // Toutes les bêtes libres (ni au licol ni dans la remorque) vivent dans la parcelle.
         bool TroupeauArrive()
         {
-            foreach (var bete in Object.FindObjectsByType<Boeuf>(FindObjectsSortMode.None))
+            foreach (var bete in Bovin.Toutes)
                 if (!bete.AvecLeJoueur && (bete.Paturage != t.parcelle || bete.EnConduite)) return false;
             return true;
         }
@@ -242,7 +243,7 @@ namespace Ranch
         {
             t.barriere.Ouvrir();
             DonnerLeChien();
-            foreach (var bete in Object.FindObjectsByType<Boeuf>(FindObjectsSortMode.None))
+            foreach (var bete in Bovin.Toutes)
                 if (!bete.AvecLeJoueur) bete.Conduire(t.parcelle);
         }
     }

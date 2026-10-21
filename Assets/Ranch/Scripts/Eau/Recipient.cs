@@ -161,6 +161,17 @@ namespace Ranch
             if (prise) prise.enabled = true;
         }
 
+        // Porté par un employé : dans sa main (« main », son repère), visible ; il reste à lui jusqu'à ce que le joueur
+        // le reprenne dans son inventaire (Ranger le remet alors du côté du joueur).
+        public void Porter(Transform mainEmploye)
+        {
+            gameObject.SetActive(true);
+            transform.SetParent(mainEmploye, false);
+            transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            EnMain = false;
+            if (prise) prise.enabled = false;
+        }
+
         // Dans les mains (depuis le sol ou l'inventaire).
         public void Sortir(Mains mains)
         {

@@ -1,0 +1,130 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Ranch
+{
+    // La boussole, en haut de l'écran : une bande qui défile quand on tourne la tête, avec les points cardinaux
+    // (N, NE, E, SE, S, SW, W, NW) et de petits traits, et une icône orange sur la direction de l'objectif (posé par le
+    // tutoriel, plus tard par les objectifs) ; derrière soi, l'icône reste au bord du côté où il faut tourner. À moins
+    // de « distanceAffichee » mètres, la distance s'écrit sous l'icône. Le nord est +Z dans la scène.
+    public class Boussole : MonoBehaviour
+    {
+        static readonly (string nom, float angle)[] Cardinaux =
+        {
+            ("N", 0f), ("NE", 45f), ("E", 90f), ("SE", 135f), ("S", 180f), ("SW", 225f), ("W", 270f), ("NW", 315f),
+        };
+
+        [Tooltip("La bande (masquée sur ses bords) où défilent les lettres et l'icône.")]
+        [SerializeField] RectTransform bande;
+        [SerializeField] RectTransform icone;
+        [SerializeField] TMP_Text texteDistance;
+        int metresAffiches = -1;
+        [Tooltip("La mission en cours, écrite sous la boussole (vide : rien).")]
+        [SerializeField] TMP_Text texteMission;
+        [Tooltip("Degrés montrés d'un bord à l'autre de la bande.")]
+        [SerializeField, Range(60f, 360f)] float champ = 180f;
+        [Tooltip("En dessous de ces mètres, la distance de l'objectif s'écrit sous l'icône.")]
+        [SerializeField, Min(0f)] float distanceAffichee = 50f;
+        [Tooltip("Un petit trait tous les … degrés (entre les lettres).")]
+        [SerializeField, Min(5f)] float pasTraits = 15f;
+
+        static Vector3? objectif;
+        static string mission;
+
+        // L'objectif à montrer, et la mission écrite sous la boussole (null : la même qu'avant).
+        public static void Viser(Vector3 point, string texte = null)
+        {
+            objectif = point;
+            if (texte != null) mission = texte;
+        }
+
+        public static void Effacer()
+        {
+            objectif = null;
+            mission = null;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reinitialiser() => Effacer();
+
+        // Construite avant d'avoir sa ligne de mission (scène faite avant) : le générateur la lui donne.
+        public bool AUneMission => texteMission;
+
+        readonly List<(RectTransform rect, Graphic graphique, float angle)> reperes = new List<(RectTransform, Graphic, float)>();
+        Camera vue;
+
+        void Awake()
+        {
+            // Les lettres, puis les traits entre elles.
+            foreach (var (nom, angle) in Cardinaux)
+            {
+                bool principal = nom.Length == 1;
+                var lettre = FabriqueUI.Texte(bande, nom, nom, principal ? 22 : 17, TextAnchor.MiddleCenter, Color.white);
+                lettre.fontStyle = principal ? FontStyles.Bold : FontStyles.Normal;
+                FabriqueUI.Contourer(lettre, new Color(0f, 0f, 0f, 0.8f));
+                FabriqueUI.Placer(lettre.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 3f), new Vector2(40f, 30f));
+                reperes.Add((lettre.rectTransform, lettre, angle));
+            }
+            for (float angle = 0f; angle < 360f; angle += pasTraits)
+            {
+                if (Mathf.Repeat(angle, 45f) < 0.01f) continue;
+                var trait = FabriqueUI.Panneau(bande, "Trait", new Color(1f, 1f, 1f, 0.5f));
+                FabriqueUI.Placer(trait.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(2f, 8f));
+                reperes.Add((trait.rectTransform, trait, angle));
+            }
+            icone.SetAsLastSibling();
+        }
+
+        void LateUpdate()
+        {
+            if (!vue || !vue.isActiveAndEnabled) vue = Camera.main;
+            if (!vue) return;
+            float cap = vue.transform.eulerAngles.y, demiLargeur = bande.rect.width / 2f, demiChamp = champ / 2f;
+
+            foreach (var (rect, graphique, angle) in reperes)
+            {
+                float ecart = Mathf.DeltaAngle(cap, angle);
+                bool visible = Mathf.Abs(ecart) <= demiChamp;
+                rect.gameObject.SetActive(visible);
+                if (!visible) continue;
+                rect.anchoredPosition = new Vector2(ecart / demiChamp * demiLargeur, rect.anchoredPosition.y);
+                // Il s'efface vers les bords.
+                var couleur = graphique.color;
+                couleur.a = Mathf.Clamp01((1f - Mathf.Abs(ecart) / demiChamp) * 3f) * (graphique is TMP_Text ? 1f : 0.5f);
+                graphique.color = couleur;
+            }
+
+            if (texteMission)
+            {
+                texteMission.gameObject.SetActive(!string.IsNullOrWhiteSpace(mission));
+                texteMission.text = mission;
+            }
+            bool aObjectif = objectif.HasValue;
+            icone.gameObject.SetActive(aObjectif);
+            texteDistance.gameObject.SetActive(false);
+            if (!aObjectif) return;
+            Vector3 vers = objectif.Value - vue.transform.position;
+            vers.y = 0f;
+            float ecartObjectif = Mathf.DeltaAngle(cap, Mathf.Atan2(vers.x, vers.z) * Mathf.Rad2Deg);
+            // Derrière soi : au bord, du côté où il faut tourner.
+            float x = Mathf.Clamp(ecartObjectif / demiChamp, -1f, 1f) * demiLargeur;
+            icone.anchoredPosition = new Vector2(x, icone.anchoredPosition.y);
+            float distance = vers.magnitude;
+            if (distance < distanceAffichee)
+            {
+                texteDistance.gameObject.SetActive(true);
+                // Le texte ne change que d'un mètre à l'autre (sinon une chaîne neuve à chaque image).
+                int metres = Mathf.RoundToInt(distance);
+                if (metres != metresAffiches)
+                {
+                    metresAffiches = metres;
+                    texteDistance.text = $"{metres} m";
+                }
+                var rect = texteDistance.rectTransform;
+                rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
+            }
+        }
+    }
+}

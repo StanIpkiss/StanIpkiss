@@ -31,7 +31,7 @@ namespace Ranch
         public Lot Contenu => contenu;
         public float Contenance => contenance;
         public bool AGraines => !contenu.Vide;
-        public string Etat => contenu.Vide ? "Mangeoire vide" : $"Mangeoire : {contenu.quantite:0.#} / {contenance:0} kg de {contenu.Nom}";
+        public string Etat => contenu.Vide ? "Mangeoire vide" : $"Mangeoire : {contenu.quantite:0.#} / {contenance:0.#} kg de {contenu.Nom}";
 
         // Une place pour manger tout autour (au hasard), au sol.
         public Vector3 PlaceAuHasard()
@@ -46,6 +46,9 @@ namespace Ranch
         // Peut-elle recevoir ces graines (vide, ou les mêmes) ?
         public bool Accepte(Nourriture graines) => contenu.Accepte(graines);
         public bool Pleine(Nourriture graines) => contenu.QuantiteMax(graines, contenance) < 0.001f;
+
+        // Ce qui peut encore y entrer (kg) de ces graines : 0 si elle est pleine ou contient autre chose.
+        public float Place(Nourriture graines) => Accepte(graines) ? Mathf.Max(0f, contenu.QuantiteMax(graines, contenance)) : 0f;
 
         // Des graines tombent dedans : retourne ce qui est entré (le reste déborde).
         public float Ajouter(Nourriture graines, float quantite) => contenu.Ajouter(graines, quantite, 0f, contenance);

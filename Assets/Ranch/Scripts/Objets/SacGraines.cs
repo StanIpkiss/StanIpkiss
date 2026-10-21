@@ -6,7 +6,7 @@ namespace Ranch
     // Un sac de graines pour les poules (5, 10 ou 20 kg : un prefab par taille, même script), acheté au magasin
     // d'alimentation. Il va dans l'inventaire ; sac en main, [E] sur la mangeoire d'un poulailler lance le
     // remplissage (RemplissageMangeoire : couper le haut, puis verser) ; vide, le sac disparaît.
-    // Contenance et prix se règlent sur son prefab.
+    // Sa contenance se règle sur son prefab, son prix dans ReglagesRanch (section Poules).
     public class SacGraines : ObjetTenu
     {
         [Header("Sac")]
@@ -16,8 +16,11 @@ namespace Ranch
         [SerializeField] Nourriture graines;
         [Tooltip("Graines dans un sac neuf (kg).")]
         [SerializeField, Min(0.1f)] float contenance = 5f;
-        [Tooltip("Prix d'un sac au magasin d'alimentation.")]
-        [SerializeField, Min(0)] int prix = 20;
+        // Ancien prix (avant ReglagesRanch) : copié une fois dans les réglages par la migration « Mettre tous les prix
+        // dans les réglages », qui le passe alors à -1. À supprimer avec elle.
+#pragma warning disable 0414
+        [SerializeField, HideInInspector] int prix = -1;
+#pragma warning restore 0414
 
         // Tous les sacs (en main, rangés ou posés).
         static readonly List<SacGraines> tous = new List<SacGraines>();
@@ -28,7 +31,6 @@ namespace Ranch
         public string NomProduit => $"Sac de graines {contenance:0} kg";
         public Nourriture Graines => graines;
         public float Contenance => contenance;
-        public int Prix => prix;
         // Graines qui restent dans le sac (kg).
         public float Quantite { get; private set; }
         public bool Vide => Quantite <= 0.001f;

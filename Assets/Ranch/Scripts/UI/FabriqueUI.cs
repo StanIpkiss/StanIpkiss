@@ -8,6 +8,15 @@ namespace Ranch
     // Les textes sont en TextMeshPro : nets à toutes les tailles (le texte « legacy » devenait flou en petit).
     public static class FabriqueUI
     {
+        // Pour que la souris agisse sur ce canvas (clic, glisser-déposer) : un GraphicRaycaster dessus et un EventSystem
+        // dans la scène (avec le module du nouvel Input System). Ajoutés s'ils manquent.
+        public static void AssurerClics(Canvas canvas)
+        {
+            if (canvas && !canvas.GetComponent<GraphicRaycaster>()) canvas.gameObject.AddComponent<GraphicRaycaster>();
+            if (UnityEngine.EventSystems.EventSystem.current || Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>()) return;
+            new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
+        }
+
         public static RectTransform Rect(string nom, Transform parent)
         {
             var go = new GameObject(nom, typeof(RectTransform));

@@ -4,18 +4,20 @@ using UnityEngine;
 
 namespace Ranch.Editeur
 {
-    // Migration (on peut la relancer : un poulailler qui a déjà son abreuvoir est laissé tel quel) : crée le prefab
-    // AbreuvoirPoule (Prefabs/Poulailler) s'il n'existe pas et en pose un dans chaque poulailler qui n'en a pas.
+    // Migration (on peut la relancer : un poulailler qui a déjà son abreuvoir est laissé tel quel) : crée les prefabs
+    // AbreuvoirPoule, AbreuvoirPouleMoyen et AbreuvoirPouleGrand (Prefabs/Poulailler) s'ils n'existent pas, les met
+    // en vente (réglages, si leur liste est vide) et pose le simple dans chaque poulailler qui n'en a pas.
     // Rien d'autre n'est touché.
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Migrations/Ajouter l'abreuvoir des poules")]
         public static void AjouterAbreuvoirsPoules()
         {
             var faits = new List<string>();
             var reglages = ChargerOuCreerReglages();
             if (!TrouverPrefab(PrefabAbreuvoirPoule)) faits.Add($"prefab {PrefabAbreuvoirPoule}");
             var modele = PrefabAbreuvoirDesPoules(reglages);
+            // Les abreuvoirs moyen et grand, en vente au magasin de matériel.
+            PreparerAbreuvoirsPoules(reglages, faits);
             foreach (var (nom, _, _) in Poulaillers)
             {
                 var prefab = TrouverPrefab(nom);

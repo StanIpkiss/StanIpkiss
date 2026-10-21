@@ -13,8 +13,6 @@ namespace Ranch
     // demande une case libre par exemplaire : inventaire plein, pas d'achat.
     public abstract class MenuMagasin : MenuPnj
     {
-        [SerializeField] protected Argent argent;
-
         [Header("Interface")]
         [SerializeField] TMP_Text texteTitre;
         [Tooltip("Le contenu de la liste qui défile : une ligne par produit, un titre par groupe.")]
@@ -44,6 +42,8 @@ namespace Ranch
             public int prix;
             // Ce que le joueur reçoit pour un exemplaire, une fois payé.
             public Action donner;
+            // Variante de « donner » qui peut échouer (le modèle de l'objet manque…) : faux = rien n'est donné, et l'argent est rendu.
+            public Func<bool> donnerOuEchoue;
             // Chaque exemplaire prend une case de l'inventaire du joueur.
             public bool versInventaire;
             // Le plus qu'on peut en prendre (hors argent et cases libres).
@@ -118,15 +118,16 @@ namespace Ranch
                 destinationChoisie = -1;
                 return;
             }
-            if (produit.donner == null) return;
+            if (produit.donner == null && produit.donnerOuEchoue == null) return;
             if (produit.vente)
             {
                 int vendus = Mathf.Clamp(quantite, 1, produit.max);
                 for (int i = 0; i < vendus; i++)
                 {
                     produit.donner();
-                    argent.Ajouter(produit.prix);
+                    Argent.Ajouter(produit.prix);
                 }
+                PlaytestTracker.NoterGain(vendus * produit.prix, produit.nom);
                 mains.Inventaire.Annoncer($"{(vendus > 1 ? $"{vendus} × " : "")}{produit.nom} vendu{(vendus > 1 ? "s" : "")} : +{vendus * produit.prix} €");
                 quantite = 1;
                 aRecalculer = true;
@@ -135,10 +136,16 @@ namespace Ranch
             int achetes = 0;
             for (int i = 0; i < Mathf.Clamp(quantite, 1, produit.max); i++)
             {
-                if (!argent.Depenser(produit.prix)) break;
-                produit.donner();
+                if (!Argent.Depenser(produit.prix)) break;
+                if (produit.donnerOuEchoue != null && !produit.donnerOuEchoue())
+                {
+                    Argent.Rembourser(produit.prix);
+                    break;
+                }
+                if (produit.donnerOuEchoue == null) produit.donner();
                 achetes++;
             }
+            PlaytestTracker.NoterAchat(produit.nom, achetes, produit.prix);
             if (achetes > 0 && produit.versInventaire)
                 mains.Inventaire.Annoncer($"{(achetes > 1 ? $"{achetes} × " : "")}{produit.nom} : dans ton inventaire");
             else if (achetes > 0 && produit.annonce != null)
@@ -158,10 +165,11 @@ namespace Ranch
             int achetes = 0;
             for (int i = 0; i < Mathf.Clamp(quantite, 1, produit.max); i++)
             {
-                if (!argent.Depenser(produit.prix)) break;
+                if (!Argent.Depenser(produit.prix)) break;
                 produit.donnerA(destination);
                 achetes++;
             }
+            PlaytestTracker.NoterAchat(produit.nom, achetes, produit.prix);
             if (achetes > 0)
                 mains.Inventaire.Annoncer($"{(achetes > 1 ? $"{achetes} × " : "")}{produit.nom} : {produit.destinations[destination].annonce}");
             quantite = 1;
@@ -173,12 +181,12 @@ namespace Ranch
         {
             int max = produit.limite;
             if (produit.versInventaire) max = Mathf.Min(max, mains.Inventaire.CasesLibres);
-            if (produit.prix > 0 && !produit.vente) max = Mathf.Min(max, argent.Solde / produit.prix);
+            if (produit.prix > 0 && !produit.vente) max = Mathf.Min(max, Argent.Solde / produit.prix);
             produit.max = Mathf.Max(0, max);
             if (produit.refus != null || produit.max > 0) return;
             if (produit.vente) produit.refus = "Rien à vendre";
             else if (produit.versInventaire && !mains.Inventaire.APlace) produit.refus = "Inventaire plein";
-            else if (argent.Solde < produit.prix) produit.refus = "Pas assez d'argent";
+            else if (Argent.Solde < produit.prix) produit.refus = "Pas assez d'argent";
             else produit.refus = "Plus disponible";
         }
 

@@ -52,14 +52,15 @@ namespace Ranch.Editeur
             // (taureau, vache, jeune veau) broute l'herbe fraîche de la nouvelle parcelle.
             var carte = ConstruireCarte(m, reglages, n, "ta nouvelle parcelle", barriereOuverte: true, new[]
             {
-                (true, new Vector3(-4f, 0f, 2f), Boeuf.Sexe.Taureau, false),
-                (true, new Vector3(3f, 0f, 4f), Boeuf.Sexe.Vache, false),
-                (true, new Vector3(0f, 0f, -2f), Boeuf.Sexe.Vache, true),
+                (true, new Vector3(-4f, 0f, 2f), Bovin.Sexe.Taureau, false),
+                (true, new Vector3(3f, 0f, 4f), Bovin.Sexe.Vache, false),
+                (true, new Vector3(0f, 0f, -2f), Bovin.Sexe.Vache, true),
             });
 
             // L'agence foncière vend des terrains pour l'emplacement libre de la propriété.
             var propriete = ConstruirePropriete(m, reglages, n, carte);
-            ConstruireVendeurTerrains(m, reglages, carte.argent, propriete, carte.canvas, carte.positionAgent);
+            ConstruireVendeurTerrains(m, reglages, propriete, carte.canvas, carte.positionAgent);
+            AjouterOuvrierPresDuJoueur(reglages);
 
             LierPancartes();
             DonnerHorairesAuxCommercants();
@@ -82,17 +83,17 @@ namespace Ranch.Editeur
                 p.arraySize = modeles.Length;
                 for (int i = 0; i < modeles.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = modeles[i];
             });
+            LierModelesPoulailler(propriete);
             Lier(carte.poste, "propriete", propriete);
             return propriete;
         }
 
         // Le vendeur de terrains et son magasin (un produit par niveau de ReglagesRanch).
-        static void ConstruireVendeurTerrains(Materiaux m, ReglagesRanch reglages, Argent argent, Propriete propriete,
+        static void ConstruireVendeurTerrains(Materiaux m, ReglagesRanch reglages, Propriete propriete,
             Transform canvas, Vector3 position)
         {
             var menu = new GameObject("MenuTerrains").AddComponent<MenuTerrains>();
             Lier(menu, "reglages", reglages);
-            Lier(menu, "argent", argent);
             Lier(menu, "propriete", propriete);
             ConstruireMagasin(canvas, menu, "MenuTerrains");
             var modeles = new Paturage[reglages.niveauxTerrain.Length];
@@ -104,18 +105,23 @@ namespace Ranch.Editeur
 
         // Le marchand de bêtes et son magasin (veaux, adultes). La bête achetée apparaît
         // devant l'étal, côté rue, déjà au licol.
-        static MenuMarche ConstruireMarchandBetes(Materiaux m, ReglagesRanch reglages, Argent argent, Boeuf modele,
+        static MenuMarche ConstruireMarchandBetes(Materiaux m, ReglagesRanch reglages, Bovin modele,
             Transform canvas, Vector3 position, out Transform pnj)
         {
             var menu = new GameObject("MenuMarche").AddComponent<MenuMarche>();
             var arrivee = Vide("ArriveeBetes", menu.transform, position + Vector3.right * 3.5f);
             arrivee.rotation = Quaternion.LookRotation(Vector3.right);
             Lier(menu, "reglages", reglages);
-            Lier(menu, "argent", argent);
             Lier(menu, "modele", modele);
             Lier(menu, "pointArrivee", arrivee);
             ConstruireMagasin(canvas, menu, "MenuMarche");
             LierImages(menu, "images", ImagesBetes());
+            var poule = TrouverPrefab("Poule");
+            if (poule && poule.GetComponent<Poule>())
+            {
+                Lier(menu, "modelePoule", poule.GetComponent<Poule>());
+                Lier(menu, "imagePoule", Photographier(poule, "Poule"));
+            }
             pnj = ConstruireVendeur(m, "MarchandBetes", position, m.robe, menu, "Acheter une bête").transform;
             return menu;
         }

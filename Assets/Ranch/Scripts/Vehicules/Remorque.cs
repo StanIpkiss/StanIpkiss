@@ -5,7 +5,7 @@ namespace Ranch
     // La remorque à bétail (2 places). Elle est indépendante du pick-up : on recule le pick-up
     // devant elle et [E] l'accroche (elle suit alors le pick-up) ; [E] la décroche.
     // Accrochée ou non, on y fait monter les bêtes menées au licol, et descendre en les visant.
-    public class Remorque : MonoBehaviour, IInteractif
+    public class Remorque : MonoBehaviour, IInteractif, ITransportePoules
     {
         [SerializeField] Camionnette pickUp;
         [Tooltip("Point d'attache, à l'avant du timon : il vient se placer sur l'attelage du pick-up.")]
@@ -15,17 +15,25 @@ namespace Ranch
         [Tooltip("Distance max entre l'attelage du pick-up et l'attache pour pouvoir accrocher (m).")]
         [SerializeField] float distanceAccroche = 4f;
 
-        Boeuf[] betes;
+        [Tooltip("Où se tiennent les poules transportées (une place par poule). Vide : elles se tiennent à côté des places des bêtes.")]
+        [SerializeField] Transform[] placesPoules;
+        [Tooltip("Combien de poules la remorque peut porter (en plus des bêtes).")]
+        [SerializeField, Min(0)] int poulesMax = 4;
+
+        Bovin[] betes;
+        Poule[] poules;
         Collider[] colliders;
 
         public bool Accrochee { get; private set; }
         // Les bêtes dans la remorque (cases vides : null).
-        public Boeuf[] Betes => betes;
+        public Bovin[] Betes => betes;
         public Collider CorpsPickUp => pickUp.Corps;
+        public Collider CorpsDuVehicule => pickUp.Corps;
 
         void Awake()
         {
-            betes = new Boeuf[placesBetes.Length];
+            betes = new Bovin[placesBetes.Length];
+            poules = new Poule[poulesMax];
             colliders = GetComponentsInChildren<Collider>();
         }
 
@@ -36,6 +44,39 @@ namespace Ranch
         }
 
         int PlaceLibre() => System.Array.FindIndex(betes, b => !b);
+        int PlacePouleLibre() => System.Array.FindIndex(poules, p => !p);
+
+        // Les poules dans la remorque.
+        public int NombrePoules
+        {
+            get
+            {
+                int n = 0;
+                foreach (var poule in poules) if (poule) n++;
+                return n;
+            }
+        }
+
+        // Où se tient la poule n° « index » : sa place, sinon à côté de la place d'une bête (décalée selon son rang).
+        void PlaceDePoule(int index, out Transform parent, out Vector3 local)
+        {
+            if (placesPoules != null && index < placesPoules.Length && placesPoules[index])
+            {
+                parent = placesPoules[index];
+                local = Vector3.zero;
+                return;
+            }
+            parent = placesBetes.Length > 0 ? placesBetes[index % placesBetes.Length] : transform;
+            int rang = placesBetes.Length > 0 ? index / placesBetes.Length : index;
+            local = new Vector3(rang % 2 == 0 ? -0.6f : 0.6f, 0f, 0.6f);
+        }
+
+        // Une poule reprise dans les bras (ou détruite) : sa place se libère.
+        public void RetirerPoule(Poule poule)
+        {
+            int place = System.Array.IndexOf(poules, poule);
+            if (place >= 0) poules[place] = null;
+        }
 
         bool PickUpAPortee => !pickUp.EstConduite &&
             Vector3.Distance(pickUp.Attelage.position, attache.position) <= distanceAccroche;
@@ -43,6 +84,12 @@ namespace Ranch
         public string Decrire(Mains mains, out bool peutAgir)
         {
             peutAgir = false;
+            if (mains.PouleTenue)
+            {
+                if (PlacePouleLibre() < 0) return "La remorque est pleine de poules";
+                peutAgir = true;
+                return "Mettre la poule dans la remorque";
+            }
             if (mains.BeteMenee)
             {
                 if (PlaceLibre() < 0) return "La remorque est pleine";
@@ -62,7 +109,15 @@ namespace Ranch
 
         public void Interagir(Mains mains)
         {
-            if (mains.BeteMenee)
+            if (mains.PouleTenue)
+            {
+                int rang = PlacePouleLibre();
+                if (rang < 0) return;
+                PlaceDePoule(rang, out var parent, out var local);
+                poules[rang] = mains.PouleTenue;
+                poules[rang].MonterDans(this, parent, local);
+            }
+            else if (mains.BeteMenee)
             {
                 int place = PlaceLibre();
                 betes[place] = mains.BeteMenee;
@@ -90,7 +145,7 @@ namespace Ranch
         }
 
         // La bête descend à côté de la remorque, au licol du joueur.
-        public void Decharger(Boeuf bete, Mains mains)
+        public void Decharger(Bovin bete, Mains mains)
         {
             int place = System.Array.IndexOf(betes, bete);
             if (place < 0) return;

@@ -351,6 +351,8 @@ namespace Ranch
 
         // ───── Verser ─────
 
+        float prochainRefus;
+
         void Verser()
         {
             Atterrir(Time.time);
@@ -366,8 +368,23 @@ namespace Ranch
             // Elles quittent le sac maintenant, et n'arrivent qu'après leur chute : dans le bac (à la surface des
             // graines déjà là) ou par terre.
             Vector3 bec = sac.Ouverture;
-            float kg = sac.Retirer(debitMax * ouverture * Time.deltaTime);
             bool dansLeBac = mangeoire.AuDessusDuBac(bec);
+            float debit = debitMax * ouverture * Time.deltaTime;
+            if (dansLeBac)
+            {
+                // Au-dessus du bac : le sac ne verse que ce qui peut encore y entrer (en comptant les graines déjà en chute).
+                // Mangeoire pleine (ou graines d'une autre sorte) : il ne coule plus rien, le sac garde ce qu'il contient.
+                float enRoute = 0f;
+                foreach (var (_, quantite, dedans) in enChute) if (dedans) enRoute += quantite;
+                float place = mangeoire.Place(sac.Graines) - enRoute;
+                if (place <= 0.0005f)
+                {
+                    if (Time.time >= prochainRefus) { Annoncer(mangeoire.Accepte(sac.Graines) ? "Mangeoire pleine : les graines restent dans le sac" : "Cette mangeoire contient d'autres graines"); prochainRefus = Time.time + 2f; }
+                    return;
+                }
+                debit = Mathf.Min(debit, place);
+            }
+            float kg = sac.Retirer(debit);
             float chute = TempsDeChute(bec.y - (dansLeBac ? mangeoire.HauteurSurface : mangeoire.transform.position.y));
             enChute.Add((Time.time + chute, kg, dansLeBac));
             EmettreGraines(bec, 150f * ouverture, chute);

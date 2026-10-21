@@ -7,111 +7,17 @@ using UnityEngine.UI;
 
 namespace Ranch.Editeur
 {
-    // Le tutoriel : le ranch (ton pâturage, la parcelle de Walt derrière une barrière, la grange,
-    // la source, le pick-up et sa remorque), la ville et ses trois bâtiments (magasin d'alimentation,
-    // acheteur de bêtes, agence foncière), Walt, Beck et son pick-up noir, et le déroulé (Tutoriel).
-    // Réutilise les briques de la scène de test et du niveau 1 (même classe, autres fichiers).
+    // La carte commune au niveau 1 et au bac à sable : le ranch (ton pâturage, la parcelle voisine derrière une
+    // barrière, la grange, la source, le pick-up et sa remorque, la maison), la ville et ses bâtiments.
+    // Réutilise les briques de la scène de test (même classe, autres fichiers). Le tutoriel (chez Stanley) a son
+    // propre générateur : ConstructeurChezStanley.
     public static partial class ConstructeurScene
     {
-        const string CheminTutoriel = "Assets/Ranch/Tutoriel.unity";
-        static string CleVersionTutoriel => "Ranch.VersionTutoriel." + Application.dataPath;
-
         static readonly Vector2 TailleParcelle = new Vector2(18f, 14f);
-        // Ton pâturage, et la parcelle de Walt juste à l'est (un couloir de 2 m entre les deux barrières).
+        // Ton pâturage, et la parcelle voisine juste à l'est (un couloir de 2 m entre les deux barrières).
         static readonly Vector3 CentreRanchTuto = new Vector3(0f, 0f, 7f);
         static readonly Vector3 CentreParcelleWalt = new Vector3(20f, 0f, 7f);
         static readonly Vector3 PositionSourceTuto = new Vector3(6f, 0f, -7f);
-        static readonly Vector3 PositionWalt = new Vector3(13.5f, 0f, -3f);
-        // Beck arrive par le chemin, depuis l'est, et s'arrête dans la cour.
-        static readonly Vector3 DepartBeck = new Vector3(44f, 0f, -21f);
-        static readonly Vector3 ArretBeck = new Vector3(7f, 0f, -14f);
-
-        [MenuItem("Ranch/Construire le tutoriel")]
-        public static void ConstruireTutoriel()
-        {
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                Debug.LogWarning("Ranch : quitte le mode Play avant de construire le tutoriel.");
-                return;
-            }
-            if (!ConfirmerReconstruction(CheminTutoriel)) return;
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-
-            CreerDossier("Assets", "Ranch");
-            CreerDossier(DossierRanch, "Genere");
-            CreerDossier(DossierGenere, "Materiaux");
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
-            // Chargés APRÈS NewScene (voir Construire).
-            var reglages = ChargerOuCreerReglages();
-            var n = ChargerOuCreerNourritures();
-            var m = CreerMateriaux();
-
-            // Au départ : un taureau et une vache (pleine) dans ton pâturage ; la parcelle de Walt est à vendre.
-            var carte = ConstruireCarte(m, reglages, n, "la parcelle de Walt", barriereOuverte: false,
-                new[] { (false, new Vector3(-4f, 0f, 2f), Boeuf.Sexe.Taureau, false), (false, new Vector3(3f, 0f, 4f), Boeuf.Sexe.Vache, false) });
-            var vache = System.Array.Find(carte.troupeau, b => new SerializedObject(b).FindProperty("sexe").enumValueIndex == (int)Boeuf.Sexe.Vache);
-            var aVendre = ConstruirePanneauTexte(m, "AVendre", CentreParcelleWalt + new Vector3(-4f, 0f, -TailleParcelle.y / 2f - 1f),
-                Vector3.back, "À VENDRE");
-
-            // L'agent de l'agence foncière vend la parcelle de Walt.
-            var agent = ConstruirePnj(m, "AgentFoncier", carte.positionAgent, carte.positionAgent + Vector3.right, m.carrosserie);
-            EtalDuPnj(m, agent);
-            var agence = RoleDuPnj<VenteParcelle>(agent);
-            RoleDuPnj<HorairesOuverture>(agent);
-            Lier(agence, "argent", carte.argent);
-            Lier(agence, "parcelle", carte.parcelle);
-            Lier(agence, "panneauAVendre", aVendre);
-
-            // Walt près de sa parcelle ; Beck et son pick-up noir, cachés jusqu'à la fin.
-            var walt = ConstruirePnj(m, "Walt", PositionWalt, PositionJoueur, m.robe);
-            var pickUpBeck = InstancierPrefab("PickUpBeck", () =>
-            {
-                var modele = new GameObject("PickUpBeck").transform;
-                ConstruireCarrosserie(m, modele, m.chapeauChien);
-                return modele;
-            }, DepartBeck, Quaternion.LookRotation(ArretBeck - DepartBeck), DossierVehicules);
-            var arret = new GameObject("ArretBeck").transform;
-            arret.position = ArretBeck;
-            Vector3 cote = Vector3.Cross(Vector3.up, (ArretBeck - DepartBeck).normalized) * 2.5f;
-            var beck = ConstruirePnj(m, "Beck", ArretBeck + cote, PositionJoueur, m.chapeauChien);
-
-            var tutoriel = ConstruireInterfaceTutoriel(m, carte.canvas, reglages);
-            Lier(tutoriel, "mains", Object.FindAnyObjectByType<Mains>());
-            Lier(tutoriel, "argent", carte.argent);
-            Lier(tutoriel, "temps", Object.FindAnyObjectByType<Temps>());
-            Lier(tutoriel, "seau", Object.FindAnyObjectByType<Seau>(FindObjectsInactive.Include));
-            Lier(tutoriel, "source", carte.source);
-            Lier(tutoriel, "abreuvoir", carte.ranch.Abreuvoir);
-            Lier(tutoriel, "ratelier", carte.ranch.Ratelier);
-            Lier(tutoriel, "ranch", carte.ranch);
-            Lier(tutoriel, "parcelle", carte.parcelle);
-            Lier(tutoriel, "barriere", carte.barriere);
-            Lier(tutoriel, "chien", Object.FindAnyObjectByType<Chien>());
-            Lier(tutoriel, "grange", carte.stock);
-            Lier(tutoriel, "brouette", Object.FindAnyObjectByType<Brouette>());
-            Lier(tutoriel, "pickUp", carte.camionnette);
-            Lier(tutoriel, "remorque", carte.remorque);
-            Lier(tutoriel, "vache", vache);
-            Lier(tutoriel, "modele", carte.modele);
-            Lier(tutoriel, "marchandFoin", carte.marchandFoin);
-            Lier(tutoriel, "tasFoin", carte.tasFoin);
-            Lier(tutoriel, "acheteur", carte.acheteur.GetComponent<Acheteur>());
-            Lier(tutoriel, "marche", carte.marche);
-            Lier(tutoriel, "marchandBetes", carte.marchandBetes);
-            Lier(tutoriel, "agence", agence);
-            Lier(tutoriel, "walt", walt.transform);
-            Lier(tutoriel, "pickUpBeck", pickUpBeck);
-            Lier(tutoriel, "arretBeck", arret);
-            Lier(tutoriel, "beck", beck);
-
-            LierPancartes();
-            DonnerHorairesAuxCommercants();
-            EditorSceneManager.SaveScene(scene, CheminTutoriel);
-            AssetDatabase.SaveAssets();
-            EditorPrefs.SetInt(CleVersionTutoriel, VersionGenerateur);
-            Debug.Log($"Ranch : tutoriel généré ({CheminTutoriel}). Appuie sur Play.");
-        }
 
         // Le boucher, sur le trottoir est (face à la rue), entre la cour à foin et le bureau de poste.
         // (Propriété : CentreVille est dans un autre fichier, son initialisation pourrait venir après.)
@@ -122,13 +28,12 @@ namespace Ranch.Editeur
         {
             public Paturage ranch, parcelle;
             public Barriere barriere;
-            public Boeuf modele;
-            public Boeuf[] troupeau;
+            public Bovin modele;
+            public Bovin[] troupeau;
             public Grange stock;
             public Camionnette camionnette;
             public Remorque remorque;
             public Transform source, acheteur, canvas, marchandBetes;
-            public Argent argent;
             public MenuMarche marche;
             public PosteDeGestion poste;
             public MarchandFoin marchandFoin;
@@ -142,7 +47,7 @@ namespace Ranch.Editeur
         // (avec le chien), la ville et ses trois bâtiments. « troupeau » : (dans la parcelle ?, position par rapport
         // au centre du pâturage, sexe, veau ?).
         static Carte ConstruireCarte(Materiaux m, ReglagesRanch reglages, Nourritures n, string nomParcelle, bool barriereOuverte,
-            (bool dansParcelle, Vector3 position, Boeuf.Sexe sexe, bool veau)[] troupeau)
+            (bool dansParcelle, Vector3 position, Bovin.Sexe sexe, bool veau)[] troupeau)
         {
             var carte = new Carte();
             ConstruireEnvironnement(m, m.prairie);
@@ -166,15 +71,15 @@ namespace Ranch.Editeur
             if (carte.barriere) Regler(carte.barriere, "ouverteAuDepart", p => p.boolValue = barriereOuverte);
             else Debug.LogError("Ranch : les pâturages n'ont pas de barrière : lance d'abord « Ranch > Migrations > Ajouter les barrières des pâturages ».");
 
-            carte.modele = ConstruirePrefabBoeuf(m, reglages);
-            carte.troupeau = new Boeuf[troupeau.Length];
+            carte.modele = ConstruirePrefabBovin(m, reglages);
+            carte.troupeau = new Bovin[troupeau.Length];
             for (int i = 0; i < troupeau.Length; i++)
             {
                 var (dansParcelle, position, sexe, veau) = troupeau[i];
                 var paturage = dansParcelle ? carte.parcelle : carte.ranch;
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(carte.modele.gameObject);
                 instance.transform.SetPositionAndRotation(paturage.transform.position + position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-                var bete = carte.troupeau[i] = instance.GetComponent<Boeuf>();
+                var bete = carte.troupeau[i] = instance.GetComponent<Bovin>();
                 Lier(bete, "paturage", paturage);
                 Regler(bete, "sexe", p => p.enumValueIndex = (int)sexe);
                 Regler(bete, "estNe", p => p.boolValue = veau);
@@ -190,12 +95,12 @@ namespace Ranch.Editeur
             // Le joueur (et le chien) et l'acheteur de bêtes, sur la place.
             Vector3 positionAcheteur = CentreVille + new Vector3(-4f, 0f, -1.5f);
             carte.remorque = ConstruireRemorque(m, carte.camionnette);
-            carte.argent = ConstruireJoueurEtVente(m, reglages, carte.remorque, PositionJoueur, avecChien: true,
+            ConstruireJoueurEtVente(m, reglages, carte.remorque, PositionJoueur, avecChien: true,
                 positionAcheteur, positionAcheteur + Vector3.right, out carte.acheteur, out carte.canvas);
             EtalDuPnj(m, carte.acheteur.gameObject);
             ConstruireNicheEtZoneDuChien(m);
-            carte.marche = ConstruireMarchandBetes(m, reglages, carte.argent, carte.modele, carte.canvas, CentreVille + new Vector3(-4f, 0f, -4.5f), out carte.marchandBetes);
-            ConstruireVilleCarte(m, reglages, n, carte.camionnette, carte.argent, carte.canvas, out carte.marchandFoin, out carte.tasFoin, out var placeTas);
+            carte.marche = ConstruireMarchandBetes(m, reglages, carte.modele, carte.canvas, CentreVille + new Vector3(-4f, 0f, -4.5f), out carte.marchandBetes);
+            ConstruireVilleCarte(m, reglages, n, carte.camionnette, carte.canvas, out carte.marchandFoin, out carte.tasFoin, out var placeTas);
             ConstruireBoucher(m, reglages, PositionBoucherVille, PositionBoucherVille + Vector3.left);
             ConstruireMaterielEau(m, reglages, carte, placeStock);
             carte.poste = ConstruireMaison(m, reglages);
@@ -257,10 +162,15 @@ namespace Ranch.Editeur
 
         // Une pièce, une porte côté cour, une fenêtre, et dedans un bureau avec le PC (vue du ciel pour
         // gérer le ranch) et une chaise.
-        static Transform ConstruireModeleMaison(Materiaux m, ReglagesRanch reglages)
+        static Transform ConstruireModeleMaison(Materiaux m, ReglagesRanch reglages) =>
+            ConstruireModeleMaison(m, reglages, "MaisonRanch", 6f, 5f, false);
+
+        // La même maison, à la taille voulue ; « porche » : un porche couvert devant la façade (plancher surélevé, une
+        // marche, quatre poteaux, une rambarde coupée devant la porte, l'armoire dessus).
+        static Transform ConstruireModeleMaison(Materiaux m, ReglagesRanch reglages, string nom, float largeur, float profondeur, bool porche)
         {
-            const float largeur = 6f, profondeur = 5f, hauteur = 2.8f, mur = 0.15f, porte = 1.2f;
-            var maison = new GameObject("MaisonRanch").transform;
+            const float hauteur = 2.8f, mur = 0.15f, porte = 1.2f;
+            var maison = new GameObject(nom).transform;
             float x = largeur / 2f, z = profondeur / 2f;
             // Murs : le fond, les côtés, et la façade en deux morceaux de part et d'autre de la porte.
             Bloc(PrimitiveType.Cube, "MurFond", maison, new Vector3(0f, hauteur / 2f, -z), new Vector3(largeur, hauteur, mur), m.boisRatelier);
@@ -271,6 +181,8 @@ namespace Ranch.Editeur
             Bloc(PrimitiveType.Cube, "Facade", maison, new Vector3(x - cote / 2f, hauteur / 2f, z), new Vector3(cote, hauteur, mur), m.boisRatelier);
             Bloc(PrimitiveType.Cube, "Linteau", maison, new Vector3(0f, hauteur - 0.3f, z), new Vector3(porte, 0.6f, mur), m.boisRatelier);
             Bloc(PrimitiveType.Cube, "Fenetre", maison, new Vector3(-x + cote / 2f, 1.5f, z + 0.08f), new Vector3(1f, 0.8f, 0.04f), m.vitre, false);
+            if (porche)
+                Bloc(PrimitiveType.Cube, "Fenetre", maison, new Vector3(x - cote / 2f - 0.5f, 1.5f, z + 0.08f), new Vector3(1f, 0.8f, 0.04f), m.vitre, false);
             Bloc(PrimitiveType.Cube, "Toit", maison, new Vector3(0f, hauteur + 0.1f, 0f), new Vector3(largeur + 0.6f, 0.2f, profondeur + 0.6f), m.toitGrange);
             Bloc(PrimitiveType.Cube, "Plancher", maison, new Vector3(0f, 0.02f, 0f), new Vector3(largeur - mur, 0.04f, profondeur - mur), m.boisSombre, false);
             // Une lampe : sous le toit, sans elle, on n'y voit rien.
@@ -280,7 +192,8 @@ namespace Ranch.Editeur
             lampe.type = LightType.Point;
             lampe.color = new Color(1f, 0.9f, 0.75f);
             lampe.intensity = 2f;
-            lampe.range = 7f;
+            lampe.range = Mathf.Max(7f, largeur + 2f);
+            if (porche) ConstruirePorche(m, maison, x, z, hauteur, porte);
 
             // Le bureau contre le mur du fond, le PC dessus, la chaise devant.
             var bureau = Vide("Bureau", maison, new Vector3(1f, 0f, -z + 0.7f));
@@ -302,12 +215,46 @@ namespace Ranch.Editeur
             var objetContour = new GameObject("Contour");
             objetContour.transform.SetParent(pc, false);
             var contour = objetContour.AddComponent<LineRenderer>();
-            contour.sharedMaterial = Materiau("Contour", Color.white, nonEclaire: true);
+            // « ContourPC », pas « Contour » : ce dernier est le liseré du bouchon de l'abreuvoir (shader différent).
+            contour.sharedMaterial = Materiau("ContourPC", Color.white, nonEclaire: true);
             contour.useWorldSpace = true;
             contour.widthMultiplier = 0.35f;
             contour.shadowCastingMode = ShadowCastingMode.Off;
             Lier(poste, "contour", contour);
+            // L'armoire contre la façade, à droite de la porte ; avec un porche, dessus, au bout à droite.
+            if (porche) AjouterArmoire(maison, new Vector3(x - 0.8f, HauteurPorche, z + 0.075f));
+            else AjouterArmoire(maison);
             return maison;
+        }
+
+        const float HauteurPorche = 0.25f, ProfondeurPorche = 2.5f;
+
+        // Le porche devant la façade (« x », « z » : demi-largeur et demi-profondeur de la maison) : un plancher
+        // surélevé et sa marche, quatre poteaux, un auvent en pente douce, et une rambarde sur les côtés et devant,
+        // coupée en face de la porte.
+        static void ConstruirePorche(Materiaux m, Transform maison, float x, float z, float hauteur, float porte)
+        {
+            var porche = Vide("Porche", maison, Vector3.zero);
+            float avant = z + ProfondeurPorche - 0.15f, cotePorche = x + 0.1f, cotePorte = porte / 2f + 0.5f;
+            Bloc(PrimitiveType.Cube, "Plancher", porche, new Vector3(0f, HauteurPorche / 2f, z + ProfondeurPorche / 2f),
+                new Vector3(2f * x + 0.6f, HauteurPorche, ProfondeurPorche), m.boisSombre);
+            Bloc(PrimitiveType.Cube, "Marche", porche, new Vector3(0f, 0.06f, z + ProfondeurPorche + 0.25f), new Vector3(2f * cotePorte, 0.12f, 0.5f), m.boisSombre);
+            foreach (float px in new[] { -cotePorche, -cotePorte, cotePorte, cotePorche })
+                Bloc(PrimitiveType.Cube, "Poteau", porche, new Vector3(px, HauteurPorche + (hauteur - 0.1f - HauteurPorche) / 2f, avant),
+                    new Vector3(0.15f, hauteur - 0.1f - HauteurPorche, 0.15f), m.boisRatelier);
+            var auvent = Bloc(PrimitiveType.Cube, "Auvent", porche, new Vector3(0f, hauteur - 0.1f, z + ProfondeurPorche / 2f + 0.1f),
+                new Vector3(2f * x + 0.8f, 0.12f, ProfondeurPorche + 0.4f), m.toitGrange);
+            auvent.transform.localRotation = Quaternion.Euler(6f, 0f, 0f);
+            // La rambarde, à hauteur de hanche : devant (de chaque côté de la porte) et sur les deux côtés.
+            float yRambarde = HauteurPorche + 0.85f;
+            float longueurDevant = cotePorche - cotePorte;
+            foreach (float sens in new[] { -1f, 1f })
+            {
+                Bloc(PrimitiveType.Cube, "Rambarde", porche, new Vector3(sens * (cotePorte + longueurDevant / 2f), yRambarde, avant),
+                    new Vector3(longueurDevant, 0.08f, 0.08f), m.boisRatelier);
+                Bloc(PrimitiveType.Cube, "Rambarde", porche, new Vector3(sens * cotePorche, yRambarde, z + (avant - z) / 2f),
+                    new Vector3(0.08f, 0.08f, avant - z), m.boisRatelier);
+            }
         }
 
         // Le panneau en vue du ciel (à gauche) : le stock, en lignes (image, nom, description) qui défilent,
@@ -401,22 +348,23 @@ namespace Ranch.Editeur
         static readonly Vector3 CentreZoneRanch = new Vector3(4f, 0f, 8f);
         static readonly Vector2 TailleZoneRanch = new Vector2(56f, 54f);
 
-        static ZoneRanch ConstruireZoneRanch(Materiaux m)
+        static ZoneRanch ConstruireZoneRanch(Materiaux m) => ConstruireZoneRanch(m, CentreZoneRanch, TailleZoneRanch);
+
+        // « avecPiquets » faux : la limite n'est tracée que par le trait jaune du PC (la propriété a déjà ses propres piquets).
+        static ZoneRanch ConstruireZoneRanch(Materiaux m, Vector3 centre, Vector2 taille, bool avecPiquets = true, string nomObjet = "ZoneRanch")
         {
-            var racine = new GameObject("ZoneRanch");
-            racine.transform.position = CentreZoneRanch;
+            var racine = new GameObject(nomObjet);
+            racine.transform.position = centre;
             var t = racine.transform;
-            float x = TailleZoneRanch.x / 2f, z = TailleZoneRanch.y / 2f;
+            float x = taille.x / 2f, z = taille.y / 2f;
             var coins = new[] { new Vector3(-x, 0f, -z), new Vector3(x, 0f, -z), new Vector3(x, 0f, z), new Vector3(-x, 0f, z) };
-            for (int c = 0; c < 4; c++)
+            for (int c = 0; avecPiquets && c < 4; c++)
             {
                 Vector3 a = coins[c], b = coins[(c + 1) % 4];
                 int nombre = Mathf.Max(1, Mathf.RoundToInt(Vector3.Distance(a, b) / 6f));
                 for (int i = 0; i < nombre; i++)
                 {
-                    var piquet = Vide("Piquet", t, Vector3.Lerp(a, b, i / (float)nombre));
-                    Bloc(PrimitiveType.Cube, "Bois", piquet, new Vector3(0f, 0.4f, 0f), new Vector3(0.08f, 0.8f, 0.08f), m.boisRatelier, false);
-                    Bloc(PrimitiveType.Cube, "Tete", piquet, new Vector3(0f, 0.85f, 0f), new Vector3(0.12f, 0.1f, 0.12f), m.toile, false);
+                    PoserPiquet(t, t.TransformPoint(Vector3.Lerp(a, b, i / (float)nombre)), m.boisRatelier, m.toile, false);
                 }
             }
             var objetTrace = new GameObject("Limite");
@@ -427,7 +375,7 @@ namespace Ranch.Editeur
             trace.widthMultiplier = 0.5f;
             trace.shadowCastingMode = ShadowCastingMode.Off;
             var zone = racine.AddComponent<ZoneRanch>();
-            Regler(zone, "taille", p => p.vector2Value = TailleZoneRanch);
+            Regler(zone, "taille", p => p.vector2Value = taille);
             Lier(zone, "trace", trace);
             return zone;
         }
@@ -449,7 +397,6 @@ namespace Ranch.Editeur
             // Le vendeur, sous l'auvent du General Store, tourné vers la rue (ouest).
             var menu = new GameObject("MenuMateriel").AddComponent<MenuMateriel>();
             Lier(menu, "reglages", reglages);
-            Lier(menu, "argent", carte.argent);
             Lier(menu, "voitureCiterne", voiture.gameObject);
             Lier(menu, "quad", quad.gameObject);
 
@@ -586,7 +533,7 @@ namespace Ranch.Editeur
         // l'acheteur de bêtes (l'acheteur et le marchand de bêtes devant, l'enclos à bétail derrière),
         // l'agence foncière (son agent est posé par chaque scène) et le magasin d'alimentation (la cour
         // à foin devant : le tas payant, sa planche et le marchand). Le reste est du décor.
-        static void ConstruireVilleCarte(Materiaux m, ReglagesRanch reglages, Nourritures n, Camionnette camionnette, Argent argent, Transform canvas,
+        static void ConstruireVilleCarte(Materiaux m, ReglagesRanch reglages, Nourritures n, Camionnette camionnette, Transform canvas,
             out MarchandFoin marchand, out Fournisseur tas, out Transform placeTas)
         {
             var ville = new GameObject("Ville").transform;
@@ -626,7 +573,6 @@ namespace Ranch.Editeur
                 Lier(f, "image", image);
             });
             RoleDuPnj<HorairesOuverture>(pnj);
-            Lier(marchand, "argent", argent);
             Lier(marchand, "tas", tas);
             ConstruireMagasin(canvas, marchand, "MenuFoin");
             var vendeur = RoleDuPnj<VendeurMenu>(pnj, v => Regler(v, "invite", p => p.stringValue = "Acheter du foin"));

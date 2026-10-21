@@ -7,20 +7,18 @@ namespace Ranch
     public class Lit : MonoBehaviour, IInteractif
     {
         [SerializeField] Temps temps;
-        [SerializeField] Argent argent;
         [SerializeField] MenuBilanJournee bilan;
 
         void Awake()
         {
             if (!temps) temps = FindAnyObjectByType<Temps>();
-            if (!argent) argent = FindAnyObjectByType<Argent>();
             if (!bilan) bilan = FindAnyObjectByType<MenuBilanJournee>(FindObjectsInactive.Include);
-            if (!temps || !argent || !bilan)
-                Debug.LogError($"Ranch : le lit n'a pas trouvé {(!temps ? "l'horloge (Temps) " : "")}{(!argent ? "l'argent " : "")}" +
+            if (!temps || !bilan)
+                Debug.LogError($"Ranch : le lit n'a pas trouvé {(!temps ? "l'horloge (Temps) " : "")}" +
                                $"{(!bilan ? "l'écran du bilan (MenuBilanJournee)" : "")} : on ne peut pas y dormir.", this);
         }
 
-        bool Pret => temps && argent && bilan;
+        bool Pret => temps && bilan;
 
         public string Decrire(Mains mains, out bool peutAgir)
         {
@@ -38,9 +36,9 @@ namespace Ranch
         {
             if (!Pret) return;
             // L'écran s'ouvre d'abord : s'il échoue, la journée n'a pas changé.
-            int gagne = argent.BilanJournee;
+            int gagne = Argent.BilanJournee;
             bilan.Ouvrir(gagne, temps.JoursEcoules + 1, mains);
-            argent.FinirJournee();
+            Argent.FinirJournee();
             temps.Dormir();
         }
     }

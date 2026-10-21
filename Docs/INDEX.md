@@ -28,10 +28,12 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
 | [Commerces](Commerces.md) | magasins, vente des bêtes (abattoir, boucher), horaires | `Commerces`, `UI` |
 | [Vehicules](Vehicules.md) | conduite, pick-up et benne, remorque à bétail, quad | `Vehicules` |
 | [Systeme](Systeme.md) | horloge et heure, jour/nuit, pause, sauvegarde (ce qui est sauvé ou non) | `Systeme` |
+| [Playtest](Playtest.md) | suivi de partie pour les playtests du Bac à sable : argent, achats, ventes, temps (JSON + CSV) | `Systeme` |
 | [Meteo](Meteo.md) | poussière du désert, brume, nuages | `Meteo` |
 | [UI](UI.md) | HUD, les deux sortes de menus, dialogue, pancarte, bilan, boussole | `UI` |
 | [Tutoriel](Tutoriel.md) | le tutoriel de Stanley (moments, étapes), l'ancien tutoriel de Walt | `Tutoriel` |
 | [Generateurs](Generateurs.md) | scènes construites par code, prefabs créés une fois, migrations, menus Ranch | `Editor` |
+| [Simulateur](Simulateur.md) | simulateur d'économie : parties jouées sans joueur, temps de déblocage, revenus, travail | `Editor/Simulateur` |
 | Cartographe | plugin de cartes (Ollama, croquis, blockout) | `Assets/Cartographe/CARTOGRAPHE.md` |
 
 ## L'architecture en une page

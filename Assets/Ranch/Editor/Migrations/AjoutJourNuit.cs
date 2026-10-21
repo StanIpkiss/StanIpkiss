@@ -9,7 +9,6 @@ namespace Ranch.Editeur
     // est remplacé (l'ancien est caché et renommé « (ancienne version) »).
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Migrations/Ajouter le jour et la nuit aux scènes")]
         public static void AjouterJourNuitAuxScenes() =>
             ModifierScenesGenerees("jour et nuit (réglages : section « Journée » de ReglagesRanch ; soleil, lune et ciel sur l'objet Soleil)", _ =>
             {

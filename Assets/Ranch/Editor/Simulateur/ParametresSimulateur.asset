@@ -1,0 +1,161 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7fdfe1fb2f4010468463352cbc66ca4, type: 3}
+  m_Name: ParametresSimulateur
+  m_EditorClassIdentifier: 
+  parametres:
+    minutesSimulees: 180
+    partiesParStrategie: 20
+    variationGestes: 0.15
+    graine: 1
+    argentDepart: -1
+    poulaillers:
+    - taille: 1
+      poules: 4
+    paturages:
+    - niveau: 1
+      vaches: 0
+      taureaux: 0
+      veauxFemelles: 0
+      veauxMales: 0
+    paniers: 1
+    stocksPleinsAuDepart: 1
+    foin: 1
+    trajetSourcePoulailler: 40
+    trajetSourcePaturage: 50
+    gestesEau: 15
+    trajetPoulailler: 20
+    gestesGraines: 12
+    parOeuf: 4
+    trajetVille: 150
+    tempsMagasins: 30
+    fourcheKgParSeconde: 6
+    trajetGrangeRatelier: 45
+    venteBete: 180
+    achatBete: 180
+    trajetCiterne: 120
+    deplacerUneBete: 40
+    installerTerrain: 60
+    facteurEmploye: 1.3
+    seuilEau: 0.4
+    seuilGraines: 0.3
+    seuilRatelier: 0.3
+    seuilHerbe: 30
+    oeufsPourRamasser: 4
+    minutesDeGraines: 45
+    sacsParPassage: 3
+    strategies:
+    - nom: Poules seulement
+      plan:
+      - quoi: 9
+        rang: 0
+        ou: 0
+      - quoi: 9
+        rang: 0
+        ou: 0
+      - quoi: 8
+        rang: 1
+        ou: 0
+      - quoi: 7
+        rang: 1
+        ou: 0
+      - quoi: 16
+        rang: 0
+        ou: 0
+      - quoi: 15
+        rang: 0
+        ou: 0
+      racheterVeaux: 0
+      veauxRachetes: 2
+      economiserPourLePlan: 1
+      garderReproducteurs: 1
+      veauxDuPlanGardes: 0
+      rotationPaturages: 1
+      partPoidsAbattoir: 0.8
+      reserve: 60
+    - nom: Veaux pour le boucher
+      plan:
+      - quoi: 9
+        rang: 0
+        ou: 0
+      - quoi: 9
+        rang: 0
+        ou: 0
+      - quoi: 12
+        rang: 0
+        ou: 0
+      - quoi: 10
+        rang: 1
+        ou: 0
+      - quoi: 2
+        rang: 0
+        ou: 0
+      - quoi: 0
+        rang: 0
+        ou: 0
+      - quoi: 6
+        rang: 0
+        ou: 0
+      - quoi: 3
+        rang: 0
+        ou: 0
+      racheterVeaux: 1
+      veauxRachetes: 2
+      economiserPourLePlan: 0
+      garderReproducteurs: 1
+      veauxDuPlanGardes: 0
+      rotationPaturages: 1
+      partPoidsAbattoir: 0.8
+      reserve: 60
+    - nom: "\xC9levage (vache + taureau)"
+      plan:
+      - quoi: 9
+        rang: 0
+        ou: 0
+      - quoi: 9
+        rang: 0
+        ou: 0
+      - quoi: 11
+        rang: 0
+        ou: 0
+      - quoi: 12
+        rang: 0
+        ou: 0
+      - quoi: 10
+        rang: 1
+        ou: 0
+      - quoi: 2
+        rang: 0
+        ou: 0
+      - quoi: 0
+        rang: 0
+        ou: 0
+      - quoi: 6
+        rang: 0
+        ou: 0
+      - quoi: 15
+        rang: 0
+        ou: 0
+      - quoi: 3
+        rang: 0
+        ou: 0
+      - quoi: 1
+        rang: 0
+        ou: 0
+      racheterVeaux: 0
+      veauxRachetes: 2
+      economiserPourLePlan: 1
+      garderReproducteurs: 1
+      veauxDuPlanGardes: 1
+      rotationPaturages: 1
+      partPoidsAbattoir: 0.8
+      reserve: 60

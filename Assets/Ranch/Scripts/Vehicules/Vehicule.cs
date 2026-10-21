@@ -28,6 +28,11 @@ namespace Ranch
         public string Nom => nom;
         public Collider Corps => corps;
         public bool EstConduite => conducteur;
+        // Le tutoriel l'immobilise (il attend un passager) : les touches ne le font plus avancer.
+        public bool Immobilise { get; set; }
+
+        // Arrêt net (ramené en arrière par la zone du tutoriel…).
+        public void Arreter() => vitesse = 0f;
         public bool EstGareeA(Transform place) => !conducteur && placeActuelle && placeActuelle == place;
 
         // Sauvegarde : la place où il est garé (-1 : nulle part).
@@ -119,7 +124,7 @@ namespace Ranch
         {
             float avancer = 0f, tourner = 0f;
             var clavier = Keyboard.current;
-            if (conducteur && clavier != null)
+            if (conducteur && clavier != null && !Immobilise)
             {
                 // Touches physiques : ZQSD sur AZERTY, WASD sur QWERTY.
                 if (clavier.wKey.isPressed) avancer += 1f;

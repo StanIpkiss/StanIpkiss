@@ -8,17 +8,17 @@ namespace Ranch
     // Le ramassage des œufs d'un nid, sur chaque nid d'un poulailler : panier en main, on vise le nid et [E].
     // La caméra se place au-dessus du nid et le curseur apparaît. Les œufs sont cachés sous du foin et des plumes :
     // on clique dessus un à un pour les écarter. Un œuf dégagé : on appuie dessus et, sans
-    // lâcher, on le porte au panier (tenu en bas à gauche) ; relâché dessus, il y tombe ; relâché au-dessus du nid,
-    // il y retourne ; ailleurs, il casse. On revient au joueur quand le nid est vide ou le panier plein.
+    // lâcher, on le porte au panier (tenu en bas à gauche) ; relâché dessus, il y tombe ; relâché ailleurs, il retourne
+    // doucement dans son nid (un œuf ne casse jamais). On revient au joueur quand le nid est vide ou le panier plein.
     // [E] : repartir à tout moment. Repère : le nid ; cadrage dans « Caméra ».
     public class RamassageOeufs : MiniJeu
     {
         [Header("Ramassage")]
         [Tooltip("Distance (pixels, sur un écran de 1080 de haut) à laquelle un clic touche un brin, une plume, l'œuf ou le panier.")]
         [SerializeField] float rayonClic = 45f;
-        [Tooltip("Secondes pendant lesquelles un œuf cassé reste au sol.")]
-        [SerializeField] float dureeCasse = 1.5f;
-        [Tooltip("Secondes avant de revenir au joueur, une fois le dernier œuf posé ou cassé.")]
+        [Tooltip("Secondes pour qu'un œuf lâché à côté du panier retourne dans son nid.")]
+        [SerializeField, Min(0.05f)] float dureeRetourNid = 0.3f;
+        [Tooltip("Secondes avant de revenir au joueur, une fois le dernier œuf posé.")]
         [SerializeField] float delaiRetour = 0.6f;
 
         Poulailler poulailler;
@@ -49,7 +49,20 @@ namespace Ranch
             peutAgir = false;
             if (nid < 0) return "";
             int oeufs = OeufsDansLeNid;
-            if (oeufs == 0) return "Nid vide";
+            if (poulailler.Couve(nid))
+            {
+                int secondes = poulailler.SecondesAvantEclosion(nid);
+                return $"Un œuf couve : éclosion dans {secondes / 60} min {secondes % 60:00}";
+            }
+            if (oeufs == 0)
+            {
+                // Nid vide : avec un œuf dans le panier, on peut le laisser couver (il deviendra un poussin).
+                var panierCouvaison = mainsDuJoueur.Inventaire.EnMain as Panier;
+                if (!panierCouvaison || panierCouvaison.Oeufs == 0) return "Nid vide (un œuf dans le panier : [E] pour le laisser couver)";
+                if (!poulailler.PlacePourCouver) return $"Poulailler plein : plus de place pour un poussin ({poulailler.MaxPoules} poules au plus)";
+                peutAgir = true;
+                return "Laisser couver un œuf du panier (il éclora en poussin)";
+            }
             string nombre = oeufs == 1 ? "1 œuf" : $"{oeufs} œufs";
             var panierEnMain = mainsDuJoueur.Inventaire.EnMain as Panier;
             if (!panierEnMain) return $"{nombre} : il faut un panier pour les ramasser";
@@ -58,13 +71,25 @@ namespace Ranch
             return $"Ramasser les œufs ({nombre})";
         }
 
+        // Nid vide et œuf dans le panier : l'œuf est laissé à couver (pas de mini-jeu). Sinon : le ramassage.
+        public override void Interagir(Mains mainsDuJoueur)
+        {
+            if (nid >= 0 && OeufsDansLeNid == 0 && !poulailler.Couve(nid))
+            {
+                var panierCouvaison = mainsDuJoueur.Inventaire.EnMain as Panier;
+                if (panierCouvaison && panierCouvaison.Oeufs > 0 && poulailler.LaisserCouver(nid)) panierCouvaison.RetirerOeuf();
+                return;
+            }
+            base.Interagir(mainsDuJoueur);
+        }
+
         protected override string TexteConsigne()
         {
             bool unDegage = false, unCouvert = false;
             foreach (var oeuf in poulailler.OeufsDuNid(nid))
                 if (Poulailler.Degage(oeuf)) unDegage = true;
                 else unCouvert = true;
-            string consigne = oeufTenu ? "Garde appuyé et relâche l'œuf au-dessus du panier (à côté, il casse)"
+            string consigne = oeufTenu ? "Garde appuyé et relâche l'œuf au-dessus du panier"
                 : finRamassage >= 0f ? ""
                 : unDegage && unCouvert ? "Appuie sur un œuf et porte-le au panier sans lâcher, ou clique sur le foin et les plumes"
                 : unDegage ? "Appuie sur un œuf et porte-le au panier sans lâcher"
@@ -103,7 +128,7 @@ namespace Ranch
         {
             if (!actif) return;
 
-            // L'œuf posé ou cassé : on revient au joueur après un instant (le temps de le voir tomber).
+            // Le dernier œuf posé : on revient au joueur après un instant (le temps de le voir tomber).
             if (finRamassage >= 0f)
             {
                 if (Time.time >= finRamassage) Quitter();
@@ -138,23 +163,18 @@ namespace Ranch
             else if (poulailler.PrendreOeuf(nid, oeuf)) oeufTenu = oeuf;
         }
 
-        // Le bouton se relâche : l'œuf porté tombe dans le panier si on est dessus. Relâché au-dessus du nid,
-        // il y retourne doucement (un clic trop court ne casse rien) ; ailleurs, il casse.
+        // Le bouton se relâche : l'œuf porté tombe dans le panier si on est dessus ; ailleurs, il retourne doucement
+        // dans son nid (il ne casse jamais).
         void Relacher()
         {
             if (!oeufTenu) return;
-            if (AuDessusDuPanier()) panier.Recevoir(oeufTenu);
-            else if (DistanceAuCurseur(transform.position) <= RayonClicEcran * 2f)
+            if (!AuDessusDuPanier())
             {
-                poulailler.RemettreOeuf(oeufTenu, nid);
+                StartCoroutine(RevenirAuNid(oeufTenu));
                 oeufTenu = null;
                 return;
             }
-            else
-            {
-                StartCoroutine(Casser(oeufTenu));
-                Annoncer("Œuf cassé !");
-            }
+            panier.Recevoir(oeufTenu);
             oeufTenu = null;
             // Nid vide ou panier plein : on revient au joueur (le temps de voir l'œuf tomber).
             if (OeufsDansLeNid == 0 || PlaceDansPanier <= 0) finRamassage = Time.time + delaiRetour;
@@ -251,21 +271,24 @@ namespace Ranch
             Destroy(morceau.gameObject);
         }
 
-        // Il tombe au sol, s'écrase en flaque jaune, puis disparaît.
-        IEnumerator Casser(GameObject oeuf)
+        // Lâché à côté du panier : il reprend tout de suite sa place dans le nid (on peut le reprendre), et glisse
+        // en douceur de là où on l'a lâché jusqu'à elle, avec un petit arc.
+        IEnumerator RevenirAuNid(GameObject oeuf)
         {
             Vector3 depart = oeuf.transform.position;
-            Vector3 sol = new Vector3(depart.x, poulailler.transform.position.y + 0.005f, depart.z);
-            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.2f)
+            poulailler.RemettreOeuf(oeuf, nid);
+            if (!oeuf || oeuf.transform.parent == null) yield break;
+            var place = oeuf.transform.localPosition;
+            Vector3 departLocal = oeuf.transform.parent.InverseTransformPoint(depart);
+            // Repris en route (il n'est plus dans le nid) : on le laisse au curseur.
+            bool DansLeNid() => oeuf && oeuf.transform.parent;
+            for (float t = 0f; t < 1f && DansLeNid(); t += Time.deltaTime / dureeRetourNid)
             {
-                oeuf.transform.position = Vector3.Lerp(depart, sol, t * t);
+                float k = Mathf.SmoothStep(0f, 1f, t);
+                oeuf.transform.localPosition = Vector3.Lerp(departLocal, place, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.03f;
                 yield return null;
             }
-            oeuf.transform.position = sol;
-            oeuf.transform.localScale = new Vector3(2.2f, 0.15f, 2.2f);
-            foreach (var rendu in oeuf.GetComponentsInChildren<Renderer>()) rendu.material.color = new Color(0.98f, 0.75f, 0.15f);
-            yield return new WaitForSeconds(dureeCasse);
-            Destroy(oeuf);
+            if (DansLeNid()) oeuf.transform.localPosition = place;
         }
 
         void Annoncer(string texte)

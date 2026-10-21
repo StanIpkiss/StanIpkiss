@@ -7,7 +7,7 @@ nids, une mangeoire, un abreuvoir, un coffre, une barrière, une pancarte), Oeuf
 Mangeoire, MangeoireMoyenne, MangeoireGrande, AbreuvoirPoule (+ Moyen, Grand), BarrierePoulailler.
 Générateurs : `ConstructeurPoules`, `ConstructeurGraines`, `ConstructeurAbreuvoirPoule`,
 `ConstructeurBarrierePoulailler`, `ConstructeurStockage` (coffre).
-Relu le 2026-10-16.
+Relu le 2026-10-16 (abreuvoir siphoïde, poules qui mangent plus).
 
 ## Poulailler
 
@@ -29,6 +29,19 @@ Relu le 2026-10-16.
 - **Tests / tutoriel** : `oeufsAuDepart`, `AjouterOeufs(n)`, `ViderLesNids()`, menu contextuel « Remplir les nids
   d'œufs » (en Play).
 
+## Couvaison : un œuf devient un poussin (depuis le 2026-10-18)
+
+- C'est le joueur qui décide : **nid vide + un œuf dans le panier en main → [E] « Laisser couver »** (`RamassageOeufs.Interagir` ;
+  l'œuf sort du panier, il n'est plus à vendre). Au bout de `minutesEclosion` (2 min de jeu, sur le poulailler),
+  `Poulailler.Eclore` détruit l'œuf et fait naître un poussin du prefab `modelePoule` (`Poule.PreparerNaissance` : petit,
+  il grandit en `minutesCroissance`, ne pond pas avant). Il entre dans ce poulailler (`Poule.Start`).
+- Un nid qui couve ne sert plus à pondre (`ReserverNid` le saute) ; sa fiche dit « Un œuf couve : éclosion dans… ».
+- Une poule attrapée ou échappée ne tient plus de place (`Poule.Interagir`, `SortirParLaBarriere` : `Quitter`) ; reposée dans l'enclos, elle la reprend (`Accueillir`, refus si plein).
+- Place : `PlacePourCouver` = poules + œufs qui couvent < `MaxPoules` ; sinon « Poulailler plein ».
+- `modelePoule` est posé sur les trois prefabs par la migration « Mettre à jour les prefabs et les scènes » (étape
+  « couvaison des poulaillers ») et par le générateur. Pas encore sauvegardé (comme les poules).
+- Les poulaillers se vendent à l'agence foncière (170, 340, 510 : `prixPoulaillers`) : voir `Ferme.md`. Reste à faire : le poussin n'a pas de modèle propre (la poule en petit).
+
 ## RamassageOeufs — mini-jeu, sur chaque nid
 
 - Panier en main, [E] sur un nid qui a des œufs : la caméra se place au-dessus du nid, le curseur apparaît
@@ -45,7 +58,9 @@ Un œuf pondu par terre (tous les nids étaient pleins) : panier en main, on le 
 
 ## Mangeoire
 
-- Un `Lot` de graines ; `contenance` (kg, sur chaque prefab : simple, moyenne, grande). `tailleBac` : les graines qui
+- Un `Lot` de graines ; `contenance` (kg, sur chaque prefab : simple 5, moyenne 10, grande 20 ; une poule adulte
+  consomme `kgParMinute` de graines en moyenne (250 g par minute par défaut), la simple se vide en ~5 min avec 4 poules). Au survol : `Etat` (« Mangeoire :
+  3,5 / 5 kg de Graines »). `tailleBac` : les graines qui
   tombent au-dessus entrent. `HauteurSurface`, `Retirer(kg)`, `Ajouter(graines, kg)`, `Accepte`, `Pleine`,
   `AuDessusDuBac(point)`, `AGraines`, `Etat` (texte).
 - Le niveau affiché suit le vrai en douceur ; le lot vieillit. Les poules qui ont faim viennent picorer autour.
@@ -61,8 +76,26 @@ Sac de graines en main, [E] : la caméra se place de côté et le sac vient au-d
 2. **Verser** : la souris penche le sac (gauche/droite) et le monte ou le descend (haut/bas). Au-delà de
    `inclinaisonDebut` (65°) les graines coulent, jusqu'à `debitMax` à `inclinaisonPlein` (130°). Elles mettent le temps
    d'une vraie chute : au-dessus du bac elles entrent (si la mangeoire les accepte et a de la place), sinon elles sont
-   perdues (message « Les graines tombent à côté ! »).
+   perdues (message « Les graines tombent à côté ! »). **Au-dessus du bac, le sac ne verse que ce qui peut encore y entrer** (`Mangeoire.Place`, moins les graines déjà en chute) : mangeoire pleine, plus rien ne coule, le sac garde ce qu'il contient (message « Mangeoire pleine : les graines restent dans le sac »).
 - [E] : le sac revient en main avec ce qui reste ; vide, il est détruit (et quitte l'inventaire).
+
+## L'abreuvoir siphoïde (AbreuvoirPoule, AbreuvoirPouleMoyen, AbreuvoirPouleGrand)
+
+- Le même modèle à trois échelles (1 ; 1,25 ; 1,5 : `AbreuvoirsPoules` dans `ConstructeurAbreuvoirPoule`) : une cuve
+  d'acier brossé (maillage de révolution `Genere/Maillages/CuveSiphon`) sur un collier noir et trois pieds en lame
+  galvanisée, une coupelle noire (`CoupelleSiphon`) en dessous, un tube jaune et un flotteur, un bouchon à poignée sur
+  charnière en haut. Pieds sans collider ; la cuve et la coupelle en ont un.
+- L'avant (où l'on se tient pour verser) est vers -Z du modèle : aucun pied de ce côté ; le bouchon s'ouvre vers +Z.
+- Remplir : seau en main, [E] sur l'abreuvoir → la caméra se cale (mini-jeu `Versement`), le curseur apparaît et le
+  bouchon (`BouchonAbreuvoir`, sur « CharniereBouchon ») est entouré d'un contour blanc léger ; clic dessus : il
+  s'ouvre et la souris reprend le seau, tenu à 8 cm du trou côté joueur ; on vise le trou du haut (le jet y arrive en
+  arc). En repartant, le bouchon se referme. Un
+  employé l'ouvre pour verser et le referme après.
+- L'eau versée va dans la cuve, puis coule par le tube dans la coupelle (filet visible, glouglou) ; les poules boivent
+  dans la coupelle, tout autour. Ce qui manque à un abreuvoir déjà siphoïde est ajouté par `CompleterSiphon`.
+- Stock et temps de remplissage sur chaque prefab (20, 60, 100 unités au départ). Les prefabs d'avant (des bacs)
+  sont transformés sur place par la migration « Ranch > Migrations > Abreuvoirs des poules : siphoïdes » (aussi dans
+  « Mettre à jour les prefabs et les scènes »).
 
 ## Pas encore fait
 

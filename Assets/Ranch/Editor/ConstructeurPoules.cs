@@ -48,16 +48,19 @@ namespace Ranch.Editeur
             Creer(PrefabOeufAuSol);
             var oeufAuSol = PrefabModele(PrefabOeufAuSol, ConstruireModeleOeufAuSol, DossierPoulailler);
             var mangeoire = PreparerGraines(reglages, crees);
-            Creer(PrefabAbreuvoirPoule);
+            PreparerAbreuvoirsPoules(reglages, crees);
             var abreuvoir = PrefabAbreuvoirDesPoules(reglages);
             Creer(PrefabBarrierePoulailler);
             var barriere = PrefabBarriereDuPoulailler();
+            var coffre = PrefabCoffre(crees);
             GameObject dernier = null;
-            foreach (var (nom, taille, nids) in Poulaillers)
+            for (int i = 0; i < Poulaillers.Length; i++)
             {
+                var (nom, taille, nids) = Poulaillers[i];
+                int cases = CasesCoffresPoulaillers[i];
                 Creer(nom);
                 dernier = PrefabModele(nom, () => ConstruireModelePoulailler(nom, taille, nids, oeuf, couverture, oeufAuSol, mangeoire, abreuvoir,
-                    barriere, reglages), DossierPoulailler);
+                    barriere, coffre, cases, reglages), DossierPoulailler);
             }
             Creer("Panier");
             PrefabModele("Panier", ConstruireModelePanier, DossierObjets);
@@ -131,7 +134,8 @@ namespace Ranch.Editeur
         // Un enclos grillagé (repère : centre de l'enclos, l'entrée au sud, vers -Z) avec, au fond, une cabane
         // ouverte devant sur toute la largeur, et ses nids alignés contre le mur du fond.
         static Transform ConstruireModelePoulailler(string nom, Vector2 taille, int nombreNids, GameObject oeuf, GameObject couverture,
-            GameObject oeufAuSol, GameObject mangeoire, GameObject abreuvoir, GameObject barriere, ReglagesRanch reglages)
+            GameObject oeufAuSol, GameObject mangeoire, GameObject abreuvoir, GameObject barriere, GameObject coffre, int casesCoffre,
+            ReglagesRanch reglages)
         {
             var bois = MateriauExistant("BoisSombre", new Color(0.33f, 0.21f, 0.12f));
             var grillage = MateriauExistant("Metal", new Color(0.55f, 0.57f, 0.6f));
@@ -195,6 +199,8 @@ namespace Ranch.Editeur
             Lier(poulailler, "modeleOeuf", oeuf);
             Lier(poulailler, "modeleCouverture", couverture);
             Lier(poulailler, "modeleOeufAuSol", oeufAuSol);
+            var prefabPoule = TrouverPrefab("Poule");
+            if (prefabPoule) Lier(poulailler, "modelePoule", prefabPoule.GetComponent<Poule>());
             Regler(poulailler, "nids", p =>
             {
                 p.arraySize = nids.Length;
@@ -204,7 +210,24 @@ namespace Ranch.Editeur
             AjouterMangeoire(t, taille, mangeoire);
             AjouterAbreuvoirPoule(t, taille, abreuvoir);
             AjouterBarrierePoulailler(t, taille, barriere);
+            AjouterCoffre(t, taille, coffre, casesCoffre);
+            AjouterPancartePoulailler(t, taille);
             return t;
+        }
+
+        // La pancarte du poulailler, la même que celle qu'on tient en main (planche de 0,3 × 0,42 m dans son cadre sombre, voir
+        // ConstruirePancarteEnMain) : accrochée dehors sur le grillage de devant, à gauche de l'entrée (du côté opposé aux
+        // gonds de la barrière), qu'on prend en main pour lire les poules (voir Pancarte, FichePancarte).
+        static void AjouterPancartePoulailler(Transform poulailler, Vector2 taille)
+        {
+            var bois = MateriauExistant("BoisSombre", new Color(0.33f, 0.21f, 0.12f));
+            var planche = MateriauExistant("Cloture", new Color(0.93f, 0.91f, 0.86f));
+            float x = -(taille.x / 2f + LargeurEntreePoulailler / 2f) / 2f;
+            var pancarte = Vide("Pancarte", poulailler, new Vector3(x, 0f, -taille.y / 2f - 0.03f));
+            var panneau = AccrocherPanneau(pancarte, 0.55f, bois, planche);
+            var composant = pancarte.gameObject.AddComponent<Pancarte>();
+            Lier(composant, "poulailler", poulailler.GetComponent<Poulailler>());
+            Lier(composant, "panneau", panneau);
         }
 
         // Le ramassage sur un nid : un collider pour le viser (les poules le traversent, voir Poulailler.LaisserPasser)

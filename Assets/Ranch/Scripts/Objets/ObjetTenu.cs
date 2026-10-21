@@ -59,6 +59,16 @@ namespace Ranch
             transform.localRotation = Quaternion.identity;
         }
 
+        // Porté par un employé : dans sa main (« main », son repère), visible, jusqu'à ce qu'il le range.
+        public void Porter(Transform main)
+        {
+            gameObject.SetActive(true);
+            transform.SetParent(main, false);
+            transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            EnMain = false;
+            if (prise) prise.enabled = false;
+        }
+
         // Rangé dans l'inventaire : caché, il garde son contenu.
         public virtual void Ranger()
         {

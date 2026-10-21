@@ -53,12 +53,22 @@ namespace Ranch
             sonEau.Play();
         }
 
+        // Un employé tient l'ouverture de son seau juste sur le filet, à sa distance, penchée face à l'eau qui arrive.
+        protected override void PiloterEmploye()
+        {
+            float t = distance / Mathf.Max(vitesseSortie, 0.01f);
+            float hauteurFilet = hauteurBec - 0.5f * Gravite * t * t;
+            float inclinaisonFaceAuFilet = Mathf.Atan2(vitesseSortie, Gravite * t) * Mathf.Rad2Deg;
+            hauteur = Mathf.MoveTowards(hauteur, hauteurFilet, 0.8f * Time.deltaTime);
+            inclinaison = Mathf.MoveTowards(inclinaison, inclinaisonFaceAuFilet, 90f * Time.deltaTime);
+        }
+
         // Calcule la trajectoire du filet dans le plan de la source (u = le long du
         // filet, v = hauteur) et l'arrête au premier obstacle : flanc du seau ou surface
         // du bassin ; s'il passe l'ouverture, il continue dedans jusqu'à l'eau.
         protected override void FaireCoulerEau()
         {
-            bool avecRecipient = actif && recipient;
+            bool avecRecipient = EnCours && recipient;
             Vector2 bouche = Vector2.zero, axe = Vector2.up;
             if (avecRecipient) LireRecipient(out bouche, out axe);
             Vector2 travers = new Vector2(axe.y, -axe.x);

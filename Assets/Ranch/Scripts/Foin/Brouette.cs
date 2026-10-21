@@ -60,12 +60,15 @@ namespace Ranch
         public TypeObjet Type => moyenne ? TypeObjet.BrouetteMoyenne : TypeObjet.Brouette;
         public int Niveau => 0;
         public Vector3 CentreCaisse => centreCaisse.position;
+        public Vector3 CentreOuverture => centreCaisse.position;
 
-        // La fourche est-elle au-dessus de la caisse ? (calculé dans le repère de la brouette)
+        // La fourche est-elle au-dessus de la caisse, ou déjà dedans ? (calculé dans le repère de la brouette)
+        // La fourche traverse les bords : lâché dans la caisse, même bas (jusqu'au fond, 15 cm sous son centre), le
+        // foin y tombe aussi.
         public bool EstAuDessus(Vector3 point)
         {
             Vector3 p = centreCaisse.InverseTransformPoint(point);
-            return Mathf.Abs(p.x) <= 0.4f && Mathf.Abs(p.z) <= 0.5f && p.y >= 0.05f;
+            return Mathf.Abs(p.x) <= 0.4f && Mathf.Abs(p.z) <= 0.5f && p.y >= -0.15f;
         }
 
         public float Recevoir(Nourriture nourriture, float quantite, float age) =>
@@ -107,9 +110,31 @@ namespace Ranch
             Emplacement = proche && distance < 0.05f ? proche : null;
         }
 
+        // ───── Poussée par un employé (Employe : il la place lui-même devant lui chaque image) ─────
+
+        public Employe Employe { get; private set; }
+        public bool PousseeParLeJoueur => pousseur;
+
+        public void PrendrePar(Employe employe)
+        {
+            Employe = employe;
+            Emplacement = null;
+            foreach (var c in colliders) c.enabled = false;
+        }
+
+        // Il la lâche à cet endroit (garée si c'est sur un emplacement).
+        public void LacherPar(Employe employe, Vector3 position, Quaternion rotation)
+        {
+            if (Employe != employe) return;
+            Employe = null;
+            foreach (var c in colliders) c.enabled = true;
+            PoserA(position, rotation.eulerAngles.y);
+        }
+
         public string Decrire(Mains mains, out bool peutAgir)
         {
             peutAgir = false;
+            if (Employe) return $"{Employe.Nom} pousse la brouette";
             if (mains.BeteMenee) return $"Les mains sont prises par le licol de {mains.BeteMenee.Nom}";
             if (mains.Pancarte) return "Les mains sont prises par la pancarte (remets-la sur son poteau)";
             if (!mains.Inventaire.APlace) return "Inventaire plein";

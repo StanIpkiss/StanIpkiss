@@ -6,11 +6,11 @@ namespace Ranch.Editeur
 {
     // Migration (on peut la relancer : ce qui existe déjà est laissé tel quel) : les graines des poules.
     // Crée la fiche Nourritures/Graines, les sacs (Prefabs/Objets/SacGraines5kg, 10kg, 20kg) et la mangeoire
-    // (Prefabs/Poulailler/Mangeoire) ; liste les sacs dans les réglages si la liste est vide (ils sont alors en vente
-    // au magasin d'alimentation) ; pose une mangeoire dans chaque poulailler qui n'en a pas. Rien d'autre n'est touché.
+    // (Prefabs/Poulailler/Mangeoire, MangeoireMoyenne, MangeoireGrande) ; liste les sacs et les trois mangeoires dans
+    // les réglages si leurs listes sont vides (en vente aux magasins d'alimentation et de matériel ; ce jour-là, la
+    // mangeoire simple passe à 5 kg) ; pose une mangeoire dans chaque poulailler qui n'en a pas. Rien d'autre n'est touché.
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Migrations/Ajouter les graines et les mangeoires des poules")]
         public static void AjouterGraines()
         {
             var faits = new List<string>();

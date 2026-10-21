@@ -8,13 +8,12 @@ namespace Ranch.Editeur
     // (instances du prefab) l'ont aussitôt.
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Migrations/Ajouter le remplissage de la mangeoire")]
         public static void AjouterRemplissageMangeoire()
         {
             var prefab = TrouverPrefab(PrefabMangeoire);
             if (!prefab)
             {
-                Debug.LogWarning("Ranch : pas de prefab Mangeoire : lance d'abord « Ajouter les graines et les mangeoires des poules ».");
+                Debug.LogWarning("Ranch : pas de prefab Mangeoire : lance d'abord « Ranch > Mettre à jour les prefabs et les scènes ».");
                 return;
             }
             bool fait = false;

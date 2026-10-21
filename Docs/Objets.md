@@ -69,13 +69,13 @@ Utilisable à pied et à cheval (`[DefaultExecutionOrder(100)]` : après Cheval)
   de côté, elle rebondit. Prise si une cible libre est à moins de `rayonPrise` du centre.
 - Attaché : clic droit = `EnleverLeLasso` ; une bête sauvage qui se débat : chaque clic gauche = `Tirer()` (jauge dans
   le texte `Aide`). `ChangerDeCible(nouvelle)` : la bête sauvage maîtrisée laisse sa place à son espèce.
-- `Lasso.Retient(boeuf)` : vrai si un lasso tient cette bête (on peut alors monter à cheval avec elle au bout).
+- `Lasso.Retient(bovin)` : vrai si un lasso tient cette bête (on peut alors monter à cheval avec elle au bout).
 - Dessin : deux LineRenderer dans le monde (boucle 36 points, corde 64 points). En l'air, forme calculée (goutte
   pincée, irrégularités, ondulation). Au sol : `CordeSimulee` (Verlet : gravité, frottement, raideur de la boucle,
   la corde ne s'étire pas, dégagement des obstacles par `Physics.ComputePenetration` avec une sonde SphereCollider
   « SondeCorde » en trigger, couche Ignore Raycast).
 - `ICibleLasso` : `Nom`, `transform`, `PeutEtreAttrapee`, `Attraper(mains, lasso)`, `TenueAuLasso(mains, lasso)`,
-  `EnleverLeLasso(mains)`. Implémenté par `Boeuf` (libre, pas sauvage) et `BeteSauvage` (sauvage).
+  `EnleverLeLasso(mains)`. Implémenté par `Bovin` (libre, pas sauvage) et `BeteSauvage` (sauvage).
 - Prix `prixLasso` ; vendu au magasin de matériel ; modèle des lassos achetés = `Lasso.Tous[0]`.
 
 ## PoseObjets (sur le joueur) — poser un ObjetAPoser

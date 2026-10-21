@@ -1,33 +1,65 @@
 # Animaux : bœufs, poules, chien, bêtes sauvages
 
-Dossier : `Assets/Ranch/Scripts/Animaux/` (`Animal`, `Boeuf`, `Poule`, `Chien`, `BeteSauvage`, `IApprivoisable`).
-Prefabs : `Prefabs/Animaux/` (Boeuf, Poule, Chien, Niche, TaureauNoir). Les animaux de `Prefabs/Decor` (VacheDecor,
+Dossier : `Assets/Ranch/Scripts/Animaux/` (`Animal`, `Bovin`, `Poule`, `Chien`, `BeteSauvage`, `IApprivoisable`,
+`Detresse`, `SonsBetes`, `Cervide`).
+Prefabs : `Prefabs/Animaux/` (Bovin, Vache, Taureau, Poule, Chien, Niche, TaureauNoir). Les animaux de `Prefabs/Decor` (VacheDecor,
 PouleDecor…) sont des maquettes sans script.
-Relu le 2026-10-16.
+Relu le 2026-10-19 (Boeuf renommé Bovin ; prefabs Vache et Taureau séparés, leurs réglages sortis de ReglagesRanch ; poule : taille selon l'âge, ration en kg/minute) ; avant : 2026-10-18 (poules : réglages de ponte par terre) ; avant : 2026-10-17 (modèle animé de la poule ajouté, pas encore branché) ; avant : 2026-10-16 (bœuf laissé hors d'un pâturage ; santé par paliers et détresse des bêtes ; poules : 0,03 L par point de soif, ration 2).
 
-## Animal — base commune (Boeuf, Poule)
+## Animal — base commune (Bovin, Poule)
 
 - `CharacterController` obligatoire : un vrai corps qui bute sur les clôtures et les autres bêtes.
 - Jauges `Soif`, `Faim`, `Sante` (0 à 100, abstraites : chaque espèce les tient).
 - **Qualité d'élevage** `Qualite` (0–100) = moitié la moyenne des jauges sur toute la vie (`SuivreJauges(minutes)`),
   moitié la note moyenne de ce qu'elle a mangé (`NoterRepas`). Niveau : `ReglagesRanch.NiveauElevageDe` (excellent
   > 90, bon ≥ 70, moyen > 50, sinon mauvais). Non sérialisé : un veau repart de zéro.
-- **Santé** : `SanteGagnee(minutes, seuilBienNourri, perte, gain)` : perte si soif OU faim à 0 ; gain si les deux sont
-  au-dessus du seuil ; plus l'effet de la nourriture (Positif tant qu'elle en mange ; NegatifALaLongue si c'est sa
-  seule nourriture depuis `minutesAvantEffetNegatif`).
+- **Santé** : `SanteGagnee(minutes, seuilBienNourri, gain, perte, secondesUneVide, secondesDeuxVides)` : gain si soif
+  et faim sont au-dessus du seuil ; plus l'effet de la nourriture (Positif tant qu'elle en mange ; NegatifALaLongue si
+  c'est sa seule nourriture depuis `minutesAvantEffetNegatif`). **Privation** : `perte` points (5) d'un coup, toutes
+  les `secondesPerteUneJaugeVide` (60 s) si la soif OU la faim est à 0, toutes les `secondesPerteDeuxJaugesVides`
+  (30 s) si les deux le sont (le compteur repart à zéro dès qu'elle a bu ou mangé). Réglages : `ReglagesRanch`
+  (bœufs : `perteSante`…), prefab Poule (poules). Pas de mort : à 0 de santé, elle y reste (et crie toujours).
+- **Detresse** (sur le prefab de chaque bête ; ajoutée au lancement si elle manque ; migration « Ranch > Migrations >
+  Détresse des bêtes », aussi dans « Mettre à jour les prefabs et les scènes ») : à chaque perte de santé, la bête
+  rougit (`couleurFlash`, `forceFlash`, `dureeFlash` : MaterialPropertyBlock sur `_BaseColor`, la robe est gardée),
+  chancelle la tête basse (`angleChancelle`, `dureeChancelle` ; seulement libre, pas dans les bras ni la remorque) et
+  pousse un cri plaintif (`cri` Auto = meuglement pour un bœuf, caquètement pour une poule ; `volumeCri`,
+  `distanceCri`, son 3D). Les cris sont fabriqués par code dans `SonsBetes` (`Meuglement`, `Caquetement`).
 - **Poids** : `PoidsPris(gainBrut, poids, poidsMax)` = gain × (1 − (poids/max)²) : vite au début, jamais au-delà.
-- Déplacement : `Avancer(cible, vitesse)` (ralentit tant qu'elle n'est pas tournée vers la cible, compte
-  `tempsBloque`), `Bloquee()` (bloquée 1,5 s → elle change de but), `Regarder(point)`.
+- Déplacement : `Avancer(cible, vitesse, tolerance = 0,15)` (ralentit tant qu'elle n'est pas tournée vers la cible, compte
+  `tempsBloque` ; la tolérance est l'écart d'arrêt, resserrée pour une place de repas), `Bloquee()` (bloquée 1,5 s →
+  elle change de but), `Regarder(point)`.
+- **Repas : détecter la nourriture pour que la bouche tombe dessus** (logique commune, `PointDeBouche`) : une bête ne
+  mange pas « devant l'objet » mais à un point précis de la nourriture. `PointDeBouche(emprise, depuis, enfoncement,
+  hauteur)` donne ce point : le plus proche d'elle sur l'emprise de l'objet (mangeoire, abreuvoir, râtelier…), enfoncé
+  vers son centre, à la hauteur de ce qu'il contient. Chaque espèce fournit sa **portée de bouche** (distance entre son
+  pivot et son bec ou son museau, tête baissée) et son enfoncement : elle se place à `portée − enfoncement` du bord,
+  s'arrête avec une tolérance serrée (4 cm), regarde ce point, et sa **hauteur** règle le geste (l'animation du sol à
+  l'animation du bac). Appliqué à la poule (voir plus bas). Les bœufs gardent leurs places propres
+  (`Abreuvoir.PlacePour`, `Ratelier.PlacePour`, réglées par `distanceBete` sur chaque objet) : à passer sur cette logique
+  quand ils auront leur modèle animé.
 
-## Boeuf — vache ou taureau (prefab Animaux/Boeuf)
+## Bovin — vache ou taureau (prefab Animaux/Bovin)
 
 Implémente `IInteractif`, `ICibleLasso`, `IApprivoisable`.
 
 ### Identité
-- Un prefab pour les deux sexes (`sexe`) : `cornes` (taureau) ou `pis` (vache). `statsVache` (poidsMax 600, faim ×1)
-  et `statsTaureau` (750, faim ×1,2 : mange et grossit plus).
+- **Trois prefabs, un composant `Bovin`** (`sexe` ; `cornes` pour le taureau, `pis` pour la vache) : **Vache** et
+  **Taureau** (copies indépendantes du Bovin, créées par la migration `AjouterVacheEtTaureau`, aussi dans « Mettre à jour
+  les prefabs et les scènes ») ont chacun leurs réglages sur le prefab : `poidsNaissance`, `poidsAdulteDepart`,
+  `poidsMax`, `minutesCroissance`, `secondesFaimPleineAVide`, `secondesSoifPleineAVide`, `kgFoinParMinute`,
+  `minutesGestation`, `minutesRepos` (**plus dans `ReglagesRanch`**, où restent ce que les bovins ont en commun :
+  seuils soif/faim/appel, vitesses, valeurs de départ, santé, `multiplicateurPrisePoids`, `multiplicateurCroissanceVeau`).
+  **Prix** aussi sur le prefab : `prixAchatAdulte` ; les prix du **veau** (achat et vente à l'abattoir, à prix fixe) sont sur le prefab **Veau** (composant `Veau`, lié par le champ `veau` des trois prefabs ; migration `AjouterVacheEtTaureau`) (marché), `prixKgAbattoir`, `prixKgBoucher`
+  (vache 300 / 2000 € et 1 / 2 €/kg ; taureau 500 / 3100 € et 1,2 / 2,5 €/kg) ; la poule a `prixAchat` (40 €).
+  Valeurs de départ de la vache : 60 / 250 / 600 kg, 3,3 min, 225 s de faim, 300 s de soif, 26,7 kg/min de foin,
+  1,1 min de gestation, 5 min de repos ; du taureau : 750 kg, 187,5 s de faim (faim ×1,2), 32,04 kg/min.
+  Le prefab Bovin d'origine (et les bêtes déjà posées dans les scènes) a pris les valeurs de la vache : un taureau
+  posé sous forme de Bovin a donc celles d'une vache jusqu'à ce qu'il soit remplacé par le prefab Taureau.
+  Les trois prefabs portent `modeleVache` / `modeleTaureau` : `ModelePour(sexe)` donne le prefab du bon sexe, utilisé
+  par les naissances (`MettreBas`), le marché (`MenuMarche`), la sauvegarde et le tutoriel (sinon le modèle de l'appelant).
 - Nom et robe tirés du numéro d'arrivée (`Paturage.AttribuerNumero()`, remis à zéro à chaque Play) : listes de noms
-  masculins/féminins, 5 robes. Taille = √(poids / poidsDepart) : on voit ses bêtes profiter.
+  masculins/féminins, 5 robes. Taille = √(poids / poidsAdulteDepart) : on voit ses bêtes profiter.
 - Âge en minutes ; `AgeMois` = minutes × 60 / `secondesParMois`. Adulte si âge ≥ `minutesCroissance`. Un veau naît à
   `poidsNaissance` et grossit × `multiplicateurCroissanceVeau`.
 
@@ -47,23 +79,26 @@ Echappee.
   ou ne mange qu'au bord (première rangée), les autres attendent derrière.
 - **Boire** : retire `eauParPointDeSoif` d'eau par point ; rassasiée à 98 ; la queue remue (et 3 s après).
 - **Brouter** : l'herbe s'use dans `Paturage`, brouter ne fait que nourrir. **Foin** : vide le râtelier au rythme de
-  `FoinRatelierParPointDeFaim` (un râtelier plein dure `minutesRatelierPourUneBete` pour une bête).
+  `FoinParPointDeFaim` : `kgFoinParMinute` (sur le prefab, 26,7 kg/min pour la vache) de foin par minute de faim
+  perdue, en moyenne (elle mange seulement quand elle a faim).
 - `Manger(nourriture, unites)` : faim + valeur nutritive, note, poids.
 - **Accourir** : `Paturage.EauVersee` → celles qui ont un peu soif (< `seuilAppelEau`) ; `FoinDepose` → seulement si le
   pâturage est épuisé et faim < `seuilAppelNourriture`.
 
 ### Reproduction (`Reproduire`)
 Vache adulte bien nourrie + taureau adulte bien nourri et libre dans le même pâturage + de la place pour le veau
-(occupants + veaux à naître < capacité) → pleine pour `minutesGestation`. Naissance (`MettreBas`) : copie d'elle-même,
-sexe au hasard, `DernierVeau`. Puis repos `minutesReposApresNaissance`. Rien pendant qu'elle est avec le joueur.
+(occupants + veaux à naître < capacité) → pleine pour `minutesGestation`. Naissance (`MettreBas`) : le prefab du sexe tiré
+au hasard (`ModelePour`), sinon une copie d'elle-même ; `DernierVeau`. Puis repos `minutesRepos`. Rien pendant qu'elle est avec le joueur.
 
 Drapeaux statiques (posés par l'ancien tutoriel de Walt) : `ReproductionNaturelle`, `GestationEnPause`, `Immortelles`
 (santé jamais sous 1), `EvasionsPossibles`.
 
 ### Avec le joueur
 - **Licol** : [E] « Prendre X au licol » → `Menee` : elle suit à 2,5 m, plus vite si elle est distancée (jusqu'à
-  10 m/s). [G] `Lacher()` seulement dans un pâturage qui a de la place (`PasDeLacher()` donne la raison) ; elle y vit
-  alors.
+  10 m/s). [G] `Lacher()` (`TexteLacher`) : dans un pâturage, elle y vit alors (refusé s'il est plein :
+  `PasDeLacher()` donne la raison) ; dehors, « Laisser X ici » (`LaisserIci`) : elle passe en Echappee autour de cet
+  endroit (sans boire ni manger, ne rentre pas seule), `laissee` vrai : sa fiche dit « laissée hors du pâturage ». Elle
+  compte toujours pour son pâturage. Le clic droit du lasso fait pareil.
 - **Remorque** : `MonterDans(remorque, place)` (enfant de la place, collision ignorée avec le pick-up) ; [E] sur elle →
   `Remorque.Decharger` → `DescendreA` (de nouveau au licol).
 - **Lasso** : `PeutEtreAttrapee` = pas sauvage et libre ; `Attraper` → Menee ; clic droit → lâchée si possible, sinon
@@ -84,29 +119,81 @@ que le chien travaille (`Chien.AuTravail`).
 - `Teleporter(position, rotation)` : son pâturage a été déplacé au PC.
 - `Description` : « Veau mâle », « Vache · pleine, naissance dans 2 min 30 », « ÉCHAPPÉE… », « Taureau sauvage ».
   Fiche affichée en la regardant (InterfaceJeu).
-- Sauvage (composant `BeteSauvage`, case cochée) : Boeuf ne fait plus rien (sauf sa taille) ; `Apprivoiser(mains)` →
+- Sauvage (composant `BeteSauvage`, case cochée) : Bovin ne fait plus rien (sauf sa taille) ; `Apprivoiser(mains)` →
   rejoint le pâturage le plus proche, menée au bout du lasso ; `DevenirSauvage()` → quitte le joueur et son pâturage.
 
 ## Poule (prefab Animaux/Poule)
+- **Ponte par terre** (tous les nids pleins) : `minutesEntrePontesAuSol` (0 = comme `minutesEntrePontes`) règle le délai entre deux œufs pondus par terre ; `pondParTerre` décoché : elle ne pond plus tant qu'un nid n'est pas libre (`IntervallePonte`).
 
 Tous ses réglages sont sur le prefab (pas dans ReglagesRanch, sauf la note des nourritures et `secondesParMois`).
 - Vit dans un `Poulailler` : le champ, sinon celui qui la contient au lancement. Poulailler plein → elle n'y est pas
   comptée, flâne et ne pond pas.
 - Évolue sur `Temps.MinutesEcoulees` : soif lente (600 s de pleine à vide), faim (120 s), santé, âge (`estNee` coché =
-  poussin ; poule à `minutesCroissance` 20 min, taille de `tailleNaissance` à 1 selon le poids).
+  poussin ; adulte à `minutesCroissance` : 20 dans le script, **4 sur le prefab** ; taille de `tailleNaissance` à 1 selon
+  l'âge, en ligne droite : petit à la naissance, taille normale à `minutesCroissance`, quoi qu'elle ait mangé).
 - **Ponte** : un compte à rebours `minutesEntrePontes` (3 min) qui n'avance que si elle est adulte, bien nourrie, dans
   son poulailler, ni échappée ni tenue. Prêt → `ReserverNid` (le plus proche avec de la place, pas réservé) → y va →
   `secondesDansLeNid` → `Poulailler.Pondre`. Tous les nids pleins → elle pond par terre (`PondreAuSol`).
 - Soif < seuil et un abreuvoir du poulailler a de l'eau → elle va boire ; faim < seuil et une mangeoire a des graines
   qu'elle accepte (`nourrituresAcceptees` : Graines, Foin) → elle picore. Elle se place au bord (`PlaceAuBord`), jamais
   dessus ; `marcheMax` bas (stepOffset) pour ne pas y grimper, et elle redescend si elle est perchée.
-- Manger : `UnitesVoulues` (proportionnel à son poids : `rationParKg`), `Manger`, poids (`vitessePrisePoids`, max
-  `poidsMaxAdulte`) ; boire : `eauParPointDeSoif`.
+- Manger : `UnitesVoulues` / `Manger`. La faim baisse de 100 en `secondesFaimPleineAVide` (120 s) ; sous `seuilFaim`
+  (60) elle va à la mangeoire et mange jusqu'à 98 (`secondesPourManger`, 20 s de 0 à 100). Ce qu'elle prend remplit
+  exactement la faim perdue : en moyenne elle consomme `kgParMinute` (kg par minute pour une poule adulte, 0,25 par
+  défaut ; un poussin au prorata de son poids ; la valeur nutritive de la nourriture n'entre pas en compte). Pas de
+  prélèvement continu : la mangeoire perd seulement quand une poule y mange. Poids (`vitessePrisePoids`, 0,025, max `poidsMaxAdulte`). Le poids pris suit les kg mangés : si l'on change `kgParMinute`,
+  changer `vitessePrisePoids` à l'inverse pour garder la même croissance ; boire : `eauParPointDeSoif` (0,03 L sur le prefab : ~1,1 L pour passer de 60 à 98). Elle boit
+  dans `Abreuvoir.EauABoire` (la coupelle de 2 L d'un siphoïde) : une valeur trop forte (elle était à 1 L) vide la
+  coupelle en une gorgée, elle repart et sa soif ne remonte jamais.
 - **Évasion** par la barrière ouverte (`chanceEvasion` 0,25) → échappée : erre près de la sortie, ne mange, ne boit ni
   ne pond plus, ne revient pas seule.
 - **Dans les bras** : [E] « Attraper » (mains vides exigées) → enfant de la caméra (`mains.PouleTenue`) ; [G]
   `Poser(joueur)` : dans un poulailler qui a de la place, elle y vit ; dehors, elle est échappée.
 - Fiche : `Ponte` (« Œuf dans 1 min 20 », « Va pondre »…). Pas sauvegardée.
+
+### Modèle animé de la poule (`Assets/Ranch/Modeles/Poule/`, dans le prefab Animaux/Poule depuis le 2026-10-17)
+
+- `Poule.fbx` : maillage low-poly texturé (`Poule_Couleur.png`, matériau `M_Poule` à passer en URP/Lit), squelette de
+  11 os (rig Generic) et 8 clips à 24 i/s : `hen_idle` (regarde autour de lui, 72 images), `hen_walk` (marche sur place,
+  18 images, ~0,38 m/s pour que les pieds ne glissent pas), `hen_eat` (picore au sol, 72 images), `hen_eat_raised`
+  (picore dans un bac : le bec reste à ~15 cm du sol et avance de ~36 cm, 72 images), en boucle ; et les
+  raccords `hen_idle_to_walk`, `hen_walk_to_idle`, `hen_idle_to_eat`, `hen_eat_to_idle` (8 à 12 images). Fait sous
+  Blender (`D:\Blender\Projects\MyRanch\Animals\Poule\`, script `export_unity.py`) : ne pas renommer les clips, leur
+  identifiant dépend de leur nom.
+- `Poule.controller` : paramètres `Vitesse` et `HauteurRepas` (float), `Mange` (bool) ; états Repos (défaut), Marche,
+  Manger et les deux raccords de la marche qui s'enchaînent seuls. Marche si `Vitesse` > 0,1, s'arrête sous 0,1 ou si
+  `Mange` ; mange tant que `Mange` est vrai. Manger est un arbre de mélange sur `HauteurRepas` : `hen_eat` (le sol) à 0,
+  `hen_eat_raised` (un bac) à 0,15 (mangeoire : graines à 13-19 cm ; abreuvoir : eau à 14 cm ; au sol, le bec passerait
+  dessous). Entrée et sortie par un fondu de 0,25 s (les clips `hen_idle_to_eat` / `hen_eat_to_idle` ne servent plus).
+  Réglé par la migration « Ranch > Migrations > Poule : régler le contrôleur d'animation »
+  (`Editor/Migrations/ReglageControleurPoule.cs`, relançable : boucles et pas de compression sur le FBX, états et
+  transitions du contrôleur).
+- Dans le prefab `Animaux/Poule` : migration « Ranch > Migrations > Poule : mettre le modèle animé dans le prefab »
+  (`Editor/Migrations/AjoutModelePoule.cs`, relançable, demande le contrôleur réglé avant). Elle range les cubes d'avant
+  (Corps, Pattes, Queue, Tete) cachés sous « Ancien modele (cubes) » (pour revenir en arrière : réactiver ce nœud et
+  supprimer « Modele »), pose « Modele » (le FBX, échelle 0,5, regarde vers +Z), son matériau URP `PouleModele`
+  (`Genere/Materiaux`, texture `Poule_Couleur`) et son `Animator` sur `Poule.controller`, et ajoute `PouleAnimation` sur
+  la racine. Le prefab est créé une fois par `ConstructeurScene` (jamais écrasé) : s'il est supprimé puis recréé, il
+  repasse en cubes et la migration le remet. Le champ `tete` de `Poule` pointe la tête cachée des cubes : `AnimerTete`
+  tourne dans le vide, sans effet.
+- `PouleAnimation` (`Scripts/Animaux/`) : envoie `Vitesse` (mesurée sur la position, 0 dans les bras ou après une
+  téléportation) et `Mange` à l'Animator. `Poule.EnTrainDeManger` : à la mangeoire (`Mange`), à l'abreuvoir (`Boit`), ou
+  une pause de flânerie sur deux (tirage `picoreEnPause` au début de la pause) ; l'autre moitié du temps elle est au
+  repos (regarde autour d'elle). `Poule.HauteurRepas` : hauteur du point qu'elle picore (`PointDeBec` : le point de la
+  nourriture le plus proche de son bec, graines sous le rebord de la mangeoire, eau de la coupelle de l'abreuvoir ;
+  0 pour le sol), ramenée à une poule adulte ; les poussins, plus petits, ont le bec plus bas que le bac.
+  Réglages sur le prefab : `porteeBec` (0,36 m : pivot → bec, tête baissée) et `enfoncementBec` (0,07 m : le bec dépasse
+  le bord) ; elle se place à `porteeBec − enfoncementBec` du bord (au moins `distanceAuBord` de son corps) et s'arrête
+  à 4 cm de sa place. **Une place par poule** (`PlaceAuBord`) : 24 places régulières sur le pourtour du bac (tournées au
+  hasard à chaque fois, la normale de chaque face vers l'extérieur ; pour l'abreuvoir siphoïde, le pourtour de la
+  coupelle), dans l'enclos et pas sur un autre objet ; une place est « prise » par une autre poule du même bac qui y
+  va (`VersMangeoire` / `VersAbreuvoir` : sa destination) ou qui y mange (sa position) à moins de `LargeurPoule`
+  (0,34 m) ; elle prend la plus proche libre, sinon la moins proche des autres (elles se serrent sans se superposer).
+  Avant, la place venait du point le plus proche d'un point très lointain : un coin du bac, toujours le même. `Poule.EstTenue` : dans les bras. La marche est jouée jusqu'à 2,2 fois plus vite
+  (`accelerationMax`) quand la poule va plus vite que la marche de l'animation (`vitesseDeMarche` 0,19 m/s à
+  l'échelle 1) : à 0,7 m/s les pieds glissent encore un peu.
+- Les photos du magasin (`PhotographierBetes`) et celles des fiches se font à partir du prefab : à refaire pour que la poule y
+  ait son nouveau modèle.
 
 ## Chien (prefab Animaux/Chien, niche Animaux/Niche)
 
@@ -117,12 +204,26 @@ Tous ses réglages sont sur le prefab (pas dans ReglagesRanch, sauf la note des 
   échappées), s'il y a la place (`AssezDePlace`) ; il ouvre la barrière de la porte de chaque pâturage concerné, court
   derrière le troupeau, lance `Conduire` sur chaque bête, puis referme quand tout le monde est arrivé.
 - `Chien.AuTravail` (statique) : vrai pendant ce temps (pas d'évasions).
+- Il ne bloque pas le joueur : au `Start`, `Physics.IgnoreCollision` entre son collider (celui qui sert à le viser, [E]) et le CharacterController du joueur ; s'il est à moins de `distanceGene` (1,5 m) du joueur, il s'écarte. (Avant : un collider plein sur le joueur dans un passage.)
+- Son collider ne cache pas ce qu'il y a derrière lui : `Interaction.RayonVisee` préfère un objet utilisable (porte, coffre…) à portée derrière le chien ; on ne lui parle que s'il n'y a rien d'autre à utiliser dans la ligne de visée.
 - Il traverse tout : pas de CharacterController, déplacement direct de la position.
 - Pas de chien dans la carte principale (`avecChien: false`) ni dans le tutoriel de Stanley.
 
+## Cervide (prefabs Animaux/Cerf, Biche, Wapiti — forêt du fleuve de la carte principale)
+
+- Pas un `Animal` (pas de jauges, pas de fiche, pas de CharacterController) : il suit le sol du terrain
+  (`Terrain.activeTerrain`) et refuse les pentes au-delà de `penteMax` (35°), en essayant de biais (`Detours`).
+- Harde (`harde`, numéro) autour de sa clairière (`centre`, `rayon`) : broute (`pauseBroute`, le cou « Tete » baissé de
+  `angleBroute`), marche (`vitesseMarche`) vers un point de la clairière.
+- Fuite : le joueur à moins de `distanceFuite` (à pied) ou `distanceFuiteMonte` (à cheval ou en véhicule :
+  `Mains.Monture`/`Vehicule`) → `Alerter` : elle et les bêtes de sa harde à moins de `alerte` partent au galop
+  (`vitesseFuite`, le « Corps » bondit) à l'opposé du joueur, en revenant en arc vers la clairière si elle s'en éloigne
+  trop ; calme au-delà de `distanceCalme`. Biche plus craintive, wapiti plus lent (réglés à la création du prefab).
+- Inactif à plus de 400 m du joueur. On ne peut pas l'attraper.
+
 ## BeteSauvage + IApprivoisable
 
-- Composant sur les prefabs Boeuf, Cheval et TaureauNoir, avec une case **`sauvage`** (décochée sur les prefabs : une
+- Composant sur les prefabs Bovin, Cheval et TaureauNoir, avec une case **`sauvage`** (décochée sur les prefabs : une
   bête à quelqu'un, le composant ne fait rien). Se coche et se décoche en Play pour tester (`DevenirSauvage` /
   `Calmer`).
 - Sauvage :
@@ -134,9 +235,20 @@ Tous ses réglages sont sur le prefab (pas dans ReglagesRanch, sauf la note des 
 - **Mini-jeu du lasso** : `maitrise` part de `maitriseDepart` (0,35) ; +`gainParClic` par clic gauche ;
   −`perteParSeconde` ; ruades régulières (bond, −`perteRuade`, secousse de la caméra) ; elle tire sur la corde et
   entraîne le joueur à pied (`entrainement`). À 0 elle se libère et fuit ; à 1 elle est maîtrisée : case décochée, puis
-  `IApprivoisable.Apprivoiser(mains)` (Boeuf : une bête du ranch menée au lasso ; Cheval : il se laisse monter, la
+  `IApprivoisable.Apprivoiser(mains)` (Bovin : une bête du ranch menée au lasso ; Cheval : il se laisse monter, la
   corde revient).
 - Donne `Vitesse` et `VitesseLacet` à l'animation de l'espèce (le cheval galope en fuyant), `Agitation` (la main qui
   tient le lasso tremble), `Maitrise`, `SeDebat`.
 - Bac à sable : un taureau, une vache, un cheval et le taureau noir sauvages au nord-est (`ConstructeurBetesSauvages`).
 - Non sauvegardées : elles reviennent sur leur territoire au rechargement.
+
+## Performances (2026-10-20)
+
+- `Bovin.Toutes` : registre public des bovins actifs (remplace les `FindObjectsByType<Bovin>` : chien, fiche de pancarte, déplacement d'un élément, sauvegarde…). Ne pas créer ni détruire de bête en le parcourant (copier d'abord la liste).
+- `Poule.HauteurRepas` est recalculée 5 fois par seconde au plus, sans allocation ; une poule créée dans les bras (achat) ne s'inscrit dans aucun poulailler avant d'être posée. Les matériaux de robe d'un bovin sont détruits avec lui.
+- `Interaction.RayonVisee` n'alloue plus (`RaycastNonAlloc`, tampon de 32 impacts) ; `Employe` garde le poste de gestion en mémoire et attend 0,5 s (au lieu d'une image) quand il est empêché de travailler.
+- `Paturage.Abreuvoirs` n'est recalculée qu'une fois par image ; le pâturage se désabonne des râteliers à sa destruction. `Animal.Rassasiee` (98) est partagée par la poule et le bovin.
+
+## Poules dans la remorque (2026-10-21)
+
+Une poule tenue dans les bras se met dans la remorque à bétail : viser la remorque, [E] « Mettre la poule dans la remorque » (`Interaction` laisse viser la `Remorque` même avec une poule dans les bras ; `Remorque.Interagir` → `Poule.MonterDans`). `Remorque` : `poulesMax` (4) et `placesPoules` (optionnel : sinon elles se tiennent à côté des places des bêtes). Transportée (`Activite.Transportee`), la poule est immobile, ses jauges sont figées, elle suit le pick-up ; la viser puis [E] la reprend dans les bras (puis [G] la pose, dans un poulailler elle y vit). Pas sauvegardé.

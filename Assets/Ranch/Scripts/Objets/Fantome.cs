@@ -30,6 +30,8 @@ namespace Ranch
             modele = source;
             racine = new GameObject("Apercu");
             var origine = source.transform;
+            // À l'échelle de l'objet (un grand coffre est agrandi : l'aperçu doit avoir la taille de ce qu'on posera).
+            racine.transform.localScale = origine.lossyScale;
             foreach (var rendu in source.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (!rendu.enabled || !Visible(rendu.transform, origine)) continue;

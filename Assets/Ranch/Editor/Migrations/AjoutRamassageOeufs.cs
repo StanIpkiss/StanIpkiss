@@ -12,7 +12,6 @@ namespace Ranch.Editeur
     // Rien d'autre n'est touché.
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Migrations/Mettre à jour le ramassage des œufs des poulaillers")]
         public static void AjouterRamassageAuxPoulaillers()
         {
             var faits = new List<string>();

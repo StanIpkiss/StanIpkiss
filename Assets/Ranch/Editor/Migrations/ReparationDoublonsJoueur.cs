@@ -13,7 +13,6 @@ namespace Ranch.Editeur
     // réglages et liens y passent, tout ce qui pointait vers lui pointe vers celui du prefab, puis il est retiré.
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Migrations/Réparer les composants en double du joueur")]
         public static void ReparerDoublonsJoueur() =>
             ModifierScenesGenerees("composants en double du joueur", _ =>
             {

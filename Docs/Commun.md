@@ -20,7 +20,7 @@ void Interagir(Mains mains);                    // appelé sur [E], seulement si
 - Commerce fermé : si un `HorairesOuverture` est sur l'objet ou un parent et qu'il est fermé, `Interaction` affiche
   « Fermé · ouvre à … » sans appeler `Decrire`.
 
-Implémenté par : Boeuf, Poule, Chien, Cheval, Barriere, Pancarte, Ratelier, Recipient (seau, bonbonne), ObjetTenu
+Implémenté par : Bovin, Poule, Chien, Cheval, Barriere, Pancarte, Ratelier, Recipient (seau, bonbonne), ObjetTenu
 (panier, sac, cigarette, lasso), Brouette, OeufAuSol, Stockage (coffre, armoire), Employe, Vehicule (et Camionnette),
 Remorque, QuadFoin, Citerne, BoutonPompe, PoigneeTuyau, Acheteur, VendeurMenu, VenteParcelle, PosteDeGestion, Lit,
 ChaiseABascule, et tous les `MiniJeu`.
@@ -40,7 +40,8 @@ de l'outil (ou sa position horizontale) ; [E] fait repartir.
 - **À écrire dans un dérivé** : `Decrire` (abstrait), `PlacerOutil()` (chaque image pendant le geste), `Terminer()`
   (à la sortie : rendre l'outil), `MettreAJour()` (chaque image, actif ou non). Optionnels : `Commencer()`,
   `TexteConsigne()`, `DeplacementHorizontal` (la souris déplace l'outil en Z ; inclinaison à la molette ou à la
-  touche), `InclinaisonActive`, `HauteurMinimale(inclinaison)` (sert à faire flotter le seau), `PositionCadrage` /
+  touche), `InclinaisonActive`, `OutilALaSouris` (faux : la souris ne bouge plus l'outil, elle sert à autre chose,
+  comme cliquer sur le bouchon de l'abreuvoir siphoïde), `HauteurMinimale(inclinaison)` (sert à faire flotter le seau), `PositionCadrage` /
   `PointVise` (cadrage qui suit l'outil).
 - `Quitter()` : finit le geste depuis le code. `VersMonde(plan)` : point (Z, Y) du plan vers le monde.
   `Emettre(particules, position, parSeconde, ref accumulateur)` : émission continue.
@@ -70,8 +71,7 @@ Dérivés : `PointEauMiniJeu` → `Source`, `SourceDormante`, `Versement` ; `Min
   `touchePasserEtape` (F9, ancien tutoriel), `toucheSauvegarde` (F5), `toucheMasquerInterface` (F1).
 - Types déclarés dans ce fichier : `ModeInclinaison`, `NiveauElevage` (Mauvais, Moyen, Bon, Excellent),
   `NiveauTerrain` (nom, taille, maxBetes, prix).
-- Calculs utiles : `BaisseSoifParMinute`, `BaisseFaimParMinute`, `FoinRatelierParPointDeFaim(contenance)`,
-  `ConsommationHerbeParBeteParMinute`, `RepousseHerbeParMinute`, `NoteNourriture(n)`, `NiveauElevageDe(animal)`,
+- Calculs utiles : `ConsommationHerbeParBeteParMinute`, `RepousseHerbeParMinute`, `NoteNourriture(n)`, `NiveauElevageDe(animal)`,
   `QualiteElevage(animal)`, `NomNiveau`, `NiveauPourTaille(taille)`, `Niveau(n)`.
 - Listes « par rang » (0 simple, 1 moyen, 2 grand) : `sacsGraines`/`prixSacsGraines` (`PrixSac`, `SacDeType`),
   `abreuvoirsPoules`/`imagesAbreuvoirsPoules`/`prixAbreuvoirsPoules` (`AbreuvoirPoule(rang)`…),

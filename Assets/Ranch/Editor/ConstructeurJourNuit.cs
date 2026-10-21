@@ -87,7 +87,6 @@ namespace Ranch.Editeur
         static void BrancherLit(Lit lit, Temps temps, MenuBilanJournee bilan)
         {
             Lier(lit, "temps", temps);
-            Lier(lit, "argent", Object.FindAnyObjectByType<Argent>(FindObjectsInactive.Include));
             Lier(lit, "bilan", bilan);
         }
 

@@ -94,8 +94,15 @@ namespace Ranch
         {
             base.Awake();
             tous.Add(this);
-            // La place de repos de chaque œuf visible, et son ressort (chacun un peu différent : ils ne bougent pas
-            // tous ensemble).
+            PreparerOeufs();
+            Afficher();
+        }
+
+        // La place de repos de chaque œuf visible, et son ressort (chacun un peu différent : ils ne bougent pas tous
+        // ensemble). Aussi appelé avant Awake : une copie faite d'un prefab inactif n'a pas encore eu son Awake.
+        void PreparerOeufs()
+        {
+            if (ressorts != null) return;
             repos = new (Vector3, Quaternion)[oeufsVisibles.Length];
             ressorts = new Ressort[oeufsVisibles.Length];
             for (int i = 0; i < oeufsVisibles.Length; i++)
@@ -103,7 +110,6 @@ namespace Ranch
                 if (oeufsVisibles[i]) repos[i] = (oeufsVisibles[i].transform.localPosition, oeufsVisibles[i].transform.localRotation);
                 ressorts[i].souplesse = Random.Range(0.75f, 1.25f);
             }
-            Afficher();
         }
 
         void OnDestroy() => tous.Remove(this);
@@ -372,6 +378,7 @@ namespace Ranch
             mouvementSuivi = porteurSuivi = false;
             allure = 0f;
             accelerationLissee = Vector3.zero;
+            PreparerOeufs();
             for (int i = 0; i < oeufsVisibles.Length; i++)
             {
                 ressorts[i].decalage = ressorts[i].vitesse = Vector3.zero;

@@ -1,0 +1,87 @@
+using System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Ranch
+{
+    // Les noms de scènes que le code reconnaît.
+    public static class ScenesRanch
+    {
+        public const string BacASable = "BacASable";
+    }
+
+    // Pose un composant tout seul dans les scènes qui le demandent (sans cela, il faudrait l'ajouter à la main) : à appeler depuis une
+    // méthode [RuntimeInitializeOnLoadMethod(BeforeSceneLoad)] du composant. Jamais en double : si la scène en a déjà un, rien n'est posé.
+    public static class PoseAutomatique
+    {
+        public static void Abonner<T>(string nomObjet, Func<Scene, bool> quand) where T : MonoBehaviour => Pose<T>.Abonner(nomObjet, quand);
+
+        static class Pose<T> where T : MonoBehaviour
+        {
+            static string nom;
+            static Func<Scene, bool> condition;
+
+            public static void Abonner(string nomObjet, Func<Scene, bool> quand)
+            {
+                nom = nomObjet;
+                condition = quand;
+                SceneManager.sceneLoaded -= Charger;
+                SceneManager.sceneLoaded += Charger;
+            }
+
+            static void Charger(Scene scene, LoadSceneMode mode)
+            {
+                if (!condition(scene) || UnityEngine.Object.FindFirstObjectByType<T>() != null) return;
+                new GameObject(nom).AddComponent<T>();
+            }
+        }
+    }
+
+    // Ce qu'un menu de test (IMGUI) fait en s'ouvrant : le jeu s'arrête, la souris est libre, et le joueur ne regarde plus autour de lui (sans
+    // cela, le premier clic sur un bouton recapturerait le curseur). À la fermeture, tout est rendu comme avant.
+    public sealed class JoueurFigePourMenu
+    {
+        Mains mains;
+        bool miniJeuAvant, menuOuvertAvant, regardBloqueAvant, curseurVisibleAvant;
+        CursorLockMode curseurAvant;
+
+        public void Figer(UnityEngine.Object demandeur)
+        {
+            curseurAvant = Cursor.lockState;
+            curseurVisibleAvant = Cursor.visible;
+            mains = UnityEngine.Object.FindAnyObjectByType<Mains>();
+            if (mains)
+            {
+                miniJeuAvant = mains.MiniJeuEnCours;
+                menuOuvertAvant = mains.MenuOuvert;
+                regardBloqueAvant = mains.Joueur && mains.Joueur.RegardBloque;
+                mains.MiniJeuEnCours = true;
+                mains.MenuOuvert = true;
+                if (mains.Joueur) mains.Joueur.RegardBloque = true;
+            }
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            // Le jeu s'arrête tant que le menu est ouvert : sans cela, la partie continuerait derrière.
+            Pause.Demander(demandeur);
+        }
+
+        public void Rendre(UnityEngine.Object demandeur)
+        {
+            Pause.Liberer(demandeur);
+            if (mains)
+            {
+                mains.MiniJeuEnCours = miniJeuAvant;
+                mains.MenuOuvert = menuOuvertAvant;
+                if (mains.Joueur) mains.Joueur.RegardBloque = regardBloqueAvant;
+            }
+            Cursor.lockState = curseurAvant;
+            Cursor.visible = curseurVisibleAvant;
+        }
+    }
+
+    public static class Formats
+    {
+        // « 12 min 05 s ».
+        public static string Duree(float secondes) => $"{Mathf.FloorToInt(secondes / 60f)} min {Mathf.FloorToInt(secondes % 60f):00} s";
+    }
+}

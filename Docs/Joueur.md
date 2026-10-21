@@ -87,7 +87,8 @@ Retrouve l'`InterfaceJeu` de la scène si le lien est perdu ; sans interface, se
 - Bloqué si les mains tiennent la pancarte, une poule ou le tuyau ; avec une bête menée, on ne peut pas sortir un
   autre objet.
 - Débogage : `deboguerCases` + `casesDebogage` (type, remplissage) appliqués au lancement et à chaque modification en
-  Play. `IgnorerDebogage()` : le tutoriel les coupe.
+  Play. `IgnorerDebogage()` : le tutoriel les coupe. `Remplir(objet, part)` (statique) : eau d'un récipient, graines
+  d'un sac, œufs d'un panier ; aussi utilisé par le débogage des rangements.
 - `RetrouverBarre()` : si les liens vers la barre sont perdus, retrouve l'objet « Inventaire » (Case1…Case6, Image,
   EnMain) de l'interface au lancement.
 

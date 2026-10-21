@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace Ranch
+{
+    // Le menu de partie du Bac à sable, ouvert avec [F10] : sauvegarder la partie (on lui donne un nom), voir les infos de la
+    // partie en cours, et charger une partie sauvegardée. Pour chacune, il montre l'argent de départ, l'argent dépensé,
+    // l'argent gagné, le temps de jeu et ce qui a été acheté (tout vient du PlaytestTracker, rangé dans la sauvegarde).
+    // C'est un menu de test : simple et lisible plutôt que beau (IMGUI). Il se pose tout seul dans la scène BacASable.
+    // Il sauvegarde et charge avec le composant Sauvegarde de la scène (Ranch > Migrations > « Sauvegarde dans le Bac à
+    // sable ») : sans lui, le menu le dit et ne propose rien. Charger recharge la scène puis relit la partie choisie.
+    // Les poules, les poulaillers, les coffres et les employés ne sont pas dans la sauvegarde du jeu (voir Docs/Systeme.md).
+    public class MenuPartie : MonoBehaviour
+    {
+        const Key ToucheMenu = Key.F10;
+
+        // Se pose tout seul dans le Bac à sable (sans cela, il faudrait l'ajouter à la main).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Abonner() => PoseAutomatique.Abonner<MenuPartie>("MenuPartie", scene => scene.name == ScenesRanch.BacASable);
+
+        enum Onglet { Partie, Sauvegarder, Charger }
+
+        bool ouvert;
+        Onglet onglet;
+        string nomSaisi = "", message = "";
+        int choisie = -1;
+        List<Sauvegarde.ResumePartie> parties = new List<Sauvegarde.ResumePartie>();
+        Vector2 defilementListe, defilementAchats;
+        Sauvegarde sauvegarde;
+        // Le joueur figé pendant que le menu est ouvert (rendu à la fermeture).
+        readonly JoueurFigePourMenu joueurFige = new JoueurFigePourMenu();
+
+        void Update()
+        {
+            var clavier = Keyboard.current;
+            if (clavier == null || !clavier[ToucheMenu].wasPressedThisFrame) return;
+            if (ouvert) Fermer(); else Ouvrir();
+        }
+
+        void Ouvrir()
+        {
+            ouvert = true;
+            onglet = Onglet.Partie;
+            message = "";
+            nomSaisi = "Partie " + DateTime.Now.ToString("HH:mm");
+            sauvegarde = FindAnyObjectByType<Sauvegarde>();
+            joueurFige.Figer(this);
+        }
+
+        void Fermer()
+        {
+            if (!ouvert) return;
+            ouvert = false;
+            joueurFige.Rendre(this);
+        }
+
+        void OnDestroy()
+        {
+            if (ouvert) Pause.Liberer(this);
+        }
+
+        void ActualiserListe()
+        {
+            parties = Sauvegarde.Lister(SceneManager.GetActiveScene().name);
+            choisie = parties.Count > 0 ? 0 : -1;
+        }
+
+        // ───── Le dessin ─────
+
+        void OnGUI()
+        {
+            if (!ouvert) return;
+            // Tout est agrandi : les petits textes d'IMGUI sont difficiles à lire.
+            GUI.matrix = Matrix4x4.Scale(Vector3.one * 1.4f);
+            float largeur = Screen.width / 1.4f, hauteur = Screen.height / 1.4f;
+            GUILayout.BeginArea(new Rect(largeur * 0.1f, hauteur * 0.06f, largeur * 0.8f, hauteur * 0.88f), GUI.skin.box);
+            GUILayout.Label("PARTIE   ([F10] pour fermer)");
+            var nouvel = (Onglet)GUILayout.Toolbar((int)onglet, new[] { "Cette partie", "Sauvegarder", "Charger" }, GUILayout.Height(30f));
+            if (nouvel != onglet)
+            {
+                onglet = nouvel;
+                message = "";
+                if (onglet == Onglet.Charger) ActualiserListe();
+            }
+            GUILayout.Space(6f);
+            switch (onglet)
+            {
+                case Onglet.Partie: OngletPartie(); break;
+                case Onglet.Sauvegarder: OngletSauvegarder(); break;
+                case Onglet.Charger: OngletCharger(); break;
+            }
+            GUILayout.EndArea();
+        }
+
+        // Les infos de la partie en cours.
+        void OngletPartie()
+        {
+            var tracker = PlaytestTracker.Instance;
+            if (!tracker)
+            {
+                GUILayout.Label("Pas de suivi de partie (le PlaytestTracker n'est pas dans cette scène).");
+                return;
+            }
+            DessinerStats(tracker.SessionCourante);
+        }
+
+        void OngletSauvegarder()
+        {
+            if (!sauvegarde)
+            {
+                GUILayout.Label("Cette scène n'a pas de composant Sauvegarde : lance « Ranch > Migrations > Sauvegarde dans le Bac à sable ».");
+                return;
+            }
+            GUILayout.Label("Nom de la sauvegarde");
+            nomSaisi = GUILayout.TextField(nomSaisi, 40);
+            GUILayout.Space(6f);
+            if (GUILayout.Button("Enregistrer la partie", GUILayout.Height(34f)))
+            {
+                string fichier = sauvegarde.SauverSous(nomSaisi);
+                message = fichier != null ? $"« {nomSaisi.Trim()} » sauvegardée." : "Échec de la sauvegarde (voir la console).";
+            }
+            if (message.Length > 0) GUILayout.Label(message);
+            GUILayout.Space(10f);
+            GUILayout.Label("Ce qui sera sauvegardé :");
+            var tracker = PlaytestTracker.Instance;
+            if (tracker) DessinerStats(tracker.SessionCourante);
+        }
+
+        void OngletCharger()
+        {
+            if (!sauvegarde)
+            {
+                GUILayout.Label("Cette scène n'a pas de composant Sauvegarde : lance « Ranch > Migrations > Sauvegarde dans le Bac à sable ».");
+                return;
+            }
+            if (parties.Count == 0)
+            {
+                GUILayout.Label("Aucune partie sauvegardée. Va dans l'onglet « Sauvegarder ».");
+                return;
+            }
+            GUILayout.BeginHorizontal();
+
+            // À gauche : la liste des parties (la plus récente en haut).
+            GUILayout.BeginVertical(GUILayout.Width(280f));
+            defilementListe = GUILayout.BeginScrollView(defilementListe);
+            for (int i = 0; i < parties.Count; i++)
+            {
+                var p = parties[i];
+                string texte = $"{p.nom}\n{p.date}  ·  {p.argent} €";
+                if (GUILayout.Toggle(choisie == i, texte, GUI.skin.button, GUILayout.Height(44f))) choisie = i;
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndVertical();
+
+            // À droite : ce que contient la partie choisie, et les boutons.
+            GUILayout.BeginVertical();
+            if (choisie >= 0 && choisie < parties.Count)
+            {
+                var p = parties[choisie];
+                GUILayout.Label($"{p.nom}   ({p.date})");
+                if (p.stats != null) DessinerStats(p.stats);
+                else GUILayout.Label($"Argent : {p.argent} €  (cette sauvegarde n'a pas de statistiques de playtest).");
+                GUILayout.Space(6f);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Charger cette partie", GUILayout.Height(34f))) Charger(p);
+                if (GUILayout.Button("Supprimer", GUILayout.Height(34f), GUILayout.Width(110f)))
+                {
+                    Sauvegarde.Supprimer(p.fichier);
+                    ActualiserListe();
+                }
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
+        }
+
+        // Argent de départ, dépensé, gagné (par source), temps de jeu, et la liste de ce qui a été acheté.
+        void DessinerStats(SessionPlaytest s)
+        {
+            GUILayout.Label($"Argent de départ : {s.argentDepart} €");
+            GUILayout.Label($"Argent dépensé : {s.totalDepense} €");
+            GUILayout.Label($"Argent gagné : {s.totalGagne} €");
+            foreach (var g in s.gainsParSource) GUILayout.Label($"        {g.source} : {g.montant} €");
+            GUILayout.Label($"Temps de jeu : {Formats.Duree(s.dureeJeuSecondes)}   (temps réel : {Formats.Duree(s.dureeReelleSecondes)})");
+            GUILayout.Space(4f);
+            GUILayout.Label($"Achats ({s.achats.Count}) :");
+            defilementAchats = GUILayout.BeginScrollView(defilementAchats, GUILayout.MinHeight(140f));
+            if (s.achats.Count == 0) GUILayout.Label("        rien acheté pour l'instant");
+            foreach (var a in s.achats)
+                GUILayout.Label($"        min {a.minuteJeu:0.0}  ·  {a.quantite} × {a.nom}  ({a.prixUnitaire} €)  =  {a.total} €   ·   reste {a.argentRestant} €");
+            GUILayout.EndScrollView();
+        }
+
+
+        // ───── Charger : la scène est rechargée, puis la partie choisie est relue ─────
+
+        void Charger(Sauvegarde.ResumePartie partie)
+        {
+            Sauvegarde.DemanderChargement(partie.fichier);
+            // Le suivi reprend avec les statistiques de cette partie (le tracker reste d'une scène à l'autre).
+            if (partie.stats != null && PlaytestTracker.Instance) PlaytestTracker.Instance.Restaurer(partie.stats);
+            Fermer();
+            string scene = SceneManager.GetActiveScene().path;
+#if UNITY_EDITOR
+            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(scene,
+                new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+#endif
+        }
+    }
+}

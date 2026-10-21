@@ -5,7 +5,7 @@ namespace Ranch.Editeur
 {
     // Les terrains (pâturages) de chaque taille : un prefab par niveau de ReglagesRanch, TerrainNiveau1, 2…
     // dans Prefabs/Paturage. Créés une seule fois, ils ne sont jamais écrasés : on les règle dans leur prefab.
-    // (Les anciens, dans Genere : Migrations/RangementTerrains.)
+    // (Les anciens, dans Genere : rangés par « Ranch > Mettre à jour les prefabs et les scènes ».)
     public static partial class ConstructeurScene
     {
         const string DossierPaturages = "Paturage";

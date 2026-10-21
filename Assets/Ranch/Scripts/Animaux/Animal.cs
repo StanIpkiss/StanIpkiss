@@ -5,7 +5,7 @@ namespace Ranch
     // Ce que toutes les bêtes du ranch partagent : trois jauges (soif, faim, santé), la santé qui en découle,
     // la qualité d'élevage, un vrai corps (CharacterController) qui bute sur les clôtures et les autres bêtes,
     // et une prise de poids qui ralentit en approchant du poids max.
-    // Chaque espèce a sa classe (Boeuf, Poule) avec ses réglages et son comportement.
+    // Chaque espèce a sa classe (Bovin, Poule) avec ses réglages et son comportement.
     [RequireComponent(typeof(CharacterController))]
     public abstract class Animal : MonoBehaviour
     {
@@ -20,9 +20,20 @@ namespace Ranch
         public abstract float Faim { get; }
         public abstract float Sante { get; }
 
+        // Ce qu'elle montre quand elle perd de la santé (rougit, chancelle, crie).
+        Detresse detresse;
+        // Minutes passées sans eau ou sans nourriture depuis la dernière perte de santé.
+        float minutesPrivation;
+
+        // Rassasiée un peu avant 100 : sinon la baisse continue des besoins l'empêcherait de jamais finir de boire ou de manger.
+        protected const float Rassasiee = 98f;
+
         protected virtual void Awake()
         {
             corps = GetComponent<CharacterController>();
+            // Normalement sur le prefab (réglable) ; sinon ajoutée avec ses valeurs par défaut.
+            detresse = GetComponent<Detresse>();
+            if (!detresse) detresse = gameObject.AddComponent<Detresse>();
         }
 
         // ───── Qualité de l'élevage ─────
@@ -64,10 +75,37 @@ namespace Ranch
             unitesMangees += unites;
         }
 
-        // Santé gagnée (ou perdue) pendant « minutes » : elle baisse si la soif OU la faim est à 0, monte si les deux
-        // sont au-dessus du seuil « bien nourri ». S'y ajoute l'effet de la nourriture : positif tant qu'elle en
-        // mange, négatif si c'est sa seule nourriture depuis trop longtemps.
-        protected float SanteGagnee(float minutes, float seuilBienNourri, float perteParMinute, float gainParMinute)
+        // Santé gagnée (ou perdue) pendant « minutes » : elle monte si la soif et la faim sont au-dessus du seuil
+        // « bien nourri ». S'y ajoute l'effet de la nourriture : positif tant qu'elle en mange, négatif si c'est sa
+        // seule nourriture depuis trop longtemps. Privée d'eau ou de nourriture, elle perd en plus « perte » points
+        // d'un coup, toutes les « secondesUneVide » si la soif OU la faim est à 0, toutes les « secondesDeuxVides » si
+        // les deux le sont ; à chaque fois, on le voit et on l'entend (Detresse).
+        protected float SanteGagnee(float minutes, float seuilBienNourri, float gainParMinute,
+            float perte, float secondesUneVide, float secondesDeuxVides)
+        {
+            float gain = SanteNourriture(minutes);
+            bool soifVide = Soif <= 0f, faimVide = Faim <= 0f;
+            if (!soifVide && !faimVide)
+            {
+                minutesPrivation = 0f;
+                if (Soif > seuilBienNourri && Faim > seuilBienNourri) gain += gainParMinute * minutes;
+                return gain;
+            }
+            float intervalle = Mathf.Max(1f, soifVide && faimVide ? secondesDeuxVides : secondesUneVide) / 60f;
+            minutesPrivation += minutes;
+            bool perdue = false;
+            while (minutesPrivation >= intervalle)
+            {
+                minutesPrivation -= intervalle;
+                gain -= perte;
+                perdue = true;
+            }
+            if (perdue && perte > 0f && detresse) detresse.Souffrir();
+            return gain;
+        }
+
+        // L'effet de ce qu'elle mange sur sa santé pendant « minutes ».
+        float SanteNourriture(float minutes)
         {
             float gain = 0f;
             if (dernierRepas)
@@ -77,8 +115,6 @@ namespace Ranch
                 else if (dernierRepas.effetSante == EffetSante.NegatifALaLongue && minutesMemeNourriture > dernierRepas.minutesAvantEffetNegatif)
                     gain -= dernierRepas.santeParMinute * minutes;
             }
-            if (Soif <= 0f || Faim <= 0f) gain -= perteParMinute * minutes;
-            else if (Soif > seuilBienNourri && Faim > seuilBienNourri) gain += gainParMinute * minutes;
             return gain;
         }
 
@@ -93,13 +129,14 @@ namespace Ranch
         }
 
         // Déplacement vers la cible avec un vrai corps : la bête glisse le long des clôtures
-        // et des autres bêtes au lieu de les traverser. Retourne vrai une fois arrivée.
-        protected bool Avancer(Vector3 cible, float vitesse)
+        // et des autres bêtes au lieu de les traverser. Retourne vrai une fois arrivée (à « tolerance » mètres de la cible :
+        // 15 cm pour flâner ; resserrée pour une place de repas, où la bouche doit tomber sur la nourriture).
+        protected bool Avancer(Vector3 cible, float vitesse, float tolerance = 0.15f)
         {
             Vector3 versCible = cible - transform.position;
             versCible.y = 0f;
             float distance = versCible.magnitude;
-            if (distance < 0.15f)
+            if (distance < tolerance)
             {
                 tempsBloque = 0f;
                 return true;
@@ -132,6 +169,23 @@ namespace Ranch
             if (direction.sqrMagnitude < 0.0001f) return;
             transform.rotation = Quaternion.RotateTowards(
                 transform.rotation, Quaternion.LookRotation(direction), 120f * Time.deltaTime);
+        }
+
+        // ───── Repas : détecter où est la nourriture pour que la bouche tombe dessus (pour toutes les bêtes) ─────
+        // Chaque espèce donne sa portée de bouche (distance entre son pivot et son bec ou son museau quand elle mange) ;
+        // l'objet (mangeoire, abreuvoir, râtelier…) donne son emprise et la hauteur de ce qu'il contient.
+
+        // Le point où la bouche doit arriver : le point de l'emprise le plus proche de « depuis », enfoncé de « enfoncement »
+        // vers son centre (sans dépasser la moitié de ce qui reste), à la hauteur « hauteur » (la surface de la nourriture).
+        protected static Vector3 PointDeBouche(Bounds emprise, Vector3 depuis, float enfoncement, float hauteur)
+        {
+            var plan = new Vector3(depuis.x, emprise.center.y, depuis.z);
+            Vector3 bord = emprise.ClosestPoint(plan);
+            Vector3 versCentre = emprise.center - bord;
+            versCentre.y = 0f;
+            float restant = versCentre.magnitude;
+            if (restant > 0.001f) bord += versCentre / restant * Mathf.Min(enfoncement, restant * 0.5f);
+            return new Vector3(bord.x, hauteur, bord.z);
         }
     }
 }

@@ -1,13 +1,14 @@
 ﻿using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Ranch.Editeur
 {
     // L'interface du jeu (canvas « plein écran ») est dessinée par Unity comme un immense panneau dans la vue
-    // Scene : elle cache le ranch. On la masque dans la vue Scene seulement (le jeu l'affiche toujours) à chaque
-    // ouverture de scène. Menu « Ranch > Interface dans la vue Scene » pour la montrer ou la cacher à nouveau.
+    // Scene, au milieu de la carte (sa place est imposée par Unity : on ne peut pas la déplacer). On la masque dans la
+    // vue Scene seulement (le jeu l'affiche toujours) : à l'ouverture d'une scène, après une construction, et dès
+    // qu'une interface apparaît (un menu créé en jeu). Menu « Ranch > Interface dans la vue Scene » pour la montrer ou
+    // la cacher à nouveau.
     [InitializeOnLoad]
     static class InterfaceCacheeDansScene
     {
@@ -20,10 +21,21 @@ namespace Ranch.Editeur
             set => EditorPrefs.SetBool(Cle, value);
         }
 
+        static int canvasVus = -1;
+
         static InterfaceCacheeDansScene()
         {
             EditorSceneManager.sceneOpened += (_, _) => Appliquer();
+            EditorSceneManager.sceneSaved += _ => Appliquer();
             EditorApplication.delayCall += Appliquer;
+            // Une interface de plus (créée par une construction ou un menu en jeu) : on la cache aussi.
+            EditorApplication.hierarchyChanged += () =>
+            {
+                int nombre = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+                if (nombre == canvasVus) return;
+                canvasVus = nombre;
+                Appliquer();
+            };
         }
 
         [MenuItem(CheminMenu)]
@@ -42,17 +54,11 @@ namespace Ranch.Editeur
 
         static void Appliquer()
         {
-            for (int i = 0; i < SceneManager.sceneCount; i++)
+            foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                var scene = SceneManager.GetSceneAt(i);
-                if (!scene.isLoaded) continue;
-                foreach (var racine in scene.GetRootGameObjects())
-                    foreach (var canvas in racine.GetComponentsInChildren<Canvas>(true))
-                    {
-                        if (!canvas.isRootCanvas || canvas.renderMode == RenderMode.WorldSpace) continue;
-                        if (Visible) SceneVisibilityManager.instance.Show(canvas.gameObject, true);
-                        else SceneVisibilityManager.instance.Hide(canvas.gameObject, true);
-                    }
+                if (!canvas.isRootCanvas || canvas.renderMode == RenderMode.WorldSpace) continue;
+                if (Visible) SceneVisibilityManager.instance.Show(canvas.gameObject, true);
+                else SceneVisibilityManager.instance.Hide(canvas.gameObject, true);
             }
         }
     }
