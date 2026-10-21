@@ -12,20 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2045730cf6a0b24eb54da0bdf5489e6, type: 3}
   m_Name: ReglagesRanch
   m_EditorClassIdentifier: 
-  secondesSoifPleineAVide: 300
-  secondesFaimPleineAVide: 225
   multiplicateurPrisePoids: 2.5
-  perteSanteParMinute: 2
+  perteSante: 5
+  secondesPerteUneJaugeVide: 60
+  secondesPerteDeuxJaugesVides: 30
   gainSanteParMinute: 0.5
   seuilBienNourri: 50
-  poidsDepart: 250
   soifDepart: 80
   faimDepart: 80
   santeDepart: 100
-  minutesGestation: 1.1
-  minutesReposApresNaissance: 5
-  minutesCroissance: 3.3
-  poidsNaissance: 60
   multiplicateurCroissanceVeau: 3
   secondesParMois: 60
   seuilSoif: 60
@@ -37,7 +32,8 @@ MonoBehaviour:
   vitesseBeteMenee: 4
   soifRegagneeParSeconde: 15
   faimRegagneeParSeconde: 8
-  eauDepartAbreuvoir: 50
+  chanceEvasion: 0.15
+  rayonEchappee: 6
   eauParPointDeSoif: 0.2
   seauPleinAuDepart: 0
   toucheLacherSeau: 21
@@ -51,10 +47,8 @@ MonoBehaviour:
   vitesseChien: 6
   vitesseConduite: 2.2
   capaciteFourche: 50
-  minutesRatelierPourUneBete: 3
   seuilAppelNourriture: 85
   stockDepart: 300
-  argentDepartTutoriel: 20
   stockDepartTutoriel: 60
   prixFoinTutoriel: 20
   prixVeauVenteMaintenant: 450
@@ -69,7 +63,11 @@ MonoBehaviour:
   heureCoucherSoleil: 20
   sauvegardeActive: 1
   toucheSauvegarde: 98
-  argentDepart: 20
+  masquerInterface: 0
+  toucheMasquerInterface: 94
+  argentDepart: 0
+  argentDepartTutoriel: 0
+  argentDepartBacASable: 60
   terrainsMaxNiveau1: 2
   niveauxTerrain:
   - nom: Niveau 1
@@ -79,20 +77,20 @@ MonoBehaviour:
   - nom: Niveau 2
     taille: {x: 18, y: 14}
     maxBetes: 6
-    prix: 600
+    prix: 570
   - nom: Niveau 3
     taille: {x: 20, y: 16}
     maxBetes: 8
-    prix: 900
+    prix: 720
   - nom: Niveau 4
     taille: {x: 26, y: 20}
     maxBetes: 12
-    prix: 1400
+    prix: 1020
   - nom: Niveau 5
     taille: {x: 32, y: 24}
     maxBetes: 18
-    prix: 2200
-  prixSeau: 50
+    prix: 1440
+  prixSeau: 10
   prixBonbonne: 600
   prixCiterne: 10000
   prixAbreuvoirSimple: 300
@@ -102,18 +100,69 @@ MonoBehaviour:
   prixBrouetteMoyenne: 150
   prixQuad: 3500
   prixGrandRatelier: 250
-  prixVeauFemelle: 300
-  prixVeauMale: 500
-  prixVacheAdulte: 2000
-  prixTaureauAdulte: 3100
+  prixLasso: 120
+  prixPanier: 10
   sacsGraines:
   - {fileID: 6320886381384880402, guid: 5071047b9d2ba684681be27eacd63118, type: 3}
   - {fileID: 6249393777651553561, guid: dce528aac28f9454da45d8be242eb1c6, type: 3}
   - {fileID: 2182086211338852181, guid: 43fdf33d123d6b546a2ce54675990847, type: 3}
+  prixSacsGraines: 0a000000120000001e000000
+  prixPoulaillers: aa00000054010000fe010000
+  coffresAchetes:
+  - {fileID: 2261386426554508273, guid: ab454fea1e608c14789b988428958181, type: 3}
+  - {fileID: 8070957436933293520, guid: 35a2e4fa3ba14984b87ecc071d91a3d8, type: 3}
+  - {fileID: 2347104375123152000, guid: 4d9be9299de00a04a9a1fd7470b27b0b, type: 3}
+  imagesCoffres:
+  - {fileID: 21300000, guid: bf60e253f9744a94a9000b0e2ddfa22b, type: 3}
+  - {fileID: 21300000, guid: d18b46edbbbc8294aad2e62e444373c4, type: 3}
+  - {fileID: 21300000, guid: 8d60e8afed6bece43813361c728bedef, type: 3}
+  prixOeuf: 6
+  abreuvoirsPoules:
+  - {fileID: 7760023021842252559, guid: 66d5a17050a0d5a42b480def86038227, type: 3}
+  - {fileID: 392408673805183348, guid: af2951dce80cb314fa12a9a19a1348ae, type: 3}
+  - {fileID: 4289232602397070631, guid: a3433ef5cd6d60447be96dffb61d4793, type: 3}
+  imagesAbreuvoirsPoules:
+  - {fileID: 21300000, guid: 50843cb035af59642ae0d440fd9fb41a, type: 3}
+  - {fileID: 21300000, guid: 0742ac3fdbca30c408183f969f69153a, type: 3}
+  - {fileID: 21300000, guid: e7d54ada3d156bf48920e5ea7719f157, type: 3}
+  prixAbreuvoirsPoules: 96000000fa0000005e010000
+  mangeoires:
+  - {fileID: 7670620318819112508, guid: 4d44472be443ed34e8f1540f089c812a, type: 3}
+  - {fileID: 1618458098844059271, guid: febb6c84a65115643852ff9abd30af8d, type: 3}
+  - {fileID: 1871033981761444739, guid: 2d9b1f0867d0b5145a0805a26c78491b, type: 3}
+  imagesMangeoires:
+  - {fileID: 21300000, guid: 44e2ea4337b04fe48a670b68a1af8755, type: 3}
+  - {fileID: 21300000, guid: bb938b7c127a04f4aa699718f4df6adb, type: 3}
+  - {fileID: 21300000, guid: c35ae6dc96451854191b9c182f90c772, type: 3}
+  prixMangeoires: 96000000fa0000005e010000
+  salaireEmploye: 50
+  heureDebutTravail: 7
+  heureFinTravail: 19
+  vitesseEmploye: 2.5
+  stocksMaxSoigneur: 2
+  poulaillersMaxRamasseur: 2
+  seuilAbreuvoirEmploye: 0.6
+  seuilRatelierEmploye: 0.5
+  seuilMangeoireEmploye: 0.4
+  grainesParSecondeEmploye: 2
+  secondesParOeufEmploye: 2.2
   prixStockFoin: 10
   foinParAchat: 300
   vitesseCamionnette: 12
   vitesseRotationCamionnette: 70
+  paliersBoucher:
+  - nom: "Sup\xE9rieur"
+    santeMin: 80
+    poidsMin: 500
+    ageMois: {x: 18, y: 24}
+    qualiteMin: 2
+    multiplicateur: 1
+  - nom: Excellent
+    santeMin: 90
+    poidsMin: 560
+    ageMois: {x: 20, y: 22}
+    qualiteMin: 3
+    multiplicateur: 1.2
   noteNourritureFaible: 40
   noteNourritureMoyenne: 70
   noteNourritureElevee: 100

@@ -3000,7 +3000,6 @@ MonoBehaviour:
   reglages: {fileID: 11400000, guid: 0aa8f51c448ff13489c3677038a5de4b, type: 2}
   panneau: {fileID: 9551077}
   toucheFermer: 19
-  argent: {fileID: 384955037}
   texteTitre: {fileID: 1722243929}
   liste: {fileID: 899362615}
   modeleLigne: {fileID: 112912415}
@@ -6962,7 +6961,6 @@ MonoBehaviour:
   reglages: {fileID: 11400000, guid: 0aa8f51c448ff13489c3677038a5de4b, type: 2}
   panneau: {fileID: 56321437}
   toucheFermer: 19
-  argent: {fileID: 384955037}
   texteTitre: {fileID: 55409004}
   liste: {fileID: 2111819044}
   modeleLigne: {fileID: 808996267}
@@ -8887,6 +8885,10 @@ MonoBehaviour:
   - {fileID: 943970632465480942, guid: cd903901120517346b6fc1f683566fce, type: 3}
   - {fileID: 4510650988056710387, guid: adbf5491d56bfc2488069fb164967217, type: 3}
   - {fileID: 3573984015437571416, guid: 153ad5d628720054a8815518ccaebad0, type: 3}
+  modelesPoulailler:
+  - {fileID: 1150508143874688050, guid: bbe340c55960dfb44a2913c78377cdbe, type: 3}
+  - {fileID: 9041312197240831915, guid: 950d3235292a4784a8f44d2785670491, type: 3}
+  - {fileID: 32030475362085305, guid: b58a17c99d91c4941b68c4376007f1c8, type: 3}
   terrainsMaxScene: 0
 --- !u!4 &255201182
 Transform:
@@ -8933,7 +8935,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   reglages: {fileID: 11400000, guid: 0aa8f51c448ff13489c3677038a5de4b, type: 2}
-  argent: {fileID: 384955037}
   joueur: {fileID: 253932421}
   camionnette: {fileID: 1509416538}
   grange: {fileID: 1070495943}
@@ -19356,6 +19357,63 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1001 &400540079
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1465874147752245286, guid: a9a699830ddb06c499a190c7c686a0cc, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1465874147752245286, guid: a9a699830ddb06c499a190c7c686a0cc, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.05
+      objectReference: {fileID: 0}
+    - target: {fileID: 1465874147752245286, guid: a9a699830ddb06c499a190c7c686a0cc, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -9
+      objectReference: {fileID: 0}
+    - target: {fileID: 1465874147752245286, guid: a9a699830ddb06c499a190c7c686a0cc, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1465874147752245286, guid: a9a699830ddb06c499a190c7c686a0cc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1465874147752245286, guid: a9a699830ddb06c499a190c7c686a0cc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1465874147752245286, guid: a9a699830ddb06c499a190c7c686a0cc, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1465874147752245286, guid: a9a699830ddb06c499a190c7c686a0cc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1465874147752245286, guid: a9a699830ddb06c499a190c7c686a0cc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1465874147752245286, guid: a9a699830ddb06c499a190c7c686a0cc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6684296861985961480, guid: a9a699830ddb06c499a190c7c686a0cc, type: 3}
+      propertyPath: m_Name
+      value: Ouvrier
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a9a699830ddb06c499a190c7c686a0cc, type: 3}
 --- !u!1 &405938569
 GameObject:
   m_ObjectHideFlags: 0
@@ -27500,6 +27558,8 @@ MonoBehaviour:
   limitesDistance: {x: 1, y: 4.3}
   limitesHauteur: {x: 0.3, y: 2.4}
   hauteurDepart: 1.2
+  vitesseHauteur: 1
+  vitesseInclinaison: 1
   limitesInclinaison: {x: -60, y: 80}
   toucheSortie: 19
   positionCadrage: {x: -2.6, y: 2.2, z: 1.6}
@@ -27512,6 +27572,8 @@ MonoBehaviour:
   lissage: 14
   dureeOutil: 0.3
   dureeRetournement: 0.45
+  dureeRefus: 0.4
+  angleRefus: 18
   hauteurTas: 1.2
   bordTas: 0.8
   vitesseRamassage: 40
@@ -27775,6 +27837,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   paturage: {fileID: 1769059173}
+  poulailler: {fileID: 0}
   panneau: {fileID: 1609775124}
   fiche: {fileID: 563274245}
 --- !u!1 &725601539
@@ -31211,7 +31274,6 @@ MonoBehaviour:
   texteConsigne: {fileID: 566739723}
   panneauInspection: {fileID: 781129548}
   texteInspection: {fileID: 1032328787}
-  argent: {fileID: 384955037}
   texteArgent: {fileID: 1753513615}
   texteMessage: {fileID: 1778617585}
 --- !u!224 &834363047
@@ -31518,6 +31580,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   battant: {fileID: 1028346422}
   angleOuverture: 180
+  largeur: 4
   ouverteAuDepart: 1
 --- !u!1 &843096071
 GameObject:
@@ -51942,6 +52005,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   paturage: {fileID: 1366140341}
+  poulailler: {fileID: 0}
   panneau: {fileID: 1668549019}
   fiche: {fileID: 563274245}
 --- !u!1 &1525816617
@@ -57587,7 +57651,6 @@ MonoBehaviour:
   reglages: {fileID: 11400000, guid: 0aa8f51c448ff13489c3677038a5de4b, type: 2}
   panneau: {fileID: 1853356232}
   toucheFermer: 19
-  argent: {fileID: 384955037}
   texteTitre: {fileID: 707830878}
   liste: {fileID: 1308746113}
   modeleLigne: {fileID: 558565779}
@@ -58722,7 +58785,6 @@ MonoBehaviour:
   reglages: {fileID: 11400000, guid: 0aa8f51c448ff13489c3677038a5de4b, type: 2}
   panneau: {fileID: 787562582}
   toucheFermer: 19
-  argent: {fileID: 384955037}
   texteTitre: {fileID: 1977719952}
   liste: {fileID: 1841228458}
   modeleLigne: {fileID: 1878192995}
@@ -67590,3 +67652,4 @@ SceneRoots:
   - {fileID: 2037835372}
   - {fileID: 2145240021}
   - {fileID: 1788230143}
+  - {fileID: 400540079}
