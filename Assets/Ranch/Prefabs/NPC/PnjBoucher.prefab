@@ -52,21 +52,9 @@ MonoBehaviour:
   argent: {fileID: 0}
   remorque: {fileID: 0}
   menu: {fileID: 0}
-  prixParKgVache: 2
-  prixParKgTaureau: 2.5
-  paliers:
-  - nom: "Sup\xE9rieur"
-    santeMin: 80
-    poidsMin: 500
-    ageMois: {x: 18, y: 24}
-    qualiteMin: 2
-    multiplicateur: 1
-  - nom: Excellent
-    santeMin: 90
-    poidsMin: 560
-    ageMois: {x: 20, y: 22}
-    qualiteMin: 3
-    multiplicateur: 1.2
+  prixParKgVache: -1
+  prixParKgTaureau: -1
+  paliers: []
 --- !u!114 &7917367875050636162
 MonoBehaviour:
   m_ObjectHideFlags: 0

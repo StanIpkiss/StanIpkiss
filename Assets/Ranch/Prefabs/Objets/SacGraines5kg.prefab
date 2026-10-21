@@ -333,4 +333,4 @@ MonoBehaviour:
   type: 10
   graines: {fileID: 11400000, guid: a5b5f56ffe76fa44f8676a9af9973125, type: 2}
   contenance: 5
-  prix: 20
+  prix: -1

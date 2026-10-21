@@ -109,7 +109,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ce12a22a19cba440ad17f499f960a19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  contenance: 10
+  contenance: 5
   niveauGraines: {fileID: 2576783112384422966}
   rayonPlaces: 0.45
   tailleBac: {x: 0.66, y: 0.22}

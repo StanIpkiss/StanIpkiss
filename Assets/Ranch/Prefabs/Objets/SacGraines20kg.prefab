@@ -247,7 +247,7 @@ MonoBehaviour:
   type: 12
   graines: {fileID: 11400000, guid: a5b5f56ffe76fa44f8676a9af9973125, type: 2}
   contenance: 20
-  prix: 40
+  prix: -1
 --- !u!1 &8975156903738230814
 GameObject:
   m_ObjectHideFlags: 0

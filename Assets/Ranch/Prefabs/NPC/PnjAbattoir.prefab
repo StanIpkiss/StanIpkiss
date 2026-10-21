@@ -632,8 +632,8 @@ MonoBehaviour:
   argent: {fileID: 0}
   remorque: {fileID: 0}
   menu: {fileID: 0}
-  prixParKgVache: 1
-  prixParKgTaureau: 1.2
+  prixParKgVache: -1
+  prixParKgTaureau: -1
 --- !u!114 &3372608205914319507
 MonoBehaviour:
   m_ObjectHideFlags: 0

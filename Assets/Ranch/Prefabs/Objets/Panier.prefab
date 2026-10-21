@@ -4773,8 +4773,8 @@ MonoBehaviour:
   roulisOeufs: 10
   raideurOeufs: 70
   freinageOeufs: 0.673
-  remplirPourTester: 1
-  oeufsTest: 6
+  remplirPourTester: 0
+  oeufsTest: 0
 --- !u!1 &8203076752037229793
 GameObject:
   m_ObjectHideFlags: 0
