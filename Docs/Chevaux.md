@@ -1,15 +1,17 @@
 # Chevaux : monter, allures, sauts
 
-Dossier : `Assets/Ranch/Scripts/Chevaux/` (`Cheval`, `AnimationCheval`, `ObstacleSaut`).
+Dossier : `Assets/Ranch/Scripts/Chevaux/` (`Cheval`, `AnimationCheval`, `ObstacleSaut`, `BoxCheval`, `PorteBox`, `SupportSelle`, `BrosseBox`, `PosteLavage`, `RangementTuyau`, `LavageCheval`) ; la selle est dans `Scripts/Objets/Selle`.
 Prefabs : `Prefabs/Chevaux/Cheval` (Cheval + AnimationCheval + BeteSauvage), `Prefabs/Chevaux/Carriere` (sol de sable
 avec `SolPoussiereux`, lisses de 1,4 m, un cavaletti de 45 cm et un vertical de 95 cm, chacun avec `ObstacleSaut`).
-Générateur : `Editor/ConstructeurChevaux.cs` ; posés dans le bac à sable (migration `AjoutCarriereCheval`).
-Relu le 2026-10-16.
+Prefabs de l'écurie : `Prefabs/Chevaux/BoxEcurie`, `Prefabs/Chevaux/Ecurie` et `Prefabs/Chevaux/BrosseDuBox` (+ `Prefabs/Objets/Selle`), voir « Besoins et écurie » et « Entretien ».
+Générateurs : `Editor/ConstructeurChevaux.cs` (cheval, carrière ; migration `AjoutCarriereCheval`) et `Editor/ConstructeurEcurie.cs`
+(box, écurie, poste de lavage ; migrations « Chevaux : l'écurie, les portes et l'entretien (bac à sable) » et « Chevaux : agrandir les box et support de selle (bac à sable) », qui reconstruit les prefabs `BoxEcurie` et `Ecurie` à leur place, les mêmes fichiers).
+Relu le 2026-10-31. Modèle animé (Quarter Horse, Blender) ajouté le 2026-10-25 : section « Modèle animé du cheval », pas encore branché sur `Cheval`.
 
 ## Cheval
 
-- **Monter** : [E] « Monter sur… » (refusé avec la brouette, une poule, le tuyau, ou une bête au licol — sauf si elle
-  est tenue au lasso : on l'emmène). Monter et descendre : un petit arc en `dureeMontee`. Le CharacterController du
+- **Monter** : [E] « Monter sur… » — **seulement s'il est sellé** (voir « Entretien ») ; refusé avec la brouette, une poule, le tuyau, ou
+  une bête au licol — sauf si elle est tenue au lasso : on l'emmène). Monter et descendre : un petit arc en `dureeMontee`. Le CharacterController du
   joueur est coupé et les colliders de ce qu'il porte sont ignorés par le corps du cheval.
 - **Commandes** (lues dans `Cheval.Update`) :
   - [Z] le pas ; [Z] deux fois vite (`delaiDoubleAppui`) le trot, gardé tant que [Z] est tenu ;
@@ -17,6 +19,7 @@ Relu le 2026-10-16.
     rejeté en arrière (`reculElan`), champ de vision qui s'ouvre (`champElan`) ; [Maj] lâché = retour à l'allure
     d'avant ;
   - lâcher [Z] : il ralentit sur son élan (`ralentissement`) ; [S] le freine (`freinage`) puis le fait reculer ;
+  - [S] au galop (≥ `vitesseMinGlisse`, 7,5 m/s) : il **glisse** jusqu'à l'arrêt (arrêt glissé : plus il est éduqué, plus la glisse est longue et droite, voir `Education.md`) ;
   - [Q]/[D] tournent (degrés/s interpolés entre les allures, lissés par `douceurVirage`) ;
   - [Espace] saute, au sol et au-dessus de `vitesseMinSaut` (hauteur 1,3 m au galop, un quart de moins au trot : le
     vertical passe au galop, le cavaletti dès le trot, la lice jamais).
@@ -48,13 +51,162 @@ Relu le 2026-10-16.
   l'atterrissage.
 - Donne `Tangage` et `Roulis` au cavalier. Appelée par `Cheval.LateUpdate` (`Animer(dt)`), pas par elle-même.
 
+## Modèle animé du cheval (Quarter Horse, fait sous Blender, 2026-10-25)
+
+**Pas encore branché** : le prefab `Cheval` (cubes, `Cheval`, `AnimationCheval`, `Salissure`, `Pelage`...) n'est pas touché. Le modèle est un prefab à part, `Prefabs/Chevaux/ChevalModele`, qu'on peut poser dans une scène pour le voir.
+
+- **Dossier** `Assets/Ranch/Modeles/Cheval/` : `Cheval.fbx` (corps, crinière, queue, 2 globes d'œil, squelette `Squelette` de 42 os, 13 clips à 30 i/s, 6,6 Mo), `Cheval_Iris.png` (texture de l'iris), `Cheval.controller`. Matériaux dans `Genere/Materiaux` : `ChevalPelage`, `ChevalCrins` (shader `Ranch/CouleurSommets`, dans `Shaders/`), `ChevalOeil` (URP Lit). Script : `Scripts/Chevaux/RegardCheval`. Migration : « Ranch > Migrations > Cheval : importer le modèle animé (Quarter Horse) » (`Editor/Migrations/AjoutModeleCheval.cs`, relançable, lancée seule si le prefab manque ; ne remplace jamais un matériau, le contrôleur ou le prefab existants : pour les refaire, les supprimer puis la relancer).
+- **Le modèle** : 2 847 triangles (corps), 1 892 (crinière), 1 350 (queue), 260 par œil. **Pas d'UV** sur le corps, la crinière ni la queue : la couleur est dans les SOMMETS (chaque facette a sa couleur, dégradés aux chaussettes), lue par `Ranch/CouleurSommets` (URP : ombres reçues et projetées, lumières supplémentaires, brume ; `_Cull` à Off pour les crins, des rubans). Il mesure 0,57 m au garrot dans Blender : le prefab le met à l'échelle ×2,8 (nœud « Modele » : un dos à ~1,6 m, comme le cheval en cubes). Face à +Z. Crinière et queue ne projettent pas d'ombre. Boîtes englobantes élargies de 45 cm (cabrage, saut).
+- **Squelette** : les 48 os du pack acheté « Western Horse » moins rênes, sangle et paupières (sans maillage), plus `eye_L` / `eye_R` (l'axe de l'os = la direction du regard). Hiérarchie : `root` > `pelvis` > `spine_1..4` > `neck_1`, `neck_2`, `head` (> `jaw`, oreilles, yeux) ; épaules `f_leg_1_L/R` sous `spine_4` ; pattes `f_leg_1..5` / `b_leg_1..5` ; queue `tail_1..6`. Rig Generic, Avatar créé depuis le modèle, pas d'optimisation des os (le regard les tourne).
+- **Clips** (nom Unity « Squelette|<nom> ») : en boucle `idle_main` et `idle_eating` (12 s), `idle_look_left/right` (3,3 s), `walk`, `walk_back`, `turn_left`, `turn_right` (1,33 s), `trot` (0,7 s), `canter` (0,57 s), `gallop` (0,5 s) ; en un coup `rear` (2,9 s) et `jump_full` (1,1 s). **Chaque clip en boucle contient son image de fermeture** (la dernière image = la première) : ne PAS la retirer sous Unity ; écart mesuré à la jointure : 0,00 mm. Les sabots restent à moins de 2 cm sous le sol de la marche au galop (le saut descend de 3 cm).
+- **`Cheval.controller`** (créé une fois) : paramètres `Vitesse` (m/s au sol), `Tourne` (-1 gauche, +1 droite, sur place), `Mange`, `Recule` (bool), `Cabre`, `Saute`, `RegardeGauche`, `RegardeDroite` (trigger). États : Repos (défaut), Marche (> 0,3), Trot (> 3), Canter (> 6), Galop (> 8), avec une marge de retour de 0,4 ; Manger, Recul, TourneGauche/Droite (immobile), Cabrage, Saut (retombe sur l'allure de la vitesse du moment), RegardGauche/Droite. Fondus de 0,2 s. **Rien ne le pilote encore** : il faudra un script (comme `PouleAnimation`) qui envoie ces paramètres depuis `Cheval` / `BeteSauvage`, et régler la vitesse de lecture pour que les pieds ne glissent pas.
+- **Regard** : `RegardCheval` (sur la racine du prefab) tourne `eye_L` / `eye_R` vers `cible` (vide = devant), après l'Animator (LateUpdate), jusqu'à `limite` = 18° de leur direction de repos (vers l'extérieur, un peu devant et en bas : un cheval a les yeux sur les côtés, il ne peut pas loucher vers une cible loin devant). Direction de repos vérifiée en Unity : 0,0° d'écart avec la forme du globe ; la rotation vers une cible a été vérifiée (elle s'arrête à la limite). Pas de paupières (essayées sous Blender, retirées : mal faites) : le cheval ne cligne pas. La bouche est fermée dans le maillage : `jaw` ne fait que mâcher (0 à 10° quand il broute).
+- **Broutage** (`idle_eating`) : pattes avant droites, cou en arc, museau à ~4 cm du sol dans Blender (×2,8 dans Unity). Le cou et la tête du modèle sont allongés (35 % et 20 %) par rapport au premier modèle pour que ce soit possible.
+- **Exporter de nouveau** : dans Blender, enregistrer une copie de la scène (`QuarterHorse1_...`), puis `blender -b <copie>.blend --python Scripts/export_unity.py` (dossier `D:\Blender\Projects\MyRanch\Animals\Horses\`) : écrit `Horses/exports/` et copie `Cheval.fbx` + `Cheval_Iris.png` dans `Modeles/Cheval/` SANS toucher aux `.meta` : les réglages d'import (boucles, matériaux) restent. Ne pas renommer les clips (leur identifiant dépend de leur nom). Pour retoucher le cheval dans Blender : `Scripts/rig_pack.py` (son en-tête donne l'ordre de montage).
+- **Licence** : les animations et le squelette viennent du pack « Western Horse » acheté ; aucun fichier de licence dans son dossier (`C:\Documents\Unity\Projects\DontTouchMyRanch\Assets3D\Animals\Animations\Horse\Western Horse`) : à vérifier sur la page de la boutique avant de publier le jeu.
+- **À faire pour l'intégrer** (à décider avec Benjamin : ça touche le prefab `Cheval` et ses scènes ; voir « Poule » dans `Animaux.md` : cubes cachés sous « Ancien modele (cubes) », modèle posé à la place) : un script de pilotage de l'Animator ; remplacer `AnimationCheval` (qui tourne les cubes) ; poser la selle sur le dos (`positionSelle`) et les yeux du cavalier ; remplacer les coques de `Salissure` (une par cube) par un masque sur le maillage (le corps n'a pas d'UV : il en faudra) ; `Pelage`. Le CharacterController du prefab `Cheval` reste.
+
 ## ObstacleSaut
 
 Deux chandeliers et une barre (Rigidbody cinématique). Le cheval la touche (`OnControllerColliderHit`) → `Renverser` :
 physique activée, poussée selon sa vitesse, collision avec le cheval ignorée ; remise en place après
 `dureeAvantRemise` (4 s).
 
+## Besoins et écurie
+
+- `Cheval` hérite d'`Animal` : **faim, soif, santé** (0-100), affichées en visant le cheval (`InterfaceJeu.DecrireCheval`).
+  Baisse **beaucoup plus lente** que les bovins : faim vide en 1800 s (`secondesFaimPleineAVide`), soif en 2400 s
+  (`secondesSoifPleineAVide`), contre 225 s et 300 s. Suit `Temps.MinutesEcoulees`. Réglages sur le prefab du cheval.
+- **Santé** : comme les autres bêtes (`Animal.SanteGagnee`) : remonte (`gainSanteParMinute`) quand faim et soif sont au-dessus de
+  `seuilBienNourri` ; perd `perteSante` toutes les 120 s si une jauge est à 0 (60 s si les deux). Elle n'a pas d'autre effet pour
+  l'instant (le cheval ne meurt pas).
+- **Pelage** (`Pelage`, sur le prefab) : emmêlement du poil par partie (encolure, dos, flancs, croupe), qui n'a rien à voir avec la saleté ; se brosse (mini-jeu), après lavage ; voir `Elevage.md` (« les soins »).
+- **Seul dans son box** : sans cavalier (et monture finie), s'il est dans un `BoxCheval` et sous `seuilFaim`/`seuilSoif` (60), il va
+  à `PlaceManger`, mange (retire du foin au `Ratelier`, `foinParPointDeFaim`), puis à `PlaceBac`, boit (retire de l'eau à
+  l'`Abreuvoir`, `eauParPointDeSoif`), puis se repose 8 s. Il avance en injectant `avance/direction` dans le calcul normal de
+  `Update` (même physique que monté). 15 s sans arriver = abandon. Dehors, il ne mange ni ne boit.
+  **Vie de box** (2026-11-04) : sans besoin, il ne reste plus figé. À chaque essai (toutes les 4 à 12 s) il flâne une fois sur deux vers un point au hasard du box (`BoxCheval.PointAuHasard`, à 1 m des cloisons, 10 s au plus), sinon il reste en place. Au repos, il se tourne vers le joueur qui passe à moins de 7 m (`DistanceRegard`).
+- **`BoxEcurie`** (prefab, composant `BoxCheval`) : 4,5 × 5 m (constantes `LargeurBox` et `ProfondeurBox` du générateur), paille, cloisons (bois plein jusqu'à 1,3 m, puis barreaux métalliques vers
+  l'allée), façade à barreaux avec une porte de 1,8 m (`PorteBox`, voir plus bas), un `Ratelier` (foin) et un `AbreuvoirSimple` (eau), deux places
+  (`placeManger`, `placeBac`) et `taille`. `BoxCheval.Contenant(position)` trouve le box d'un cheval.
+- **`Ecurie`** (prefab) : bâtiment de 13,2 × 13 m, charpente de bois (5 fermes), toit à deux pans, flancs ouverts sous le toit, grande
+  porte au nord (+Z), allée de 3,2 m, **2 box de chaque côté** (`Box1`, `Box2` à gauche, `Box3`, `Box4` à droite ; constante `BoxParCote`
+  du générateur), deux lampes. Un vestibule de 4 m devant les box. Dans le bac à sable (34, 0, 10), la migration pose aussi le **stock de
+  foin** (`StockFoinChevaux`, une grange avec sa brouette) à l'ouest et deux chevaux (`ChevalBox1/2`). Le joueur remplit la mangeoire avec
+  la brouette (foin du stock) et le bac avec le seau.
+- **`PorteBox`** (enfant « Porte » du box) : deux vantaux (bois en bas, barreaux en haut) qui coulissent chacun de 0,9 m vers leur côté,
+  sur la façade, en 0,8 s. [E] « Ouvrir / Fermer le box » ; fermée, les colliders des vantaux bloquent joueur et cheval ; elle ne se ferme
+  pas sur quelqu'un dans l'embrasure (« Quelqu'un est dans le passage »). Fermée au lancement (`ouverteAuDepart`).
+- Migration : retire l'ancien pré à clôtures (`PreChevaux`) et déménage ses chevaux dans les box ; ne touche à rien d'autre ; relie `reglages` au prefab `Cheval` (sinon la note de nourriture
+  retombe à 50).
+
+## Entretien : selle, brosse, propreté
+
+Dans chaque `BoxEcurie` : une **selle** sur son support (`SupportSelle` : un bras contre le mur de gauche, que la selle enfourche) et une **brosse** accrochée
+plus haut sur ce même mur. Visées à travers la porte ouverte, ou depuis le box.
+
+- **Selle** (`Objets/Selle`, un `ObjetTenu`, `TypeObjet.Selle`) : [E] la prend (elle se tient devant soi, [G] la pose au sol). Selle
+  en main, [E] sur un cheval « Seller le cheval » : elle quitte les mains et se pose sur son dos (enfant de « Modele », `positionSelle`
+  sur le script du cheval ; `dosSelle` pour changer de support). Sans selle, « Il faut une selle (dans le box) » et on ne monte pas
+  (`selleObligatoire`, décochable sur le cheval). Selle en main, [E] sur un support libre (« Ranger la selle sur son support ») la range : c'est alors sa place de départ
+  (`Selle.Accrocher`). Cheval sellé, mains vides : l'invite ajoute « [G] Desseller » (`Interaction` : la
+  touche de dépose sur un cheval sellé → `Cheval.Desseller` : la selle revient en main). Un cheval déjà dans la scène (carrière) a besoin
+  d'une selle comme les autres : il faut en apporter une. **Pas sauvegardée** (ni les chevaux) : à la reprise, `Sauvegarde` la remet
+  sur son support (`Selle.RemettreAuBox`).
+- **Saleté évolutive** (`Salissure`, sur le cheval ; `ZoneSalissante` dans `Scripts/Meteo/`). Le cheval a une quantité de saleté
+  (0 propre, 1 couvert), une couleur et une humidité **par patte (AvG, AvD, ArG, ArD) et pour le corps**.
+  - *Ce qui salit* : `ZoneSalissante.Lire(position)` donne la matière sous ses sabots (lue 4 fois par seconde) : une `ZoneSalissante` posée
+    dans la scène (boîte X × Z : matière, force), sinon la couche de sol du terrain sous lui (« Terre » → terre, « Sable »/« Eboulis » →
+    poussière, une couche « Boue » → boue ; herbe, roche, asphalte ne salissent pas), sinon un `SolPoussiereux` (sable de la carrière).
+    Trois matières (`Salissure.profils`) : poussière (0,004/m, plafond 0,45), terre (0,012/m, plafond 0,85), boue (0,03/m, plafond 1).
+  - *Évolution* : par mètre parcouru, chaque patte reçoit `depotParMetre × force` jusqu'au plafond de la matière (la poussière ne le couvre
+    jamais, la boue oui) ; le corps reçoit des éclaboussures (`eclaboussureCorps`, plus fortes quand il va vite) ; la couleur est celle de la
+    dernière matière déposée (la boue recouvre la terre) ; la boue est humide (sombre, luisante) puis sèche en `dureeSechage` (240 s :
+    plus claire, mate) ; il s'empoussière doucement avec le temps (`poussiereParMinute`), même au box ; repasser dans la boue le remouille.
+  - *Rendu* : au lancement, chaque morceau du modèle (corps, croupe, poitrail, haut de patte, canon, sabot) reçoit une **coque** (copie
+    plus épaisse de `epaisseur` = 3 cm, enfant du même parent) avec le matériau `CoqueSaleteCheval` : URP Lit, texture de boue
+    (`Genere/Textures/BoueChevalCouleur.png`, dont l'alpha est un masque de couverture qui monte vers le bas de chaque face, et
+    `BoueChevalNormale.png` pour le relief), découpée par seuil. Le seuil, la couleur et le lustre sont posés par morceau (MaterialPropertyBlock) :
+    la boue apparaît en taches au bas des pattes, monte, puis couvre. Le haut de la patte est moins sale que le bas (facteur 0,6 ; sabot 1,25).
+    Les quantités sont visibles et modifiables dans l'inspecteur du cheval en Play (section « État » de `Salissure`).
+  - *Propreté* (`Cheval.Proprete`, 0-100, affichée avec les autres jauges) = 100 × (1 − saleté), saleté = `partDesPattes` (0,55) des pattes +
+    le reste pour le corps. Sous `seuilSale` (30) la santé remonte moins vite (`santeSiSale`) ; elle compte dans la qualité (moyenne de
+    4 jauges).
+- **Brosse** (`BrosseBox`) : accrochée au mur du box, **un simple accessoire** pour l'instant (aucune interaction). Elle n'est pas faite pour
+  nettoyer ; Benjamin lui donnera un autre rôle plus tard (pelage, lien avec le cheval).
+- **Tuyau d'arrosage : laver le cheval** (`PosteLavage`, `TuyauArrosage`, `LavageCheval`). Un seul poste, à l'entrée de l'écurie (contre le mur
+  d'entrée, à gauche de la porte, prefab `Chevaux/PosteLavage` posé dans l'`Ecurie`) : un enrouleur, un pistolet sur son bras, et le mini-jeu.
+  - Le **pistolet** (`Objets/TuyauArrosage`, un `ObjetTenu`, `TypeObjet.TuyauArrosage`) : [E] « Prendre le tuyau d'arrosage » (zone de visée de 0,32 × 0,36 × 0,6 m autour du pistolet, accroché ou par terre). Le tuyau a **la physique de la
+    corde du lasso** : `PosteLavage` le fait vivre avec `CordeSimulee` (Verlet, 32 points, mêmes réglages `simulation` que le lasso : gravité, frottement,
+    passes), attaché à l'enrouleur par un bout (`CordeSimulee.FixerFin`) et au pistolet de l'autre (la main). Il se **déroule à mesure qu'on s'éloigne**
+    (jamais plus que `longueur`, 22 m) ; quand on revient, ce qui est déroulé **reste au sol en boucles** (il ne se rembobine pas). Il tombe, frotte sur le
+    sol (`gardeAuSol`, 6 cm : le sol que voit la physique est le terrain, sous la dalle et la paille, qui n'ont pas de collider), se pose et s'accroche aux obstacles (poteaux, cloisons, seuil : la sonde `SondeTuyau`) ; il ignore le joueur, son cheval et les bêtes. Plus loin
+    que `longueur` de l'enrouleur (tuyau en main ou à la ceinture) : le pistolet échappe des mains et reste par terre (« Le tuyau est trop court : tu l'as lâché »). [G] **laisse le pistolet par terre** (le tuyau derrière lui : la corde simulée s'y attache) ; on le reprend avec [E]. La zone de l'enrouleur (large, `RangementTuyau`) sert aussi à le **prendre** quand il est accroché. Pour le **ranger**, tuyau en main, [E] sur l'enrouleur (`RangementTuyau`, zone « Rangement » du poste, large de 1,2 m : « Ranger le tuyau d'arrosage ») : le pistolet retourne à son crochet. Il ne se range jamais tout seul. Non sauvegardé.
+  - **Tuyau en main**, viser un cheval **dans son box** (porte ouverte : le vantail bloque la visée) : « Laver le cheval » ; hors du box : « Il
+    doit être dans son box pour être lavé ». [E] lance `LavageCheval.Laver`.
+  - **LavageCheval** (un `MiniJeu`, même système que l'ancienne brosse) : le geste va **partie par partie** : les parties sales sont les zones de
+    `Salissure` (une des 4 pattes, ou le corps) dont la saleté dépasse 0,02, **la plus sale d'abord**. La caméra se met de profil face à la
+    partie en cours (patte : à 1,1 m, basse ; corps : à 1,6 m) ; le texte du bas dit « Partie 2/3 : patte avant droite ».
+    **Clic gauche maintenu** : le jet coule (gouttes de `materielJet`, créées par le script), la souris promène le pistolet, borné à la partie.
+    Sans clic, pas de jet. Le pistolet qu'on voit est celui du mini-jeu (celui de la main se cache) ; le tuyau le suit.
+  - **La saleté s'efface exactement où le jet frappe** (`Salissure.Geler` / `Nettoyer` / `Degeler`). Au début d'une partie, sa saleté s'affiche figée
+    (elle ne rétrécit plus partout) ; à chaque image de clic, `LavageCheval` lance un rayon du bout du pistolet vers le point visé et
+    `Salissure.Nettoyer` le teste sur les triangles des coques de la zone (Möller-Trumbore, sans collider) : au point touché, il perce un **trou** de
+    `rayonJet` dans une copie de la texture de boue (alpha à 0, doux sur les bords ; chaque texel est ramené au monde par la carte UV du triangle,
+    donc même sur des morceaux étirés). Le trou est visible tout de suite : on voit la boue partir là où l'eau passe. La copie (128 × 128) est créée au
+    premier impact sur un morceau ; la texture d'origine doit être **lisible** (la migration règle son import). Les six faces d'un cube partagent les
+    mêmes UV : laver un flanc perce aussi le même endroit du flanc opposé. Si on quitte avant la fin de la partie, les trous disparaissent et ce qui
+    reste de saleté s'affiche de nouveau partout, selon sa quantité (`Degeler`).
+  - Le **gameplay** reste celui des cases : la partie est découpée en **cases** de `tailleCase` (0,22 m ; une dizaine à une vingtaine par partie) ; le jet
+    nettoie les cases à `rayonJet` du point visé, chacune demande `secondesParCase` (0,6 s) de jet : il faut arroser toute la partie. La saleté de la
+    partie (donc la propreté) baisse avec la part de cases nettoyées ; sous 0,02 ou toutes les cases faites : propre. Le texte du bas donne le
+    **pourcentage** de la partie (« Partie 1/5 : le corps (45 %) »).
+  - Une partie propre : « … : propre ! », pause (`pauseEntreParties`, 0,8 s), puis la caméra **tourne autour du cheval** (`vitesseOrbite`, par
+    l'arrière) jusqu'au côté de la partie suivante (pattes gauches : côté gauche ; droites : côté droit ; corps : le côté où elle est déjà). Plus
+    aucune partie sale : « le cheval est propre ! » et le mini-jeu se ferme ; [E] le quitte avant.
+  - **L'eau se voit comme un fluide** (particules étirées dans le sens de leur vitesse, avec une goutte douce : un exemplaire du matériau `materielJet`
+    auquel `LavageCheval` donne une texture de disque estompé) : un **jet continu** de gouttes rapides (8 m/s) qui part du bout du pistolet ; sa durée de
+    vie suit la distance au point visé, donc **il s'arrête sur le cheval**. **À l'impact** : chaque goutte qui arrive fait naître (sous-systèmes de
+    mort du jet) des **éclaboussures** qui giclent du flanc vers l'extérieur (en éventail, elles retombent) et, de temps en temps, une **bouffée de
+    brume** qui grossit et s'efface ; des **filets** ruissellent vers le bas autour du point touché ; et le **poil mouillé** (`Salissure.Mouiller`,
+    `mouilleParSeconde`) : la zone arrosée s'assombrit et luit (`assombrissementMouille`, `lustreMouille`), puis sèche en `dureeSechageEau` (90 s).
+    Le mouillé est un bloc de propriétés sur les morceaux du modèle (le matériau partagé n'est pas touché).
+  - **Ce qui gêne la vue est caché** : à chaque image, `LavageCheval` lance un tube (`rayonDegagement`, 0,3 m) de la caméra à la partie lavée, et cherche aussi ce qui
+    entoure la caméra ; les rendus des colliders trouvés (le bac, une cloison, un autre cheval…) sont désactivés, sauf le cheval lavé, le joueur, le
+    pistolet et le terrain, et réactivés dès qu'ils ne gênent plus et à la fin. Seul ce qui a un collider est caché (les barreaux n'en ont pas).
+  - **La souris est plus douce** pendant le lavage : `LavageCheval.sensibiliteSouris` (0,4) multiplie le déplacement du pistolet, en plus des réglages
+    généraux (`MiniJeu.FacteurSouris`, un facteur par mini-jeu).
+  - L'impact reste discret : `eclaboussures` (2 gouttes, 1 goutte sur 5 qui arrive), `brume` (rare, très claire), `filets` (16/s) ; à régler dans
+    `LavageCheval.CreerEau`.
+  - **Le pistolet est tenu près de la caméra** (`distanceCamera`, 0,55 m), un peu plus bas et vers la droite de l'écran que le point visé
+    (`decalagePistolet`), et braqué dessus.
+  - Pendant le geste le cheval reste en place (`Cheval.EnSoin`) ; le repère de MiniJeu (l'objet « Lavage » du poste) est reposé sur lui à chaque
+    image, selon l'angle de la caméra (0 gauche, 180 droite).
+  - L'eau est **illimitée** pour l'instant (pas de consommation sur une source ni une citerne). Avec le vrai modèle de cheval, le masque par zone remplacera la copie de texture percée (voir « À améliorer plus tard »).
+- Migration « Chevaux : l'écurie, les portes et l'entretien » : ajoute le support, la selle et la brosse au prefab `BoxEcurie` (les écuries
+  déjà posées les montrent), sans rien déplacer ; sans effet si déjà fait.
+- Migration « Chevaux : tuyau d'arrosage de l'écurie » (`ConstructeurLavage.cs`) : crée les prefabs `Objets/TuyauArrosage` et `Chevaux/PosteLavage` (une fois,
+  jamais écrasés) et ajoute la zone « Rangement » au poste, abaisse la paille des box et ajoute le poste au prefab `Ecurie` (les scènes le montrent aussitôt), sans rien déplacer ; sans effet si déjà fait.
+- Migration « Chevaux : saleté évolutive (boue, terre, poussière) » (`ConstructeurSalissure.cs`) : crée les textures et le matériau (une fois,
+  jamais écrasés), ajoute `Salissure` au prefab du cheval, élargit le cadrage du prefab de la brosse (seulement s'il a gardé ses valeurs de départ), et
+  dans le bac à sable pose une flaque de boue (22, 0, 28) et un champ de terre (22, 0, 38) (prefabs `Decor/ZoneBoue` et `Decor/ZoneTerre`, 8 × 6 m).
+
+## À améliorer plus tard (notes de Benjamin, 2026-10-23)
+
+Benjamin garde la saleté et l'écurie telles quelles tant qu'il n'a pas ses assets, mais veut les améliorer ensuite. Ce qui est provisoire :
+
+- **Rendu de la boue** : des coques (copies plus épaisses des cubes du modèle) avec une texture de boue générée par code. Avec le vrai modèle de
+  cheval (mesh, UV, SkinnedMeshRenderer) : remplacer les coques par un matériau ou un shader de saleté sur le cheval lui-même, avec un masque
+  par zone (pattes, ventre, flancs, tête), éventuellement des gouttes et de la boue qui s'écaille en séchant.
+- **Matières et sols** : la boue n'existe que dans les `ZoneSalissante` d'essai ; il manque une couche « Boue » sur le terrain, et la pluie qui
+  détrempe les chemins (la météo changera la matière ou la force d'une zone).
+- **Nettoyage** : l'eau du tuyau est illimitée (la brancher sur une source ou une citerne) ; le cheval mouillé après un lavage ; un autre rôle pour la
+  brosse (pelage, lien avec le cheval).
+- **Effets** : éclaboussures et boue qui coule du cheval qu'on lave ; boue qui s'effrite au galop ; saleté sur la tête, la queue, la selle.
+- **Écurie** : les box et le bâtiment sont un blockout ; porte du box sans verrou ; pas encore dans la carte principale.
+
 ## Pas encore fait
 
-Pas de sauvegarde ; pas de besoins du cheval (faim, soins, écurie) ; le cheval n'existe que dans le bac à sable.
-Priorité du chantier : la physique et le ressenti (mémoire « Chevaux »).
+Pas de sauvegarde (cheval, contenu de la mangeoire, saleté, selle) ; la santé n'a pas de conséquence ; auge d'eau dédiée plus petite ;
+selle à vendre au magasin de matériel (il n'y a que celles des box) ; poussière qui s'envole en brossant ; la pluie qui détrempe les chemins (la météo changera la matière ou la force d'une `ZoneSalissante`) ; saleté du museau et de la tête ; l'écurie
+n'existe que dans le bac à sable (pas dans la carte principale). Priorité du chantier : la physique et le ressenti (mémoire « Chevaux »).

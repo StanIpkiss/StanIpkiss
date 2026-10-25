@@ -40,7 +40,7 @@ Relu le 2026-10-18.
 
 - **La carte commune** (Niveau1, BacASable) : `ConstruireCarte` dans **`ConstructeurTutoriel.cs`** (le nom du fichier
   est historique) : ton pâturage et la parcelle voisine reliés par une barrière, la grange, la source, le pick-up et sa
-  remorque, la maison (`ConstruireMaison` : PC, armoire, lit), la niche et la zone du chien, le matériel d'eau (voiture
+  remorque, la maison (`ConstruireMaison` : PC, armoire, lit), le matériel d'eau (voiture
   citerne, quad, cachés devant le magasin), la ville et ses bâtiments (`ConstruireVilleCarte`).
 - **La carte principale** : plan en coordonnées « du plan » (x vers l'est, y vers le sud, 800 × 800, `Plan(px, py)`),
   lieux (`LieuCarte` : ferme de Stanley, ton terrain, terrains A à G à vendre, Beckwood, quartiers, domaines des Hill,
@@ -202,11 +202,12 @@ poulaillers », « Régénérer la musique du générique » (`Genere/Audio/Gene
     abreuvoirs des poules (et leur passage en siphoïdes), détresse des bêtes, ramassage des œufs, barrières, coffres et pancartes des poulaillers et des
     pâturages, armoire de la maison, visage de l'ouvrier, jour et nuit, horaires, boucher, ouvrier, doublons du joueur ;
   - « Ranch > Mettre à jour la carte ouverte » : poussière du désert, repères des clans.
+- « Ranch > Migrations > Cheval : importer le modèle animé (Quarter Horse) » (`AjoutModeleCheval.cs`) : règle l'import de `Modeles/Cheval/Cheval.fbx`, crée les 3 matériaux, `Cheval.controller` et le prefab `Chevaux/ChevalModele` (une fois chacun, jamais écrasés) ; voir `Chevaux.md`.
 - « Ranch > Migrations > Abreuvoirs des poules : siphoïdes » : les trois prefabs d'abreuvoir de poulailler, modifiés
   sur place (aucune scène à ouvrir). « Ranch > Migrations > Détresse des bêtes » : pose `Detresse` sur chaque prefab
   qui a un `Animal` (les variantes après leur prefab de base).
 - Migrations à lancer à la main (scène ouverte) : « Bêtes sauvages : case à cocher (bac à sable) », « Carrière et
-  cheval (bac à sable) », « Lasso (prefab, et posé dans le bac à sable) », « Routes : pack RoadKit (carte ouverte) » (cache l'ancien groupe « Routes », pose les tuiles), « Routes : refaire toutes les tuiles du pack » (défait et refait les rubans et les jonctions après un changement de tracé ou de largeur ; relance aussi le terrain et l'herbe), « Routes : supprimer l'ancien asphalte » (supprime le groupe caché, seulement si les tuiles sont en place), « Routes : supprimer tout le blockout » (en plus : l'asphalte, les lignes, passages, trottoirs et la ruelle des groupes « Rues » de Beckwood et du quartier), « Nuages, collines et herbe », « Colline des
+  cheval (bac à sable) », « Chevaux : l'écurie, les portes et l'entretien (bac à sable) » (`ConstructeurEcurie.cs`), « Chevaux : agrandir les box et support de selle (bac à sable) » (reconstruit `BoxEcurie` et `Ecurie` en place), « Chevaux : saleté évolutive (boue, terre, poussière) » (`ConstructeurSalissure.cs`), « Chevaux : tuyau d'arrosage de l'écurie » (`ConstructeurLavage.cs`), « Chevaux : exercice d'arrêt glissé et fiches des box » (`ConstructeurExercices.cs`), « Chevaux : rond de débourrage et approche (bac à sable) » et « Chevaux : soins du débourrage et brosse (bac à sable) » (`ConstructeurDebourrage.cs`), « Lasso (prefab, et posé dans le bac à sable) », « Routes : pack RoadKit (carte ouverte) » (cache l'ancien groupe « Routes », pose les tuiles), « Routes : refaire toutes les tuiles du pack » (défait et refait les rubans et les jonctions après un changement de tracé ou de largeur ; relance aussi le terrain et l'herbe), « Routes : supprimer l'ancien asphalte » (supprime le groupe caché, seulement si les tuiles sont en place), « Routes : supprimer tout le blockout » (en plus : l'asphalte, les lignes, passages, trottoirs et la ruelle des groupes « Rues » de Beckwood et du quartier), « Nuages, collines et herbe », « Colline des
   Hill (terrain E déplacé) », « Ranch des Hill (maquettes…) », « Montagnes découpées et ombres lointaines »,
   « Cigarette : placement et fumée améliorés », « Ambiance de la carte (ciel, brume, sol, herbe) ».
 - Pour qu'une nouveauté arrive dans les scènes existantes : l'ajouter au générateur (pour les prochaines
