@@ -57,6 +57,7 @@ namespace Ranch.Tests
             yield return banc.AttendreJusqua(() => cheval.EnSelle, 3f, "le joueur est en selle");
             banc.Verifier(cheval.EnSelle, "le joueur est en selle");
             yield return banc.Attendre(0.5f);
+            yield return AvantGalop(banc, cheval);
 
             // Le galop : [Maj] + [Z] (la touche physique wKey).
             banc.Touche(Key.W, true);
@@ -134,7 +135,12 @@ namespace Ranch.Tests
             cheval.Interagir(mains);
             yield return banc.Attendre(1f);
             banc.Verifier(cheval.EnSelle, "on peut remonter sur le cheval après la chute");
+            yield return ApresRemontee(banc, cheval);
         }
+
+        // Pour un scénario dérivé : avant le galop (le cheval monté, à l'arrêt), puis une fois remonté après la chute.
+        protected virtual IEnumerator AvantGalop(Banc banc, Cheval cheval) { yield break; }
+        protected virtual IEnumerator ApresRemontee(Banc banc, Cheval cheval) { yield break; }
 
         // Pose un objet à un endroit en coupant son CharacterController le temps du déplacement (sinon il le ramène).
         static void Deplacer(GameObject objet, Vector3 position, float lacet)
@@ -146,6 +152,66 @@ namespace Ranch.Tests
             if (etait) controleur.enabled = true;
         }
 
+    }
+
+    // Le bruit des sabots survit-il à une chute ? (Benjamin : « je suis tombé de mon cheval, je suis remonté dessus et les sons ne marchaient plus. »)
+    // Le cheval monté marche 4 s (coups comptés), galope dans la clôture, tombe, se relève ; remonté, il remarche 4 s : les coups doivent revenir.
+    public class ChevalSabotsChute : ChevalChute
+    {
+        public override string Description => "après une chute et la remontée, les sabots sonnent de nouveau";
+        public override float DureeMax => 80f;
+        int coups, appuis;
+        SabotsCheval sabots;
+
+        protected override IEnumerator AvantGalop(Banc banc, Cheval cheval)
+        {
+            sabots = cheval.GetComponent<SabotsCheval>();
+            banc.Verifier(sabots, "le cheval a SabotsCheval");
+            if (!sabots) yield break;
+            sabots.Coup += (i, clip, h) => coups++;
+            sabots.Appui += (i, sol, allure) => appuis++;
+            banc.Note($"sons : {(sabots.Sons ? sabots.Sons.name : "aucun")}");
+            yield return Marcher(banc, cheval, "avant la chute");
+        }
+
+        protected override IEnumerator ApresRemontee(Banc banc, Cheval cheval)
+        {
+            if (!sabots) yield break;
+            // Relevé contre la clôture, face à elle : il pivote d'abord pour avoir de la place devant lui.
+            banc.Note($"relevé à z = {cheval.transform.position.z - Banc.Arene.z:F1} (clôture à 50), cap {cheval.transform.eulerAngles.y:F0}°");
+            banc.Touche(Key.A, true);
+            yield return banc.AttendreJusqua(() => Vector3.Dot(cheval.transform.forward, Vector3.back) > 0.8f, 8f, "le cheval a fait demi-tour");
+            banc.LacherLesTouches();
+            yield return Marcher(banc, cheval, "après la chute");
+        }
+
+        IEnumerator Marcher(Banc banc, Cheval cheval, string quand)
+        {
+            int c0 = coups, a0 = appuis;
+            banc.Touche(Key.W, true);
+            float fin = banc.Temps + 4f;
+            var hMin = new float[4]; var hMax = new float[4];
+            for (int i = 0; i < 4; i++) { hMin[i] = float.MaxValue; hMax[i] = float.MinValue; }
+            while (banc.Temps < fin)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    var e = sabots.EtatSabot(i);
+                    if (float.IsNaN(e.hauteur)) continue;
+                    hMin[i] = Mathf.Min(hMin[i], e.hauteur);
+                    hMax[i] = Mathf.Max(hMax[i], e.hauteur);
+                }
+                yield return null;
+            }
+            banc.Note($"{quand} : par sabot, hauteur brute min..max (cm) et point le plus bas retenu : " + string.Join(" ; ", Enumerable.Range(0, 4)
+                .Select(i => $"{hMin[i] * 100f:F0}..{hMax[i] * 100f:F0} bas {sabots.EtatSabot(i).bas * 100f:F0}")));
+            banc.LacherLesTouches();
+            string hauteurs = string.Join(" / ", Enumerable.Range(0, 4).Select(i => $"{sabots.HauteurSabot(i) * 100f:F0}"));
+            banc.Note($"{quand} : {appuis - a0} appuis, {coups - c0} coups en 4 s de marche (vitesse {cheval.Vitesse:F1} m/s) ; " +
+                      $"hauteur des sabots au-dessus de leur point le plus bas : {hauteurs} cm");
+            banc.Verifier(appuis - a0 >= 8 && coups - c0 >= 8, $"{quand} : les sabots sonnent en marchant ({appuis - a0} appuis, {coups - c0} coups en 4 s)");
+            yield return banc.AttendreJusqua(() => Mathf.Abs(cheval.Vitesse) < 0.2f, 6f, "le cheval s'arrête");
+        }
     }
 
     // Le même choc, de biais (le cheval arrive à 40° de la clôture, comme en jeu quand on ne la prend pas de face) : le corps se couche le long des lisses.

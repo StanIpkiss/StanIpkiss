@@ -25,8 +25,12 @@ namespace Ranch.Tests
         static void Demarrer()
         {
             if (!File.Exists(FichierDemande)) return;
+            // Une demande de plus d'une minute est un reste (le passage en Play demandé a échoué : compilation, dialogue…) : sans ça, le banc se
+            // lançait au Play suivant de Benjamin, sans qu'il l'ait voulu.
+            bool perimee = (DateTime.Now - File.GetLastWriteTime(FichierDemande)).TotalSeconds > 60;
             string[] noms = File.ReadAllText(FichierDemande).Split(new[] { ',', '\n', '\r', ' ' }, StringSplitOptions.RemoveEmptyEntries);
             File.Delete(FichierDemande);
+            if (perimee) { Debug.Log("Banc : ancienne demande d'essai ignorée (plus d'une minute)."); return; }
             var banc = new GameObject("Banc d'essai").AddComponent<Banc>();
             DontDestroyOnLoad(banc.gameObject);
             banc.StartCoroutine(banc.ToutSecurise(noms));
@@ -71,6 +75,7 @@ namespace Ranch.Tests
                 try { suite = interne.MoveNext(); }
                 catch (Exception e)
                 {
+                    Remettre();
                     Debug.LogError("Banc : erreur du banc d'essai : " + e);
                     Directory.CreateDirectory(DossierRapport);
                     File.WriteAllText(Path.Combine(DossierRapport, "rapport.txt"), "ERREUR DU BANC : " + e);
@@ -85,10 +90,12 @@ namespace Ranch.Tests
         IEnumerator Tout(string[] noms)
         {
             Time.captureFramerate = 60;
-            // Sans fenêtre de jeu active (lancement en ligne de commande), l'Input System coupe les appareils : on lui dit de les garder (rétabli à la fin).
+            // Sans fenêtre de jeu active (lancement en ligne de commande), l'Input System coupe les appareils : on lui dit de les garder (rétabli à la fin,
+            // ou par Remettre si l'essai est interrompu).
             var reglagesEntree = InputSystem.settings;
-            var comportementAvant = reglagesEntree.backgroundBehavior;
-            var editeurAvant = reglagesEntree.editorInputBehaviorInPlayMode;
+            comportementAvant = reglagesEntree.backgroundBehavior;
+            editeurAvant = reglagesEntree.editorInputBehaviorInPlayMode;
+            aRemettre = true;
             reglagesEntree.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             reglagesEntree.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             if (Directory.Exists(DossierRapport)) Directory.Delete(DossierRapport, true);
@@ -104,9 +111,7 @@ namespace Ranch.Tests
                 yield return null;   // le monde est vidé entre deux scénarios
             }
             Ecrire();
-            Time.captureFramerate = 0;
-            reglagesEntree.backgroundBehavior = comportementAvant;
-            reglagesEntree.editorInputBehaviorInPlayMode = editeurAvant;
+            Remettre();
             bool echec = resultats.Any(r => !r.ok);
             Debug.Log($"Banc : {resultats.Count(r => r.ok)}/{resultats.Count} scénarios réussis. Rapport : {DossierRapport}");
             if (Application.isBatchMode) EditorApplication.Exit(echec ? 1 : 0);
@@ -122,6 +127,37 @@ namespace Ranch.Tests
             public override IEnumerator Jouer(Banc banc) { yield break; }
         }
 
+        InputSettings.BackgroundBehavior comportementAvant;
+        InputSettings.EditorInputBehaviorInPlayMode editeurAvant;
+        bool aRemettre;
+
+        // Tout ce que le banc a changé, remis comme avant : à la fin normale, sur une erreur du banc, et quand le banc est détruit (Benjamin quitte le
+        // mode Play pendant un essai). Sans ça, les réglages de l'Input System, l'écoute de la console et le clavier simulé restaient.
+        void Remettre()
+        {
+            Application.logMessageReceived -= Journaliser;
+            Time.captureFramerate = 0;
+            if (aRemettre)
+            {
+                InputSystem.settings.backgroundBehavior = comportementAvant;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editeurAvant;
+                aRemettre = false;
+            }
+            RetirerClaviersDuBanc();
+        }
+
+        void OnDestroy() => Remettre();
+
+        const string NomClavier = "Clavier du banc";
+
+        // Tous les claviers simulés du banc encore branchés (ceux des essais d'avant compris).
+        void RetirerClaviersDuBanc()
+        {
+            foreach (var appareil in InputSystem.devices.Where(d => d is Keyboard && (d.name.StartsWith("Clavier") && d.name.Contains("banc"))).ToList())
+                InputSystem.RemoveDevice(appareil);
+            clavier = null;
+        }
+
         IEnumerator Jouer(Scenario s)
         {
             courant = s;
@@ -132,7 +168,13 @@ namespace Ranch.Tests
             Directory.CreateDirectory(dossier);
             if (Monde) Destroy(Monde.gameObject);
             Monde = new GameObject("Monde de test").transform;
-            if (clavier == null || !clavier.added) clavier = InputSystem.AddDevice<Keyboard>("Clavier du banc");
+            // Un seul clavier simulé, retiré en fin d'essai : dans l'éditeur, un appareil ajouté survit à la sortie du mode Play ; un nouveau à
+            // chaque essai, ils s'accumulaient (plus de 255 touches liées : « Control count per binding cannot exceed 255 » dans l'Input System).
+            int avant = InputSystem.devices.Count(d => d is Keyboard);
+            string noms = string.Join(", ", InputSystem.devices.Where(d => d is Keyboard).Select(d => d.name).Distinct().Take(5));
+            RetirerClaviersDuBanc();
+            Note($"claviers branchés : {avant} avant le nettoyage ({noms}…), {InputSystem.devices.Count(d => d is Keyboard)} après");
+            clavier = InputSystem.AddDevice<Keyboard>(NomClavier);
             Application.logMessageReceived += Journaliser;
             debut = Time.time;
             IEnumerator enumerateur = s.Jouer(this);
@@ -158,6 +200,7 @@ namespace Ranch.Tests
             }
             Application.logMessageReceived -= Journaliser;
             LacherLesTouches();
+            RetirerClaviersDuBanc();
             resultat.duree = Temps;
             if (echecs.Count > 0) resultat.ok = false;
             EcrireSeries();
@@ -407,7 +450,7 @@ namespace Ranch.Tests
         // Toutes en un seul événement : plusieurs événements dans la même image partiraient chacun de l'état d'avant et se contrediraient.
         public void LacherLesTouches()
         {
-            if (enfoncees.Count == 0) return;
+            if (enfoncees.Count == 0 || clavier == null || !clavier.added) { enfoncees.Clear(); return; }
             var relachees = enfoncees.ToArray();
             enfoncees.Clear();
             using (StateEvent.From(clavier, out var evenement))

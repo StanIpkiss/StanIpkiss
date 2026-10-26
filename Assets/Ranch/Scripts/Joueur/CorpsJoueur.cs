@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -122,6 +123,7 @@ namespace Ranch
         public float ErreurPoignetDroit { get; private set; }
         public float ErreurPoignetGauche { get; private set; }
         public string DiagnosticMains { get; private set; }
+        public bool DiagnostiquerMains { get; set; }   // le banc l'allume pour lire DiagnosticMains
 
         Transform[] brasDroit, brasGauche;   // haut du bras, avant-bras, main
         Transform doigtDroit, doigtGauche;   // la base des majeurs : donne la direction des doigts
@@ -148,7 +150,6 @@ namespace Ranch
                 Debug.LogError($"CorpsJoueur : le contrôleur « {(animator.runtimeAnimatorController ? animator.runtimeAnimatorController.name : "aucun")} » " +
                                "n'a pas les paramètres du déplacement (Avant, Cote, Accroupi…) : le corps reste immobile. Relancer « Ranch > Migrations > " +
                                "Joueur : importer le modèle animé (Modular Man) ».", this);
-            rendus = animator.GetComponentsInChildren<Renderer>(true);
             positionPrecedente = transform.position;
             var cam = GetComponentInChildren<Camera>(true);
             cameraJoueur = cam ? cam.transform : null;
@@ -261,9 +262,18 @@ namespace Ranch
         // (épaule -> coude -> poignet, le coude vers `directionCoude`). La main garde l'orientation de l'animation par rapport à l'avant-bras.
         void MainsSurObjet()
         {
-            PriseTenue = null;
-            foreach (var prise in cameraJoueur.GetComponentsInChildren<PriseEnMain>(false))
-                if (prise.isActiveAndEnabled) { PriseTenue = prise; break; }
+            // La PriseEnMain de l'objet tenu, recherchée seulement quand ce qui est sous la caméra change (un objet pris, rangé, activé : nombre
+            // d'objets, ou prise qui n'est plus active), et au plus tard toutes les 0,2 s : avant, une recherche dans toute la caméra à chaque image.
+            int compte = cameraJoueur.hierarchyCount;
+            if (compte != comptePrises || (PriseTenue && !PriseTenue.isActiveAndEnabled) || Time.time >= prochaineRecherchePrise)
+            {
+                comptePrises = compte;
+                prochaineRecherchePrise = Time.time + 0.2f;
+                PriseTenue = null;
+                cameraJoueur.GetComponentsInChildren(false, prisesTrouvees);
+                foreach (var p in prisesTrouvees)
+                    if (p.isActiveAndEnabled) { PriseTenue = p; break; }
+            }
             prise = TrouverPrise();
             float part = 1f - Mathf.Exp(-Time.deltaTime / lissageMains);
             poidsDroit = Mathf.Lerp(poidsDroit, prise.valide ? 1f : 0f, part);
@@ -313,6 +323,12 @@ namespace Ranch
             public Vector3 poignetDroit, doigtsDroits, poignetGauche, doigtsGauches;
         }
         Prise prise;
+        int comptePrises = -1;
+        float prochaineRecherchePrise;
+        readonly List<PriseEnMain> prisesTrouvees = new List<PriseEnMain>();
+        // Les rendus de l'objet tenu sans PriseEnMain, gardés tant que c'est le même objet (avant : recherchés à chaque image).
+        Transform objetDesRendus;
+        readonly List<Renderer> rendusObjet = new List<Renderer>();
 
         // Largeur (m) au-delà de laquelle un objet sans PriseEnMain se tient à deux mains (une poule dans les bras).
         const float LargeurDeuxMains = 0.35f;
@@ -341,8 +357,14 @@ namespace Ranch
                 if (!enfant.gameObject.activeInHierarchy) continue;
                 bool trouve = false;
                 var boite = new Bounds();
-                foreach (var r in enfant.GetComponentsInChildren<Renderer>(false))
+                if (enfant != objetDesRendus)
                 {
+                    objetDesRendus = enfant;
+                    enfant.GetComponentsInChildren(false, rendusObjet);
+                }
+                foreach (var r in rendusObjet)
+                {
+                    if (!r) continue;
                     if (!r.enabled || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly || r is ParticleSystemRenderer || r is LineRenderer) continue;
                     // Un maillage animé a une boîte élargie (pour ne pas disparaître de l'écran : 1,1 m de large pour la poule) : on prend
                     // celle de son maillage, à sa vraie taille.
@@ -446,7 +468,7 @@ namespace Ranch
             float coudeRate = (bas.position - coude).magnitude;
             bas.rotation = Quaternion.FromToRotation(main.position - bas.position, epaule + e * c - bas.position) * bas.rotation;
             float apres = (main.position - cible).magnitude;
-            if (cote > 0f)
+            if (cote > 0f && DiagnostiquerMains)   // (texte construit seulement pour le banc : sinon une chaîne par image)
                 DiagnosticMains = $"poids {poids:F2}, bras {a:F2}+{b:F2}, épaule-cible {(cible - epaule).magnitude:F2}, avant {avant:F2}, coude raté de {coudeRate:F3}, après {apres:F3}, " +
                                   $"main {main.name} (parent {main.parent.name}), avant-bras {bas.name} (parent {bas.parent.name}), haut {haut.name}";
             return apres;

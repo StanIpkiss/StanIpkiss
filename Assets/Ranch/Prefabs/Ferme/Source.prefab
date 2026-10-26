@@ -517,7 +517,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
-  m_Volume: 0.6
+  m_Volume: 0.4
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -526,7 +526,7 @@ AudioSource:
   Priority: 128
   DopplerLevel: 1
   MinDistance: 2
-  MaxDistance: 25
+  MaxDistance: 17
   Pan2D: 0
   rolloffMode: 1
   BypassEffects: 0
@@ -6344,6 +6344,8 @@ MonoBehaviour:
   limitesDistance: {x: 0.5, y: 3}
   limitesHauteur: {x: 0.4, y: 1.4}
   hauteurDepart: 0.4
+  vitesseHauteur: 1
+  vitesseInclinaison: 1
   limitesInclinaison: {x: -60, y: 80}
   toucheSortie: 19
   positionCadrage: {x: -1.5, y: 1.25, z: 0.5}
@@ -6351,12 +6353,19 @@ MonoBehaviour:
   dureeCamera: 0.4
   eclaboussures: {fileID: 269129111264002456}
   sonEau: {fileID: 2368787383126107698}
-  debit: 12
+  ondulation: 0.22
+  frequenceOndulation: 30
   filet: {fileID: 1222288302159825540}
   hauteurBec: 1.5
   vitesseSortie: 2.2
   hauteurBassin: 0.06
+  centreBassin: {x: 0, y: 0.06, z: 1.2}
   toleranceAngle: 30
+  epaisseurBec: 1.4
+  gerbeEntree: 35
+  secousse: 1
+  couleurDedans: {r: 0.15, g: 0.35, b: 0.8, a: 0.6}
+  epaisseurDedans: 0.7
 --- !u!1 &8429664915295847497
 GameObject:
   m_ObjectHideFlags: 0

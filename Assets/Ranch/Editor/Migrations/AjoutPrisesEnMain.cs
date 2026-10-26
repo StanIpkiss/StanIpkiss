@@ -181,6 +181,8 @@ namespace Ranch.Editeur
                     }
                     return change;
                 });
+            // (la valeur de `positionEnMain` dans Recipient.cs)
+            var placeParDefaut = new Vector3(0.3f, -0.42f, 0.62f);
             // Le seau et la bonbonne tenus par l'anse / la poignée (Benjamin, 2026-10-26), pendus le long de la jambe droite : le poignet juste
             // au-dessus de l'anse, les doigts refermés dessus ; leur place en main (la racine, dans le repère de la caméra) se déduit de
             // l'anse pour que la main tombe dessus, à hauteur de hanche. Avant : prise automatique, tenus par-dessous devant la poitrine.
@@ -206,6 +208,13 @@ namespace Ranch.Editeur
                     Vector3 main = new Vector3(0.24f, -0.72f, 0.12f);
                     Vector3 decalage = Vector3.Scale(contenu.transform.InverseTransformPoint(haut + Vector3.up * 0.05f), contenu.transform.lossyScale);
                     var place = new SerializedObject(recipient).FindProperty("positionEnMain");
+                    // Seulement si la place en main vaut encore celle du script (une place réglée par Benjamin est gardée : la prise est posée, la
+                    // place est signalée à revoir).
+                    if ((place.vector3Value - placeParDefaut).sqrMagnitude > 1e-6f)
+                    {
+                        resultat += $" ; {nom} : tenu par {anse} ; place en main {place.vector3Value:F2} gardée (réglée à la main ; proposée : {main - decalage:F2})";
+                        return true;
+                    }
                     place.vector3Value = main - decalage;
                     place.serializedObject.ApplyModifiedPropertiesWithoutUndo();
                     resultat += $" ; {nom} : tenu par {anse}, en main à {place.vector3Value:F2}";

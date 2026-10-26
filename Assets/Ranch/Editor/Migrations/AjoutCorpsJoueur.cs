@@ -32,13 +32,24 @@ namespace Ranch.Editeur
         [InitializeOnLoadMethod]
         static void LancerCorpsJoueurSiPret()
         {
-            EditorApplication.delayCall += () =>
+            EditorApplication.delayCall += CorpsJoueurQuandPret;
+        }
+
+        // Comme les migrations voisines : pas pendant une compilation ni en Play ; marquée faite seulement quand le corps est bien dans le prefab
+        // (avant : marquée avant d'essayer, et jamais retentée si elle échouait).
+        static void CorpsJoueurQuandPret()
+        {
+            if (Application.isBatchMode || EditorPrefs.GetBool(CleCorpsJoueurFait, false)) return;
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating)
             {
-                if (Application.isBatchMode || EditorPrefs.GetBool(CleCorpsJoueurFait, false)) return;
-                if (!AssetDatabase.LoadAssetAtPath<GameObject>(CheminJoueurModele) || !TrouverPrefab("Joueur")) return;
-                EditorPrefs.SetBool(CleCorpsJoueurFait, true);
-                MettreCorpsDansLeJoueur();
-            };
+                EditorApplication.delayCall += CorpsJoueurQuandPret;
+                return;
+            }
+            var prefab = TrouverPrefab("Joueur");
+            if (!AssetDatabase.LoadAssetAtPath<GameObject>(CheminJoueurModele) || !prefab) return;
+            MettreCorpsDansLeJoueur();
+            prefab = TrouverPrefab("Joueur");
+            if (prefab && prefab.transform.Find("CorpsAnime")) EditorPrefs.SetBool(CleCorpsJoueurFait, true);
         }
 
         // Réglages de CorpsJoueur changés après la pose du corps : la valeur du prefab n'est remplacée que si elle est encore celle d'origine

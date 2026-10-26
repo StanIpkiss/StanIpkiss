@@ -27,7 +27,7 @@ Sur un sol qui fait lever la poussière sous les sabots (le sable de la carrièr
 ## ZoneSalissante
 
 Une boîte (X × Z) posée dans la scène qui salit ce qui y marche : `Matiere` (poussière, terre, boue) et `Force`. La lit `Salissure` (le cheval),
-avec la couche du terrain sous lui (`ZoneSalissante.Lire`). Voir `Chevaux.md`, « Saleté évolutive ». La météo pourra changer sa matière ou sa force.
+avec la couche du terrain sous lui (`ZoneSalissante.Lire` ; `LireZones` : les zones seules, lues aussi par `SolSonore` pour le bruit des pas, voir `Commun.md`). Voir `Chevaux.md`, « Saleté évolutive ». La météo pourra changer sa matière ou sa force.
 
 ## Ambiance (sur l'objet « Ambiance », avec un Volume)
 

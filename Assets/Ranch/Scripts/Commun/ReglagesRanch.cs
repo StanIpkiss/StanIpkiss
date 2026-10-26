@@ -192,6 +192,12 @@ namespace Ranch
         [Tooltip("Touche qui cache ou remontre l'interface en jeu (sans toucher à la case ci-dessus).")]
         public Key toucheMasquerInterface = Key.F1;
 
+        [Section("Son")]
+        [Tooltip("Taille du tampon audio (échantillons), appliquée au lancement du jeu (LatenceAudio) : plus petit, le son part plus vite (256 : ~21 ms ; " +
+                 "1024, le réglage d'Unity : jusqu'à 85 ms, le bruit des sabots arrivait après le contact) ; trop petit, le son peut craquer sur une " +
+                 "machine lente (monter à 512). 0 : celui du projet (Project Settings > Audio).")]
+        [Min(0)] public int tamponAudio = 256;
+
         [Section("Argent")]
         [Tooltip("Argent du joueur au début de la partie (une partie sauvegardée reprend avec son propre argent).")]
         public int argentDepart = 0;

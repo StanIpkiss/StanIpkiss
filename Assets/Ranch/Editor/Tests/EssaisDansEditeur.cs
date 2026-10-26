@@ -70,6 +70,15 @@ namespace Ranch.Editeur
             File.Delete(FichierDemande);
             Ecrire("en cours : " + noms);
             Debug.Log($"Ranch : Claude lance un essai dans cet éditeur ({noms}) : le mode Play démarre, il s'arrête tout seul à la fin.");
+            Lancer(noms);
+        }
+
+        // Joue ces scénarios dans la scène ouverte (aussi pour les boutons de l'éditeur, comme l'atelier de prise en main).
+        public static void Lancer(string noms)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            // Les défauts de liens et de prefabs d'abord : un essai qui rate pour un lien cassé ne dit rien du comportement.
+            VerificateurProjet.VerifierSceneOuverte();
             Directory.CreateDirectory(Path.GetDirectoryName(Banc.FichierDemande));
             File.WriteAllText(Banc.FichierDemande, string.IsNullOrEmpty(noms) ? "*" : noms);
             AjoutModeleJoueur.PreparerSiBesoin();

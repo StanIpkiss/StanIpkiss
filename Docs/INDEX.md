@@ -40,6 +40,7 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
 | [Generateurs](Generateurs.md) | scènes construites par code, prefabs créés une fois, migrations, menus Ranch | `Editor` |
 | [Simulateur](Simulateur.md) | simulateur d'économie : parties jouées sans joueur, temps de déblocage, revenus, travail | `Editor/Simulateur` |
 | [Tests](Tests.md) | banc d'essai : scénarios joués dans un miroir du projet (éditeur ouvert), images, mesures, rapport | `Test`, `Editor/Tests` |
+| [Outils](Outils.md) | outils de travail : garder les réglages du jeu, signaler [F11], vérifier le projet, atelier de prise en main, pièces du cheval Blender → Unity, fiches à relire | `Editor/Outils` |
 | Cartographe | plugin de cartes (Ollama, croquis, blockout) | `Assets/Cartographe/CARTOGRAPHE.md` |
 
 ## L'architecture en une page

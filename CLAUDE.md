@@ -38,6 +38,13 @@ Le joueur a un corps visible (modèle animé, voir `Docs/Joueur.md` « Corps du 
 - **Seulement en gameplay de base** : pendant un mini-jeu, ni le corps ni les mains ne se voient (le corps est caché : `CorpsJoueur`).
 - **À vérifier au banc** pour chaque objet branché : distance main–point de prise (≈ 0) pendant la marche, le sprint et l'accroupi, et une petite capture de la vue du joueur. On voit aussi ces objets en coop : ce que tient le joueur doit être juste pour les autres.
 
+## Outils de travail (2026-10-26, voir `Docs/Outils.md`)
+
+- **Signalement [F11]** : Benjamin fige le jeu et écrit une phrase ; quand il dit qu'il a signalé, lire le dernier dossier de `Logs/Retours/` (`retour.txt` : état chiffré du joueur, des mains, du visé, du cheval, de la console ; `vue.jpg`) et partir de ces chiffres.
+- **Garder les réglages du jeu** : retiré à sa demande le 2026-10-26 (gardé dans `Sauvegardes/Outils-retires/`) ; ne pas le remettre sans lui demander.
+- **Vérifier le projet** (Ranch > Outils) : lancé avant chaque essai du banc ; lire `Logs/Verification/rapport.txt` quand un essai échoue bizarrement.
+- **Fiches en retard** : `Tools/Docs/fiches-a-relire.ps1`.
+
 ## Où est le code
 
 - `Assets/Ranch/Scripts/` : scripts du jeu (namespace `Ranch`), rangés par domaine : `Commun` (IInteractif, MiniJeu, ReglagesRanch), `Joueur`, `Animaux` (Animal, Bovin, Poule, Chien), `Chevaux` (cheval monté, carrière, obstacles), `Poulailler`, `Paturage` (dont Barriere), `Eau`, `Foin` (dont Nourriture), `Objets` (objets tenus et à poser), `Stockage` (rangements : base Stockage, Coffre…), `Employes` (PNJ qu'on embauche), `Vehicules`, `Commerces`, `Ferme` (propriété, PC, lit), `Systeme` (temps, sauvegarde, pause), `Meteo` (poussière, et la météo à venir), `UI`, `Tutoriel`. Un nouveau script va dans le dossier de son domaine.
@@ -49,5 +56,5 @@ Le joueur a un corps visible (modèle animé, voir `Docs/Joueur.md` « Corps du 
 
 ## À ne pas lire (sauf demande explicite)
 
-- Les dossiers `Library/`, `Temp/`, `Logs/`.
+- Les dossiers `Library/`, `Temp/`, `Logs/` (sauf `Logs/Tests`, `Logs/Retours` et `Logs/Verification`, écrits pour Claude).
 - Les fichiers `.meta`, `.unity`, `.prefab`, `.asset`.

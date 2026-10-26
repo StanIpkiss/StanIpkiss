@@ -36,6 +36,7 @@ namespace Ranch.Tests
             banc.Verifier(joueur, "la scène a un joueur");
             if (!joueur) yield break;
             var corps = joueur.GetComponent<CorpsJoueur>();
+            if (corps) corps.DiagnostiquerMains = true;
             var inventaire = joueur.GetComponent<InventaireJoueur>();
             var camJ = joueur.GetComponentInChildren<Camera>();
             var cc = joueur.GetComponent<CharacterController>();

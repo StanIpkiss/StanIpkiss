@@ -36,6 +36,12 @@ namespace Ranch
         // La matière sale sous ce point (la plus forte des zones qui le contiennent, sinon le terrain, sinon rien), et sa force.
         public static bool Lire(Vector3 position, out MatiereSale matiere, out float force)
         {
+            return LireZones(position, out matiere, out force) || LireTerrain(position, out matiere, out force);
+        }
+
+        // Seulement les zones posées dans la scène (pas le terrain) : la plus forte qui contient ce point.
+        public static bool LireZones(Vector3 position, out MatiereSale matiere, out float force)
+        {
             matiere = MatiereSale.Poussiere;
             force = 0f;
             bool trouve = false;
@@ -47,8 +53,7 @@ namespace Ranch
                 force = zone.force;
                 trouve = true;
             }
-            if (trouve) return true;
-            return LireTerrain(position, out matiere, out force);
+            return trouve;
         }
 
         // La couche de sol dominante du terrain, lue sur sa carte de couches : « Terre » → terre, « Sable » ou « Eboulis » → poussière,
@@ -57,21 +62,7 @@ namespace Ranch
         {
             matiere = MatiereSale.Poussiere;
             force = 0f;
-            Terrain terrain = null;
-            foreach (var t in Terrain.activeTerrains)
-            {
-                var p = t.transform.position;
-                var taille = t.terrainData.size;
-                if (position.x >= p.x && position.x <= p.x + taille.x && position.z >= p.z && position.z <= p.z + taille.z) { terrain = t; break; }
-            }
-            if (!terrain) return false;
-            var donnees = terrain.terrainData;
-            var couches = donnees.terrainLayers;
-            if (couches == null || couches.Length == 0 || donnees.alphamapResolution <= 0) return false;
-            var origine = terrain.transform.position;
-            int x = Mathf.Clamp(Mathf.RoundToInt((position.x - origine.x) / donnees.size.x * (donnees.alphamapWidth - 1)), 0, donnees.alphamapWidth - 1);
-            int y = Mathf.Clamp(Mathf.RoundToInt((position.z - origine.z) / donnees.size.z * (donnees.alphamapHeight - 1)), 0, donnees.alphamapHeight - 1);
-            float[,,] poids = donnees.GetAlphamaps(x, y, 1, 1);
+            if (!CoucheTerrain.Poids(position, out var couches, out var poids)) return false;
             float meilleur = 0f;
             for (int i = 0; i < couches.Length && i < poids.GetLength(2); i++)
             {

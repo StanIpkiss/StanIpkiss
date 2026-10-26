@@ -8,13 +8,13 @@ namespace Ranch
     // chose à la fois ; récipients et brouette se rangent dans l'inventaire (InventaireJoueur).
     public class Mains : MonoBehaviour
     {
-        [SerializeField] ReglagesRanch reglages;
-        [SerializeField] Joueur joueur;
-        [SerializeField] Transform cameraJoueur;
+        [Obligatoire] [SerializeField] ReglagesRanch reglages;
+        [Obligatoire] [SerializeField] Joueur joueur;
+        [Obligatoire] [SerializeField] Transform cameraJoueur;
         [Tooltip("Le seau de départ (un récipient tenu en main, s'il y en a un, passe avant lui).")]
         [FormerlySerializedAs("seau")]
-        [SerializeField] Seau seauDeDepart;
-        [SerializeField] InventaireJoueur inventaire;
+        [Obligatoire] [SerializeField] Seau seauDeDepart;
+        [Obligatoire] [SerializeField] InventaireJoueur inventaire;
 
         public Joueur Joueur => joueur;
         public InventaireJoueur Inventaire => inventaire;

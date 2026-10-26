@@ -1,7 +1,7 @@
 # Commun : interaction, mini-jeux, réglages
 
 Dossier : `Assets/Ranch/Scripts/Commun/` (`IInteractif`, `MiniJeu`, `ReglagesRanch`, `SectionAttribute`, `RepereCarte`).
-Relu le 2026-10-16.
+Relu le 2026-10-16 ; `SolSonore` et `CoucheTerrain` ajoutés le 2026-10-26.
 
 ## IInteractif — tout ce qu'on utilise avec [E]
 
@@ -78,6 +78,20 @@ Dérivés : `PointEauMiniJeu` → `Source`, `SourceDormante`, `Versement` ; `Min
   `abreuvoirsPoules`/`imagesAbreuvoirsPoules`/`prixAbreuvoirsPoules` (`AbreuvoirPoule(rang)`…),
   `mangeoires`/`imagesMangeoires`/`prixMangeoires` (`MangeoireDeRang(rang)`…). `RangAbreuvoirPoule(type)` et
   `RangMangeoire(type)` convertissent un `TypeObjet` en rang.
+
+## SolSonore — ce qu'il y a sous un pas (2026-10-26)
+
+`TypeSol` : Terre, Herbe, Sable, Cailloux, Bois, Beton, Boue, Eau, Neige. `SolSonore.Lire(collider, point)` (le collider touché par un rayon vers le bas)
+donne le sol, dans cet ordre : un composant `SolSonore` sur l'objet ou un parent (champ `type` : un plancher, un pont, la dalle de l'écurie) ; sur le
+TERRAIN seulement, une `ZoneSalissante` (boue -> Boue, terre -> Terre, poussière -> Sable ; un pont au-dessus d'une flaque sonne comme lui-même), sinon
+la couche peinte la plus présente d'après son nom (les couches d'un même sol s'additionnent) ; un `SolPoussiereux` (Sable) ; un autre objet : le nom de son matériau puis de l'objet (deviné une fois par collider),
+sinon Terre. Noms reconnus (`SolSonore.ParNom`, français ou anglais) : boue/mud, neige/snow, eau (en début de mot)/water/riviere, herbe/grass/prairie,
+sable/sand/poussiere, eboulis/gravier/caillou/pierre/roche/rock/stone, bois/wood/planche/parquet, beton/concrete/asphalte/route/road/pave/dalle,
+terre/dirt/chemin/piste. Couches du terrain de la carte : Herbe, HerbeSeche -> Herbe ; Terre ; Asphalte -> Beton ; Roche, Eboulis, RocheRouge ->
+Cailloux ; Neige ; Sable. Un objet mal deviné : lui poser un `SolSonore`. Sert aux sabots du cheval (`Chevaux.md` « Bruit des sabots »).
+
+`CoucheTerrain` : `Sous(position)` (le terrain actif sous un point) et `Poids(position, out couches, out poids)` (les poids des couches peintes),
+partagés par `SolSonore` et `ZoneSalissante`.
 
 ## Petits outils
 

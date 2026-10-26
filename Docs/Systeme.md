@@ -2,7 +2,16 @@
 
 Dossier : `Assets/Ranch/Scripts/Systeme/` (`Temps`, `CycleJourNuit`, `Pause`, `Sauvegarde`).
 Générateur : `ConstructeurJourNuit` (soleil, lune, ciel procédural, lit, bilan, heure) ; migration `AjoutJourNuit`.
-Relu le 2026-10-16.
+Relu le 2026-10-16 ; `LatenceAudio` ajouté le 2026-10-26.
+
+## LatenceAudio (2026-10-26)
+
+`Scripts/Systeme/LatenceAudio.cs` : au lancement du jeu (`RuntimeInitializeOnLoadMethod`, avant la scène), le tampon audio passe à
+`ReglagesRanch.tamponAudio` (section « Son », 256 par défaut ; 0 : celui du projet ; monter à 512 si le son craque) avec `AudioSettings.Reset` ; en
+cas d'échec, le tampon d'avant est remis ; le tampon obtenu est écrit dans la console. Dans un jeu exporté, les réglages ne sont pas encore chargés à
+ce moment : 256. Avec celui du projet (« Best performance », 1024 × 4 à 48 kHz), un son partait jusqu'à 85 ms après
+la demande : le bruit des sabots tombait après le contact. Mesuré au banc (`ChevalSabots`) : 21 ms au plus. Vaut pour tous les sons du jeu.
+Changer le réglage du projet hors de son panneau (migration essayée) ne s'appliquait pas au son déjà lancé.
 
 ## Temps — l'horloge unique (`[DefaultExecutionOrder(-100)]`)
 

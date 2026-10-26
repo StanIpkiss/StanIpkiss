@@ -1,0 +1,99 @@
+# Outils de travail : aller plus vite entre Benjamin, Unity, Blender et Claude
+
+Relu le 2026-10-26. Les outils qui ne sont pas du jeu : ils servent à régler, signaler, vérifier et exporter plus vite.
+Menu **Ranch > Outils** dans Unity ; scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
+
+## 1. Garder les réglages du jeu — RETIRÉ (2026-10-26)
+
+**Retiré à la demande de Benjamin** (« je ne sais pas à quoi ça sert et je ne vois aucune modif » : la fenêtre s'ouvrait en quittant le mode Play
+avec des lignes « Poignee › RectTransform.X : 1 → 1 », sans changement). Le script est gardé hors du projet :
+`Sauvegardes/Outils-retires/GarderReglages.cs` ; le remettre dans `Assets/Ranch/Editor/Outils/` le rebranche. Sans lui, l'atelier de prise en main
+(outil 4) ne propose plus d'écrire les poignées dans le prefab en quittant le mode Play. Ce qu'il faisait :
+
+Unity jette tout ce qu'on change en mode Play. Ici, **ce que Benjamin change à la main pendant le jeu** est relevé : un champ dans
+l'inspecteur, un objet déplacé dans la vue Scene, une poignée de l'atelier de prise en main (tout ce qui passe par l'annulation
+d'Unity : `Undo.postprocessModifications`). L'état que le jeu change tout seul (vitesse, faim…) n'est pas relevé.
+
+- En quittant le mode Play, la fenêtre « Garder les réglages » s'ouvre : une ligne par champ (`objet › Script.champ : avant → après`), une
+  case à cocher, et **où l'écrire** : le prefab de l'objet (par défaut le prefab d'origine, le plus profond : la règle « réglé sur son
+  propre prefab », voir le seau sur la tête), un prefab intermédiaire, ou la scène. Par défaut la scène si le champ y était déjà réglé à part.
+- Un objet créé pendant le jeu (« Cheval(Clone) ») : écrit dans le prefab du même nom sous `Prefabs/`.
+- Un champ dont la valeur n'a pas changé est décoché. Un lien vers un objet du jeu ne se garde pas (il n'existe plus) ; un lien vers un
+  asset (matériau, son…) se garde.
+- La scène est marquée modifiée, pas enregistrée (Ctrl+S). Ctrl+Z annule. La fenêtre se rouvre par « Ranch > Outils > Réglages changés
+  pendant le jeu ».
+- Les `ScriptableObject` (`ReglagesRanch`) n'en ont pas besoin : Unity les garde déjà.
+
+## 2. Signaler [F11] (`Scripts/Systeme/Signalement.cs`, éditeur et builds de développement)
+
+Quand quelque chose ne va pas en jouant : **F11** fige le jeu, prend une image (960 px, JPG) **avant** d'afficher la fenêtre, relève
+l'état et demande une phrase (Entrée : enregistrer ; Échap : annuler). Dans `Logs/Retours/<date_heure>/` : `retour.txt` et `vue.jpg`
+(en build de développement : `persistentDataPath/Retours`).
+
+`retour.txt` : la phrase, la scène, le temps et les images/s ; le joueur (position, cap, vitesse, au sol, caméra et inclinaison,
+drapeaux bloqués) ; les mains (objet en main, inventaire, brouette, bête menée, monture…) ; ce que vise la caméra (30 m) ; le cheval
+monté ou le plus proche (15 m, vitesse) ; les réglages en JSON des scripts `Ranch` de l'objet en main, du visé et du cheval ; les 40
+dernières lignes de la console (piles courtes des erreurs).
+
+- Posé tout seul à chaque partie (`RuntimeInitializeOnLoadMethod`), comme la vue F3. Le jeu est figé par `JoueurFigePourMenu`.
+- **Pour Claude** : quand Benjamin dit qu'il a signalé, lire le dernier dossier de `Logs/Retours/` (exception à « ne pas lire Logs »).
+- Ces dossiers sont à Benjamin : `nettoyer-captures.ps1` n'y touche pas.
+- Banc : scénario `OutilSignalement`.
+
+## 3. Vérifier le projet (`Editor/Outils/VerificateurProjet.cs`)
+
+« Ranch > Outils > Vérifier le projet » (prefabs de `Prefabs/`, ScriptableObjects, scènes de `Assets/Ranch` ouvertes à côté en lecture
+puis refermées sans rien enregistrer) ; « Vérifier la scène ouverte » (rapide). **Lancé aussi avant chaque essai du banc** dans
+l'éditeur (`EssaisDansEditeur.Lancer`). Ne modifie rien. Rapport : la fenêtre (bouton « Voir ») et `Logs/Verification/rapport.txt`.
+
+Ce qu'il cherche :
+- script manquant ;
+- lien cassé (vise un objet ou un asset disparu) ;
+- **surcharge de prefab orpheline** : un réglage de l'instance qui vise un objet du prefab qui n'existe plus (prefab recréé…), ignoré
+  en silence par Unity — la famille du seau sur la tête ; une ligne par instance ;
+- lien `[Obligatoire]` vide (attribut `Scripts/Commun/Obligatoire.cs`, à mettre sur un `[SerializeField]` dont le script ne peut pas
+  se passer ; posé sur les liens de `Mains`) ;
+- plus d'un `Joueur` dans une scène ;
+- **enum renuméroté** : `Editor/Outils/EnumsReference.txt` garde le numéro de chaque valeur des enums `Ranch` ; une nouvelle valeur est
+  apprise, un numéro changé est une erreur (tout ce qui était réglé ou sauvé change) jusqu'à « Accepter les enums actuels ».
+
+Pas encore : savoir quelles migrations sont passées dans quelle scène (elles n'en gardent pas la trace).
+
+Trouvé le 2026-10-26 dans `BacASable` : `Mangeoire.RemplissageMangeoire.sonArrachement` (lien cassé) et 4 réglages `emmelement` de
+`ChevalADebourrer` orphelins (non corrigés : à voir avec Benjamin).
+
+## 4. Atelier de prise en main (`Editor/Outils/AtelierPriseEnMain.cs`)
+
+L'inspecteur de `PriseEnMain` (voir `Objets.md`) : des poignées dans la vue Scene — **vert** poignet droit, **jaune** direction des
+doigts (si « orienter doigts »), **cyan** poignet gauche (objet à deux mains) ; « Pivot local » d'Unity tourne les poignées avec l'objet.
+
+- Le mieux : en jeu, l'objet en main, vue Scene à côté de la vue Game, sélectionner l'objet tenu : la main suit la poignée en direct
+  (cinématique inverse de `CorpsJoueur`), l'écart poignet–prise s'affiche en cm (trait rouge dans la vue Scene). L'outil 1, qui proposait
+  d'écrire les points dans le prefab en quittant le mode Play, est retiré : noter les valeurs et les reporter hors du jeu.
+- Bouton **« Essai au banc »** : lance le scénario ciblé de l'objet (`Joueur` + nom de son script : `JoueurLasso`, `JoueurSeau`…), sinon
+  `JoueurObjets` ; un objet sans scénario ciblé le dit (à demander à Claude).
+
+## 5. Pièces du cheval : Blender → Unity
+
+- **Blender** : `Tools/Blender/export_pieces_cheval.py`. Chaque variante est un objet `Piece_<Type>_<Nom>` (ex. `Piece_Criniere_Tressee`)
+  pondéré sur `Cheval_RigPack`. Sur une COPIE du .blend :
+  `blender -b QuarterHorse1_pretexport.blend --python Tools/Blender/export_pieces_cheval.py [-- Piece_A Piece_B]`.
+  Pose de repos (regard et action retirés), un FBX par pièce (maillage + squelette, sans animation : les clips restent dans
+  `Cheval.fbx`), mêmes réglages FBX que `export_unity.py` ; copié dans `Assets/Ranch/Modeles/Cheval/Pieces/<Type>_<Nom>.fbx` sans .meta.
+  Affiche les triangles et les défauts (pas d'Armature, pas de couche `Col`, groupe de sommets sans os).
+- **Unity** : `Editor/Outils/ImportPiecesCheval.cs` (AssetPostprocessor du dossier `Pieces/`) : au premier import seulement, pas
+  d'animation ni d'avatar, normales importées, os en Transform ; les matériaux deviennent `ChevalPelage` ou `ChevalCrins` (« crin »,
+  « criniere », « queue » dans le nom) sauf remplacement posé à la main ; contrôle (erreur console) : os absents du squelette de
+  `Cheval.fbx`, pas de couleurs de sommets, pas de maillage pondéré. « Ranch > Outils > Contrôler les pièces du cheval » relance le contrôle.
+- **Rien n'est branché dans le jeu** (assemblage, menu, prix : à décider avec Benjamin).
+
+## 6. Fiches à relire (`Tools/Docs/fiches-a-relire.ps1`)
+
+Pour chaque fiche de `INDEX.md`, compare sa date « Relu le » à la dernière modification des scripts de ses dossiers et liste celles en
+retard. Le 2026-10-26 : 19 fiches sur 26.
+
+## Pas encore fait
+
+- **Objets décrits par des fiches de données** (un `ScriptableObject` par objet : type, nom, prix, tenu ou posé, prise, image) pour ne
+  plus toucher 8 fichiers par objet (recette « objet d'inventaire » de `INDEX.md`) : un remaniement de l'inventaire et de la sauvegarde,
+  plan à valider avec Benjamin avant de commencer.

@@ -6,7 +6,7 @@ avec `SolPoussiereux`, lisses de 1,4 m, un cavaletti de 45 cm et un vertical de 
 Prefabs de l'écurie : `Prefabs/Chevaux/BoxEcurie`, `Prefabs/Chevaux/Ecurie` et `Prefabs/Chevaux/BrosseDuBox` (+ `Prefabs/Objets/Selle`), voir « Besoins et écurie » et « Entretien ».
 Générateurs : `Editor/ConstructeurChevaux.cs` (cheval, carrière ; migration `AjoutCarriereCheval`) et `Editor/ConstructeurEcurie.cs`
 (box, écurie, poste de lavage ; migrations « Chevaux : l'écurie, les portes et l'entretien (bac à sable) » et « Chevaux : agrandir les box et support de selle (bac à sable) », qui reconstruit les prefabs `BoxEcurie` et `Ecurie` à leur place, les mêmes fichiers).
-Relu le 2026-10-31. Modèle animé (Quarter Horse, Blender) ajouté le 2026-10-25 : section « Modèle animé du cheval » ; pilotage écrit (`ChevalAnimation`) et migration de branchement sur le prefab `Cheval` écrite, à lancer depuis le menu.
+Relu le 2026-10-31 ; bruit des sabots (`SabotsCheval`, `SonsSabots`) ajouté le 2026-10-26. Modèle animé (Quarter Horse, Blender) ajouté le 2026-10-25 : section « Modèle animé du cheval » ; pilotage écrit (`ChevalAnimation`) et migration de branchement sur le prefab `Cheval` écrite, à lancer depuis le menu.
 
 ## Cheval
 
@@ -68,6 +68,127 @@ Le modèle est un prefab à part, `Prefabs/Chevaux/ChevalModele`, qu'on peut pos
 - **Perdu en attendant** : la saleté (coques de boue) et le pelage (plaques de poils) étaient posés sur les cubes ; `Salissure` et `Pelage` n'en créent plus sur un cube caché. La boue ne se voit donc plus, et le lavage se joue sans rien voir partir (les cases et les jauges marchent). À refaire sur le maillage (il faut des UV au corps).
 - **Licence** : les animations et le squelette viennent du pack « Western Horse » acheté ; aucun fichier de licence dans son dossier (`C:\Documents\Unity\Projects\DontTouchMyRanch\Assets3D\Animals\Animations\Horse\Western Horse`) : à vérifier sur la page de la boutique avant de publier le jeu.
 - **À faire ensuite** : retirer `AnimationCheval` quand on aura son tangage/roulis autrement (il anime des cubes cachés) ; saleté et pelage sur le maillage ; animations de glisse d'arrêt, ruade, refus ; caler la vitesse de lecture ; vérifier la selle sur le dos (hauteur, largeur : elle a été dessinée pour le cheval en cubes). Le CharacterController du prefab `Cheval` reste.
+
+## Bruit des sabots (2026-10-26, testé au banc, pas encore de sons : Benjamin les ajoute)
+
+**État après l'audit du 2026-10-26 (à lire d'abord ; les paragraphes suivants racontent le chemin)** :
+- Une seule source à régler par sabot : « Son sabot … » sous l'os de chaque sabot (prefab `Cheval`, `SabotsCheval.sourcesSabots`). Elle ne joue que les
+  COUPS. Les morceaux de foulée passent par une COPIE faite en jeu (mêmes réglages) : ils ne se coupent plus et ne changent plus la hauteur l'un de
+  l'autre. Les « Son foulée » (milieu du cheval) sont retirés (étape 10 de la migration) : la première foulée d'une allure part entière du sabot qui
+  se pose, les suivantes sont découpées sur les sabots dans l'ordre des pattes à partir de celui qui l'a lancée.
+- Tout changement d'état de l'animation (allure), arrêt, chute, éloignement : la foulée en cours est COUPÉE (avant : doublon galop -> pas, silence
+  trot -> canter) et le suivi de la foulée repart de zéro.
+- Point le plus bas de chaque sabot : minimum de ses hauteurs des 1,5 dernières secondes (avant : un minimum qui remontait de 5 cm/s, appuis perdus
+  1 à 2 s au changement d'allure). Un même sabot ne se repose pas avant une demi-foulée (doublon à 0,23 s au début du trot).
+- `SonsSabots` : une liste mixte joue ses foulées (ses coups ignorés) ; le fichier précédent (« dans l'ordre ») est gardé par cheval ; listes
+  calculées une fois. Les réglages pattes avant / arrière s'appliquent aussi aux foulées.
+- Débuts des coups d'une foulée calculés à l'`Awake` (plus d'à-coup au premier galop), pas gardés si le son n'est pas chargé, oubliés à chaque partie.
+- Bancs, ensemble (5/5) : `ChevalSabots`, `ChevalSabotsFoulees`, `ChevalSabotsBalade` (aucun doublon, aucun trou entendu), `ChevalSabotsVolume`,
+  `ChevalSabotsChute`. Les scénarios qui posent leur propre cheval sont à l'écart de l'arène commune (la balade et la chute y laissent le cheval de la
+  scène et le joueur).
+
+Le bruit des sabots selon le sol et l'allure. `SabotsCheval` (racine du prefab `Cheval`) ; sons dans `Assets/Ranch/Sons/Cheval/SonsSabots.asset`
+(`SonsSabots`, ScriptableObject) ; sol lu par `SolSonore.Lire` (voir `Commun.md`). **Deux sortes de fichiers, reconnues à leur durée** (≤ 0,3 s,
+`SonsSabots.DureeMaxCoup`) : un **coup** (un sabot : joué à chaque sabot qui se pose, depuis son os) ou une **foulée entière** (jouée une fois par foulée,
+calée dessus). Historique (2026-10-26) : coups seuls, puis foulées seules (« un même son répété n'a aucun rythme »), puis les deux : Benjamin a mis deux
+coups (`Grass1`, `Grass2` : 0,1 s, stéréo 24 bits, attaque à 1-3 ms), joués une seule fois par foulée en mode foulée (« rien ne va »).
+- **Volume** : `volumeGeneral` (tous les sabots), puis par allure, par sol, avant/arrière (les `AudioSource` sont créées en jeu : rien à régler dessus).
+- **Retard** (« le son est après que les pas se posent », 2026-10-26) : mesuré, l'appui est détecté 17 à 33 ms AVANT que le sabot touche le fond ; le
+  retard venait de la sortie audio (tampon 1024 × 4 : jusqu'à 85 ms) -> `LatenceAudio` (voir `Systeme.md`) : 21 ms au plus.
+- **Sons en place (2026-10-26)** : Benjamin a donné `Sons/Cheval/Grass1 1.wav` (« une loop » : en fait UNE foulée de galop sur herbe, 0,45 s,
+  stéréo 24 bits, 4 coups à 0,005 / 0,100 / 0,200 / 0,289 s puis la suspension). Découpée hors d'Unity par Claude (script Python, sans toucher au
+  fichier d'origine) dans `Sons/Cheval/Sabots/Herbe/` : `Herbe_Galop_Foulee1.wav` (la foulée, 0,445 s) et `Herbe_Coup1..4.wav` (ses coups, 0,08 à
+  0,15 s) ; mono 16 bits, début calé sur le coup (-1 ms), crête -1 dBFS, fondu de fin 12-15 ms. Branchés par `Editor/Migrations/BrancherSonsHerbe.cs`
+  dans les lignes Herbe ET Terre (la terre en attendant ses sons) : pas et trot = les 4 coups, galop = la foulée. Banc : coups dans l'ordre au pas et
+  au trot ; au galop, une foulée par foulée, même sabot de tête, lancée toutes les 0,483 s, lue à 0,92. `Grass2.wav` et l'original restent sur le disque,
+  non branchés. **Recette pour d'autres enregistrements** : même découpe (Claude : analyser l'enveloppe, repérer les coups, couper).
+- **Ce qu'on entend vraiment** (2026-10-26, Benjamin : « avec ces réglages-là [Max Distance 15], je n'arrive pas à entendre le son », « fais les
+  choses bien ») : les bancs ne comptaient que les coups lancés. `ChevalSabotsVolume` mesure la crête qui sort de l'oreille (`AudioListener.GetOutputData`)
+  au pas et au galop, en selle et à pied à 2, 5, 10, 15 m, avec les sons et réglages de Benjamin. Avant : -18 / -17 / -23 / -29 dB puis COUPÉ net à
+  15 m (le cheval n'était plus calculé au-delà de Max Distance, et « Logarithmic » ne s'éteint jamais : il cesse de baisser à Max). Corrigé :
+  `SabotsCheval.Attenuation` refait en jeu la courbe de chaque source d'après SES Min / Max Distance (plein volume jusqu'à Min, Min / distance, extinction
+  douce sur les derniers 40 % jusqu'à 0 à Max) ; Min Distance des sources 1 -> 2 m (migration v9, si encore 1). Après, avec les volumes d'allure de
+  Benjamin (0,4) : -11 / -11 / -17 / -24 dB, -74 dB à 15 m (au galop : de la selle à 15 m, -12 / -11 / -18 / -24 / -74). Ni sourdine ni pause.
+  Monter Volume Pas / Trot / Galop à 1 : +8 dB.
+- **Foulée découpée sur les sabots** (`SabotsCheval.EnMorceaux`, 2026-10-26 ; Benjamin, au galop : « j'ai l'impression que le son est en 2D ») :
+  une foulée entière jouée d'un seul point (« Son foulée », au milieu du cheval, sous le cavalier) sonnait centrée. Maintenant les coups du fichier sont
+  repérés dans le son (enveloppe par 5 ms, montée au-dessus de 30 % du maximum ; calculé une fois par fichier, il faut `DecompressOnLoad` : réglé par
+  `ImportSonsCheval`) et chaque morceau (de son coup au suivant) est joué depuis le sabot qui se pose à ce moment-là, dans l'ordre réel des pattes (leurs
+  phases, à partir du sabot de tête), au rythme de l'enregistrement (`PlayScheduled`, `SetScheduledEndTime`). Les « Son foulée » ne servent plus que
+  tant que l'ordre des sabots n'est pas connu (première foulée). Arrêt au milieu : les morceaux prévus sont coupés. Banc : 8/8 foulées découpées sur les
+  4 sabots, calage inchangé (0,483 s).
+- **Variations retirées** (« le son sonne bizarre en termes de variations ») : même hauteur avant / arrière (1), ±2 % de hauteur, 5 % de volume
+  (migration v7-v8 sur `SonsSabots`, valeurs de départ seulement). Restent : la lecture d'une foulée à 0,92 (calage, `ecartVitesseMax`).
+- **Avance du son** (`avanceSon` 0,05 s, sur `SabotsCheval`, réglable par Benjamin : « le son joue après le pas ») : un sabot qui descend est
+  compté posé dès que le temps qu'il lui reste (hauteur au-dessus du seuil / vitesse de descente) passe sous `avanceSon` : le même décalage à toutes les
+  allures. Mesuré (appui comparé à l'instant où l'os du sabot arrive à 1 cm de son point le plus bas) : avant -33 / -33 / -17 ms (pas, trot, galop) ;
+  avec 0,05 s, -67 ms aux trois allures. Lu à chaque image : réglable en jeu (mode Play), à reporter dans le prefab ensuite.
+- **Après une chute** (Benjamin : « je suis tombé, je suis remonté et les sons ne marchaient plus », 2026-10-26) : pendant le pantin physique, le
+  point le plus bas des antérieurs descendait sous le sol ; relevé, il restait à 6-10 cm alors qu'ils ne descendent plus sous 15-17 cm en marchant :
+  jamais « posés » (3 appuis en 4 s de marche au lieu de 13 ; il ne remonte que de 5 cm/s). Corrigé : pendant `Cheval.EnChute` (ou l'Animator coupé),
+  rien n'est calculé et chaque sabot réapprend son point le plus bas ensuite ; et par sécurité, un sabot levé plus de 1 s (`LeveMax`) le réapprend.
+  Banc `ChevalSabotsChute` (dérivé de `ChevalChute` : marche 4 s, chute contre la clôture, relevage, remontée, demi-tour, marche 4 s) : 12 coups avant,
+  16 après.
+- **Fusion des coups** (`fusionCoups` 0,075 s, sur `SabotsCheval`) : un coup moins de 75 ms après celui d'un autre sabot ne sonne pas (même temps).
+  Benjamin : « ça fait un doublon dans l'audio ». Mesuré : au trot, les diagonales se posent à 0-17 ms d'écart ; au pas, 217-283 ms. Première version
+  à 0,04 s, puis « il y a encore des doublons » : banc `ChevalSabotsBalade` (monté, vraies touches : marche, virages, galop, freinage, arrêt, demi-tour
+  sur place, recul, trot) : au galop les deux postérieurs à 67 ms à chaque foulée, au pivot 50 ms, et dans le fondu galop -> pas un même sabot deux fois
+  à 183 ms -> `fusionCoups` 0,075 et `intervalleMin` (un même sabot) 0,12 -> 0,2 s (migration v5, seulement sur les valeurs d'avant). Après : 0 doublon
+  dans toute la balade ; galop à trois temps (150, 83, 250 ms) ; trot un temps toutes les 283-300 ms ; pas inchangé. Puis « ça bug au moment de la
+  course, le son se double » : au galop, les paires (postérieurs 67 ms, antérieurs 83 ms) ne sont qu'à une image d'écart ; à 0,075 s, selon les
+  images/s, la paire d'antérieurs passait ou non -> `fusionCoups` 0,11 s (migration v6) : chaque paire du galop fait un coup (deux temps : ~150 ms
+  puis ~335 ms), aussi à 30 images/s (`ChevalSabotsBalade`, `Time.captureFramerate`). Le son fusionné part du sabot qui s'est posé le premier.
+- **Coups** : antérieurs un peu plus aigus et légers (`hauteurAnterieurs` 1,04, `volumeAnterieurs` 0,85), postérieurs plus graves (`hauteurPosterieurs`
+  0,94, `volumePosterieurs` 1), ± `variationHauteurImpacts` (6 %) ; une allure sans son prend les coups d'une autre allure (le rythme vient des sabots),
+  jamais une foulée d'une autre allure. **Dans l'ordre** (`dansLOrdre`, coché : choix de Benjamin, « son 1, son 2, son 1, son 2 ») : chaque coup prend
+  le fichier suivant de la liste ; décoché : au hasard (jamais le même deux fois de suite à partir de 3 fichiers). Le son est choisi après la fusion des
+  coups (un coup fusionné ne fait pas avancer la liste : sinon, au trot, toujours Grass2). Banc : 1-2-1-2 au pas, au trot et au galop.
+- **Où mettre les sons** : ouvrir `SonsSabots.asset` : une ligne par sol (Terre, Herbe, Sable, Cailloux, Bois, Beton, Boue, Eau, Neige), chacune avec
+  `pas`, `trot`, `galop` (des FOULÉES ; le canter sonne comme le galop), `impacts` (facultatif : des coups isolés) et un `volume`. Plusieurs fichiers par
+  liste : un tiré au hasard à chaque foulée (jamais le même deux fois de suite), volume × 0,85 à 1 (`variationVolume`), fois celui de l'allure (`volumePas`
+  0,45, `volumeTrot` 0,7, `volumeGalop` 1, `volumeImpacts` 0,8). Une allure sans foulée prend celle du même sol en Terre (jamais une autre allure : le
+  rythme serait faux) ; sinon des impacts ; rien : muet. Dossiers de rangement `Sons/Cheval/Sabots/<Sol>/` (seul le fichier `SonsSabots` est lu).
+- **Le fichier d'une foulée** : une foulée complète découpée dans un enregistrement, commençant au premier coup sans silence avant (au galop : le premier
+  coup APRÈS la suspension), mono. Durées des foulées du cheval aux allures du prefab (mesurées) : pas 0,96 s, trot 0,60 s, galop 0,48 s ; un fichier
+  plus long ou plus court est lu plus vite ou plus lentement, au plus ± `ecartVitesseMax` (15 %) ; au-delà, il déborde (fondu) ou laisse un blanc.
+- **Foulée** : une foulée sonore part quand le SABOT DE TÊTE se pose : celui qui suit le plus long silence de la foulée, appris en jouant (phase de chaque
+  appui dans le clip ; un autre n'est pris que si son silence est plus long de 5 % de foulée). Avant de le connaître : au premier appui quand rien ne
+  joue. Vitesse de lecture = durée du fichier / durée de la foulée de l'animation (le temps normalisé de l'état avance de 1 par foulée, lissé). Deux
+  `AudioSource` (« Foulée 1/2 », 0,6 m au-dessus de la racine) en alternance : celle qui déborde s'éteint en `fondu` (0,08 s) ; la foulée en cours
+  s'éteint aussi quand plus aucun sabot ne se pose depuis 0,6 foulée + 0,1 s (arrêt) ou que l'état n'est plus une allure.
+- **Impacts** (coups isolés, depuis l'os du sabot, hauteur ± 6 %) : hors des allures (saut, cabrage, repos, manger), ou sans foulée pour ce sol ni la terre.
+- **Contact des sabots** : après l'animation, un rayon vers le bas sous l'os de chaque sabot (`f_leg_5_L/R`, `b_leg_5_L/R`) donne sa hauteur au-dessus du sol (ses propres
+  colliders et les CharacterController ignorés). Comparée à son point le plus bas (qui remonte de 5 cm/s : pentes) : posé sous `seuilPose` (4 cm), levé
+  au-dessus de `seuilLeve` (12 cm) ; un appui compte au passage levé -> posé, pas plus d'une fois par `intervalleMin` (0,12 s). Marche pour tous les clips
+  (saut, cabrage, recul) sans repère dans les animations. Mesuré (`ChevalSabots`) : levée au pas 16 à 21 cm, au trot 36 à 47, au galop 52 à 69 ; en fin
+  d'appui le sabot bascule sur la pince et son os remonte de 9 cm (à 9 cm de seuil, l'arrière gauche sonnait deux fois au trot : 10 appuis pour 6,7 foulées).
+- **Allure** : l'état du contrôleur (Marche, Recul, TourneGauche/Droite -> pas ; Trot ; Canter, Galop -> galop) ; les autres états n'ont pas de foulée.
+- **Sources** : 3D, sur l'os de chaque sabot (les coups), atténuation logarithmique (1 / distance) au-delà de `distanceMin` 1 m, jusqu'à
+  `distanceMax` 40 m, sans Doppler. Avant (« faudrait la mettre au niveau des pattes », 2026-10-26) : linéaire, plein volume sous 3 m : les quatre
+  sabots sonnaient pareil de près (en selle : même volume, pan ±0,08 : un seul bruit au milieu). Mesuré après (`ChevalSabots`) : en selle, volumes
+  0,41 à 0,45 selon le sabot, pan ±0,08 (les sabots sont presque à la verticale du cavalier) ; à pied à 2 m sur sa gauche, face au cheval :
+  antérieurs à gauche (pan -0,32), postérieurs à droite (+0,27), côté proche 0,42 contre 0,37 en face. Le son est plus faible qu'avant de près
+  (moitié à 2 m) : `volumeGeneral` pour compenser.
+- **Import des sons** (`Editor/Outils/ImportSonsCheval.cs`, tout NOUVEAU fichier de `Sons/Cheval/` ; un réglage changé ensuite à la main est gardé) :
+  mono, préchargé, décompressé au chargement.
+  Grass1/Grass2 étaient en stéréo : sur une source 3D, Unity garde l'image stéréo du fichier et le coup semblait venir de partout (« vrai problème
+  d'espace du son »). Réimportés une fois ; « Ranch > Outils > Sons du cheval : réimporter en mono ». Banc : vérifie que les sons joués sont mono.
+- **Où sont les sources** (demande de Benjamin : les voir et les régler, 2026-10-26) : dans le prefab `Cheval`, « Son sabot avant gauche / avant droit /
+  arrière gauche / arrière droit » (enfants des os `f_leg_5_L`, `f_leg_5_R`, `b_leg_5_L`, `b_leg_5_R`, à leur origine) et « Son foulée 1 / 2 » (sous la
+  racine, à 0,6 m), reliées à `SabotsCheval` (`sourcesSabots`, `sourcesFoulees`). Leurs réglages (spatialisation, courbe, volume) sont gardés : le
+  script ne change que la hauteur (et, pour les foulées, le volume × celui de la source). Pas dans `SonsSabots` : un fichier du projet ne peut pas viser
+  les objets d'un prefab. Vides : créées en jeu (comme avant). Posées par la migration (version 4), seulement celles qui manquent. Au-delà de `distanceMax` de l'AudioListener actif,
+  rien n'est calculé (et les foulées sont coupées).
+- **Banc** `ChevalSabots` : bandes au pas (bois marqué, gravier deviné par son matériau, terre peinte, flaque `ZoneSalissante` de boue) puis herbe du terrain
+  au pas, au trot, au galop : 13/13, 13/13, 14/14, 13/13 appuis reconnus, 9/9 en herbe ; un appui par sabot et par foulée (pas 4/4/4/5 pour 4,1 foulées,
+  trot 7/6/6/7 pour 6,7, galop 8/9/8/8 pour 8,2) ; 0 appui au repos ; allure juste à 100 %. Foulées sonores (fichiers d'essai fabriqués par le
+  scénario) : une par foulée (pas 4 pour 4,1 ; trot 6 pour 6,7 ; galop 8 pour 8,2), toujours le même sabot de tête (pas : avant droit ; trot et galop :
+  arrière gauche), lancées toutes les 0,967 / 0,600 / 0,483 s pour des foulées de 0,963 / 0,595 / 0,483 s ; à l'arrêt, plus aucun son (scénario
+  `ChevalSabotsFoulees`). `ChevalSabots` joue les coups de Benjamin (son `SonsSabots`, s'il y a des coups dans Terre > Pas) : un coup par appui (83/83 sur
+  les bandes, 17/17 au pas, 26/26 au trot, 33/33 au galop), hauteur moyenne antérieurs 1,04-1,05, postérieurs 0,93-0,94.
+- **Pas encore** : souffle, ébrouement, hennissement, saut, cabrage, chute, selle et mors ; les pas du joueur et des autres bêtes (même `SolSonore`).
+- Migration « Cheval : bruit des sabots (sons par sol) » (`Editor/Migrations/AjoutSonsSabots.cs`, lancée seule une fois, relançable) : crée le fichier et
+  les dossiers (jamais écrasés), ajoute `SabotsCheval` au prefab `Cheval`.
 
 ## Chute du cheval (percuter un obstacle au galop, 2026-10-25, testée au banc d'essai, pas encore en jeu)
 
