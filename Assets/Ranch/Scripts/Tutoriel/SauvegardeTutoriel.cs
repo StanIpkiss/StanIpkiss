@@ -135,14 +135,15 @@ namespace Ranch
 
         // ───── Sauvegarder ─────
 
-        void Sauvegarder(string nom)
+        // « aEcraser » : le fichier d'une sauvegarde existante, remplacée par l'état actuel.
+        void Sauvegarder(string nom, string aEcraser = null, string nomParDefaut = null)
         {
             var moments = Moments();
             int index = IndexEnCours(moments);
             var temps = FindAnyObjectByType<Temps>();
             var sauve = new Sauve
             {
-                nom = string.IsNullOrWhiteSpace(nom) ? NomDuMoment(moments, index) : nom.Trim(),
+                nom = string.IsNullOrWhiteSpace(nom) ? (nomParDefaut ?? NomDuMoment(moments, index)) : nom.Trim(),
                 date = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                 moment = NomDuMoment(moments, index),
                 indexMoment = index,
@@ -153,7 +154,7 @@ namespace Ranch
             try
             {
                 Directory.CreateDirectory(Dossier);
-                string fichier = Path.Combine(Dossier, DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".json");
+                string fichier = !string.IsNullOrEmpty(aEcraser) ? aEcraser : Path.Combine(Dossier, DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".json");
                 File.WriteAllText(fichier, JsonUtility.ToJson(sauve, true));
                 message = $"« {sauve.nom} » sauvegardée.";
             }
@@ -261,6 +262,8 @@ namespace Ranch
             {
                 nomSaisi = "";
                 message = "";
+                Lister();
+                aEcraserTuto = null;
                 ecran = Ecran.Nommer;
             }
             if (GUILayout.Button("Charger une sauvegarde", GUILayout.Height(32f)))
@@ -281,13 +284,42 @@ namespace Ranch
             GUI.SetNextControlName("nom");
             nomSaisi = GUILayout.TextField(nomSaisi, 40);
             GUILayout.Space(8f);
-            if (GUILayout.Button("Enregistrer", GUILayout.Height(32f)))
+            if (GUILayout.Button("Enregistrer comme nouvelle sauvegarde", GUILayout.Height(32f)))
             {
                 Sauvegarder(nomSaisi);
                 ecran = Ecran.Menu;
             }
+            // Écraser une sauvegarde existante : un second clic confirme.
+            if (sauvegardes.Count > 0)
+            {
+                GUILayout.Space(8f);
+                GUILayout.Label("Ou remplacer une sauvegarde :");
+                defilement = GUILayout.BeginScrollView(defilement, GUILayout.MaxHeight(160f));
+                string choisie = null;
+                foreach (var (chemin, sauve) in sauvegardes)
+                {
+                    string texte = aEcraserTuto == chemin ? $"Cliquer encore pour écraser « {sauve.nom} »" : $"{sauve.nom}   ({sauve.date}  ·  {sauve.moment})";
+                    if (GUILayout.Button(texte, GUILayout.Height(30f))) choisie = chemin;
+                }
+                GUILayout.EndScrollView();
+                if (choisie != null)
+                {
+                    if (aEcraserTuto != choisie) aEcraserTuto = choisie;
+                    else
+                    {
+                        string ancienNom = null;
+                        foreach (var (chemin, sauve) in sauvegardes) if (chemin == choisie) ancienNom = sauve.nom;
+                        Sauvegarder(nomSaisi, choisie, ancienNom);
+                        aEcraserTuto = null;
+                        ecran = Ecran.Menu;
+                    }
+                }
+            }
             if (GUILayout.Button("Retour")) ecran = Ecran.Menu;
         }
+
+        // La sauvegarde dont le bouton attend un second clic pour être écrasée.
+        string aEcraserTuto;
 
         void EcranListe()
         {

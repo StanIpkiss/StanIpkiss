@@ -20,7 +20,7 @@ void Interagir(Mains mains);                    // appelé sur [E], seulement si
 - Commerce fermé : si un `HorairesOuverture` est sur l'objet ou un parent et qu'il est fermé, `Interaction` affiche
   « Fermé · ouvre à … » sans appeler `Decrire`.
 
-Implémenté par : Bovin, Poule, Chien, Cheval, Barriere, Pancarte, Ratelier, Recipient (seau, bonbonne), ObjetTenu
+Implémenté par : Bovin, Poule, Cheval, Barriere, Pancarte, Ratelier, Recipient (seau, bonbonne), ObjetTenu
 (panier, sac, cigarette, lasso), Brouette, OeufAuSol, Stockage (coffre, armoire), Employe, Vehicule (et Camionnette),
 Remorque, QuadFoin, Citerne, BoutonPompe, PoigneeTuyau, Acheteur, VendeurMenu, VenteParcelle, PosteDeGestion, Lit,
 ChaiseABascule, et tous les `MiniJeu`.
@@ -35,6 +35,7 @@ de l'outil (ou sa position horizontale) ; [E] fait repartir.
 - **État** : `hauteur`, `inclinaison`, `distance` (le long de Z local), bornés par `limitesHauteur`,
   `limitesInclinaison`, `limitesDistance` ; départ `hauteurDepart`, `distanceOutil`. Vitesses propres au mini-jeu :
   `vitesseHauteur`, `vitesseInclinaison`.
+- **Souris** : `FacteurSouris` (virtuel, 1 par défaut) multiplie tout le mouvement de la souris pour ce mini-jeu (le lavage du cheval le baisse).
 - **Pendant le geste** : `mains.MiniJeuEnCours = true` (donc `mains.Occupe`), `Joueur.RegardBloque = true`,
   `mains.Consigne` = texte en bas de l'écran. Remis à faux seulement quand la caméra est revenue (LateUpdate).
 - **À écrire dans un dérivé** : `Decrire` (abstrait), `PlacerOutil()` (chaque image pendant le geste), `Terminer()`
@@ -51,7 +52,7 @@ de l'outil (ou sa position horizontale) ; [E] fait repartir.
   `modeInclinaison` (Souris / ToucheMaintenue), `sensibiliteInclinaison`, `sensibiliteMolette`, `toucheInclinaison` (R).
 
 Dérivés : `PointEauMiniJeu` → `Source`, `SourceDormante`, `Versement` ; `MiniJeuFourche` → `Grange`, `Fournisseur` ;
-`RamassageOeufs` ; `RemplissageMangeoire`.
+`RamassageOeufs` ; `RemplissageMangeoire` ; `LavageCheval` (laver un cheval au tuyau, voir `Chevaux.md` : clic gauche maintenu, caméra qui change de partie sale ; il surcharge `PositionCadrage` et `PointVise`, règle les `limites*` à chaque partie, et n'est pas visé : on y entre par `Cheval`, tuyau en main).
 
 ## ReglagesRanch — l'équilibrage (ScriptableObject)
 
@@ -63,11 +64,11 @@ Dérivés : `PointEauMiniJeu` → `Source`, `SourceDormante`, `Versement` ; `Min
 - **Règle** : tous les prix sont ici, jamais sur un prefab. Les contenances et temps de remplissage, eux, sont sur
   chaque prefab (seau, abreuvoir, citerne, remorque du quad…).
 - Sections : Bœuf — besoins · Bœuf — valeurs de départ · Reproduction · Bœuf — comportement · Eau · Seau · Mini-jeux
-  des points d'eau · Chien · Foin · Nourriture · Tutoriel (sert à l'ancien tutoriel de Walt) · Journée · Sauvegarde ·
+  des points d'eau · Foin · Nourriture · Tutoriel (sert à l'ancien tutoriel de Walt) · Journée · Sauvegarde ·
   Interface · Argent · Terrains · Matériel d'eau · Matériel de foin · Matériel pour les bêtes · Achat de bêtes · Poules
   (sacs de graines, œuf, abreuvoirs et mangeoires de poulailler) · Employés · Achat de foin · Véhicules · Vente des
   bêtes (abattoir, boucher, paliers) · Qualité d'élevage et vente · Herbe.
-- Touches réglables : `toucheLacherSeau` (G, poser/lâcher), `toucheInclinaison` (R), `toucheChien` (C),
+- Touches réglables : `toucheLacherSeau` (G, poser/lâcher), `toucheInclinaison` (R),
   `touchePasserEtape` (F9, ancien tutoriel), `toucheSauvegarde` (F5), `toucheMasquerInterface` (F1).
 - Types déclarés dans ce fichier : `ModeInclinaison`, `NiveauElevage` (Mauvais, Moyen, Bon, Excellent),
   `NiveauTerrain` (nom, taille, maxBetes, prix).

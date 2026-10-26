@@ -207,7 +207,7 @@ namespace Ranch
         }
     }
 
-    // 8. Ouvrir la barrière ; Walt donne son chien, qui mène le troupeau vers l'herbe fraîche.
+    // 8. Ouvrir la barrière, puis pousser le troupeau dans la nouvelle parcelle (les bêtes s'écartent du joueur).
     public class EtapeTroupeau : EtapeTutoriel
     {
         public override IEnumerator Jouer()
@@ -216,19 +216,11 @@ namespace Ranch
                 "Ouvre la barrière entre les deux pour que le troupeau puisse passer.");
             t.Objectif("Ouvre la barrière entre les deux parcelles", t.barriere.transform);
             yield return Attendre(() => t.barriere.Ouverte);
-            DonnerLeChien();
-            yield return t.Parler(Walt, "Et prends mon vieux chien. Il connaît le travail mieux que moi.",
-                $"Regarde la nouvelle parcelle et appuie sur [{t.reglages.toucheChien}] (ou parle-lui avec [E]) : il y mènera le troupeau.");
-            t.Objectif("Envoie le chien mener le troupeau dans la nouvelle parcelle", t.parcelle.transform);
+            yield return t.Parler(Walt, "Maintenant, c'est à toi de les mener : place-toi derrière les bêtes, elles s'écartent de toi.",
+                "Pousse-les vers la barrière ouverte, puis dans la nouvelle parcelle.");
+            t.Objectif("Pousse le troupeau dans la nouvelle parcelle", t.parcelle.transform);
             yield return Attendre(TroupeauArrive);
             yield return t.Parler(Walt, "Regarde-les se régaler. Tu as l'étoffe d'un vrai éleveur.");
-        }
-
-        void DonnerLeChien()
-        {
-            if (t.chien.gameObject.activeSelf) return;
-            t.chien.transform.position = t.Joueur.position + t.Joueur.right * 1.5f;
-            t.chien.gameObject.SetActive(true);
         }
 
         // Toutes les bêtes libres (ni au licol ni dans la remorque) vivent dans la parcelle.
@@ -242,7 +234,6 @@ namespace Ranch
         public override void Passer()
         {
             t.barriere.Ouvrir();
-            DonnerLeChien();
             foreach (var bete in Bovin.Toutes)
                 if (!bete.AvecLeJoueur) bete.Conduire(t.parcelle);
         }

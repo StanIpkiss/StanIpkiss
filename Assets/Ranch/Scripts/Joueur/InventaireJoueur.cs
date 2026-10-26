@@ -237,6 +237,8 @@ namespace Ranch
                 SacGraines sac => $"Sac de graines · {sac.Quantite:0.#} / {sac.Contenance:0} kg    [{toucheLacher}] poser",
                 Cigarette => $"Cigarette    [clic gauche maintenu] tirer    [{toucheLacher}] poser",
                 Lasso lasso => lasso.Aide(toucheLacher),
+                Selle => $"Selle    [E] sur un cheval : la lui mettre    [{toucheLacher}] poser",
+                TuyauArrosage => $"Tuyau d'arrosage    [E] sur un cheval dans son box : le laver    [{toucheLacher}] poser    [E] sur l'enrouleur : le ranger",
                 Recipient or Brouette => $"{ObjetAPoser.Nom(EnMain)}    [{toucheLacher}] poser",
                 _ => ObjetAPoser.Nom(EnMain),
             };

@@ -13,22 +13,17 @@ MonoBehaviour:
   m_Name: ParametresSimulateur
   m_EditorClassIdentifier: 
   parametres:
-    minutesSimulees: 180
+    minutesSimulees: 240
     partiesParStrategie: 20
     variationGestes: 0.15
     graine: 1
-    argentDepart: -1
+    argentDepart: 110
     poulaillers:
-    - taille: 1
-      poules: 4
-    paturages:
-    - niveau: 1
-      vaches: 0
-      taureaux: 0
-      veauxFemelles: 0
-      veauxMales: 0
+    - taille: 0
+      poules: 2
+    paturages: []
     paniers: 1
-    stocksPleinsAuDepart: 1
+    stocksPleinsAuDepart: 0
     foin: 1
     trajetSourcePoulailler: 40
     trajetSourcePaturage: 50
@@ -54,24 +49,18 @@ MonoBehaviour:
     minutesDeGraines: 45
     sacsParPassage: 3
     strategies:
-    - nom: Poules seulement
+    - nom: 
       plan:
       - quoi: 9
         rang: 0
         ou: 0
-      - quoi: 9
-        rang: 0
-        ou: 0
-      - quoi: 8
+      - quoi: 10
         rang: 1
         ou: 0
-      - quoi: 7
-        rang: 1
-        ou: 0
-      - quoi: 16
+      - quoi: 13
         rang: 0
         ou: 0
-      - quoi: 15
+      - quoi: 14
         rang: 0
         ou: 0
       racheterVeaux: 0

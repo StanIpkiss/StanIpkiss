@@ -46,6 +46,8 @@ namespace Ranch
             onglet = Onglet.Partie;
             message = "";
             nomSaisi = "Partie " + DateTime.Now.ToString("HH:mm");
+            aEcraser = -1;
+            confirmerEcrasement = false;
             sauvegarde = FindAnyObjectByType<Sauvegarde>();
             joueurFige.Figer(this);
         }
@@ -61,6 +63,10 @@ namespace Ranch
         {
             if (ouvert) Pause.Liberer(this);
         }
+
+        // La sauvegarde choisie pour être écrasée (-1 : aucune), et le second clic de confirmation.
+        int aEcraser = -1;
+        bool confirmerEcrasement;
 
         void ActualiserListe()
         {
@@ -83,7 +89,9 @@ namespace Ranch
             {
                 onglet = nouvel;
                 message = "";
-                if (onglet == Onglet.Charger) ActualiserListe();
+                if (onglet == Onglet.Charger || onglet == Onglet.Sauvegarder) ActualiserListe();
+                aEcraser = -1;
+                confirmerEcrasement = false;
             }
             GUILayout.Space(6f);
             switch (onglet)
@@ -117,10 +125,50 @@ namespace Ranch
             GUILayout.Label("Nom de la sauvegarde");
             nomSaisi = GUILayout.TextField(nomSaisi, 40);
             GUILayout.Space(6f);
-            if (GUILayout.Button("Enregistrer la partie", GUILayout.Height(34f)))
+            if (GUILayout.Button("Enregistrer comme nouvelle sauvegarde", GUILayout.Height(34f)))
             {
                 string fichier = sauvegarde.SauverSous(nomSaisi);
                 message = fichier != null ? $"« {nomSaisi.Trim()} » sauvegardée." : "Échec de la sauvegarde (voir la console).";
+                ActualiserListe();
+                aEcraser = -1;
+            }
+            // Écraser une sauvegarde existante : on la choisit, puis un second clic confirme (l'ancienne reste en .bak).
+            if (parties.Count > 0)
+            {
+                GUILayout.Space(8f);
+                GUILayout.Label("Ou remplacer une sauvegarde :");
+                defilementListe = GUILayout.BeginScrollView(defilementListe, GUILayout.MaxHeight(150f));
+                for (int i = 0; i < parties.Count; i++)
+                {
+                    var p = parties[i];
+                    string texte = $"{p.nom}   ({p.date})  ·  {p.argent} €";
+                    if (GUILayout.Toggle(aEcraser == i, texte, GUI.skin.button, GUILayout.Height(28f)) && aEcraser != i)
+                    {
+                        aEcraser = i;
+                        confirmerEcrasement = false;
+                        // Le nom de cette sauvegarde est proposé dans le champ (le garder, ou le changer).
+                        nomSaisi = p.nom;
+                    }
+                }
+                GUILayout.EndScrollView();
+                if (aEcraser >= 0 && aEcraser < parties.Count)
+                {
+                    var cible = parties[aEcraser];
+                    string bouton = confirmerEcrasement ? $"Cliquer encore pour écraser « {cible.nom} »" : $"Écraser « {cible.nom} » avec cette partie";
+                    if (GUILayout.Button(bouton, GUILayout.Height(34f)))
+                    {
+                        if (!confirmerEcrasement) confirmerEcrasement = true;
+                        else
+                        {
+                            string nom = string.IsNullOrWhiteSpace(nomSaisi) ? cible.nom : nomSaisi;
+                            string fichier = sauvegarde.SauverSous(nom, cible.fichier);
+                            message = fichier != null ? $"« {cible.nom} » écrasée." : "Échec de la sauvegarde (voir la console).";
+                            ActualiserListe();
+                            aEcraser = -1;
+                            confirmerEcrasement = false;
+                        }
+                    }
+                }
             }
             if (message.Length > 0) GUILayout.Label(message);
             GUILayout.Space(10f);

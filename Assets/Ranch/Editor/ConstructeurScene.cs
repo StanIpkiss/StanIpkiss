@@ -136,7 +136,7 @@ namespace Ranch.Editeur
             ConstruireJourNuit(reglages, temps);
 
             // Deux pâturages côte à côte, chacun avec son abreuvoir et son râtelier.
-            // Chacun a une barrière face à l'autre : c'est par là que le chien fait passer le troupeau.
+            // Chacun a une barrière face à l'autre : c'est par là que le joueur fait passer le troupeau.
             var paturage = ConstruirePaturage(m, reglages, temps, n.herbe, "Paturage", CentrePaturage, TaillePaturage, sud: true, ouest: true, est: false,
                 porteTroupeau: new Vector3(-TaillePaturage.x / 2f, 0f, 0f), versInterieur: Vector3.right, nomAffiche: "le pâturage de l'est");
             ConstruirePaturage(m, reglages, temps, n.herbe, "PaturageFrais", CentrePaturageFrais, TaillePaturage, sud: false, ouest: false, est: true,
@@ -154,7 +154,7 @@ namespace Ranch.Editeur
             });
             ConstruireSource(m, reglages, PositionSource);
 
-            ConstruireJoueurEtVente(m, reglages, ConstruireRemorque(m, camionnette), PositionJoueur, avecChien: true, PositionAcheteur, PositionJoueur, out _, out _);
+            ConstruireJoueurEtVente(m, reglages, ConstruireRemorque(m, camionnette), PositionJoueur, PositionAcheteur, PositionJoueur, out _, out _);
             ConstruireBoucher(m, reglages, PositionAcheteur + new Vector3(3f, 0f, 0f), PositionJoueur);
             ConstruireLit(temps, null, PositionLit, Quaternion.identity);
             ConstruireAffichageHeure(temps);
@@ -1172,9 +1172,9 @@ namespace Ranch.Editeur
         // ───────────────────────────── Joueur ─────────────────────────────
 
         // Le joueur (prefab Joueur/Joueur, créé une fois, jamais écrasé) : son corps, sa caméra, ce qu'il tient
-        // (seau, bonbonne rangée, pancarte). Seuls les liens vers la scène (chien, interface, inventaire…) sont
+        // (seau, bonbonne rangée, pancarte). Seuls les liens vers la scène (interface, inventaire…) sont
         // faits sur l'instance. Les scènes d'avant le prefab se mettent à jour avec « Ranch > Mettre à jour les prefabs et les scènes ».
-        static Joueur ConstruireJoueur(Materiaux m, ReglagesRanch reglages, Vector3 position, bool avecChien,
+        static Joueur ConstruireJoueur(Materiaux m, ReglagesRanch reglages, Vector3 position,
             out Camera cameraJoueur, out Mains mains, out Interaction interaction)
         {
             var t = InstancierPrefab(PrefabJoueur, () => ConstruireModeleJoueur(m, reglages), position, Quaternion.identity, DossierJoueur);
@@ -1183,7 +1183,6 @@ namespace Ranch.Editeur
             interaction = t.GetComponent<Interaction>();
             mains = t.GetComponent<Mains>();
             cameraJoueur = t.GetComponentInChildren<Camera>(true);
-            if (avecChien) Lier(interaction, "chien", ConstruireChien(m, reglages, t));
             return joueur;
         }
 
@@ -1369,37 +1368,6 @@ namespace Ranch.Editeur
             return systeme;
         }
 
-        // Le chien : un petit corps noir et blanc, au pied du joueur au départ.
-        // Le chien (prefab Chien), à côté du joueur qu'il suit.
-        static Chien ConstruireChien(Materiaux m, ReglagesRanch reglages, Transform joueur)
-        {
-            var chien = InstancierPrefab("Chien", () => ConstruireModeleChien(m, reglages),
-                joueur.position + new Vector3(1.5f, -0.05f, 2.5f), Quaternion.Euler(0f, 180f, 0f), DossierAnimaux).GetComponent<Chien>();
-            Lier(chien, "joueur", joueur);
-            return chien;
-        }
-
-        static Transform ConstruireModeleChien(Materiaux m, ReglagesRanch reglages)
-        {
-            var racine = new GameObject("Chien");
-            var t = racine.transform;
-            Bloc(PrimitiveType.Cube, "Corps", t, new Vector3(0f, 0.42f, 0f), new Vector3(0.28f, 0.28f, 0.7f), m.chapeauChien, false);
-            Bloc(PrimitiveType.Cube, "Tete", t, new Vector3(0f, 0.6f, 0.42f), new Vector3(0.24f, 0.24f, 0.28f), m.cornes, false);
-            foreach (var (x, z) in new[] { (-0.1f, 0.25f), (0.1f, 0.25f), (-0.1f, -0.25f), (0.1f, -0.25f) })
-                Bloc(PrimitiveType.Cube, "Patte", t, new Vector3(x, 0.14f, z), new Vector3(0.07f, 0.28f, 0.07f), m.chapeauChien, false);
-            Bloc(PrimitiveType.Cube, "Queue", t, new Vector3(0f, 0.55f, -0.42f), new Vector3(0.05f, 0.05f, 0.25f), m.cornes, false)
-                .transform.localRotation = Quaternion.Euler(-30f, 0f, 0f);
-
-            // Collider pour pouvoir viser le chien et lui parler ([E]).
-            var prise = racine.AddComponent<BoxCollider>();
-            prise.center = new Vector3(0f, 0.4f, 0.1f);
-            prise.size = new Vector3(0.35f, 0.8f, 1f);
-
-            var chien = racine.AddComponent<Chien>();
-            Lier(chien, "reglages", reglages);
-            return t;
-        }
-
         // ───────────────────────────── Interface ─────────────────────────────
 
         // Le strict nécessaire : un point de visée, le texte d'interaction et la fiche du bœuf regardé.
@@ -1466,9 +1434,9 @@ namespace Ranch.Editeur
 
         // Le joueur, l'interface et l'acheteur de bêtes : communs à toutes les scènes.
         static void ConstruireJoueurEtVente(Materiaux m, ReglagesRanch reglages, Remorque remorque,
-            Vector3 positionJoueur, bool avecChien, Vector3 positionAcheteur, Vector3 regardeAcheteur, out Transform acheteur, out Transform canvasInterface)
+            Vector3 positionJoueur, Vector3 positionAcheteur, Vector3 regardeAcheteur, out Transform acheteur, out Transform canvasInterface)
         {
-            ConstruireJoueur(m, reglages, positionJoueur, avecChien, out _, out var mains, out var interaction);
+            ConstruireJoueur(m, reglages, positionJoueur, out _, out var mains, out var interaction);
             var interfaceJeu = ConstruireInterface(reglages, out var canvas);
             canvasInterface = canvas;
             var menuVente = ConstruireMenuVente(canvas, reglages);

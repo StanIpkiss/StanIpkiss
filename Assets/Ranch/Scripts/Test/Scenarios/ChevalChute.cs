@@ -1,0 +1,158 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Ranch.Tests
+{
+    // Le joueur monte le cheval (vraies touches simulées) et galope droit sur une clôture : le cheval doit la percuter et tomber, le cavalier être
+    // projeté, puis tous deux se relever (cheval debout et animé, joueur de nouveau maître de son corps). Images avant le choc, pendant la chute, et après.
+    public class ChevalChute : Scenario
+    {
+        public override string Description => "galoper sur une clôture : chute du cheval et du cavalier, puis relevage";
+        public override float DureeMax => 60f;
+        protected virtual float Lacet => 0f;   // l'angle d'approche de la clôture (°)
+
+        public override IEnumerator Jouer(Banc banc)
+        {
+            // La vraie scène du jeu (joueur, interface...) ; l'arène de test est loin du décor.
+            yield return banc.ChargerScene("Assets/Ranch/BacASable.unity");
+            var o = Banc.Arene;
+            banc.Sol(300f, o);
+            // Une clôture comme celle de la carrière : trois lisses (14 cm) espacées d'environ 35 cm, des poteaux tous les 3 m. Un mur plein cacherait le
+            // défaut qu'on cherche : les pattes qui passent entre les lisses et le cheval qui reste accroché.
+            var blanc = new Color(0.9f, 0.9f, 0.85f);
+            foreach (float h in new[] { 0.45f, 0.9f, 1.35f }) banc.Boite("Lisse", o + new Vector3(0f, h, 50f), new Vector3(140f, 0.14f, 0.08f), blanc);
+            for (float x = -69f; x <= 69f; x += 3f) banc.Boite("Poteau", o + new Vector3(x, 0.75f, 50f), new Vector3(0.15f, 1.5f, 0.15f), blanc);
+            var joueur = Joueur.Actuel;
+            banc.Verifier(joueur, "la scène a un joueur");
+            if (!joueur) yield break;
+            var joueurObjet = joueur.gameObject;
+            var mains = joueurObjet.GetComponent<Mains>();
+            var cheval = Cheval.Tous.FirstOrDefault(c => !c.Sauvage);
+            banc.Verifier(cheval, "la scène a un cheval");
+            if (!cheval) yield break;
+            Deplacer(joueurObjet, o + new Vector3(3f, 0.1f, -3f), 0f);
+            Deplacer(cheval.gameObject, o + new Vector3(0f, 0.05f, 0f), Lacet);
+            yield return banc.Attendre(0.5f);
+            // Ni le débourrage (selon la partie sauvegardée, ce cheval n'est pas toujours dressé) ni la selle ne sont ce que ce scénario teste.
+            var debourrage = cheval.GetComponent<Debourrage>();
+            if (debourrage) Object.DestroyImmediate(debourrage);
+            var so = new UnityEditor.SerializedObject(cheval);
+            so.FindProperty("selleObligatoire").boolValue = false;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            banc.CameraSuit("profil", cheval.transform, new Vector3(9f, 2.5f, 0f), 1.2f, 40f);
+            banc.CameraSuit("arriere", cheval.transform, new Vector3(2f, 3.2f, -9f), 1.2f, 45f);
+            var bassin = cheval.GetComponentsInChildren<Transform>().First(t => t.name == "pelvis");
+            var tete = cheval.GetComponentsInChildren<Transform>().First(t => t.name == "head");
+            banc.CameraSuit("bassin_cote", bassin, new Vector3(9f, 1.5f, 0f), 0f, 45f, true);
+            banc.CameraSuit("bassin_face", bassin, new Vector3(-3f, 2f, -9f), 0f, 45f, true);
+            banc.Camera("clôture", o + new Vector3(-12f, 3.5f, 56f), o + new Vector3(0f, 0.8f, 50f), 50f);
+            banc.Camera("derriere_cloture", o + new Vector3(-6f, 2.5f, 58f), o + new Vector3(0f, 0.6f, 49f), 55f);
+
+            cheval.Interagir(mains);
+            banc.Note($"montée : débourré {cheval.EstDebourre}, sauvage {cheval.Sauvage}, en chute {cheval.EnChute}, brouette {mains.Brouette}, bête menée {mains.BeteMenee}, poule {mains.PouleTenue}, tuyau {mains.Tuyau}, selle {cheval.EstSelle}, cheval à {cheval.transform.position}, joueur à {joueurObjet.transform.position}");
+            yield return banc.AttendreJusqua(() => cheval.EnSelle, 3f, "le joueur est en selle");
+            banc.Verifier(cheval.EnSelle, "le joueur est en selle");
+            yield return banc.Attendre(0.5f);
+
+            // Le galop : [Maj] + [Z] (la touche physique wKey).
+            banc.Touche(Key.W, true);
+            banc.Touche(Key.LeftShift, true);
+            yield return null;
+            banc.Note($"clavier du jeu : {Keyboard.current?.name}, W enfoncée : {Keyboard.current?.wKey.isPressed}, Maj : {Keyboard.current?.leftShiftKey.isPressed}");
+            yield return banc.AttendreJusqua(() => cheval.Vitesse >= 8.5f, 8f, "le cheval galope (8,5 m/s)");
+            banc.Capturer("galop");
+            banc.Note($"au galop : position {cheval.transform.position}, au sol {cheval.AuSol}, sol {cheval.Sol?.name}");
+            float limite = banc.Temps + 8f;
+            while (!cheval.EnChute && banc.Temps < limite)
+            {
+                banc.Mesurer("vitesse", cheval.Vitesse);
+                banc.Mesurer("z", cheval.transform.position.z - Banc.Arene.z);
+                banc.Mesurer("y", cheval.transform.position.y);
+                yield return null;
+            }
+            banc.Verifier(cheval.EnChute, "le choc contre la clôture déclenche la chute");
+            banc.Note($"le cheval tombe à z = {cheval.transform.position.z:F1} (clôture en z = 50), vitesse avant le choc {banc.Derniere("vitesse"):F1} m/s");
+            banc.LacherLesTouches();
+            banc.Verifier(!cheval.EnSelle, "le cavalier n'est plus en selle");
+            // La chute, image par image : où vont le bassin et la tête (un ragdoll qui explose les envoie à des dizaines de mètres).
+            var debutChute = banc.Temps;
+            var depart = bassin.position;
+            bool c1 = false, c2 = false, c3 = false, projete = false;
+            while (cheval.EnChute && banc.Temps - debutChute < 8f)
+            {
+                float dt = banc.Temps - debutChute;
+                if (banc.Temps - debutChute < 0.12f)
+                    banc.Note("ragdoll : " + string.Join(" | ", cheval.GetComponent<ChuteCheval>().EtatDesCorps().Select(e => $"{e.nom} y={e.position.y:F2} v=({e.vitesse.x:F1},{e.vitesse.y:F1},{e.vitesse.z:F1})")));
+                if (dt > 0.3f && dt < 1f && joueurObjet.GetComponent<Rigidbody>() && !joueurObjet.GetComponent<CharacterController>().enabled) projete = true;
+                var etat = cheval.GetComponent<ChuteCheval>().EtatDesCorps().ToList();
+                if (etat.Count > 0 && dt > 0.1f)
+                {
+                    // Des jambes qui fouettent : vitesse de rotation des segments de jambe, et distance sabot - bassin (une jambe fait ~1,3 m).
+                    banc.Mesurer("rotation_jambes", etat.Where(e => e.nom.StartsWith("av") || e.nom.StartsWith("ar")).Max(e => e.rotation));
+                    var pos = etat.ToDictionary(e => e.nom, e => e.position);
+                    banc.Mesurer("ecart_sabot_bassin", new[] { "avG_bas", "avD_bas", "arG_bas", "arD_bas" }.Max(n => Vector3.Distance(pos[n], pos["bassin"])));
+                }
+                if (etat.Count > 0 && dt < 0.5f)
+                {
+                    // Un cheval n'est pas un bloc : juste après le choc, la tête et le bassin n'ont plus la même vitesse (m/s).
+                    var vit = etat.ToDictionary(e => e.nom, e => e.vitesse);
+                    banc.Mesurer("ecart_vitesse_tete_bassin", (vit["tete"] - vit["bassin"]).magnitude);
+                    banc.Mesurer("ecart_vitesse_poitrail_bassin", (vit["poitrail"] - vit["bassin"]).magnitude);
+                }
+                banc.Mesurer("bassin_y", bassin.position.y);
+                banc.Mesurer("bassin_distance", Vector3.Distance(bassin.position, depart));
+                banc.Mesurer("tete_y", tete.position.y);
+                if (cheval.GetComponent<ChuteCheval>().EtatDesCorps().Any()) banc.Mesurer("depasse_cloture", cheval.GetComponent<ChuteCheval>().EtatDesCorps().Select(e => e.position.z).DefaultIfEmpty(float.NegativeInfinity).Max() - (Banc.Arene.z + 50f));
+                if (!c1 && dt > 0.15f) { banc.Capturer("chute_a"); c1 = true; }
+                if (!c2 && dt > 0.6f) { banc.Capturer("chute_b"); c2 = true; }
+                if (!c3 && dt > 1.5f) { banc.Capturer("chute_c"); c3 = true; }
+                yield return null;
+            }
+            banc.Verifier(banc.Maximum("bassin_y") < 6f, $"le ragdoll reste raisonnable : le bassin monte au plus à {banc.Maximum("bassin_y"):F1} m");
+            banc.Verifier(banc.Maximum("bassin_distance") < 25f, $"le ragdoll ne part pas au loin : au plus {banc.Maximum("bassin_distance"):F1} m du point de choc");
+            banc.Verifier(banc.Maximum("depasse_cloture") < 0.15f, $"le cheval ne passe pas dans la clôture : au plus {banc.Maximum("depasse_cloture"):F2} m au-delà des lisses");
+            // Le cavalier a été lancé : il a quitté le cheval.
+            float distance = Vector3.Distance(joueurObjet.transform.position, cheval.transform.position);
+            banc.Note($"distance cavalier - cheval : {distance:F1} m");
+            banc.Verifier(projete, "le cavalier est projeté (corps physique, sans CharacterController) pendant la chute");
+
+            yield return banc.AttendreJusqua(() => !cheval.EnChute, 15f, "le cheval est de nouveau debout");
+            banc.Verifier(!cheval.EnChute, "le cheval a fini de se relever");
+            yield return banc.AttendreJusqua(() => joueurObjet.GetComponent<CharacterController>().enabled, 10f, "le cavalier reprend son corps (CharacterController)");
+            yield return banc.Attendre(1.0f);
+            banc.Capturer("apres");
+            var animator = cheval.GetComponentInChildren<Animator>();
+            banc.Verifier(animator && animator.enabled, "l'Animator du cheval est de nouveau actif");
+            banc.Verifier(cheval.Sante < 100f, $"le cheval a perdu de la santé (reste {cheval.Sante:F0})");
+            banc.Verifier(Mathf.Abs(cheval.transform.position.y) < 1f, $"le cheval est au sol (y = {cheval.transform.position.y:F2})");
+            banc.Verifier(Mathf.Abs(joueurObjet.transform.position.y) < 1f, $"le joueur est au sol (y = {joueurObjet.transform.position.y:F2})");
+            // On peut le remonter.
+            cheval.Interagir(mains);
+            yield return banc.Attendre(1f);
+            banc.Verifier(cheval.EnSelle, "on peut remonter sur le cheval après la chute");
+        }
+
+        // Pose un objet à un endroit en coupant son CharacterController le temps du déplacement (sinon il le ramène).
+        static void Deplacer(GameObject objet, Vector3 position, float lacet)
+        {
+            var controleur = objet.GetComponent<CharacterController>();
+            bool etait = controleur && controleur.enabled;
+            if (etait) controleur.enabled = false;
+            objet.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, lacet, 0f));   // face à +Z, tourné de `lacet`
+            if (etait) controleur.enabled = true;
+        }
+
+    }
+
+    // Le même choc, de biais (le cheval arrive à 40° de la clôture, comme en jeu quand on ne la prend pas de face) : le corps se couche le long des lisses.
+    public class ChevalChuteBiais : ChevalChute
+    {
+        public override string Description => "galoper de biais sur une clôture : le cheval tombe sans rester accroché dans les lisses";
+        protected override float Lacet => 40f;
+    }
+}
+#endif

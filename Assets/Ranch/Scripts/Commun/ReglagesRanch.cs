@@ -121,14 +121,24 @@ namespace Ranch
         [Tooltip("Mode Touche : touche à maintenir pour orienter le seau à la souris.")]
         public Key toucheInclinaison = Key.R;
 
-        [Section("Chien")]
-        [Tooltip("Touche pour envoyer le chien mener le troupeau au pâturage regardé.")]
-        public Key toucheChien = Key.C;
-        [Tooltip("Distance max à laquelle on peut désigner un pâturage au chien (m).")]
-        public float porteeOrdreChien = 40f;
-        [Tooltip("Vitesse de course du chien (m/s).")]
-        public float vitesseChien = 6f;
-        [Tooltip("Vitesse des bêtes poussées par le chien (m/s).")]
+        [Section("Rabattage (le joueur oriente les bêtes)")]
+        [Tooltip("Distance (m) à laquelle les bêtes libres s'écartent d'un joueur à pied qui avance vers elles.")]
+        [Min(1f)] public float rayonFuitePied = 7f;
+        [Tooltip("Pareil face à un joueur à cheval (il les pousse de plus loin).")]
+        [Min(1f)] public float rayonFuiteCheval = 13f;
+        [Tooltip("Vitesse d'une bête poussée par un joueur à pied, au plus près de lui (m/s) : plus lente que le pas du joueur, il garde la main.")]
+        [Min(0.1f)] public float vitesseTrotPied = 2.8f;
+        [Tooltip("Pareil face à un cheval (m/s).")]
+        [Min(0.1f)] public float vitesseTrotCheval = 4.8f;
+        [Tooltip("Touche pour siffler : quand une barrière est ouverte, les bêtes à portée sortent et vont dans l'autre pâturage.")]
+        public Key toucheSifflet = Key.U;
+        [Tooltip("Distance (m) à laquelle les bêtes entendent le sifflet.")]
+        [Min(1f)] public float porteeSifflet = 60f;
+        [Tooltip("Secondes pendant lesquelles les bêtes obéissent au sifflet.")]
+        [Min(1f)] public float dureeSifflet = 15f;
+        [Tooltip("Secondes que met une bête à réagir quand le joueur entre dans sa zone (chacune un peu différente).")]
+        [Min(0f)] public float delaiReaction = 0.5f;
+        [Tooltip("Vitesse des bêtes conduites par le tutoriel d'un pâturage à l'autre (m/s).")]
         public float vitesseConduite = 2.2f;
 
         [Section("Foin")]

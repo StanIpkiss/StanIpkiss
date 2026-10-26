@@ -1,0 +1,43 @@
+# Les pancartes : lire une planche tenue en main (la même logique pour toutes)
+
+Dossier : `Assets/Ranch/Scripts/` : `Paturage/Pancarte.cs` (la base), `UI/FichePancarte.cs` (la planche en main), `UI/PlancheCheval.cs` (la fiche d'un cheval, cliquable),
+`Chevaux/FicheCheval.cs` (la pancarte d'un box), `Joueur/Interaction.cs` (la touche qui raccroche). Relu le 2026-11-02.
+
+Règle de Benjamin : **toutes les pancartes se lisent de la même façon**. Une nouvelle pancarte hérite de `Pancarte` et reçoit gratuitement tout ce qui suit ; elle ne réécrit rien de la lecture.
+
+## Les pancartes qui existent
+
+| Pancarte | Où | Ce qu'elle écrit | Souris |
+|---|---|---|---|
+| `Pancarte` (pâturage) | clôture d'un pâturage | le pâturage, ses bêtes (4 à la fois, la molette fait défiler) | non |
+| `Pancarte` (poulailler) | grillage d'un poulailler | ses poules, les œufs dans les nids, mangeoires et abreuvoirs | non |
+| `FicheCheval` | façade de chaque box de l'écurie | la fiche du cheval du box : soins, fatigue, compétences d'éducation (voir `Education.md`) | **oui** : on clique une compétence pour lancer une séance |
+
+## La lecture : ce qui se passe quand on prend une pancarte ([E])
+
+1. **La pancarte est prise en main** : `mains.Pancarte = this`, le panneau accroché se cache, la planche (`FichePancarte`, enfant de la caméra) s'affiche. Le joueur ne peut plus marcher (`Interaction`).
+2. **La caméra du joueur passe en plongée** (`Pancarte`, `LateUpdate`) : elle monte de 0,3 m (`HausseCamera`) et s'abaisse de 24° (`AbaissementRegard`) vers la planche, en 0,45 s (`DureeCamera`, lissé). La pose
+   d'avant est gardée et rétablie exactement à la fin. Le regard est bloqué (`RegardBloque`) pendant toute la lecture **et tant que la caméra n'est pas revenue** : le joueur ne la voit pas sursauter.
+3. **Toute l'interface du joueur est cachée** (`FichePancarte.Lever`) : argent, heure, inventaire, boussole, viseur, messages. C'est `InterfaceJeu.Masquer(true/false)`, un compteur statique qui ne
+   touche pas aux réglages « Masquer l'interface » ; relâché aussi si la planche est détruite en cours de lecture (`OnDestroy`). Conséquence : l'invite « Remettre la pancarte » n'est plus visible
+   (elle gênait) ; [E] et Échap raccrochent quand même.
+4. **La planche se lève depuis les mains et flotte** (`FichePancarte.TenirEnMain`) : elle glisse en douceur vers sa pose de lecture (un peu plus haut, à 0,5 m, 1,15 fois plus grande, penchée de 10°) et
+   garde un léger balancement (le souffle de celui qui la porte). À la fin, elle reprend exactement sa pose de départ (`Baisser`).
+5. **La souris** : libre seulement pour une pancarte qui se clique (`SourisLibre` vrai : la fiche d'un cheval). Le curseur est libéré, puis reverrouillé quelques images après (une coroutine, pour l'éditeur où
+   Échap le libère). Les autres pancartes gardent le curseur verrouillé (la molette suffit pour faire défiler).
+6. **Raccrocher** : [E] ou Échap (`Interaction`, branche « mains.Pancarte » ; la fiche d'un cheval les gère elle-même dans `PlancheCheval` pour ne pas raccrocher dans la même image que celle qui l'ouvre), ou la pancarte
+   se raccroche toute seule (le cheval de la fiche part du box, on le monte). `Pancarte.Remettre()` : la caméra revient, le panneau se réaffiche, la planche se cache.
+
+## Écrire une nouvelle pancarte
+
+- Hériter de `Pancarte`, surcharger `Decrire` et `Interagir` : dans `Interagir`, poser `porteur`, `mains.Pancarte = this`, appeler **`CommencerLecture(mains)`**, puis demander à `FichePancarte` d'afficher ce qu'il faut ;
+  dans `Remettre`, appeler **`FinLecture()`** et `fiche.Cacher()`.
+- `SourisLibre` vrai seulement si la planche se clique.
+- La planche ne change pas : un seul objet « PancarteEnMain » dans la scène, partagé par toutes les pancartes (`ConstruirePancarteEnMain` du générateur, 300 × 420 unités sur 0,30 × 0,42 m).
+- Pour une planche cliquable : un composant sur cette planche (comme `PlancheCheval`) qui dessine ses lignes en UI dans le canvas de la planche et teste la souris sur leur place à l'écran
+  (`RectTransformUtility.RectangleContainsScreenPoint`), sans EventSystem.
+
+## Réglages (constantes)
+
+`Pancarte.HausseCamera` 0,3 m, `AbaissementRegard` 24°, `DureeCamera` 0,45 s ; `FichePancarte.TenirEnMain` (position 0,5 m devant et 0,06 m plus bas, inclinaison 10°, échelle 1,15, amplitude du balancement) ;
+`betesVisibles` (4) sur le composant.

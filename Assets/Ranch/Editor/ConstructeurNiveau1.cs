@@ -7,7 +7,7 @@ namespace Ranch.Editeur
 {
     // Niveau 1 : la suite du tutoriel, le vrai début du jeu. Même carte que le tutoriel (ConstruireCarte),
     // dans l'état où il se termine : les deux terrains, la barrière ouverte, le troupeau dans la parcelle,
-    // le chien. Sans Walt ni objectifs ; l'agence foncière vend des terrains (Propriete), la partie se sauvegarde.
+    // (sans chien : le joueur oriente les bêtes lui-même). Sans Walt ni objectifs ; l'agence foncière vend des terrains (Propriete), la partie se sauvegarde.
     // Réutilise les briques de la scène de test et du tutoriel (même classe, autres fichiers).
     public static partial class ConstructeurScene
     {

@@ -1043,6 +1043,7 @@ GameObject:
   - component: {fileID: 3235354465358867936}
   - component: {fileID: 8099932918976220199}
   - component: {fileID: 731584949121269611}
+  - component: {fileID: 1361495712563872369}
   m_Layer: 0
   m_Name: Seau
   m_TagString: Untagged
@@ -1117,6 +1118,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   reglages: {fileID: 11400000, guid: 0aa8f51c448ff13489c3677038a5de4b, type: 2}
   porteur: {fileID: 0}
+  positionEnMain: {x: 0.24, y: -1.0960001, z: 0.12}
   contenance: 40
   tempsRemplissage: 3
   hauteurOuverture: 0.22
@@ -1131,6 +1133,24 @@ MonoBehaviour:
   ballottement: 0.6
   entrainementRotation: 0.04
   amplitudeTremblement: 0.0025
+--- !u!114 &1361495712563872369
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5603725071333620379}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2c36e55df10ae245a4d62bd173ebc19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  repere: {fileID: 0}
+  poignetDroit: {x: 0, y: 0.37600002, z: 0}
+  orienterDoigts: 1
+  doigtsDroits: {x: 0, y: 0.296, z: 0.02}
+  deuxMains: 0
+  poignetGauche: {x: 0, y: 0, z: 0}
 --- !u!1 &5739562838256810231
 GameObject:
   m_ObjectHideFlags: 0

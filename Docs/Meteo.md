@@ -1,6 +1,6 @@
 # Météo et ambiance : poussière du désert, brume, nuages
 
-Dossier : `Assets/Ranch/Scripts/Meteo/` (`PoussiereSable`, `SolPoussiereux`, `Ambiance`, `Nuages`).
+Dossier : `Assets/Ranch/Scripts/Meteo/` (`PoussiereSable`, `SolPoussiereux`, `ZoneSalissante`, `Ambiance`, `Nuages`).
 Prefabs : `Prefabs/Meteo/PoussiereSable`, `Prefabs/Meteo/Nuages`. Profil de post-traitement :
 `Assets/Ranch/Genere/Ambiance.asset` (créé une fois, jamais écrasé).
 Générateurs : `ConstructeurMeteo`, `ConstructeurAmbiance`, `ConstructeurNuages` ; migrations `AjoutPoussiere`,
@@ -23,6 +23,11 @@ Relu le 2026-10-16.
 
 Sur un sol qui fait lever la poussière sous les sabots (le sable de la carrière) : `couleur` (alpha = transparence) et
 `quantite`. Lu par `AnimationCheval`.
+
+## ZoneSalissante
+
+Une boîte (X × Z) posée dans la scène qui salit ce qui y marche : `Matiere` (poussière, terre, boue) et `Force`. La lit `Salissure` (le cheval),
+avec la couche du terrain sous lui (`ZoneSalissante.Lire`). Voir `Chevaux.md`, « Saleté évolutive ». La météo pourra changer sa matière ou sa force.
 
 ## Ambiance (sur l'objet « Ambiance », avec un Volume)
 

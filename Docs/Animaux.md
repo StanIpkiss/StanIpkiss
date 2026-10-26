@@ -1,8 +1,8 @@
-# Animaux : bœufs, poules, chien, bêtes sauvages
+# Animaux : bœufs, poules, bêtes sauvages
 
-Dossier : `Assets/Ranch/Scripts/Animaux/` (`Animal`, `Bovin`, `Poule`, `Chien`, `BeteSauvage`, `IApprivoisable`,
+Dossier : `Assets/Ranch/Scripts/Animaux/` (`Animal`, `Bovin`, `Poule`, `BeteSauvage`, `IApprivoisable`,
 `Detresse`, `SonsBetes`, `Cervide`).
-Prefabs : `Prefabs/Animaux/` (Bovin, Vache, Taureau, Poule, Chien, Niche, TaureauNoir). Les animaux de `Prefabs/Decor` (VacheDecor,
+Prefabs : `Prefabs/Animaux/` (Bovin, Vache, Taureau, Poule, TaureauNoir). Les animaux de `Prefabs/Decor` (VacheDecor,
 PouleDecor…) sont des maquettes sans script.
 Relu le 2026-10-19 (Boeuf renommé Bovin ; prefabs Vache et Taureau séparés, leurs réglages sortis de ReglagesRanch ; poule : taille selon l'âge, ration en kg/minute) ; avant : 2026-10-18 (poules : réglages de ponte par terre) ; avant : 2026-10-17 (modèle animé de la poule ajouté, pas encore branché) ; avant : 2026-10-16 (bœuf laissé hors d'un pâturage ; santé par paliers et détresse des bêtes ; poules : 0,03 L par point de soif, ration 2).
 
@@ -103,14 +103,13 @@ Drapeaux statiques (posés par l'ancien tutoriel de Walt) : `ReproductionNaturel
   `Remorque.Decharger` → `DescendreA` (de nouveau au licol).
 - **Lasso** : `PeutEtreAttrapee` = pas sauvage et libre ; `Attraper` → Menee ; clic droit → lâchée si possible, sinon
   échappée.
-- **Chien** : `Conduire(cible)` suit `paturage.CheminVers(cible)` (ou `cible.CheminDepuisDehors()` si elle est
+- **Conduite (tutoriel)** : `Conduire(cible)` suit `paturage.CheminVers(cible)` (ou `cible.CheminDepuisDehors()` si elle est
   échappée), avec des étapes larges ; à l'arrivée elle change de pâturage.
 
 ### Évasion
 Une barrière de son pâturage est ouverte (`BarriereOuverte()`) : à chaque nouveau but, chance `chanceEvasion` → devant
 la barrière → derrière → **Echappee** : elle erre dans `rayonEchappee` autour de la sortie, jamais dans un pâturage,
-sans boire ni manger (ses jauges baissent quand même). Elle ne rentre pas seule : licol, lasso ou chien. Pas pendant
-que le chien travaille (`Chien.AuTravail`).
+sans boire ni manger (ses jauges baissent quand même). Elle ne rentre pas seule : licol, lasso, ou on la pousse (voir « Rabattage »).
 
 ### Création et sauvegarde
 - À appeler juste après `Instantiate`, avant `Start` : `PreparerNaissance(sexe)`, `PreparerAchat(sexe, veau, mains)`
@@ -195,19 +194,19 @@ Tous ses réglages sont sur le prefab (pas dans ReglagesRanch, sauf la note des 
 - Les photos du magasin (`PhotographierBetes`) et celles des fiches se font à partir du prefab : à refaire pour que la poule y
   ait son nouveau modèle.
 
-## Chien (prefab Animaux/Chien, niche Animaux/Niche)
+## Rabattage : le joueur oriente les bêtes (remplace le chien, 2026-10-21)
 
-- Au pied : il reste tant que le joueur est à moins de `distanceRappel` (8 m), sinon il le rejoint ; si le joueur
-  quitte les `zonesRanch` (Bounds), il rentre à sa `niche`.
-- Ordre : regarder un pâturage + [C] (voir Interaction), ou [E] sur lui (le pâturage le moins occupé).
-  `MenerTroupeau(cible)` : toutes les bêtes à mener (pas sauvages, pas avec le joueur, pas déjà dedans — sauf les
-  échappées), s'il y a la place (`AssezDePlace`) ; il ouvre la barrière de la porte de chaque pâturage concerné, court
-  derrière le troupeau, lance `Conduire` sur chaque bête, puis referme quand tout le monde est arrivé.
-- `Chien.AuTravail` (statique) : vrai pendant ce temps (pas d'évasions).
-- Il ne bloque pas le joueur : au `Start`, `Physics.IgnoreCollision` entre son collider (celui qui sert à le viser, [E]) et le CharacterController du joueur ; s'il est à moins de `distanceGene` (1,5 m) du joueur, il s'écarte. (Avant : un collider plein sur le joueur dans un passage.)
-- Son collider ne cache pas ce qu'il y a derrière lui : `Interaction.RayonVisee` préfère un objet utilisable (porte, coffre…) à portée derrière le chien ; on ne lui parle que s'il n'y a rien d'autre à utiliser dans la ligne de visée.
-- Il traverse tout : pas de CharacterController, déplacement direct de la position.
-- Pas de chien dans la carte principale (`avecChien: false`) ni dans le tutoriel de Stanley.
+Le chien (script, prefab, niche, touche [C] et ordres) est supprimé. C'est le joueur qui pousse les bêtes d'un pâturage à l'autre (`Bovin.Rabattre`) :
+- Quand le joueur **avance** (à pied : plus de 1 m/s ; à cheval : la vitesse du cheval) vers une bête **libre** (ni au licol, ni transportée), la bête le voit arriver (elle se tourne vers lui, `delaiReaction` 0,35 s, un peu différent pour chacune), puis part **au trot** à l'opposé de lui. Zone : `rayonFuitePied` (9 m) ou `rayonFuiteCheval` (16 m) ; trot : `vitesseTrotPied` (4,5) et `vitesseTrotCheval` (7), plus vite quand il est plus près (section « Rabattage » des réglages).
+- **C'est le joueur qui guide.** La bête va là où il la pousse (à l'opposé de lui) ; elle ne choisit pas seule de passer la barrière. Seul coup de pouce : à moins de 7 m de l'issue (barrière ouverte, puis porte du pâturage voisin), si le joueur la pousse à peu près dans cette direction (±70°), elle se laisse aller vers le passage au lieu de buter sur la clôture ; si on la pousse ailleurs, elle suit le joueur. Plus lent que le pas du joueur : `vitesseTrotPied` 2,8, `vitesseTrotCheval` 4,8, zones 7 m et 13 m, réaction 0,5 s, accélération douce.
+- **Le troupeau suit.** Une bête qui voit une voisine proche fuir part aussi, même plus loin du joueur (jusqu'à 1,6 × le rayon) : les premières passent, les autres suivent. Elles s'écartent les unes des autres (pas d'embouteillage) et alignent leur direction.
+- Elle **contourne** ce qui la gêne : à chaque image elle choisit, parmi 9 directions autour de la direction désirée, celle qui est libre loin devant (clôture, bac…). Elle tourne à 260°/s, accélère et ralentit doucement (pas d'arrêt net quand le joueur s'arrête).
+- **Le sifflet** : touche **U** (`toucheSifflet`, à pied ou à cheval), seulement si une barrière est ouverte (« Aucune barrière ouverte » sinon). Les bêtes à moins de `porteeSifflet` (60 m) vont droit à l'issue (barrière, puis pâturage voisin) pendant `dureeSifflet` (15 s) sans que le joueur ait à les pousser (`Bovin.Siffler`, `Interaction.Siffler`). Le pâturage visé est choisi une fois au sifflet (le plus proche autre pâturage, `siffletCible`) : une fois dedans, la bête a fini (pas d'aller-retour). Juste après un changement de pâturage, le coup de pouce de la barrière est coupé 15 s. Pas de son pour l'instant.
+- Debout, il ne pousse pas (on peut approcher, soigner, prendre au licol) ; il ne pousse pas non plus en menant une bête au licol.
+- Barrière ouverte : une bête qui entre dans un autre pâturage y vit désormais (`ChangerDePaturage`), s'il reste de la place (`Paturage.Plein`). Sortie dehors ou pâturage plein : elle erre comme une bête échappée (`Echappee`) et peut être poussée de nouveau.
+- Pas sauvegardé comme état à part : seule la position et le pâturage de la bête le sont.
+- `Joueur.Actuel` : le joueur de la scène (cherché par les bêtes). `Bovin.Conduire` reste pour le tutoriel (Walt) mais n'est plus lié à un chien.
+- Migration « Ranch > Migrations > Chien : le retirer des scènes » : détruit les objets « Chien » et « Niche » des scènes générées, retire les composants au script manquant, et propose de supprimer les prefabs Chien et Niche.
 
 ## Cervide (prefabs Animaux/Cerf, Biche, Wapiti — forêt du fleuve de la carte principale)
 
@@ -231,8 +230,8 @@ Tous ses réglages sont sur le prefab (pas dans ReglagesRanch, sauf la note des 
   - **Fuit** si le joueur approche (`distanceFuite`) : plusieurs fois par seconde, elle choisit parmi
     `directionsEssayees` la meilleure (loin du joueur, espace libre par SphereCast, retour vers le territoire, pas de
     demi-tour brusque) ;
-  - **SeDebat** au lasso : le mini-jeu.
-- **Mini-jeu du lasso** : `maitrise` part de `maitriseDepart` (0,35) ; +`gainParClic` par clic gauche ;
+  - **SeDebat** au lasso : la lutte (une mécanique, pas un mini-jeu : la caméra ne change pas).
+- **Lutte au lasso** (mécanique) : `maitrise` part de `maitriseDepart` (0,35) ; +`gainParClic` par clic gauche ;
   −`perteParSeconde` ; ruades régulières (bond, −`perteRuade`, secousse de la caméra) ; elle tire sur la corde et
   entraîne le joueur à pied (`entrainement`). À 0 elle se libère et fuit ; à 1 elle est maîtrisée : case décochée, puis
   `IApprivoisable.Apprivoiser(mains)` (Bovin : une bête du ranch menée au lasso ; Cheval : il se laisse monter, la

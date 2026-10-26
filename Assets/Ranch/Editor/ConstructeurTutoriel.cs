@@ -92,13 +92,12 @@ namespace Ranch.Editeur
             RendreDeplacable(carte.stock.transform.parent.gameObject, "la grange", "Le stock de foin, avec la place de la brouette et celle du pick-up.");
             ConstruireDecor(m);
 
-            // Le joueur (et le chien) et l'acheteur de bêtes, sur la place.
+            // Le joueur et l'acheteur de bêtes, sur la place.
             Vector3 positionAcheteur = CentreVille + new Vector3(-4f, 0f, -1.5f);
             carte.remorque = ConstruireRemorque(m, carte.camionnette);
-            ConstruireJoueurEtVente(m, reglages, carte.remorque, PositionJoueur, avecChien: true,
+            ConstruireJoueurEtVente(m, reglages, carte.remorque, PositionJoueur,
                 positionAcheteur, positionAcheteur + Vector3.right, out carte.acheteur, out carte.canvas);
             EtalDuPnj(m, carte.acheteur.gameObject);
-            ConstruireNicheEtZoneDuChien(m);
             carte.marche = ConstruireMarchandBetes(m, reglages, carte.modele, carte.canvas, CentreVille + new Vector3(-4f, 0f, -4.5f), out carte.marchandBetes);
             ConstruireVilleCarte(m, reglages, n, carte.camionnette, carte.canvas, out carte.marchandFoin, out carte.tasFoin, out var placeTas);
             ConstruireBoucher(m, reglages, PositionBoucherVille, PositionBoucherVille + Vector3.left);
@@ -115,38 +114,6 @@ namespace Ranch.Editeur
                 p.GetArrayElementAtIndex(1).objectReferenceValue = placeTas;
             });
             return carte;
-        }
-
-        // La niche du chien, près de la grange, et la zone du ranch (les pâturages et la cour, jusqu'au chemin) :
-        // le chien n'en sort pas, il attend à sa niche quand le joueur part en ville.
-        static void ConstruireNicheEtZoneDuChien(Materiaux m)
-        {
-            var niche = InstancierPrefab("Niche", () => ConstruireModeleNiche(m), new Vector3(-5.5f, 0f, -4f), Quaternion.LookRotation(Vector3.back), DossierAnimaux);
-            RendreDeplacable(niche.gameObject, "la niche", "La niche du chien, et sa zone autour.");
-            var chien = Object.FindAnyObjectByType<Chien>();
-            Lier(chien, "niche", niche.Find("Attente"));
-            // Deux rectangles : les pâturages et la source au nord ; la cour, la grange et le chemin devant le ranch.
-            var zones = new[]
-            {
-                new Bounds(new Vector3(4f, 0f, 3f), new Vector3(54f, 10f, 30f)),
-                new Bounds(new Vector3(-3.5f, 0f, -19f), new Vector3(39f, 10f, 14f)),
-            };
-            Regler(chien, "zonesRanch", p =>
-            {
-                p.arraySize = zones.Length;
-                for (int i = 0; i < zones.Length; i++) p.GetArrayElementAtIndex(i).boundsValue = zones[i];
-            });
-        }
-
-        // La niche (prefab Niche) : une caisse, un toit, une entrée, et devant la place où le chien attend.
-        static Transform ConstruireModeleNiche(Materiaux m)
-        {
-            var niche = new GameObject("Niche").transform;
-            Bloc(PrimitiveType.Cube, "Caisse", niche, new Vector3(0f, 0.45f, 0f), new Vector3(1f, 0.9f, 1.2f), m.boisRatelier);
-            Bloc(PrimitiveType.Cube, "Toit", niche, new Vector3(0f, 0.95f, 0f), new Vector3(1.2f, 0.12f, 1.4f), m.toitGrange, false);
-            Bloc(PrimitiveType.Cube, "Entree", niche, new Vector3(0f, 0.3f, 0.61f), new Vector3(0.45f, 0.5f, 0.02f), m.chapeauChien, false);
-            Vide("Attente", niche, new Vector3(0f, 0f, 1.4f));
-            return niche;
         }
 
         // La petite maison du ranch (prefab MaisonRanch), à l'ouest de ton pâturage, la porte vers le sud (la cour).

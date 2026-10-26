@@ -178,6 +178,7 @@ namespace Ranch.Editeur
             controleur.AddParameter("Tourne", AnimatorControllerParameterType.Float);
             controleur.AddParameter("Mange", AnimatorControllerParameterType.Bool);
             controleur.AddParameter("Recule", AnimatorControllerParameterType.Bool);
+            controleur.AddParameter("Galop", AnimatorControllerParameterType.Bool);
             controleur.AddParameter("Cabre", AnimatorControllerParameterType.Trigger);
             controleur.AddParameter("Saute", AnimatorControllerParameterType.Trigger);
             controleur.AddParameter("RegardeGauche", AnimatorControllerParameterType.Trigger);
@@ -272,8 +273,86 @@ namespace Ranch.Editeur
             FinDuGeste(saut, marche, PlusQue(SeuilMarche));
             FinDuGeste(saut, repos);
 
+            AjouterGalopDirect(controleur);
+            RegleDepartDuSaut(controleur);
             AssetDatabase.SaveAssets();
             return controleur;
+        }
+
+        // Le galop demandé ([Maj], paramètre Galop) : on passe directement de la marche, du trot ou du canter au galop, sans suivre la vitesse
+        // d'allure en allure (marche > trot > canter > galop), avec un fondu un peu plus long. Tant que Galop est vrai, le galop ne retombe pas
+        // sur le canter faute de vitesse (il accélère encore). Relançable sur un contrôleur existant : ce qui est déjà là n'est pas refait.
+        const float FonduGalopDirect = 0.6f, AncienFonduGalopDirect = 0.35f;
+
+        [MenuItem("Ranch/Migrations/Cheval : régler le contrôleur (galop direct, départ du saut)")]
+        public static void AjouterGalopDirectAuControleur()
+        {
+            var controleur = AssetDatabase.LoadAssetAtPath<AnimatorController>(CheminControleur);
+            if (controleur == null)
+            {
+                Debug.LogError($"Cheval : {CheminControleur} introuvable (lance d'abord « Cheval : importer le modèle animé »).");
+                return;
+            }
+            AjouterGalopDirect(controleur);
+            RegleDepartDuSaut(controleur);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Cheval : contrôleur réglé (galop direct depuis la marche, le trot et le canter ; départ du saut).");
+        }
+
+        // Le clip jump_full démarre accroupi (les postérieurs ne poussent qu'à 0,47 s de ses 1,1 s) alors que le cheval quitte le sol tout de suite :
+        // on entre dans le clip à 0,39 s (offset 0,355), avec un fondu court. ChevalAnimation règle la vitesse de lecture pour qu'il retombe
+        // avec le cheval. Relançable ; un offset ou un fondu changés à la main (autres valeurs que celles d'origine) sont gardés.
+        const float OffsetSaut = 0.39f / 1.1f, FonduSaut = 0.08f;
+
+        static void RegleDepartDuSaut(AnimatorController controleur)
+        {
+            var machine = controleur.layers[0].stateMachine;
+            var saut = machine.states.Select(e => e.state).FirstOrDefault(s => s.name == "Saut");
+            if (saut == null) return;
+            foreach (var etat in machine.states.Select(e => e.state))
+                foreach (var t in etat.transitions)
+                {
+                    if (t.destinationState != saut) continue;
+                    if (Mathf.Approximately(t.offset, 0f)) t.offset = OffsetSaut;
+                    if (Mathf.Approximately(t.duration, Fondu)) t.duration = FonduSaut;
+                }
+            EditorUtility.SetDirty(controleur);
+        }
+
+        static void AjouterGalopDirect(AnimatorController controleur)
+        {
+            if (!controleur.parameters.Any(p => p.name == "Galop")) controleur.AddParameter("Galop", AnimatorControllerParameterType.Bool);
+            var machine = controleur.layers[0].stateMachine;
+            AnimatorState Etat(string nom) => machine.states.Select(e => e.state).FirstOrDefault(s => s.name == nom);
+            var galop = Etat("Galop");
+            if (galop == null) return;
+            foreach (var nom in new[] { "Marche", "Trot", "Canter" })
+            {
+                var de = Etat(nom);
+                if (de == null) continue;
+                bool dejaLa = de.transitions.Any(t => t.destinationState == galop && t.conditions.Any(c => c.parameter == "Galop"));
+                if (dejaLa)
+                {
+                    // Un fondu plus long qu'avant (0,35 s -> 0,6 s) ; une durée que Benjamin a changée est laissée.
+                    foreach (var existante in de.transitions)
+                        if (existante.destinationState == galop && existante.conditions.Any(c => c.parameter == "Galop") && Mathf.Approximately(existante.duration, AncienFonduGalopDirect))
+                            existante.duration = FonduGalopDirect;
+                    continue;
+                }
+                var t = new AnimatorStateTransition { destinationState = galop, hasExitTime = false, hasFixedDuration = true, duration = FonduGalopDirect };
+                t.AddCondition(AnimatorConditionMode.If, 0f, "Galop");
+                AssetDatabase.AddObjectToAsset(t, controleur);
+                // En premier : elle passe avant la montée d'allure par la vitesse.
+                de.transitions = new[] { t }.Concat(de.transitions).ToArray();
+            }
+            // Le galop ne retombe pas sur le canter tant que Galop est demandé.
+            foreach (var t in galop.transitions)
+            {
+                if (t.destinationState == null || t.destinationState.name != "Canter") continue;
+                if (t.conditions.Any(c => c.parameter == "Galop")) continue;
+                t.AddCondition(AnimatorConditionMode.IfNot, 0f, "Galop");
+            }
+            EditorUtility.SetDirty(controleur);
         }
 
         // ───── Le prefab ─────

@@ -285,6 +285,7 @@ GameObject:
   - component: {fileID: 6536369991375671293}
   - component: {fileID: 8682525997421448878}
   - component: {fileID: 8208088754811655004}
+  - component: {fileID: 54846024611716724}
   m_Layer: 0
   m_Name: Lasso
   m_TagString: Untagged
@@ -351,11 +352,11 @@ MonoBehaviour:
   boucle: {fileID: 3462874055329248412}
   corde: {fileID: 7117241718015821068}
   rotationEnMain: {x: -70, y: -20, z: 0}
-  positionLevee: {x: 0.3, y: -0.1, z: 0.5}
-  centreTourne: {x: 0.3, y: 0.3, z: 0.9}
+  mainQuiTourne: {x: 0.4, y: -0.05, z: 0.5}
+  centreAuDessus: {x: 0.45, y: 0.55, z: 0.35}
   rayonTourne: {x: 0.35, y: 0.6}
   toursParSeconde: {x: 1.2, y: 2.8}
-  inclinaison: 25
+  inclinaisonBoucle: 10
   dureeCharge: 1.2
   vitesseLancer: {x: 8, y: 18}
   angleLancer: 6
@@ -363,11 +364,48 @@ MonoBehaviour:
   gravite: 12
   rayonVol: 0.7
   rayonPrise: 0.8
+  rayonCollision: 0.12
   longueurCorde: 16
-  attenteAuSol: 0.8
+  pincement: 0.5
+  irregularite: 0.08
+  ondulation: 0.07
+  affaissement: 0.25
+  auDessusDuSol: 0.015
+  simulationCorde:
+    gravite: 9.81
+    amortissement: 0.98
+    frottement: 0.6
+    raideurBoucle: 0.6
+    rayonObstacles: 0.05
+    passes: 8
+    vitesseMax: 6
+  vitesseEnroulement: 5
+  tractionsParSeconde: 2.2
+  gesteEnroulement: 0.07
+  tourParMetre: 60
+  rouleauDeroule: 0.8
+  distanceRangement: 1.2
   dureeRetour: 0.45
   mou: 0.12
   rayonCou: 0.28
+--- !u!114 &54846024611716724
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8163124968112915318}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2c36e55df10ae245a4d62bd173ebc19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  repere: {fileID: 0}
+  poignetDroit: {x: 0, y: 0, z: -0.19}
+  orienterDoigts: 1
+  doigtsDroits: {x: 0, y: 0, z: 0}
+  deuxMains: 0
+  poignetGauche: {x: 0, y: 0, z: 0}
 --- !u!1 &9161640997111766406
 GameObject:
   m_ObjectHideFlags: 0

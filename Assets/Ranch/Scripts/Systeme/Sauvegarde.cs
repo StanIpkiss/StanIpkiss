@@ -237,7 +237,8 @@ namespace Ranch
 
         // Sauvegarde la partie sous ce nom dans son propre fichier, avec les statistiques du playtest. Retourne le fichier
         // (null en cas d'échec).
-        public string SauverSous(string nomDeLaPartie)
+        // « fichierAEcraser » : le fichier d'une sauvegarde existante, remplacée par la partie en cours (l'ancienne reste en .bak).
+        public string SauverSous(string nomDeLaPartie, string fichierAEcraser = null)
         {
             var partie = Construire();
             partie.nom = string.IsNullOrWhiteSpace(nomDeLaPartie) ? "Partie" : nomDeLaPartie.Trim();
@@ -249,7 +250,9 @@ namespace Ranch
                 partie.playtest = tracker.Instantane();
             }
             string dossier = DossierParties(SceneManager.GetActiveScene().name);
-            string fichier = Path.Combine(dossier, "partie_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".json");
+            string fichier = !string.IsNullOrEmpty(fichierAEcraser) && File.Exists(fichierAEcraser)
+                ? fichierAEcraser
+                : Path.Combine(dossier, "partie_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".json");
             try { Directory.CreateDirectory(dossier); }
             catch (Exception e)
             {
@@ -544,7 +547,8 @@ namespace Ranch
             for (int i = 0; i < InventaireJoueur.NombreCases; i++)
             {
                 var objet = inventaireJoueur.Cases[i];
-                if (objet != null) partie.objets.Add(SauverObjet(objet, i));
+                // La selle et le tuyau d'arrosage ne sont pas sauvegardés (ni les chevaux) : ils reviendront à leur place.
+                if (objet != null && !(objet is Selle) && !(objet is TuyauArrosage)) partie.objets.Add(SauverObjet(objet, i));
             }
             foreach (var r in Recipient.Tous)
                 if (r.EstPose) partie.objets.Add(SauverObjet(r, -1));
@@ -585,6 +589,10 @@ namespace Ranch
             var recipients = new List<Recipient>(Recipient.Tous);
             var brouettes = new List<Brouette>(Brouette.Toutes);
             var paniers = new List<Panier>(Panier.Tous);
+            foreach (var tuyau in TuyauArrosage.Tous)
+                if (inventaireJoueur.Contient(tuyau)) { inventaireJoueur.Retirer(tuyau); tuyau.RemettreAuPoste(); }
+            foreach (var selle in Selle.Toutes)
+                if (inventaireJoueur.Contient(selle)) { inventaireJoueur.Retirer(selle); selle.RemettreAuBox(); }
             inventaireJoueur.Restaurer(new IObjetInventaire[0], -1);
             foreach (var r in recipients) r.Ranger();
             foreach (var b in brouettes) b.Ranger();

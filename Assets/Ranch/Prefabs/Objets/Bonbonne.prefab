@@ -215,6 +215,7 @@ GameObject:
   - component: {fileID: 91975444366677864}
   - component: {fileID: 8713589958527947694}
   - component: {fileID: 2526789488773711162}
+  - component: {fileID: 5257138550356365373}
   m_Layer: 0
   m_Name: Bonbonne
   m_TagString: Untagged
@@ -278,6 +279,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   reglages: {fileID: 11400000, guid: 0aa8f51c448ff13489c3677038a5de4b, type: 2}
   porteur: {fileID: 0}
+  positionEnMain: {x: 0.24, y: -1.065, z: 0.195}
   contenance: 65
   tempsRemplissage: 4
   hauteurOuverture: 0.315
@@ -297,6 +299,24 @@ MonoBehaviour:
   charniereBouchon: {fileID: 4741705921695414361}
   angleBouchonOuvert: 110
   dureeBouchon: 0.2
+--- !u!114 &5257138550356365373
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2870697745680046034}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2c36e55df10ae245a4d62bd173ebc19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  repere: {fileID: 0}
+  poignetDroit: {x: 0, y: 0.345, z: -0.075}
+  orienterDoigts: 1
+  doigtsDroits: {x: 0, y: 0.265, z: -0.055000003}
+  deuxMains: 0
+  poignetGauche: {x: 0, y: 0, z: 0}
 --- !u!1 &3626837365569308804
 GameObject:
   m_ObjectHideFlags: 0

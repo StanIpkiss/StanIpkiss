@@ -14,10 +14,15 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
 | Fiche | Système | Dossier de scripts |
 |---|---|---|
 | [Commun](Commun.md) | `IInteractif`, la base des mini-jeux `MiniJeu`, les réglages `ReglagesRanch` | `Commun` |
-| [Joueur](Joueur.md) | déplacement, boucle d'interaction, `Mains`, inventaire à 6 cases, argent | `Joueur` |
+| [Joueur](Joueur.md) | déplacement, boucle d'interaction, `Mains`, inventaire à 6 cases, argent, modèle animé (Humanoid, pas encore branché) | `Joueur` |
 | [Objets](Objets.md) | types d'objets, objets tenus (panier, sac, cigarette, lasso), pose des abreuvoirs/mangeoires | `Objets` |
 | [Animaux](Animaux.md) | bœufs (besoins, comportement, reproduction, évasion), poules, chien, bêtes sauvages | `Animaux` |
-| [Chevaux](Chevaux.md) | monter, allures, sauts, animation calculée, obstacles | `Chevaux` |
+| [Chevaux](Chevaux.md) | monter, allures, sauts, animation calculée, obstacles, besoins, écurie et box | `Chevaux` |
+| [Mini-jeux](MiniJeux.md) | la liste des mini-jeux du ranch (eau, foin, œufs, graines, lavage), ce qui n'en est pas un (le lasso) | `Commun` |
+| [Pancartes](Pancartes.md) | lire une pancarte tenue en main : caméra en plongée, interface cachée, planche qui flotte (la même logique pour toutes) | `Paturage`, `UI` |
+| [Élevage du cheval](Elevage.md) | CONCEPTION, l'approche est codée : du cheval sauvage au cheval éduqué : débourrage par étapes, races, achat | — |
+| [Éducation des chevaux](Education.md) | CONCEPTION, premier exercice codé (arrêt glissé) : éduquer un cheval pour la compétition, un particulier ou un centre équestre | — |
+| [Lavage du cheval](Lavage.md) | saleté évolutive (poussière, terre, boue), tuyau d'arrosage, mini-jeu de lavage, feedback de l'eau | `Chevaux`, `Objets` |
 | [Paturage](Paturage.md) | herbe, capacité, barrières, pancartes, râteliers | `Paturage` |
 | [Eau](Eau.md) | seau/bonbonne, sources et versement (mini-jeux), abreuvoirs, voiture citerne | `Eau` |
 | [Foin](Foin.md) | fiches de nourriture et lots, grange, fourche, brouette, fournisseurs | `Foin` |
@@ -34,6 +39,7 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
 | [Tutoriel](Tutoriel.md) | le tutoriel de Stanley (moments, étapes), l'ancien tutoriel de Walt | `Tutoriel` |
 | [Generateurs](Generateurs.md) | scènes construites par code, prefabs créés une fois, migrations, menus Ranch | `Editor` |
 | [Simulateur](Simulateur.md) | simulateur d'économie : parties jouées sans joueur, temps de déblocage, revenus, travail | `Editor/Simulateur` |
+| [Tests](Tests.md) | banc d'essai : scénarios joués dans un miroir du projet (éditeur ouvert), images, mesures, rapport | `Test`, `Editor/Tests` |
 | Cartographe | plugin de cartes (Ollama, croquis, blockout) | `Assets/Cartographe/CARTOGRAPHE.md` |
 
 ## L'architecture en une page

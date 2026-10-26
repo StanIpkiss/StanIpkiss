@@ -44,7 +44,6 @@ namespace Ranch
         [SerializeField] internal Paturage ranch;
         [SerializeField] internal Paturage parcelle;
         [SerializeField] internal Barriere barriere;
-        [SerializeField] internal Chien chien;
         [SerializeField] internal Grange grange;
         [SerializeField] internal Brouette brouette;
         [SerializeField] internal Camionnette pickUp;
@@ -97,7 +96,6 @@ namespace Ranch
             marchandFoin.ImposerPrix(reglages.prixFoinTutoriel);
             agence.ImposerPrix(reglages.prixParcelleTutoriel);
             marche.ImposerPrixVeaux(reglages.prixJeuneVeauTutoriel);
-            chien.gameObject.SetActive(false);
             pickUpBeck.gameObject.SetActive(false);
             beck.SetActive(false);
 

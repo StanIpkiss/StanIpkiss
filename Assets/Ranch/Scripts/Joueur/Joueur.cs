@@ -118,8 +118,17 @@ namespace Ranch
         // qui secoue la remet à zéro quand il a fini.
         public Vector2 SecousseCamera { get; set; }
 
+        // Le joueur de la scène (celui que les bêtes fuient quand il les pousse : voir Bovin).
+        public static Joueur Actuel { get; private set; }
+
+        void OnDestroy()
+        {
+            if (Actuel == this) Actuel = null;
+        }
+
         void Awake()
         {
+            Actuel = this;
             controleur = GetComponent<CharacterController>();
             hauteurDebout = hauteur = controleur.height;
             cameraDebout = cameraJoueur.localPosition.y;

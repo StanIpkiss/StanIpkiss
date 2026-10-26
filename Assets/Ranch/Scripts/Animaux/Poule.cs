@@ -96,7 +96,7 @@ namespace Ranch
         [Tooltip("Échappée : mètres autour de l'endroit où elle est sortie (ou posée) où elle erre.")]
         [SerializeField, Min(0.5f)] float rayonEchappee = 3f;
         [Tooltip("Dans les bras : position par rapport à la caméra.")]
-        [SerializeField] Vector3 positionDansLesBras = new Vector3(0f, -0.35f, 0.55f);
+        [SerializeField] Vector3 positionDansLesBras = new Vector3(0f, -0.6f, 0.3f);   // contre la poitrine (le corps du joueur est visible)
 
         [Header("Errance")]
         [Tooltip("Sans poulailler : mètres autour du point de départ où elle flâne.")]
@@ -513,7 +513,7 @@ namespace Ranch
             mains.PouleTenue = this;
             activite = Activite.Tenue;
             corps.enabled = false;
-            transform.SetParent(mains.CameraJoueur, false);
+            transform.SetParent(mains.PointDeTenue, false);   // le corps la rapproche si les mains ne l'atteignent pas
             transform.localPosition = positionDansLesBras;
             transform.localRotation = Quaternion.identity;
         }

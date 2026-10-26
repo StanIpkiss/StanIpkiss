@@ -61,6 +61,23 @@ namespace Ranch
             this.solSous = solSous;
         }
 
+        // Le bout de la corde (le dernier point) peut être tenu à un endroit : le tuyau d'arrosage tient à son enrouleur. La main reste le premier point.
+        bool finFixe;
+        Vector3 positionFin;
+
+        public void FixerFin(Vector3 position)
+        {
+            finFixe = true;
+            positionFin = position;
+        }
+
+        void EpinglerFin()
+        {
+            if (!finFixe) return;
+            points[total - 1] = positionFin;
+            anciens[total - 1] = positionFin;
+        }
+
         // Le point k de la boucle (0 : le nœud, qui est aussi le bout de la corde).
         int Boucle(int k) => nombreCorde - 1 + (k % nombreBoucle + nombreBoucle) % nombreBoucle;
 
@@ -121,6 +138,7 @@ namespace Ranch
                 points[i] += vitesse + chute;
             }
             points[0] = anciens[0] = main;
+            EpinglerFin();
             // Le sol sous chaque point, mesuré une fois par image (à sa hauteur : pas une barre au-dessus).
             for (int i = 1; i < total; i++) sols[i] = solSous(points[i], points[i].y + 0.3f);
 
@@ -131,11 +149,13 @@ namespace Ranch
             {
                 points[0] = main;
                 for (int i = 0; i < nombreCorde - 1; i++) Tenir(i, i + 1, reposCorde);
+                EpinglerFin();
                 TenirBoucle();
                 PoserAuSol();
                 if (passe % 2 == 1) Degager(r.rayonObstacles);
             }
             TirerParLaMain();
+            EpinglerFin();
             for (int passe = 0; passe < 2; passe++)
             {
                 TenirBoucle();

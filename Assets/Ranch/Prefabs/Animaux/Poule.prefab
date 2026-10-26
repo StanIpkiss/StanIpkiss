@@ -772,6 +772,7 @@ GameObject:
   - component: {fileID: 2274247809503003693}
   - component: {fileID: 7139750319425697071}
   - component: {fileID: 3643797086840675648}
+  - component: {fileID: 7057470152536177813}
   m_Layer: 0
   m_Name: Poule
   m_TagString: Untagged
@@ -861,7 +862,7 @@ MonoBehaviour:
   gainSanteParMinute: 0.5
   chanceEvasion: 0.25
   rayonEchappee: 3
-  positionDansLesBras: {x: 0, y: -0.35, z: 0.55}
+  positionDansLesBras: {x: 0, y: -0.6, z: 0.3}
   rayonErrance: 3
   vitesseErrance: 0.7
   pauseErrance: {x: 1, y: 4}
@@ -913,6 +914,24 @@ MonoBehaviour:
   animator: {fileID: 8655852025283887848}
   vitesseDeMarche: 0.19
   accelerationMax: 2.2
+--- !u!114 &7057470152536177813
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7667356847919351059}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2c36e55df10ae245a4d62bd173ebc19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  repere: {fileID: 0}
+  poignetDroit: {x: 0.092340104, y: 0.12272642, z: -0.000000029802322}
+  orienterDoigts: 1
+  doigtsDroits: {x: 0.030780045, y: 0.29454345, z: -0.000000029802322}
+  deuxMains: 1
+  poignetGauche: {x: -0.092340074, y: 0.12272642, z: -0.000000029802322}
 --- !u!1001 &7328719372997457472
 PrefabInstance:
   m_ObjectHideFlags: 0

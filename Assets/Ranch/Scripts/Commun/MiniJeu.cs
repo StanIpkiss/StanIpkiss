@@ -10,6 +10,9 @@ namespace Ranch
     // Repère : l'outil est tenu dans le plan YZ, la caméra regarde depuis -X.
     public abstract class MiniJeu : MonoBehaviour, IInteractif
     {
+        // Un facteur sur toute la souris, propre à chaque mini-jeu (1 : celui des réglages ; plus petit : plus doux).
+        protected virtual float FacteurSouris => 1f;
+
         // Valeurs « normales » (sensibilité 1) : la souris travaille en pixels, la molette en unités de défilement.
         const float MetresParPixel = 0.003f;
         const float DegresParPixel = 0.25f;
@@ -54,7 +57,7 @@ namespace Ranch
         int frameEntree;
         float poidsCamera;
 
-        protected Transform Repere => repere ? repere : transform;
+        protected virtual Transform Repere => repere ? repere : transform;
 
         // ───── Un employé peut faire le même geste (sans caméra ni souris) : chaque mini-jeu le pilote ─────
 
@@ -74,6 +77,12 @@ namespace Ranch
         public virtual void Interagir(Mains mainsDuJoueur)
         {
             if (actif || utilisateur || mainsDuJoueur.Occupe) return;
+            // Un mini-jeu créé par code (la brosse) n'a pas de réglages posés dans l'éditeur : ceux que la scène référence.
+            if (!reglages)
+            {
+                var trouves = Resources.FindObjectsOfTypeAll<ReglagesRanch>();
+                reglages = trouves.Length > 0 ? trouves[0] : ScriptableObject.CreateInstance<ReglagesRanch>();
+            }
             mains = mainsDuJoueur;
             cameraJoueur = mains.CameraJoueur;
             if (poidsCamera <= 0f)
@@ -133,6 +142,9 @@ namespace Ranch
         protected virtual Vector3 PositionCadrage => positionCadrage;
         protected virtual Vector3 PointVise => pointVise;
 
+        // Le « haut » de l'écran : celui du monde, sauf pour un mini-jeu vu d'en haut (la caméra regarde droit vers le bas : il faut dire où est le haut de l'image).
+        protected virtual Vector3 HautCamera => Vector3.up;
+
         protected virtual void Update()
         {
             if (actif) Piloter();
@@ -153,7 +165,7 @@ namespace Ranch
             {
                 // La souris déplace l'outil comme une main ; l'inclinaison passe par la molette
                 // (mode Souris) ou par la touche maintenue + souris (mode Touche).
-                Vector2 delta = souris.delta.ReadValue();
+                Vector2 delta = souris.delta.ReadValue() * FacteurSouris;
                 bool toucheTenue = InclinaisonActive && !inclinaisonALaSouris && orienter;
                 if (toucheTenue) inclinaison += delta.x * DegresParPixel * reglages.sensibiliteInclinaison * vitesseInclinaison;
                 else
@@ -167,7 +179,7 @@ namespace Ranch
             }
             else if (souris != null)
             {
-                Vector2 delta = souris.delta.ReadValue();
+                Vector2 delta = souris.delta.ReadValue() * FacteurSouris;
                 if (inclinaisonALaSouris || !orienter) hauteur += delta.y * MetresParPixel * reglages.sensibiliteDeplacement * vitesseHauteur;
                 if (orienter) inclinaison += delta.x * DegresParPixel * reglages.sensibiliteInclinaison * vitesseInclinaison;
             }
@@ -210,7 +222,7 @@ namespace Ranch
 
             Transform tete = cameraJoueur.parent;
             Vector3 cadrage = Repere.TransformPoint(PositionCadrage);
-            Quaternion vise = Quaternion.LookRotation(Repere.TransformPoint(PointVise) - cadrage);
+            Quaternion vise = Quaternion.LookRotation(Repere.TransformPoint(PointVise) - cadrage, HautCamera);
             float s = Mathf.SmoothStep(0f, 1f, poidsCamera);
             cameraJoueur.SetPositionAndRotation(
                 Vector3.Lerp(tete.TransformPoint(cameraPositionLocale), cadrage, s),

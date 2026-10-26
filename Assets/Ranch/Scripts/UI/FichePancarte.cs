@@ -10,7 +10,9 @@ namespace Ranch
     // La pancarte tenue en main : une planche verticale devant le joueur (enfant de la caméra),
     // avec un texte écrit dessus (canvas dans le monde) : le pâturage, ses bêtes sur le max,
     // puis les bêtes, quelques-unes à la fois : la molette fait défiler la liste. Pour un poulailler :
-    // ses poules sur le max, les œufs dans les nids, ses mangeoires et abreuvoirs, puis les poules.
+    // ses poules sur le max, les œufs dans les nids, ses mangeoires et abreuvoirs, puis les poules. Ou la fiche d'un cheval de box (PlancheCheval).
+    // Pour TOUTES les pancartes : la planche se lève depuis les mains (elle monte, s'agrandit un peu, se penche légèrement) et flotte doucement comme portée à
+    // deux mains, et toute l'interface du joueur (argent, heure, inventaire, boussole, viseur) est cachée tant qu'on la tient. La caméra, elle, plonge (voir Pancarte).
     public class FichePancarte : MonoBehaviour
     {
         [SerializeField] ReglagesRanch reglages;
@@ -24,11 +26,69 @@ namespace Ranch
         Paturage paturage;
         Poulailler poulailler;
         int premiere;
+        // Le mode « cheval » : la fiche d'un cheval de box (écrite par PlancheCheval).
+        Cheval cheval;
+
+        // La pose en main de la planche (avant qu'elle se lève), pour la remettre ; et l'interface cachée.
+        Vector3 positionDepart, echelleDepart;
+        Quaternion rotationDepart;
+        bool leve, interfaceCachee;
 
         void Awake() => pancarteEnMain.SetActive(false);
 
+        // La planche se lève et l'interface se cache (à chaque pancarte prise).
+        void Lever()
+        {
+            if (leve) return;
+            leve = true;
+            positionDepart = transform.localPosition;
+            rotationDepart = transform.localRotation;
+            echelleDepart = transform.localScale;
+            if (!interfaceCachee)
+            {
+                interfaceCachee = true;
+                InterfaceJeu.Masquer(true);
+            }
+        }
+
+        void Baisser()
+        {
+            if (!leve) return;
+            leve = false;
+            transform.localPosition = positionDepart;
+            transform.localRotation = rotationDepart;
+            transform.localScale = echelleDepart;
+            if (interfaceCachee)
+            {
+                interfaceCachee = false;
+                InterfaceJeu.Masquer(false);
+            }
+        }
+
+        // Chaque image : la planche glisse vers sa pose de lecture (un peu plus haut, plus loin et plus grande), avec un léger balancement.
+        void TenirEnMain()
+        {
+            float k = 1f - Mathf.Exp(-10f * Time.deltaTime);
+            float t = Time.time;
+            var position = new Vector3(Mathf.Sin(t * 0.7f) * 0.002f, -0.06f + Mathf.Sin(t * 1.4f) * 0.003f, 0.5f);
+            var rotation = Quaternion.Euler(10f + Mathf.Sin(t * 1.1f) * 0.6f, Mathf.Sin(t * 0.8f) * 0.5f, Mathf.Sin(t * 0.9f) * 0.4f);
+            transform.localPosition = Vector3.Lerp(transform.localPosition, position, k);
+            transform.localRotation = Quaternion.Slerp(transform.localRotation, rotation, k);
+            transform.localScale = Vector3.Lerp(transform.localScale, Vector3.one * 1.15f, k);
+        }
+
+        // Jamais d'interface cachée pour toujours (scène quittée, objet détruit pendant la lecture).
+        void OnDestroy()
+        {
+            if (!interfaceCachee) return;
+            interfaceCachee = false;
+            InterfaceJeu.Masquer(false);
+        }
+
         public void Afficher(Paturage source)
         {
+            Lever();
+            texte.gameObject.SetActive(true);
             paturage = source;
             poulailler = null;
             premiere = 0;
@@ -37,16 +97,36 @@ namespace Ranch
 
         public void Afficher(Poulailler source)
         {
+            Lever();
+            texte.gameObject.SetActive(true);
             poulailler = source;
             paturage = null;
             premiere = 0;
             pancarteEnMain.SetActive(true);
         }
 
+        // La fiche d'un cheval de box : écrite sur la planche, avec la souris (voir PlancheCheval).
+        public void Afficher(Cheval source, BoxCheval box, FicheCheval pancarte)
+        {
+            Lever();
+            cheval = source;
+            paturage = null;
+            poulailler = null;
+            pancarteEnMain.SetActive(true);
+            var planche = pancarteEnMain.GetComponent<PlancheCheval>();
+            if (!planche) planche = pancarteEnMain.AddComponent<PlancheCheval>();
+            planche.Montrer(source, box, pancarte, texte);
+        }
+
         public void Cacher()
         {
             paturage = null;
             poulailler = null;
+            cheval = null;
+            var planche = pancarteEnMain.GetComponent<PlancheCheval>();
+            if (planche) planche.Cacher(texte);
+            Baisser();
+            pancarteEnMain.SetActive(false);
             pancarteEnMain.SetActive(false);
         }
 
@@ -68,6 +148,9 @@ namespace Ranch
 
         void Update()
         {
+            if (leve) TenirEnMain();
+            // (La fiche d'un cheval s'écrit et se clique dans PlancheCheval.)
+            if (cheval) return;
             if (poulailler)
             {
                 EcrirePoulailler();

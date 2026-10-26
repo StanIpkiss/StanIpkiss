@@ -42,7 +42,7 @@ namespace Ranch
         // Non sérialisés : un petit (copie de sa mère) repart de zéro.
 
         protected float cumulJauges, minutesSuivies, cumulNoteNourriture, unitesMangees;
-        float JaugesActuelles => (Soif + Faim + Sante) / 3f;
+        protected virtual float JaugesActuelles => (Soif + Faim + Sante) / 3f;
 
         public float Qualite
         {

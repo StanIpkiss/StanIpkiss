@@ -84,10 +84,16 @@ choisie ; `Sauvegarde.Lister`, `Supprimer`). Une partie = un JSON dans `persiste
 habituelle + `nom`, `dateSauvegarde` et les statistiques (`SessionPlaytest`, voir Playtest.md). **Charger** : `Sauvegarde.
 DemanderChargement(fichier)`, le suivi reprend avec les statistiques de la partie (`PlaytestTracker.Restaurer`), la scène est
 rechargée (`LoadSceneInPlayMode` dans l'éditeur) et `Sauvegarde.Start` relit ce fichier au lieu de la dernière sauvegarde.
-Mêmes limites que la sauvegarde du jeu (poules, poulaillers, coffres, employés non sauvés).
+Mêmes limites que la sauvegarde du jeu (poules, poulaillers, coffres, employés, chevaux, selles et tuyau d'arrosage non sauvés : une selle ou le pistolet en main
+à la sauvegarde n'est pas enregistré, et au chargement ils retournent à leur place).
 
 ## Menus de test et argent : nettoyage (2026-10-20)
 
 - `Commun/OutilsMenusDebug.cs` : `ScenesRanch.BacASable`, `PoseAutomatique.Abonner<T>` (pose un composant tout seul dans les scènes voulues : MenuPartie, PlaytestTracker, SauvegardeTutoriel, ArriveeApresTutoriel), `JoueurFigePourMenu` (souris libre, regard bloqué, pause : ouvrir/fermer un menu IMGUI) et `Formats.Duree`.
 - `Argent` : l'argent prêté (`Preter`) est suivi à part (`pretRestant`) : le dépenser ne pèse pas sur le bilan de la journée (plus de première nuit à « −150 € » après le prêt de 110 €). `Preparer` ne se marque « prête » que si les réglages sont chargés.
 - `PlaytestTracker.SessionCourante` n'est recalculée que 2 fois par seconde au plus ; `SauvegardeTutoriel` cherche ses moments une fois à l'ouverture du menu.
+
+## Écraser une sauvegarde (2026-10-21)
+
+- **Menu de partie [F10] (Bac à sable)**, onglet « Sauvegarder » : « Enregistrer comme nouvelle sauvegarde », puis la liste des sauvegardes existantes : choisir l'une remplit le champ avec son nom ; le bouton « Écraser … avec cette partie » demande un second clic (« Cliquer encore pour écraser »). `Sauvegarde.SauverSous(nom, fichierAEcraser)` écrit dans le fichier existant (l'ancien reste en `.bak`).
+- **Sauvegardes du tutoriel [F10]**, écran « Sauvegarder » : même principe, liste « Ou remplacer une sauvegarde » (second clic pour confirmer). Pas de `.bak` ici.

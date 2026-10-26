@@ -25,7 +25,7 @@ manquent.
   de la bête regardée : Bovin ou Poule, jauges colorées : rouge ≤ 20, orange ≤ seuil, vert au-dessus).
 - L'argent en continu.
 - Masquer toute l'interface : `ReglagesRanch.masquerInterface` (aussi en Play), inversé par [F1]
-  (`toucheMasquerInterface`).
+  (`toucheMasquerInterface`) ; et `InterfaceJeu.Masquer(true/false)` (un compteur) quand le jeu la cache un moment (la fiche d'un cheval en main).
 
 ## Les autres écrans
 
@@ -36,6 +36,8 @@ manquent.
 - **MenuDialogue** (MenuFlottant, scène nette) : `MenuDialogue.Ouvrir(mains, qui, texte, (réponse, suite)…)` : un
   rectangle en bas, le nom, la réplique, les réponses numérotées (clic ou touche 1–9). Une réponse avec `suite`
   remplace la réplique par ce que rend la suite et disparaît ; sans suite, elle ferme. Utilisé par l'employé.
+- **Pancartes** : toute pancarte tenue en main se lit de la même façon (caméra en plongée, interface cachée par `InterfaceJeu.Masquer`, planche qui flotte) : voir `Pancartes.md`.
+- **PlancheCheval** (sur la pancarte tenue en main, `FichePancarte` en mode « cheval » ; ouverte par `FicheCheval`, une `Pancarte`) : la fiche d'un cheval de box écrite sur la planche, avec des jauges et des lignes de compétences cliquables à la souris (lancer une séance d'éducation). Voir `Education.md`.
 - **MenuStockage** + **CaseGlissable** : voir `Stockage.md`.
 - **MenuVente**, **MenuMagasin** et dérivés : voir `Commerces.md`.
 - **MenuBilanJournee** (MenuPnj, ouvert par le lit) : écran noir, « N jours au ranch », gain ou perte du jour ;
@@ -60,3 +62,7 @@ manquent.
 L'interface plein écran apparaît comme un immense panneau dans la vue Scene : `Editor/InterfaceCacheeDansScene.cs` la
 masque dans la vue Scene seulement (menu « Ranch > Interface dans la vue Scene » pour la remontrer). Les images des
 produits du magasin sont des photos des objets prises à la construction (`Genere/Icones`).
+
+## La roue d'actions
+
+`RoueActions` (`Scripts/UI/`) : roue ouverte par un appui long sur [E] sur ce qui implémente `IActionsRoue` (le cheval) ; voir `Elevage.md`, « La roue d'actions ». Un anneau circulaire en parts égales ; pas de curseur : la souris pousse un point, [E] relâché fait l'action choisie.

@@ -166,7 +166,7 @@ namespace Ranch
         public string Description => Sauvage
             ? (sexe == Sexe.Vache ? "Vache sauvage" : "Taureau sauvage")
             : Echappee && laissee ? $"{DescriptionBete} · laissée hors du pâturage (ne boit ni ne mange) : reprends-la au licol"
-            : Echappee ? $"{DescriptionBete} · ÉCHAPPÉE : ramène-la au licol ou avec le chien" : DescriptionBete;
+            : Echappee ? $"{DescriptionBete} · ÉCHAPPÉE : ramène-la au licol, au lasso, ou pousse-la vers un pâturage" : DescriptionBete;
 
         string DescriptionBete
         {
@@ -353,6 +353,14 @@ namespace Ranch
             // Dans la remorque, tout est figé (jauges, santé, âge) : le trajet ne pénalise pas la bête.
             if (activite != Activite.Transportee) EvoluerAvecLeTemps(paturage.DeltaMinutes);
             Reproduire(paturage.DeltaMinutes);
+            // Le joueur (à pied ou à cheval) pousse les bêtes libres : elles s'écartent de lui (voir Rabattre).
+            if (!Libre) rabattue = false;
+            else if (Rabattre())
+            {
+                AnimerTeteEtQueue();
+                AjusterTaille();
+                return;
+            }
             switch (activite)
             {
                 case Activite.Conduite: AvancerSousConduite(); break;
@@ -367,12 +375,305 @@ namespace Ranch
             AjusterTaille();
         }
 
-        // ───── Conduite par le chien ─────
+        // ───── Rabattage : le joueur oriente les bêtes ─────
+        // Quand le joueur AVANCE vers elles (à pied, ou à cheval : de plus loin et plus vite), les bêtes libres le voient arriver, se
+        // tournent, puis partent au trot, à l'opposé de lui mais en CONTOURNANT ce qui les gêne (clôture, bac, autres bêtes) : elles longent
+        // la clôture vers l'ouverture au lieu de s'y coller, et suivent le mouvement de leurs voisines (le troupeau reste groupé). Elles
+        // ralentissent doucement quand il s'arrête. Une bête qui entre dans un autre pâturage y vit désormais, s'il reste de la place. Debout
+        // (ou en menant une bête au licol), le joueur ne pousse pas : on peut les approcher, les soigner, les prendre au licol.
+
+        // Allure minimale du joueur (m/s) pour pousser.
+        const float AllureMiniDuRabattage = 1f;
+        const float DistanceDeVueObstacle = 4f, VirageDeFuite = 200f, AccelerationDeFuite = 2.2f, DecelerationDeFuite = 2.5f;
+
+        // Le sifflet du joueur (touche U, barrière ouverte) : les bêtes à portée vont à l'issue (la barrière, puis l'autre pâturage), sans
+        // qu'il ait besoin de les pousser, pendant quelques secondes.
+        static float siffletFin, siffletPortee;
+        static Vector3 siffletPosition;
+        static int siffletCompteur;
+        // Le pâturage où CE sifflet envoie cette bête : choisi une fois au sifflet (le plus proche autre pâturage), jamais redécidé : sans cela,
+        // à peine entrée dans le deuxième pâturage, elle en aurait cherché un autre (le premier) et serait repartie.
+        Paturage siffletCible;
+        int siffletVu = -1;
+        float dernierChangementDePaturage = -100f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ReinitialiserLeSifflet() => siffletFin = 0f;
+
+        public static void Siffler(Vector3 position, float portee, float duree)
+        {
+            siffletFin = Time.time + duree;
+            siffletPosition = position;
+            siffletPortee = portee;
+            siffletCompteur++;
+        }
+
+        Mains mainsDuJoueur;
+        bool rabattue;
+        float prochainControleDePaturage, debutDeZone = -1f, reactivite = -1f, vitesseDeFuite;
+        Vector3 directionDeFuite;
+
+        // Vrai : la bête fuit ou finit de s'arrêter cette image (elle ne fait rien d'autre).
+        bool Rabattre()
+        {
+            var joueur = Joueur.Actuel;
+            if (!joueur || Sauvage) return FinirRabattage();
+            if (reactivite < 0f) reactivite = Random.Range(0.85f, 1.15f);
+            if (!mainsDuJoueur) mainsDuJoueur = joueur.GetComponent<Mains>();
+            bool aCheval = mainsDuJoueur && mainsDuJoueur.Monture && mainsDuJoueur.Monture.EnSelle;
+            bool pousse = !(mainsDuJoueur && mainsDuJoueur.BeteMenee);
+            float allure = aCheval ? Mathf.Abs(mainsDuJoueur.Monture.Vitesse)
+                : (joueur.GetComponent<CharacterController>() is { } cc ? new Vector3(cc.velocity.x, 0f, cc.velocity.z).magnitude : 0f);
+            float rayon = (aCheval ? reglages.rayonFuiteCheval : reglages.rayonFuitePied) * reactivite;
+            Vector3 ecart = transform.position - joueur.transform.position;
+            ecart.y = 0f;
+            float distance = ecart.magnitude;
+            bool joueurPousse = pousse && allure >= AllureMiniDuRabattage && distance > 0.05f;
+            // Dans la zone du joueur, ou un peu plus loin mais avec une voisine qui fuit : le troupeau suit le mouvement.
+            bool dansLaZone = joueurPousse && (distance < rayon || (distance < rayon * 1.6f && VoisineEnFuite()));
+            // Le sifflet : elle l'entend, et une issue existe (barrière ouverte, ou l'autre pâturage une fois dehors).
+            bool appelee = false;
+            if (Time.time < siffletFin && (transform.position - siffletPosition).sqrMagnitude <= siffletPortee * siffletPortee)
+            {
+                if (siffletVu != siffletCompteur)
+                {
+                    siffletVu = siffletCompteur;
+                    siffletCible = paturage && TrouverBut(out _) ? paturage.AutrePaturageAccueillant(transform.position) : null;
+                }
+                // Elle va à ce pâturage-là ; une fois dedans, le sifflet a fini son travail pour elle.
+                appelee = siffletCible && Paturage.Contenant(transform.position) != siffletCible && TrouverBut(out _, siffletCible);
+            }
+            if (appelee) dansLaZone = true;
+
+            if (!dansLaZone)
+            {
+                debutDeZone = -1f;
+                // Elle ne s'arrête pas net : elle finit sa course en ralentissant, dans la même direction.
+                if (rabattue && vitesseDeFuite > 0.1f)
+                {
+                    vitesseDeFuite = Mathf.MoveTowards(vitesseDeFuite, 0f, DecelerationDeFuite * Time.deltaTime);
+                    Foncer();
+                    return true;
+                }
+                vitesseDeFuite = 0f;
+                return FinirRabattage();
+            }
+
+            // Elle voit le joueur arriver : elle se tourne vers lui un instant avant de partir (chacune réagit à son rythme ; celle qui suit
+            // une voisine part tout de suite).
+            if (debutDeZone < 0f) debutDeZone = Time.time;
+            if (!rabattue)
+            {
+                if (!VoisineEnFuite())
+                {
+                    // Au sifflet, elle part presque tout de suite ; sinon elle regarde le joueur arriver un instant.
+                    if (!appelee) Regarder(joueur.transform.position);
+                    float delai = (appelee ? 0.3f : reglages.delaiReaction) * reactivite;
+                    if (Time.time - debutDeZone < delai) return true;
+                }
+                rabattue = true;
+                LibererPlaces();
+                if (activite != Activite.Echappee) activite = Activite.Errance;
+                directionDeFuite = transform.forward;
+                vitesseDeFuite = 0f;
+            }
+
+            float urgence = Mathf.Clamp01(1f - distance / rayon);
+            // Celle qui suit le troupeau garde un trot franc même si elle est loin du joueur.
+            urgence = Mathf.Max(urgence, appelee ? 0.85f : 0.5f);
+            float trot = (aCheval ? reglages.vitesseTrotCheval : reglages.vitesseTrotPied) * reactivite;
+            float voulue = Mathf.Lerp(reglages.vitesseErrance * 2f, trot, urgence);
+            vitesseDeFuite = Mathf.MoveTowards(vitesseDeFuite, voulue, AccelerationDeFuite * Time.deltaTime);
+            Vector3 versLeJoueur = distance > 0.05f ? -ecart / distance : transform.forward;
+            Vector3 desiree = DirectionDesiree(-versLeJoueur, versLeJoueur);
+            // Appelée, elle va droit à l'issue, même si le joueur est entre elle et l'issue (elle l'évite alors en le contournant).
+            if (appelee && TrouverBut(out Vector3 butDuSifflet, siffletCible))
+            {
+                Vector3 versLeBut = butDuSifflet - transform.position;
+                versLeBut.y = 0f;
+                if (versLeBut.sqrMagnitude > 0.01f) desiree = versLeBut.normalized;
+            }
+            Vector3 choisie = MeilleureDirectionDeFuite(desiree);
+            directionDeFuite = Vector3.RotateTowards(directionDeFuite, choisie, VirageDeFuite * Mathf.Deg2Rad * Time.deltaTime, 0f);
+            Foncer();
+
+            // Elle entre dans un autre pâturage : elle y vit désormais, s'il reste de la place.
+            if (Time.time >= prochainControleDePaturage)
+            {
+                prochainControleDePaturage = Time.time + 0.25f;
+                var ici = Paturage.Contenant(transform.position);
+                if (ici && ici != paturage && !ici.Plein)
+                {
+                    ChangerDePaturage(ici);
+                    laissee = false;
+                }
+            }
+            return true;
+        }
+
+        // Une bête proche qui est en train de fuir (le troupeau suit son mouvement).
+        bool VoisineEnFuite()
+        {
+            foreach (var autre in toutes)
+            {
+                if (autre == this || !autre.rabattue || autre.vitesseDeFuite < 1f) continue;
+                if ((autre.transform.position - transform.position).sqrMagnitude <= 49f) return true;
+            }
+            return false;
+        }
+
+        // Où elle va : là où le JOUEUR la pousse, c'est-à-dire à l'opposé de lui. Elle ne choisit pas seule de passer par la barrière : c'est le
+        // joueur qui la guide, en se plaçant du bon côté. Seul coup de pouce : tout près de l'issue (barrière ouverte, puis porte du pâturage
+        // voisin), si le joueur la pousse à peu près dans cette direction, elle se laisse aller vers le passage au lieu de buter sur la clôture.
+        Vector3 DirectionDesiree(Vector3 loin, Vector3 versLeJoueur)
+        {
+            // Juste après être entrée dans un nouveau pâturage, elle n'est plus attirée vers la sortie de celui-ci.
+            if (Time.time - dernierChangementDePaturage < 15f || !TrouverBut(out Vector3 but)) return loin;
+            Vector3 versLeBut = but - transform.position;
+            versLeBut.y = 0f;
+            float distance = versLeBut.magnitude;
+            if (distance < 0.01f || distance > DistanceDuCoupDePouce) return loin;
+            versLeBut /= distance;
+            // Poussée dans une autre direction : elle suit le joueur, pas l'ouverture.
+            if (Vector3.Dot(versLeBut, loin) < 0.35f) return loin;
+            // Plus elle est près de l'issue, plus elle s'y laisse guider.
+            float aide = Mathf.Lerp(0.3f, 0.9f, 1f - distance / DistanceDuCoupDePouce);
+            return Vector3.Lerp(loin, versLeBut, aide).normalized;
+        }
+
+        const float DistanceDuCoupDePouce = 7f;
+
+        // Le prochain point à atteindre pour sortir : devant la barrière ouverte, puis derrière, puis la porte du pâturage voisin, puis
+        // dedans. Sans état : il se déduit de là où elle est (dans son pâturage ou dehors, alignée ou non sur le passage).
+        bool TrouverBut(out Vector3 but, Paturage destination = null)
+        {
+            but = default;
+            if (!paturage) return false;
+            Vector3 position = transform.position;
+            var dedans = Paturage.Contenant(position);
+            if (dedans == paturage)
+            {
+                var barriere = paturage.BarriereOuverteLaPlusProche(position);
+                if (!barriere) return false;
+                Vector3 dehors = barriere.VersLExterieur(paturage.transform.position);
+                Vector3 depuis = position - barriere.Milieu;
+                depuis.y = 0f;
+                float profondeur = Vector3.Dot(depuis, dehors);
+                float decalage = Mathf.Abs(Vector3.Dot(depuis, Vector3.Cross(Vector3.up, dehors)));
+                // Loin du passage et pas dans son axe : elle va d'abord devant la barrière ; alignée, elle passe.
+                but = decalage > 1.2f && profondeur < -0.5f ? paturage.DevantLaBarriere(barriere, 2.5f) : paturage.DerriereLaBarriere(barriere, 3f);
+                return true;
+            }
+            // Dehors (ou dans un autre pâturage qui ne l'a pas encore accueillie) : vers la porte du pâturage voisin.
+            var cible = destination ? destination : paturage.AutrePaturageAccueillant(position);
+            if (!cible) return false;
+            var porte = cible.Porte;
+            Vector3 ecart = position - porte.position;
+            ecart.y = 0f;
+            float avance = Vector3.Dot(ecart, porte.forward);
+            float lateral = Mathf.Abs(Vector3.Dot(ecart, porte.right));
+            but = avance < -2.5f && lateral > 1.5f ? porte.position - porte.forward * 4f : porte.position + porte.forward * 3f;
+            return true;
+        }
+
+        // Avance dans la direction de fuite, à la vitesse courante, en se tournant dans le même sens.
+        void Foncer()
+        {
+            if (directionDeFuite.sqrMagnitude < 0.0001f) return;
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(directionDeFuite), VirageDeFuite * Time.deltaTime);
+            // Ralentie tant qu'elle n'est pas tournée dans le sens de sa fuite (pas de glissade de côté).
+            float alignement = Mathf.Max(0.3f, Vector3.Dot(transform.forward, directionDeFuite));
+            Vector3 avant = transform.position;
+            corps.Move(directionDeFuite * (vitesseDeFuite * alignement * Time.deltaTime) + Vector3.down * 5f * Time.deltaTime);
+        }
+
+        // La direction à prendre : la direction désirée, mais déviée vers là où c'est libre (contourner une clôture, un bac), dans le sens de
+        // ses voisines qui fuient aussi, et à bonne distance d'elles (pas d'embouteillage).
+        Vector3 MeilleureDirectionDeFuite(Vector3 desiree)
+        {
+            Vector3 origine = transform.TransformPoint(corps.center);
+            float rayonBalayage = corps.radius * 0.9f * transform.lossyScale.x;
+            Vector3 voisines = Vector3.zero, separation = Vector3.zero;
+            foreach (var autre in toutes)
+            {
+                if (autre == this) continue;
+                Vector3 ecartVoisine = transform.position - autre.transform.position;
+                ecartVoisine.y = 0f;
+                float d2 = ecartVoisine.sqrMagnitude;
+                if (d2 < 4f && d2 > 0.0001f) separation += ecartVoisine / Mathf.Sqrt(d2) * (1f - Mathf.Sqrt(d2) / 2f);
+                if (autre.rabattue && autre.vitesseDeFuite >= 0.5f && d2 <= 36f) voisines += autre.directionDeFuite;
+            }
+            if (voisines.sqrMagnitude > 0.01f) voisines.Normalize();
+            if (separation.sqrMagnitude > 0.01f) separation.Normalize();
+
+            Vector3 meilleure = desiree;
+            float meilleurScore = float.MinValue;
+            for (int pas = -4; pas <= 4; pas++)
+            {
+                Vector3 direction = Quaternion.Euler(0f, pas * 25f, 0f) * desiree;
+                float libre = DistanceLibre(origine, direction, rayonBalayage);
+                // Ce qui est libre loin devant compte autant que la direction désirée : on longe la clôture au lieu de s'y coller.
+                float score = Vector3.Dot(direction, desiree) * 1f + (libre / DistanceDeVueObstacle) * 1.6f;
+                if (voisines != Vector3.zero) score += Vector3.Dot(direction, voisines) * 0.4f;
+                if (separation != Vector3.zero) score += Vector3.Dot(direction, separation) * 0.5f;
+                // Garder la direction qu'elle a déjà : pas de zigzag d'une image à l'autre.
+                score += Vector3.Dot(direction, directionDeFuite) * 0.3f;
+                if (score > meilleurScore)
+                {
+                    meilleurScore = score;
+                    meilleure = direction;
+                }
+            }
+            return meilleure;
+        }
+
+        // Jusqu'où elle peut aller tout droit dans cette direction (au plus DistanceDeVueObstacle) : rien de solide devant (clôture, bac…).
+        float DistanceLibre(Vector3 origine, Vector3 direction, float rayon)
+        {
+            float libre = DistanceDeVueObstacle;
+            foreach (var impact in Physics.SphereCastAll(origine, rayon, direction, DistanceDeVueObstacle, ~0, QueryTriggerInteraction.Ignore))
+            {
+                var c = impact.collider;
+                if (c == corps || c is TerrainCollider || c is CharacterController || c.CompareTag("Player")) continue;
+                if (c.GetComponentInParent<Animal>() || c.GetComponentInParent<Employe>()) continue;
+                if (impact.distance <= 0f && impact.point == Vector3.zero) continue;
+                libre = Mathf.Min(libre, impact.distance);
+            }
+            return libre;
+        }
+
+        // Le joueur ne la pousse plus et elle est arrêtée : elle reprend sa vie là où elle est (dans son pâturage, dans un autre qui
+        // l'accueille, ou dehors).
+        bool FinirRabattage()
+        {
+            if (!rabattue) return false;
+            rabattue = false;
+            vitesseDeFuite = 0f;
+            var ici = Paturage.Contenant(transform.position);
+            if (ici && (ici == paturage || !ici.Plein))
+            {
+                if (ici != paturage) ChangerDePaturage(ici);
+                laissee = false;
+                CommencerErrance();
+            }
+            else
+            {
+                // Hors de tout pâturage (ou dans un pâturage plein) : elle erre dehors, comme une bête échappée ; on peut la pousser encore.
+                laissee = false;
+                activite = Activite.Echappee;
+                centreEchappee = transform.position;
+                destination = PointDehors();
+                finPause = Time.time + 1f;
+            }
+            return false;
+        }
+
+        // ───── Conduite (tutoriel) ─────
 
         public Paturage Paturage => paturage;
         public bool EnConduite => activite == Activite.Conduite;
 
-        // Poussée par le chien : la bête suit le chemin de barrière en barrière jusqu'au pâturage visé.
+        // Conduite (tutoriel) : la bête suit le chemin de barrière en barrière jusqu'au pâturage visé.
         // Échappée : depuis dehors, par la porte du pâturage visé (même si c'est le sien).
         public void Conduire(Paturage cible)
         {
@@ -497,7 +798,7 @@ namespace Ranch
         }
 
         // Laissée hors d'un pâturage : elle flâne autour de cet endroit, sans boire ni manger, et ne rentre pas seule
-        // (comme une bête échappée) ; on la reprend au licol, au lasso ou avec le chien. Elle compte toujours pour son
+        // (comme une bête échappée) ; on la reprend au licol ou au lasso, ou on la pousse. Elle compte toujours pour son
         // pâturage.
         void LaisserIci()
         {
@@ -552,6 +853,7 @@ namespace Ranch
         // La bête vit désormais ici : elle boit à ses abreuvoirs (le plus proche qui a de l'eau) et mange à ce râtelier.
         void ChangerDePaturage(Paturage nouveau)
         {
+            dernierChangementDePaturage = Time.time;
             QuitterPaturage();
             paturage = nouveau;
             abreuvoir = paturage.Abreuvoir;
@@ -927,7 +1229,7 @@ namespace Ranch
         // (Pas pendant le tutoriel, ni pendant que le chien mène le troupeau.)
         void TenterEvasion()
         {
-            if (!EvasionsPossibles || Chien.AuTravail || Random.value >= reglages.chanceEvasion) return;
+            if (!EvasionsPossibles || Random.value >= reglages.chanceEvasion) return;
             var barriere = paturage.BarriereOuverte();
             if (!barriere) return;
             LibererPlaces();

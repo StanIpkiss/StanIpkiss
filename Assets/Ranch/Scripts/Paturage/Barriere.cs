@@ -3,8 +3,9 @@ using UnityEngine;
 
 namespace Ranch
 {
-    // Une barrière (pâturage, poulailler) : [E] l'ouvre ou la ferme (le battant pivote sur ses gonds). Fermée,
-    // le battant bloque le passage ; ouverte, les bêtes de l'enclos peuvent s'échapper par là.
+    // Une barrière (pâturage, poulailler) : [E] l'ouvre ou la ferme. Coulissante (par défaut) : le battant se décale un peu vers
+    // l'extérieur, puis glisse le long de la clôture vers les gonds, sans balayer le passage (il ne pousse pas le joueur) ; sinon il pivote
+    // sur ses gonds. Fermée, le battant bloque le passage ; ouverte, les bêtes de l'enclos peuvent s'échapper par là.
     // Repère : l'objet est sur les gonds, le battant s'étend vers son -Z local sur « largeur ».
     public class Barriere : MonoBehaviour, IInteractif
     {
@@ -14,6 +15,14 @@ namespace Ranch
         [SerializeField] float angleOuverture = 180f;
         [Tooltip("Largeur du passage (m), des gonds au bout du battant.")]
         [SerializeField, Min(0.1f)] float largeur = 4f;
+
+        [Header("Ouverture coulissante")]
+        [Tooltip("Coché : le battant coulisse le long de la clôture au lieu de pivoter (rien ne balaye le passage).")]
+        [SerializeField] bool coulissante = true;
+        [Tooltip("De combien (m) le battant se décale vers l'extérieur avant de glisser, pour passer à côté de la clôture et du poteau.")]
+        [SerializeField, Min(0f)] float decalageLateral = 0.35f;
+        [Tooltip("Secondes pour ouvrir ou fermer (décalage puis glissement).")]
+        [SerializeField, Min(0.1f)] float dureeOuverture = 1.4f;
 
         [Tooltip("Coché : la barrière est ouverte au lancement.")]
         [SerializeField] bool ouverteAuDepart;
@@ -33,10 +42,24 @@ namespace Ranch
             return Vector3.Dot(normale, Milieu - dansLEnclos) >= 0f ? normale.normalized : -normale.normalized;
         }
 
+        // Le battant fermé (position et rotation de départ), et de combien il est ouvert (0 à 1) quand il coulisse.
+        Vector3 positionFermee;
+        Quaternion rotationFermee;
+        float ouverture;
+        // Le côté « dehors » en X local (+1 ou -1) : le battant s'y décale pour coulisser.
+        float coteDehors = 1f;
+
         void Awake()
         {
             Ouverte = ouverteAuDepart;
-            if (Ouverte) battant.localRotation = Quaternion.Euler(0f, angleOuverture, 0f);
+            positionFermee = battant.localPosition;
+            rotationFermee = battant.localRotation;
+            var enclos = GetComponentInParent<Paturage>() ? GetComponentInParent<Paturage>().transform
+                : GetComponentInParent<Poulailler>() ? GetComponentInParent<Poulailler>().transform : transform.parent;
+            if (enclos) coteDehors = Mathf.Sign(Vector3.Dot(transform.right, VersLExterieur(enclos.position)));
+            if (coteDehors == 0f) coteDehors = 1f;
+            ouverture = Ouverte ? 1f : 0f;
+            if (Ouverte) Placer();
         }
 
         void OnEnable() => toutes.Add(this);
@@ -55,8 +78,29 @@ namespace Ranch
 
         void Update()
         {
-            var cible = Quaternion.Euler(0f, Ouverte ? angleOuverture : 0f, 0f);
-            battant.localRotation = Quaternion.RotateTowards(battant.localRotation, cible, 120f * Time.deltaTime);
+            if (!coulissante)
+            {
+                var cible = Quaternion.Euler(0f, Ouverte ? angleOuverture : 0f, 0f);
+                battant.localRotation = Quaternion.RotateTowards(battant.localRotation, cible, 120f * Time.deltaTime);
+                return;
+            }
+            ouverture = Mathf.MoveTowards(ouverture, Ouverte ? 1f : 0f, Time.deltaTime / dureeOuverture);
+            Placer();
+        }
+
+        // Le décalage vers l'extérieur d'abord (en fermant : en dernier), puis le glissement vers les gonds sur toute la largeur.
+        void Placer()
+        {
+            if (!coulissante)
+            {
+                battant.localRotation = Quaternion.Euler(0f, ouverture >= 1f ? angleOuverture : 0f, 0f);
+                return;
+            }
+            const float partDuDecalage = 0.25f;
+            float decale = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(ouverture / partDuDecalage));
+            float glisse = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((ouverture - partDuDecalage) / (1f - partDuDecalage)));
+            battant.localRotation = rotationFermee;
+            battant.localPosition = positionFermee + new Vector3(coteDehors * decalageLateral * decale, 0f, largeur * glisse);
         }
     }
 }

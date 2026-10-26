@@ -175,6 +175,8 @@ namespace Ranch
         // Dans les mains (depuis le sol ou l'inventaire).
         public void Sortir(Mains mains)
         {
+            // Accroché au point de tenue (sous la caméra) : le corps le rapproche si la main ne l'atteint pas (Docs/Objets.md « Prise en main »).
+            if (mains && main == mains.CameraJoueur) main = mains.PointDeTenue;
             gameObject.SetActive(true);
             transform.SetParent(main, false);
             transform.localPosition = positionEnMain;
@@ -272,8 +274,10 @@ namespace Ranch
             phasePas += allure * Time.deltaTime * 9f;
             Vector3 balancement = new Vector3(Mathf.Cos(phasePas) * 0.012f, -Mathf.Abs(Mathf.Sin(phasePas)) * 0.02f, 0f) * allure;
 
-            Vector3 positionMain = parent.TransformPoint(positionEnMain + balancement);
+            // Porté à bout de bras par l'anse (Docs/Objets.md « Prise en main ») : il suit la direction du regard mais pas son inclinaison
+            // (en baissant les yeux, il restait accroché au regard et passait devant le joueur, bras tendu).
             Quaternion rotationMain = Quaternion.Euler(0f, parent.eulerAngles.y, 0f);
+            Vector3 positionMain = parent.position + rotationMain * (positionEnMain + balancement);
             float t = Mathf.SmoothStep(0f, 1f, poidsMonde);
             transform.SetPositionAndRotation(
                 Vector3.Lerp(positionMain, cibleMonde, t) + Tremblement(),

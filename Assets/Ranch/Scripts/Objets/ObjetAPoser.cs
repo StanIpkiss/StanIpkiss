@@ -15,6 +15,9 @@ namespace Ranch
         Lasso,
         Coffre,
         CoffrePetit, CoffreGrand,
+        Selle,
+        TuyauArrosage,
+        Brosse,
     }
 
     // Un objet de l'inventaire.
@@ -68,6 +71,9 @@ namespace Ranch
             TypeObjet.MangeoireGrande => "Mangeoire grande",
             TypeObjet.Cigarette => "Cigarette",
             TypeObjet.Lasso => "Lasso",
+            TypeObjet.Selle => "Selle",
+            TypeObjet.TuyauArrosage => "Tuyau d'arrosage",
+            TypeObjet.Brosse => "Brosse",
             TypeObjet.CoffrePetit => "Petit coffre",
             TypeObjet.Coffre => "Coffre moyen",
             TypeObjet.CoffreGrand => "Grand coffre",

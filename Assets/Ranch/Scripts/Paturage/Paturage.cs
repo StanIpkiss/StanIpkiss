@@ -139,6 +139,34 @@ namespace Ranch
             return null;
         }
 
+        // La barrière ouverte la plus proche de ce point (null : toutes fermées).
+        public Barriere BarriereOuverteLaPlusProche(Vector3 point)
+        {
+            Barriere meilleure = null;
+            float meilleure2 = float.MaxValue;
+            foreach (var b in barrieres)
+            {
+                if (!b || !b.Ouverte) continue;
+                float d = (b.Milieu - point).sqrMagnitude;
+                if (d < meilleure2) { meilleure2 = d; meilleure = b; }
+            }
+            return meilleure;
+        }
+
+        // Le pâturage (autre que celui-ci) qui a de la place et dont la porte est la plus proche de ce point (null : aucun).
+        public Paturage AutrePaturageAccueillant(Vector3 point)
+        {
+            Paturage meilleur = null;
+            float meilleur2 = float.MaxValue;
+            foreach (var autre in tous)
+            {
+                if (autre == this || autre.Plein || !autre.porte) continue;
+                float d = (autre.porte.position - point).sqrMagnitude;
+                if (d < meilleur2) { meilleur2 = d; meilleur = autre; }
+            }
+            return meilleur;
+        }
+
         // La barrière de la porte du troupeau (celle par où passe le chien) : la plus proche de la porte.
         public Barriere BarriereDeLaPorte
         {

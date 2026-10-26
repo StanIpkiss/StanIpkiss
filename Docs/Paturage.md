@@ -25,7 +25,7 @@ Relu le 2026-10-16.
   `FoinDisponible`, événement `FoinDepose` (relayé depuis chaque râtelier).
 - **Barrières** : toutes les `Barriere` enfants. `BarriereOuverte()` (une ouverte au hasard, ou null),
   `BarriereDeLaPorte` (la plus proche de `porte`), `DevantLaBarriere(b, recul)`, `DerriereLaBarriere(b, recul)`.
-- **Chemins** (pour le chien) : `porte` (Transform, Z local vers l'intérieur). `CheminVers(autre)` : devant notre
+- **Chemins** (pour la conduite du tutoriel) : `porte` (Transform, Z local vers l'intérieur). `CheminVers(autre)` : devant notre
   porte → notre porte → leur porte → devant, dedans → un point au hasard (suppose des pâturages convexes dont les
   portes se font face). `CheminDepuisDehors()` : pour une bête échappée.
 - **Noms des bêtes** : `AttribuerNumero()` (statique, remis à 0 à chaque Play), `ReprendreNumeros(n)` après un
@@ -46,7 +46,8 @@ Relu le 2026-10-16.
 
 - Accrochée à la clôture d'un pâturage (`paturage`) ou au grillage d'un poulailler (`poulailler`).
 - [E] « Prendre la pancarte (2 / 3 bêtes) » : `mains.Pancarte = this`, le panneau accroché se cache, `FichePancarte`
-  (voir `UI.md`) s'affiche devant le joueur, qui ne peut plus marcher ; [E] `Remettre()`.
+  (voir `UI.md`) s'affiche devant le joueur, qui ne peut plus marcher ; [E] ou Échap `Remettre()`. **La lecture est la même pour toutes les pancartes** (caméra en plongée, interface cachée,
+  planche qui flotte) : voir `Pancartes.md`.
 - Le lien `fiche` est posé par `LierPancartes()` du générateur ; sinon la pancarte la trouve au lancement.
 
 ## Ratelier
@@ -65,3 +66,7 @@ Relu le 2026-10-16.
 `ConstructeurScene` : `ConstruirePaturage` / `ConstruireModelePaturage` (clôture, barrières sur les ouvertures,
 pancarte, abreuvoir, râtelier, coffre). Terrains achetables : `ConstructeurTerrains` (TerrainNiveau1…5, un par niveau
 des réglages). Migrations : `AjoutBarrieresPaturages`, `AjoutCoffresPaturages`, `AjoutPancartesPaturages`.
+
+## Barrière coulissante (2026-10-21)
+
+`Barriere` s'ouvre maintenant en **coulissant** (`coulissante`, coché par défaut) : le battant se décale d'abord de `decalageLateral` (0,35 m) vers l'extérieur du pâturage, puis glisse le long de la clôture vers les gonds sur toute la `largeur` (`dureeOuverture` 1,4 s) ; à la fermeture, il fait le chemin inverse. Rien ne balaye le passage, donc le joueur n'est plus poussé. Décoché : l'ancienne ouverture qui pivote (`angleOuverture`). S'applique aux barrières de pâturage et de poulailler (même script).

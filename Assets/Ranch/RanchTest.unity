@@ -7203,6 +7203,8 @@ MonoBehaviour:
   limitesDistance: {x: 1, y: 4.3}
   limitesHauteur: {x: 0.3, y: 2.4}
   hauteurDepart: 1.2
+  vitesseHauteur: 1
+  vitesseInclinaison: 1
   limitesInclinaison: {x: -60, y: 80}
   toucheSortie: 19
   positionCadrage: {x: -2.6, y: 2.2, z: 1.6}
@@ -7215,6 +7217,8 @@ MonoBehaviour:
   lissage: 14
   dureeOutil: 0.3
   dureeRetournement: 0.45
+  dureeRefus: 0.4
+  angleRefus: 18
   hauteurTas: 1.2
   bordTas: 0.8
   vitesseRamassage: 40
@@ -9944,7 +9948,6 @@ MonoBehaviour:
   texteConsigne: {fileID: 1204271661}
   panneauInspection: {fileID: 132289696}
   texteInspection: {fileID: 472162806}
-  argent: {fileID: 178374269}
   texteArgent: {fileID: 1115177427}
   texteMessage: {fileID: 1035402707}
 --- !u!224 &393535230
@@ -11223,6 +11226,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   paturage: {fileID: 1006472910}
+  poulailler: {fileID: 0}
   panneau: {fileID: 296550692}
   fiche: {fileID: 1359876939}
 --- !u!1 &517693211
@@ -12737,7 +12741,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   reglages: {fileID: 11400000, guid: 0aa8f51c448ff13489c3677038a5de4b, type: 2}
-  argent: {fileID: 178374269}
   joueur: {fileID: 1104150156}
   camionnette: {fileID: 150738656}
   grange: {fileID: 2081841465}
@@ -12752,6 +12755,7 @@ MonoBehaviour:
   citerne: {fileID: 0}
   quad: {fileID: 0}
   interfaceJeu: {fileID: 393535229}
+  chargerAuLancement: 1
 --- !u!4 &627420202
 Transform:
   m_ObjectHideFlags: 0
@@ -16923,11 +16927,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 96, y: 4, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &1104150154 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 351401024295991823, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
-  m_PrefabInstance: {fileID: 4047924451414263642}
-  m_PrefabAsset: {fileID: 0}
 --- !u!114 &1104150156 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 1395185479914045227, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
@@ -18967,6 +18966,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   paturage: {fileID: 216901369}
+  poulailler: {fileID: 0}
   panneau: {fileID: 1846721462}
   fiche: {fileID: 1359876939}
 --- !u!1 &1254148037
@@ -19946,78 +19946,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1348263297}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1001 &1348892593
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 3002711348744138454, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-      propertyPath: joueur
-      value: 
-      objectReference: {fileID: 1104150154}
-    - target: {fileID: 4294736854476209288, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-      propertyPath: m_Name
-      value: Chien
-      objectReference: {fileID: 0}
-    - target: {fileID: 4439723456530272873, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 1.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 4439723456530272873, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4439723456530272873, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -10.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 4439723456530272873, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: -0.00000004371139
-      objectReference: {fileID: 0}
-    - target: {fileID: 4439723456530272873, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4439723456530272873, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4439723456530272873, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4439723456530272873, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4439723456530272873, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4439723456530272873, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
---- !u!114 &1348892594 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 3002711348744138454, guid: fb73335f3707c5c45b1fbee52bb553f6, type: 3}
-  m_PrefabInstance: {fileID: 1348892593}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9877e7e31a2945d4fba797fc5d5bfa2c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!21 &1349724822
 Material:
   serializedVersion: 8
@@ -26389,6 +26317,8 @@ MonoBehaviour:
   limitesDistance: {x: 1, y: 4.3}
   limitesHauteur: {x: 0.3, y: 2.4}
   hauteurDepart: 1.2
+  vitesseHauteur: 1
+  vitesseInclinaison: 1
   limitesInclinaison: {x: -60, y: 80}
   toucheSortie: 19
   positionCadrage: {x: -2.6, y: 2.2, z: 1.6}
@@ -26401,6 +26331,8 @@ MonoBehaviour:
   lissage: 14
   dureeOutil: 0.3
   dureeRetournement: 0.45
+  dureeRefus: 0.4
+  angleRefus: 18
   hauteurTas: 1.2
   bordTas: 0.8
   vitesseRamassage: 40
@@ -31642,6 +31574,8 @@ MonoBehaviour:
   limitesDistance: {x: 1, y: 4.3}
   limitesHauteur: {x: 0.3, y: 2.4}
   hauteurDepart: 1.2
+  vitesseHauteur: 1
+  vitesseInclinaison: 1
   limitesInclinaison: {x: -60, y: 80}
   toucheSortie: 19
   positionCadrage: {x: -2.6, y: 2.2, z: 1.6}
@@ -31654,6 +31588,8 @@ MonoBehaviour:
   lissage: 14
   dureeOutil: 0.3
   dureeRetournement: 0.45
+  dureeRefus: 0.4
+  angleRefus: 18
   hauteurTas: 1.2
   bordTas: 0.8
   vitesseRamassage: 40
@@ -38491,7 +38427,7 @@ PrefabInstance:
     - target: {fileID: 914191526693940444, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: chien
       value: 
-      objectReference: {fileID: 1348892594}
+      objectReference: {fileID: 0}
     - target: {fileID: 914191526693940444, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: interfaceJeu
       value: 
@@ -38611,7 +38547,6 @@ SceneRoots:
   - {fileID: 952424844}
   - {fileID: 181747225}
   - {fileID: 4047924451414263642}
-  - {fileID: 1348892593}
   - {fileID: 178374270}
   - {fileID: 393535230}
   - {fileID: 108287374}

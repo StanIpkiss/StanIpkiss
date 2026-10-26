@@ -37,6 +37,12 @@ namespace Ranch
 
         public float Poids { get => poids; set => poids = Mathf.Clamp01(value); }
 
+        // Un point à regarder (sans Transform : la tête du joueur, par exemple) ; `Relacher` : retour au regard devant soi (ou à `cible`).
+        Vector3 pointVise;
+        bool aUnPoint;
+        public void Viser(Vector3 point) { pointVise = point; aUnPoint = true; }
+        public void Relacher() => aUnPoint = false;
+
         void Awake()
         {
             gauche = Creer(oeilGauche, axeGauche);
@@ -64,9 +70,9 @@ namespace Ranch
             var parent = oeil.os.parent;
             Vector3 reposMonde = parent.TransformDirection(oeil.axeParent).normalized;
             Vector3 voulue = reposMonde;
-            if (cible && poids > 0f)
+            if ((cible || aUnPoint) && poids > 0f)
             {
-                Vector3 vers = cible.position - oeil.os.position;
+                Vector3 vers = (cible ? cible.position : pointVise) - oeil.os.position;
                 if (vers.sqrMagnitude > 1e-6f)
                 {
                     vers.Normalize();

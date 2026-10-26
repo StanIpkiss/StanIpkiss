@@ -24,6 +24,10 @@ namespace Ranch
         Canvas canvas;
         // La touche de ReglagesRanch a inversé l'option « Masquer l'interface » (le temps de la partie).
         bool basculee;
+        // Le jeu cache toute l'interface un moment (la fiche d'un cheval en main) : un compteur, sans toucher aux réglages.
+        static int masquages;
+
+        public static void Masquer(bool masque) => masquages = Mathf.Max(0, masquages + (masque ? 1 : -1));
         float finMessage;
 
         public void AfficherMessage(string message)
@@ -42,7 +46,7 @@ namespace Ranch
             var clavier = Keyboard.current;
             if (reglages && clavier != null && clavier[reglages.toucheMasquerInterface].wasPressedThisFrame) basculee = !basculee;
             if (!canvas) canvas = GetComponentInParent<Canvas>();
-            if (canvas) canvas.enabled = !(reglages && reglages.masquerInterface) ^ basculee;
+            if (canvas) canvas.enabled = (!(reglages && reglages.masquerInterface) ^ basculee) && masquages == 0;
 
             texteArgent.text = $"{Argent.Solde} €";
             if (texteMessage.gameObject.activeSelf && Time.unscaledTime > finMessage) texteMessage.gameObject.SetActive(false);
@@ -77,7 +81,9 @@ namespace Ranch
         string Decrire(Animal animal) => animal switch
         {
             Bovin b => DecrireBovin(b),
-            Poule p => DecrirePoule(p),            _ => "",
+            Poule p => DecrirePoule(p),
+            Cheval c => DecrireCheval(c),
+            _ => "",
         };
 
         string DecrireBovin(Bovin b)
@@ -89,6 +95,24 @@ namespace Ranch
                    $"Santé : {Colorer(b.Sante, reglages.seuilBienNourri)}\n" +
                    $"Poids : {b.Poids:0} kg · {b.AgeMois:0} mois\n" +
                    $"Qualité : {b.Qualite:0} ({reglages.QualiteElevage(b)})";
+        }
+
+        string DecrireCheval(Cheval c)
+        {
+            return "<b>Cheval</b>\n" +
+                   $"Soif : {Colorer(c.Soif, c.SeuilBienNourri)}\n" +
+                   $"Faim : {Colorer(c.Faim, c.SeuilBienNourri)}\n" +
+                   $"Santé : {Colorer(c.Sante, c.SeuilBienNourri)}\n" +
+                   $"Propreté : {Colorer(c.Proprete, c.SeuilBienNourri)}\n" +
+                   $"Qualité : {c.Qualite:0}" + Education(c);
+        }
+
+        // Ce qu'on a appris au cheval (voir EducationCheval) : rien tant qu'on ne l'a pas éduqué.
+        static string Education(Cheval c)
+        {
+            var education = c.GetComponent<EducationCheval>();
+            string resume = education ? education.Resume : "";
+            return resume.Length > 0 ? "\n" + resume : "";
         }
 
         string DecrirePoule(Poule p)

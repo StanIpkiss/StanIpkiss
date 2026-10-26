@@ -19,6 +19,20 @@ namespace Ranch
         public Joueur Joueur => joueur;
         public InventaireJoueur Inventaire => inventaire;
         public Transform CameraJoueur => cameraJoueur;
+
+        // Où s'accrochent les objets tenus : un point sous la caméra, à zéro en temps normal ; le corps (CorpsJoueur) le rapproche de l'épaule
+        // quand la main ne peut pas atteindre l'objet là où son script le place (accroupi, objet loin devant). Créé au premier besoin.
+        public Transform PointDeTenue
+        {
+            get
+            {
+                if (pointDeTenue || !cameraJoueur) return pointDeTenue ? pointDeTenue : cameraJoueur;
+                pointDeTenue = new GameObject("Tenue des objets").transform;
+                pointDeTenue.SetParent(cameraJoueur, false);
+                return pointDeTenue;
+            }
+        }
+        Transform pointDeTenue;
         // Le récipient en main (seau ou bonbonne) ; sinon le seau de départ, où qu'il soit (EnMain faux).
         public Recipient Recipient => inventaire && inventaire.EnMain is Recipient enMain ? enMain : seauDeDepart;
 

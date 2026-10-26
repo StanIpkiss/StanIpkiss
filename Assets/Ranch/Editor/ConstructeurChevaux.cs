@@ -124,6 +124,8 @@ namespace Ranch.Editeur
             var animation = r.gameObject.AddComponent<AnimationCheval>();
             // Peut être sauvage (case « Sauvage », décochée : un cheval à monter).
             r.gameObject.AddComponent<BeteSauvage>();
+            Lier(cheval, "reglages", ChargerOuCreerReglages());
+            AjouterSalissure(r.gameObject);
             Lier(cheval, "yeuxCavalier", yeux);
             Lier(cheval, "animationCheval", animation);
             Lier(animation, "cheval", cheval);

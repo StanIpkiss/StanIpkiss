@@ -339,9 +339,9 @@ namespace Ranch.Editeur
             var terrain = ConstruireRelief(out var relief);
             ConstruireLimitesCarte();
 
-            // John, à la ferme de son père, et son interface (pas de chien).
+            // John, à la ferme de son père, et son interface.
             Vector3 centreFerme = FermeStanleyCarte.Centre;
-            ConstruireJoueur(m, reglages, DepartJohn(centreFerme), avecChien: false, out var cameraJoueur, out var mains, out var interaction);
+            ConstruireJoueur(m, reglages, DepartJohn(centreFerme), out var cameraJoueur, out var mains, out var interaction);
             // La carte est grande : la caméra voit jusqu'aux montagnes.
             if (cameraJoueur) cameraJoueur.farClipPlane = 1800f;
             var interfaceJeu = ConstruireInterface(reglages, out var canvas);

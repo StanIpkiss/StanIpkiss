@@ -42,11 +42,11 @@ namespace Ranch
 
         public void Interagir(Mains mains) => mains.Inventaire.Prendre(this);
 
-        // Dans les mains : tenu devant la caméra, il la suit.
+        // Dans les mains : tenu devant la caméra (accroché au point de tenue, que le corps rapproche si la main n'atteint pas), il la suit.
         public virtual void Sortir(Mains mains)
         {
             gameObject.SetActive(true);
-            transform.SetParent(mains.CameraJoueur, false);
+            transform.SetParent(mains.PointDeTenue, false);
             EnMain = true;
             if (prise) prise.enabled = false;
             PlacerEnMain();
