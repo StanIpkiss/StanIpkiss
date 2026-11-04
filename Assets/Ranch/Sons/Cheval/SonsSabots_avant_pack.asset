@@ -1,0 +1,111 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4480687582568304fb00dd5a7a8decd4, type: 3}
+  m_Name: SonsSabots_avant_pack
+  m_EditorClassIdentifier: 
+  volumeGeneral: 1
+  dansLOrdre: 1
+  sols:
+  - nom: Terre
+    sol: 0
+    pas:
+    - {fileID: 8300000, guid: eba50927f0f661344bccf3b308fbeed1, type: 3}
+    - {fileID: 8300000, guid: 14711f1d2d48fbe40b4f8699adc15b2d, type: 3}
+    - {fileID: 8300000, guid: d697ee781798c2542baed2c3233c5d76, type: 3}
+    - {fileID: 8300000, guid: 630e8590e209ed44ca51c9d62a3e9e08, type: 3}
+    trot:
+    - {fileID: 8300000, guid: eba50927f0f661344bccf3b308fbeed1, type: 3}
+    - {fileID: 8300000, guid: 14711f1d2d48fbe40b4f8699adc15b2d, type: 3}
+    - {fileID: 8300000, guid: d697ee781798c2542baed2c3233c5d76, type: 3}
+    - {fileID: 8300000, guid: 630e8590e209ed44ca51c9d62a3e9e08, type: 3}
+    galop:
+    - {fileID: 8300000, guid: 9c6d5a1a8bce9fa488dc2ecdf61109da, type: 3}
+    impacts: []
+    volume: 1
+  - nom: Herbe
+    sol: 1
+    pas:
+    - {fileID: 8300000, guid: eba50927f0f661344bccf3b308fbeed1, type: 3}
+    - {fileID: 8300000, guid: 14711f1d2d48fbe40b4f8699adc15b2d, type: 3}
+    - {fileID: 8300000, guid: d697ee781798c2542baed2c3233c5d76, type: 3}
+    - {fileID: 8300000, guid: 630e8590e209ed44ca51c9d62a3e9e08, type: 3}
+    trot:
+    - {fileID: 8300000, guid: eba50927f0f661344bccf3b308fbeed1, type: 3}
+    - {fileID: 8300000, guid: 14711f1d2d48fbe40b4f8699adc15b2d, type: 3}
+    - {fileID: 8300000, guid: d697ee781798c2542baed2c3233c5d76, type: 3}
+    - {fileID: 8300000, guid: 630e8590e209ed44ca51c9d62a3e9e08, type: 3}
+    galop:
+    - {fileID: 8300000, guid: 9c6d5a1a8bce9fa488dc2ecdf61109da, type: 3}
+    impacts: []
+    volume: 1
+  - nom: Sable
+    sol: 2
+    pas: []
+    trot: []
+    galop: []
+    impacts: []
+    volume: 1
+  - nom: Cailloux
+    sol: 3
+    pas: []
+    trot: []
+    galop: []
+    impacts: []
+    volume: 1
+  - nom: Bois
+    sol: 4
+    pas: []
+    trot: []
+    galop: []
+    impacts: []
+    volume: 1
+  - nom: Beton
+    sol: 5
+    pas: []
+    trot: []
+    galop: []
+    impacts: []
+    volume: 1
+  - nom: Boue
+    sol: 6
+    pas: []
+    trot: []
+    galop: []
+    impacts: []
+    volume: 1
+  - nom: Eau
+    sol: 7
+    pas: []
+    trot: []
+    galop: []
+    impacts: []
+    volume: 1
+  - nom: Neige
+    sol: 8
+    pas: []
+    trot: []
+    galop: []
+    impacts: []
+    volume: 1
+  volumePas: 0.8
+  volumeTrot: 0.8
+  volumeGalop: 0.8
+  volumeImpacts: 0.8
+  ecartVitesseMax: 0.15
+  variationVolume: 0.05
+  variationHauteurImpacts: 0.02
+  hauteurAnterieurs: 1
+  volumeAnterieurs: 1
+  hauteurPosterieurs: 1
+  volumePosterieurs: 1
+  distanceMin: 2
+  distanceMax: 40

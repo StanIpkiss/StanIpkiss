@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -53,6 +53,7 @@ namespace Ranch.Editeur
                 if (scene.isLoaded) VerifierScene(scene, liste, true);
             }
             VerifierEnums(liste);
+            VerifierEquipements(liste, false);
             Ecrire(liste, "scène ouverte");
             return liste;
         }
@@ -85,6 +86,7 @@ namespace Ranch.Editeur
                     finally { if (!dejaOuverte) EditorSceneManager.CloseScene(scene, true); }
                 }
                 VerifierEnums(liste);
+                VerifierEquipements(liste, true);
             }
             finally { EditorUtility.ClearProgressBar(); }
             Ecrire(liste, "tout le projet");
@@ -153,6 +155,50 @@ namespace Ranch.Editeur
                     if (prop != null && prop.propertyType == SerializedPropertyType.ObjectReference && prop.objectReferenceValue == null)
                         liste.Add(new Probleme { gravite = Gravite.Erreur, ou = lieu, objet = aMontrer, quoi = $"{o.GetType().Name}.{champ.Name} est vide (lien obligatoire)" });
                 }
+        }
+
+        // Les équipements du cheval (prefabs de Prefabs/Chevaux/Equipements, posés par EquipementCheval) : ils doivent suivre les os du cheval, donc avoir des
+        // maillages ANIMÉS (SkinnedMeshRenderer avec des os) — un FBX importé sans squelette (Rig « None ») en fait des maillages rigides qui ne suivent plus la
+        // tête, et un objet tenu construit dessus sort vide (le licol du 2026-10-29). Ils doivent aussi être lisibles (Read/Write : les mini-jeux lisent leurs
+        // sommets), comme la peau « Corps » du modèle du cheval (la coque de la tête des mini-jeux du mousqueton). Et chaque licol doit viser une pièce.
+        const string DossierEquipements = "Assets/Ranch/Prefabs/Chevaux/Equipements";
+
+        // « tout » : aussi les licols et la peau du cheval dans tous les prefabs (la vérification complète ; avant chaque essai, seulement les équipements).
+        static void VerifierEquipements(List<Probleme> liste, bool tout)
+        {
+            if (AssetDatabase.IsValidFolder(DossierEquipements))
+                foreach (var chemin in AssetDatabase.FindAssets("t:Prefab", new[] { DossierEquipements }).Select(AssetDatabase.GUIDToAssetPath))
+                {
+                    var piece = AssetDatabase.LoadAssetAtPath<GameObject>(chemin);
+                    if (!piece) continue;
+                    var animes = piece.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                    var source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(piece);
+                    var importeur = source ? AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(source)) as ModelImporter : null;
+                    if (animes.Length == 0 || animes.All(r => r.bones.Length == 0))
+                        liste.Add(new Probleme
+                        {
+                            gravite = Gravite.Erreur, ou = chemin, objet = piece,
+                            quoi = "équipement sans maillage animé (il ne suivra pas les os du cheval)" +
+                                   (importeur && importeur.animationType == ModelImporterAnimationType.None ? " : son FBX est importé avec Rig « None » (mettre Generic, sans avatar)" : ""),
+                        });
+                    foreach (var r in animes)
+                        if (r.sharedMesh && !r.sharedMesh.isReadable)
+                            liste.Add(new Probleme { gravite = Gravite.Attention, ou = chemin + " : " + r.name, objet = piece, quoi = "maillage non lisible (Read/Write désactivé dans l'import du FBX)" });
+                }
+
+            if (!tout) return;
+            foreach (var chemin in AssetDatabase.FindAssets("t:Prefab", new[] { DossierPrefabs }).Select(AssetDatabase.GUIDToAssetPath))
+            {
+                var racine = AssetDatabase.LoadAssetAtPath<GameObject>(chemin);
+                if (!racine) continue;
+                foreach (var licol in racine.GetComponentsInChildren<Licol>(true))
+                    if (!licol.PieceSurLeCheval || !licol.PieceSurLeCheval.GetComponentInChildren<SkinnedMeshRenderer>(true))
+                        liste.Add(new Probleme { gravite = Gravite.Erreur, ou = chemin + " : " + Chemin(licol.transform), objet = racine, quoi = "Licol sans pièce animée à poser sur le cheval (pieceSurLeCheval)" });
+                if (racine.GetComponent<Cheval>())
+                    foreach (var peau in racine.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                        if (peau.name == "Corps" && peau.sharedMesh && !peau.sharedMesh.isReadable)
+                            liste.Add(new Probleme { gravite = Gravite.Erreur, ou = chemin + " : " + Chemin(peau.transform), objet = racine, quoi = "peau « Corps » non lisible : les mini-jeux du mousqueton (licol, longe) ne voient pas la tête" });
+            }
         }
 
         // Les enums du jeu : chaque nom garde son numéro. Le fichier de référence apprend les nouvelles valeurs (ajoutées à la fin) ;

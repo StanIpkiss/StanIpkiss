@@ -353,6 +353,9 @@ namespace Ranch
         public void Arrivee() => Occupants++;
         public void Depart() => Occupants--;
 
+        // Une bête qui n'habite pas le pâturage (un cheval) y broute cette image : l'herbe s'use comme pour un occupant de plus. Une fois par image.
+        public void Brouter() => Herbe = Mathf.Max(0f, Herbe - reglages.ConsommationHerbeParBeteParMinute * DeltaMinutes);
+
         void Awake()
         {
             if (!temps) temps = FindAnyObjectByType<Temps>();

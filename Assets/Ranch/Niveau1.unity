@@ -6894,8 +6894,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 4aff3fd3f0a04f54f9c45016ca9d60ed, type: 3}
   - {fileID: 21300000, guid: 2179d2d4ea97e8d48a234f27e48961d4, type: 3}
   - {fileID: 21300000, guid: 683d2d83a98f09c44aa38bb1f86ebd56, type: 3}
-  modelePoule: {fileID: 0}
-  imagePoule: {fileID: 0}
+  modelePoule: {fileID: 2274247809503003693, guid: 9b29ec42aa3ea744fba7806a69e903a9, type: 3}
+  imagePoule: {fileID: 21300000, guid: 9d6ce998da3bd5341ab44f88da512e75, type: 3}
 --- !u!4 &193129150
 Transform:
   m_ObjectHideFlags: 0
@@ -31181,10 +31181,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   reglages: {fileID: 11400000, guid: 0aa8f51c448ff13489c3677038a5de4b, type: 2}
-  texteInvite: {fileID: 410242162}
   texteConsigne: {fileID: 566739723}
-  panneauInspection: {fileID: 781129548}
-  texteInspection: {fileID: 1032328787}
   texteArgent: {fileID: 1753513615}
   texteMessage: {fileID: 1778617585}
 --- !u!224 &834363047
@@ -31492,6 +31489,9 @@ MonoBehaviour:
   battant: {fileID: 1028346422}
   angleOuverture: 180
   largeur: 4
+  coulissante: 1
+  decalageLateral: 0.35
+  dureeOuverture: 1.4
   ouverteAuDepart: 1
 --- !u!1 &843096071
 GameObject:

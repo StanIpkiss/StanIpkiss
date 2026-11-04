@@ -92,6 +92,17 @@ Règle de jeu : **un terrain acheté a toujours une petite maison, avec un lit e
 - `Commun/HerbeTerrain.Degager(Rect)` vide l'herbe du terrain (détails Unity) sous un rectangle. Appelée à la livraison de la maison du terrain (`MaisonDuTerrain.Livrer`, avant qu'elle sorte du sol) et à chaque `Deplacable.Poser` d'un élément qui n'est pas un pâturage (maison, poulailler, grange…).
 - Dans l'éditeur, les cases vidées pendant le Play sont remises comme avant à la fermeture du jeu (sinon l'asset du terrain garderait les trous) ; un bâtiment déplacé laisse donc un trou jusqu'à la fin de la partie.
 - La migration « Ton terrain : la maison de départ » dégage aussi l'herbe sous la maison dans la scène (même fonction que la construction de la carte, `DegagerHerbeDans`) : c'est ce qui se voit dans l'éditeur.
+- **Une case sous un bâtiment ne repousse jamais** (`degagees`), même si elle avait été broutée.
+
+## L'herbe de la carte se broute et repousse (2026-10-28) — `HerbeTerrain` (`HerbeTerrainBroutage.cs`)
+
+- Seul `HerbeTerrain` touche aux brins du terrain en jeu (bâtiments et broutage), par terrain (`Terrain.activeTerrains` : celui qui couvre le point, au sol le plus proche en hauteur). La nourriture, ce sont les **brins** (pas la couche peinte) : part d'herbe d'une case = 1 si elle a des brins, 0 sinon ; broutée : la part du temps de repousse écoulé.
+- `Herbe(point, rayon)` (moyenne des cases), `Brouter(point, rayon)` (les brins disparaissent, la case repart de 0 ; une case à peine repoussée et rebroutée repart aussi de 0), `ChercherHerbe(depuis, rayonMax, rayonBouchee, minimum, out point)` (la touffe la plus proche).
+- **Repousse** : `ReglagesRanch.joursRepousseHerbeCarte` (1 jour de jeu = `minutesParJour`, 15 min réelles) ; progressive : les brins sont réécrits par paliers de 5 % (`Mathf.Round(origine × part)`), 96 cases par seconde au plus, par un petit objet caché « Herbe de la carte (repousse) ». L'horloge de l'herbe suit `Temps.MinutesEcoulees` : la nuit sautée en dormant ne compte pas (comme les pâturages). Revenue entière, la case est oubliée.
+- **Sauvegarde** : `Partie.herbeBroutee` (terrain, case, âge) ; au chargement, l'herbe broutée de la session repousse d'un coup, puis celle de la partie est remise ; une ancienne sauvegarde = toute l'herbe entière.
+- Qui broute : les chevaux seulement (voir `Chevaux.md`, « Dehors, il broute »). Banc : `ChevalBrouteCarte` (terrain d'essai 40 × 40 m couvert de brins).
+- **Le Bac à sable n'a pas de terrain Unity** (son sol est un plan) : pas d'herbe de la carte à brouter (seulement les pâturages). Un pré d'essai
+  (`PreHerbe`, migration `AjoutPreHerbe`) a servi le 2026-10-28 puis a été retiré à la demande de Benjamin (migration et terrain supprimés).
 
 ## Zoom du PC à la molette (2026-10-21)
 

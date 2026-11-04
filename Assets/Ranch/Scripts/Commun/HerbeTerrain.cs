@@ -3,38 +3,43 @@ using UnityEngine;
 
 namespace Ranch
 {
-    // L'herbe du terrain (les « détails » d'Unity) ne traverse pas ce qui est posé au sol. À la construction de la carte, le générateur
-    // dégage déjà l'herbe sous ce qui est posé (DegagerHerbe, dans l'éditeur) ; cette classe fait la même chose en jeu, pour tout ce qui
-    // arrive ou bouge ensuite, quel que soit le prefab : DegagerSous(racine) regarde les MESHES de l'objet (pas une liste à tenir à jour par
-    // prefab). Un mesh compte s'il touche le sol (un toit ou un balcon en l'air laisse l'herbe pousser dessous) ; son emprise est celle de
-    // sa boîte, tournée avec lui (un mur, un plancher, un poteau, un lit…).
+    // L'herbe du terrain (les « détails » d'Unity) : seule cette classe y touche en jeu.
+    //  - Elle ne traverse pas ce qui est posé au sol. À la construction de la carte, le générateur dégage déjà l'herbe sous ce qui est posé
+    //    (DegagerHerbe, dans l'éditeur) ; DegagerSous fait la même chose en jeu, pour tout ce qui arrive ou bouge ensuite, quel que soit le
+    //    prefab : il regarde les MESHES de l'objet (pas une liste à tenir à jour par prefab). Un mesh compte s'il touche le sol (un toit ou un
+    //    balcon en l'air laisse l'herbe pousser dessous) ; son emprise est celle de sa boîte, tournée avec lui (un mur, un plancher, un poteau, un lit…).
+    //    Une case dégagée ne repousse pas.
+    //  - Elle se broute et repousse (HerbeTerrainBroutage.cs).
     // Dans l'éditeur, les changements faits au terrain pendant le Play resteraient dans son asset : les cases changées sont remises comme
     // avant à la fermeture du jeu (Application.quitting).
-    public static class HerbeTerrain
+    public static partial class HerbeTerrain
     {
         // Un mesh posé plus haut que cela au-dessus du sol ne touche pas le sol (m).
         const float HauteurMaxDuPied = 0.6f;
         // Un mesh plus large que cela (m²) est un sol (plan, terrain posé), pas un bâtiment : il n'est pas pris en compte.
         const float SurfaceMax = 900f;
 
-        // Les cases vidées : leur valeur d'origine pour chaque couche d'herbe (0 : pas d'herbe de cette couche).
-        static readonly Dictionary<Vector2Int, int[]> originaux = new Dictionary<Vector2Int, int[]>();
-        static TerrainData donneesModifiees;
+        // Les cases changées, par terrain : leur valeur d'origine pour chaque couche d'herbe (0 : pas d'herbe de cette couche).
+        static readonly Dictionary<TerrainData, Dictionary<Vector2Int, int[]>> originaux = new Dictionary<TerrainData, Dictionary<Vector2Int, int[]>>();
+        // Les cases sous un bâtiment : vides pour de bon.
+        static readonly Dictionary<TerrainData, HashSet<Vector2Int>> degagees = new Dictionary<TerrainData, HashSet<Vector2Int>>();
         static bool abonne;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reinitialiser()
         {
             originaux.Clear();
-            donneesModifiees = null;
+            degagees.Clear();
             abonne = false;
+            ReinitialiserBroutage();
         }
 
         // Vide l'herbe sous tous les meshes de cet objet qui touchent le sol. « marge » : mètres de plus autour de chaque mesh.
         public static void DegagerSous(Transform racine, float marge = 0.25f)
         {
             var terrain = Terrain.activeTerrain;
-            if (!terrain || !racine) return;
+            // (Un terrain sans données, vide dans l'inspecteur : rien à dégager ; avant le 2026-11-02, NullReferenceException.)
+            if (!terrain || !racine || !terrain.terrainData) return;
             var donnees = terrain.terrainData;
             int largeur = donnees.detailWidth, hauteur = donnees.detailHeight, nombre = donnees.detailPrototypes.Length;
             if (largeur == 0 || hauteur == 0 || nombre == 0) return;
@@ -64,7 +69,14 @@ namespace Ranch
                                 coteX, coteZ, margeX, margeZ))
                             cases.Add(new Vector2Int(i, j));
             }
-            if (cases.Count > 0) Vider(donnees, cases, nombre);
+            if (cases.Count == 0) return;
+            Vider(donnees, cases);
+            if (!degagees.TryGetValue(donnees, out var sousBatiments)) degagees[donnees] = sousBatiments = new HashSet<Vector2Int>();
+            foreach (var c in cases)
+            {
+                sousBatiments.Add(c);
+                OublierMangee(donnees, c);   // un bâtiment posé sur de l'herbe broutée : elle ne repoussera pas
+            }
         }
 
         // Le mesh couvre-t-il un bout de cette case ? Le centre et quatre points près des coins, dans la boîte du mesh (repère du mesh).
@@ -80,15 +92,13 @@ namespace Ranch
             return false;
         }
 
-        // Met ces cases à zéro (toutes les couches d'herbe) en gardant leur valeur d'origine.
-        static void Vider(TerrainData donnees, HashSet<Vector2Int> cases, int nombre)
+        // Met ces cases à zéro (toutes les couches d'herbe) en gardant leur valeur d'origine (celle d'avant tout changement).
+        static void Vider(TerrainData donnees, ICollection<Vector2Int> cases)
         {
-            donneesModifiees = donnees;
-            if (!abonne)
-            {
-                abonne = true;
-                Application.quitting += Restaurer;
-            }
+            int nombre = donnees.detailPrototypes.Length;
+            if (nombre == 0 || cases.Count == 0) return;
+            SAbonner();
+            if (!originaux.TryGetValue(donnees, out var deCeTerrain)) originaux[donnees] = deCeTerrain = new Dictionary<Vector2Int, int[]>();
             int i0 = int.MaxValue, i1 = int.MinValue, j0 = int.MaxValue, j1 = int.MinValue;
             foreach (var c in cases)
             {
@@ -97,6 +107,14 @@ namespace Ranch
                 j0 = Mathf.Min(j0, c.y);
                 j1 = Mathf.Max(j1, c.y);
             }
+            // Les cases vues pour la première fois : leur valeur d'origine est celle d'aujourd'hui.
+            var nouvelles = new HashSet<Vector2Int>();
+            foreach (var c in cases)
+                if (!deCeTerrain.ContainsKey(c))
+                {
+                    deCeTerrain[c] = new int[nombre];
+                    nouvelles.Add(c);
+                }
             for (int l = 0; l < nombre; l++)
             {
                 var couche = donnees.GetDetailLayer(i0, j0, i1 - i0 + 1, j1 - j0 + 1, l);
@@ -104,9 +122,8 @@ namespace Ranch
                 foreach (var c in cases)
                 {
                     int valeur = couche[c.y - j0, c.x - i0];
+                    if (nouvelles.Contains(c)) deCeTerrain[c][l] = valeur;
                     if (valeur == 0) continue;
-                    if (!originaux.TryGetValue(c, out var valeurs)) originaux[c] = valeurs = new int[nombre];
-                    valeurs[l] = valeur;
                     couche[c.y - j0, c.x - i0] = 0;
                     change = true;
                 }
@@ -114,20 +131,28 @@ namespace Ranch
             }
         }
 
+        static void SAbonner()
+        {
+            if (abonne) return;
+            abonne = true;
+            Application.quitting += Restaurer;
+        }
+
         // À la fermeture du jeu : l'herbe revient comme elle était (sinon l'asset du terrain garderait les trous faits pendant le Play).
         static void Restaurer()
         {
             Application.quitting -= Restaurer;
             abonne = false;
-            if (donneesModifiees)
+            foreach (var terrain in originaux)
             {
-                foreach (var entree in originaux)
+                if (!terrain.Key) continue;
+                foreach (var entree in terrain.Value)
                     for (int l = 0; l < entree.Value.Length; l++)
-                        if (entree.Value[l] != 0)
-                            donneesModifiees.SetDetailLayer(entree.Key.x, entree.Key.y, l, new int[,] { { entree.Value[l] } });
+                        terrain.Key.SetDetailLayer(entree.Key.x, entree.Key.y, l, new int[,] { { entree.Value[l] } });
             }
             originaux.Clear();
-            donneesModifiees = null;
+            degagees.Clear();
+            ReinitialiserBroutage();
         }
     }
 }

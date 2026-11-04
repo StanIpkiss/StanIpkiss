@@ -34,8 +34,6 @@ namespace Ranch
         [SerializeField] Image[] fondsCases;
         [Tooltip("L'image de l'objet de chaque case.")]
         [SerializeField] Image[] imagesCases;
-        [Tooltip("Le nom de l'objet en main, au-dessus de la barre.")]
-        [SerializeField] TMP_Text texteEnMain;
 
         [Header("Images des objets")]
         [SerializeField] Sprite imageSeau;
@@ -130,7 +128,7 @@ namespace Ranch
             if (!interfaceJeu) interfaceJeu = FindAnyObjectByType<InterfaceJeu>(FindObjectsInactive.Include);
             bool casesOk = fondsCases != null && fondsCases.Length == NombreCases && System.Array.TrueForAll(fondsCases, f => f)
                            && imagesCases != null && imagesCases.Length == NombreCases && System.Array.TrueForAll(imagesCases, i => i);
-            if (barre && casesOk && texteEnMain) return;
+            if (barre && casesOk) return;
 
             Transform trouvee = barre ? barre.transform : null;
             if (!trouvee)
@@ -153,8 +151,6 @@ namespace Ranch
                 var image = fond ? fond.Find("Image") : null;
                 imagesCases[i] = image ? image.GetComponent<Image>() : null;
             }
-            var enMain = trouvee.Find("EnMain");
-            if (!texteEnMain && enMain) texteEnMain = enMain.GetComponent<TMP_Text>();
             Debug.LogWarning("Ranch : InventaireJoueur avait perdu ses liens vers la barre d'inventaire (dans la scène) : " +
                              "retrouvés au lancement.", this);
         }
@@ -230,18 +226,6 @@ namespace Ranch
                 imagesCases[i].sprite = Image(cases[i]);
                 imagesCases[i].enabled = cases[i] != null;
             }
-            texteEnMain.text = EnMain switch
-            {
-                null => "",
-                Panier panier => $"Panier {panier.Oeufs}/{panier.Contenance} œufs    [{toucheLacher}] poser",
-                SacGraines sac => $"Sac de graines · {sac.Quantite:0.#} / {sac.Contenance:0} kg    [{toucheLacher}] poser",
-                Cigarette => $"Cigarette    [clic gauche maintenu] tirer    [{toucheLacher}] poser",
-                Lasso lasso => lasso.Aide(toucheLacher),
-                Selle => $"Selle    [E] sur un cheval : la lui mettre    [{toucheLacher}] poser",
-                TuyauArrosage => $"Tuyau d'arrosage    [E] sur un cheval dans son box : le laver    [{toucheLacher}] poser    [E] sur l'enrouleur : le ranger",
-                Recipient or Brouette => $"{ObjetAPoser.Nom(EnMain)}    [{toucheLacher}] poser",
-                _ => ObjetAPoser.Nom(EnMain),
-            };
         }
 
         // L'image du seau (pour les boutiques).
@@ -437,8 +421,36 @@ namespace Ranch
             TypeObjet.SacGraines5 or TypeObjet.SacGraines10 or TypeObjet.SacGraines20 => NouveauSac(type),
             TypeObjet.Cigarette => NouvelleCigarette(),
             TypeObjet.Lasso => NouveauLasso(),
+            TypeObjet.Selle or TypeObjet.TuyauArrosage or TypeObjet.Brosse or TypeObjet.Licol or TypeObjet.Longe => NouvelObjetTenu(type),
             _ => new ObjetAPoser(type, niveau),
         };
+
+        // Un objet tenu neuf de ce type (selle, tuyau, brosse, licol, longe ; avant le 2026-10-30, ils devenaient de simples « objets à poser » et ne
+        // marchaient pas, par exemple depuis les cases de débogage) : dans l'éditeur, son prefab (Assets/Ranch/Prefabs, un ObjetTenu de ce type) ; sinon un
+        // exemplaire libre de la scène (posé par terre, pas sur un cheval ni attaché), copié. Rangé ; null s'il n'y en a aucun.
+        ObjetTenu NouvelObjetTenu(TypeObjet type)
+        {
+            ObjetTenu modele = null;
+#if UNITY_EDITOR
+            foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Ranch/Prefabs/Objets" }))
+            {
+                var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<ObjetTenu>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+                if (prefab && prefab.Type == type) { modele = prefab; break; }
+            }
+#endif
+            if (!modele)
+                foreach (var o in FindObjectsByType<ObjetTenu>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                    if (o.Type == type && o.EstPose && !(o is Longe longe && longe.Cheval) && !(o is Selle selle && selle.Porteur)) { modele = o; break; }
+            if (!modele)
+            {
+                Debug.LogWarning($"Ranch : aucun modèle de « {ObjetAPoser.Nom(type)} » (ni prefab dans Assets/Ranch/Prefabs/Objets, ni exemplaire posé dans la scène).", this);
+                return null;
+            }
+            var copie = Instantiate(modele);
+            copie.name = modele.name;
+            copie.Ranger();
+            return copie;
+        }
 
         // Sauvegarde : remplace tout le contenu (les objets sont déjà prêts, rangés).
         public void Restaurer(IObjetInventaire[] objets, int enMain)

@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,10 +27,15 @@ namespace Ranch.Tests
             Deplacer(joueur.gameObject, o + new Vector3(3f, 0.1f, -3f));
             Deplacer(cheval.gameObject, o + new Vector3(0f, 0.05f, 0f));
             yield return banc.Attendre(0.5f);
-            var debourrage = cheval.GetComponent<Debourrage>();
-            if (debourrage) Object.DestroyImmediate(debourrage);
+            // Un cheval sauvage (le cheval du rond) ne se monte pas : rendu ordinaire le temps de l'essai.
+            var sauvage = cheval.GetComponent<BeteSauvage>();
+            if (sauvage && sauvage.Sauvage)
+            {
+                var ss = new UnityEditor.SerializedObject(sauvage);
+                ss.FindProperty("sauvage").boolValue = false;
+                ss.ApplyModifiedPropertiesWithoutUndo();
+            }
             var so = new UnityEditor.SerializedObject(cheval);
-            so.FindProperty("selleObligatoire").boolValue = false;
             so.ApplyModifiedPropertiesWithoutUndo();
             var sabots = cheval.GetComponent<SabotsCheval>();
             var animator = cheval.GetComponentInChildren<Animator>();

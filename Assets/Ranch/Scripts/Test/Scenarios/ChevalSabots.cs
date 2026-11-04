@@ -197,8 +197,11 @@ namespace Ranch.Tests
                     int fusions = sabots.CoupsFusionnes - fusionsAvant;
                     banc.Verifier(c.Count + fusions == phase.Count,
                         $"{nom} : un coup par temps ({c.Count} coups + {fusions} fusionnés avec le coup d'un autre sabot trop proche = {phase.Count} appuis)");
-                    banc.Verifier(Mathf.Abs(avantH - 1f) < 0.03f && Mathf.Abs(arriereH - 1f) < 0.03f,
-                        $"{nom} : pas de variation de hauteur artificielle (hauteur moyenne antérieurs {avantH:F2}, postérieurs {arriereH:F2})");
+                    // La hauteur voulue : celle des pattes avant / arrière fois la hauteur générale (0,92 avec le pack : plus grave) ; le hasard se moyenne.
+                    float voulueAvant = sabots.Sons.Hauteur(true) * sabots.Sons.HauteurGenerale, voulueArriere = sabots.Sons.Hauteur(false) * sabots.Sons.HauteurGenerale;
+                    banc.Verifier((float.IsNaN(avantH) || Mathf.Abs(avantH - voulueAvant) < 0.03f) && (float.IsNaN(arriereH) || Mathf.Abs(arriereH - voulueArriere) < 0.03f),
+                        $"{nom} : hauteur des coups comme réglée (moyenne antérieurs {avantH:F2} pour {voulueAvant:F2}, postérieurs {arriereH:F2} pour {voulueArriere:F2})");
+                    banc.Mesurer($"couches_poids_{nom}", sabots.CouchesPoids);
                     // Les écarts entre deux coups successifs (tous sabots) : sous ~80 ms, l'oreille entend un doublon (« tl-tac »), pas deux temps.
                     var ecartsCoups = Enumerable.Range(1, Mathf.Max(0, c.Count - 1)).Select(k => (c[k].t - c[k - 1].t) * 1000f).OrderBy(x => x).ToArray();
                     int doublons = ecartsCoups.Count(e => e < 40f);

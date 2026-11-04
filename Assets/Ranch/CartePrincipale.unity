@@ -520878,10 +520878,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   reglages: {fileID: 11400000, guid: 0aa8f51c448ff13489c3677038a5de4b, type: 2}
-  texteInvite: {fileID: 1870987887}
   texteConsigne: {fileID: 2038569739}
-  panneauInspection: {fileID: 1242957645}
-  texteInspection: {fileID: 1856460479}
   texteArgent: {fileID: 2075604627}
   texteMessage: {fileID: 1615026711}
 --- !u!114 &1197301275
@@ -732794,7 +732791,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 372901282}
   m_HandleRect: {fileID: 372901281}
   m_Direction: 2
-  m_Value: 0
+  m_Value: 1
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -784599,7 +784596,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 500348919}
   m_HandleRect: {fileID: 500348918}
   m_Direction: 2
-  m_Value: 0
+  m_Value: 1
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:

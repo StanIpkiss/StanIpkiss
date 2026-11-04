@@ -138,6 +138,8 @@ namespace Ranch
             public bool lassosSauves;
             public int caseEnMain = -1;
             public List<PaturageSauve> paturages = new List<PaturageSauve>();
+            // L'herbe de la carte broutée (cases du terrain et âge de leur repousse) ; vide dans les anciennes sauvegardes : toute l'herbe est entière.
+            public List<HerbeTerrain.CaseBroutee> herbeBroutee = new List<HerbeTerrain.CaseBroutee>();
             public List<TasSauve> tas = new List<TasSauve>();
             public List<BeteSauvee> betes = new List<BeteSauvee>();
             // Les terrains achetés qui attendent dans chaque propriété d'être installés.
@@ -362,6 +364,7 @@ namespace Ranch
                         });
                 partie.paturages.Add(sauve);
             }
+            partie.herbeBroutee = HerbeTerrain.Sauver();
             foreach (var tas in FindObjectsByType<Fournisseur>(FindObjectsSortMode.None))
                 partie.tas.Add(new TasSauve { nom = tas.name, quantite = tas.Quantite });
             foreach (var zone in ZoneRanch.Toutes)
@@ -505,6 +508,7 @@ namespace Ranch
                     RestaurerLot(paturage.Ratelier.Contenu, sauve.ratelier);
                 }
             }
+            HerbeTerrain.RestaurerBroutage(partie.herbeBroutee);
             foreach (var tas in FindObjectsByType<Fournisseur>(FindObjectsSortMode.None))
                 foreach (var sauve in partie.tas)
                     if (sauve.nom == tas.name) tas.Restaurer(sauve.quantite);

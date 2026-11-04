@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &4093368682483023241
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+      propertyPath: m_Name
+      value: Toit_Debord_D
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1846927579113326058}
+  m_SourcePrefab: {fileID: 100100000, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+--- !u!1 &3751490728226111704 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 43cb960b33ee07946b2b23f80b9a86ab, type: 3}
+  m_PrefabInstance: {fileID: 4093368682483023241}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1846927579113326058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3751490728226111704}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc4a512a9cfdcdf49a96659edf0d405c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  murs:
+  - {r: 0.892, g: 0.795, b: 0.698, a: 1}
+  - {r: 0.78, g: 0.687, b: 0.597, a: 1}
+  - {r: 0.731, g: 0.634, b: 0.543, a: 1}
+  - {r: 0.659, g: 0.564, b: 0.485, a: 1}
+  - {r: 0.553, g: 0.463, b: 0.4, a: 1}
+  encadrements:
+  - {r: 0.892, g: 0.795, b: 0.698, a: 1}
+  - {r: 0.78, g: 0.687, b: 0.597, a: 1}
+  - {r: 0.731, g: 0.634, b: 0.543, a: 1}
+  - {r: 0.659, g: 0.564, b: 0.485, a: 1}
+  - {r: 0.553, g: 0.463, b: 0.4, a: 1}
+  porte:
+  - {r: 0.47, g: 0.32, b: 0.2, a: 1}
+  - {r: 0.52, g: 0.36, b: 0.23, a: 1}
+  tissu:
+  - {r: 0.33, g: 0.42, b: 0.27, a: 1}
+  - {r: 0.66, g: 0.62, b: 0.43, a: 1}
+  - {r: 0.74, g: 0.7, b: 0.5, a: 1}
+  meuble:
+  - {r: 0.86, g: 0.66, b: 0.42, a: 1}
+  - {r: 0.8, g: 0.6, b: 0.38, a: 1}
+  - {r: 0.76, g: 0.55, b: 0.34, a: 1}
+  - {r: 0.64, g: 0.46, b: 0.28, a: 1}
+  - {r: 0.36, g: 0.25, b: 0.16, a: 1}
+  metal:
+  - {r: 0.11, g: 0.11, b: 0.11, a: 1}

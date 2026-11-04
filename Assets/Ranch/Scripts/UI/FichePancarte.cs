@@ -118,6 +118,19 @@ namespace Ranch
             planche.Montrer(source, box, pancarte, texte);
         }
 
+        // La pancarte du rond (PancarteRond) : la fiche du cheval qui y est ; plusieurs, d'abord le choix du cheval (voir PlancheCheval).
+        public void Afficher(List<Cheval> chevaux, IEnclos rond, Pancarte pancarte)
+        {
+            Lever();
+            cheval = chevaux[0];
+            paturage = null;
+            poulailler = null;
+            pancarteEnMain.SetActive(true);
+            var planche = pancarteEnMain.GetComponent<PlancheCheval>();
+            if (!planche) planche = pancarteEnMain.AddComponent<PlancheCheval>();
+            planche.MontrerRond(chevaux, rond, pancarte, texte);
+        }
+
         public void Cacher()
         {
             paturage = null;

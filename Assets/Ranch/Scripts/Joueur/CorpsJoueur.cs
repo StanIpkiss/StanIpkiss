@@ -118,6 +118,29 @@ namespace Ranch
             lacetCorps = transform.eulerAngles.y;
             enVirage = false;
         }
+        // Une main posée ailleurs que sur un objet tenu (la caresse du cheval) : le point (monde) où va le poignet, donné à CHAQUE image (il est oublié
+        // après) ; la main y va et en revient en douceur (`lissageMains`). La droite, ou la gauche si la droite tient un objet (voir PoserMainLibre).
+        public Vector3? MainDroiteSur { get; set; }
+        float poidsMainLibre;
+        Vector3 cibleMainLibre;
+        // Pour le banc : la distance (m) restante entre le poignet droit et la cible de la main libre, et la part de la main posée (0 à 1).
+        public float ErreurMainLibre { get; private set; }
+        public float PoidsMainLibre => poidsMainLibre;
+        // La main libre peut-elle toucher ce point ? (Le bras tendu à 95 % depuis l'épaule de la main qui servira : la droite, ou la gauche si la droite tient un
+        // objet.) Sinon elle se tend vers lui sans l'atteindre.
+        public string DiagnosticAtteinte { get; private set; }
+
+        public bool AtteintMainLibre(Vector3 point)
+        {
+            // Ce qu'a fait la main à l'image d'avant : posée (poids), le poignet sur sa cible (le bras et l'avance du corps ont suffi), près de ce point.
+            bool atteint = poidsMainLibre > 0.8f && ErreurMainLibre < 0.06f && (point - cibleMainLibre).magnitude < 0.3f;
+            if (DiagnostiquerMains) DiagnosticAtteinte = $"poids {poidsMainLibre:F2}, poignet à {ErreurMainLibre * 100f:F1} cm de sa cible, avance du corps {avanceLissee:F2} m, cible à {(point - cibleMainLibre).magnitude:F2} m : {(atteint ? "touche" : "ne touche pas")}";
+            return atteint;
+        }
+
+        // La main qui sert de main libre (la droite, ou la gauche quand la droite tient un objet).
+        public Transform MainLibre => (mainLibreGauche ? brasGauche : brasDroit) is { Length: > 2 } b ? b[2] : null;
+
         // Pour le banc : l'objet tenu dont les mains suivent la prise, et la distance (m) restante entre chaque poignet et sa cible.
         public PriseEnMain PriseTenue { get; private set; }
         public float ErreurPoignetDroit { get; private set; }
@@ -243,6 +266,9 @@ namespace Ranch
         void LateUpdate()
         {
             if (!visible) return;
+            // L'avance vers la main libre de l'image d'avant est retirée : le recalage sous la caméra se fait sur le corps droit (elle est remise après).
+            corps.position -= avanceMainLibre;
+            avanceMainLibre = Vector3.zero;
             corps.localRotation = Quaternion.Euler(0f, Mathf.DeltaAngle(transform.eulerAngles.y, lacetCorps), 0f);
             TordreBuste();
             if (!cameraJoueur || !osTete || cameraJoueur.parent != transform) return;
@@ -255,7 +281,36 @@ namespace Ranch
             // Le CharacterController flotte de sa marge (skin width) au-dessus du sol : les pieds, eux, doivent toucher.
             p.y = -controleur.skinWidth / Mathf.Max(0.0001f, transform.lossyScale.y);
             corps.localPosition = p;
+            AvancerVersMainLibre();
             MainsSurObjet();
+        }
+
+        [Tooltip("La main libre trop loin (la caresse : le joueur ne peut pas se coller au cheval) : le corps s'avance vers elle de cette distance au plus (m), " +
+                 "sous la caméra (la tête n'est pas dans la vue du joueur ; les autres le voient se pencher).")]
+        [SerializeField, Min(0f)] float avanceMainLibreMax = 0.3f;
+        Vector3 avanceMainLibre;
+        float avanceLissee;
+
+        // Le corps s'avance (à l'horizontale) juste assez pour que la main libre atteigne sa cible (bras tendu à 90 %), puis revient.
+        void AvancerVersMainLibre()
+        {
+            var bras = mainLibreGauche ? brasGauche : brasDroit;
+            float voulu = 0f;
+            Vector3 sens = Vector3.zero;
+            if (poidsMainLibre > 0.01f && bras != null && bras.Length > 2 && bras[0] && bras[1] && bras[2])
+            {
+                float longueur = (bras[1].position - bras[0].position).magnitude + (bras[2].position - bras[1].position).magnitude;
+                Vector3 vers = cibleMainLibre - bras[0].position;
+                Vector3 plat = Vector3.ProjectOnPlane(vers, Vector3.up);
+                float hauteur = vers.y, portee = longueur * 0.9f;
+                // L'avance horizontale qui met la cible à portée (la hauteur ne change pas).
+                float horizontaleVoulue = Mathf.Sqrt(Mathf.Max(0f, portee * portee - hauteur * hauteur));
+                voulu = Mathf.Clamp(plat.magnitude - horizontaleVoulue, 0f, avanceMainLibreMax);
+                sens = plat.sqrMagnitude > 1e-6f ? plat.normalized : Vector3.zero;
+            }
+            avanceLissee = Mathf.Lerp(avanceLissee, voulu * poidsMainLibre, 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(0.01f, lissageMains)));
+            avanceMainLibre = sens * avanceLissee;
+            corps.position += avanceMainLibre;
         }
 
         // L'objet tenu (enfant de la caméra, avec une PriseEnMain) : les poignets vont sur ses points de prise, par cinématique inverse du bras
@@ -280,6 +335,7 @@ namespace Ranch
             poidsGauche = Mathf.Lerp(poidsGauche, prise.valide && prise.deuxMains ? 1f : 0f, part);
             ErreurPoignetDroit = ErreurPoignetGauche = 0f;
             RapprocherPointDeTenue();
+            PoserMainLibre(part);
             if (!prise.valide) return;
             ErreurPoignetDroit = PoserBras(brasDroit, prise.poignetDroit, 1f, poidsDroit);
             if (prise.doigts) OrienterMain(brasDroit[2], doigtDroit, pouceDroit, prise.doigtsDroits, poidsDroit);
@@ -288,6 +344,61 @@ namespace Ranch
                 ErreurPoignetGauche = PoserBras(brasGauche, prise.poignetGauche, -1f, poidsGauche);
                 if (prise.doigts) OrienterMain(brasGauche[2], doigtGauche, pouceGauche, prise.doigtsGauches, poidsGauche);
             }
+        }
+
+        // La main libre (MainDroiteSur) : la droite si elle est vide, sinon la gauche si l'objet tenu ne prend qu'une main (la cigarette, le lasso…) ; rien
+        // avec un objet à deux mains. Le point de cette image, puis oublié (celui qui la pose le redonne à chaque image).
+        void PoserMainLibre(float part)
+        {
+            bool gauche = prise.valide;
+            bool possible = !prise.valide || !prise.deuxMains;
+            bool voulue = MainDroiteSur.HasValue && possible;
+            if (voulue) cibleMainLibre = MainDroiteSur.Value;
+            MainDroiteSur = null;
+            // Changer de main (on prend ou on range un objet) : la main repart de sa pose.
+            if (gauche != mainLibreGauche) poidsMainLibre = 0f;
+            mainLibreGauche = gauche;
+            poidsMainLibre = Mathf.Lerp(poidsMainLibre, voulue ? 1f : 0f, part);
+            var bras = gauche ? brasGauche : brasDroit;
+            ErreurMainLibre = poidsMainLibre > 0.001f && possible ? PoserBras(bras, cibleMainLibre, gauche ? -1f : 1f, poidsMainLibre) : 0f;
+            if (PaumeVers.HasValue)
+            {
+                paumeMainLibre = PaumeVers.Value;
+                // Les doigts : le sens donné, sinon celui du geste naturel (de l'épaule vers la cible, couché sur le poil).
+                doigtsMainLibre = DoigtsSens ?? (bras[0] ? cibleMainLibre - bras[0].position : doigtsMainLibre);
+            }
+            PaumeVers = DoigtsSens = null;
+            if (poidsMainLibre > 0.001f && possible && paumeMainLibre.sqrMagnitude > 0f)
+            {
+                var doigt = gauche ? doigtGauche : doigtDroit;
+                OrienterPaume(bras[2], doigt, gauche ? pouceGauche : pouceDroit, gauche, doigtsMainLibre, paumeMainLibre, poidsMainLibre);
+                // Pour le banc : l'écart (degrés) entre les doigts réels et voulus (le sens de la paume se juge à l'image, voir OrienterPaume).
+                if (bras[2] && doigt) ErreurDoigtsDegres = Vector3.Angle(doigt.position - bras[2].position, Vector3.ProjectOnPlane(doigtsMainLibre, paumeMainLibre));
+            }
+        }
+        public float ErreurDoigtsDegres { get; private set; }
+        bool mainLibreGauche;
+
+        // L'orientation de la main libre (avec MainDroiteSur, à chaque image) : la paume tournée vers ce sens (vers le poil), les doigts dans ce sens (le long du poil).
+        public Vector3? PaumeVers { get; set; }
+        public Vector3? DoigtsSens { get; set; }
+        Vector3 paumeMainLibre, doigtsMainLibre = Vector3.forward;
+
+        // La main posée à plat : la paume vers « paume », les doigts vers « doigts » (redressés pour être perpendiculaires à la paume). La paume, dans le
+        // repère de la main : doigts × pouce pour la main droite, l'inverse pour la gauche. (Le repli des doigts de la pose de repos ne la donne PAS : essayé le
+        // 2026-10-28, la main était à l'envers, vu par Benjamin.)
+        static void OrienterPaume(Transform main, Transform doigt, Transform pouce, bool gauche, Vector3 doigts, Vector3 paume, float poids)
+        {
+            if (!main || !doigt || !pouce) return;
+            Vector3 dL = main.InverseTransformDirection(doigt.position - main.position);
+            Vector3 pL = main.InverseTransformDirection(pouce.position - main.position);
+            Vector3 paumeL = Vector3.Cross(dL, pL) * (gauche ? -1f : 1f);
+            Vector3 dW = Vector3.ProjectOnPlane(doigts, paume);
+            if (dL.sqrMagnitude < 1e-8f || paumeL.sqrMagnitude < 1e-8f || dW.sqrMagnitude < 1e-8f) return;
+            // La rotation qui envoie (doigts, paume) de la main sur (doigts, paume) voulus.
+            Quaternion locale = Quaternion.LookRotation(dL, paumeL);
+            Quaternion voulue = Quaternion.LookRotation(dW, paume) * Quaternion.Inverse(locale);
+            main.rotation = Quaternion.Slerp(main.rotation, voulue, poids);
         }
 
         // La main entièrement orientée : les doigts vers ce point, le pouce vers le joueur (vers l'arrière du corps, à l'horizontale). Avec les doigts seuls, la main

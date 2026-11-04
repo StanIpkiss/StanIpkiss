@@ -130,6 +130,13 @@ Utilisable à pied et à cheval (`[DefaultExecutionOrder(100)]` : après Cheval)
   de côté, elle rebondit. Prise si une cible libre est à moins de `rayonPrise` du centre.
 - Attaché : clic droit = `EnleverLeLasso` ; une bête sauvage qui se débat : chaque clic gauche = `Tirer()` (jauge dans
   le texte `Aide`). `ChangerDeCible(nouvelle)` : la bête sauvage maîtrisée laisse sa place à son espèce.
+- **Sur un cheval** (2026-10-29, Benjamin : « le lasso doit correctement s'attacher au cou du cheval ») : la boucle serre son VRAI cou, celui du modèle
+  animé, entre les os `neck_1` et `neck_2` (`placeSurLeCou` 0,6 : le milieu de l'encolure), dans le plan en travers du cou, sur son **profil réel**
+  (36 rayons venus de dehors sur les triangles de la peau calculée depuis les os, `PeauAnimee`, plus `margeCou` 2 cm), remesuré toutes les 4 images
+  (le cou se déforme quand il baisse la tête) ; nœud en haut. Erreurs corrigées en chemin : un cercle (le cou est haut et étroit) flottait de 10 cm ;
+  les sommets seuls (épars en low poly) sous-estimaient le cou et la moitié de la boucle y entrait ; entre `neck_2` et la tête, elle était derrière la
+  mâchoire. Les autres bêtes : un point fixe de leur repère (`CouDe`). Banc `LassoCouCheval` : 6 s de débat, 0 point de la boucle dans le cou sur 2 160,
+  centre à 1,1 cm de l'axe du cou au plus ; image : la boucle collée au milieu de l'encolure, sous la crinière.
 - `Lasso.Retient(bovin)` : vrai si un lasso tient cette bête (on peut alors monter à cheval avec elle au bout).
 - Dessin : deux LineRenderer dans le monde (boucle 36 points, corde 64 points). En l'air, forme calculée (goutte
   pincée, irrégularités, ondulation). Au sol : `CordeSimulee` (Verlet : gravité, frottement, raideur de la boucle,
@@ -142,12 +149,19 @@ Utilisable à pied et à cheval (`[DefaultExecutionOrder(100)]` : après Cheval)
 
 ### Selle
 Dans chaque box de l'écurie (voir `Chevaux.md`, « Entretien ») : on la prend, on la tient, [E] sur un cheval la lui met (`Selle.MettreSur`),
-la touche de dépose sur un cheval sellé, mains vides, la reprend (`QuitterLeCheval`). `Porteur` = le cheval qui la porte ; `Toutes`.
+la touche de dépose sur un cheval sellé, mains vides, la reprend (`QuitterLeCheval`) ; depuis le 2026-10-29, aussi « Reprendre la selle » dans la roue du
+cheval sellé (grisée si l'inventaire est plein). `Porteur` = le cheval qui la porte ; `Toutes`.
 Elle retient sa place de départ (`RemettreAuBox`, utilisé par le chargement d'une sauvegarde). Non sauvegardée.
 
 ### Brosse
 
 `Brosse` (prefab `Objets/Brosse`, un `ObjetTenu`) : la brosse du cheval, tenue poils vers l'avant. « Brosser » dans la roue d'actions d'un cheval lance le mini-jeu de lavage avec la brosse (`LavageCheval`), voir `Elevage.md`.
+
+### Licol, Longe
+
+`Licol` et `Longe` (prefabs `Objets/Licol`, `Objets/Longe`, des `ObjetTenu`) : le licol se met au cheval par un mini-jeu de mousquetons ; la longe s'attache
+à son anneau du bas (même geste) et le cheval suit le joueur, retenu par une corde simulée de 1,5 m (`CordeSimulee`), qui part de la main droite du joueur.
+Voir `Elevage.md` « Mini-jeu du licol » et « La longe ».
 
 ### TuyauArrosage
 Le pistolet du tuyau d'arrosage de l'écurie (voir `Chevaux.md`, « Tuyau d'arrosage ») : accroché au poste de lavage, on le prend, on le tient, [E] sur un

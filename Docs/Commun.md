@@ -1,24 +1,25 @@
 # Commun : interaction, mini-jeux, réglages
 
 Dossier : `Assets/Ranch/Scripts/Commun/` (`IInteractif`, `MiniJeu`, `ReglagesRanch`, `SectionAttribute`, `RepereCarte`).
-Relu le 2026-10-16 ; `SolSonore` et `CoucheTerrain` ajoutés le 2026-10-26.
+Relu le 2026-11-02 (terrain sans données ignoré par `CoucheTerrain`) ; 2026-10-28 (plus aucun texte d'aide : invites et consignes retirées) ; avant : 2026-10-16 ; `SolSonore` et `CoucheTerrain` ajoutés le 2026-10-26.
 
 ## IInteractif — tout ce qu'on utilise avec [E]
 
 ```csharp
-string Decrire(Mains mains, out bool peutAgir); // texte de l'invite ; null ou "" = rien d'affiché
+string Decrire(Mains mains, out bool peutAgir); // ce qu'on ferait (texte NON affiché depuis le 2026-10-28) ; null ou "" = rien
 void Interagir(Mains mains);                    // appelé sur [E], seulement si peutAgir
 ```
 
 - Trouvé par `Interaction` (sur le joueur) : rayon depuis la caméra, `GetComponentInParent<IInteractif>()` sur le
   collider touché, portée 3 m, triggers ignorés. Il faut donc un collider non trigger sur l'objet ou un enfant.
-- `peutAgir = false` : le texte s'affiche grisé, sans « [E] » (sert à expliquer pourquoi on ne peut pas).
+- **Aucun texte à l'écran** (règle du 2026-10-28, voir CLAUDE.md) : le texte de `Decrire` n'est plus écrit ; seul `peutAgir` compte, et le viseur
+  s'entoure d'un petit cercle quand il est vrai (`InterfaceJeu.Viser`). Ne pas ajouter de phrase d'aide ailleurs.
 - Motif répandu dans `Decrire` : refuser quand les mains sont prises, avec les phrases toutes faites de `Mains` :
   `mains.BeteMenee`, `mains.Brouette` (`mains.LibererBrouette`), `mains.Recipient.EnMain` (`mains.LibererRecipient`),
   `mains.Pancarte`, `mains.PouleTenue`, `mains.Tuyau`.
 - Le tutoriel peut bloquer [E] : `ActionsJoueur.PeutUtiliser(cible)` (voir `Tutoriel.md`).
-- Commerce fermé : si un `HorairesOuverture` est sur l'objet ou un parent et qu'il est fermé, `Interaction` affiche
-  « Fermé · ouvre à … » sans appeler `Decrire`.
+- Commerce fermé : si un `HorairesOuverture` est sur l'objet ou un parent et qu'il est fermé, `Interaction` n'appelle
+  pas `Decrire` et le viseur ne s'entoure pas.
 
 Implémenté par : Bovin, Poule, Cheval, Barriere, Pancarte, Ratelier, Recipient (seau, bonbonne), ObjetTenu
 (panier, sac, cigarette, lasso), Brouette, OeufAuSol, Stockage (coffre, armoire), Employe, Vehicule (et Camionnette),
@@ -36,11 +37,11 @@ de l'outil (ou sa position horizontale) ; [E] fait repartir.
   `limitesInclinaison`, `limitesDistance` ; départ `hauteurDepart`, `distanceOutil`. Vitesses propres au mini-jeu :
   `vitesseHauteur`, `vitesseInclinaison`.
 - **Souris** : `FacteurSouris` (virtuel, 1 par défaut) multiplie tout le mouvement de la souris pour ce mini-jeu (le lavage du cheval le baisse).
-- **Pendant le geste** : `mains.MiniJeuEnCours = true` (donc `mains.Occupe`), `Joueur.RegardBloque = true`,
-  `mains.Consigne` = texte en bas de l'écran. Remis à faux seulement quand la caméra est revenue (LateUpdate).
+- **Pendant le geste** : `mains.MiniJeuEnCours = true` (donc `mains.Occupe`), `Joueur.RegardBloque = true`. Aucune consigne ni
+  commande à l'écran (retirées le 2026-10-28 avec `mains.Consigne` et `TexteConsigne()`). Remis à faux seulement quand la caméra est revenue (LateUpdate).
 - **À écrire dans un dérivé** : `Decrire` (abstrait), `PlacerOutil()` (chaque image pendant le geste), `Terminer()`
   (à la sortie : rendre l'outil), `MettreAJour()` (chaque image, actif ou non). Optionnels : `Commencer()`,
-  `TexteConsigne()`, `DeplacementHorizontal` (la souris déplace l'outil en Z ; inclinaison à la molette ou à la
+  `DeplacementHorizontal` (la souris déplace l'outil en Z ; inclinaison à la molette ou à la
   touche), `InclinaisonActive`, `OutilALaSouris` (faux : la souris ne bouge plus l'outil, elle sert à autre chose,
   comme cliquer sur le bouchon de l'abreuvoir siphoïde), `HauteurMinimale(inclinaison)` (sert à faire flotter le seau), `PositionCadrage` /
   `PointVise` (cadrage qui suit l'outil).
@@ -91,7 +92,8 @@ terre/dirt/chemin/piste. Couches du terrain de la carte : Herbe, HerbeSeche -> H
 Cailloux ; Neige ; Sable. Un objet mal deviné : lui poser un `SolSonore`. Sert aux sabots du cheval (`Chevaux.md` « Bruit des sabots »).
 
 `CoucheTerrain` : `Sous(position)` (le terrain actif sous un point) et `Poids(position, out couches, out poids)` (les poids des couches peintes),
-partagés par `SolSonore` et `ZoneSalissante`.
+partagés par `SolSonore` et `ZoneSalissante`. Un terrain actif sans données (`terrainData` vide) est ignoré (2026-11-02 : il faisait planter la lecture
+du sol à chaque pas, la `NullReferenceException` de tous les essais du banc dans BacASable).
 
 ## Petits outils
 

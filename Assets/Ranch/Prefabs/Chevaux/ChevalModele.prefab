@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6198410931171342527}
   - component: {fileID: 8090665761037328360}
+  - component: {fileID: 98977714874502392}
   m_Layer: 0
   m_Name: ChevalModele
   m_TagString: Untagged
@@ -53,6 +54,34 @@ MonoBehaviour:
   poids: 1
   axeGauche: {x: -0.85, y: -0.16, z: 0.51}
   axeDroit: {x: 0.85, y: -0.16, z: 0.51}
+--- !u!114 &98977714874502392
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5986384209722199827}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 654b173a957444f41a3207eaa67fedaf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  raideur: 0.282
+  raideurToupet: 0.092
+  amortissement: 0.092
+  gravite: 1
+  traine: 0.051
+  angleMax: 70
+  angleMaxToupet: 20
+  marge: 0
+  teleportation: 2
+  epaisseur: 0.03
+  frottement: 0.729
+  adherence: 0.0026
+  raideurPointe: 0.161
+  pliMax: 33.8
+  distancePhysique: 12
+  sousPasMax: 2
 --- !u!1001 &2436322181373761263
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -244,6 +244,26 @@ MonoBehaviour:
   positionEnMain: {x: 0.25, y: -0.22, z: 0.55}
   image: {fileID: 21300000, guid: a49e22edab56a554cb83ce129544356a, type: 3}
   prise: {fileID: 101842356446647833}
+  rayonPoils: 0.12
+  partFinie: 0.85
+  distanceAuCheval: 0.75
+  rehausseDos: 0.5
+  longueurMiniJeu: 0.2
+  sensibiliteSouris: 0.17
+  dureeChangementVue: 0.7
+  sonsFrottement:
+  - {fileID: 8300000, guid: 684820808a187254a949d5b70309ecd3, type: 3}
+  - {fileID: 8300000, guid: 0a03020eff6517540b13d45004ec0a12, type: 3}
+  - {fileID: 8300000, guid: 09d13300797d6644ab2e8886fe4a06ec, type: 3}
+  - {fileID: 8300000, guid: 0849bd32cd36f6f449cd2bff4f03b26f, type: 3}
+  - {fileID: 8300000, guid: 9e388ab12ffef5d498ffec7d43c9b063, type: 3}
+  volumeFrottement: 0.189
+  variationHauteur: 0.012
+  variationVolume: 0.15
+  fonduVariantes: 0.196
+  dureeMaxVariante: 2.24
+  vitessePleinVolume: 1.2
+  hauteurSon: {x: 0.72, y: 0.85}
 --- !u!1 &8846812944508131167
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Ranch
+  m_Shader: {fileID: 4800000, guid: 7a3c9e51b2d84f06a1c5e9f20b3d7e14, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _FilBois:
+        m_Texture: {fileID: 2800000, guid: 5b1d7e93c4a24f68b0e3d9a1c7f25e86, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FilLisse:
+        m_Texture: {fileID: 2800000, guid: 9c4e2a71d8b34e5fa1d07c3e6b92f418, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Palette:
+        m_Texture: {fileID: 2800000, guid: 3f6a8d21e5c74b09b2e1f4a7d8c35a62, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _ForceFil: 1.25
+    - _ForceLumiere: 3
+    - _Lissage: 0.08
+    - _Saturation: 0.66
+    - _LissageMetal: 0.38
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

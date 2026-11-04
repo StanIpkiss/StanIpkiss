@@ -19,8 +19,6 @@ namespace Ranch
         [SerializeField] float porteeInteraction = 3f;
         [Tooltip("Secondes d'appui sur la touche pour ouvrir la roue d'actions (cheval).")]
         [SerializeField, Min(0.1f)] float delaiRoue = 0.35f;
-        [Tooltip("Distance max pour lire la fiche d'un bœuf (plus grande : on surveille de loin).")]
-        [SerializeField] float porteeInspection = 10f;
 
         // L'interface perdue (objet Interface supprimé puis remis, lien cassé) : on reprend celle de la scène.
         void Start()
@@ -38,6 +36,8 @@ namespace Ranch
         {
             // On lit la pancarte sur place : on peut tourner la tête mais pas marcher.
             joueur.DeplacementBloque = mains.Occupe || mains.Vehicule || mains.Monture || mains.Pancarte || mains.Siege;
+            // En selle : les jauges du cheval en bas de l'écran (pas pendant un mini-jeu).
+            interfaceJeu.AfficherMonture(mains.Monture && mains.Monture.EnSelle && !mains.MiniJeuEnCours ? mains.Monture : null);
 
             var clavier = Keyboard.current;
             // Le sifflet, à pied ou à cheval : les bêtes sortent par la barrière ouverte.
@@ -46,39 +46,35 @@ namespace Ranch
             // La pancarte en main ou au volant : une seule action, la même touche pour en sortir.
             if (mains.Pancarte)
             {
-                // La fiche d'un cheval : sa fiche à la souris la ferme ([E] ou Échap) et la raccroche ; pas d'invite par-dessus.
-                if (mains.Pancarte is FicheCheval)
+                // La fiche d'un cheval (box, rond) : sa fiche à la souris la ferme ([E] ou Échap) et la raccroche.
+                if (mains.Pancarte.SeClique)
                 {
-                    interfaceJeu.AfficherInvite(null, false);
+                    interfaceJeu.Viser(false);
                     return;
                 }
-                // Échap la raccroche aussi (l'invite n'est plus visible : l'interface est cachée pendant la lecture).
+                // Échap la raccroche aussi.
                 if (clavier != null && clavier.escapeKey.wasPressedThisFrame) mains.Pancarte.Remettre();
-                SeuleAction("Remettre la pancarte", mains.Pancarte.Remettre, clavier);
+                SeuleAction(mains.Pancarte.Remettre, clavier);
                 return;
             }
             if (mains.Vehicule)
             {
-                SeuleAction("Descendre", mains.Vehicule.Descendre, clavier);
+                SeuleAction(mains.Vehicule.Descendre, clavier);
                 return;
             }
             if (mains.Siege)
             {
-                SeuleAction("Se lever", mains.Siege.Lever, clavier);
+                SeuleAction(mains.Siege.Lever, clavier);
                 return;
             }
-            // À cheval : les commandes s'affichent à l'arrêt ; on descend au pas (au trot ou au galop, il faut ralentir).
+            // À cheval : [E] descend, au pas (au trot ou au galop, il faut ralentir). Rien ne l'écrit (aucun texte d'aide).
             if (mains.Monture)
             {
                 var cheval = mains.Monture;
-                interfaceJeu.AfficherInspection(null);
-                // Une séance d'éducation en cours (ou son bilan) s'affiche toujours ; les commandes, à l'arrêt.
-                string consigne = cheval.Consigne, seance = cheval.TexteSeance;
-                if (seance != null) consigne = consigne != null ? seance + "\n" + consigne : seance;
-                interfaceJeu.AfficherConsigne(consigne);
-                bool peutDescendre = cheval.PeutDescendre;
-                interfaceJeu.AfficherInvite(peutDescendre ? $"[{toucheInteraction}] Descendre" : null, peutDescendre);
-                if (peutDescendre && clavier != null && clavier[toucheInteraction].wasPressedThisFrame) cheval.Descendre();
+                // Une séance d'éducation en cours (ou son bilan) s'affiche en bas.
+                interfaceJeu.AfficherConsigne(cheval.TexteSeance);
+                interfaceJeu.Viser(false);
+                if (cheval.PeutDescendre && clavier != null && clavier[toucheInteraction].wasPressedThisFrame) cheval.Descendre();
                 return;
             }
 
@@ -141,33 +137,20 @@ namespace Ranch
             }
 
             IInteractif cible = null;
-            Animal animal = null;
             // Rayon droit devant la caméra, c'est-à-dire au centre de l'écran.
             var rayon = new Ray(cameraJoueur.transform.position, cameraJoueur.transform.forward);
-            float portee = Mathf.Max(porteeInteraction, porteeInspection);
-            bool vise = RayonVisee(rayon, portee, out RaycastHit impact);
-            if (vise)
-            {
-                animal = impact.collider.GetComponentInParent<Animal>();
-                if (impact.distance <= porteeInteraction)
-                    cible = impact.collider.GetComponentInParent<IInteractif>();
-            }
+            bool vise = RayonVisee(rayon, porteeInteraction, out RaycastHit impact);
+            if (vise) cible = impact.collider.GetComponentInParent<IInteractif>();
             // Le cheval se vise en entier : il suffit de le regarder (la boîte de son modèle, pas seulement la capsule de son corps), sauf si quelque chose d'autre est devant.
             if (cible is not Cheval)
             {
-                var regarde = Cheval.Regarde(rayon, portee, out float distanceCheval);
-                if (regarde && (!vise || distanceCheval < impact.distance + 0.3f))
-                {
-                    if (!animal) animal = regarde;
-                    if (distanceCheval <= porteeInteraction && (cible == null || distanceCheval < impact.distance)) cible = regarde;
-                }
+                var regarde = Cheval.Regarde(rayon, porteeInteraction, out float distanceCheval);
+                if (regarde && (!vise || distanceCheval < impact.distance + 0.3f) && (cible == null || distanceCheval < impact.distance)) cible = regarde;
             }
             // Le tutoriel n'a pas encore expliqué [E] (sauf pour cet objet-là) : rien à utiliser.
             if (cible != null && !ActionsJoueur.PeutUtiliser(cible)) cible = null;
+            // L'état d'une bête (vache, poule, cheval) ne se lit plus en la visant : il est dans sa roue d'actions (Animal.ActionsRoue).
             if (cible is not IActionsRoue) appuiRoue = null;
-
-            // Pendant un mini-jeu (le lavage du cheval…), la fiche de la bête cache la scène : elle disparaît.
-            interfaceJeu.AfficherInspection(mains.MiniJeuEnCours ? null : animal);
 
             // Une poule dans les bras : on ne fait rien d'autre que la poser.
             if (mains.PouleTenue)
@@ -176,20 +159,19 @@ namespace Ranch
                 // Sauf un véhicule qui transporte des poules (la benne du pick-up, la remorque) : on y met la poule ([E]).
                 if (cible is ITransportePoules)
                 {
-                    string texteVehicule = cible.Decrire(mains, out bool peutMettre);
-                    interfaceJeu.AfficherInvite(peutMettre ? $"[{toucheInteraction}] {texteVehicule}" : texteVehicule, peutMettre);
+                    cible.Decrire(mains, out bool peutMettre);
+                    interfaceJeu.Viser(peutMettre);
                     if (peutMettre && clavier != null && clavier[toucheInteraction].wasPressedThisFrame) cible.Interagir(mains);
                     return;
                 }
-                interfaceJeu.AfficherInvite($"[{reglages.toucheLacherSeau}] Poser la poule (dans un poulailler, elle y vivra)", true);
+                interfaceJeu.Viser(false);
                 return;
             }
 
-            // Pendant un geste, seule sa consigne éventuelle s'affiche (en bas de l'écran).
-            interfaceJeu.AfficherConsigne(mains.Occupe ? mains.Consigne : null);
+            interfaceJeu.AfficherConsigne(null);
             if (mains.Occupe)
             {
-                interfaceJeu.AfficherInvite(null, false);
+                interfaceJeu.Viser(false);
                 return;
             }
             // Un rangement visé s'ouvre même avec un objet à poser en main (pour l'y ranger).
@@ -200,16 +182,9 @@ namespace Ranch
                 mains.Tuyau.GererEnMain(cible, clavier, interfaceJeu);
                 return;
             }
-            if (cible == null && mains.BeteMenee)
-            {
-                var bete = mains.BeteMenee;
-                string raison = bete.PasDeLacher();
-                interfaceJeu.AfficherInvite(raison == null ? bete.TexteLacher : $"{bete.Nom} te suit : {char.ToLower(raison[0])}{raison.Substring(1)}", raison == null);
-                return;
-            }
             if (cible == null)
             {
-                interfaceJeu.AfficherInvite(null, false);
+                interfaceJeu.Viser(false);
                 return;
             }
 
@@ -217,16 +192,15 @@ namespace Ranch
             var horaires = HorairesDe(cible);
             if (horaires && !horaires.Ouvert)
             {
-                interfaceJeu.AfficherInvite(horaires.Invite, false);
+                interfaceJeu.Viser(false);
                 return;
             }
 
             string texte = cible.Decrire(mains, out bool peutAgir);
-            // Ce qui propose plusieurs actions : appui court = l'action habituelle (au relâchement), appui long = la roue d'actions.
+            // Ce qui propose plusieurs actions : appui court = l'action habituelle (au relâchement), appui long = la roue d'actions (toujours là : le viseur s'entoure).
             if (cible is IActionsRoue roue && clavier != null)
             {
-                string indice = $"maintiens [{toucheInteraction}] : actions";
-                interfaceJeu.AfficherInvite(peutAgir ? $"[{toucheInteraction}] {texte}    ({indice})" : texte == null ? indice : $"{texte}    ({indice})", true);
+                interfaceJeu.Viser(true);
                 var touche = clavier[toucheInteraction];
                 if (touche.wasPressedThisFrame)
                 {
@@ -245,7 +219,7 @@ namespace Ranch
                 }
                 return;
             }
-            interfaceJeu.AfficherInvite(peutAgir ? $"[{toucheInteraction}] {texte}" : texte, peutAgir);
+            interfaceJeu.AfficherInvite(texte, peutAgir);
 
             if (peutAgir && clavier != null && clavier[toucheInteraction].wasPressedThisFrame)
                 cible.Interagir(mains);
@@ -270,11 +244,11 @@ namespace Ranch
             interfaceJeu.AfficherMessage("Tu siffles");
         }
 
-        void SeuleAction(string action, System.Action agir, Keyboard clavier)
+        // Une seule action possible (au volant, assis, pancarte en main) : [E] la fait. Rien ne l'écrit.
+        void SeuleAction(System.Action agir, Keyboard clavier)
         {
-            interfaceJeu.AfficherInspection(null);
             interfaceJeu.AfficherConsigne(null);
-            interfaceJeu.AfficherInvite($"[{toucheInteraction}] {action}", true);
+            interfaceJeu.Viser(false);
             if (clavier != null && clavier[toucheInteraction].wasPressedThisFrame) agir();
         }
 

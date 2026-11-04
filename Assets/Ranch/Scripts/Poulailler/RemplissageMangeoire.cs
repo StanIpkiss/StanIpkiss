@@ -75,8 +75,6 @@ namespace Ranch
         float poidsOutil, hauteurCoupe;
         // Le son de la coupe (déchirure en boucle, arrachement à la fin).
         AudioSource son;
-        string message;
-        float finMessage;
 
         protected override bool InclinaisonActive => etape == Etape.Verser;
         Vector2 Curseur => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
@@ -95,7 +93,7 @@ namespace Ranch
             son.spatialBlend = 0f;
         }
 
-        // ───── Invite et consignes ─────
+        // ───── Invite (sert au viseur : rien n'est écrit à l'écran) ─────
 
         public override string Decrire(Mains mainsDuJoueur, out bool peutAgir)
         {
@@ -110,18 +108,6 @@ namespace Ranch
             return $"Remplir la mangeoire ({sacEnMain.Quantite:0.#} kg dans le sac) · {etat}";
         }
 
-        protected override string TexteConsigne()
-        {
-            string consigne = etape == Etape.Couper
-                ? "Clic gauche maintenu : suis la ligne pour couper le haut du sac"
-                : reglages.modeInclinaison == ModeInclinaison.Souris
-                    ? "Souris gauche/droite : pencher le sac    haut/bas : le monter ou le descendre"
-                    : $"[{reglages.toucheInclinaison}] maintenu + souris : pencher le sac    souris haut/bas : le monter ou le descendre";
-            string etat = sac && etape == Etape.Verser ? $"Sac {sac.Quantite:0.0} kg · {mangeoire.Etat}    " : "";
-            if (Time.time < finMessage) etat = message + "    " + etat;
-            return etat + consigne + "    [E] Repartir";
-        }
-
         // ───── Début et fin ─────
 
         protected override void Commencer()
@@ -134,7 +120,6 @@ namespace Ranch
             sens = 0;
             perdues = 0f;
             finVersement = -1f;
-            message = null;
             poidsOutil = 0f;
             if (sac)
             {
@@ -203,7 +188,6 @@ namespace Ranch
             if (!actif || !sac) return;
             if (etape == Etape.Couper) Couper();
             else Verser();
-            mains.Consigne = TexteConsigne();
         }
 
         // ───── Couper ─────
@@ -269,7 +253,6 @@ namespace Ranch
                 }
                 // On commence (ou on reprend) là où la fente s'est arrêtée.
                 coupeEnCours = sens != 0 && Vector2.Distance(curseur, PointDeLaFente(moins, plus)) <= Tolerance * 1.5f;
-                if (!coupeEnCours) Annoncer(sens == 0 ? "Appuie sur un bout de la ligne pour commencer" : "Reprends là où la fente s'arrête");
             }
             // De là où on a commencé vers l'autre bout.
             Vector2 a = sens >= 0 ? moins : plus, b = sens >= 0 ? plus : moins;
@@ -280,11 +263,7 @@ namespace Ranch
             {
                 Vector2 ab = b - a;
                 float t = Mathf.Clamp01(Vector2.Dot(curseur - a, ab) / Mathf.Max(1f, ab.sqrMagnitude));
-                if (Vector2.Distance(curseur, a + ab * t) > Tolerance)
-                {
-                    coupeEnCours = false;
-                    Annoncer("Tu t'es écarté de la ligne : reprends là où la fente s'arrête");
-                }
+                if (Vector2.Distance(curseur, a + ab * t) > Tolerance) coupeEnCours = false;
                 // La fente avance avec le curseur, sans sauter de morceau.
                 else if (t > progression) progression = Mathf.Min(t, progression + 0.25f);
             }
@@ -331,7 +310,6 @@ namespace Ranch
             coupeEnCours = false;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
-            Annoncer("Sac ouvert !");
         }
 
         // Le morceau coupé tombe en tournant, puis disparaît.
@@ -379,7 +357,8 @@ namespace Ranch
                 float place = mangeoire.Place(sac.Graines) - enRoute;
                 if (place <= 0.0005f)
                 {
-                    if (Time.time >= prochainRefus) { Annoncer(mangeoire.Accepte(sac.Graines) ? "Mangeoire pleine : les graines restent dans le sac" : "Cette mangeoire contient d'autres graines"); prochainRefus = Time.time + 2f; }
+                    // Un refus : le message court du haut de l'écran (comme « Inventaire plein »).
+                    if (Time.time >= prochainRefus) { mains.Inventaire.Annoncer(mangeoire.Accepte(sac.Graines) ? "Mangeoire pleine" : "Elle contient d'autres graines"); prochainRefus = Time.time + 2f; }
                     return;
                 }
                 debit = Mathf.Min(debit, place);
@@ -402,7 +381,6 @@ namespace Ranch
                 float entre = dansLeBac && sac && mangeoire.Accepte(sac.Graines) ? mangeoire.Ajouter(sac.Graines, kg) : 0f;
                 if (kg - entre <= 0.0001f) continue;
                 perdues += kg - entre;
-                if (maintenant < float.MaxValue) Annoncer(dansLeBac ? "La mangeoire déborde !" : "Les graines tombent à côté !");
             }
         }
 
@@ -451,12 +429,6 @@ namespace Ranch
             forme.radius = 0.02f;
             if (materiauGraines) objet.GetComponent<ParticleSystemRenderer>().sharedMaterial = materiauGraines;
             return systeme;
-        }
-
-        void Annoncer(string texte)
-        {
-            message = texte;
-            finMessage = Time.time + 1.5f;
         }
 
         // L'amplification des sons de la coupe (la source audio est sur cet objet) : appliquée au son lui-même,

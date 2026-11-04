@@ -4,12 +4,17 @@ Dossier : `Assets/Ranch/Scripts/Animaux/` (`Animal`, `Bovin`, `Poule`, `BeteSauv
 `Detresse`, `SonsBetes`, `Cervide`).
 Prefabs : `Prefabs/Animaux/` (Bovin, Vache, Taureau, Poule, TaureauNoir). Les animaux de `Prefabs/Decor` (VacheDecor,
 PouleDecor…) sont des maquettes sans script.
-Relu le 2026-10-19 (Boeuf renommé Bovin ; prefabs Vache et Taureau séparés, leurs réglages sortis de ReglagesRanch ; poule : taille selon l'âge, ration en kg/minute) ; avant : 2026-10-18 (poules : réglages de ponte par terre) ; avant : 2026-10-17 (modèle animé de la poule ajouté, pas encore branché) ; avant : 2026-10-16 (bœuf laissé hors d'un pâturage ; santé par paliers et détresse des bêtes ; poules : 0,03 L par point de soif, ration 2).
+Relu le 2026-10-28 (plus de fiche en visant une bête : son état est dans sa roue d'actions) ; avant : 2026-10-19 (Boeuf renommé Bovin ; prefabs Vache et Taureau séparés, leurs réglages sortis de ReglagesRanch ; poule : taille selon l'âge, ration en kg/minute) ; avant : 2026-10-18 (poules : réglages de ponte par terre) ; avant : 2026-10-17 (modèle animé de la poule ajouté, pas encore branché) ; avant : 2026-10-16 (bœuf laissé hors d'un pâturage ; santé par paliers et détresse des bêtes ; poules : 0,03 L par point de soif, ration 2).
 
 ## Animal — base commune (Bovin, Poule)
 
 - `CharacterController` obligatoire : un vrai corps qui bute sur les clôtures et les autres bêtes.
 - Jauges `Soif`, `Faim`, `Sante` (0 à 100, abstraites : chaque espèce les tient).
+- **Roue d'actions** (2026-10-28, Benjamin) : `Animal` est un `IActionsRoue`. Appui long sur [E] sur une bête : une roue avec la part **« État »** (`ActionEtat`) ;
+  survolée, son nom (`TitreEtat`) et ses jauges en anneaux (`Jauges()` : soif, faim, santé ; orange sous `SeuilEtat`). **C'est le seul endroit où l'on voit son
+  état** : l'ancienne fiche en la visant (soif, faim, santé, poids, âge, qualité, `Description`, `Ponte`) est retirée ; poids, âge, qualité et naissance prévue
+  restent sur la pancarte du pâturage. Le cheval y ajoute ses soins et sa propreté (`Elevage.md`). Comme la bête a une roue, son action [E] (licol, attraper)
+  part au **relâché** de la touche (un appui long ouvre la roue).
 - **Qualité d'élevage** `Qualite` (0–100) = moitié la moyenne des jauges sur toute la vie (`SuivreJauges(minutes)`),
   moitié la note moyenne de ce qu'elle a mangé (`NoterRepas`). Niveau : `ReglagesRanch.NiveauElevageDe` (excellent
   > 90, bon ≥ 70, moyen > 50, sinon mauvais). Non sérialisé : un veau repart de zéro.
@@ -97,7 +102,7 @@ Drapeaux statiques (posés par l'ancien tutoriel de Walt) : `ReproductionNaturel
 - **Licol** : [E] « Prendre X au licol » → `Menee` : elle suit à 2,5 m, plus vite si elle est distancée (jusqu'à
   10 m/s). [G] `Lacher()` (`TexteLacher`) : dans un pâturage, elle y vit alors (refusé s'il est plein :
   `PasDeLacher()` donne la raison) ; dehors, « Laisser X ici » (`LaisserIci`) : elle passe en Echappee autour de cet
-  endroit (sans boire ni manger, ne rentre pas seule), `laissee` vrai : sa fiche dit « laissée hors du pâturage ». Elle
+  endroit (sans boire ni manger, ne rentre pas seule), `laissee` vrai : sa `Description` dit « laissée hors du pâturage ». Elle
   compte toujours pour son pâturage. Le clic droit du lasso fait pareil.
 - **Remorque** : `MonterDans(remorque, place)` (enfant de la place, collision ignorée avec le pick-up) ; [E] sur elle →
   `Remorque.Decharger` → `DescendreA` (de nouveau au licol).
@@ -117,7 +122,7 @@ sans boire ni manger (ses jauges baissent quand même). Elle ne rentre pas seule
 - `Sauver()` → `BeteSauvee` (une bête menée, transportée, conduite ou échappée est sauvée à un point de son pâturage).
 - `Teleporter(position, rotation)` : son pâturage a été déplacé au PC.
 - `Description` : « Veau mâle », « Vache · pleine, naissance dans 2 min 30 », « ÉCHAPPÉE… », « Taureau sauvage ».
-  Fiche affichée en la regardant (InterfaceJeu).
+  Plus affichée en la regardant depuis le 2026-10-28 (fiche retirée).
 - Sauvage (composant `BeteSauvage`, case cochée) : Bovin ne fait plus rien (sauf sa taille) ; `Apprivoiser(mains)` →
   rejoint le pâturage le plus proche, menée au bout du lasso ; `DevenirSauvage()` → quitte le joueur et son pâturage.
 
@@ -148,7 +153,7 @@ Tous ses réglages sont sur le prefab (pas dans ReglagesRanch, sauf la note des 
   ne pond plus, ne revient pas seule.
 - **Dans les bras** : [E] « Attraper » (mains vides exigées) → enfant de la caméra (`mains.PouleTenue`) ; [G]
   `Poser(joueur)` : dans un poulailler qui a de la place, elle y vit ; dehors, elle est échappée.
-- Fiche : `Ponte` (« Œuf dans 1 min 20 », « Va pondre »…). Pas sauvegardée.
+- `Ponte` (« Œuf dans 1 min 20 », « Va pondre »…) : n'est plus affiché depuis le retrait de la fiche (2026-10-28). Pas sauvegardée.
 
 ### Modèle animé de la poule (`Assets/Ranch/Modeles/Poule/`, dans le prefab Animaux/Poule depuis le 2026-10-17)
 

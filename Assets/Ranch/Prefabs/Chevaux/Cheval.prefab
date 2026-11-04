@@ -45,7 +45,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.6
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -53,7 +53,7 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 0
-  MinDistance: 0.5
+  MinDistance: 1
   MaxDistance: 8
   Pan2D: 0
   rolloffMode: 0
@@ -260,7 +260,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.6
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -268,7 +268,7 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 0
-  MinDistance: 0.5
+  MinDistance: 1
   MaxDistance: 8
   Pan2D: 0
   rolloffMode: 0
@@ -1908,7 +1908,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.6
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -1916,7 +1916,7 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 0
-  MinDistance: 0.5
+  MinDistance: 1
   MaxDistance: 8
   Pan2D: 0
   rolloffMode: 0
@@ -7597,7 +7597,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.6
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -7605,7 +7605,7 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 0
-  MinDistance: 0.5
+  MinDistance: 1
   MaxDistance: 8
   Pan2D: 0
   rolloffMode: 0
@@ -8449,6 +8449,11 @@ GameObject:
   - component: {fileID: 2360208520967735519}
   - component: {fileID: 1167397654452820197}
   - component: {fileID: 5540085914146866536}
+  - component: {fileID: 5538999344431819083}
+  - component: {fileID: 7909229407204816550}
+  - component: {fileID: 4310243966821310112}
+  - component: {fileID: 7062013483726629330}
+  - component: {fileID: 4661861037085652697}
   m_Layer: 0
   m_Name: Cheval
   m_TagString: Untagged
@@ -8533,13 +8538,16 @@ MonoBehaviour:
   douceurVirage: 0.2
   hauteurSaut: 1.3
   vitesseMinSaut: 3
+  debogage:
+    selle: 0
+    licol: 0
+    longeEnMain: 0
   gravite: -20
-  vitesseMinGlisse: 7.5
+  partGalopGlisse: 0.75
+  vitesseFinGlisse: 1.5
   freinageGlisse: 6.5
-  freinageGlisseMaladroit: 14
+  freinageGlisseNovice: 10
   deviationGlisseMaladroite: 45
-  dureeRefus: {x: 0.9, y: 1.6}
-  freinDuRefus: 0.2
   margeObstacle: 0.4
   chuteActive: 1
   vitesseChute: 7
@@ -8557,11 +8565,31 @@ MonoBehaviour:
   pousseeElan: 3
   champElan: 8
   reculElan: 4
+  reculGlisse: 0.45
+  descenteGlisse: 0.15
+  basculeGlisse: 9
+  basculeGlisseMaladroite: 8
+  hausseGlisseMaladroite: 0.12
+  attaqueGlisseMaladroite: 0.3
+  dureeRetourGlisse: 0.55
+  champGlisse: 7
+  secousseGlisse: 0.9
+  frequenceSecousse: 14
   toucheGalop: 51
   toucheSaut: 1
+  reculPoignet: 0.08
+  hauteurPaume: 0.05
+  rayonsDuCorps: {x: 0.3, y: 0.27, z: 0.15, w: 0.12}
+  rapprochementMain: 0.72
+  amplitudeCaresse: 0.09
+  frequenceCaresse: 1.1
   selleObligatoire: 1
   dosSelle: {fileID: 2842150121543639937}
   positionSelle: {x: 0, y: 0, z: 0}
+  rayonBalade: 8
+  pauseBalade: {x: 4, y: 10}
+  partBalade: 0.6
+  montrerRayonBalade: 1
   reglages: {fileID: 11400000, guid: 0aa8f51c448ff13489c3677038a5de4b, type: 2}
   secondesFaimPleineAVide: 1800
   secondesSoifPleineAVide: 2400
@@ -8573,6 +8601,11 @@ MonoBehaviour:
   secondesPerteUneJaugeVide: 120
   secondesPerteDeuxJaugesVides: 60
   faimRegagneeParSeconde: 5
+  partHerbe: 0.153
+  distanceBouche: 1.1
+  rayonBouchee: 0.5
+  secondesParBouchee: 8
+  rayonRechercheHerbe: 8
   soifRegagneeParSeconde: 8
   foinParPointDeFaim: 0.4
   eauParPointDeSoif: 0.2
@@ -8581,6 +8614,53 @@ MonoBehaviour:
   soif: 100
   faim: 100
   sante: 100
+  sautMaladroit: 0.6
+  retardSautMaladroit: 0.25
+  receptionMaladroite: 0.75
+  qualiteSautEnSeance: 0.8
+  desobeissancesParMinute: 6
+  dureeDesobeissance: {x: 1.2, y: 2.5}
+  tirageDesobeissance: 0.35
+  intervalleRales: {x: 15, y: 40}
+  resisterA0: 0.11
+  dureeResistance: {x: 0.7, y: 1.4}
+  virageEnResistant: 0.15
+  dureeRale: 1.6
+  sonsRale:
+  - {fileID: 8300000, guid: 9682aaf0e0b2f41429472b3e0e6de2db, type: 3}
+  sonsDesobeissance:
+  - {fileID: 0}
+  volumeRale: 0.376
+  menerEnMain:
+    parMinuteA0: 4
+    parMinuteA30: 3.5
+    parMinuteA50: 3
+    parMinuteA60: 2.5
+    parMinuteA70: 2
+    parMinuteA100: 0
+    secondesEntreRalesA0: {x: 9, y: 12}
+    secondesEntreRalesA30: {x: 13, y: 15}
+    secondesEntreRalesA50: {x: 15, y: 18}
+    secondesEntreRalesA60: {x: 19.1, y: 25.9}
+    secondesEntreRalesA70: {x: 26.6, y: 35.9}
+    secondesEntreRalesA100: {x: 0, y: 0}
+    hasardIntervalle: 0.25
+    dureeTraction: {x: 2, y: 4}
+    secondesAvantArrachage: 2
+    tensionCoupDeTete: 0.97
+    partCoupDeTete: 0.5
+    secousseEcran: {x: 0.4, y: 2.5}
+    distanceTropPres: 0.7
+    vitesseEntraine: 0.7
+    distanceEcart: 1.3
+    vitesseApproche: 0.6
+    dureeEcart: {x: 1.5, y: 2.5}
+    allureEcart: 1
+  obeissancePourMonter: 30
+  dureeDechaine: {x: 2, y: 3.5}
+  ruadeDechaine: 0.6
+  projectionEjection: {x: 3, y: 3.5}
+  hauteurBarreMax: 1.3
 --- !u!114 &7750209300666646866
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8659,8 +8739,33 @@ MonoBehaviour:
   distanceFuite: 8
   vitesseFuite: 6
   dureeFuite: 3
+  approche:
+    rayonZone: 8
+    vitesseDouce: 2.6
+    patience: 0.2
+    tensionDouce: 0.5
+    reactivite: 1.2
+    distanceContact: 2.6
+    calmeTeteBasse: 0.35
+    secousseMax: 1.3
+    rayonNerveux: 2.5
+    avanceJoueur: 1.2
+    longueurEcart: 1.4
+    vitesseEcart: 2
+    repitReaction: 1.2
+    repitGesteFort: {x: 6, y: 10}
+    distanceRuade: 3.5
+    forceRuade: 0.5
+    distanceCabre: 4
+    chanceCabre: 0.25
+    intervalleRale: {x: 8, y: 14}
+    temperament: -1
+    dureeCalme: {x: 4, y: 14}
+    perteFuite: 0.25
+    zoneVisible: 1
   vueObstacles: 5
   directionsEssayees: 16
+  poidsObstacles: 6
   maitriseDepart: 0.35
   gainParClic: 0.06
   perteParSeconde: 0.22
@@ -8670,6 +8775,29 @@ MonoBehaviour:
   vitesseDebat: 3.5
   entrainement: 0.35
   secousseRuade: 4
+  debatCheval:
+    maitriseDepart: 0.35
+    gainParClic: 0.02
+    perteParSeconde: 0.06
+    perteRuade: 0.03
+    distanceMenace: 4
+    approcheMenace: 0.8
+    probaAttaque: 0.85
+    distanceCoupeTour: 2.5
+    poidsTirerChargerTourner: {x: 0.3, y: 0.4, z: 0.3}
+    dureeTirer: {x: 1.2, y: 2.2}
+    dureeAvantCharge: 0.7
+    vitesseCharge: 6
+    correctionCharge: 60
+    dureeCorrection: 0.1
+    dureeChargeMax: 1.4
+    distanceImpact: 0.8
+    projection: {x: 4, y: 2.5}
+    auSol: {x: 1.2, y: 4}
+    dureeTour: {x: 3, y: 4.5}
+    vitesseTour: 6
+    rayonTourMin: 3
+    perteAuSol: 2
 --- !u!114 &2117102115355234720
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8761,6 +8889,7 @@ MonoBehaviour:
   animator: {fileID: 3268980421001914001}
   regard: {fileID: 3296364788296028679}
   vitessesDesAllures: {x: 1.8, y: 4, z: 9}
+  partVitesseGalop: 0.35
   vitesseDeMarche: 1.3
   vitesseDeTrot: 3.4
   vitesseDeCanter: 5.5
@@ -8773,6 +8902,15 @@ MonoBehaviour:
   partContactAvant: 0.85
   rotationMax: 50
   distanceRegard: 9
+  tempsTeteEnBas: {x: 0.21, y: 0.9}
+  debutDescenteTete: 0.15
+  basculeRuade: 18
+  pivotRuade: 0.9
+  basculeGlisseNovice: 6
+  basculeGlisseAcquise: 13
+  pivotGlisse: -1
+  fonduGlisse: 0.2
+  releveGlisse: 0.45
 --- !u!114 &5540085914146866536
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8796,6 +8934,161 @@ MonoBehaviour:
   - {fileID: 6900283637876604417}
   - {fileID: 3378472617405292630}
   - {fileID: 3247240099497667701}
+--- !u!114 &5538999344431819083
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8980988948747119447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dffec04495042cb4e99f4b3e15e1df4c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  couleurFlash: {r: 1, g: 0.08, b: 0.04, a: 1}
+  forceFlash: 0.75
+  dureeFlash: 0.5
+  angleChancelle: 10
+  dureeChancelle: 1.2
+  cri: 0
+  volumeCri: 0.8
+  distanceCri: 20
+--- !u!114 &7909229407204816550
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8980988948747119447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 858225c366ca0f84ab1a751b61cae1ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sansSpecialisation:
+    endurance: 25
+    vitesse: 0.85
+    vieMax: 50
+  competition:
+    endurance: 45
+    vitesse: 1.3
+    vieMax: 90
+  particulier:
+    endurance: 35
+    vitesse: 1
+    vieMax: 100
+  centreEquestre:
+    endurance: 60
+    vitesse: 0.8
+    vieMax: 120
+  depenseGalop: 1
+  recuperationTrot: 0.2
+  recuperationPas: 0.5
+  recuperationArret: 1.5
+  seuilRegalop: 0.25
+  versParticulier: 0
+  endurance: -1
+--- !u!114 &4310243966821310112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8980988948747119447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87b83c139811bd541a74d65a89b309eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  souffles:
+  - {fileID: 8300000, guid: a182d7e879dacfc44ac4e5adb11b876d, type: 3}
+  - {fileID: 8300000, guid: 9ae80a746985d42488340a61759b8f06, type: 3}
+  - {fileID: 8300000, guid: 35b9e54bd3db7a64e81873dd88f1d15b, type: 3}
+  - {fileID: 8300000, guid: 20d1e5cb67747a942abe39609f240e32, type: 3}
+  - {fileID: 8300000, guid: bc1d0316e5a7a014c94605e6124c6a71, type: 3}
+  - {fileID: 8300000, guid: d0c755a8d1891c740927b669674d4165, type: 3}
+  - {fileID: 8300000, guid: 2d6929c236c28ab419a812d0ca3ca0d2, type: 3}
+  - {fileID: 8300000, guid: d72f27e5425e47b45b11c1fe591b186d, type: 3}
+  - {fileID: 8300000, guid: 2b07e1ea42740e94fbf72bd5d648e9ab, type: 3}
+  - {fileID: 8300000, guid: 79393f842afda5e47838bc6063659db6, type: 3}
+  - {fileID: 8300000, guid: 4c66cb782cee4234f9c195ae64338a6b, type: 3}
+  intervalleFrais: {x: 8, y: 16}
+  intervalleFatigue: {x: 3, y: 6}
+  volumePleinVide: {x: 0.45, y: 1}
+  variationHauteur: 0.05
+  variationVolume: 0.1
+  sabotDuSouffle: 0
+--- !u!114 &7062013483726629330
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8980988948747119447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c47cababd075e174aacf5183a5b1d1b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  auSolMin: 2.5
+  auSolMax: 7
+  relevage: 1.5
+  joueurAuSol: 1.5
+  masseCheval: 500
+  partVitesseJoueur: 0.9
+  lancerJoueur: 4
+  basculeCheval: 3.5
+  amortissementArticulations: 1.5
+  sonsChute:
+  - {fileID: 8300000, guid: 7be03285efb858a41a1e03621b9fa771, type: 3}
+  - {fileID: 8300000, guid: 413cd575590cf4242860b6484411ad5f, type: 3}
+  - {fileID: 8300000, guid: 2b892eff743c6474b8a73eee22b51bcc, type: 3}
+  - {fileID: 8300000, guid: 94cbe297592d1884ca153f4f27a59d79, type: 3}
+  - {fileID: 8300000, guid: 1ee9146b397d89b40bd6a64422ef668b, type: 3}
+  - {fileID: 8300000, guid: 86f79c9456d8f3c4a918bcd5ff26dc09, type: 3}
+  - {fileID: 8300000, guid: 3f2d2b364136a6342807c8c3592fdbfe, type: 3}
+  - {fileID: 8300000, guid: e637f7bdd78898a47a5b3151e14018ea, type: 3}
+  delaiSonChute: 0.35
+  volumeChute: 1
+--- !u!114 &4661861037085652697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8980988948747119447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2902ced0442f0934d9a4b300b62ffc50, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  grincements:
+  - {fileID: 8300000, guid: 7e1bd3edf9bc0f3479da6d09759b8aa6, type: 3}
+  - {fileID: 8300000, guid: f6f98e09de337b3448a451391d4ef97d, type: 3}
+  - {fileID: 8300000, guid: 0d20aa069f9925344b60c6b90703de53, type: 3}
+  - {fileID: 8300000, guid: 80dc5ad8104aab746af9cc0dcf6c63b4, type: 3}
+  - {fileID: 8300000, guid: 47caa8c6aab13814c8917e367d749df5, type: 3}
+  - {fileID: 8300000, guid: e11f12047ed107946a23092899f5718a, type: 3}
+  - {fileID: 8300000, guid: 7cefb785b9cdec2479766629c16ec2f6, type: 3}
+  - {fileID: 8300000, guid: 6d857d3836c5aeb41a4939b82ec609b0, type: 3}
+  - {fileID: 8300000, guid: 2ddbe38f2f132044e8abfb54477172df, type: 3}
+  - {fileID: 8300000, guid: dd3b519731cc21e40acfb36ca2f3d3c9, type: 3}
+  - {fileID: 8300000, guid: f7a91434f1db9f54bb8b5b6fd492b457, type: 3}
+  - {fileID: 8300000, guid: ec01239c7131a0348b8699831ff13bc7, type: 3}
+  - {fileID: 8300000, guid: 5bb3e749bee81734d9105c490b515d9a, type: 3}
+  - {fileID: 8300000, guid: bb5ac423c8045f9439755a2ca1c12323, type: 3}
+  - {fileID: 8300000, guid: ce0d129628edebc459bce978f31c27a3, type: 3}
+  volumeGrincement: {x: 0.12, y: 0.2, z: 0.3}
+  intervallePas: {x: 4, y: 8}
+  intervalleTrot: {x: 3, y: 6}
+  intervalleGalop: {x: 2, y: 4}
+  cliquetis: []
+  volumeCliquetis: {x: 0.25, y: 0.4}
+  chanceCliquetis: 0.35
+  volumeSelle: 0.4
+  variationHauteur: 0.06
+  variationVolume: 0.15
 --- !u!1 &9050088692708215712
 GameObject:
   m_ObjectHideFlags: 0

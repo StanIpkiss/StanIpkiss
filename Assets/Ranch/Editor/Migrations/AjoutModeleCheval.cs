@@ -117,11 +117,12 @@ namespace Ranch.Editeur
             importeur.animationType = ModelImporterAnimationType.Generic;
             importeur.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             importeur.importNormals = ModelImporterNormals.Import;
-            importeur.importBlendShapes = false;
+            importeur.importBlendShapes = true;     // morphologies Athletique / Robuste (shape keys de Blender, 2026-11-02)
             importeur.importCameras = false;
             importeur.importLights = false;
             importeur.animationCompression = ModelImporterAnimationCompression.Off;
             importeur.optimizeGameObjects = false;   // les os restent des Transform (le regard tourne les globes)
+            importeur.isReadable = true;             // PelageModele lit les mèches et le corps (la brosse couche les mèches qu'elle touche)
 
             // Les trois matériaux du FBX sont remplacés par les nôtres (sauf si un remplacement est déjà posé).
             var deja = importeur.GetExternalObjectMap();
@@ -276,6 +277,7 @@ namespace Ranch.Editeur
             AjouterGalopDirect(controleur);
             RegleDepartDuSaut(controleur);
             AssetDatabase.SaveAssets();
+            MangerAHauteur(controleur);
             return controleur;
         }
 
@@ -295,8 +297,36 @@ namespace Ranch.Editeur
             }
             AjouterGalopDirect(controleur);
             RegleDepartDuSaut(controleur);
+            MangerAHauteur(controleur);
             AssetDatabase.SaveAssets();
-            Debug.Log("Cheval : contrôleur réglé (galop direct depuis la marche, le trot et le canter ; départ du saut).");
+            Debug.Log("Cheval : contrôleur réglé (galop direct depuis la marche, le trot et le canter ; départ du saut ; manger à hauteur).");
+        }
+
+        // Manger à toute hauteur (2026-10-28, animation procédurale, Docs/Procedural.md) : l'état « Manger » mélange les deux clips entiers selon
+        // `HauteurRepas` (0 : idle_eating, la tête au sol, comme avant ; 1 : idle_main, la tête haute). Le dos, le cou et les pattes bougent ensemble
+        // comme dans les clips (les sabots restent posés) ; CouProcedural ne fait ensuite que les derniers centimètres. Les deux clips ont la même
+        // durée (12 s) : la descente de la tête reste au même moment. Relançable : déjà fait, rien ne change.
+        static void MangerAHauteur(AnimatorController controleur)
+        {
+            if (!controleur.parameters.Any(p => p.name == "HauteurRepas")) controleur.AddParameter("HauteurRepas", AnimatorControllerParameterType.Float);
+            var machine = controleur.layers[0].stateMachine;
+            var manger = machine.states.Select(e => e.state).FirstOrDefault(s => s.name == "Manger");
+            var repos = machine.states.Select(e => e.state).FirstOrDefault(s => s.name == "Repos");
+            if (manger == null || repos == null || manger.motion is BlendTree) return;
+            if (!(manger.motion is AnimationClip auSol) || !(repos.motion is AnimationClip teteHaute)) return;
+            var arbre = new BlendTree
+            {
+                name = "MangerAHauteur",
+                blendType = BlendTreeType.Simple1D,
+                blendParameter = "HauteurRepas",
+                useAutomaticThresholds = false,
+                hideFlags = HideFlags.HideInHierarchy,
+            };
+            arbre.AddChild(auSol, 0f);
+            arbre.AddChild(teteHaute, 1f);
+            AssetDatabase.AddObjectToAsset(arbre, controleur);
+            manger.motion = arbre;
+            EditorUtility.SetDirty(controleur);
         }
 
         // Le clip jump_full démarre accroupi (les postérieurs ne poussent qu'à 0,47 s de ses 1,1 s) alors que le cheval quitte le sol tout de suite :

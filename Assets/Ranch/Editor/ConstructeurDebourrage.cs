@@ -42,7 +42,83 @@ namespace Ranch.Editeur
 
             var rond = r.gameObject.AddComponent<RondDebourrage>();
             Regler(rond, "rayon", p => p.floatValue = rayon);
+            AjouterPancarteAuRond(r, PrefabModele(PrefabPancarteRond, ConstruireModelePancarteRond, DossierChevaux));
             return r;
+        }
+
+        const string PrefabPancarteRond = "PancarteRond";
+
+        // La pancarte du rond (prefab Chevaux/PancarteRond) : une planchette, une feuille et une pince, comme la fiche d'un box (face à +Z, vers le centre du rond).
+        static Transform ConstruireModelePancarteRond() => ModelePancarteEnclos(PrefabPancarteRond);
+
+        // Le même panneau pour la carrière (prefab Chevaux/PancarteCarriere, même script PancarteRond : il cherche son enclos, ici la Carriere).
+        const string PrefabPancarteCarriere = "PancarteCarriere";
+        static Transform ConstruireModelePancarteCarriere() => ModelePancarteEnclos(PrefabPancarteCarriere);
+
+        static Transform ModelePancarteEnclos(string nom)
+        {
+            var r = new GameObject(nom).transform;
+            var bois = MateriauExistant("BoisFiche", new Color(0.5f, 0.34f, 0.2f));
+            var papier = MateriauExistant("PapierFiche", new Color(0.95f, 0.94f, 0.88f));
+            var metal = MateriauExistant("MetalEtrier", new Color(0.62f, 0.62f, 0.64f));
+            Bloc(PrimitiveType.Cube, "Planchette", r, Vector3.zero, new Vector3(0.42f, 0.55f, 0.03f), bois, false);
+            Bloc(PrimitiveType.Cube, "Feuille", r, new Vector3(0f, -0.02f, 0.018f), new Vector3(0.34f, 0.44f, 0.006f), papier, false);
+            Bloc(PrimitiveType.Cube, "Pince", r, new Vector3(0f, 0.25f, 0.025f), new Vector3(0.16f, 0.05f, 0.025f), metal, false);
+            var prise = r.gameObject.AddComponent<BoxCollider>();
+            prise.center = new Vector3(0f, 0f, 0.1f);
+            prise.size = new Vector3(0.8f, 0.9f, 0.4f);
+            r.gameObject.AddComponent<PancarteRond>();
+            return r;
+        }
+
+        // Sur la lisse du haut, côté intérieur, sur le côté qui touche le poteau des gonds, à 1 m de lui (Benjamin, 2026-10-30, capture à l'appui). Déjà là :
+        // remise à cette place.
+        static void AjouterPancarteAuRond(Transform rond, GameObject prefab)
+        {
+            float rayon = RayonDuRond;
+            Vector3 Coin(int i)
+            {
+                float angle = (i + 0.5f) * 2f * Mathf.PI / CotesDuRond;
+                return new Vector3(Mathf.Sin(angle) * rayon, 0f, Mathf.Cos(angle) * rayon);
+            }
+            Vector3 gonds = Coin(1), suivant = Coin(2);
+            Vector3 point = gonds + (suivant - gonds).normalized * 1f;
+            // Vers l'intérieur, perpendiculaire à la lisse.
+            Vector3 dedans = Vector3.Cross(Vector3.up, (suivant - gonds).normalized);
+            if (Vector3.Dot(dedans, -point) < 0f) dedans = -dedans;
+            var pancarte = rond.Find(PrefabPancarteRond);
+            if (!pancarte) pancarte = ((GameObject)PrefabUtility.InstantiatePrefab(prefab, rond)).transform;
+            pancarte.SetLocalPositionAndRotation(point + dedans * 0.06f + Vector3.up * 1f, Quaternion.LookRotation(dedans));
+        }
+
+        // Le rond déjà fait : son prefab reçoit la pancarte (les scènes qui le contiennent la montrent aussitôt).
+        [MenuItem("Ranch/Migrations/Chevaux : pancarte du rond de débourrage")]
+        public static void AjouterPancarteRond()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("Ranch : quitte le mode Play avant cette migration.");
+                return;
+            }
+            var prefabRond = TrouverPrefab(PrefabRondDebourrage);
+            if (!prefabRond)
+            {
+                Debug.LogWarning("Ranch : pas de prefab RondDebourrage : lance d'abord « Chevaux : rond de débourrage et approche ».");
+                return;
+            }
+            var pancarte = PrefabModele(PrefabPancarteRond, ConstruireModelePancarteRond, DossierChevaux);
+            bool change = false;
+            ModifierPrefab(AssetDatabase.GetAssetPath(prefabRond), contenu =>
+            {
+                var avant = contenu.transform.Find(PrefabPancarteRond);
+                Vector3 position = avant ? avant.localPosition : Vector3.positiveInfinity;
+                AjouterPancarteAuRond(contenu.transform, pancarte);
+                change = (contenu.transform.Find(PrefabPancarteRond).localPosition - position).sqrMagnitude > 1e-6f;
+                return change;
+            });
+            AssetDatabase.SaveAssets();
+            Debug.Log(change ? "Ranch : pancarte sur la clôture du rond de débourrage, près du poteau des gonds (prefab Chevaux/PancarteRond). Elle apparaît dans les scènes."
+                             : "Ranch : la pancarte du rond est déjà à sa place.");
         }
 
         // Le rond et un cheval à débourrer dedans, dans la scène ouverte (le bac à sable), s'ils n'y sont pas ; « faits » reçoit ce qui est posé.
@@ -60,8 +136,11 @@ namespace Ranch.Editeur
             {
                 var cheval = InstancierPrefab(PrefabCheval, ConstruireModeleChevalMonte, rond.TransformPoint(new Vector3(0f, 0.05f, 2.5f)), Quaternion.identity, DossierChevaux);
                 cheval.name = NomChevalAApprocher;
-                cheval.gameObject.AddComponent<Debourrage>();
-                faits.Add("cheval à débourrer dans le rond");
+                // Un cheval sauvage (règle de Benjamin, 2026-10-29 : les chevaux achetés sont débourrés, les sauvages se débourreront au lasso) : il ne se laisse
+                // pas approcher.
+                var sauvage = cheval.GetComponent<BeteSauvage>();
+                if (sauvage) Regler(sauvage, "sauvage", p => p.boolValue = true);
+                faits.Add("cheval sauvage dans le rond");
             }
         }
 

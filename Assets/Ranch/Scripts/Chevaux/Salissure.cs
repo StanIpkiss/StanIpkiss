@@ -13,6 +13,9 @@ namespace Ranch
     //  - la brosse (BrosseBox) frotte patte par patte et le corps.
     // Rendu : une « coque » de boue (copie un peu plus grosse de chaque morceau du modèle, avec la texture de boue) dont le seuil de
     // découpe suit la quantité : la boue apparaît en taches, d'abord au bas des pattes, puis monte et couvre. Les coques sont créées au lancement.
+    // Sur le vrai modèle animé (Benjamin, 2026-11-04 : les coques n'existent que sur le cheval en cubes, caché) : la PEAU SALE, une copie du maillage « Corps » dessinée
+    // par-dessus (shader Ranch/BoueSommets), un voile de poussière calculé au pixel ; chaque sommet porte sa quantité, et le jet
+    // l'enlève là où il frappe la peau (Nettoyer).
     // La propreté du cheval (0-100) en découle : Cheval.Proprete.
     [RequireComponent(typeof(Cheval))]
     public class Salissure : MonoBehaviour
@@ -74,6 +77,8 @@ namespace Ranch
         [SerializeField] Zone corps;
 
         public const int NombrePattes = 4;
+        // Tout le cheval d'un coup (le lavage : un flanc entier, puis l'autre).
+        public const int ZoneEntiere = NombrePattes + 1;
         // L'affichage figé d'une zone qu'on lave (-1 : non figé) : la saleté qu'on voit ne rétrécit plus partout, elle s'efface là où le jet passe.
         readonly float[] niveauGele = { -1f, -1f, -1f, -1f, -1f };
         // Le poil mouillé de chaque zone (0 : sec, 1 : trempé), non sauvegardé : il sèche en quelques dizaines de secondes.
@@ -135,6 +140,11 @@ namespace Ranch
         public void Mouiller(int zone, float quantite)
         {
             if (quantite <= 0f) return;
+            if (zone == ZoneEntiere)
+            {
+                for (int z = 0; z < ZoneEntiere; z++) Mouiller(z, quantite);
+                return;
+            }
             mouille[zone] = Mathf.Clamp01(mouille[zone] + quantite);
             aChange = true;
         }
@@ -145,6 +155,11 @@ namespace Ranch
         public void Frotter(int zone, float quantite)
         {
             if (quantite <= 0f) return;
+            if (zone == ZoneEntiere)
+            {
+                for (int z = 0; z < ZoneEntiere; z++) Frotter(z, Quantite(z));
+                return;
+            }
             if (zone >= NombrePattes) corps.quantite = Mathf.Max(0f, corps.quantite - quantite);
             else pattes[zone].quantite = Mathf.Max(0f, pattes[zone].quantite - quantite);
             aChange = true;
@@ -156,6 +171,11 @@ namespace Ranch
         // jet passe (Nettoyer). Repartir de la texture d'origine : les trous d'un lavage précédent sont rebouchés.
         public void Geler(int zone)
         {
+            if (zone == ZoneEntiere)
+            {
+                for (int z = 0; z < ZoneEntiere; z++) Geler(z);
+                return;
+            }
             Degeler(zone);
             niveauGele[zone] = Quantite(zone);
             aChange = true;
@@ -164,7 +184,15 @@ namespace Ranch
         // Fin du lavage de cette zone : la saleté s'affiche de nouveau selon sa quantité (les trous disparaissent).
         public void Degeler(int zone)
         {
+            if (zone == ZoneEntiere)
+            {
+                for (int z = 0; z < ZoneEntiere; z++) Degeler(z);
+                return;
+            }
             niveauGele[zone] = -1f;
+            if (peau != null)
+                for (int i = 0; i < peau.laves.Length; i++)
+                    if (peau.zones[i] == zone) peau.laves[i] = 0f;
             foreach (var coque in coques)
             {
                 if (coque.zone != zone || !coque.peinture) continue;
@@ -179,7 +207,9 @@ namespace Ranch
         // dans sa texture (alpha à 0 : la boue n'y est plus). Retourne vrai si le jet touche la boue de la zone.
         public bool Nettoyer(int zone, Vector3 origine, Vector3 direction, float rayon)
         {
-            if (!textureBoue || !textureBoue.isReadable || niveauGele[zone] < 0f) return false;
+            if (niveauGele[Mathf.Min(zone, NombrePattes)] < 0f) return false;
+            if (peau != null) return NettoyerPeau(zone, origine, direction, rayon);
+            if (!textureBoue || !textureBoue.isReadable) return false;
             // La coque de la zone que le jet touche en premier (un lancer de rayon sur les triangles de chaque morceau).
             tamponRendus.Clear();
             tamponCoques.Clear();
@@ -199,6 +229,20 @@ namespace Ranch
         readonly System.Collections.Generic.List<Renderer> tamponRendus = new System.Collections.Generic.List<Renderer>();
         readonly System.Collections.Generic.List<Coque> tamponCoques = new System.Collections.Generic.List<Coque>();
 
+        // Le débogage : poser son niveau de saleté (terre), pour essayer le lavage sans le promener.
+        public void Salir(float quantite)
+        {
+            var terre = ProfilDe(MatiereSale.Terre);
+            for (int i = 0; i < NombrePattes; i++)
+            {
+                pattes[i].quantite = quantite;
+                pattes[i].couleur = terre.couleur;
+            }
+            corps.quantite = quantite;
+            corps.couleur = terre.couleur;
+            aChange = true;
+        }
+
         // Tout nettoyer d'un coup (l'eau, plus tard).
         public void Laver()
         {
@@ -216,6 +260,8 @@ namespace Ranch
             for (int i = 0; i < NombrePattes; i++) InitialiserCouleur(ref pattes[i]);
             InitialiserCouleur(ref corps);
             CreerCoques();
+            CreerPeauSale();
+            Appliquer();
         }
 
         void InitialiserCouleur(ref Zone zone)
@@ -255,6 +301,7 @@ namespace Ranch
                     humide = true;
                 }
 
+            SuivreMorpho();
             if ((aChange || humide) && Time.time >= prochainRendu)
             {
                 prochainRendu = Time.time + 0.1f;
@@ -377,6 +424,7 @@ namespace Ranch
         // (plus sombre et plus luisante quand elle est humide).
         void Appliquer()
         {
+            AppliquerPeau();
             if (coques.Count == 0) return;
             if (bloc == null) bloc = new MaterialPropertyBlock();
             foreach (var coque in coques)
@@ -416,6 +464,234 @@ namespace Ranch
                 else if (textureBoue) bloc.SetTexture(IdTexture, textureBoue);
                 coque.rendu.SetPropertyBlock(bloc);
             }
+        }
+
+        // ───── La peau sale (le vrai modèle) ─────
+
+        class PeauSale
+        {
+            public SkinnedMeshRenderer source, rendu;
+            public Mesh mesh;
+            public byte[] zones;
+            // Ce que le jet a enlevé du sommet (0 à 1), son côté (X de repos), et ses triangles ; `salis` : la saleté s'y voit (ailleurs, pas besoin de l'arroser).
+            public float[] laves, cotes;
+            public bool[] salis, aLaver;
+            public int[] triangles;
+            public Color[] couleurs;
+            public Bounds[] etendues;
+            public readonly System.Collections.Generic.List<Vector3> sommets = new System.Collections.Generic.List<Vector3>();
+            public int imageSommets = -1;
+        }
+        PeauSale peau;
+        float prochaineMorpho;
+
+        [Header("La boue sur la peau")]
+        [Tooltip("Sous cette part de sa hauteur (tête comprise), un sommet est sur une patte ; au-dessus, sur le corps : sous le ventre.")]
+        [SerializeField, Range(0.2f, 0.8f)] float hauteurPattes = 0.34f;
+        [Tooltip("Jusqu'où la boue monte sur la patte (0 : au sabot, 1 : en haut de la patte).")]
+        [SerializeField, Range(0f, 1f)] float hautBoue = 0.5f;
+
+        // Le lavage se cale sur le vrai corps.
+        public bool AvecPeau => peau != null;
+
+        // Où est cette zone, dans le repère du cheval (la pose de repos) : la tête et l'encolure font partie du corps.
+        public bool Etendue(int zone, out Bounds etendue)
+        {
+            etendue = default;
+            if (peau == null) return false;
+            etendue = peau.etendues[zone];
+            return etendue.size.sqrMagnitude > 0f;
+        }
+
+        // Avant de laver un flanc : ce que le joueur doit nettoyer, c'est ce qui est sali et tourné vers ses yeux (le ventre, l'intérieur d'une patte, il ne les voit pas :
+        // ils partent avec le reste). `cote` -1 ou 1 : ce flanc (ce qui est au milieu compte pour les deux).
+        public void PreparerLavage(int zone, int cote, Vector3 oeil)
+        {
+            if (peau == null) return;
+            normalesPeau.Clear();
+            PeauAnimee.Sommets(peau.source, peau.sommets, normalesPeau);
+            if (peau.aLaver == null) peau.aLaver = new bool[peau.zones.Length];
+            for (int i = 0; i < peau.aLaver.Length; i++)
+                peau.aLaver[i] = i < peau.sommets.Count && DansLaZone(i, zone) && peau.cotes[i] * cote >= -MilieuDuDos && peau.salis[i]
+                                 && Vector3.Dot(normalesPeau[i], (oeil - peau.sommets[i]).normalized) > ToutJusteVisible;
+        }
+
+        readonly System.Collections.Generic.List<Vector3> normalesPeau = new System.Collections.Generic.List<Vector3>();
+        const float ToutJusteVisible = 0.1f, LaveAssez = 0.8f;
+
+        // La part lavée de ce que PreparerLavage a retenu (0 à 1).
+        public float PartLavee()
+        {
+            if (peau == null || peau.aLaver == null) return 0f;
+            int total = 0, laves = 0;
+            for (int i = 0; i < peau.aLaver.Length; i++)
+            {
+                if (!peau.aLaver[i]) continue;
+                total++;
+                if (peau.laves[i] >= LaveAssez) laves++;
+            }
+            return total > 0 ? laves / (float)total : 1f;
+        }
+
+        bool DansLaZone(int sommet, int zone) => zone == ZoneEntiere || peau.zones[sommet] == zone;
+
+        const float MilieuDuDos = 0.1f;
+        // Le corps, à partir de cette hauteur (m au-dessus de son bas) : presque rien, pas besoin de l'arroser pour finir la partie.
+        const float HauteurSalie = 0.45f;
+        static readonly int IdRelief = Shader.PropertyToID("_BumpMap"), IdLustreBoue = Shader.PropertyToID("_Lustre");
+
+        void CreerPeauSale()
+        {
+            SkinnedMeshRenderer source = null;
+            foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (r.name == "Corps" || (!source && r.name.StartsWith("Corps"))) source = r;
+            var shader = Shader.Find("Ranch/BoueSommets");
+            if (!source || !source.sharedMesh || !shader) return;
+            if (!source.sharedMesh.isReadable)
+            {
+                Debug.LogWarning("Ranch : le maillage du cheval n'est pas lisible : pas de boue sur la peau.", this);
+                return;
+            }
+            var mesh = Instantiate(source.sharedMesh);
+            mesh.name = "Boue";
+            var objet = new GameObject("Boue");
+            objet.transform.SetParent(source.transform.parent, false);
+            objet.transform.SetLocalPositionAndRotation(source.transform.localPosition, source.transform.localRotation);
+            objet.transform.localScale = source.transform.localScale;
+            var rendu = objet.AddComponent<SkinnedMeshRenderer>();
+            rendu.sharedMesh = mesh;
+            rendu.bones = source.bones;
+            rendu.rootBone = source.rootBone;
+            rendu.localBounds = source.localBounds;
+            rendu.updateWhenOffscreen = source.updateWhenOffscreen;
+            var materiau = new Material(shader);
+            if (materiauCoque)
+            {
+                if (materiauCoque.HasProperty(IdRelief) && materiauCoque.GetTexture(IdRelief)) materiau.SetTexture(IdRelief, materiauCoque.GetTexture(IdRelief));
+            }
+            rendu.sharedMaterial = materiau;
+            rendu.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rendu.receiveShadows = false;
+
+            int n = mesh.vertexCount;
+            peau = new PeauSale { source = source, rendu = rendu, mesh = mesh, zones = new byte[n], salis = new bool[n], laves = new float[n], cotes = new float[n],
+                                  couleurs = new Color[n], triangles = mesh.triangles, etendues = new Bounds[ZoneEntiere + 1] };
+            PeauAnimee.Sommets(source, peau.sommets, null);
+            float bas = float.MaxValue, haut = float.MinValue;
+            var locaux = new System.Collections.Generic.List<Vector3>(n);
+            for (int i = 0; i < Mathf.Min(n, peau.sommets.Count); i++)
+            {
+                locaux.Add(transform.InverseTransformPoint(peau.sommets[i]));
+                bas = Mathf.Min(bas, locaux[i].y);
+                haut = Mathf.Max(haut, locaux[i].y);
+            }
+            float limite = Mathf.Lerp(bas, haut, hauteurPattes);
+            var vues = new bool[ZoneEntiere + 1];
+            for (int i = 0; i < locaux.Count; i++)
+            {
+                Vector3 v = locaux[i];
+                bool patte = v.y < limite;
+                int zone = patte ? (v.z >= 0f ? 0 : 2) + (v.x >= 0f ? 1 : 0) : NombrePattes;
+                peau.zones[i] = (byte)zone;
+                peau.cotes[i] = v.x;
+                peau.salis[i] = v.y < limite + HauteurSalie;
+                foreach (int z in new[] { zone, ZoneEntiere })
+                {
+                    if (vues[z]) peau.etendues[z].Encapsulate(v);
+                    else peau.etendues[z] = new Bounds(v, Vector3.zero);
+                    vues[z] = true;
+                }
+            }
+            // La position de repos : la saleté y est accrochée (le corps n'a pas d'UV libres).
+            mesh.SetUVs(3, locaux);
+            materiau.SetFloat("_HautPattes", Mathf.Lerp(bas, limite, hautBoue));
+            materiau.SetFloat("_BasCorps", limite);
+        }
+
+        void AppliquerPeau()
+        {
+            if (peau == null) return;
+            // La couleur des sommets est lue telle quelle, en linéaire : sans la conversion, une terre sombre s'affiche beige.
+            float humide = corps.humide;
+            for (int i = 0; i < NombrePattes; i++) humide = Mathf.Max(humide, pattes[i].humide);
+            peau.rendu.sharedMaterial.SetFloat(IdLustreBoue, Mathf.Lerp(0.05f, 0.55f, humide));
+            for (int i = 0; i < peau.couleurs.Length; i++)
+            {
+                int z = peau.zones[i];
+                var zone = z >= NombrePattes ? corps : pattes[z];
+                float niveau = Mathf.Clamp01(niveauGele[z] >= 0f ? niveauGele[z] : zone.quantite);
+                Color couleur = Color.Lerp(zone.couleur, zone.couleur * 0.7f, zone.humide).linear;
+                // Le shader en fait son voile de poussière, et choisit où elle se pose.
+                couleur.a = niveau < 0.03f ? 0f : niveau * (1f - peau.laves[i]);
+                peau.couleurs[i] = couleur;
+            }
+            peau.mesh.colors = peau.couleurs;
+        }
+
+        // Le jet frappe la zone : il cherche le premier triangle de la peau qu'il touche (le maillage est en grandes facettes : un jet entre trois sommets doit compter), et
+        // la boue part autour du point touché et sur ce triangle ; à la même profondeur, le dessous : une patte est fine, l'eau en fait le tour.
+        bool NettoyerPeau(int zone, Vector3 origine, Vector3 direction, float rayon)
+        {
+            if (peau.imageSommets != Time.frameCount)
+            {
+                peau.imageSommets = Time.frameCount;
+                PeauAnimee.Sommets(peau.source, peau.sommets, null);
+            }
+            var sommets = peau.sommets;
+            if (sommets.Count != peau.zones.Length) return false;
+            var tris = peau.triangles;
+            float premier = float.MaxValue;
+            int touche = -1;
+            for (int k = 0; k < tris.Length; k += 3)
+                if (Rencontre(origine, direction, sommets[tris[k]], sommets[tris[k + 1]], sommets[tris[k + 2]], out float t) && t < premier)
+                {
+                    premier = t;
+                    touche = k;
+                }
+            if (touche < 0) return false;
+            Vector3 point = origine + direction * premier;
+            float portee = rayon * 1.6f;
+            for (int i = 0; i < sommets.Count; i++)
+            {
+                if (!DansLaZone(i, zone)) continue;
+                Vector3 v = sommets[i] - origine;
+                float t = Vector3.Dot(v, direction);
+                float d = (v - direction * t).magnitude;
+                if (t > premier + EpaisseurLavee || d > portee) continue;
+                peau.laves[i] = Mathf.Max(peau.laves[i], 1f - Mathf.Pow(d / portee, 4f));
+            }
+            for (int k = 0; k < 3; k++)
+                if (DansLaZone(tris[touche + k], zone)) peau.laves[tris[touche + k]] = 1f;
+            aChange = true;
+            return true;
+        }
+
+        // Le rayon traverse ce triangle (Möller-Trumbore), à `t` de son départ.
+        static bool Rencontre(Vector3 o, Vector3 d, Vector3 a, Vector3 b, Vector3 c, out float t)
+        {
+            t = 0f;
+            Vector3 ab = b - a, ac = c - a, p = Vector3.Cross(d, ac);
+            float det = Vector3.Dot(ab, p);
+            if (Mathf.Abs(det) < 1e-7f) return false;
+            float inverse = 1f / det;
+            Vector3 s = o - a;
+            float u = Vector3.Dot(s, p) * inverse;
+            if (u < 0f || u > 1f) return false;
+            Vector3 q = Vector3.Cross(s, ab);
+            float v = Vector3.Dot(d, q) * inverse;
+            if (v < 0f || u + v > 1f) return false;
+            t = Vector3.Dot(ac, q) * inverse;
+            return t > 0f;
+        }
+
+        const float EpaisseurLavee = 0.45f;
+
+        // La copie suit la morphologie du cheval (ses formes).
+        void SuivreMorpho()
+        {
+            if (peau == null || Time.time < prochaineMorpho) return;
+            prochaineMorpho = Time.time + 0.5f;
+            for (int i = 0; i < peau.mesh.blendShapeCount; i++) peau.rendu.SetBlendShapeWeight(i, peau.source.GetBlendShapeWeight(i));
         }
 
         // Une valeur changée dans l'inspecteur en Play se voit tout de suite.

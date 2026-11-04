@@ -1,6 +1,6 @@
 # Outils de travail : aller plus vite entre Benjamin, Unity, Blender et Claude
 
-Relu le 2026-10-26. Les outils qui ne sont pas du jeu : ils servent à régler, signaler, vérifier et exporter plus vite.
+Relu le 2026-10-29 (vérification des équipements, Play rapide, refus du banc sur du vieux code) ; avant : 2026-10-26. Les outils qui ne sont pas du jeu : ils servent à régler, signaler, vérifier et exporter plus vite.
 Menu **Ranch > Outils** dans Unity ; scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
 
 ## 1. Garder les réglages du jeu — RETIRÉ (2026-10-26)
@@ -57,6 +57,11 @@ Ce qu'il cherche :
 - **enum renuméroté** : `Editor/Outils/EnumsReference.txt` garde le numéro de chaque valeur des enums `Ranch` ; une nouvelle valeur est
   apprise, un numéro changé est une erreur (tout ce qui était réglé ou sauvé change) jusqu'à « Accepter les enums actuels ».
 
+- **équipement du cheval** (2026-10-29, après le licol vide) : chaque prefab de `Prefabs/Chevaux/Equipements` doit avoir des maillages
+  **animés** (SkinnedMeshRenderer avec des os ; sinon il ne suit pas les os du cheval, et l'erreur dit si son FBX est importé en Rig « None ») et
+  lisibles (Read/Write, en « attention »). Avant chaque essai : seulement ce dossier (rapide) ; « Vérifier le projet » ajoute tous les prefabs :
+  un `Licol` sans pièce animée, et la peau « Corps » d'un cheval non lisible (les mini-jeux du mousqueton ne verraient pas la tête).
+
 Pas encore : savoir quelles migrations sont passées dans quelle scène (elles n'en gardent pas la trace).
 
 Trouvé le 2026-10-26 dans `BacASable` : `Mangeoire.RemplissageMangeoire.sonArrachement` (lien cassé) et 4 réglages `emmelement` de
@@ -92,8 +97,49 @@ doigts (si « orienter doigts »), **cyan** poignet gauche (objet à deux mains)
 Pour chaque fiche de `INDEX.md`, compare sa date « Relu le » à la dernière modification des scripts de ses dossiers et liste celles en
 retard. Le 2026-10-26 : 19 fiches sur 26.
 
+## 7. Ranger les migrations jouées (`Editor/Outils/RangementMigrations.cs`, 2026-10-27)
+
+« Ranch > Outils > Ranger les migrations jouées » : une fenêtre liste chaque fichier de `Editor/Migrations` avec ses entrées de menu.
+On coche celles déjà jouées partout, « Ranger » les sort du projet : fichier et .meta dans `Sauvegardes/Migrations-rangees/` (hors de
+Assets : plus compilées, plus dans le menu), rien n'est détruit ; « Remettre » les ramène. Une migration dont un nom (type, méthode, même
+privée dans une classe partagée comme `ConstructeurScene`) sert ailleurs est grisée. Ce repérage par le texte n'est pas sûr : le premier
+rangement (94 fichiers) a cassé la compilation (`GeometrieTonTerrain`, `LierModelesPoulailler`, `Etape`, `PoserTonTerrainEtLaSuite`
+servaient ailleurs) et tout a été remis. Depuis, `GardeCompilation` laisse Unity recompiler après un rangement : en cas d'erreur, les
+migrations rangées qui déclarent un nom cité par une erreur reviennent seules (toutes si aucun nom n'est reconnu), jusqu'à ce que ça compile.
+Demandé par Benjamin : le menu Migrations était trop long.
+
+## 8. Play rapide (`Editor/Outils/PlayRapide.cs`, 2026-10-29, accord de Benjamin)
+
+« Ranch > Outils > Play rapide (sans rechargement des scripts) » (coché : actif ; activé une fois tout seul, ensuite c'est le menu) : Unity entre en
+Play **sans recharger les scripts** (Enter Play Mode Options, Disable Domain Reload ; la scène est toujours rechargée). Un essai du banc
+(`LongeBox`) passe de 24 s à 10 s.
+- Sans rechargement, les variables `static` des scripts garderaient leur valeur d'un Play à l'autre (argent, pause, tutoriel, listes de bêtes).
+  `PlayRapide` relève la valeur de départ de chaque champ static des types `Ranch` juste après le chargement des scripts et la remet à chaque entrée
+  en Play et à chaque retour dans l'éditeur ; les collections en lecture seule sont vidées. Exception : ce qui vise un **asset du projet**
+  (`ReglagesRanch.Charges`, posé par l'`OnEnable` de l'asset, qu'un Play sans rechargement ne rappelle pas : sans elle, « pas de ReglagesRanch
+  chargé, l'argent de départ est à 0 ») est gardé.
+- Les abonnements faits au début du Play (`Signalement`, `PoseAutomatique`…) se désabonnent avant de se réabonner : pas de doublon.
+- **Pour un nouveau script** : une valeur static qui doit repartir à zéro est prise en charge seule ; une valeur qui doit SURVIVRE à un Play doit
+  venir d'un asset, d'un fichier ou d'`EditorPrefs`, comme avec le rechargement. En cas de comportement bizarre au deuxième Play : couper le menu
+  pour voir si c'est lui.
+- Vérifié : `LongeBox`, `LicolCheval`, `LongeCheval` passent (seule l'erreur connue `CoucheTerrain` reste). `LongeCheval` : le cheval a fait
+  7,1 m (7,4 avant) pour 8,8 m : écart non expliqué (pas prouvé dû au Play rapide), la tolérance de l'essai suit maintenant la géométrie de départ.
+
+## 9. Le banc refuse un essai sur du vieux code (2026-10-29)
+
+Si les scripts ne compilent pas, Unity garde l'ancien code et l'essai mentirait (deux fois le 2026-10-29). `EssaisDansEditeur` refuse alors la
+demande (`EditorUtility.scriptCompilationFailed`) et écrit les erreurs (relevées par `CompilationPipeline`) dans `etat_editeur.txt` ;
+`lancer-dans-editeur.ps1` les affiche et sort avec le code 2. Il refuse aussi de lire un rapport plus vieux que la demande (« l'essai n'a pas
+tourné »). Essayé avec un fichier volontairement faux : refusé, erreur `CS1519` affichée.
+
 ## Pas encore fait
 
 - **Objets décrits par des fiches de données** (un `ScriptableObject` par objet : type, nom, prix, tenu ou posé, prise, image) pour ne
   plus toucher 8 fichiers par objet (recette « objet d'inventaire » de `INDEX.md`) : un remaniement de l'inventaire et de la sauvegarde,
   plan à valider avec Benjamin avant de commencer.
+
+## Débogage de l'élevage (2026-10-30)
+
+« Ranch > Débogage > Élevage (tester une compétence) » (`Editor/Outils/DebogageElevage.cs`), demandé par Benjamin pour tester plus vite : une fenêtre qui sert **en Play**. Le cheval : celui sélectionné dans la scène, sinon le plus proche du rond (pas sauvage). **Acquis** (2026-10-30, Benjamin : « je coche ce qu'il a acquis ») : une case par compétence d'élevage (Mener, Obéissance, Saut) ; cochée = acquise (100 %), décochée = 0 (`EducationCheval.PoserNiveau`) ; un niveau entre les deux s'affiche à côté du nom ; le titre dit si le cheval est élevé. « **Tester Mener** » / « **Tester Obéissance** » : le cheval au milieu du rond, le joueur à côté de sa tête, la selle retirée, le licol mis (pièce du prefab `Objets/Licol`), une longe clipsée et mise en main (ou celle qui traîne reprise), son attente annulée, puis la séance lancée (`SeanceMener` / `SeanceSelle.Lancer`). Pendant une séance : son état et « Arrêter la séance ». « Annuler les temps d'attente ». Rien n'est sauvegardé. Compilé, pas essayé au banc.
+
+Section « Compétition » (2026-11-04) : case « Arrêt glissé acquis » (100 %, décochée : 0) et curseur du niveau, pour voir la glisse en cours d'apprentissage. Le cheval monté est choisi d'office.

@@ -31,6 +31,12 @@ namespace Ranch
         [SerializeField, Min(0f)] float basculeCheval = 3.5f;
         [Tooltip("Le tonus des articulations (par kg du segment) : plus il est haut, moins les membres balancent.")]
         [SerializeField, Min(0f)] float amortissementArticulations = 1.5f;
+        [Header("Son")]
+        [Tooltip("Le corps qui tombe (un tiré au hasard ; vide : muet). Pack « All In One Horse » : Body_Falls/Horse_Body_Fall_Ground_*.")]
+        [SerializeField] AudioClip[] sonsChute = new AudioClip[0];
+        [Tooltip("Secondes entre le choc et le bruit du corps au sol (le temps qu'il bascule).")]
+        [SerializeField, Min(0f)] float delaiSonChute = 0.35f;
+        [SerializeField, Range(0f, 1f)] float volumeChute = 1f;
 
         // Un corps du ragdoll : un os, la capsule qui le couvre, son articulation avec le corps du dessus.
         // Dimensions en mètres DU MODÈLE (avant l'échelle du prefab).
@@ -134,10 +140,29 @@ namespace Ranch
             StartCoroutine(Sequence(cavalier, vitesse));
         }
 
+        // Le corps qui touche le sol, `delaiSonChute` après le choc, là où est le cheval.
+        IEnumerator SonDeChute()
+        {
+            yield return new WaitForSeconds(delaiSonChute);
+            var clip = sonsChute[Random.Range(0, sonsChute.Length)];
+            if (!clip) yield break;
+            var source = GetComponent<AudioSource>();
+            if (!source)
+            {
+                source = gameObject.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                source.spatialBlend = 1f;
+                source.minDistance = 3f;
+                source.maxDistance = 40f;
+            }
+            source.PlayOneShot(clip, volumeChute);
+        }
+
         IEnumerator Sequence(Mains cavalier, Vector3 vitesse)
         {
             var joueur = cavalier.Joueur;
-            StartCoroutine(ProjeterJoueur(joueur, vitesse));
+            ProjeterJoueur(joueur, vitesse);
+            if (sonsChute != null && sonsChute.Length > 0) StartCoroutine(SonDeChute());
             if (pret) yield return RagdollEtRelevage(vitesse, joueur);
             else yield return new WaitForSeconds(auSolMin + relevage);
             cheval.FinDeChute();
@@ -145,47 +170,12 @@ namespace Ranch
 
         // ───── Le cavalier ─────
 
-        IEnumerator ProjeterJoueur(Joueur joueur, Vector3 vitesse)
+        // Projeté (ChuteJoueur, commun avec la ruade) : il garde une part de la vitesse du cheval, monte un peu, part un peu de côté.
+        void ProjeterJoueur(Joueur joueur, Vector3 vitesse)
         {
-            var controleur = joueur.GetComponent<CharacterController>();
-            var objet = joueur.gameObject;
-            var rb = objet.AddComponent<Rigidbody>();
-            rb.mass = 80f;
-            rb.freezeRotation = true;
-            rb.interpolation = RigidbodyInterpolation.Interpolate;
-            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            var capsule = objet.AddComponent<CapsuleCollider>();
-            capsule.center = controleur.center;
-            capsule.radius = controleur.radius;
-            capsule.height = controleur.height;
             Vector3 lateral = Vector3.Cross(Vector3.up, vitesse.sqrMagnitude > 0.01f ? vitesse : transform.forward).normalized;
-            rb.linearVelocity = vitesse * partVitesseJoueur + Vector3.up * lancerJoueur + lateral * Random.Range(-1.5f, 1.5f);
+            ChuteJoueur.Renverser(joueur, vitesse * partVitesseJoueur + Vector3.up * lancerJoueur + lateral * Random.Range(-1.5f, 1.5f), joueurAuSol, auSolMin, auSolMax);
             collidersJoueur = joueur.GetComponentsInChildren<Collider>(true);
-
-            float signe = Random.value < 0.5f ? -1f : 1f;
-            float t = 0f, immobile = 0f;
-            float duree = 0f;
-            while (true)
-            {
-                t += Time.deltaTime;
-                // La caméra se renverse (roulis) et plonge, puis se redresse : en roulant, il se relève.
-                float decroit = Mathf.Exp(-t * 0.9f);
-                joueur.SecousseCamera = new Vector2(-22f * decroit * Mathf.Sin(t * 5f), signe * 70f * decroit);
-                bool calme = rb.linearVelocity.sqrMagnitude < 0.25f;
-                immobile = calme && t > 0.6f ? immobile + Time.deltaTime : 0f;
-                duree = t;
-                if (immobile > joueurAuSol && t > auSolMin) break;
-                if (t > auSolMax + joueurAuSol) break;
-                yield return null;
-            }
-            joueur.SecousseCamera = Vector2.zero;
-            Destroy(capsule);
-            Destroy(rb);
-            yield return null;
-            // Debout : le CharacterController reprend, les pieds sur ce qu'il y a dessous.
-            if (Physics.Raycast(objet.transform.position + Vector3.up * 1f, Vector3.down, out var sol, 3f, ~0, QueryTriggerInteraction.Ignore))
-                objet.transform.position = sol.point + Vector3.up * 0.02f;
-            controleur.enabled = true;
         }
 
         // ───── Le cheval ─────

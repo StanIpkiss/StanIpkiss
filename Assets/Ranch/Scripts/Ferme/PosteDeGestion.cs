@@ -186,7 +186,6 @@ namespace Ranch
             objetCache = null;
             mains.MiniJeuEnCours = false;
             mains.Joueur.RegardBloque = false;
-            mains.Consigne = null;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
@@ -280,7 +279,6 @@ namespace Ranch
         {
             var survole = ElementSous(sol);
             string refus = survole ? ZoneRanch.RefusStock(survole) : null;
-            mains.Consigne = "Ranger dans le stock : clique l'élément à ranger    Clic droit : annuler";
             contour.enabled = survole;
             nomAffiche = !survole ? null : refus == null ? $"Ranger {survole.Nom}" : $"{survole.Nom} : {refus}";
             if (!survole) return;
@@ -294,9 +292,6 @@ namespace Ranch
         void Survoler(Vector3 sol, bool clic)
         {
             var survole = ElementSous(sol);
-            mains.Consigne = survole
-                ? $"Clic : déplacer {survole.Nom}    Clic molette + glisser : vue    Molette : zoom    [{toucheQuitter}] ou Échap : quitter"
-                : $"Ton ranch : {zone.Taille.x:0} × {zone.Taille.y:0} m    Clique un élément pour le déplacer    Clic molette + glisser : vue    [{toucheQuitter}] ou Échap : quitter";
             contour.enabled = survole;
             nomAffiche = survole ? survole.Nom : null;
             if (!survole) return;
@@ -321,7 +316,6 @@ namespace Ranch
             bool valide = EstValide(rectangle);
             string nom = selection ? selection.Nom : poulaillerAPoser > 0 ? NomPoulailler(poulaillerAPoser) : $"le pâturage niveau {terrainAPoser}";
             nomAffiche = nom;
-            mains.Consigne = $"{nom} : clic gauche pour poser    [{toucheTourner}] : tourner    Clic droit : annuler" + (valide ? "" : "    (ne rentre pas ici)");
             contour.enabled = true;
             Tracer(rectangle, valide ? couleurValide : couleurInvalide);
             var modele = selection ? selection.gameObject
@@ -509,7 +503,6 @@ namespace Ranch
         void GererSalaries(Vector3 sol, bool clic, bool surUI, Ray rayon)
         {
             contour.enabled = false;
-            mains.Consigne = $"Clic molette + glisser : vue    Molette : zoom    [{toucheQuitter}] ou Échap : quitter";
             var employe = salaries.Choisi;
             Collider vise = null;
             if (!surUI && Physics.Raycast(rayon, out RaycastHit impact, 500f, ~0, QueryTriggerInteraction.Ignore)) vise = impact.collider;
@@ -647,21 +640,9 @@ namespace Ranch
             string refus = tient ? ZoneRanch.RefusStock(selection) : null;
             boutonRanger.interactable = !tient || refus == null;
             boutonRanger.targetGraphic.color = modeRanger ? CouleurModeRanger : tient && refus != null ? CouleurRefus : CouleurRanger;
-            if (tient)
-            {
-                titreRanger.text = $"Ranger {selection.Nom} dans le stock";
-                detailRanger.text = refus == null ? "Clique ici : il quitte la vue et attend dans ton stock." : $"Impossible : {refus}.";
-            }
-            else if (modeRanger)
-            {
-                titreRanger.text = "Clique l'élément à ranger sur la vue";
-                detailRanger.text = "Bleu : possible · Rouge : impossible · Clic droit : annuler";
-            }
-            else
-            {
-                titreRanger.text = "Ranger un élément dans le stock";
-                detailRanger.text = "Clique ici, puis clique l'élément posé à reprendre.";
-            }
+            // Le nom du bouton et, s'il y en a un, le refus ; aucune phrase d'aide (2026-10-28).
+            titreRanger.text = tient ? $"Ranger {selection.Nom} dans le stock" : "Ranger un élément dans le stock";
+            detailRanger.text = refus != null ? $"Impossible : {refus}." : "";
         }
 
         void RemplirLigne(Ligne ligne, Entree entree, bool choisie)

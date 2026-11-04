@@ -74,6 +74,23 @@ namespace Ranch
 
         // L'eau du bac (celle que boivent les bêtes).
         public float Eau { get; private set; }
+
+        // Là où une bête boit : la boîte de la surface de l'eau (dans l'auge), pas celle de tout le meuble.
+        public Bounds ZoneRepas
+        {
+            get
+            {
+                var b = new Bounds(surfaceEau ? surfaceEau.position : transform.position, Vector3.zero);
+                bool premier = true;
+                if (surfaceEau)
+                    foreach (var r in surfaceEau.GetComponentsInChildren<Renderer>())
+                    {
+                        if (premier) { b = r.bounds; premier = false; }
+                        else b.Encapsulate(r.bounds);
+                    }
+                return b;
+            }
+        }
         public GenreAbreuvoir Genre => genre;
         public bool RelieALaSource => genre == GenreAbreuvoir.Source;
         public float Capacite => contenance;

@@ -80,9 +80,6 @@ namespace Ranch
             sonFoin.Play();
         }
 
-        protected override string TexteConsigne() =>
-            "Souris : déplacer la fourche    Piquer le tas : charger    Clic gauche : lâcher    [E] Repartir";
-
         protected override void Commencer()
         {
             fourcheeLot.quantite = 0f;
@@ -264,10 +261,6 @@ namespace Ranch
                     place = Mathf.Min(place, Mathf.Max(0f, resteReceptacle));
                     receptaclePlein = resteReceptacle <= 0.01f;
                 }
-                if (actif)
-                    mains.Consigne = receptaclePlein && fourcheeLot.Vide
-                        ? $"{(receptacle is Brouette ? "Brouette pleine" : "Benne pleine")}    [E] Repartir"
-                        : TexteConsigne();
                 if (dansLeTas && place > 0.01f && !source.Vide && fourcheeLot.Accepte(source.nourriture) && retournement < 0f)
                 {
                     float pris = source.Retirer(Mathf.Min(place, vitesseRamassage * Time.deltaTime));

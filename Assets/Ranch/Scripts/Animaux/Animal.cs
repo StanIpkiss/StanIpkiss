@@ -1,13 +1,14 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Ranch
 {
     // Ce que toutes les bêtes du ranch partagent : trois jauges (soif, faim, santé), la santé qui en découle,
     // la qualité d'élevage, un vrai corps (CharacterController) qui bute sur les clôtures et les autres bêtes,
-    // et une prise de poids qui ralentit en approchant du poids max.
-    // Chaque espèce a sa classe (Bovin, Poule) avec ses réglages et son comportement.
+    // une prise de poids qui ralentit en approchant du poids max, et la roue d'actions (son état).
+    // Chaque espèce a sa classe (Bovin, Poule, Cheval) avec ses réglages et son comportement.
     [RequireComponent(typeof(CharacterController))]
-    public abstract class Animal : MonoBehaviour
+    public abstract class Animal : MonoBehaviour, IActionsRoue
     {
         // Au-delà, une bête qui n'avance plus (coincée contre une clôture ou une autre bête) change de but.
         const float DureeBlocageMax = 1.5f;
@@ -35,6 +36,26 @@ namespace Ranch
             detresse = GetComponent<Detresse>();
             if (!detresse) detresse = gameObject.AddComponent<Detresse>();
         }
+
+        // ───── La roue d'actions (appui long sur [E]) ─────
+        // Son état ne se lit que là (2026-10-28, Benjamin : plus de fiche en visant une bête) : la part « État », survolée, montre son nom et ses jauges en anneaux.
+
+        // Le nom en titre du panneau « État », et le seuil « bien nourri » sous lequel une jauge passe à l'orange.
+        protected abstract string TitreEtat { get; }
+        protected abstract float SeuilEtat { get; }
+
+        // Une bête ordinaire n'a que son état ; le cheval y ajoute ses soins (Cheval.ActionsRoue).
+        public virtual List<ActionRoue> ActionsRoue(Mains mains) => new List<ActionRoue> { ActionEtat() };
+
+        protected ActionRoue ActionEtat() => new ActionRoue { nom = "État", icone = IconesRoue.Barres(), titre = TitreEtat, jauges = Jauges() };
+
+        // Ses jauges, lues en direct : soif, faim, santé (le cheval y ajoute la propreté).
+        public virtual List<JaugeRoue> Jauges() => new List<JaugeRoue>
+        {
+            new JaugeRoue { nom = "Soif", icone = IconesRoue.Goutte(), valeur = () => Soif, seuil = SeuilEtat },
+            new JaugeRoue { nom = "Faim", icone = IconesRoue.Assiette(), valeur = () => Faim, seuil = SeuilEtat },
+            new JaugeRoue { nom = "Santé", icone = IconesRoue.Croix(), valeur = () => Sante, seuil = SeuilEtat },
+        };
 
         // ───── Qualité de l'élevage ─────
         // Qualité (0-100) : moitié la moyenne des jauges (soif, faim, santé) sur toute la vie de la bête,

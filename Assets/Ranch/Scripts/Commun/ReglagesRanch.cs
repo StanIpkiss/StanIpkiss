@@ -417,6 +417,10 @@ namespace Ranch
         [Min(1)] public int betesReference = 3;
         [Tooltip("Minutes réelles pour qu'un pâturage sans bêtes repousse de la terre nue à plein.")]
         [Min(0.1f)] public float minutesRepousseHerbe = 13f;
+        [Tooltip("Herbe de la carte (les brins du terrain, hors pâturages) : jours de jeu pour qu'une touffe broutée repousse entièrement. " +
+                 "Elle revient peu à peu (clairsemée, puis dense) ; à moitié repoussée, elle nourrit moitié moins. La nuit sautée en dormant ne compte pas.")]
+        [Min(0.01f)] public float joursRepousseHerbeCarte = 1f;
+        public float MinutesRepousseHerbeCarte => joursRepousseHerbeCarte * minutesParJour;
 
         [Tooltip("Herbe en bon état (au-dessus de la moitié).")]
         public Color couleurHerbeRiche = new Color(0.25f, 0.6f, 0.2f);

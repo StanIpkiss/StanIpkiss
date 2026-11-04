@@ -123,13 +123,9 @@ namespace Ranch
 
         protected override bool OutilALaSouris => !attendBouchon;
 
-        protected override string TexteConsigne() =>
-            attendBouchon ? "Clique sur le bouchon pour l'ouvrir    [E] Repartir" : base.TexteConsigne();
-
         protected override void Commencer()
         {
             attendBouchon = bouchon && !bouchon.Ouvert;
-            mains.Consigne = TexteConsigne();
             if (!attendBouchon) return;
             bouchon.Souligner(true);
             Cursor.lockState = CursorLockMode.None;
@@ -167,7 +163,6 @@ namespace Ranch
             bouchon.Ouvrir();
             attendBouchon = false;
             VerrouillerCurseur();
-            mains.Consigne = TexteConsigne();
         }
 
         protected override void FaireCoulerEau()

@@ -63,9 +63,6 @@ namespace Ranch
         // Vrai du début d'un mini-jeu jusqu'au retour de la caméra.
         public bool MiniJeuEnCours { get; set; }
 
-        // Commandes du mini-jeu en cours (null sinon).
-        public string Consigne { get; set; }
-
         // Pendant un geste : pas d'autre interaction ni de déplacement.
         public bool Occupe => MiniJeuEnCours || (Recipient && Recipient.Occupe);
 

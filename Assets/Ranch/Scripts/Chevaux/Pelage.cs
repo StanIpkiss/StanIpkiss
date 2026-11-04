@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace Ranch
@@ -10,7 +10,7 @@ namespace Ranch
     //  - le temps (poils morts, mue), jusqu'à un plafond : un cheval qu'on oublie n'est pas hirsute pour autant ;
     //  - la paille et le foin du box, dans la crinière et la queue ;
     //  - la sueur, quand on le monte : sous la selle (dos, flancs), de plus en plus avec la vitesse ;
-    //  - n'avoir jamais été soigné (un cheval sauvage : Debourrage l'emmêle au départ).
+    //  - n'avoir jamais été soigné (un cheval sauvage).
     // La brosse (Brosse, mini-jeu LavageCheval) le démêle partie par partie. Voir Docs/Elevage.md.
     // Rendu : comme la boue de Salissure, des coques (ici une plaque sur chaque face du modèle, un peu au-dessus) avec une texture de touffes emmêlées dont le seuil de découpe suit
     // le niveau ; la brosse y perce des trous là où elle passe. Une plaque par face : brosser le dos ne démêle pas le flanc. Sans matériau (migration), il n'y a que la valeur.
@@ -82,6 +82,8 @@ namespace Ranch
         // ───── Ce qu'on lit ─────
 
         public float Zone(int zone) => emmelement[zone];
+        // Ce que montrent les mèches (PelageModele) : pendant le brossage de la zone, son niveau du début (elles ne partent que sous la brosse).
+        public float ZoneAffichee(int zone) => niveauGele[zone] >= 0f ? niveauGele[zone] : emmelement[zone];
         public bool Brossee(int zone) => emmelement[zone] <= seuilBrosse;
 
         public bool TouteBrossee
@@ -112,7 +114,8 @@ namespace Ranch
         {
             Construire();
             rapportFait = false;
-            niveauGele[zone] = emmelement[zone];
+            // Déjà figée (son premier côté vient d'être brossé) : elle garde le niveau du tout début.
+            if (niveauGele[zone] < 0f) niveauGele[zone] = emmelement[zone];
             foreach (var coque in coques)
                 if (coque.zone == zone) Repeindre(coque);
             aChange = true;
@@ -131,6 +134,8 @@ namespace Ranch
         // la place dans la texture), et un trou de rayon « rayon » (m) s'y ouvre. Vrai si une plaque est touchée.
         public bool Brosser(int zone, Vector3 origine, Vector3 direction, float rayon)
         {
+            // Le modèle animé n'a pas de plaques : ses mèches se couchent sous la brosse (PelageModele.Coucher).
+            if (coques.Count == 0) return false;
             if (!textureTouffes || !textureTouffes.isReadable)
             {
                 Rapport("la texture des touffes n'est pas lisible");
@@ -224,6 +229,11 @@ namespace Ranch
         {
             cheval = GetComponent<Cheval>();
             if (emmelement == null || emmelement.Length != Zones) emmelement = new float[Zones];
+            // Le modèle animé a besoin de PelageModele pour montrer le poil (nuances de la robe non brossée, mèches qui partent au brossage) : posé ici
+            // s'il manque (migration « Cheval : pelage non brossé » pas passée : la robe restait unie, Benjamin : « il n'y a pas la robe avec les taches »).
+            var anime = transform.Find("ModeleAnime");
+            if (anime && !anime.GetComponentInChildren<PelageModele>(true) && anime.GetComponentInChildren<SkinnedMeshRenderer>(true))
+                anime.gameObject.AddComponent<PelageModele>();
             Construire();
         }
 

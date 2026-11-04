@@ -156,6 +156,8 @@ namespace Ranch
         public float AgeMois => ageMinutes * 60f / reglages.secondesParMois;
 
         public string Nom => EstAdulte ? "Poule" : "Poussin";
+        protected override string TitreEtat => Nom;
+        protected override float SeuilEtat => seuilBienNourri;
 
         // Ce que montre la fiche sous son nom : où en est son prochain œuf (rien pour un poussin).
         public string Ponte

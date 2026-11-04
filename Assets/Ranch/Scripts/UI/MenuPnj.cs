@@ -23,6 +23,33 @@ namespace Ranch
             panneau.SetActive(false);
         }
 
+        // Un panneau de menu resté dans le Canvas sans son commerçant (supprimé avec son bâtiment) : plus personne ne le cachait, il s'affichait vide au
+        // lancement (2026-11-02 : « MenuFoin » dans le bac à sable, le marchand de foin supprimé). À chaque scène chargée (après les Awake : les menus
+        // présents ont déjà caché le leur), un panneau « Menu… » à la racine d'un Canvas, affiché, qu'aucun menu ne gère, est caché.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Brancher()
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= ApresChargement;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += ApresChargement;
+        }
+
+        static void ApresChargement(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            var geres = new System.Collections.Generic.HashSet<GameObject>();
+            foreach (var m in FindObjectsByType<MenuPnj>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (m.panneau) geres.Add(m.panneau);
+            foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                if (!canvas.isRootCanvas) continue;
+                foreach (Transform enfant in canvas.transform)
+                {
+                    if (!enfant.gameObject.activeSelf || !enfant.name.StartsWith("Menu") || geres.Contains(enfant.gameObject)) continue;
+                    enfant.gameObject.SetActive(false);
+                    Debug.Log($"Ranch : panneau « {enfant.name} » caché : aucun menu ne le gère (son commerçant a été supprimé ?). On peut le supprimer de la scène.", enfant);
+                }
+            }
+        }
+
         // Les horaires du commerçant qui l'ouvre (facultatif) : le menu se referme à la fermeture.
         HorairesOuverture horaires;
 

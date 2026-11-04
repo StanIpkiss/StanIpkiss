@@ -98,7 +98,6 @@ namespace Ranch
             distance = distanceOutil;
             mains.Joueur.RegardBloque = true;
             mains.MiniJeuEnCours = true;
-            mains.Consigne = TexteConsigne();
             Commencer();
         }
 
@@ -111,17 +110,6 @@ namespace Ranch
         // Faux pendant un moment où la souris sert à autre chose (cliquer sur le bouchon de l'abreuvoir) : l'outil reste
         // où il est.
         protected virtual bool OutilALaSouris => true;
-
-        protected virtual string TexteConsigne()
-        {
-            if (DeplacementHorizontal)
-                return reglages.modeInclinaison == ModeInclinaison.Souris
-                    ? "Souris : déplacer    Molette : incliner    [E] Repartir"
-                    : $"Souris : déplacer    [{reglages.toucheInclinaison}] maintenu + souris : incliner    [E] Repartir";
-            return reglages.modeInclinaison == ModeInclinaison.Souris
-                ? "Souris haut/bas : hauteur    gauche/droite : inclinaison    [E] Repartir"
-                : $"Souris haut/bas : hauteur    [{reglages.toucheInclinaison}] maintenu + souris gauche/droite : inclinaison    [E] Repartir";
-        }
 
         // Au début du mini-jeu (après que mains est connu).
         protected virtual void Commencer() { }
@@ -197,7 +185,6 @@ namespace Ranch
         {
             if (!actif) return;
             actif = false;
-            mains.Consigne = null;
             Terminer();
         }
 

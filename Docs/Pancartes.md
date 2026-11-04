@@ -12,6 +12,11 @@ Règle de Benjamin : **toutes les pancartes se lisent de la même façon**. Une 
 | `Pancarte` (pâturage) | clôture d'un pâturage | le pâturage, ses bêtes (4 à la fois, la molette fait défiler) | non |
 | `Pancarte` (poulailler) | grillage d'un poulailler | ses poules, les œufs dans les nids, mangeoires et abreuvoirs | non |
 | `FicheCheval` | façade de chaque box de l'écurie | la fiche du cheval du box : soins, fatigue, compétences d'éducation (voir `Education.md`) | **oui** : on clique une compétence pour lancer une séance |
+| `PancarteRond` (2026-10-30) | clôture du rond de débourrage, côté intérieur, sur la lisse du haut, à 1 m du poteau des gonds (place choisie par Benjamin ; relancer la migration la remet là) | la même fiche, pour le cheval dans le rond ; plusieurs chevaux : d'abord leurs noms (`PlancheCheval.MontrerRond`), on clique celui à entraîner ; elle se raccroche si le cheval sort du rond | **oui** |
+
+Pancarte de la carrière (2026-10-30) : même script (`PancarteRond` cherche son `IEnclos` : `RondDebourrage` ou `Carriere`), prefab `Chevaux/PancarteCarriere`, sur la lice à droite de l'entrée, côté intérieur ; migration « Chevaux : séance de saut (carrière et sa pancarte) ». Le titre du choix des chevaux est « Chevaux ».
+
+Pancarte du rond : prefab `Chevaux/PancarteRond`, posé dans le prefab du rond par la migration « Chevaux : pancarte du rond de débourrage » (et par le générateur pour un rond neuf). `Interaction` laisse la fiche gérer [E]/Échap pour toute pancarte qui se clique (`Pancarte.SeClique`).
 
 ## La lecture : ce qui se passe quand on prend une pancarte ([E])
 

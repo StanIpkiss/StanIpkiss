@@ -193,6 +193,7 @@ namespace Ranch
                 s.AppendLine($"Position {V(cheval.transform.position)}, cap {cheval.transform.eulerAngles.y.ToString("0", culture)}°");
                 var corps = cheval.GetComponent<Rigidbody>();
                 if (corps) s.AppendLine($"Vitesse {V(corps.linearVelocity)} ({corps.linearVelocity.magnitude.ToString("0.00", culture)} m/s)");
+                s.AppendLine($"Rodéo : à débourrer {cheval.ADebourrer}, en cours {cheval.Rodeo.EnCours}, {cheval.Rodeo.Reussites} réussites, {cheval.Rodeo.Erreurs} erreurs ; {cheval.Rales} râles depuis le début");
                 Composants(s, "Cheval", cheval.gameObject);
             }
 

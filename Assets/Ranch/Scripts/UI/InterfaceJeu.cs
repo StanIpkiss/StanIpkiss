@@ -5,18 +5,15 @@ using UnityEngine.UI;
 
 namespace Ranch
 {
-    // Le texte d'interaction au centre et la fiche de la bête regardée.
-    // N'a aucune logique de jeu : il lit l'état et l'affiche.
+    // Le HUD : le viseur (entouré quand on vise ce qui est utilisable), le texte de la séance d'éducation en bas, l'argent, les messages courts et les
+    // jauges du cheval monté. Aucune phrase d'aide ni de commandes (2026-10-28). N'a aucune logique de jeu : il lit l'état et l'affiche.
     public class InterfaceJeu : MonoBehaviour
     {
         [SerializeField] ReglagesRanch reglages;
 
         [Header("Éléments d'UI")]
-        [SerializeField] TMP_Text texteInvite;
-        [Tooltip("Commandes d'un mini-jeu, en bas de l'écran pour ne pas masquer le geste.")]
+        [Tooltip("Le texte du bas : seulement la séance d'éducation en cours (aucune commande ni aide : règle du 2026-10-28).")]
         [SerializeField] TMP_Text texteConsigne;
-        [SerializeField] GameObject panneauInspection;
-        [SerializeField] TMP_Text texteInspection;
         [SerializeField] TMP_Text texteArgent;
         [Tooltip("Court message de confirmation (sauvegarde), en haut au centre.")]
         [SerializeField] TMP_Text texteMessage;
@@ -28,6 +25,7 @@ namespace Ranch
         static int masquages;
 
         public static void Masquer(bool masque) => masquages = Mathf.Max(0, masquages + (masque ? 1 : -1));
+        public static bool EstMasquee => masquages > 0;
         float finMessage;
 
         public void AfficherMessage(string message)
@@ -37,8 +35,6 @@ namespace Ranch
             // En temps réel : le message s'efface aussi pendant une pause.
             finMessage = Time.unscaledTime + 2f;
         }
-
-        Animal animalInspecte;
 
         void Update()
         {
@@ -50,18 +46,31 @@ namespace Ranch
 
             texteArgent.text = $"{Argent.Solde} €";
             if (texteMessage.gameObject.activeSelf && Time.unscaledTime > finMessage) texteMessage.gameObject.SetActive(false);
-            if (animalInspecte) texteInspection.text = Decrire(animalInspecte);
-            else if (panneauInspection.activeSelf) panneauInspection.SetActive(false);
         }
 
-        public void AfficherInvite(string texte, bool peutAgir)
+        // Aucun texte d'aide à l'écran (Benjamin, 2026-10-28) : ce qu'on vise ne s'écrit plus. Le seul signe : le viseur s'entoure d'un petit cercle
+        // quand on vise quelque chose d'utilisable ([E]) ; le point du viseur (l'objet « Viseur » de la scène) disparaît alors : seul le cercle reste.
+        Image cercleViseur;
+        GameObject pointViseur;
+
+        public void Viser(bool utilisable)
         {
-            bool visible = !string.IsNullOrEmpty(texte);
-            texteInvite.gameObject.SetActive(visible);
-            if (!visible) return;
-            texteInvite.text = texte;
-            texteInvite.color = peutAgir ? Color.white : new Color(1f, 1f, 1f, 0.6f);
+            if (!cercleViseur)
+            {
+                if (!utilisable) return;
+                var parent = canvas ? canvas.rootCanvas.transform : GetComponentInParent<Canvas>().rootCanvas.transform;
+                cercleViseur = FabriqueUI.Panneau(parent, "CercleViseur", new Color(1f, 1f, 1f, 0.85f));
+                cercleViseur.sprite = IconesRoue.Anneau(0.72f);
+                FabriqueUI.Placer(cercleViseur.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22f, 22f));
+                var point = parent.Find("Viseur");
+                pointViseur = point ? point.gameObject : null;
+            }
+            cercleViseur.gameObject.SetActive(utilisable);
+            if (pointViseur) pointViseur.SetActive(!utilisable);
         }
+
+        // Ce que les scripts disent de ce qu'on vise (IInteractif.Decrire) : le texte n'est pas affiché, seul compte « on peut agir » (le viseur).
+        public void AfficherInvite(string texte, bool peutAgir) => Viser(peutAgir && !string.IsNullOrEmpty(texte));
 
         public void AfficherConsigne(string texte)
         {
@@ -70,69 +79,19 @@ namespace Ranch
             if (visible) texteConsigne.text = texte;
         }
 
-        // La fiche de la bête regardée (null : aucune).
-        public void AfficherInspection(Animal animal)
+        JaugesMonture jaugesMonture;
+
+        // Les jauges du cheval monté, en bas de l'écran (null : aucune). Créées à la première monte.
+        public void AfficherMonture(Cheval cheval)
         {
-            animalInspecte = animal;
-            panneauInspection.SetActive(animal);
+            if (!jaugesMonture)
+            {
+                if (!cheval) return;
+                var parent = canvas ? canvas.rootCanvas.transform : GetComponentInParent<Canvas>().rootCanvas.transform;
+                jaugesMonture = JaugesMonture.Creer(parent);
+            }
+            jaugesMonture.Afficher(cheval);
         }
 
-        // Chaque espèce a sa fiche : on n'y montre que ce qu'elle a.
-        string Decrire(Animal animal) => animal switch
-        {
-            Bovin b => DecrireBovin(b),
-            Poule p => DecrirePoule(p),
-            Cheval c => DecrireCheval(c),
-            _ => "",
-        };
-
-        string DecrireBovin(Bovin b)
-        {
-            return $"<b>{b.Nom}</b>\n" +
-                   $"<i>{b.Description}</i>\n" +
-                   $"Soif : {Colorer(b.Soif, reglages.seuilBienNourri)}\n" +
-                   $"Faim : {Colorer(b.Faim, reglages.seuilBienNourri)}\n" +
-                   $"Santé : {Colorer(b.Sante, reglages.seuilBienNourri)}\n" +
-                   $"Poids : {b.Poids:0} kg · {b.AgeMois:0} mois\n" +
-                   $"Qualité : {b.Qualite:0} ({reglages.QualiteElevage(b)})";
-        }
-
-        string DecrireCheval(Cheval c)
-        {
-            return "<b>Cheval</b>\n" +
-                   $"Soif : {Colorer(c.Soif, c.SeuilBienNourri)}\n" +
-                   $"Faim : {Colorer(c.Faim, c.SeuilBienNourri)}\n" +
-                   $"Santé : {Colorer(c.Sante, c.SeuilBienNourri)}\n" +
-                   $"Propreté : {Colorer(c.Proprete, c.SeuilBienNourri)}\n" +
-                   $"Qualité : {c.Qualite:0}" + Education(c);
-        }
-
-        // Ce qu'on a appris au cheval (voir EducationCheval) : rien tant qu'on ne l'a pas éduqué.
-        static string Education(Cheval c)
-        {
-            var education = c.GetComponent<EducationCheval>();
-            string resume = education ? education.Resume : "";
-            return resume.Length > 0 ? "\n" + resume : "";
-        }
-
-        string DecrirePoule(Poule p)
-        {
-            return $"<b>{p.Nom}</b>\n" +
-                   (p.Ponte != "" ? $"<i>{p.Ponte}</i>\n" : "") +
-                   $"Soif : {Colorer(p.Soif, p.SeuilBienNourri)}\n" +
-                   $"Faim : {Colorer(p.Faim, p.SeuilBienNourri)}\n" +
-                   $"Santé : {Colorer(p.Sante, p.SeuilBienNourri)}\n" +
-                   $"Poids : {p.Poids:0.00} kg / {p.PoidsMaxAdulte:0.00} kg · {p.AgeMois:0} mois\n" +
-                   $"Qualité : {p.Qualite:0} ({reglages.QualiteElevage(p)})";
-        }
-
-        // Rouge = danger, orange = sous le seuil (ne grossit plus, ou a faim), vert = profite.
-        string Colorer(float valeur, float seuilAttention)
-        {
-            string couleur = valeur <= 20f ? CouleursTexte.Danger
-                : valeur <= seuilAttention ? CouleursTexte.Attention
-                : CouleursTexte.Ok;
-            return $"<color={couleur}>{valeur:0}</color>";
-        }
     }
 }

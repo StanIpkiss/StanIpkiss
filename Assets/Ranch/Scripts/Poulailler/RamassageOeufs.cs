@@ -27,8 +27,6 @@ namespace Ranch
         Camera vue;
         GameObject oeufTenu;
         float finRamassage = -1f;
-        string message;
-        float finMessage;
 
         protected override bool InclinaisonActive => false;
 
@@ -83,30 +81,12 @@ namespace Ranch
             base.Interagir(mainsDuJoueur);
         }
 
-        protected override string TexteConsigne()
-        {
-            bool unDegage = false, unCouvert = false;
-            foreach (var oeuf in poulailler.OeufsDuNid(nid))
-                if (Poulailler.Degage(oeuf)) unDegage = true;
-                else unCouvert = true;
-            string consigne = oeufTenu ? "Garde appuyé et relâche l'œuf au-dessus du panier"
-                : finRamassage >= 0f ? ""
-                : unDegage && unCouvert ? "Appuie sur un œuf et porte-le au panier sans lâcher, ou clique sur le foin et les plumes"
-                : unDegage ? "Appuie sur un œuf et porte-le au panier sans lâcher"
-                : unCouvert ? "Clique sur le foin et les plumes pour dégager les œufs"
-                : "";
-            string etat = panier ? $"Panier {panier.Contenance - panier.Places}/{panier.Contenance}    " : "";
-            if (Time.time < finMessage) etat = message + "    " + etat;
-            return etat + consigne + "    [E] Repartir";
-        }
-
         protected override void Commencer()
         {
             panier = mains.Inventaire.EnMain as Panier;
             if (panier) panier.AuRamassage = true;
             vue = mains.CameraJoueur.GetComponent<Camera>();
             finRamassage = -1f;
-            message = null;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -132,7 +112,6 @@ namespace Ranch
             if (finRamassage >= 0f)
             {
                 if (Time.time >= finRamassage) Quitter();
-                else mains.Consigne = TexteConsigne();
                 return;
             }
 
@@ -143,7 +122,6 @@ namespace Ranch
                 if (bouton.wasPressedThisFrame) Appuyer();
                 if (bouton.wasReleasedThisFrame) Relacher();
             }
-            mains.Consigne = TexteConsigne();
         }
 
         // Un clic : sur le foin ou les plumes, écarte le morceau visé ; sur un œuf dégagé, le prend (à porter
@@ -159,7 +137,7 @@ namespace Ranch
             }
             var oeuf = OeufDegageSousLeCurseur();
             if (!oeuf) return;
-            if (PlaceDansPanier <= 0) Annoncer("Panier plein");
+            if (PlaceDansPanier <= 0) mains.Inventaire.Annoncer("Panier plein");
             else if (poulailler.PrendreOeuf(nid, oeuf)) oeufTenu = oeuf;
         }
 
@@ -289,12 +267,6 @@ namespace Ranch
                 yield return null;
             }
             if (DansLeNid()) oeuf.transform.localPosition = place;
-        }
-
-        void Annoncer(string texte)
-        {
-            message = texte;
-            finMessage = Time.time + 1.5f;
         }
     }
 }

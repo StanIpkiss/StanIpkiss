@@ -41,12 +41,57 @@ namespace Ranch
         public void Ameliorer() => amelioration = 1;
         public void RestaurerAmelioration(int niveau) => amelioration = Mathf.Clamp(niveau, 0, 1);
 
+        [Header("Debug")]
+        [Tooltip("Coché : le râtelier démarre plein (la nourriture d'ici, sinon du foin moyen). Pour les essais seulement ; " +
+                 "le menu ⋮ du composant, « Debug : remplir le râtelier », le remplit tout de suite en Play (et coche cette case hors Play).")]
+        [SerializeField] Nourriture debugNourriture;
+        [SerializeField] bool debugPleinAuLancement;
+
         public event Action FoinDepose;
+
+        void Start()
+        {
+            if (debugPleinAuLancement) RemplirPourEssai();
+        }
+
+        // Remplit jusqu'en haut avec ce qu'il contient déjà, sinon `debugNourriture`, sinon du foin moyen (éditeur). Rend ce qui est entré.
+        float RemplirPourEssai()
+        {
+            var nourriture = contenu.nourriture ? contenu.nourriture : debugNourriture;
+#if UNITY_EDITOR
+            if (!nourriture) nourriture = UnityEditor.AssetDatabase.LoadAssetAtPath<Nourriture>("Assets/Ranch/Nourritures/FoinMoyen.asset");
+#endif
+            if (!nourriture)
+            {
+                Debug.LogWarning($"Râtelier {name} : rien pour le remplir (choisir « Debug Nourriture »).", this);
+                return 0f;
+            }
+            float depose = Deposer(nourriture, CapacitePlace, 0f);
+            Debug.Log($"Râtelier {name} : +{depose:0.#} de {nourriture.Nom} ({contenu.quantite:0.#} / {CapacitePlace:0}).", this);
+            return depose;
+        }
 
         void Update()
         {
             contenu.VieillirCetteFrame();
             contenu.Afficher(niveauFoin, CapacitePlace);
+        }
+
+        // Là où une bête mange : la boîte du foin qu'on voit (dans le râtelier, entre ses rambardes), pas celle de tout le meuble.
+        public Bounds ZoneRepas
+        {
+            get
+            {
+                var b = new Bounds(niveauFoin ? niveauFoin.position : transform.position, Vector3.zero);
+                bool premier = true;
+                if (niveauFoin)
+                    foreach (var r in niveauFoin.GetComponentsInChildren<Renderer>())
+                    {
+                        if (premier) { b = r.bounds; premier = false; }
+                        else b.Encapsulate(r.bounds);
+                    }
+                return b;
+            }
         }
 
         public float Retirer(float quantite)
@@ -103,5 +148,22 @@ namespace Ranch
             FoinDepose?.Invoke();
             return depose;
         }
+
+#if UNITY_EDITOR
+        // Debug (menu ⋮ du composant) : en Play, remplit tout de suite ; hors Play, coche « plein au lancement » (le contenu n'existe qu'en jeu).
+        [ContextMenu("Debug : remplir le râtelier")]
+        void RemplirDebug()
+        {
+            if (Application.isPlaying)
+            {
+                RemplirPourEssai();
+                return;
+            }
+            UnityEditor.Undo.RecordObject(this, "Râtelier plein au lancement");
+            debugPleinAuLancement = true;
+            UnityEditor.EditorUtility.SetDirty(this);
+            Debug.Log($"Râtelier {name} : hors Play, il démarrera plein au lancement (case « Debug Plein Au Lancement » cochée ; enregistre la scène pour la garder).", this);
+        }
+#endif
     }
 }

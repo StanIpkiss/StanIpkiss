@@ -11,6 +11,9 @@ namespace Ranch
         {
             foreach (var t in Terrain.activeTerrains)
             {
+                // Un terrain sans données (vide dans l'inspecteur) : ignoré. Avant (2026-11-02), il faisait planter la lecture du sol à chaque pas
+                // (NullReferenceException dans tous les essais du banc) et les terrains suivants n'étaient jamais lus.
+                if (!t || !t.terrainData) continue;
                 var p = t.transform.position;
                 var taille = t.terrainData.size;
                 if (position.x >= p.x && position.x <= p.x + taille.x && position.z >= p.z && position.z <= p.z + taille.z) return t;

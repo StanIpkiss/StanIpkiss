@@ -33,7 +33,5 @@ namespace Ranch
                     : heure >= ouverture || heure < fermeture;
             }
         }
-
-        public string Invite => $"Fermé · ouvre à {Temps.FormatHeure(ouverture)}";
     }
 }

@@ -18,6 +18,8 @@ namespace Ranch
         Selle,
         TuyauArrosage,
         Brosse,
+        Licol,
+        Longe,
     }
 
     // Un objet de l'inventaire.
@@ -74,6 +76,8 @@ namespace Ranch
             TypeObjet.Selle => "Selle",
             TypeObjet.TuyauArrosage => "Tuyau d'arrosage",
             TypeObjet.Brosse => "Brosse",
+            TypeObjet.Licol => "Licol",
+            TypeObjet.Longe => "Longe",
             TypeObjet.CoffrePetit => "Petit coffre",
             TypeObjet.Coffre => "Coffre moyen",
             TypeObjet.CoffreGrand => "Grand coffre",

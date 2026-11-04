@@ -1389,24 +1389,11 @@ namespace Ranch.Editeur
             var viseur = FabriqueUI.Panneau(c, "Viseur", new Color(1f, 1f, 1f, 0.85f));
             FabriqueUI.Placer(viseur.rectTransform, centre, Vector2.zero, new Vector2(6f, 6f));
 
-            var invite = FabriqueUI.Texte(c, "Invite", "", 28, TextAnchor.MiddleCenter, Color.white);
-            FabriqueUI.Placer(invite.rectTransform, centre, new Vector2(0f, -70f), new Vector2(1000f, 44f));
-            FabriqueUI.Contourer(invite, new Color(0f, 0f, 0f, 0.8f));
-
-            // Commandes d'un mini-jeu : en bas, pour ne pas cacher le geste.
+            // Le texte du bas : la séance d'éducation en cours (aucune commande ni aide à l'écran).
             var consigne = FabriqueUI.Texte(c, "Consigne", "", 24, TextAnchor.LowerCenter, Color.white);
             FabriqueUI.Placer(consigne.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(1400f, 40f));
             FabriqueUI.Contourer(consigne, new Color(0f, 0f, 0f, 0.8f));
             consigne.gameObject.SetActive(false);
-
-            // Fiche du bœuf regardé, à droite du viseur pour ne pas masquer la bête.
-            var inspection = FabriqueUI.Panneau(c, "Inspection", new Color(0.05f, 0.05f, 0.05f, 0.78f));
-            FabriqueUI.Placer(inspection.rectTransform, centre, Vector2.zero, new Vector2(360f, 215f));
-            inspection.rectTransform.pivot = new Vector2(0f, 0.5f);
-            inspection.rectTransform.anchoredPosition = new Vector2(60f, 30f);
-            var texteInspection = FabriqueUI.Texte(inspection.transform, "Texte", "", 22, TextAnchor.UpperLeft, Color.white);
-            FabriqueUI.Etirer(texteInspection.rectTransform, 14f);
-            inspection.gameObject.SetActive(false);
 
             // L'argent du joueur, en haut à droite.
             var texteArgent = FabriqueUI.Texte(c, "Argent", "", 28, TextAnchor.UpperRight, new Color(1f, 0.85f, 0.3f));
@@ -1423,10 +1410,7 @@ namespace Ranch.Editeur
 
             var interfaceJeu = objetCanvas.AddComponent<InterfaceJeu>();
             Lier(interfaceJeu, "reglages", reglages);
-            Lier(interfaceJeu, "texteInvite", invite);
             Lier(interfaceJeu, "texteConsigne", consigne);
-            Lier(interfaceJeu, "panneauInspection", inspection.gameObject);
-            Lier(interfaceJeu, "texteInspection", texteInspection);
             Lier(interfaceJeu, "texteArgent", texteArgent);
             Lier(interfaceJeu, "texteMessage", texteMessage);
             return interfaceJeu;

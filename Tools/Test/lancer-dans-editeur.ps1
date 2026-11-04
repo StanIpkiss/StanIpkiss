@@ -32,11 +32,17 @@ while (((Get-Date) - $debut).TotalSeconds -lt $DelaiMax) {
     }
 }
 if (Test-Path $demande) { Remove-Item -Force $demande; Write-Host "Délai dépassé : demande retirée (l'éditeur ne l'a pas prise)."; exit 2 }
-if ($dernier.StartsWith("refus")) { exit 2 }
+if ($dernier.StartsWith("refus")) {
+    # Refusé par l'éditeur (scripts qui ne compilent pas, essais pas permis) : l'état contient la raison et les erreurs.
+    Get-Content $etat -Encoding UTF8
+    exit 2
+}
 if (-not $dernier.StartsWith("fini")) { Write-Host "Délai dépassé ($DelaiMax s) : l'essai n'est pas fini (monter -DelaiMax au-dessus de la somme des DureeMax des scénarios)."; exit 2 }
 # Code de sortie : 0 tout réussi, 1 un échec (ou pas de rapport), 2 délai dépassé.
 $rapport = Join-Path $dossier "derniere\rapport.txt"
 if (-not (Test-Path $rapport)) { Write-Host "Pas de rapport."; exit 1 }
+# Un rapport plus vieux que la demande est celui d'un essai d'avant : ne pas le lire comme le résultat de celui-ci.
+if ((Get-Item $rapport).LastWriteTime -lt $debut.AddSeconds(-5)) { Write-Host "Le rapport date d'avant cette demande ($((Get-Item $rapport).LastWriteTime.ToString('HH:mm:ss'))) : l'essai n'a pas tourné."; exit 1 }
 $contenu = Get-Content $rapport -Encoding UTF8
 $contenu
 if ($contenu | Select-String -Pattern "CHEC|ERREUR DU BANC" -Quiet) { exit 1 }

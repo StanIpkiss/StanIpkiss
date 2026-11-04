@@ -332,7 +332,7 @@ MonoBehaviour:
   tassementMax: 0.2
   dureeRetourAtterrissage: 0.15
   toucheSprint: 51
-  vitesseSprint: 8
+  vitesseSprint: 6
   toucheAccroupi: 55
   accroupiMaintenu: 1
   hauteurAccroupi: 1.1
@@ -362,7 +362,6 @@ MonoBehaviour:
   toucheInteraction: 19
   porteeInteraction: 3
   delaiRoue: 0.35
-  porteeInspection: 10
 --- !u!114 &7162893157697726528
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -413,7 +412,6 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
-  texteEnMain: {fileID: 0}
   imageSeau: {fileID: 21300000, guid: 7e1877ecba08ae64a91363932466fefb, type: 3}
   imageBonbonne: {fileID: 21300000, guid: c932d22b60e8d254fbb7c9a39d5dc124, type: 3}
   imageBrouette: {fileID: 21300000, guid: f11d3a10d7dde124e9f2ebb56462f3cf, type: 3}
@@ -505,6 +503,7 @@ MonoBehaviour:
   directionCoude: {x: 0.6, y: -1, z: -0.3}
   lissage: 0.1
   vitesseSaut: 1.5
+  avanceMainLibreMax: 0.3
 --- !u!1 &5835962463604399916
 GameObject:
   m_ObjectHideFlags: 0

@@ -71,6 +71,9 @@ namespace Ranch
             positionFin = position;
         }
 
+        // Le bout redevient libre (la longe lâchée : elle traîne derrière le cheval).
+        public void LibererFin() => finFixe = false;
+
         void EpinglerFin()
         {
             if (!finFixe) return;
@@ -253,6 +256,27 @@ namespace Ranch
                             out var sens, out var distance))
                         points[i] += sens * Mathf.Min(distance, rayon);
                 }
+            }
+        }
+
+        // Une corde tenue aux deux bouts (la longe : la main et l'anneau du licol) : la simulation la tire depuis la main, et elle traîne derrière la main qui
+        // avance (jusqu'aux pieds du joueur, banc LongeCheval du 2026-10-29). Ces passes en plus la remettent à sa longueur depuis les deux bouts, aller et
+        // retour, sans lui donner d'élan. Après Avancer.
+        public void TendreEntreLesBouts(int passes)
+        {
+            if (!finFixe) return;
+            int dernier = nombreCorde - 1;
+            for (int passe = 0; passe < passes; passe++)
+            {
+                for (int i = 0; i < dernier; i++) Tenir(i, i + 1, reposCorde);
+                EpinglerFin();
+                for (int i = dernier - 1; i >= 1; i--)
+                {
+                    Vector3 ecart = points[i] - points[i + 1];
+                    float d = ecart.magnitude;
+                    if (d > reposCorde && d > 1e-6f) Deplacer(i, -ecart * ((d - reposCorde) / d));
+                }
+                PoserAuSol();
             }
         }
 

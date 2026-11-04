@@ -29,7 +29,7 @@ namespace Ranch.Editeur
             importeur.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
             importeur.importAnimation = false;
             importeur.importNormals = ModelImporterNormals.Import;
-            importeur.importBlendShapes = false;
+            importeur.importBlendShapes = true;     // chaque pièce porte les morphologies du cheval (Athletique, Robuste)
             importeur.importCameras = false;
             importeur.importLights = false;
             importeur.optimizeGameObjects = false;

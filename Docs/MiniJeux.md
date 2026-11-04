@@ -16,6 +16,7 @@ la fiche du système indiqué. Relu le 2026-11-01.
 | **Ramasser les œufs** | `RamassageOeufs` (sur chaque nid) | panier en main, [E] sur un nid qui a des œufs | dégager la paille d'un clic, porter chaque œuf jusqu'au panier | `Poulailler.md` |
 | **Remplir la mangeoire** | `RemplissageMangeoire` | sac de graines en main, [E] sur la mangeoire | couper le haut du sac en suivant la ligne, puis le pencher au-dessus du bac | `Poulailler.md` |
 | **Laver un cheval** | `LavageCheval` (sur le poste de lavage) | tuyau d'arrosage en main, [E] sur un cheval dans son box | arroser, clic gauche maintenu, chaque partie sale tour à tour ; la caméra tourne autour du cheval | `Lavage.md` |
+| **Brosser un cheval** | `LavageCheval` en mode brosse (créé par `Brosse`) | brosse en main, roue d'actions du cheval > « Brosser » | brosser, clic gauche maintenu, encolure, dos (vu d'en haut), flanc, croupe ; les mèches se couchent sous la brosse, elle frotte (son) | `Lavage.md` § 4 bis, `Elevage.md` |
 
 Les employés refont à leur manière (sans caméra ni souris) le geste de l'eau et de la fourche (`Employes.md`).
 
@@ -27,7 +28,8 @@ Les employés refont à leur manière (sans caméra ni souris) le geste de l'eau
 
 ## Ce qu'ils ont en commun
 
-- Un seul à la fois ; pendant le geste, `mains.Occupe`, le regard est bloqué, la fiche de la bête visée est cachée, une consigne s'affiche en bas.
+- Un seul à la fois ; pendant le geste, `mains.Occupe`, le regard est bloqué (les jauges du cheval monté sont cachées). Aucune consigne ni commande à l'écran (retirées le 2026-10-28) : seuls les refus passent
+  par le message court du haut (« Panier plein », « Mangeoire pleine »).
 - La souris règle l'outil (hauteur, inclinaison, ou position) ; `MiniJeu.FacteurSouris` permet à chacun d'être plus doux (le lavage : 0,4).
 - [E] repart (ce que l'outil porte est rendu) ; un mini-jeu peut aussi se terminer seul (nid vide, panier plein, cheval propre).
 

@@ -39,6 +39,7 @@ namespace Ranch
 
         // Vrai : la souris est libre pendant la lecture (la planche se clique).
         protected virtual bool SourisLibre => false;
+        public bool SeClique => SourisLibre;
 
         public virtual string Decrire(Mains mains, out bool peutAgir)
         {

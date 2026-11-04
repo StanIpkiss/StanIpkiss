@@ -2,7 +2,7 @@
 
 Dossier : `Assets/Ranch/Scripts/Systeme/` (`Temps`, `CycleJourNuit`, `Pause`, `Sauvegarde`).
 Générateur : `ConstructeurJourNuit` (soleil, lune, ciel procédural, lit, bilan, heure) ; migration `AjoutJourNuit`.
-Relu le 2026-10-16 ; `LatenceAudio` ajouté le 2026-10-26.
+Relu le 2026-10-16 ; `LatenceAudio` ajouté le 2026-10-26 ; tampon 512 choisi le 2026-10-29.
 
 ## LatenceAudio (2026-10-26)
 
@@ -11,6 +11,17 @@ Relu le 2026-10-16 ; `LatenceAudio` ajouté le 2026-10-26.
 cas d'échec, le tampon d'avant est remis ; le tampon obtenu est écrit dans la console. Dans un jeu exporté, les réglages ne sont pas encore chargés à
 ce moment : 256. Avec celui du projet (« Best performance », 1024 × 4 à 48 kHz), un son partait jusqu'à 85 ms après
 la demande : le bruit des sabots tombait après le contact. Mesuré au banc (`ChevalSabots`) : 21 ms au plus. Vaut pour tous les sons du jeu.
+
+**Tampon choisi : 512** (Benjamin, 2026-10-29). À 256, le son grésillait en Play dans l'éditeur : un paquet de 256 échantillons dure ~5 ms à 48 kHz, et
+quand une image est lourde le paquet suivant n'est pas prêt à temps (micro-coupures). À 512 (~10 ms par paquet), plus de grésillement ; les sabots ont
+~10 ms de retard en plus (~31 ms au total, calculé, pas mesuré), jugé acceptable. Repères : sous 20 ms de retard total, inaudible ; 20-40 ms, rarement
+remarqué ; au-delà de 40-50 ms, le son traîne derrière l'image. Si un jour ça grésille encore : 1024 (~20 ms de plus), ou mieux, programmer les sabots
+en avance (l'appui se prévoit d'après la phase de l'animation ; `PlayScheduled` part aujourd'hui à `dspTime + 0,01`), ce qui efface le retard quel que soit
+le tampon.
+
+**À faire avant d'exporter le jeu** : dans un jeu exporté, `LatenceAudio` tourne avant le chargement de `ReglagesRanch` et prend 256, pas le 512 choisi ; le
+grésillement reviendrait. Il faut que la valeur du tampon soit lisible à ce moment-là (par exemple : copiée dans un petit fichier ou dans `Resources` à
+l'export), pour garder 512 dans le jeu exporté.
 Changer le réglage du projet hors de son panneau (migration essayée) ne s'appliquait pas au son déjà lancé.
 
 ## Temps — l'horloge unique (`[DefaultExecutionOrder(-100)]`)
@@ -62,6 +73,7 @@ Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDel
 - Les objets du joueur (`ObjetSauve`) : chaque case de l'inventaire et la case en main, plus ce qui est posé dans le
   monde (seaux, bonbonnes, brouettes, paniers, sacs, cigarettes, lassos) avec leur contenu (eau, lot de foin, œufs,
   graines, reste de cigarette).
+- L'herbe de la carte broutée (`herbeBroutee` : terrain, case, âge de la repousse ; 2026-10-28).
 - Chaque pâturage (même rangé) : herbe, eau et place de l'abreuvoir d'origine, abreuvoirs posés en plus (position
   locale, eau, genre, stock de citerne), râtelier (grand ou non, contenu).
 - Les tas des fournisseurs ; le troupeau de bœufs (`BeteSauvee` : numéro, sexe, pâturage, position, jauges, poids,

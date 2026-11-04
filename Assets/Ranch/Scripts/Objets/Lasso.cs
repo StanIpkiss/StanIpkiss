@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -107,6 +107,10 @@ namespace Ranch
         [SerializeField, Range(0f, 0.5f)] float mou = 0.12f;
         [Tooltip("Rayon de la boucle refermée sur le cou d'une bête (m).")]
         [SerializeField, Min(0.05f)] float rayonCou = 0.28f;
+        [Tooltip("Cheval : la boucle serre son vrai cou, entre les os « neck_1 » (0) et « neck_2 » (1) : où (0 à 1). (Entre neck_2 et la tête, elle était juste derrière la mâchoire.)")]
+        [SerializeField, Range(0f, 1f)] float placeSurLeCou = 0.6f;
+        [Tooltip("Cheval : ce que la boucle laisse entre elle et la peau du cou (m).")]
+        [SerializeField, Range(0f, 0.1f)] float margeCou = 0.02f;
 
         // Des points serrés (une douzaine de centimètres sur la boucle) : elle ne passe pas entre eux autour d'un poteau.
         const int PointsBoucle = 36, PointsCorde = 64;
@@ -192,24 +196,6 @@ namespace Ranch
             return copie;
         }
 
-        // Le texte au-dessus de la barre d'inventaire : les touches, rien de plus (et la jauge du mini-jeu).
-        public string Aide(Key toucheLacher) => etat switch
-        {
-            Etat.Attache when sauvageTenue && sauvageTenue.SeDebat => $"Lasso    [clic gauche] {Jauge(sauvageTenue.Maitrise)}",
-            Etat.Attache when CibleValide => $"Lasso    [{toucheLacher}] lâcher    [clic droit] enlever",
-            Etat.AuSol => "Lasso    [clic gauche] enrouler",
-            Etat.Enroule or Etat.Revient => "Lasso",
-            _ => $"Lasso    [clic gauche maintenu] lancer    [{toucheLacher}] poser",
-        };
-
-        // Une jauge en texte (0 à 1) : ■■■■■□□□□□.
-        static string Jauge(float part)
-        {
-            const int Cases = 12;
-            int pleines = Mathf.Clamp(Mathf.RoundToInt(part * Cases), 0, Cases);
-            return new string('■', pleines) + new string('□', Cases - pleines);
-        }
-
         // Ce qui est au bout de la corde change : une bête sauvage maîtrisée laisse sa place à son espèce (un bœuf
         // mené reste attaché) ; null : plus rien, la corde revient.
         public void ChangerDeCible(ICibleLasso nouvelle)
@@ -217,6 +203,7 @@ namespace Ranch
             cible = nouvelle;
             sauvageTenue = nouvelle as BeteSauvage;
             if (nouvelle != null) couLocal = CouDe(nouvelle);
+            PreparerCou(nouvelle);
         }
 
         // ───── En main ─────
@@ -277,9 +264,9 @@ namespace Ranch
                     Rentrer(dt);
                     break;
                 case Etat.Attache:
-                    // Clic droit : on lui enlève le lasso. Un taureau qui se débat : chaque clic gauche le maîtrise un peu plus.
+                    // Clic droit : on lui enlève le lasso. Un taureau qui se débat : chaque clic gauche le maîtrise un peu plus. Un cheval à soi : tenir le clic le tire vers soi.
                     if (CibleValide && clicDroit) cible.EnleverLeLasso(mains);
-                    else if (clic && sauvageTenue && sauvageTenue.SeDebat) sauvageTenue.Tirer();
+                    else if (sauvageTenue && (sauvageTenue.TenuDoux ? appui : clic && sauvageTenue.SeDebat)) sauvageTenue.Tirer();
                     // Lâchée, libérée, vendue… : la corde revient.
                     if (!CibleValide || !cible.TenueAuLasso(mains, this))
                     {
@@ -424,8 +411,120 @@ namespace Ranch
             cible = bete;
             sauvageTenue = bete as BeteSauvage;
             couLocal = CouDe(bete);
+            PreparerCou(bete);
             etat = Etat.Attache;
         }
+
+        // Un CHEVAL : la boucle serre son vrai cou, celui du modèle animé (Benjamin, 2026-10-29 : « le lasso doit correctement s'attacher au cou du cheval ») :
+        // entre les os « neck_1 » et « neck_2 » (à `placeSurLeCou`, le milieu de l'encolure), dans le plan en travers du cou, d'un rayon mesuré sur sa peau (PeauAnimee) plus `margeCou`.
+        // Elle suit le cou quand il baisse la tête ou galope. Les autres bêtes : un point fixe de leur repère (CouDe).
+        Transform osCou, osTete;
+        float rayonCouMesure;
+        bool CouAnime => osCou && osTete;
+
+        void PreparerCou(ICibleLasso bete)
+        {
+            osCou = osTete = null;
+            profilCou = null;
+            trianglesCou = null;
+            var c = bete != null ? bete.transform.GetComponent<Cheval>() : null;
+            if (!c) return;
+            foreach (var t in c.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "neck_1" && !osCou) osCou = t;
+                else if (t.name == "neck_2" && !osTete) osTete = t;
+            }
+            if (!CouAnime) return;
+            rayonCouMesure = rayonCou;
+            peauCou = null;
+            foreach (var r in c.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (r.name == "Corps" && r.sharedMesh && r.sharedMesh.isReadable) { peauCou = r; break; }
+            MesurerProfilCou();
+        }
+
+        // Le profil du cou, mesuré sur la peau telle qu'elle est À CET INSTANT (PeauAnimee), remesuré toutes les quelques images (il se déforme quand le cheval
+        // baisse ou lève la tête). Il n'est pas rond (haut et étroit : un cercle de sa plus grande largeur flottait de 10 cm sur les côtés). Dans chacune des
+        // PointsBoucle directions autour de l'axe du cou, un rayon venu de 80 cm dehors, vers l'axe, sur les VRAIS triangles de la peau : le premier touché est
+        // la surface (les sommets seuls, épars sur un maillage low poly, sous-estimaient le cou : la moitié de la boucle y entrait). Les directions sont gardées
+        // dans le repère de l'os du cou (le profil tourne avec lui entre deux mesures).
+        void MesurerProfilCou()
+        {
+            prochainProfil = Time.frameCount + 4;
+            if (!peauCou || !CouAnime) return;
+            if (trianglesCou == null) trianglesCou = peauCou.sharedMesh.triangles;
+            PeauAnimee.Sommets(peauCou, sommetsCou, null);
+            Vector3 centre = PointCou(), axe = NormaleCou();
+            Vector3 haut = Vector3.ProjectOnPlane(Vector3.up, axe).normalized, cote = Vector3.Cross(axe, haut);
+            var profil = new float[PointsBoucle];
+            const float Loin = 0.8f;
+            float plusLoin = 0f;
+            for (int k = 0; k < PointsBoucle; k++)
+            {
+                float a = k / (float)PointsBoucle * Mathf.PI * 2f;
+                Vector3 dir = haut * Mathf.Cos(a) + cote * Mathf.Sin(a);
+                Vector3 o = centre + dir * Loin, d = -dir;
+                float premier = float.MaxValue;
+                for (int i = 0; i + 2 < trianglesCou.Length; i += 3)
+                {
+                    Vector3 p0 = sommetsCou[trianglesCou[i]], e1 = sommetsCou[trianglesCou[i + 1]] - p0, e2 = sommetsCou[trianglesCou[i + 2]] - p0, q = Vector3.Cross(d, e2);
+                    float det = Vector3.Dot(e1, q);
+                    if (det > -1e-10f && det < 1e-10f) continue;
+                    float inv = 1f / det;
+                    Vector3 w = o - p0;
+                    float u = Vector3.Dot(w, q) * inv;
+                    if (u < 0f || u > 1f) continue;
+                    Vector3 r = Vector3.Cross(w, e1);
+                    float v = Vector3.Dot(d, r) * inv;
+                    if (v < 0f || u + v > 1f) continue;
+                    float dist = Vector3.Dot(e2, r) * inv;
+                    if (dist > 0f && dist < premier) premier = dist;
+                }
+                if (premier < Loin + 0.3f)
+                {
+                    profil[k] = Mathf.Max(0.02f, Loin - premier);
+                    plusLoin = Mathf.Max(plusLoin, profil[k]);
+                }
+            }
+            if (plusLoin <= 0.05f) return;
+            rayonCouMesure = plusLoin + margeCou;
+            hautCouLocal = osCou.InverseTransformDirection(haut);
+            coteCouLocal = osCou.InverseTransformDirection(cote);
+            // Une direction sans peau prend le plus grand de ses voisins ; plus la marge.
+            for (int passe = 0; passe < PointsBoucle; passe++)
+                for (int k = 0; k < PointsBoucle; k++)
+                    if (profil[k] <= 0f) profil[k] = Mathf.Max(profil[(k + 1) % PointsBoucle], profil[(k + PointsBoucle - 1) % PointsBoucle]);
+            if (profilCou == null) profilCou = new float[PointsBoucle];
+            for (int k = 0; k < PointsBoucle; k++) profilCou[k] = profil[k] + margeCou;
+        }
+
+        int[] trianglesCou;
+        SkinnedMeshRenderer peauCou;
+        readonly List<Vector3> sommetsCou = new List<Vector3>();
+        int prochainProfil;
+        float[] profilCou;
+        Vector3 hautCouLocal, coteCouLocal;
+
+        // La boucle serrée sur le profil du cou ; le nœud en haut. Retourne le nœud.
+        Vector3 TracerBoucleSurLeCou()
+        {
+            if (Time.frameCount >= prochainProfil) MesurerProfilCou();
+            Vector3 centre = PointCou();
+            Vector3 haut = osCou.TransformDirection(hautCouLocal).normalized, cote = osCou.TransformDirection(coteCouLocal).normalized;
+            for (int k = 0; k < PointsBoucle; k++)
+            {
+                float a = k / (float)PointsBoucle * Mathf.PI * 2f;
+                pointsBoucle[k] = centre + (haut * Mathf.Cos(a) + cote * Mathf.Sin(a)) * profilCou[k];
+            }
+            boucle.enabled = true;
+            boucle.positionCount = PointsBoucle;
+            boucle.SetPositions(pointsBoucle);
+            return pointsBoucle[0];
+        }
+
+        Vector3 PointCou() => CouAnime ? Vector3.Lerp(osCou.position, osTete.position, placeSurLeCou)
+                                       : cible.transform.TransformPoint(couLocal);
+        Vector3 NormaleCou() => CouAnime ? (osTete.position - osCou.position).normalized : cible.transform.forward;
+        float RayonCou => CouAnime ? rayonCouMesure : rayonCou;
 
         // Le cou d'une bête, dans son repère : devant, en haut de son corps.
         static Vector3 CouDe(ICibleLasso bete)
@@ -462,7 +561,7 @@ namespace Ranch
             if (etat == Etat.Attache)
             {
                 // Lâchée : la boucle tombe de son cou (là où il était, si la bête n'est plus là), la corde simulée part de là.
-                positionBoucle = AuSol(CibleValide ? cible.transform.TransformPoint(couLocal) : dernierCou, true);
+                positionBoucle = AuSol(CibleValide ? PointCou() : dernierCou, true);
                 longueurDeroulee = Vector3.Distance(PointMain(), positionBoucle);
                 rayonBoucle = rayonVol;
                 PoserLaCorde();
@@ -564,7 +663,7 @@ namespace Ranch
             {
                 Etat.Vole => Vector3.Distance(PointMain(), positionBoucle),
                 Etat.AuSol or Etat.Enroule => longueurDeroulee,
-                Etat.Attache when CibleValide => Vector3.Distance(PointMain(), cible.transform.TransformPoint(couLocal)),
+                Etat.Attache when CibleValide => Vector3.Distance(PointMain(), PointCou()),
                 Etat.Revient => longueurFinale * (1f - Mathf.SmoothStep(0f, 1f, temps / dureeFinale)),
                 _ => 0f,
             };
@@ -646,9 +745,8 @@ namespace Ranch
                 {
                     if (!CibleValide) break;
                     // Refermée sur le cou, le nœud en haut ; la corde pend quand la bête est près, se tend quand elle traîne.
-                    var t = cible.transform;
-                    dernierCou = t.TransformPoint(couLocal);
-                    Vector3 noeud = TracerBoucle(dernierCou, t.forward, Vector3.up, rayonCou, 0f, Forme.Cou);
+                    dernierCou = PointCou();
+                    Vector3 noeud = CouAnime && profilCou != null ? TracerBoucleSurLeCou() : TracerBoucle(dernierCou, NormaleCou(), Vector3.up, RayonCou, 0f, Forme.Cou);
                     float d = Vector3.Distance(main, noeud);
                     TracerCorde(main, noeud, mou * d * Mathf.Clamp01(1f - (d - 2.5f) / 4f));
                     break;

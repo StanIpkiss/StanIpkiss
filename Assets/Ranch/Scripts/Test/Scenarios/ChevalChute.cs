@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System.Collections;
 using System.Linq;
 using UnityEngine;
@@ -37,10 +37,15 @@ namespace Ranch.Tests
             Deplacer(cheval.gameObject, o + new Vector3(0f, 0.05f, 0f), Lacet);
             yield return banc.Attendre(0.5f);
             // Ni le débourrage (selon la partie sauvegardée, ce cheval n'est pas toujours dressé) ni la selle ne sont ce que ce scénario teste.
-            var debourrage = cheval.GetComponent<Debourrage>();
-            if (debourrage) Object.DestroyImmediate(debourrage);
+            // Un cheval sauvage (le cheval du rond) ne se monte pas : rendu ordinaire le temps de l'essai.
+            var sauvage = cheval.GetComponent<BeteSauvage>();
+            if (sauvage && sauvage.Sauvage)
+            {
+                var ss = new UnityEditor.SerializedObject(sauvage);
+                ss.FindProperty("sauvage").boolValue = false;
+                ss.ApplyModifiedPropertiesWithoutUndo();
+            }
             var so = new UnityEditor.SerializedObject(cheval);
-            so.FindProperty("selleObligatoire").boolValue = false;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             banc.CameraSuit("profil", cheval.transform, new Vector3(9f, 2.5f, 0f), 1.2f, 40f);

@@ -17,6 +17,7 @@ namespace Ranch.Editeur
         const string Menu = "Ranch/Tests/Laisser Claude lancer les essais ici";
         const string Cle = "Ranch.EssaisDansEditeur";
         static double prochainCoup;
+        static readonly System.Collections.Generic.List<string> erreurs = new System.Collections.Generic.List<string>();
 
         static string Dossier => Path.Combine(Path.GetDirectoryName(Application.dataPath), "Logs", "Tests");
         public static string FichierDemande => Path.Combine(Dossier, "demande_editeur.txt");
@@ -28,11 +29,36 @@ namespace Ranch.Editeur
         {
             if (Application.isBatchMode) return;
             EditorApplication.update += Surveiller;
+            // Les erreurs de la dernière compilation (une compilation ratée ne recharge pas les scripts : ce code-ci les reçoit).
+            UnityEditor.Compilation.CompilationPipeline.compilationStarted += _ => erreurs.Clear();
+            UnityEditor.Compilation.CompilationPipeline.assemblyCompilationFinished += (_, messages) =>
+            {
+                foreach (var m in messages)
+                    if (m.type == UnityEditor.Compilation.CompilerMessageType.Error) erreurs.Add(m.message);
+            };
             EditorApplication.playModeStateChanged += etat =>
             {
                 if (etat == PlayModeStateChange.EnteredEditMode && File.Exists(FichierEtat) && File.ReadAllText(FichierEtat).StartsWith("en cours"))
                     Ecrire("fini");
+                if (etat == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(CleEssai, false))
+                {
+                    SessionState.SetBool(CleEssai, false);
+                    Application.runInBackground = SessionState.GetBool(CleArrierePlan, false);
+                }
             };
+            EditorApplication.update += GarderEnMarche;
+        }
+
+        // Unity sans le focus ne fait presque plus avancer le jeu (Benjamin devait cliquer sur sa fenêtre, 2026-10-30 ; Windows refuse qu'un programme en
+        // arrière-plan la mette devant) : pendant un essai lancé ici, le jeu tourne aussi en arrière-plan et chaque passage de l'éditeur fait avancer une image.
+        // Remis comme avant à la fin de l'essai (le jeu de Benjamin n'est pas touché). Gardé dans SessionState (le Play rapide remet les static à zéro).
+        const string CleEssai = "Ranch.EssaiEnCours", CleArrierePlan = "Ranch.ArrierePlanAvant";
+
+        static void GarderEnMarche()
+        {
+            if (!EditorApplication.isPlaying || !SessionState.GetBool(CleEssai, false)) return;
+            if (!Application.runInBackground) Application.runInBackground = true;
+            EditorApplication.QueuePlayerLoopUpdate();
         }
 
         [MenuItem(Menu)]
@@ -66,6 +92,14 @@ namespace Ranch.Editeur
             // Les scripts modifiés par Claude sont compilés AVANT la partie (sinon la compilation tombe pendant l'essai et le coupe).
             AssetDatabase.Refresh();
             if (EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+            // Les scripts ne compilent pas : l'éditeur garderait l'ANCIEN code et l'essai mentirait (deux fois le 2026-10-29). Refusé, avec les erreurs.
+            if (EditorUtility.scriptCompilationFailed)
+            {
+                File.Delete(FichierDemande);
+                Ecrire("refusé : les scripts ne compilent pas (l'essai jouerait l'ancien code) :\n" +
+                       (erreurs.Count > 0 ? string.Join("\n", erreurs.GetRange(0, System.Math.Min(6, erreurs.Count))) : "voir la console"));
+                return;
+            }
             string noms = File.ReadAllText(FichierDemande).Trim();
             File.Delete(FichierDemande);
             Ecrire("en cours : " + noms);
@@ -82,6 +116,8 @@ namespace Ranch.Editeur
             Directory.CreateDirectory(Path.GetDirectoryName(Banc.FichierDemande));
             File.WriteAllText(Banc.FichierDemande, string.IsNullOrEmpty(noms) ? "*" : noms);
             AjoutModeleJoueur.PreparerSiBesoin();
+            SessionState.SetBool(CleArrierePlan, Application.runInBackground);
+            SessionState.SetBool(CleEssai, true);
             EditorApplication.EnterPlaymode();
         }
 

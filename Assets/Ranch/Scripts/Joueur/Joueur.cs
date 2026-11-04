@@ -79,12 +79,20 @@ namespace Ranch
 
         CharacterController controleur;
         Camera vue;
+        Mains mains;
         float inclinaisonCamera;
+
+        // L'objet en main empêche-t-il de sprinter (IEmpecheDeCourir) ?
+        bool EmpecheDeCourir()
+        {
+            if (!mains) mains = GetComponent<Mains>();
+            return mains && mains.Inventaire && mains.Inventaire.EnMain is IEmpecheDeCourir objet && objet.EmpecheDeCourir;
+        }
         float vitesseVerticale;
         Vector3 vitesseHorizontale;
         float dernierSol = float.NegativeInfinity;
         // Debout : la hauteur du corps et de la caméra au départ ; « hauteur » est celle du moment.
-        float hauteurDebout, cameraDebout, cameraCote, hauteur;
+        float hauteurDebout, cameraDebout, cameraCote, cameraFond, hauteur;
         bool veutAccroupi;
 
         // Au sol : l'élan (0 à 1) le long de la courbe en cours, la direction suivie, la vitesse de l'allure du moment.
@@ -113,6 +121,8 @@ namespace Ranch
         public float TangagePorte { get; set; }
         public float RoulisPorte { get; set; }
         public float ChampPorte { get; set; }
+        // Et sa place : le déplacement de la caméra (mètres, en repère monde).
+        public Vector3 DecalagePorte { get; set; }
 
         // Une secousse du regard (degrés : tangage, roulis), par exemple une bête qui tire sur la corde du lasso. Celui
         // qui secoue la remet à zéro quand il a fini.
@@ -133,7 +143,8 @@ namespace Ranch
             hauteurDebout = hauteur = controleur.height;
             cameraDebout = cameraJoueur.localPosition.y;
             cameraCote = cameraJoueur.localPosition.x;
-            vue = cameraJoueur.GetComponent<Camera>();
+            cameraFond = cameraJoueur.localPosition.z;
+            vue =cameraJoueur.GetComponent<Camera>();
             if (vue) champDeBase = vue.fieldOfView;
             vitesseAllure = vitesseMarche;
             directionSuivie = transform.forward;
@@ -189,7 +200,8 @@ namespace Ranch
             if (auSol) dernierSol = Time.time;
 
             // Allure voulue : accroupi, sprint (en avançant, debout, au sol), ou marche ; on passe de l'une à l'autre en douceur.
-            bool sprint = libre && !Accroupi && auSol && direction.y > 0f && clavier[toucheSprint].isPressed;
+            // Pas avec un objet qui l'en empêche en main (la longe : IEmpecheDeCourir).
+            bool sprint = libre && !Accroupi && auSol && direction.y > 0f && clavier[toucheSprint].isPressed && !EmpecheDeCourir();
             float allure = Accroupi ? vitesseAccroupi : sprint ? vitesseSprint : vitesseMarche;
             vitesseAllure = Mathf.SmoothDamp(vitesseAllure, allure, ref changementAllure, dureeChangementAllure);
             Vector3 voulue = Vector3.ClampMagnitude(transform.forward * direction.y + transform.right * direction.x, 1f);
@@ -305,7 +317,8 @@ namespace Ranch
                 vue.fieldOfView = tenue ? Mathf.Lerp(vue.fieldOfView, champ, 1f - Mathf.Exp(-6f * dt)) : champDeBase;
             }
             if (!tenue) return;
-            cameraJoueur.localPosition = new Vector3(cameraCote + cote, cameraDebout - (hauteurDebout - hauteur) + haut + tassement, cameraJoueur.localPosition.z);
+            Vector3 porte = transform.InverseTransformDirection(DecalagePorte);
+            cameraJoueur.localPosition = new Vector3(cameraCote + cote + porte.x, cameraDebout - (hauteurDebout - hauteur) + haut + tassement + porte.y, cameraFond + porte.z);
             cameraJoueur.localRotation = Quaternion.Euler(inclinaisonCamera + TangagePorte + SecousseCamera.x, 0f,
                 penche + roulis + RoulisPorte + SecousseCamera.y);
         }

@@ -20,8 +20,9 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
 | [Chevaux](Chevaux.md) | monter, allures, sauts, animation calculée, obstacles, besoins, écurie et box | `Chevaux` |
 | [Mini-jeux](MiniJeux.md) | la liste des mini-jeux du ranch (eau, foin, œufs, graines, lavage), ce qui n'en est pas un (le lasso) | `Commun` |
 | [Pancartes](Pancartes.md) | lire une pancarte tenue en main : caméra en plongée, interface cachée, planche qui flotte (la même logique pour toutes) | `Paturage`, `UI` |
-| [Élevage du cheval](Elevage.md) | CONCEPTION, l'approche est codée : du cheval sauvage au cheval éduqué : débourrage par étapes, races, achat | — |
+| [Élevage du cheval](Elevage.md) | RÈGLE 2026-10-29 : achetés débourrés, sauvages à débourrer au lasso (le débourrage en étapes est supprimé) ; licol, longe et équipement du cheval (`EquipementCheval`), races, achat | — |
 | [Éducation des chevaux](Education.md) | CONCEPTION, premier exercice codé (arrêt glissé) : éduquer un cheval pour la compétition, un particulier ou un centre équestre | — |
+| [Animation procédurale](Procedural.md) | gestes adaptés au monde par-dessus les clips (`ChaineProcedurale`) : le cou du cheval qui mange à toute hauteur ; règles, essai commun | `Animaux`, `Chevaux` |
 | [Lavage du cheval](Lavage.md) | saleté évolutive (poussière, terre, boue), tuyau d'arrosage, mini-jeu de lavage, feedback de l'eau | `Chevaux`, `Objets` |
 | [Paturage](Paturage.md) | herbe, capacité, barrières, pancartes, râteliers | `Paturage` |
 | [Eau](Eau.md) | seau/bonbonne, sources et versement (mini-jeux), abreuvoirs, voiture citerne | `Eau` |
@@ -30,6 +31,7 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
 | [Stockage](Stockage.md) | coffres, armoire, menu glisser-déposer | `Stockage` |
 | [Employes](Employes.md) | embauche, soigneur et ramasseur, chemins (A*), page Salariés du PC | `Employes` |
 | [Ferme](Ferme.md) | le PC (vue du ciel), propriété, éléments déplaçables, lit, chaise à bascule | `Ferme` |
+| [Maisons](Maisons.md) | maisons et mobilier faits dans Blender : export FBX, import, prefabs, un matériau et des couleurs par zone (`CouleursPersonnalisables`) | `Ferme`, `Editor/Outils` |
 | [Commerces](Commerces.md) | magasins, vente des bêtes (abattoir, boucher), horaires | `Commerces`, `UI` |
 | [Vehicules](Vehicules.md) | conduite, pick-up et benne, remorque à bétail, quad | `Vehicules` |
 | [Systeme](Systeme.md) | horloge et heure, jour/nuit, pause, sauvegarde (ce qui est sauvé ou non) | `Systeme` |
@@ -49,7 +51,8 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
   Touches physiques : `wKey` = Z en AZERTY. Namespaces : `Ranch` (jeu), `Ranch.Editeur` (éditeur), `Cartographe`.
   Tout est en français (noms, commentaires, messages).
 - **Interaction** : chaque image, `Interaction` (sur le joueur) lance un rayon depuis la caméra ; l'objet touché qui
-  implémente `IInteractif` donne le texte de l'invite (`Decrire`) et agit sur [E] (`Interagir`). Ce que le joueur tient
+  implémente `IInteractif` dit si l'on peut agir (`Decrire` : le viseur s'entoure ; **aucun texte d'aide n'est affiché**, règle du 2026-10-28) et agit
+  sur [E] (`Interagir`). Ce que le joueur tient
   est dans **`Mains`** : chaque objet décide de ce qu'il propose en le lisant.
 - **Réglages** : un seul asset `ReglagesRanch` pour l'équilibrage et **tous les prix** ; contenances et temps de
   remplissage sur chaque prefab ; les réglages propres à une espèce ou à un objet sur son prefab (poule, cheval…).

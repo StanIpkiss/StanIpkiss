@@ -200,7 +200,50 @@ namespace Ranch.Editeur
 
             PoserObstacle(r, "Cavaletti", new Vector3(-9f, 0f, 0f), 0.45f, blanc, MateriauExistant("BarreRouge", new Color(0.75f, 0.12f, 0.1f)));
             PoserObstacle(r, "Vertical", new Vector3(9f, 0f, 0f), 0.95f, blanc, MateriauExistant("BarreBleue", new Color(0.15f, 0.3f, 0.7f)));
+            AjouterSeanceSautALaCarriere(r);
             return r;
+        }
+
+        // La séance de Saut (2026-10-30) : le composant Carriere (son emprise, ses réglages) et sa pancarte, sur la lice à droite de l'entrée, côté intérieur.
+        // Rien si c'est déjà là ; vrai si quelque chose a été ajouté.
+        static bool AjouterSeanceSautALaCarriere(Transform carriere)
+        {
+            bool change = false;
+            if (!carriere.GetComponent<Carriere>())
+            {
+                var c = carriere.gameObject.AddComponent<Carriere>();
+                Regler(c, "taille", p => p.vector2Value = TailleCarriere);
+                change = true;
+            }
+            if (!carriere.Find(PrefabPancarteCarriere))
+            {
+                var prefab = PrefabModele(PrefabPancarteCarriere, ConstruireModelePancarteCarriere, DossierChevaux);
+                var pancarte = (GameObject)PrefabUtility.InstantiatePrefab(prefab, carriere);
+                pancarte.transform.SetLocalPositionAndRotation(new Vector3(3.5f, 1.1f, -TailleCarriere.y / 2f + 0.07f), Quaternion.identity);
+                change = true;
+            }
+            return change;
+        }
+
+        [MenuItem("Ranch/Migrations/Chevaux : séance de saut (carrière et sa pancarte)")]
+        public static void AjouterSeanceSaut()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("Ranch : quitte le mode Play avant cette migration.");
+                return;
+            }
+            var prefab = TrouverPrefab(PrefabCarriere);
+            if (!prefab)
+            {
+                Debug.LogWarning("Ranch : pas de prefab Carriere : lance d'abord « Carrière et cheval (bac à sable) ».");
+                return;
+            }
+            bool change = false;
+            ModifierPrefab(AssetDatabase.GetAssetPath(prefab), contenu => change = AjouterSeanceSautALaCarriere(contenu.transform));
+            AssetDatabase.SaveAssets();
+            Debug.Log(change ? "Ranch : la carrière a sa séance de saut (composant Carriere) et sa pancarte (prefab Chevaux/PancarteCarriere). Elles apparaissent dans les scènes."
+                             : "Ranch : la carrière a déjà sa séance de saut et sa pancarte.");
         }
 
         // Un obstacle (ObstacleSaut), barre en travers de la longueur de la carrière : deux chandeliers et leurs taquets,

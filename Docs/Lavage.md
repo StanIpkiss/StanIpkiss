@@ -3,7 +3,7 @@
 Dossier : `Assets/Ranch/Scripts/Chevaux/` (`Salissure`, `PosteLavage`, `RangementTuyau`, `LavageCheval`), `Scripts/Objets/` (`TuyauArrosage`,
 `CordeSimulee`), `Scripts/Meteo/` (`ZoneSalissante`), `Scripts/Commun/MiniJeu.cs`.
 Générateurs : `Editor/ConstructeurSalissure.cs` (texture et matériau de boue, zones d'essai), `Editor/ConstructeurLavage.cs` (poste, pistolet).
-Résumé court dans `Chevaux.md` ; cette fiche explique la mécanique de bout en bout. Relu le 2026-11-01.
+Résumé court dans `Chevaux.md` ; cette fiche explique la mécanique de bout en bout. Relu le 2026-11-01 ; brossage sur le modèle animé (cadrage, mèches couchées, son) revu le 2026-10-27.
 
 ## En une phrase
 
@@ -74,9 +74,50 @@ bras, le mini-jeu (objet « Lavage ») et la zone « Rangement ».
 
 ## 4 bis. Le même mini-jeu pour brosser (mais ce n'est pas du lavage)
 
-`LavageCheval` sert aussi à **brosser** (voir `Elevage.md`, « les soins ») : `LavageCheval.Brosser(cheval, mains, brosse)` fait le même geste avec la brosse tenue (agrandie, détachée de la caméra) à la place du pistolet, mêmes cases, même perçage de trous dans une texture,
+`LavageCheval` sert aussi à **brosser** (voir `Elevage.md`, « les soins ») : `LavageCheval.Brosser(cheval, mains, brosse)` fait le même geste avec la brosse tenue (agrandie, détachée de la caméra) à la place du pistolet, mêmes cases,
 mais sur le **pelage** (`Pelage`), pas sur la saleté : sans eau, par parties du corps (codes de partie 10 encolure, 11 dos, 12 flancs, 13 croupe), le **dos** vu d'en haut (repère à plat sur le dessus, `MiniJeu.HautCamera`). Un cheval sale ne se brosse pas : il faut le laver d'abord.
-Le composant est créé par code sur un objet à part, `BrossageCheval` (`Brosse.Brosser`) ; le cheval n'a pas besoin d'être dans un box.
+Le composant est créé par code sur un objet à part, `BrossageCheval` (`Brosse.Brosser`) ; le cheval n'a pas besoin d'être dans un box. **Il n'a donc pas d'inspecteur : les réglages du brossage sont sur le prefab de la brosse** (`Objets/Brosse`).
+
+Sur le modèle animé (revu le 2026-10-27 après les retours de Benjamin : « trop long ; on ne voit pas ce qu'on brosse ; la caméra doit être au niveau du joueur » ;
+banc : `ChevalBrossage`, `ChevalBrossageDuree`) :
+- **La vue du joueur** (`PoserVueJoueur`) : le joueur se tient à côté de la partie, du côté où il est, à `distanceAuCheval` (0,75 m) du poil, les yeux à leur vraie
+  hauteur (1,60 m mesuré) ; pour le dos, rehaussés de `rehausseDos` (0,5 m, comme sur un marchepied : à 1,60 m on ne voit pas le dessus du dos, à 1,74 m). Il regarde
+  le milieu de la partie (médiane des racines de ses mèches au-dessus de 55 % de la hauteur du dos, ramenée sur la peau : les mèches des avant-bras tiraient le regard
+  vers le ventre). Le repère est un plan face à la caméra, posé sur ce point (X le regard, Y le haut de l'écran) : la souris promène la brosse à l'écran, et la brosse
+  se pose là où le regard touche le cheval (`PelageModele.Contact`, rayon contre les triangles du corps posé à l'image, sans collider). Hors du cheval, elle glisse
+  le long du bord. D'une partie à l'autre, la vue glisse en `dureeChangementVue` (0,7 s). La vitesse de la souris pendant le brossage se règle sur la brosse (`sensibiliteSouris`, 0,4 ; 2026-10-28). La brosse est ramenée à une vraie longueur (`longueurMiniJeu`, 20 cm,
+  mesurée sur ses maillages) et part du point regardé, sur la peau. Sans `PelageModele` sur le cheval (migration « Cheval : pelage non brossé » pas passée), la
+  brosse le pose au lancement, avec un avertissement : avant, le brossage retombait sans rien dire sur l'ancien (cadrages du cheval en cubes, brosse ×1,6 devant la
+  tête). Cette migration plantait (`?? AddComponent` sur un composant Unity absent : jamais ajouté) : corrigée le 2026-10-27.
+- **Tout le cheval, des deux côtés** (2026-10-27, Benjamin : « pourquoi il ne brosse pas l'autre partie ? ») : 8 parties, le côté du joueur (encolure, dos,
+  flanc, croupe : codes 10-13) puis l'autre en revenant (croupe, flanc, dos, encolure : codes 20-23). D'un côté à l'autre, la vue fait le tour par l'arrière du
+  cheval en s'écartant d'1 m à mi-chemin (`AutourDuCheval`, en 3 × `dureeChangementVue`) : mesuré, jamais dans le cheval. Une zone n'est finie (emmêlement à 0,
+  dégelée) qu'après ses deux côtés ; d'ici là, son emmêlement baisse de moitié par côté et ce qu'on voit de l'autre côté reste figé (`Pelage.Geler` garde le niveau
+  du tout début). Avant, on ne brossait qu'un côté et la fin de chaque partie effaçait la zone entière, l'autre côté compris. Durée mesurée, cheval entier :
+  21,9 s de brossage.
+- **« Brossé ! » = plus rien de ce côté** (2026-10-27, Benjamin : « il reste des poils et il dit que c'est terminé ») : à la fin d'une partie,
+  `PelageModele.FinirPartie` couche tout ce qui reste de la zone du côté de l'œil (mèches des deux pelages, y compris celles mal visibles : bas du flanc,
+  avant-bras, bords) et le corps y reprend sa robe, avec l'animation habituelle ; au dernier côté d'une zone, tout ce qui reste de la zone. La zone ne passe à 0
+  qu'à la fin de la pause (`FinirLaZone`), après l'animation : rien ne disparaît d'un coup. Mesuré avant : jusqu'à 101 + 62 mèches encore debout sur le flanc
+  et 1 000 sommets non brossés sur la croupe après « brossé ! » ; après : 0 partout (banc `ChevalBrossageDuree`). Le cou bouge de 10 cm environ pendant l'animation
+  de repos (`idle_main`) : le joueur suit les poils des yeux, mais un balayage mécanique peut en manquer.
+- **La partie, c'est ce qu'on voit** (`PelageModele.CommencerPartie`) : les mèches de la zone visibles de l'œil (tirage sous le désordre, tournées vers lui, pas
+  cachées par le corps). Leurs racines, projetées sur le plan, donnent les limites de la brosse (5 % des plus isolées laissées de chaque côté). **L'avancement est la
+  part de ces mèches couchées** ; la partie est finie à `partFinie` (85 %) ; le pourcentage affiché va de 0 à 100 % jusqu'à ce seuil. Plus de cases (elles restent
+  pour le lavage et pour un cheval sans maillage lisible). Mesuré (allers-retours en rangées de 18 cm à 1 m/s) : avant, l'encolure seule n'était pas finie en 40 s ;
+  maintenant encolure 4,3 s, dos 1,3 s, flanc 4,6 s, croupe 1,5 s, 11,6 s en tout (+ ~1,5 s de glissement entre parties).
+- **Ce qui est sous la brosse à l'écran se brosse** (`PelageModele.Coucher` avec le regard) : à `rayonPoils` (0,12 m) du regard de l'œil vers le point frotté, à moins
+  de 2 × ce rayon en profondeur (en biais, sur le dos, une sphère autour du point touché laissait debout des mèches qu'on voyait sous la brosse : partie bloquée à 81 %).
+  Les mèches s'y raccourcissent vers leur racine et s'enfoncent sous la peau en 0,35 s, **dans tous les pelages du modèle** (complet et allégé `Pelage_LOD1` :
+  sans LODGroup, ils sont dessinés l'un sur l'autre ; seules celles du complet se couchaient, et rien ne semblait partir avant la fin du mini-jeu, 2026-10-27) ; celles qu'on voyait font monter, une fois sur trois (`poussiereParMeche` 0,35), une petite bouffée de poussière très légère (opacité 0,14, beige clair, qui flotte, grossit et s'efface ; les brins de poil d'avant ont été retirés à la demande de Benjamin). Et **le corps perd ses nuances non brossées sous la brosse** (alpha
+  de ses couleurs de sommets, sur une copie de son maillage ; le shader multiplie le désordre de la zone par cet alpha). Pendant la partie, corps et mèches gardent le
+  désordre du début (`Pelage.ZoneAffichee`) : rien ne change ailleurs. Partie finie : la zone passe à 0, tout ce qui en reste part.
+- **Le son** (`Brosse.Frotter`) : un frottement dont le volume et la hauteur suivent la vitesse de la brosse sur la peau (plein à `vitessePleinVolume`,
+  1,2 m/s) ; immobile ou sans clic, il se tait. **Plusieurs sons, en variantes** (2026-10-27) : la liste `sonsFrottement` du prefab `Brosse` (autant de fichiers
+  qu'on veut) ; à chaque coup de brosse (on repart, on fait demi-tour, ou un coup dure plus de `dureeMaxVariante` 1,5 s), un autre son est tiré au hasard (jamais
+  le même deux fois de suite), joué depuis un endroit au hasard du fichier, hauteur ±`variationHauteur` (6 %), volume -`variationVolume` (jusqu'à 15 %), avec un
+  fondu enchaîné de `fonduVariantes` (0,12 s) entre deux voix (deux AudioSource sur la brosse). Liste vide = trois souffles de poils fabriqués par le jeu (bruit
+  filtré, bandes et rythmes différents), en attendant les vrais sons. Banc : `ChevalBrossage` (3 coups → variantes différentes, aucune répétée d'affilée).
 
 ## 5. Migrations (menu « Ranch > Migrations »)
 

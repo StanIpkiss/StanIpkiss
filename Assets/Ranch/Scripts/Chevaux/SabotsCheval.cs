@@ -69,6 +69,8 @@ namespace Ranch
             public Transform os;
             public AudioSource source;    // les coups (celle du prefab)
             public AudioSource morceau;   // les morceaux de foulée (sa copie, faite en jeu)
+            public AudioSource poids;     // la couche de poids (faite en jeu, mêmes réglages que `source`)
+            public AudioLowPassFilter filtre;   // la coupure des aigus de ses coups (faite en jeu)
             public float bas = float.NaN;
             public bool pose = true;
             public float dernierAppui = -10f;
@@ -241,13 +243,13 @@ namespace Ranch
             if (!sons) return;
             if (allure == null)
             {
-                if (!Fusionne()) JouerCoup(i, s, sons.ChoisirImpact(sol, ref dernierImpactJoue, out float v), v);
+                if (!Fusionne()) JouerCoup(i, s, sons.ChoisirImpact(sol, ref dernierImpactJoue, out float v), v, sons.Bruts(sol, null));
                 return;
             }
             if (sons.CoupsPour(sol, allure.Value))
             {
                 // Des coups : un à chaque sabot qui se pose. Le son est choisi après la fusion : un coup fusionné ne fait pas avancer la liste.
-                if (!Fusionne()) JouerCoup(i, s, sons.Choisir(sol, allure.Value, ref dernierCoupJoue, out float volume), volume);
+                if (!Fusionne()) JouerCoup(i, s, sons.Choisir(sol, allure.Value, ref dernierCoupJoue, out float volume), volume, sons.Bruts(sol, allure.Value));
                 return;
             }
 
@@ -296,11 +298,14 @@ namespace Ranch
             int morceaux = debuts.Length >= 2 && OrdreDepuis(i) ? Mathf.Min(debuts.Length, 4) : 1;
             if (morceaux == 1) { ordre[0] = i; debuts = new[] { 0f }; }
             double depart = AudioSettings.dspTime + 0.01;
+            // Les morceaux jouent depuis le même objet que les coups : le filtre des aigus s'y applique aussi (coupé pour un sol « sons bruts »).
+            bool brut = sons.Bruts(sol, allure);
             for (int k = 0; k < morceaux; k++)
             {
                 int n = ordre[k];
                 var source = sabots[n].morceau;
                 bool anterieur = n < 2;
+                Filtrer(sabots[n], brut);
                 source.Stop();
                 source.clip = clip;
                 source.pitch = vitesse * sons.Hauteur(anterieur);
@@ -347,15 +352,66 @@ namespace Ranch
         }
 
         // Un coup depuis la source du sabot (celle du prefab, qui ne joue que des coups) : hauteur et volume des pattes avant ou arrière, un peu de hasard.
-        void JouerCoup(int i, Sabot s, AudioClip clip, float volume)
+        // `brut` : un sol « sons bruts » (SonsSabots) : ni filtre, ni hauteur générale, ni couche de poids, variante d'origine.
+        void JouerCoup(int i, Sabot s, AudioClip clip, float volume, bool brut)
         {
             if (!clip) return;
             dernierCoup = Time.time;
             bool anterieur = i < 2;
-            float v = sons.VariationHauteurImpacts;
-            s.source.pitch = sons.Hauteur(anterieur) * (1f + UnityEngine.Random.Range(-v, v));
+            float v = brut ? SonsSabots.VariationHauteurBrute : sons.VariationHauteurImpacts;
+            Filtrer(s, brut);
+            s.source.pitch = sons.Hauteur(anterieur) * (brut ? 1f : sons.HauteurGenerale) * (1f + UnityEngine.Random.Range(-v, v));
             s.source.PlayOneShot(clip, volume * sons.Volume(anterieur));
+            // La couche de poids, en même temps (« trop léger quand il court »).
+            var poids = !brut && sons.VolumePoids > 0f ? sons.ChoisirPoids(ref dernierPoidsJoue) : null;
+            if (poids)
+            {
+                var p = SourcePoids(s);
+                p.pitch = sons.HauteurPoids * (1f + UnityEngine.Random.Range(-v, v));
+                p.PlayOneShot(poids, volume * sons.VolumePoids * sons.Volume(anterieur));
+                CouchesPoids++;
+            }
             Coup?.Invoke(i, clip, s.source.pitch);
+        }
+
+        AudioClip dernierPoidsJoue;
+        // Le banc : les couches de poids jouées.
+        public int CouchesPoids { get; private set; }
+
+        // La coupure des aigus sur la source des coups du sabot (`SonsSabots.coupureAigus` ; 0 : filtre éteint).
+        void Filtrer(Sabot s, bool brut)
+        {
+            float coupure = brut ? 0f : sons.CoupureAigus;
+            if (!s.filtre)
+            {
+                if (coupure <= 0f) return;
+                s.filtre = s.source.GetComponent<AudioLowPassFilter>();
+                if (!s.filtre) s.filtre = s.source.gameObject.AddComponent<AudioLowPassFilter>();
+            }
+            s.filtre.enabled = coupure > 0f;
+            if (coupure > 0f) s.filtre.cutoffFrequency = coupure;
+        }
+
+        // La source de la couche de poids : un enfant de la source du sabot, mêmes réglages (spatialisation, distances, courbe).
+        AudioSource SourcePoids(Sabot s)
+        {
+            if (s.poids) return s.poids;
+            var objet = new GameObject("Poids");
+            objet.transform.SetParent(s.source.transform, false);
+            var p = objet.AddComponent<AudioSource>();
+            var m = s.source;
+            p.playOnAwake = false;
+            p.outputAudioMixerGroup = m.outputAudioMixerGroup;
+            p.spatialBlend = m.spatialBlend;
+            p.minDistance = m.minDistance;
+            p.maxDistance = m.maxDistance;
+            p.rolloffMode = m.rolloffMode;
+            if (m.rolloffMode == AudioRolloffMode.Custom) p.SetCustomCurve(AudioSourceCurveType.CustomRolloff, m.GetCustomCurve(AudioSourceCurveType.CustomRolloff));
+            p.dopplerLevel = m.dopplerLevel;
+            p.spread = m.spread;
+            p.priority = m.priority;
+            p.volume = m.volume;
+            return s.poids = p;
         }
 
         // Le début (s) de chaque coup dans un fichier : là où le son remonte au-dessus de 30 % de son maximum (enveloppe par 5 ms), en reculant

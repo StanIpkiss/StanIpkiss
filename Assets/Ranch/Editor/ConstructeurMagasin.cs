@@ -302,12 +302,6 @@ namespace Ranch.Editeur
                 FabriqueUI.Contourer(numero, new Color(0f, 0f, 0f, 0.9f));
             }
 
-            // Le nom de l'objet en main, juste au-dessus de la barre.
-            var texteEnMain = FabriqueUI.Texte(barre, "EnMain", "", 20, TextAnchor.LowerCenter, Color.white);
-            FabriqueUI.Placer(texteEnMain.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, 30f), new Vector2(600f, 28f));
-            texteEnMain.rectTransform.pivot = new Vector2(0.5f, 0f);
-            FabriqueUI.Contourer(texteEnMain, new Color(0f, 0f, 0f, 0.9f));
-
             // Celui du prefab Joueur s'il en a un (sinon il y en aurait deux, dont un sans ses liens).
             var inventaire = mains.GetComponent<InventaireJoueur>();
             if (!inventaire) inventaire = mains.gameObject.AddComponent<InventaireJoueur>();
@@ -316,7 +310,6 @@ namespace Ranch.Editeur
             Lier(inventaire, "modeleSeau", seau);
             Lier(inventaire, "modeleBonbonne", bonbonne);
             if (brouette) Lier(inventaire, "modeleBrouette", brouette);
-            Lier(inventaire, "texteEnMain", texteEnMain);
             Lier(inventaire, "interfaceJeu", interfaceJeu);
             Lier(inventaire, "barre", barre.gameObject);
             LierImages(inventaire, "fondsCases", fonds);

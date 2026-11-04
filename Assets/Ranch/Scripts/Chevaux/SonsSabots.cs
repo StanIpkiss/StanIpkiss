@@ -7,7 +7,7 @@ namespace Ranch
     public enum AllureSabots { Pas, Trot, Galop }
 
     // Les bruits des sabots (Assets/Ranch/Sons/Cheval/SonsSabots.asset, lu par SabotsCheval). Dans chaque liste d'allure, deux sortes de fichiers,
-    // reconnues à leur durée (`DureeMaxCoup`) :
+    // reconnues à leur durée (`dureeMaxCoup`, réglable : 1,5 s avec le pack « All In One Horse ») :
     //  - un COUP (court : un seul sabot, comme Grass1/Grass2 de Benjamin) : joué à chaque sabot qui se pose ;
     //  - une FOULÉE ENTIÈRE (plus longue, découpée dans un enregistrement : le « ta-ga-dam » du galop…) : jouée une fois par foulée, calée dessus.
     //  - Une liste qui mélange les deux : ses foulées sont jouées, ses coups ignorés (avant, le premier fichier décidait pour toute la liste).
@@ -34,12 +34,21 @@ namespace Ranch
             public AudioClip[] impacts = new AudioClip[0];
             [Tooltip("Volume de ce sol (1 : normal) : l'herbe étouffe, le béton claque.")]
             [Range(0f, 2f)] public float volume = 1f;
+            [Tooltip("Coché : les sons de ce sol sont joués comme avant le pack : ni couche de poids, ni coupure des aigus, ni hauteur générale, et les " +
+                     "variantes d'origine (volume 5 %, hauteur 2 %) (2026-11-02 : l'herbe revenue aux sons de Benjamin).")]
+            public bool sonsBruts;
+            [Tooltip("Pour ce sol : un fichier plus court que ça (s) est un coup, plus long une foulée entière. 0 : la valeur générale (`Duree Max Coup`).")]
+            [Min(0f)] public float dureeMaxCoup;
         }
 
         [Tooltip("Le volume de tous les sabots (1 : celui des fichiers).")]
         [SerializeField, Range(0f, 2f)] float volumeGeneral = 1f;
         [Tooltip("Coché : les sons d'une liste sont joués dans l'ordre (son 1, son 2, son 1, son 2… : choix de Benjamin). Décoché : au hasard.")]
         [SerializeField] bool dansLOrdre = true;
+        [Tooltip("Un fichier plus court que ça (s) est un COUP (un sabot, joué à chaque sabot posé) ; plus long, une FOULÉE ENTIÈRE (jouée une fois par " +
+                 "foulée). 0,3 pour des coups secs ; 1,5 pour le pack « All In One Horse » (2026-11-02) : ses pas sont des appuis d'un sabot avec une longue " +
+                 "traîne de sable ou de terre (0,3 à 1,2 s), pas des foulées.")]
+        [SerializeField, Min(0.05f)] float dureeMaxCoup = 0.3f;
         [Tooltip("Une ligne par sol (toutes créées d'office).")]
         [SerializeField] SonsDuSol[] sols = new SonsDuSol[0];
         [Header("Volume par allure")]
@@ -62,6 +71,38 @@ namespace Ranch
         [Tooltip("Hauteur et volume des sons des pattes arrière.")]
         [SerializeField, Range(0.7f, 1.3f)] float hauteurPosterieurs = 1f;
         [SerializeField, Range(0f, 1.5f)] float volumePosterieurs = 1f;
+        // Benjamin, 2026-11-02 : « trop aigu, il n'y a pas de poids, ça semble trop léger quand il court ». Mesuré : les pas du pack « All In One Horse » ont
+        // 3 à 5 % de leur énergie sous 250 Hz (65 à 72 % au-dessus de 2 kHz) ; ses anciens coups d'herbe (Sabots/Herbe/Herbe_Coup*), 64 %.
+        [Header("Poids et timbre")]
+        [Tooltip("Une COUCHE DE POIDS jouée en même temps que chaque coup (des coups sourds, graves : le « boum » d'un animal de 500 kg). Vide : rien.")]
+        [SerializeField] AudioClip[] couchePoids = new AudioClip[0];
+        [Tooltip("Volume de la couche de poids (fois celui du coup).")]
+        [SerializeField, Range(0f, 2f)] float volumePoids = 0.8f;
+        [Tooltip("Hauteur de la couche de poids (plus bas : plus lourd).")]
+        [SerializeField, Range(0.5f, 1.3f)] float hauteurPoids = 1f;
+        [Tooltip("Les aigus des coups sont coupés au-dessus de cette fréquence (Hz) : moins de claquement sec. 0 : rien de coupé.")]
+        [SerializeField, Range(0f, 22000f)] float coupureAigus = 0f;
+        [Tooltip("Hauteur de tous les coups (moins de 1 : plus grave, plus lourd).")]
+        [SerializeField, Range(0.6f, 1.3f)] float hauteurGenerale = 1f;
+
+        // Les variantes d'un sol « sons bruts » : celles d'avant le pack.
+        public const float VariationVolumeBrute = 0.05f, VariationHauteurBrute = 0.02f;
+
+        public float VolumePoids => volumePoids;
+        public float HauteurPoids => hauteurPoids;
+        public float CoupureAigus => coupureAigus;
+        public float HauteurGenerale => hauteurGenerale;
+
+        // Un coup de la couche de poids (jamais le même deux fois de suite à partir de 2), null s'il n'y en a pas.
+        public AudioClip ChoisirPoids(ref AudioClip dernier)
+        {
+            var liste = Remplis(couchePoids);
+            if (liste == null) return null;
+            int i = UnityEngine.Random.Range(0, liste.Length);
+            if (liste.Length > 1 && liste[i] == dernier) i = (i + 1) % liste.Length;
+            return dernier = liste[i];
+        }
+
         [Header("Distance (seulement pour un cheval sans sources dans son prefab : sinon, Min / Max Distance de ses Audio Source)")]
         [Tooltip("En dessous de cette distance (m), le son est à plein volume ; au-delà, il baisse comme 1 / distance (à 2 fois cette distance : moitié " +
                  "moins fort). Petite : on entend d'où vient chaque sabot ; grande : ils sonnent tous pareil de près.")]
@@ -76,9 +117,17 @@ namespace Ranch
         public float Hauteur(bool anterieur) => anterieur ? hauteurAnterieurs : hauteurPosterieurs;
         public float Volume(bool anterieur) => anterieur ? volumeAnterieurs : volumePosterieurs;
 
-        // Un fichier plus court que ça est un coup (un sabot) ; plus long, une foulée entière.
-        public const float DureeMaxCoup = 0.3f;
-        public static bool EstUnCoup(AudioClip clip) => clip && clip.length <= DureeMaxCoup;
+        // Un fichier plus court que `dureeMaxCoup` (celle du sol s'il en a une) est un coup (un sabot) ; plus long, une foulée entière.
+        public bool EstUnCoup(AudioClip clip, SonsDuSol ligne = null) =>
+            clip && clip.length <= (ligne != null && ligne.dureeMaxCoup > 0f ? ligne.dureeMaxCoup : dureeMaxCoup);
+
+        // Les sons de ce sol sont-ils joués tels quels (sans poids, filtre, hauteur générale ni variantes) ? Le sol qui joue vraiment : le sien, ou la
+        // Terre s'il n'a rien pour cette allure.
+        public bool Bruts(TypeSol sol, AllureSabots? allure)
+        {
+            var ligne = allure.HasValue ? Resoudre(sol, allure.Value).ligne : Ligne(sol);
+            return ligne != null && ligne.sonsBruts;
+        }
 
         // Ce qui se joue pour un sol et une allure, calculé une fois (et recalculé quand le fichier change dans l'inspecteur) : des foulées OU des coups.
         class Choix
@@ -119,7 +168,7 @@ namespace Ranch
                 foreach (var s in sol == TypeSol.Terre ? new[] { sol } : new[] { sol, TypeSol.Terre })
                 {
                     var ligne = Ligne(s);
-                    var liste = Remplis(ligne?.impacts) ?? Coups(Remplis(ligne?.pas));
+                    var liste = Remplis(ligne?.impacts) ?? Coups(Remplis(ligne?.pas), ligne);
                     if (liste == null) continue;
                     c.coups = liste;
                     c.ligne = ligne;
@@ -137,7 +186,7 @@ namespace Ranch
                 if (l != null)
                     foreach (var liste in new[] { l.pas, l.trot, l.galop })
                         if (liste != null)
-                            foreach (var c in liste) if (c && !EstUnCoup(c)) yield return c;
+                            foreach (var c in liste) if (c && !EstUnCoup(c, l)) yield return c;
         }
 
         // La liste à jouer : celle de l'allure sur ce sol, sinon en Terre ; sinon (des COUPS seulement : leur rythme vient des sabots) les coups d'une
@@ -153,8 +202,8 @@ namespace Ranch
                 var liste = Remplis(ligne, allure);
                 if (liste == null) continue;
                 c.ligne = ligne;
-                c.foulees = Remplis(Array.FindAll(liste, x => !EstUnCoup(x)));
-                c.coups = c.foulees == null ? Coups(liste) : null;
+                c.foulees = Remplis(Array.FindAll(liste, x => !EstUnCoup(x, ligne)));
+                c.coups = c.foulees == null ? Coups(liste, ligne) : null;
                 break;
             }
             if (c.ligne == null)
@@ -163,7 +212,7 @@ namespace Ranch
                     foreach (var a in AutresAllures[(int)allure])
                     {
                         var ligne = Ligne(s);
-                        var coups = Coups(Remplis(ligne, a));
+                        var coups = Coups(Remplis(ligne, a), ligne);
                         if (coups == null) continue;
                         c.ligne = ligne;
                         c.coups = coups;
@@ -188,7 +237,8 @@ namespace Ranch
                 if (liste.Length > 2 && liste[i] == dernier) i = (i + 1 + UnityEngine.Random.Range(0, liste.Length - 1)) % liste.Length;
             }
             dernier = liste[i];
-            volume = volumeGeneral * vAllure * ligne.volume * UnityEngine.Random.Range(1f - variationVolume, 1f);
+            float variation = ligne.sonsBruts ? VariationVolumeBrute : variationVolume;
+            volume = volumeGeneral * vAllure * ligne.volume * UnityEngine.Random.Range(1f - variation, 1f);
             return liste[i];
         }
 
@@ -208,7 +258,7 @@ namespace Ranch
             return remplis != null && remplis.Length > 0 ? remplis : null;
         }
 
-        static AudioClip[] Coups(AudioClip[] liste) => liste == null ? null : Remplis(Array.FindAll(liste, EstUnCoup));
+        AudioClip[] Coups(AudioClip[] liste, SonsDuSol ligne) => liste == null ? null : Remplis(Array.FindAll(liste, c => EstUnCoup(c, ligne)));
 
         void OnEnable() => Oublier();
 

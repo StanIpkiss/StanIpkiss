@@ -1,0 +1,4286 @@
+{
+ "maisons": [
+  {
+   "nom": "PetiteMaison",
+   "origine": [
+    -14.0,
+    0.0,
+    -6.0
+   ]
+  },
+  {
+   "nom": "GrandeMaison",
+   "origine": [
+    -30.0,
+    0.0,
+    -8.0
+   ]
+  }
+ ],
+ "objets": [
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Mur_Fenetre_2m.prefab",
+   "position": [
+    -14.0,
+    0.0,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Mur_Porte_2m.prefab",
+   "position": [
+    -16.0,
+    0.0,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Mur_Fenetre_2m.prefab",
+   "position": [
+    -18.0,
+    0.0,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Mur_Plein_2m.prefab",
+   "position": [
+    -16.0,
+    0.0,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Mur_Fenetre_2m.prefab",
+   "position": [
+    -18.0,
+    0.0,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Mur_Plein_2m.prefab",
+   "position": [
+    -20.0,
+    0.0,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Ouvertures/Porte_Planches.prefab",
+   "position": [
+    -16.537,
+    0.04,
+    -5.9925
+   ],
+   "avant": [
+    -0.98481,
+    0.0,
+    0.17365
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Mur_Plein_2m.prefab",
+   "position": [
+    -20.0,
+    0.0,
+    -6.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Mur_Fenetre_2m.prefab",
+   "position": [
+    -20.0,
+    0.0,
+    -8.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Mur_Plein_2m.prefab",
+   "position": [
+    -14.0,
+    0.0,
+    -10.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Mur_Plein_2m.prefab",
+   "position": [
+    -14.0,
+    0.0,
+    -8.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Pignon_4m.prefab",
+   "position": [
+    -20.0,
+    2.7,
+    -6.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Pignon_4m.prefab",
+   "position": [
+    -14.0,
+    2.7,
+    -10.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Poteau_Angle.prefab",
+   "position": [
+    -14.0,
+    0.0,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Poteau_Angle.prefab",
+   "position": [
+    -20.0,
+    0.0,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Poteau_Angle.prefab",
+   "position": [
+    -14.0,
+    0.0,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Poteau_Angle.prefab",
+   "position": [
+    -20.0,
+    0.0,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Ouvertures/Fenetre_Chassis_Bas.prefab",
+   "position": [
+    -15.0,
+    1.0333,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Ouvertures/Fenetre_Chassis_Bas.prefab",
+   "position": [
+    -19.0,
+    1.5142,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Ouvertures/Fenetre_Chassis_Bas.prefab",
+   "position": [
+    -17.0,
+    1.0333,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Ouvertures/Fenetre_Chassis_Bas.prefab",
+   "position": [
+    -20.0,
+    1.0333,
+    -9.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -14.0,
+    2.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -16.0,
+    2.7,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -16.0,
+    2.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -18.0,
+    2.7,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -18.0,
+    2.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -20.0,
+    2.7,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Pan_2m.prefab",
+   "position": [
+    -14.0,
+    2.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Pan_2m.prefab",
+   "position": [
+    -16.0,
+    2.7,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Faitage_2m.prefab",
+   "position": [
+    -14.0,
+    2.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Pan_2m.prefab",
+   "position": [
+    -16.0,
+    2.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Pan_2m.prefab",
+   "position": [
+    -18.0,
+    2.7,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Faitage_2m.prefab",
+   "position": [
+    -16.0,
+    2.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Pan_2m.prefab",
+   "position": [
+    -18.0,
+    2.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Pan_2m.prefab",
+   "position": [
+    -20.0,
+    2.7,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Faitage_2m.prefab",
+   "position": [
+    -18.0,
+    2.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Debord_G.prefab",
+   "position": [
+    -14.0,
+    2.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Debord_D.prefab",
+   "position": [
+    -20.0,
+    2.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Debord_G.prefab",
+   "position": [
+    -20.0,
+    2.7,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Toit/Toit_Debord_D.prefab",
+   "position": [
+    -14.0,
+    2.7,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -14.0,
+    0.0,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -14.0,
+    0.0,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -16.0,
+    0.0,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -16.0,
+    0.0,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -18.0,
+    0.0,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -18.0,
+    0.0,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison",
+   "palette": "petite_maison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Plein_2m.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Fenetre_2m.prefab",
+   "position": [
+    -32.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/Portes/Vitree/MurV_Porte_Vitree_2m.prefab",
+   "position": [
+    -34.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Fenetre_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Plein_2m.prefab",
+   "position": [
+    -38.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Plein_2m.prefab",
+   "position": [
+    -32.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Fenetre_2m.prefab",
+   "position": [
+    -34.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Plein_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Fenetre_2m.prefab",
+   "position": [
+    -38.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Plein_2m.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Plein_2m.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Fenetre_2m.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Plein_2m.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -12.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Fenetre_2m.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Plein_2m.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -12.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/MurV_Plein_2m.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Ouvertures/Fenetre_Chassis_Bas.prefab",
+   "position": [
+    -33.0,
+    1.7833,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Ouvertures/Fenetre_Chassis_Bas.prefab",
+   "position": [
+    -37.0,
+    1.7833,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Ouvertures/Fenetre_Chassis_Bas.prefab",
+   "position": [
+    -33.0,
+    1.7833,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Ouvertures/Fenetre_Chassis_Bas.prefab",
+   "position": [
+    -37.0,
+    1.7833,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Ouvertures/Fenetre_Chassis_Bas.prefab",
+   "position": [
+    -40.0,
+    1.7833,
+    -11.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Ouvertures/Fenetre_Chassis_Bas.prefab",
+   "position": [
+    -30.0,
+    1.7833,
+    -9.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/Portes/Vitree/Porte_Vitree.prefab",
+   "position": [
+    -34.362,
+    0.796,
+    -7.993
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/Portes/Vitree/Vitres_Vitree.prefab",
+   "position": [
+    -34.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/PignonV_6m.prefab",
+   "position": [
+    -40.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Murs/PignonV_6m.prefab",
+   "position": [
+    -30.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Poteau_Angle.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Poteau_Angle.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Poteau_Angle.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Poteau_Angle.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -30.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -32.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Pan_2m_Veranda.prefab",
+   "position": [
+    -30.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Pan_2m.prefab",
+   "position": [
+    -32.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Faitage_2m.prefab",
+   "position": [
+    -30.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -12.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -32.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -34.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Pan_2m_Veranda.prefab",
+   "position": [
+    -32.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Pan_2m.prefab",
+   "position": [
+    -34.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Faitage_2m.prefab",
+   "position": [
+    -32.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -32.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -32.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -32.0,
+    0.75,
+    -12.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -34.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -36.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Pan_2m_Veranda.prefab",
+   "position": [
+    -34.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Pan_2m.prefab",
+   "position": [
+    -36.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Faitage_2m.prefab",
+   "position": [
+    -34.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -34.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -34.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -34.0,
+    0.75,
+    -12.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -36.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -38.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Pan_2m_Veranda.prefab",
+   "position": [
+    -36.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Pan_2m.prefab",
+   "position": [
+    -38.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Faitage_2m.prefab",
+   "position": [
+    -36.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -12.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -38.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Murs/Sabliere_2m.prefab",
+   "position": [
+    -40.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Pan_2m_Veranda.prefab",
+   "position": [
+    -38.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Pan_2m.prefab",
+   "position": [
+    -40.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Faitage_2m.prefab",
+   "position": [
+    -38.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -38.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -38.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Sols/Plancher_2m.prefab",
+   "position": [
+    -38.0,
+    0.75,
+    -12.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Faitage_Bout_G.prefab",
+   "position": [
+    -30.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Faitage_Bout_D.prefab",
+   "position": [
+    -40.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Debord_G_Veranda.prefab",
+   "position": [
+    -30.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Debord_D_Veranda.prefab",
+   "position": [
+    -40.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Debord_G.prefab",
+   "position": [
+    -40.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Toit/ToitB_Debord_D.prefab",
+   "position": [
+    -30.0,
+    3.45,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Cloisons/Cloison_Porte_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Cloisons/Cloison_Porte_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Cloisons/Cloison_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -12.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Cloisons/Cloison_Fronton_6m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Cloisons/Cloison_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Cloisons/Cloison_Rehausse_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Cloisons/Cloison_2m.prefab",
+   "position": [
+    -38.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Cloisons/Cloison_Rehausse_2m.prefab",
+   "position": [
+    -38.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Cloisons/Porte_Interieure.prefab",
+   "position": [
+    -36.045,
+    0.788,
+    -8.599
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Cloisons/Porte_Interieure.prefab",
+   "position": [
+    -36.045,
+    0.788,
+    -10.599
+   ],
+   "avant": [
+    -0.34202,
+    0.0,
+    0.93969
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Cheminee_Pierre.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Cheminee_Foyer.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Plancher_2m.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/VerandaB_Toit_2m.prefab",
+   "position": [
+    -30.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -5.95
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Plancher_2m.prefab",
+   "position": [
+    -32.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/VerandaB_Toit_2m.prefab",
+   "position": [
+    -32.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -32.0,
+    0.75,
+    -5.95
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Plancher_2m.prefab",
+   "position": [
+    -34.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/VerandaB_Toit_2m.prefab",
+   "position": [
+    -34.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -34.0,
+    0.75,
+    -5.95
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Plancher_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/VerandaB_Toit_2m.prefab",
+   "position": [
+    -36.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -5.95
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Plancher_2m.prefab",
+   "position": [
+    -38.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/VerandaB_Toit_2m.prefab",
+   "position": [
+    -38.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -38.0,
+    0.75,
+    -5.95
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/VerandaB_Toit_Debord_G.prefab",
+   "position": [
+    -30.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/VerandaB_Toit_Debord_D.prefab",
+   "position": [
+    -40.0,
+    3.45,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Veranda_Pignon.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Veranda_Poutre_Facade.prefab",
+   "position": [
+    -30.0,
+    2.9545,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Poutre_Cote_2m.prefab",
+   "position": [
+    -30.0,
+    2.9545,
+    -6.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Poutre_Cote_2m.prefab",
+   "position": [
+    -40.0,
+    2.9545,
+    -6.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Pilier_Pierre_Haut.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Poteau.prefab",
+   "position": [
+    -30.0,
+    1.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Console.prefab",
+   "position": [
+    -30.0,
+    2.9545,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Console.prefab",
+   "position": [
+    -30.0,
+    2.9545,
+    -6.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Pilier_Pierre_Haut.prefab",
+   "position": [
+    -33.0,
+    0.75,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Poteau.prefab",
+   "position": [
+    -33.0,
+    1.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Console.prefab",
+   "position": [
+    -33.0,
+    2.9545,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Console.prefab",
+   "position": [
+    -33.0,
+    2.9545,
+    -6.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Pilier_Pierre_Haut.prefab",
+   "position": [
+    -37.0,
+    0.75,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Poteau.prefab",
+   "position": [
+    -37.0,
+    1.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Console.prefab",
+   "position": [
+    -37.0,
+    2.9545,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Console.prefab",
+   "position": [
+    -37.0,
+    2.9545,
+    -6.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Pilier_Pierre_Haut.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Poteau.prefab",
+   "position": [
+    -40.0,
+    1.7,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Console.prefab",
+   "position": [
+    -40.0,
+    2.9545,
+    -6.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/PetiteMaison/Veranda/Veranda_Console.prefab",
+   "position": [
+    -40.0,
+    2.9545,
+    -6.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Escalier_Bois_Haut.prefab",
+   "position": [
+    -35.0,
+    0.75,
+    -5.76
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Escalier_GardeCorps.prefab",
+   "position": [
+    -34.28,
+    0.75,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Escalier_GardeCorps.prefab",
+   "position": [
+    -35.72,
+    0.75,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Veranda_GardeCorps_Long.prefab",
+   "position": [
+    -30.21,
+    0.75,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Veranda_GardeCorps_Long.prefab",
+   "position": [
+    -37.21,
+    0.75,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Veranda_GardeCorps_Court.prefab",
+   "position": [
+    -33.21,
+    0.75,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Veranda_GardeCorps_Court.prefab",
+   "position": [
+    -35.76,
+    0.75,
+    -6.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Veranda_GardeCorps_Cote.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -6.21
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Veranda/Veranda_GardeCorps_Cote.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -6.21
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_Veranda.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_Veranda.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -5.95
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_Angle.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -5.95
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_Angle.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -5.95
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -32.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -34.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -36.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -38.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -8.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -12.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -10.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_2m.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -12.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_Angle.prefab",
+   "position": [
+    -30.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Maisons/GrandeMaison/Pierres/Soubassement_Haut_Angle.prefab",
+   "position": [
+    -40.0,
+    0.75,
+    -14.0
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "GrandeMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Cuisine/Table_Ferme.prefab",
+   "position": [
+    -14.947,
+    0.0,
+    -9.39
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Chambre/Lit_Simple.prefab",
+   "position": [
+    -19.329,
+    0.0,
+    -8.77
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Cuisine/Chaise_Simple.prefab",
+   "position": [
+    -14.947,
+    0.0,
+    -8.64
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": "PetiteMaison"
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Exterieur/Applique_Lanterne.prefab",
+   "position": [
+    -15.55,
+    1.9,
+    -5.89
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Interieur/Ampoule_Nue.prefab",
+   "position": [
+    -17.5,
+    4.18,
+    -8.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Interieur/Suspension_Grange.prefab",
+   "position": [
+    -14.95,
+    3.3,
+    -9.39
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Chemins/Balise_Champignon.prefab",
+   "position": [
+    -16.5,
+    0.0,
+    -4.6
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Chemins/Balise_Champignon.prefab",
+   "position": [
+    -18.0,
+    0.0,
+    -4.6
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Exterieur/Applique_Lanterne.prefab",
+   "position": [
+    -33.72,
+    2.65,
+    -7.885
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Exterieur/Lampe_Col_De_Cygne.prefab",
+   "position": [
+    -40.12,
+    3.05,
+    -11.0
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Interieur/Lustre_Roue.prefab",
+   "position": [
+    -33.0,
+    4.7,
+    -11.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Cuisine/Table_Ferme.prefab",
+   "position": [
+    -32.6,
+    0.75,
+    -12.7
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Cuisine/Chaise_Simple.prefab",
+   "position": [
+    -32.6,
+    0.75,
+    -12.08
+   ],
+   "avant": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Cuisine/Chaise_Simple.prefab",
+   "position": [
+    -32.6,
+    0.75,
+    -13.32
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Interieur/Suspension_Grange.prefab",
+   "position": [
+    -32.6,
+    4.55,
+    -12.7
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Interieur/Lampadaire_Trepied.prefab",
+   "position": [
+    -35.4,
+    0.75,
+    -8.7
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Chambre/Lit_Double.prefab",
+   "position": [
+    -38.4,
+    0.75,
+    -12.78
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Interieur/Lampe_Chevet.prefab",
+   "position": [
+    -37.05,
+    0.75,
+    -13.65
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Rangement/Armoire_Moyenne.prefab",
+   "position": [
+    -39.55,
+    0.75,
+    -10.6
+   ],
+   "avant": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Interieur/Ampoule_Nue.prefab",
+   "position": [
+    -38.0,
+    4.3,
+    -9.0
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Exterieur/Lampadaire_Poteau.prefab",
+   "position": [
+    -33.55,
+    0.0,
+    -4.45
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Chemins/Borne_Bois.prefab",
+   "position": [
+    -34.3,
+    0.0,
+    -3.4
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Chemins/Borne_Bois.prefab",
+   "position": [
+    -35.7,
+    0.0,
+    -3.4
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Chemins/Borne_Bois.prefab",
+   "position": [
+    -34.3,
+    0.0,
+    -1.8
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  },
+  {
+   "prefab": "Assets/Ranch/Prefabs/Mobilier/Luminaires/Chemins/Borne_Bois.prefab",
+   "position": [
+    -35.7,
+    0.0,
+    -1.8
+   ],
+   "avant": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "maison": ""
+  }
+ ]
+}

@@ -2,7 +2,7 @@
 
 Dossier : `Assets/Ranch/Scripts/Joueur/` (`Joueur`, `Interaction`, `Mains`, `InventaireJoueur`, `Argent`).
 Prefab : `Prefabs/Joueur/Joueur` (Joueur, Mains, Interaction, InventaireJoueur, PoseObjets, la caméra, le seau de départ).
-Relu le 2026-10-26 (ajouts : modèle animé du joueur, corps du joueur).
+Relu le 2026-10-28 (fiche des bêtes retirée de l'interaction ; `ChuteJoueur`) ; avant : 2026-10-26 (ajouts : modèle animé du joueur, corps du joueur).
 
 ## Joueur — le déplacement à la première personne
 
@@ -38,7 +38,7 @@ Une seule chose à la fois. Chaque objet du jeu décide de ce qu'il propose en l
 | `Monture` | le cheval monté |
 | `Siege` | la chaise à bascule où l'on est assis |
 | `Tuyau` | le tuyau de la voiture citerne |
-| `MiniJeuEnCours`, `Consigne` | un geste en cours, et ses commandes en bas de l'écran |
+| `MiniJeuEnCours` | un geste en cours (plus de `Consigne` : aucune commande à l'écran depuis le 2026-10-28) |
 | `MenuOuvert` | un menu de PNJ ou flottant est ouvert (la barre d'inventaire reste visible) |
 
 - `Occupe` = `MiniJeuEnCours` ou `Recipient.Occupe` : pas d'autre interaction ni de déplacement.
@@ -49,21 +49,22 @@ Une seule chose à la fois. Chaque objet du jeu décide de ce qu'il propose en l
 ## Interaction — la boucle de chaque image (ordre de priorité)
 
 1. Calcule `Joueur.DeplacementBloque`.
-2. Une seule action possible : pancarte en main (« Remettre la pancarte »), au volant (« Descendre »), assis (« Se
-   lever »), à cheval (consigne du cheval, « Descendre » si `PeutDescendre`).
+2. Une seule action possible, [E] : pancarte en main (la remettre), au volant (descendre), assis (se lever), à cheval (descendre si
+   `PeutDescendre` ; en bas, seulement le texte d'une séance d'éducation). **Rien n'est écrit** (règle du 2026-10-28).
 2b. [G] sur un cheval sellé visé, mains vides : `Cheval.Desseller` (la selle revient en main), puis rien d'autre cette image.
 3. [G] (`toucheLacherSeau`, si `ActionsJoueur.Poser` et pas occupé) : poser la poule (peut être refusé), sinon lâcher
    la bête menée, sinon la brouette, sinon l'`ObjetTenu` en main, sinon le récipient.
-4. Rayon depuis la caméra : un `Animal` touché à moins de `porteeInspection` (10 m) affiche sa fiche ; un
-   `IInteractif` à moins de `porteeInteraction` (3 m) devient la cible (filtrée par `ActionsJoueur`). La fiche de la bête est cachée pendant un mini-jeu (`mains.MiniJeuEnCours`).
-5. Poule dans les bras : seulement « [G] Poser la poule ».
-6. Geste en cours : seulement sa consigne.
+4. Rayon depuis la caméra : un `IInteractif` à moins de `porteeInteraction` (3 m) devient la cible (filtrée par `ActionsJoueur`). Plus de fiche
+   de la bête visée (retirée le 2026-10-28, avec `porteeInspection`) : son état est dans sa roue d'actions (`Animal.ActionsRoue`). En selle, les jauges
+   du cheval sont en bas à droite (`InterfaceJeu.AfficherMonture`, appelé en tête d'`Update`).
+5. Poule dans les bras : seulement [G] la poser (ou [E] dans un véhicule qui transporte des poules).
+6. Geste en cours : rien d'autre.
 7. Objet à poser en main (`ObjetAPoser`) : `PoseObjets.Gerer` prend la main (sauf si on vise un rangement, pour l'y
    ranger).
 8. Tuyau en main : `TuyauCiterne.GererEnMain`.
-9. Rien visé et une bête menée : « [G] Lâcher X ici » ou la raison du refus.
-10. Rien visé : rien (plus d'ordre au chien : le joueur oriente les bêtes en les poussant, voir `Animaux.md`).
-11. Sinon : commerce fermé ? → `Decrire` → invite → [E] → `Interagir`.
+9. Rien visé : rien (plus d'ordre au chien : le joueur oriente les bêtes en les poussant, voir `Animaux.md`).
+10. Sinon : commerce fermé ? → `Decrire` (son `peutAgir` entoure le viseur : `InterfaceJeu.Viser` ; son texte n'est pas affiché) → [E] → `Interagir`.
+    Une cible à roue d'actions (`IActionsRoue` : toutes les bêtes) entoure toujours le viseur ; [E] agit au relâché, l'appui long ouvre la roue.
 
 Retrouve l'`InterfaceJeu` de la scène si le lien est perdu ; sans interface, se désactive avec une erreur.
 
@@ -83,15 +84,34 @@ Retrouve l'`InterfaceJeu` de la scène si le lien est perdu ; sans interface, se
 - `Image(objet)` : l'image d'un `ObjetTenu`, sinon les sprites du composant (seau, bonbonne, brouette, abreuvoirs,
   râtelier) ou des réglages (abreuvoirs et mangeoires de poulailler).
 - Barre visible si `ActionsJoueur.Inventaire`, pas au volant, et pas pendant un geste (sauf menu ouvert). À cheval,
-  l'inventaire reste utilisable (prendre le lasso). Texte au-dessus de la barre selon l'objet (œufs du panier, kg du
-  sac, aide du lasso…).
+  l'inventaire reste utilisable (prendre le lasso). Plus de texte au-dessus de la barre (nom, touches, œufs du panier, kg du sac, aide et jauge
+  du lasso : retirés le 2026-10-28) ; l'image de la case suffit.
 - Bloqué si les mains tiennent la pancarte, une poule ou le tuyau ; avec une bête menée, on ne peut pas sortir un
   autre objet.
 - Débogage : `deboguerCases` + `casesDebogage` (type, remplissage) appliqués au lancement et à chaque modification en
   Play. `IgnorerDebogage()` : le tutoriel les coupe. `Remplir(objet, part)` (statique) : eau d'un récipient, graines
   d'un sac, œufs d'un panier ; aussi utilisé par le débogage des rangements.
+  Selle, tuyau, brosse, licol, longe (2026-10-30 : avant, `Nouveau` en faisait de simples objets à poser, qui ne marchaient pas) :
+  `NouvelObjetTenu`, une copie de leur prefab (`Assets/Ranch/Prefabs/Objets`, dans l'éditeur) ou d'un exemplaire libre posé dans la scène.
 - `RetrouverBarre()` : si les liens vers la barre sont perdus, retrouve l'objet « Inventaire » (Case1…Case6, Image,
   EnMain) de l'interface au lancement.
+
+## La main libre de CorpsJoueur (la caresse, 2026-10-28)
+
+`CorpsJoueur.MainDroiteSur` (point, monde), `PaumeVers` et `DoigtsSens`, donnés **à chaque image** (oubliés après) : une main va s'y poser par l'IK du bras
+(`PoserBras`), paume vers `PaumeVers`, doigts le long de `DoigtsSens` (sinon de l'épaule vers la cible) (`OrienterPaume` : la paume, dans le repère de la
+main, est doigts × pouce pour la droite, l'inverse pour la gauche ; le repli des doigts de la pose de repos donne une main à l'envers), en douceur (`lissageMains`). La **droite**, ou la **gauche** si la
+droite tient un objet à une main (cigarette, lasso…) ; aucune avec un objet à deux mains. Trop loin pour le bras (le joueur ne peut pas se coller au cheval,
+les deux corps physiques l'en empêchent), **le corps s'avance** vers la cible à l'horizontale, `avanceMainLibreMax` (0,3 m) au plus, sous la caméra (la tête
+n'est pas dans la vue du joueur ; les autres le voient se pencher). `AtteintMainLibre(point)` : la main touche vraiment (posée, poignet à moins de 6 cm de sa
+cible à l'image d'avant). Utilisé par `Cheval.PoserMainQuiCaresse` (voir `Elevage.md`, la caresse). Banc : `JoueurCaresse`.
+
+## ChuteJoueur — le joueur renversé (2026-10-28)
+
+`ChuteJoueur.Renverser(joueur, vitesse, auSol, auSolMin, auSolMax)` : le CharacterController est coupé, une capsule physique (Rigidbody 80 kg) le lance à
+`vitesse`, la caméra se renverse puis se redresse (`SecousseCamera`) ; immobile `auSol` s (au moins `auSolMin`, au plus `auSolMax`), il se relève sur le sol
+et le contrôleur reprend. `AuSol` : vrai pendant ce temps (pas de second renversement). Posé tout seul sur le joueur. Servi par la chute du cheval
+(`ChuteCheval`, le cavalier projeté) et la ruade d'un cheval pas débourré (`Debourrage`). Pas encore de vie : il tombe, c'est tout.
 
 ## Argent (classe statique, pas un objet de la scène)
 

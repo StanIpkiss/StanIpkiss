@@ -15,6 +15,7 @@ Relu le 2026-10-16.
   − Occupants × `ConsommationHerbeParBeteParMinute` × minutes, et + `RepousseHerbeParMinute` s'il n'y a pas de bêtes
   (ou toujours, si `repousseSeulementSansBetes` est décoché). Plus il y a de bêtes, plus elle s'épuise vite : il faut
   alterner. Le sol se colore : vert au-dessus de 50 %, abîmé entre 15 et 50 %, terre nue en dessous. `RestaurerHerbe`.
+  `Brouter()` (2026-10-28) : une bête qui n'habite pas le pâturage (un cheval qui broute) use l'herbe cette image comme un occupant de plus.
 - **Horloge** : `temps` (Temps) → `DeltaMinutes`, lu par l'herbe et par les bœufs qui y vivent. Sans horloge : erreur,
   tout reste figé.
 - **Abreuvoirs** : `Abreuvoir` = celui d'origine (lien) ; `Abreuvoirs` = tous ceux dont la position est dans la zone
@@ -60,6 +61,9 @@ Relu le 2026-10-16.
 - Places des bêtes : une rangée le long de `longueur`, côté +Z local à `distanceBete`, les rangées suivantes derrière
   (`PlacePour`, `AuBord`, `Liberer`).
 - Le lot vieillit ; le foin visible (`niveauFoin`) s'étire et prend la teinte de sa qualité.
+- **Debug (2026-10-28)** : rubrique « Debug » : `debugPleinAuLancement` (coché : plein au `Start`) et `debugNourriture` (sinon la nourriture
+  déjà dedans, sinon, dans l'éditeur, du foin moyen `Nourritures/FoinMoyen`). Menu ⋮ du composant → « Debug : remplir le râtelier » : en Play,
+  remplit tout de suite jusqu'à `CapacitePlace` ; hors Play, coche « plein au lancement » (le contenu n'existe qu'en jeu). Banc `ChevalBoxMange`.
 
 ## Où c'est construit
 

@@ -92,7 +92,7 @@ namespace Ranch
         Vector3 positionModele;
         Quaternion rotationCou, rotationQueue;
         Quaternion[] rotationsJambes, rotationsCanons;
-        float phase, pente, penche, cabre, enLAir, creux, retourCreux, vitesseChute, glisse, refus, cabrage, ruade, tension, detente, soupir;
+        float phase, pente, penche, cabre, enLAir, creux, retourCreux, vitesseChute, glisse, cabrage, ruade, tension, detente, soupir;
         Transform[] oreilles = new Transform[0];
         Quaternion[] rotationsOreilles = new Quaternion[0];
         bool etaitAuSol = true;
@@ -167,8 +167,6 @@ namespace Ranch
             // La glisse : il s'assoit (0 à 1, qui monte vite et redescend doucement).
             // (Mal éduqué, il s'assoit moins : la pose est moins marquée.)
             glisse = Mathf.MoveTowards(glisse, cheval.Glisse ? Mathf.Lerp(0.35f, 1f, cheval.QualiteGlisse) : 0f, dt / (cheval.Glisse ? 0.12f : 0.35f));
-            // Le refus : la tête se lève et secoue, le corps se raidit (il ne tient pas compte du frein).
-            refus = Mathf.MoveTowards(refus, cheval.EnRefus ? 1f : 0f, dt / 0.15f);
             // Mal éduqué, la glisse est brouillonne : il se balance d'un côté à l'autre.
             float tremblement = glisse * (1f - cheval.QualiteGlisse) * Mathf.Sin(Time.time * 13f) * 7f;
             // La peur : il cabre (l'avant se lève, les antérieurs se plient) ou il rue (l'arrière part en l'air, l'avant plonge) ; tendu, la tête haute.
@@ -179,11 +177,11 @@ namespace Ranch
             detente = Mathf.MoveTowards(detente, cheval.Detente, dt / 0.6f);
             // Un souffle (signe de confiance) : la tête s'abaisse un instant et les oreilles se tournent vers le joueur.
             soupir = Mathf.MoveTowards(soupir, cheval.Soupir, dt / 0.18f);
-            Tangage = pente + bascule + cabre - cabreElan * cheval.Elan - inclinaisonGlisse * glisse - 6f * refus - 34f * cabrage + 17f * ruade;
+            Tangage = pente + bascule + cabre - cabreElan * cheval.Elan - inclinaisonGlisse * glisse - 34f * cabrage + 17f * ruade;
             Roulis = penche + tremblement;
             modele.localPosition = positionModele + Vector3.up * (rebond + creux - creuxGlisse * glisse + 0.12f * cabrage + 0.05f * ruade);
             modele.localRotation = Quaternion.Euler(Tangage, 0f, Roulis);
-            if (cou) cou.localRotation = rotationCou * Quaternion.Euler(hoche - cabre * 0.5f - 10f * glisse - 25f * refus + Mathf.Sin(Time.time * 16f) * 7f * refus - 20f * cabrage + 24f * ruade - 14f * tension + 9f * Mathf.Clamp01(0.3f - tension) + 26f * detente + 28f * soupir, Mathf.Sin(Time.time * 11f) * 9f * refus, 0f);
+            if (cou) cou.localRotation = rotationCou * Quaternion.Euler(hoche - cabre * 0.5f - 10f * glisse - 20f * cabrage + 24f * ruade - 14f * tension + 9f * Mathf.Clamp01(0.3f - tension) + 26f * detente + 28f * soupir, 0f, 0f);
             // Les oreilles : en avant, curieuses, quand il est détendu ; plaquées en arrière quand il est tendu.
             for (int i = 0; i < oreilles.Length; i++) if (oreilles[i]) oreilles[i].localRotation = rotationsOreilles[i] * Quaternion.Euler(Mathf.Lerp(Mathf.Lerp(-14f, 58f, tension), 14f, detente) - 30f * soupir, 0f, (i % 2 == 0 ? 1f : -1f) * 24f * detente);
             if (queue) queue.localRotation = rotationQueue * Quaternion.Euler(8f * elan * Mathf.Sin(a) - 25f * enLAir, 0f, 6f * elan * Mathf.Sin(a + 1f) + 16f * tension * Mathf.Sin(Time.time * 9f));
