@@ -18,7 +18,7 @@ namespace Ranch
             int minute = Mathf.FloorToInt(temps.Heure * 60f);
             if (minute == minuteAffichee) return;
             minuteAffichee = minute;
-            texte.text = temps.HeureAffichee;
+            texte.text = Langue.T(temps.HeureAffichee);
         }
     }
 }

@@ -44,11 +44,11 @@ namespace Ranch
             int ans = jours / 365, resteAnnee = jours % 365;
             int semaines = resteAnnee / 7, reste = resteAnnee % 7;
             var morceaux = new System.Collections.Generic.List<string>();
-            if (ans > 0) morceaux.Add(ans == 1 ? "1 an" : $"{ans} ans");
-            if (semaines > 0) morceaux.Add(semaines == 1 ? "1 semaine" : $"{semaines} semaines");
-            if (reste > 0 || morceaux.Count == 0) morceaux.Add(reste <= 1 ? $"{reste} jour" : $"{reste} jours");
+            if (ans > 0) morceaux.Add(Langue.T(ans == 1 ? "1 an" : $"{ans} ans"));
+            if (semaines > 0) morceaux.Add(Langue.T(semaines == 1 ? "1 semaine" : $"{semaines} semaines"));
+            if (reste > 0 || morceaux.Count == 0) morceaux.Add(Langue.T(reste <= 1 ? $"{reste} jour" : $"{reste} jours"));
             if (morceaux.Count == 1) return morceaux[0];
-            return string.Join(", ", morceaux.GetRange(0, morceaux.Count - 1)) + " et " + morceaux[morceaux.Count - 1];
+            return string.Join(", ", morceaux.GetRange(0, morceaux.Count - 1)) + Langue.T(" et ") + morceaux[morceaux.Count - 1];
         }
 
         void Awake()

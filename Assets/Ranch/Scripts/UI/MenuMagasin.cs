@@ -146,6 +146,7 @@ namespace Ranch
                 achetes++;
             }
             PlaytestTracker.NoterAchat(produit.nom, achetes, produit.prix);
+            StatutSocial.AchatDeBien(mains, produit.prix, achetes);   // un bien (cher) : le statut social monte
             if (achetes > 0 && produit.versInventaire)
                 mains.Inventaire.Annoncer($"{(achetes > 1 ? $"{achetes} × " : "")}{produit.nom} : dans ton inventaire");
             else if (achetes > 0 && produit.annonce != null)
@@ -170,6 +171,7 @@ namespace Ranch
                 achetes++;
             }
             PlaytestTracker.NoterAchat(produit.nom, achetes, produit.prix);
+            StatutSocial.AchatDeBien(mains, produit.prix, achetes);
             if (achetes > 0)
                 mains.Inventaire.Annoncer($"{(achetes > 1 ? $"{achetes} × " : "")}{produit.nom} : {produit.destinations[destination].annonce}");
             quantite = 1;
@@ -192,7 +194,7 @@ namespace Ranch
 
         protected override bool Rafraichir()
         {
-            texteTitre.text = Titre;
+            texteTitre.text = Langue.T(Titre);
             if (aRecalculer || Time.unscaledTime >= prochainCalcul)
             {
                 produits = Produits();
@@ -222,8 +224,8 @@ namespace Ranch
                 ligne.fond.color = i == choisi ? CouleurChoisie : CouleurLigne;
                 ligne.image.sprite = produit.image;
                 ligne.image.enabled = produit.image;
-                ligne.nom.text = produit.nom;
-                ligne.etat.text = produit.refus ?? produit.details;
+                ligne.nom.text = Langue.T(produit.nom);
+                ligne.etat.text = Langue.T(produit.refus ?? produit.details);
                 ligne.prix.text = produit.vente ? $"+{produit.prix} €" : $"{produit.prix} €";
                 var teinte = grise ? new Color(1f, 1f, 1f, 0.5f) : Color.white;
                 ligne.image.color = teinte;
@@ -234,23 +236,23 @@ namespace Ranch
             var fiche = produits[choisi];
             grandeImage.sprite = fiche.image;
             grandeImage.enabled = fiche.image;
-            texteNom.text = fiche.nom;
-            textePrix.text = fiche.vente ? $"Rachat : {fiche.prix} € pièce" : $"{fiche.prix} €";
-            texteDetails.text = fiche.details;
-            texteDescription.text = fiche.description;
+            texteNom.text = Langue.T(fiche.nom);
+            textePrix.text = Langue.T(fiche.vente ? $"Rachat : {fiche.prix} € pièce" : $"{fiche.prix} €");
+            texteDetails.text = Langue.T(fiche.details);
+            texteDescription.text = Langue.T(fiche.description);
             quantite = Mathf.Clamp(quantite, 1, Mathf.Max(1, fiche.max));
             bool possible = fiche.refus == null;
-            texteQuantite.text = !possible ? "" : fiche.vente
+            texteQuantite.text = Langue.T(!possible ? "" : fiche.vente
                 ? $"Quantité : <b>{quantite}</b>   (tu peux en vendre {fiche.max})"
-                : $"Quantité : <b>{quantite}</b>   (tu peux en prendre {fiche.max})";
+                : $"Quantité : <b>{quantite}</b>   (tu peux en prendre {fiche.max})");
             boutonMoins.gameObject.SetActive(possible);
             boutonPlus.gameObject.SetActive(possible);
             boutonMoins.interactable = quantite > 1;
             boutonPlus.interactable = quantite < fiche.max;
             boutonAcheter.interactable = possible;
             string verbe = fiche.vente ? "Vendre" : "Acheter";
-            boutonAcheter.GetComponentInChildren<TMP_Text>().text = fiche.refus ??
-                (quantite > 1 ? $"{verbe} {quantite} · {quantite * fiche.prix} €" : $"{verbe} · {fiche.prix} €");
+            boutonAcheter.GetComponentInChildren<TMP_Text>().text = Langue.T(fiche.refus ??
+                (quantite > 1 ? $"{verbe} {quantite} · {quantite * fiche.prix} €" : $"{verbe} · {fiche.prix} €"));
             return true;
         }
 
@@ -276,7 +278,7 @@ namespace Ranch
             var retour = lignes[0];
             retour.fond.color = CouleurLigne;
             retour.image.enabled = false;
-            retour.nom.text = "← Retour aux produits";
+            retour.nom.text = Langue.T("← Retour aux produits");
             retour.nom.color = Color.white;
             retour.etat.text = "";
             retour.prix.text = "";
@@ -285,27 +287,27 @@ namespace Ranch
                 var ligne = lignes[i + 1];
                 ligne.fond.color = i == destinationChoisie ? CouleurChoisie : CouleurLigne;
                 ligne.image.enabled = false;
-                ligne.nom.text = destinations[i].nom;
+                ligne.nom.text = Langue.T(destinations[i].nom);
                 ligne.nom.color = Color.white;
-                ligne.etat.text = destinations[i].details;
+                ligne.etat.text = Langue.T(destinations[i].details);
                 ligne.prix.text = "";
             }
             grandeImage.sprite = produit.image;
             grandeImage.enabled = produit.image;
-            texteNom.text = produit.nom;
+            texteNom.text = Langue.T(produit.nom);
             textePrix.text = quantite > 1 ? $"{quantite} × {produit.prix} €" : $"{produit.prix} €";
-            texteDetails.text = produit.details;
+            texteDetails.text = Langue.T(produit.details);
             bool choisie = destinationChoisie >= 0;
-            texteDescription.text = choisie
+            texteDescription.text = Langue.T(choisie
                 ? $"Il sera envoyé à {destinations[destinationChoisie].nom}. Valide pour l'acheter."
-                : "Sélectionne dans la liste la propriété où l'envoyer, puis valide.";
+                : "Sélectionne dans la liste la propriété où l'envoyer, puis valide.");
             texteQuantite.text = "";
             boutonMoins.gameObject.SetActive(false);
             boutonPlus.gameObject.SetActive(false);
             boutonAcheter.interactable = choisie;
-            boutonAcheter.GetComponentInChildren<TMP_Text>().text = choisie
+            boutonAcheter.GetComponentInChildren<TMP_Text>().text = Langue.T(choisie
                 ? $"Valider · {Mathf.Max(1, quantite) * produit.prix} €"
-                : "Choisis une propriété";
+                : "Choisis une propriété");
             return true;
         }
 
@@ -320,7 +322,7 @@ namespace Ranch
         {
             var titre = Instantiate(modeleGroupe, liste);
             titre.gameObject.SetActive(true);
-            titre.text = texte;
+            titre.text = Langue.T(texte);
             objetsListe.Add(titre.gameObject);
         }
 

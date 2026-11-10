@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7876541089730903818
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7622631298188939143}
+  - component: {fileID: 7731005102953212834}
+  m_Layer: 0
+  m_Name: HerbeDessinee
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7622631298188939143
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7876541089730903818}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7731005102953212834
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7876541089730903818}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fdcefaebfa7a4bd48a4c1b2955b22f7d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  plaqueRase: {fileID: 2215664148001779694, guid: e62c99fa31e79ed408a20cf17005a68c, type: 3}
+  plaqueMoyenne: {fileID: 8695093723414713637, guid: 9fcd388742f77c944b92932c2324be9e, type: 3}
+  plaquePleine: {fileID: 5320289170224163913, guid: 0ebe6ba1eb248804391f2a0fc95eaf7e, type: 3}
+  plaqueLod1: {fileID: 1274056470715824984, guid: 4e668dec5e6f57b41b3cfaaecfe4c761, type: 3}
+  plaqueLod2: {fileID: -6813686399154395700, guid: 3bbffcade500a114e81985f9f62d262b, type: 3}
+  materiau: {fileID: 2100000, guid: f7a14f7db002c234fbc47b7b4143c766, type: 2}
+  distanceLod1: 22
+  distanceLod2: 35
+  distanceMax: 130
+  fondu: 35
+  terrainVise: {fileID: 0}
+  coucheHerbe: 
+  seuilCoucheHerbe: 0.6
+  pas: 0.68
+  desordre: 0.1
+  touffesPourTapisComplet: 2
+  variationTaille: 0.12
+  suitLaPente: 0.5
+  coucheSansHerbe: Sable
+  seuilSansHerbe: 0.4
+  millisecondesParImage: 2
+  carresGardes: 0
+  plaquesDessinees: 0
+  trianglesDessines: 0
+  appelsDeDessin: 0

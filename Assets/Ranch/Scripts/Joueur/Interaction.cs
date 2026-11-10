@@ -73,8 +73,14 @@ namespace Ranch
                 var cheval = mains.Monture;
                 // Une séance d'éducation en cours (ou son bilan) s'affiche en bas.
                 interfaceJeu.AfficherConsigne(cheval.TexteSeance);
-                interfaceJeu.Viser(false);
-                if (cheval.PeutDescendre && clavier != null && clavier[toucheInteraction].wasPressedThisFrame) cheval.Descendre();
+                // La selle visée, une corde à y poser ou à y reprendre : [E] le fait, au lieu de descendre.
+                bool corde = cheval.PeutManierCorde(mains);
+                interfaceJeu.Viser(corde);
+                if (clavier != null && clavier[toucheInteraction].wasPressedThisFrame)
+                {
+                    if (corde) cheval.ManierCorde(mains);
+                    else if (cheval.PeutDescendre) cheval.Descendre();
+                }
                 return;
             }
 

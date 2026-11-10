@@ -25,7 +25,9 @@ namespace Ranch
 
         public void Interagir(Mains mains)
         {
-            if (Argent.Depenser(prix)) Vendre();
+            if (!Argent.Depenser(prix)) return;
+            StatutSocial.AchatDeTerrain(mains);
+            Vendre();
         }
 
         // Aussi utilisé par le tutoriel quand on passe l'étape.

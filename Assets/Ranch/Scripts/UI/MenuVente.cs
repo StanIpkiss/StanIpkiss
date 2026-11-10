@@ -35,7 +35,7 @@ namespace Ranch
         public void Ouvrir(Acheteur source, Mains mainsDuJoueur)
         {
             acheteur = source;
-            if (texteTitre) texteTitre.text = source.Titre;
+            if (texteTitre) texteTitre.text = Langue.T(source.Titre);
             Ouvrir(mainsDuJoueur, source.GetComponentInParent<HorairesOuverture>());
         }
 
@@ -53,14 +53,14 @@ namespace Ranch
             grandeImage.sprite = images != null && type < images.Length ? images[type] : null;
             grandeImage.enabled = grandeImage.sprite;
             // Le poids et la santé bougent : la fiche et le prix sont rafraîchis en continu.
-            texteNom.text = $"{bete.Nom}\n<size=70%><color={CouleursTexte.Libelle}>{bete.Description}</color></size>";
+            texteNom.text = Langue.T($"{bete.Nom}\n<size=70%><color={CouleursTexte.Libelle}>{bete.Description}</color></size>");
             string refus = acheteur.RefusPour(bete);
             string calcul = acheteur.PrixEstImpose(bete) ? "Prix proposé par l'acheteur" : refus ?? acheteur.DetailPrix(bete);
-            texteFiche.text = acheteur.Tableau(bete) + $"\n<size=85%><color={(refus != null ? CouleursTexte.Manque : CouleursTexte.Libelle)}>{calcul}</color></size>";
-            textePrix.text = refus == null ? $"{acheteur.Prix(bete)} €" : $"<color={CouleursTexte.Manque}>Refusée</color>";
+            texteFiche.text = Langue.T(acheteur.Tableau(bete) + $"\n<size=85%><color={(refus != null ? CouleursTexte.Manque : CouleursTexte.Libelle)}>{calcul}</color></size>");
+            textePrix.text = Langue.T(refus == null ? $"{acheteur.Prix(bete)} €" : $"<color={CouleursTexte.Manque}>Refusée</color>");
             boutonVendre.interactable = refus == null;
             var libelle = boutonVendre.GetComponentInChildren<TMP_Text>();
-            libelle.text = refus == null ? $"Vendre · {acheteur.Prix(bete)} €" : "Il n'en veut pas";
+            libelle.text = Langue.T(refus == null ? $"Vendre · {acheteur.Prix(bete)} €" : "Il n'en veut pas");
             libelle.color = refus == null ? Color.white : new Color(1f, 1f, 1f, 0.45f);
             return true;
         }

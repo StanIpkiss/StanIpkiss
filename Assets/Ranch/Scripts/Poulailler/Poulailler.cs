@@ -225,6 +225,8 @@ namespace Ranch
         {
             get
             {
+                // (2026-11-08 : un poulailler désactivé n'a jamais fait son Awake, donc pas de tableau d'œufs ; ses poules plantaient en le lui demandant)
+                if (oeufs == null) return false;
                 for (int i = 0; i < nids.Length; i++) if (!NidPlein(i)) return false;
                 return true;
             }

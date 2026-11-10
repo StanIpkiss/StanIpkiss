@@ -11,39 +11,83 @@ namespace Ranch
     // [E] ou Échap raccroche la pancarte.
     // La lecture (planche qui se lève et flotte, caméra en plongée, interface cachée) est la même que pour toutes les pancartes : voir Pancarte et FichePancarte.
     // Ici, seulement la fiche et la souris libre.
-    // Dessinée sur la planche (canvas dans le monde, 300 × 420 unités) : les lignes sont testées à la souris par leur place à l'écran, sans EventSystem.
+    // Depuis le 2026-11-05 (Benjamin : à l'horizontale, comme son image), elle flotte devant la caméra, feuille de papier sur planchette, la caméra plongée comme pour toute pancarte, et la planche 3D s'efface : seul le choix du cheval reste écrit dessus.
+    // Les lignes sont testées à la souris par leur place à l'écran, sans EventSystem.
+    // Son style (Benjamin, 2026-11-05) vient de StyleRanch : à gauche, la carte du cheval (sa photo dans un décor, PortraitCheval, et ses jauges) ; à droite, les cartes de spécialisation et les compétences en boutons.
+    // Tard dans l'image : la photo du cheval pose ses os après l'Animator et les gestes calculés (LateUpdate).
+    [DefaultExecutionOrder(1000)]
     public class PlancheCheval : MonoBehaviour
     {
+        // Le choix du cheval, lui, reste écrit sur la planche.
         const float Largeur = 300f;
-        // Une encre bien foncée sur le papier clair : lisible.
-        static readonly Color Encre = new Color(0.14f, 0.08f, 0.03f);
-        static readonly Color EncreClaire = new Color(0.14f, 0.08f, 0.03f, 0.5f);
-        static readonly Color Vert = new Color(0.22f, 0.5f, 0.15f);
-        static readonly Color Orange = new Color(0.85f, 0.5f, 0.1f);
-        static readonly Color Rouge = new Color(0.75f, 0.15f, 0.1f);
-        static readonly Color Or = new Color(0.85f, 0.62f, 0.05f);
+        static readonly Color Encre = StyleRanch.Encre;
+        static readonly Color EncreClaire = new Color(Encre.r, Encre.g, Encre.b, 0.55f);
+        static readonly Color EncreDescription = Encre;
+        static readonly Color CremeSurBrun = StyleRanch.Creme;
+        static readonly Color Orange = new Color(0.9f, 0.55f, 0.15f);
+        static readonly Color Rouge = new Color(0.8f, 0.2f, 0.12f);
         static readonly Color Alerte = new Color(0.65f, 0.25f, 0.05f);
-        static readonly string[] NomsJauges = { "Soif", "Faim", "Santé", "Propreté" };
+        static readonly string[] NomsJauges = { "Soif", "Faim", "Santé", "Propreté", "Fatigue" };
+        static readonly string[] IconesJauges = { "Icone_Soif", "Icone_Faim", "Icone_Sante", "Icone_Proprete", "Icone_Fatigue" };
+        const int JaugeFatigue = 4;
         static readonly string[] NomsOnglets = { "Compétition", "Particulier", "Centre équestre" };
+        static readonly string[] CartesOnglets = { "Carte_Competition", "Carte_Particulier", "Carte_CentreEquestre" };
+        static readonly string[] IconesOnglets = { "Icone_Trophee", "Icone_Chapeau", "Icone_Barriere" };
+        // Comme sur sa référence : l'ouverte est la plus sombre.
+        static readonly Color CarteOuverte = new Color(0.66f, 0.52f, 0.43f);
+        // Un contour léger (Benjamin : le tout blanc était trop fort).
+        static readonly Color ContourCarteOuverte = new Color(1f, 0.98f, 0.93f, 0.7f), ContourCarte = new Color(1f, 0.98f, 0.93f, 0.35f);
+        // L'hexagone de chaque compétence, dans l'ordre des lignes.
+        static readonly string[] Hexagones = { "Hex_Saut", "Hex_ArretGlisse", "Hex_Sprint", "Hex_Desensibilisation", "Hex_Corde", "Hex_Troupeau" };
         // Les onglets qui s'ouvrent (les autres arrivent plus tard).
-        const int OngletCompetition = 0;
-        static bool OngletOuvrable(int i) => i == OngletCompetition;
+        const int OngletCompetition = 0, OngletParticulier = 1;
+        static bool OngletOuvrable(int i) => i == OngletCompetition || i == OngletParticulier;
         int ongletOuvert = OngletCompetition;
-        readonly Image[] fondsOnglets = new Image[3];
+        readonly Image[] fondsOnglets = new Image[3], cadresOnglets = new Image[3], pastilles = new Image[3];
         readonly TMP_Text[] nomsOnglets = new TMP_Text[3];
-        RectTransform contenuCompetition;
+        RectTransform contenuCompetition, contenuParticulier;
         const int NombreCompetences = 3;
+        // Trois lignes de plus, dans l'onglet Particulier : la désensibilisation, tenir la corde, diriger le troupeau.
+        const int LigneDesensibilisation = NombreCompetences, LigneCorde = NombreCompetences + 1, LigneTroupeau = NombreCompetences + 2, NombreLignes = NombreCompetences + 3;
 
         RectTransform racine;
-        TMP_Text titre, message, fatigueValeur;
-        readonly TMP_Text[] valeurs = new TMP_Text[4];
-        readonly Image[] remplissages = new Image[4];
-        Image remplissageFatigue;
-        readonly RectTransform[] lignes = new RectTransform[NombreCompetences];
-        readonly Image[] fonds = new Image[NombreCompetences];
-        readonly TMP_Text[] noms = new TMP_Text[NombreCompetences], pourcents = new TMP_Text[NombreCompetences];
-        readonly Image[] niveaux = new Image[NombreCompetences];
-        readonly TMP_Text[] degres = new TMP_Text[NombreCompetences];
+        VolPancarte vol;
+        TMP_Text titre, identite, message;
+        Image sexe;
+        readonly TMP_Text[] valeurs = new TMP_Text[NomsJauges.Length];
+        readonly Image[] remplissages = new Image[NomsJauges.Length];
+        PortraitCheval portrait;
+        RawImage vuePortrait;
+        float hauteurPanneau;
+        readonly RectTransform[] lignes = new RectTransform[NombreLignes];
+        readonly Image[] fonds = new Image[NombreLignes];
+        readonly TMP_Text[] noms = new TMP_Text[NombreLignes], pourcents = new TMP_Text[NombreLignes];
+        readonly Image[] niveaux = new Image[NombreLignes];
+        readonly TMP_Text[] degres = new TMP_Text[NombreLignes];
+        // À quoi sert la compétence, en une phrase (demandé par Benjamin, 2026-11-05 : ce qu'elle apporte, jamais une touche).
+        readonly TMP_Text[] descriptions = new TMP_Text[NombreLignes];
+        // Une compétence maîtrisée : sa coche, et elle ne se clique plus.
+        readonly Image[] coches = new Image[NombreLignes];
+        readonly bool[] finies = new bool[NombreLignes];
+        static readonly Color MaitriseeFond = new Color(0.86f, 0.96f, 0.74f);
+        // De combien grossit ce qu'on survole : légèrement.
+        const float GrossiLigne = 1.015f, GrossiCarte = 1.04f, GrossiBouton = 1.05f;
+
+        // Ce qui est sous la souris (une ligne, 100 + une carte, 200 + Oui ou Non, 300 + un nom) : son survol sonne une fois, à l'arrivée.
+        int survolImage = -1, survolAvant = -1;
+
+        void SignalerSurvol(int dessus)
+        {
+            if (dessus >= 0 && dessus != survolAvant) SonsInterface.Sons.commun.survol.Jouer();
+            survolAvant = dessus;
+        }
+
+        // La question avant de changer de spécialisation : par-dessus la fiche, Oui / Non à la souris.
+        RectTransform confirmation;
+        TMP_Text texteConfirmation;
+        Image fondOui, fondNon;
+        System.Action siOui;
+        bool QuestionOuverte => confirmation && confirmation.gameObject.activeSelf;
 
         Cheval cheval;
         BoxCheval box;
@@ -64,7 +108,7 @@ namespace Ranch
         TMP_Text texteSource;
 
         bool ChoixOuvert => choix && choix.gameObject.activeSelf;
-        public bool EstOuverte => (racine && racine.gameObject.activeSelf) || ChoixOuvert;
+        public bool EstOuverte => (racine && racine.gameObject.activeSelf && !vol.Rentre) || ChoixOuvert;
 
         // La pancarte du rond : un seul cheval dedans, sa fiche tout de suite ; plusieurs, d'abord le choix (leurs noms).
         public void MontrerRond(System.Collections.Generic.List<Cheval> chevaux, IEnclos leRond, Pancarte pancarte, TMP_Text texte)
@@ -91,7 +135,7 @@ namespace Ranch
             {
                 bool la = i < aChoisir.Count;
                 lignesChoix[i].gameObject.SetActive(la);
-                if (la) nomsChoix[i].text = string.IsNullOrEmpty(aChoisir[i].Nom) ? $"Cheval {i + 1}" : aChoisir[i].Nom;
+                if (la) nomsChoix[i].text = Langue.T(string.IsNullOrEmpty(aChoisir[i].Nom) ? $"Cheval {i + 1}" : aChoisir[i].Nom);
             }
             frameOuverture = Time.frameCount;
             Souris(true);
@@ -103,7 +147,7 @@ namespace Ranch
             var gauche = new Vector2(0f, 1f);
             choix = FabriqueUI.Rect("ChoixCheval", texte.transform.parent);
             FabriqueUI.Etirer(choix);
-            Ecrire("Titre", choix, haut, new Vector2(0f, -8f), new Vector2(284f, 30f), 24, TextAnchor.UpperCenter, Encre, true).text = "Chevaux";
+            Ecrire("Titre", choix, haut, new Vector2(0f, -8f), new Vector2(284f, 30f), 24, TextAnchor.UpperCenter, Encre, true).text = Langue.T("Chevaux");
             var trait = FabriqueUI.Panneau(choix, "Soulignement", EncreClaire);
             FabriqueUI.Placer(trait.rectTransform, haut, new Vector2(0f, -42f), new Vector2(272f, 2f));
             for (int i = 0; i < ChoixMax; i++)
@@ -125,10 +169,12 @@ namespace Ranch
             {
                 bool dessus = aChoisir[i] && SousLaSouris(lignesChoix[i]);
                 if (dessus) survole = i;
-                fondsChoix[i].color = new Color(0.14f, 0.08f, 0.03f, dessus ? 0.26f : 0.1f);
+                StyleRanch.Approcher(fondsChoix[i], dessus ? StyleRanch.Survol : new Color(0.14f, 0.08f, 0.03f, 0.1f));
             }
+            SignalerSurvol(survole < 0 ? -1 : 300 + survole);
             var souris = Mouse.current;
             if (survole < 0 || souris == null || !souris.leftButton.wasPressedThisFrame) return;
+            SonsInterface.Sons.commun.clic.Jouer();
             choix.gameObject.SetActive(false);
             Montrer(aChoisir[survole], null, fiche, texteSource, rond);
         }
@@ -137,7 +183,8 @@ namespace Ranch
         // du rond (elle se raccroche si le cheval en sort), sinon depuis le box.
         public void Montrer(Cheval source, BoxCheval boite, Pancarte pancarte, TMP_Text texte, IEnclos leRond = null)
         {
-            if (!racine) Construire(texte);
+            var chrono = System.Diagnostics.Stopwatch.StartNew();
+            Preparer();
             if (choix) choix.gameObject.SetActive(false);
             cheval = source;
             box = boite;
@@ -147,22 +194,72 @@ namespace Ranch
             camera = mains && mains.CameraJoueur ? mains.CameraJoueur.GetComponent<Camera>() : Camera.main;
             message.text = "";
             finMessage = 0f;
+            confirmation.gameObject.SetActive(false);
             texte.gameObject.SetActive(false);
+            PlacerFiche();
             racine.gameObject.SetActive(true);
+            MontrerPlanche(false);
             frameOuverture = Time.frameCount;
             Souris(true);
+            sexe.sprite = StyleRanch.Image(cheval.Sexe == SexeCheval.Jument ? "Icone_Femelle" : "Icone_Male");
+            identite.text = "·  " + cheval.Age;
+            portrait.Montrer(cheval, camera);
+            // Une image fixe remplit le haut de la carte, sans se déformer.
+            if (portrait.EstFixe)
+            {
+                vuePortrait.rectTransform.sizeDelta = new Vector2(vuePortrait.rectTransform.sizeDelta.x, hauteurPanneau);
+                float rapport = (vuePortrait.rectTransform.sizeDelta.x / hauteurPanneau) / (vuePortrait.texture.width / (float)vuePortrait.texture.height);
+                vuePortrait.uvRect = rapport < 1f ? new Rect((1f - rapport) / 2f, 0f, rapport, 1f) : new Rect(0f, 0f, 1f, 1f);
+            }
             Rafraichir();
+            if (chrono.ElapsedMilliseconds > 8) Debug.Log($"Ranch : fiche du cheval ouverte en {chrono.ElapsedMilliseconds} ms.");
         }
 
-        public void Cacher(TMP_Text texte)
+        // Tout ce qui est long, fait au chargement de la scène (FichePancarte) et pas au moment de prendre la pancarte : les lettres des polices, les images, les textes. Une fois.
+        public void Preparer()
+        {
+            if (racine) return;
+            var chrono = System.Diagnostics.Stopwatch.StartNew();
+            StyleRanch.PrechaufferPolices();
+            long polices = chrono.ElapsedMilliseconds;
+            Construire();
+            racine.gameObject.SetActive(true);
+            Canvas.ForceUpdateCanvases();
+            racine.gameObject.SetActive(false);
+            Debug.Log($"Ranch : fiche du cheval préparée en {chrono.ElapsedMilliseconds} ms (polices : {polices} ms).");
+        }
+
+        void LateUpdate() => portrait?.Suivre();
+
+        void OnDestroy()
+        {
+            portrait?.Detruire();
+            if (racine) Destroy(racine.gameObject);
+        }
+
+        // La planche 3D : cachée pendant que la fiche est à l'écran. Elle reste active : c'est elle qui porte ce script.
+        Renderer[] rendusPlanche;
+
+        void MontrerPlanche(bool visible)
+        {
+            if (rendusPlanche == null) rendusPlanche = GetComponentsInChildren<Renderer>(true);
+            foreach (var rendu in rendusPlanche)
+                if (rendu) rendu.enabled = visible;
+        }
+
+        // `fini` : appelé quand la fiche est revenue sur son panneau.
+        public void Cacher(TMP_Text texte, System.Action fini = null)
         {
             bool ouverte = EstOuverte;
-            if (racine) racine.gameObject.SetActive(false);
+            portrait?.Cacher();
             if (choix) choix.gameObject.SetActive(false);
             if (texte) texte.gameObject.SetActive(true);
+            MontrerPlanche(true);
             if (ouverte) Souris(false);
             cheval = null;
             aChoisir.Clear();
+            if (racine && racine.gameObject.activeSelf && !vol.Rentre) vol.Rentrer(fini);
+            else fini?.Invoke();
         }
 
         // La souris libre pendant qu'on lit (le regard est figé) ; à la fin, elle est reverrouillée (FicheCheval la reverrouille encore quelques images).
@@ -182,105 +279,291 @@ namespace Ranch
             var texte = FabriqueUI.Texte(parent, nom, "", corps, alignement, couleur);
             FabriqueUI.Placer(texte.rectTransform, ancre, position, taille);
             texte.textWrappingMode = TextWrappingModes.NoWrap;
-            if (gras) texte.fontStyle = FontStyles.Bold;
+            var police = gras ? StyleRanch.Grasse : StyleRanch.Courante;
+            if (police) texte.font = police;
             return texte;
         }
 
-        // Une barre : un fond sombre et un remplissage dont la largeur est réglée par « Remplir ».
-        Image Barre(string nom, Transform parent, Vector2 ancre, Vector2 position, Vector2 taille)
+        // Un titre, dans la police des titres.
+        TMP_Text EcrireTitre(string nom, Transform parent, Vector2 ancre, Vector2 position, Vector2 taille, int corps, TextAnchor alignement, Color couleur)
         {
-            var fond = FabriqueUI.Panneau(parent, nom, new Color(0.14f, 0.08f, 0.03f, 0.2f));
+            var texte = Ecrire(nom, parent, ancre, position, taille, corps, alignement, couleur);
+            if (StyleRanch.Titre) texte.font = StyleRanch.Titre;
+            return texte;
+        }
+
+        // Une barre, avec les images de Benjamin : une rainure avec ses graduations (longue ou courte, pour qu'elles ne s'étirent pas), et un remplissage bombé qui s'allonge.
+        Image Barre(string nom, Transform parent, Vector2 ancre, Vector2 position, Vector2 taille, bool surFondSombre = false)
+        {
+            var fond = surFondSombre ? StyleRanch.Tranchee(parent, "Forme_Arrondie", new Vector4(44f, 44f, 44f, 44f), 6f)
+                                     : StyleRanch.Surface(parent, nom, StyleRanch.Image(taille.x / taille.y > RapportBarreLongue ? "Barre_Vide_Longue" : "Barre_Vide_Courte"));
+            if (surFondSombre) fond.color = new Color(1f, 1f, 1f, 0.2f);
             FabriqueUI.Placer(fond.rectTransform, ancre, position, taille);
-            var rempli = FabriqueUI.Panneau(fond.transform, "Remplissage", Vert);
+            float retrait = taille.y * PartRebordBarre;
+            var interieur = FabriqueUI.Rect("Interieur", fond.transform);
+            FabriqueUI.Etirer(interieur, retrait);
+            var rempli = StyleRanch.Surface(interieur, "Remplissage", StyleRanch.SpriteTranche("Barre_Verte", BordRemplissage));
+            rempli.type = Image.Type.Sliced;
+            rempli.pixelsPerUnitMultiplier = HauteurImageRemplissage / (taille.y - retrait * 2f);
             rempli.rectTransform.anchorMin = Vector2.zero;
             rempli.rectTransform.anchorMax = new Vector2(0f, 1f);
             rempli.rectTransform.offsetMin = rempli.rectTransform.offsetMax = Vector2.zero;
             return rempli;
         }
 
-        static void Remplir(Image rempli, float part, Color couleur)
+        const float RapportBarreLongue = 20f, PartRebordBarre = 0.17f, HauteurImageRemplissage = 96f;
+        static readonly Vector4 BordRemplissage = new Vector4(48f, 0f, 48f, 0f);
+
+        // Tout va bien : `bonne` (verte, crème pour les jauges du cheval) ; sinon l'image orange, teintée pour une jauge au plus bas.
+        static void Remplir(Image rempli, float part, Color couleur, string bonne = "Barre_Verte")
         {
-            rempli.color = couleur;
+            rempli.sprite = StyleRanch.SpriteTranche(couleur == StyleRanch.Vert ? bonne : "Barre_Orange", BordRemplissage);
+            rempli.color = couleur == Rouge ? new Color(1f, 0.45f, 0.38f) : Color.white;
+            rempli.enabled = part > 0f;
             rempli.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(part), 1f);
             rempli.rectTransform.offsetMin = rempli.rectTransform.offsetMax = Vector2.zero;
         }
 
-        void Construire(TMP_Text texte)
+
+        // La fiche, à l'horizontale comme son image (Benjamin, 2026-11-05), une feuille sur sa planchette : un objet qui flotte devant la caméra, pas un menu à plat.
+        const float LargeurFiche = 1400f, HauteurFiche = 820f;
+        // Où elle flotte devant la caméra, qui plonge comme pour toute pancarte (Benjamin : pas de plein écran) : sa distance, ses degrés, la part de l'écran qu'elle occupe au plus.
+        const float DistanceFiche = 0.43f, InclinaisonFiche = 6f, PartEcran = 0.88f;
+
+        // Tenue devant la caméra, à une taille calculée pour tenir à l'écran ; elle y arrive depuis le panneau (VolPancarte).
+        void PlacerFiche()
         {
-            var haut = new Vector2(0.5f, 1f);
-            var gauche = new Vector2(0f, 1f);
-            racine = FabriqueUI.Rect("FicheCheval", texte.transform.parent);
-            FabriqueUI.Etirer(racine);
-
-            titre = Ecrire("Titre", racine, haut, new Vector2(0f, -8f), new Vector2(284f, 30f), 24, TextAnchor.UpperCenter, Encre, true);
-
-            // Les soins : une jauge par ligne (le nom, la barre, la valeur). Serrées (17 au lieu de 22) pour laisser la place aux deux sections.
-            const float PasJauge = 17f;
-            for (int i = 0; i < 4; i++)
-            {
-                float y = 38f + PasJauge * i;
-                Ecrire($"Nom{i}", racine, gauche, new Vector2(18f, -y), new Vector2(84f, PasJauge), 14, TextAnchor.MiddleLeft, Encre, true).text = NomsJauges[i];
-                remplissages[i] = Barre($"Jauge{i}", racine, gauche, new Vector2(104f, -y - 4f), new Vector2(138f, 9f));
-                valeurs[i] = Ecrire($"Valeur{i}", racine, gauche, new Vector2(246f, -y), new Vector2(40f, PasJauge), 14, TextAnchor.MiddleRight, Encre, true);
-            }
-            float yFatigue = 38f + PasJauge * 4f;
-            Ecrire("NomFatigue", racine, gauche, new Vector2(18f, -yFatigue), new Vector2(84f, PasJauge), 14, TextAnchor.MiddleLeft, Encre, true).text = "Fatigue";
-            remplissageFatigue = Barre("JaugeFatigue", racine, gauche, new Vector2(104f, -yFatigue - 4f), new Vector2(138f, 9f));
-            fatigueValeur = Ecrire("ValeurFatigue", racine, gauche, new Vector2(246f, -yFatigue), new Vector2(40f, PasJauge), 14, TextAnchor.MiddleRight, Encre, true);
-
-            // La section ÉDUCATION : ses onglets (Compétition se clique ; les autres arrivent plus tard).
-            float yEducation = Section("Education", "ÉDUCATION", 126f);
-            float[] largeursOnglets = { 86f, 78f, 100f };
-            float xOnglet = 12f;
-            for (int i = 0; i < NomsOnglets.Length; i++)
-            {
-                var onglet = FabriqueUI.Panneau(racine, $"Onglet{i}", new Color(0.14f, 0.08f, 0.03f, 0.1f));
-                FabriqueUI.Placer(onglet.rectTransform, gauche, new Vector2(xOnglet, -yEducation), new Vector2(largeursOnglets[i], 20f));
-                var nom = Ecrire("Nom", onglet.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(largeursOnglets[i], 20f), 10, TextAnchor.MiddleCenter, EncreClaire, true);
-                nom.text = NomsOnglets[i];
-                fondsOnglets[i] = onglet;
-                nomsOnglets[i] = nom;
-                xOnglet += largeursOnglets[i] + 3f;
-            }
-            contenuCompetition = FabriqueUI.Rect("Competition", racine);
-            FabriqueUI.Etirer(contenuCompetition);
-
-            // Les compétences de l'onglet Compétition : une grande ligne chacune (le nom et le niveau en % sur la première, la barre, puis le degré en mots) qui se clique.
-            // Rien ne se chevauche : chaque texte a sa ligne.
-            float yLigne = yEducation + 26f;
-            for (int i = 0; i < NombreCompetences; i++)
-            {
-                const float HauteurLigne = 46f;
-                var fond = FabriqueUI.Panneau(contenuCompetition, $"Competence{i}", new Color(0.14f, 0.08f, 0.03f, 0.1f));
-                FabriqueUI.Placer(fond.rectTransform, haut, new Vector2(0f, -yLigne), new Vector2(Largeur - 28f, HauteurLigne));
-                fonds[i] = fond;
-                lignes[i] = fond.rectTransform;
-                noms[i] = Ecrire("Nom", fond.transform, gauche, new Vector2(10f, -1f), new Vector2(170f, 20f), 16, TextAnchor.MiddleLeft, Encre, true);
-                pourcents[i] = Ecrire("Pourcent", fond.transform, new Vector2(1f, 1f), new Vector2(-10f, -1f), new Vector2(90f, 20f), 15, TextAnchor.MiddleRight, Encre, true);
-                niveaux[i] = Barre("Niveau", fond.transform, gauche, new Vector2(10f, -22f), new Vector2(Largeur - 48f, 6f));
-                degres[i] = Ecrire("Degre", fond.transform, gauche, new Vector2(10f, -29f), new Vector2(Largeur - 48f, 15f), 11, TextAnchor.MiddleLeft, Encre, true);
-                yLigne += HauteurLigne + 3f;
-            }
-
-            message = Ecrire("Message", racine, haut, new Vector2(0f, -Mathf.Max(yLigne + 2f, 396f)), new Vector2(288f, 18f), 12, TextAnchor.UpperCenter, Encre, true);
+            racine.GetComponent<Canvas>().worldCamera = camera;
+            racine.SetParent(camera.transform, false);
+            float hauteurVue = 2f * DistanceFiche * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float echelle = Mathf.Min(hauteurVue * PartEcran / HauteurFiche, hauteurVue * camera.aspect * PartEcran / LargeurFiche);
+            vol.Aller(camera.transform, fiche ? fiche.transform : null, DistanceFiche, InclinaisonFiche, echelle, LargeurFiche);
         }
 
-        // Le titre souligné d'une section, à cette hauteur ; rend la hauteur où commence son contenu.
-        float Section(string nom, string titreSection, float y)
+        void Construire()
         {
-            var haut = new Vector2(0.5f, 1f);
-            var trait = FabriqueUI.Panneau(racine, "Soulignement" + nom, EncreClaire);
-            FabriqueUI.Placer(trait.rectTransform, haut, new Vector2(0f, -y), new Vector2(272f, 2f));
-            Ecrire("Categorie" + nom, racine, haut, new Vector2(0f, -y - 2f), new Vector2(284f, 20f), 16, TextAnchor.UpperCenter, Encre, true).text = titreSection;
-            return y + 24f;
+            var gauche = new Vector2(0f, 1f);
+            var centre = new Vector2(0.5f, 0.5f);
+            var ecran = new GameObject("Fiche du cheval", typeof(Canvas)) { layer = LayerMask.NameToLayer("UI") };
+            ecran.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            racine = (RectTransform)ecran.transform;
+            racine.sizeDelta = new Vector2(LargeurFiche, HauteurFiche);
+            vol = ecran.AddComponent<VolPancarte>();
+
+            // La planchette, sa pile de feuilles (une seule image) et sa pince (Benjamin, 2026-11-05 : du papier, avec du relief et du détail).
+            FabriqueUI.Etirer(StyleRanch.Surface(racine, "Planchette", StyleRanch.Image("Planchette")).rectTransform);
+            var page = racine;
+            var pince = StyleRanch.Surface(racine, "Pince", StyleRanch.Image("Pince"));
+            FabriqueUI.Placer(pince.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(320f, 73f));
+
+            // À gauche : la carte du cheval, comme son image de référence : le cheval dans son décor, qui se fond dans le brun, son nom et ses jauges écrits clair par-dessus.
+            const float XCarte = 60f, YCarte = 92f, LargeurCarteCheval = 410f, HauteurCarteCheval = 674f, HauteurPhoto = 454f;
+            var carteCheval = StyleRanch.Surface(page, "Panneau_Cheval", StyleRanch.Image("Panneau_Cheval"));
+            FabriqueUI.Placer(carteCheval.rectTransform, gauche, new Vector2(XCarte, -YCarte), new Vector2(LargeurCarteCheval, HauteurCarteCheval));
+            var vue = FabriqueUI.Rect("Portrait", carteCheval.transform).gameObject.AddComponent<RawImage>();
+            FabriqueUI.Placer(vue.rectTransform, gauche, new Vector2(3f, -3f), new Vector2(LargeurCarteCheval - 6f, HauteurPhoto));
+            vue.color = Color.white;
+            vue.raycastTarget = false;
+            portrait = new PortraitCheval(vue);
+            vuePortrait = vue;
+            hauteurPanneau = HauteurPhoto;
+            // Le bas du cheval se fond dans le brun : la même image, posée par-dessus lui.
+            FabriqueUI.Etirer(StyleRanch.Surface(carteCheval.transform, "Fondu", StyleRanch.Image("Panneau_Cheval_Fondu")).rectTransform);
+            // Son contour blanc, fin et discret comme sur sa référence, par-dessus le cheval.
+            FabriqueUI.Etirer(StyleRanch.Surface(carteCheval.transform, "Contour_Lumineux", StyleRanch.Image("Contour_Lumineux")).rectTransform);
+
+            titre = EcrireTitre("Titre", carteCheval.transform, gauche, new Vector2(30f, -324f), new Vector2(350f, 56f), 42, TextAnchor.MiddleLeft, Color.white);
+            sexe = StyleRanch.Dessin(carteCheval.transform, "Icone_Male", StyleRanch.Creme);
+            FabriqueUI.Placer(sexe.rectTransform, gauche, new Vector2(30f, -380f), new Vector2(24f, 24f));
+            identite = Ecrire("Identite", carteCheval.transform, gauche, new Vector2(62f, -378f), new Vector2(318f, 28f), 23, TextAnchor.MiddleLeft, StyleRanch.Creme);
+            titre.enableAutoSizing = true;
+            titre.fontSizeMin = 22f;
+            titre.fontSizeMax = 42f;
+            const float YJauges = 412f, PasJauge = 50f;
+            var filetJauge = new Color(StyleRanch.Creme.r, StyleRanch.Creme.g, StyleRanch.Creme.b, 0.18f);
+            for (int i = 0; i < NomsJauges.Length; i++)
+            {
+                float y = YJauges + PasJauge * i;
+                var ligne = FabriqueUI.Panneau(carteCheval.transform, $"Filet{i}", filetJauge);
+                FabriqueUI.Placer(ligne.rectTransform, gauche, new Vector2(30f, -y), new Vector2(350f, 1.5f));
+                var icone = StyleRanch.Dessin(carteCheval.transform, IconesJauges[i], StyleRanch.Creme);
+                FabriqueUI.Placer(icone.rectTransform, gauche, new Vector2(30f, -y - 11f), new Vector2(28f, 28f));
+                Ecrire($"Nom{i}", carteCheval.transform, gauche, new Vector2(68f, -y), new Vector2(112f, 50f), 24, TextAnchor.MiddleLeft, StyleRanch.Creme).text = Langue.T(NomsJauges[i]);
+                remplissages[i] = Barre($"Jauge{i}", carteCheval.transform, gauche, new Vector2(182f, -y - 17.5f), new Vector2(150f, 15f), true);
+                valeurs[i] = Ecrire($"Valeur{i}", carteCheval.transform, gauche, new Vector2(336f, -y), new Vector2(46f, 50f), 24, TextAnchor.MiddleRight, StyleRanch.CremeClair, true);
+            }
+
+            // À droite : le titre et son bandeau, les spécialisations, les compétences.
+            const float XDroite = 500f, LargeurDroite = 840f;
+            EcrireTitre("Section", page, gauche, new Vector2(XDroite, -92f), new Vector2(340f, 60f), 46, TextAnchor.MiddleLeft, Encre).text = Langue.T("Éducation");
+            // Sa petite phrase, demandée par Benjamin (2026-11-05, d'après son image) : à quoi sert la page, jamais une touche.
+            var sousTitre = Ecrire("SousTitre", page, gauche, new Vector2(XDroite, -152f), new Vector2(LargeurDroite, 30f), 24, TextAnchor.MiddleLeft, EncreDescription);
+            if (StyleRanch.Moyenne) sousTitre.font = StyleRanch.Moyenne;
+            sousTitre.text = Langue.T("Sert à développer les différentes compétences du cheval.");
+            var bandeau = StyleRanch.Surface(page, "Bandeau_Titre", StyleRanch.Image("Bandeau_Titre"));
+            FabriqueUI.Placer(bandeau.rectTransform, gauche, new Vector2(XDroite + LargeurDroite - 470f, -82f), new Vector2(470f, 67f));
+
+            const float YCartes = 196f, HauteurCarte = 200f, Ecart = 14f;
+            float largeurCarte = (LargeurDroite - Ecart * 2f) / 3f;
+            for (int i = 0; i < NomsOnglets.Length; i++)
+            {
+                float x = XDroite + (largeurCarte + Ecart) * i;
+                var filet = StyleRanch.Tranchee(page, "Forme_Arrondie", new Vector4(44f, 44f, 44f, 44f), 2f);
+                FabriqueUI.Placer(filet.rectTransform, gauche, new Vector2(x, -YCartes), new Vector2(largeurCarte, HauteurCarte));
+                StyleRanch.Centrer(filet.rectTransform);
+                cadresOnglets[i] = filet;
+                var carte = StyleRanch.Surface(filet.transform, $"Onglet{i}", StyleRanch.Image(CartesOnglets[i]));
+                FabriqueUI.Etirer(carte.rectTransform, 2f);
+                var nom = EcrireTitre("Nom", carte.transform, new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(largeurCarte - 12f, 46f), 28, TextAnchor.MiddleCenter, Color.white);
+                var icone = StyleRanch.Dessin(carte.transform, IconesOnglets[i], Color.white);
+                FabriqueUI.Placer(icone.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -32f), new Vector2(92f, 92f));
+                nom.text = Langue.T(NomsOnglets[i]);
+                fondsOnglets[i] = carte;
+                nomsOnglets[i] = nom;
+                pastilles[i] = StyleRanch.Surface(filet.transform, "Pastille_Coche", StyleRanch.Image("Pastille_Coche"));
+                FabriqueUI.Placer(pastilles[i].rectTransform, new Vector2(1f, 1f), new Vector2(-10f, -10f), new Vector2(38f, 38f));
+            }
+            contenuCompetition = FabriqueUI.Rect("Competition", page);
+            FabriqueUI.Etirer(contenuCompetition);
+            contenuParticulier = FabriqueUI.Rect("Particulier", page);
+            FabriqueUI.Etirer(contenuParticulier);
+
+            // Les compétences d'un onglet : de vrais boutons bombés (ses images), posés sur la feuille.
+            const float YLignes = 412f, PasLigne = 125f, HauteurLigne = 104f;
+            for (int i = 0; i < NombreCompetences; i++)
+                ConstruireLigne(i, contenuCompetition, XDroite, YLignes + PasLigne * i, LargeurDroite, HauteurLigne);
+            for (int i = 0; i < NombreLignes - NombreCompetences; i++)
+                ConstruireLigne(NombreCompetences + i, contenuParticulier, XDroite, YLignes + PasLigne * i, LargeurDroite, HauteurLigne);
+
+            // Un refus s'écrit en bandeau, en bas de la colonne.
+            var fondMessage = StyleRanch.Tranchee(page, "Bouton_Brun", BordBouton, 2.8f);
+            FabriqueUI.Placer(fondMessage.rectTransform, gauche, new Vector2(XDroite, -(HauteurFiche - 110f)), new Vector2(LargeurDroite, 56f));
+            message = Ecrire("Message", fondMessage.transform, centre, Vector2.zero, new Vector2(LargeurDroite - 30f, 50f), 25, TextAnchor.MiddleCenter, CremeSurBrun, true);
+            ConstruireConfirmation();
+            ecran.SetActive(false);
+        }
+
+        // L'ombre de la seconde feuille, seule à en avoir une (Benjamin : aucune sur les boutons) : elle commence 40 unités à l'intérieur de son image.
+        static void PoserOmbre(Transform parent, Vector2 position, Vector2 taille)
+        {
+            var ombre = StyleRanch.Tranchee(parent, "Ombre_Douce", new Vector4(72f, 72f, 72f, 72f));
+            FabriqueUI.Placer(ombre.rectTransform, new Vector2(0f, 1f), position + new Vector2(-40f, 37f), taille + new Vector2(80f, 80f));
+        }
+
+        // Le bord des boutons, dans leurs images (gauche, bas, droite, haut).
+        static readonly Vector4 BordBouton = new Vector4(44f, 44f, 44f, 44f);
+
+        // Par-dessus tout le reste de la fiche (construite en dernier) : une seconde feuille, posée sur la première.
+        void ConstruireConfirmation()
+        {
+            var centre = new Vector2(0.5f, 0.5f);
+            var voile = FabriqueUI.Panneau(racine, "Confirmation", new Color(0f, 0f, 0f, 0.4f));
+            confirmation = voile.rectTransform;
+            FabriqueUI.Etirer(confirmation);
+            PoserOmbre(confirmation, new Vector2((LargeurFiche - 760f) / 2f, -(HauteurFiche - 500f) / 2f), new Vector2(760f, 500f));
+            var fond = StyleRanch.Surface(confirmation, "Feuille", StyleRanch.Feuille(760f, 500f, 5f, new Color(0.975f, 0.93f, 0.84f)));
+            FabriqueUI.Placer(fond.rectTransform, centre, Vector2.zero, new Vector2(760f, 500f));
+            texteConfirmation = Ecrire("Question", fond.transform, new Vector2(0.5f, 1f), new Vector2(0f, -56f), new Vector2(640f, 260f), 30, TextAnchor.UpperCenter, Encre, true);
+            texteConfirmation.textWrappingMode = TextWrappingModes.Normal;
+            fondOui = BoutonConfirmation(fond.transform, "Oui", "Bouton_Brun", -170f, CremeSurBrun);
+            fondNon = BoutonConfirmation(fond.transform, "Non", "Bouton_Creme", 170f, Encre);
+            confirmation.gameObject.SetActive(false);
+        }
+
+        Image BoutonConfirmation(Transform parent, string nom, string image, float x, Color couleur)
+        {
+            var fond = StyleRanch.Tranchee(parent, image, BordBouton, 2.2f);
+            FabriqueUI.Placer(fond.rectTransform, new Vector2(0.5f, 0f), new Vector2(x, 54f), new Vector2(280f, 76f));
+            StyleRanch.Centrer(fond.rectTransform);
+            Ecrire("Nom", fond.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(280f, 76f), 32, TextAnchor.MiddleCenter, couleur, true).text = Langue.T(nom);
+            return fond;
+        }
+
+        // Changer de spécialisation efface les compétences de l'autre (et arrête la séance en cours) : la question d'abord. Une autre séance en cours (Benjamin, 2026-11-05) : la question aussi.
+        // Vrai : elle est posée, `faire` attend la réponse ; faux : rien à perdre, on continue.
+        bool Demander(EducationCheval.Specialisation voulue, System.Action faire)
+        {
+            var education = cheval.Education;
+            string quittee = education.SpecialisationQuittee(voulue);
+            if (quittee == null)
+            {
+                if (!education.EnSeance) return false;
+                texteConfirmation.text = Langue.T("Êtes-vous sûr de vouloir commencer une nouvelle compétence ?") + "\n\n" + Langue.T("La séance en cours sera abandonnée.");
+                siOui = () =>
+                {
+                    education.AnnulerSeance();
+                    faire();
+                };
+                confirmation.gameObject.SetActive(true);
+                return true;
+            }
+            texteConfirmation.text = Langue.T("Êtes-vous sûr de vouloir changer de spécialisation ?") + "\n\n" +
+                                     Langue.T($"Spécialisation actuelle : {quittee}") + "\n\n" +
+                                     Langue.T("Toutes les compétences de votre cheval seront supprimées.");
+            siOui = () =>
+            {
+                education.ChangerDeSpecialisation(voulue);
+                faire();
+            };
+            confirmation.gameObject.SetActive(true);
+            return true;
+        }
+
+        void RepondreQuestion()
+        {
+            foreach (var bouton in new[] { fondOui, fondNon })
+            {
+                bool survole = SousLaSouris(bouton.rectTransform);
+                if (survole) survolImage = bouton == fondOui ? 200 : 201;
+                StyleRanch.Approcher(bouton, survole ? new Color(0.8f, 0.8f, 0.8f) : Color.white);
+                StyleRanch.Grossir(bouton.rectTransform, survole, GrossiBouton);
+            }
+            var souris = Mouse.current;
+            if (souris == null || !souris.leftButton.wasPressedThisFrame) return;
+            bool oui = SousLaSouris(fondOui.rectTransform);
+            if (!oui && !SousLaSouris(fondNon.rectTransform)) return;
+            SonsInterface.Sons.commun.clic.Jouer();
+            confirmation.gameObject.SetActive(false);
+            if (oui) siOui?.Invoke();
+        }
+
+        void ConstruireLigne(int i, Transform parent, float x, float y, float largeur, float hauteur)
+        {
+            var gauche = new Vector2(0f, 1f);
+            var droite = new Vector2(1f, 1f);
+            const float XTexte = 118f, MargeDroite = 26f;
+            float largeurTexte = largeur - XTexte - MargeDroite;
+            var fond = StyleRanch.Tranchee(parent, "Bouton_Creme", BordBouton, 2f);
+            FabriqueUI.Placer(fond.rectTransform, gauche, new Vector2(x, -y), new Vector2(largeur, hauteur));
+            StyleRanch.Centrer(fond.rectTransform);
+            fonds[i] = fond;
+            lignes[i] = fond.rectTransform;
+            var hexagone = StyleRanch.Dessin(fond.transform, Hexagones[i], Color.white);
+            FabriqueUI.Placer(hexagone.rectTransform, gauche, new Vector2(16f, -(hauteur - 88f) / 2f), new Vector2(88f, 88f));
+            // Comme sa référence : le nom et la phrase à gauche ; le pourcentage et une barre courte à droite.
+            const float LargeurBarre = 210f;
+            float largeurPhrase = largeurTexte - LargeurBarre - 24f;
+            noms[i] = EcrireTitre("Nom", fond.transform, gauche, new Vector2(XTexte, -11f), new Vector2(largeurPhrase, 36f), 25, TextAnchor.MiddleLeft, Encre);
+            pourcents[i] = Ecrire("Pourcent", fond.transform, droite, new Vector2(-MargeDroite, -16f), new Vector2(LargeurBarre, 34f), 25, TextAnchor.MiddleRight, Encre, true);
+            coches[i] = FabriqueUI.Panneau(fond.transform, "Coche", StyleRanch.Vert);
+            coches[i].sprite = StyleRanch.Coche();
+            coches[i].preserveAspect = true;
+            FabriqueUI.Placer(coches[i].rectTransform, droite, new Vector2(-MargeDroite, -14f), new Vector2(36f, 36f));
+            coches[i].enabled = false;
+            niveaux[i] = Barre("Niveau", fond.transform, droite, new Vector2(-MargeDroite, -56.5f), new Vector2(LargeurBarre, 15f));
+            descriptions[i] = Ecrire("Description", fond.transform, gauche, new Vector2(XTexte, -45f), new Vector2(largeurPhrase, 54f), 21, TextAnchor.UpperLeft, EncreDescription);
+            descriptions[i].textWrappingMode = TextWrappingModes.Normal;
+            if (StyleRanch.Moyenne) descriptions[i].font = StyleRanch.Moyenne;
+            // Le degré (« maladroit ») a été retiré (Benjamin, 2026-11-05). Reste, à la place de la description, l'étiquette d'une séance en cours : sa largeur suit le texte (AfficherLigne).
+            var etiquette = StyleRanch.Tranchee(fond.transform, "Bouton_Miel", BordBouton, 3.4f);
+            FabriqueUI.Placer(etiquette.rectTransform, new Vector2(0f, 1f), new Vector2(XTexte, -50f), new Vector2(130f, 40f));
+            degres[i] = Ecrire("Degre", etiquette.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(130f, 40f), 22, TextAnchor.MiddleCenter, Encre, true);
+            FabriqueUI.Etirer(degres[i].rectTransform);
         }
 
         // ───── La vie de la fiche ─────
 
-        static Color CouleurJauge(float valeur) => valeur <= 20f ? Rouge : valeur <= 50f ? Orange : Vert;
-
-        // Où en est l'éducation, en mots : on voit tout de suite si le cheval est novice, en progrès ou maître.
-        static string Degre(float niveau, bool acquise) => acquise ? "maîtrisé" : niveau < 25f ? "maladroit" : "en progrès";
+        static Color CouleurJauge(float valeur) => valeur <= 20f ? Rouge : valeur <= 50f ? Orange : StyleRanch.Vert;
 
         void Update()
         {
@@ -303,60 +586,98 @@ namespace Ranch
                 return;
             }
             Rafraichir();
-            Cliquer();
+            if (QuestionOuverte) RepondreQuestion();
+            else Cliquer();
+            SignalerSurvol(survolImage);
         }
 
         void Rafraichir()
         {
+            survolImage = -1;
             var education = cheval.GetComponent<EducationCheval>();
-            titre.text = education && education.EstDeCompetition ? "Cheval de compétition" : "Cheval";
-            float[] soins = { cheval.Soif, cheval.Faim, cheval.Sante, cheval.Proprete };
-            for (int i = 0; i < 4; i++)
+            titre.text = Langue.T(education && education.EstDeCompetition ? "Cheval de compétition" : "Cheval");
+            float[] soins = { cheval.Soif, cheval.Faim, cheval.Sante, cheval.Proprete, education ? education.Fatigue : 0f };
+            for (int i = 0; i < soins.Length; i++)
             {
-                Remplir(remplissages[i], soins[i] / 100f, CouleurJauge(soins[i]));
+                // La fatigue se lit à l'envers : pleine, c'est mauvais.
+                Remplir(remplissages[i], soins[i] / 100f, CouleurJauge(i == JaugeFatigue ? 100f - soins[i] : soins[i]), "Barre_Creme");
                 valeurs[i].text = soins[i].ToString("0");
             }
-            float fatigue = education ? education.Fatigue : 0f;
-            Remplir(remplissageFatigue, fatigue / 100f, CouleurJauge(100f - fatigue));
-            fatigueValeur.text = fatigue.ToString("0");
 
-            // Les onglets : l'ouvert en encre pleine ; ceux qui ne s'ouvrent pas encore, pâles.
+            // Les cartes : l'ouverte est plus sombre, avec sa pastille et un fin contour clair ; les autres à peine ternies ; celles qui ne s'ouvrent pas encore, plus sombres.
             for (int i = 0; i < NomsOnglets.Length; i++)
             {
-                bool ouvert = i == ongletOuvert;
-                bool dessus = OngletOuvrable(i) && !ouvert && SousLaSouris(fondsOnglets[i].rectTransform);
-                fondsOnglets[i].color = ouvert ? Encre : new Color(0.14f, 0.08f, 0.03f, dessus ? 0.26f : OngletOuvrable(i) ? 0.14f : 0.06f);
-                nomsOnglets[i].color = ouvert ? new Color(0.97f, 0.93f, 0.82f) : OngletOuvrable(i) ? Encre : EncreClaire;
+                bool ouvert = i == ongletOuvert, ouvrable = OngletOuvrable(i);
+                bool dessus = ouvrable && !ouvert && SousLaSouris(cadresOnglets[i].rectTransform);
+                if (dessus && !QuestionOuverte) survolImage = 100 + i;
+                float lumiere = dessus ? 1f : ouvrable ? 0.96f : 0.78f;
+                StyleRanch.Approcher(fondsOnglets[i], ouvert ? CarteOuverte : new Color(lumiere, lumiere, lumiere));
+                StyleRanch.Approcher(cadresOnglets[i], ouvert || dessus ? ContourCarteOuverte : ContourCarte);
+                StyleRanch.Grossir(cadresOnglets[i].rectTransform, dessus, GrossiCarte);
+                nomsOnglets[i].color = new Color(1f, 1f, 1f, ouvrable ? 1f : 0.55f);
+                pastilles[i].enabled = ouvert;
             }
             contenuCompetition.gameObject.SetActive(ongletOuvert == OngletCompetition);
+            contenuParticulier.gameObject.SetActive(ongletOuvert == OngletParticulier);
             for (int i = 0; i < NombreCompetences; i++)
             {
                 var c = (CompetenceCompetition)i;
-                noms[i].text = EducationCheval.Nom(c);
-                float niveau = education ? education.Niveau(c) : 0f;
-                bool acquise = education && education.Acquise(c);
                 bool enSeance = education && education.EnSeancePour(c);
-                noms[i].color = Encre;
-                pourcents[i].color = Encre;
-                pourcents[i].text = $"{niveau:0} %";
-                degres[i].color = enSeance ? Alerte : Encre;
-                degres[i].text = enSeance ? $"Séance en cours : manche {education.Essais + 1}/{education.EssaisParSeance}" : Degre(niveau, acquise);
-                Remplir(niveaux[i], niveau / 100f, acquise ? Or : Vert);
-                bool dessus = SousLaSouris(lignes[i]);
-                fonds[i].color = new Color(0.14f, 0.08f, 0.03f, dessus ? 0.26f : 0.1f);
+                AfficherLigne(i, EducationCheval.Nom(c), education ? education.Niveau(c) : 0f, education && education.Acquise(c), enSeance,
+                              enSeance ? $"Séance en cours : manche {education.Essais + 1}/{education.EssaisParSeance}" : null);
+                descriptions[i].text = Langue.T(EducationCheval.Description(c));
             }
+            descriptions[LigneDesensibilisation].text = Langue.T(EducationCheval.DescriptionDesensibilisation);
+            descriptions[LigneCorde].text = Langue.T(EducationCheval.DescriptionCorde);
+            descriptions[LigneTroupeau].text = Langue.T(EducationCheval.DescriptionTroupeau);
+            bool desensibilisation = education && education.EnDesensibilisation;
+            AfficherLigne(LigneDesensibilisation, EducationCheval.NomDesensibilisation, education ? education.NiveauDesensibilisation : 0f,
+                          education && education.DesensibilisationAcquise, desensibilisation, desensibilisation ? "Séance en cours" : null);
+            bool corde = education && education.EnCorde;
+            AfficherLigne(LigneCorde, EducationCheval.NomCorde, education ? education.NiveauCorde : 0f, education && education.CordeAcquise, corde, corde ? "Séance en cours" : null);
+            bool troupeau = education && education.EnTroupeau;
+            AfficherLigne(LigneTroupeau, EducationCheval.NomTroupeau, education ? education.NiveauTroupeau : 0f, education && education.TroupeauAcquis, troupeau, troupeau ? "Séance en cours" : null);
             // Un message (un refus) s'efface après son temps ; sinon rien n'est écrit (aucune aide à l'écran : la ligne survolée s'éclaire, c'est tout).
             if (finMessage > 0f && Time.time >= finMessage)
             {
                 message.text = "";
                 finMessage = 0f;
             }
+            message.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(message.text));
         }
+
+        void AfficherLigne(int i, string nom, float niveau, bool acquise, bool enSeance, string texteSeance)
+        {
+            noms[i].text = Langue.T(nom);
+            noms[i].color = Encre;
+            pourcents[i].color = Encre;
+            pourcents[i].text = $"{niveau:0} %";
+            var etiquette = (RectTransform)degres[i].transform.parent;
+            etiquette.gameObject.SetActive(enSeance);
+            if (enSeance) degres[i].text = Langue.T(texteSeance);
+            etiquette.sizeDelta = new Vector2(degres[i].preferredWidth + 34f, etiquette.sizeDelta.y);
+            // Le texte d'une séance en cours est long : il prend la place de la description.
+            descriptions[i].enabled = !enSeance;
+            Remplir(niveaux[i], niveau / 100f, StyleRanch.Vert);
+            // Maîtrisée, elle est finie : une coche, une teinte verte, plus de survol ni de clic (une séance lancée quand même, par le débogage, reste à abandonner).
+            bool finie = acquise && !enSeance;
+            finies[i] = finie;
+            coches[i].enabled = finie;
+            pourcents[i].enabled = !finie;
+            bool survolee = Cliquable(i);
+            if (survolee && !QuestionOuverte && lignes[i].gameObject.activeInHierarchy) survolImage = i;
+            StyleRanch.Approcher(fonds[i], finie ? MaitriseeFond : survolee ? StyleRanch.Survol : Color.white);
+            StyleRanch.Grossir(lignes[i], survolee, GrossiLigne);
+        }
+
+        // La ligne sous la souris, si elle peut encore se cliquer.
+        bool Cliquable(int i) => !finies[i] && SousLaSouris(lignes[i]);
 
         bool SousLaSouris(RectTransform rect)
         {
             var souris = Mouse.current;
-            return souris != null && camera && RectTransformUtility.RectangleContainsScreenPoint(rect, souris.position.ReadValue(), camera);
+            if (souris == null) return false;
+            return camera && RectTransformUtility.RectangleContainsScreenPoint(rect, souris.position.ReadValue(), camera);
         }
 
         void Cliquer()
@@ -364,16 +685,102 @@ namespace Ranch
             var souris = Mouse.current;
             if (souris == null || !souris.leftButton.wasPressedThisFrame) return;
             for (int i = 0; i < NomsOnglets.Length; i++)
-                if (OngletOuvrable(i) && SousLaSouris(fondsOnglets[i].rectTransform)) { ongletOuvert = i; return; }
+            {
+                if (!SousLaSouris(cadresOnglets[i].rectTransform)) continue;
+                if (!OngletOuvrable(i)) SonsInterface.Sons.commun.refus.Jouer();
+                else if (i != ongletOuvert)
+                {
+                    SonsInterface.Sons.commun.onglet.JouerOu(SonsInterface.Sons.commun.clic);
+                    ongletOuvert = i;
+                }
+                return;
+            }
+            int debut = ongletOuvert == OngletCompetition ? 0 : NombreCompetences, fin = ongletOuvert == OngletCompetition ? NombreCompetences : NombreLignes;
+            for (int i = debut; i < fin; i++)
+            {
+                if (finies[i] && SousLaSouris(lignes[i]))
+                {
+                    SonsInterface.Sons.commun.refus.Jouer();
+                    return;
+                }
+                if (Cliquable(i)) SonsInterface.Sons.commun.clic.Jouer();
+            }
             if (ongletOuvert == OngletCompetition)
                 for (int i = 0; i < NombreCompetences; i++)
-                    if (SousLaSouris(lignes[i])) Choisir((CompetenceCompetition)i);
+                    if (Cliquable(i)) Choisir((CompetenceCompetition)i);
+            if (ongletOuvert != OngletParticulier) return;
+            if (Cliquable(LigneDesensibilisation)) ChoisirDesensibilisation();
+            else if (Cliquable(LigneCorde)) ChoisirCorde();
+            else if (Cliquable(LigneTroupeau)) ChoisirTroupeau();
+        }
+
+        // Lancer la séance « Diriger le troupeau » (les ballons et l'enclos apparaissent dans la carrière), ou abandonner celle qui est en cours.
+        void ChoisirTroupeau()
+        {
+            var education = cheval.Education;
+            if (education.EnTroupeau)
+            {
+                education.AnnulerSeance();
+                Dire("Séance abandonnée", 3f);
+                return;
+            }
+            if (Demander(EducationCheval.Specialisation.Particulier, ChoisirTroupeau)) return;
+            if (!education.DemarrerTroupeau(out string refus))
+            {
+                Refuser(refus);
+                return;
+            }
+            if (fiche) fiche.Remettre();
+        }
+
+        // Lancer la séance « Tenir la corde » (le faux taureau apparaît dans la carrière), ou abandonner celle qui est en cours.
+        void ChoisirCorde()
+        {
+            var education = cheval.Education;
+            if (education.EnCorde)
+            {
+                education.AnnulerSeance();
+                Dire("Séance abandonnée", 3f);
+                return;
+            }
+            if (Demander(EducationCheval.Specialisation.Particulier, ChoisirCorde)) return;
+            if (!education.DemarrerCorde(mains, out string refus))
+            {
+                Refuser(refus);
+                return;
+            }
+            if (fiche) fiche.Remettre();
+        }
+
+        // Lancer la séance de désensibilisation (les objets apparaissent dans la carrière), ou abandonner celle qui est en cours.
+        void ChoisirDesensibilisation()
+        {
+            var education = cheval.Education;
+            if (education.EnDesensibilisation)
+            {
+                education.AnnulerSeance();
+                Dire("Séance abandonnée", 3f);
+                return;
+            }
+            if (Demander(EducationCheval.Specialisation.Particulier, ChoisirDesensibilisation)) return;
+            if (!education.DemarrerDesensibilisation(out string refus))
+            {
+                Refuser(refus);
+                return;
+            }
+            if (fiche) fiche.Remettre();
+        }
+
+        void Refuser(string raison)
+        {
+            SonsInterface.Sons.commun.refus.Jouer();
+            Dire(raison, 4f);
         }
 
         void Dire(string texte, float duree)
         {
             message.color = Alerte;
-            message.text = texte;
+            message.text = Langue.T(texte);
             finMessage = Time.time + duree;
         }
 
@@ -388,9 +795,10 @@ namespace Ranch
                 Dire("Séance abandonnée", 3f);
                 return;
             }
+            if (Demander(EducationCheval.Specialisation.Competition, () => Choisir(c))) return;
             if (!education.DemarrerSeance(c, out string refus))
             {
-                Dire(refus, 4f);
+                Refuser(refus);
                 return;
             }
             // La séance s'écrit en objectif, à gauche (EducationCheval) : plus de phrase d'aide (« Monte le cheval et rends-toi sur la piste… »).

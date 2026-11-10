@@ -6,7 +6,7 @@ Prefabs : `Prefabs/Meteo/PoussiereSable`, `Prefabs/Meteo/Nuages`. Profil de post
 Générateurs : `ConstructeurMeteo`, `ConstructeurAmbiance`, `ConstructeurNuages` ; migrations `AjoutPoussiere`,
 `AmeliorationAmbiance`, `AmeliorationNuages`, `AmeliorationMontagnes` (menu « Ranch > Mettre à jour la carte ouverte »
 pour la poussière). Le tout est posé dans la carte principale.
-Relu le 2026-10-16.
+Relu le 2026-11-06.
 
 ## PoussiereSable — la poussière du désert
 
@@ -45,7 +45,7 @@ rester en deçà de la distance de vue. Les UV du dôme sont en kilomètres (pos
 
 ## Le jour et la nuit
 
-Soleil, lune et ciel : voir `Systeme.md` (CycleJourNuit).
+Soleil, lune et ciel : voir `Systeme.md` (CycleJourNuit). Les lampes (point, spot) éclairent l'herbe du terrain depuis le 2026-11-06 (`Ranch/Herbe`, réglage `_ForceLampes`, sans ombres de lampes) ; sur PC (Forward+) elles marchent avec l'herbe en instances.
 
 ## Pas encore fait
 

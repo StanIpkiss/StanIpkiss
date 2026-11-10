@@ -25,19 +25,26 @@ namespace Ranch
         static readonly Dictionary<TerrainData, HashSet<Vector2Int>> degagees = new Dictionary<TerrainData, HashSet<Vector2Int>>();
         static bool abonne;
 
+        // Des cases ont changé (i, j de la carte d'herbe) : pour ce qui dessine l'herbe (HerbeDessinee).
+        public static event System.Action<TerrainData, RectInt> CasesChangees;
+
+        static void Signaler(TerrainData donnees, int i0, int j0, int i1, int j1) =>
+            CasesChangees?.Invoke(donnees, new RectInt(i0, j0, i1 - i0 + 1, j1 - j0 + 1));
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reinitialiser()
         {
             originaux.Clear();
             degagees.Clear();
             abonne = false;
+            CasesChangees = null;
             ReinitialiserBroutage();
         }
 
         // Vide l'herbe sous tous les meshes de cet objet qui touchent le sol. « marge » : mètres de plus autour de chaque mesh.
         public static void DegagerSous(Transform racine, float marge = 0.25f)
         {
-            var terrain = Terrain.activeTerrain;
+            var terrain = TerrainJeu.Principal;
             // (Un terrain sans données, vide dans l'inspecteur : rien à dégager ; avant le 2026-11-02, NullReferenceException.)
             if (!terrain || !racine || !terrain.terrainData) return;
             var donnees = terrain.terrainData;
@@ -129,6 +136,7 @@ namespace Ranch
                 }
                 if (change) donnees.SetDetailLayer(i0, j0, l, couche);
             }
+            Signaler(donnees, i0, j0, i1, j1);
         }
 
         static void SAbonner()

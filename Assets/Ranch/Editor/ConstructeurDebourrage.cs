@@ -61,12 +61,12 @@ namespace Ranch.Editeur
             var bois = MateriauExistant("BoisFiche", new Color(0.5f, 0.34f, 0.2f));
             var papier = MateriauExistant("PapierFiche", new Color(0.95f, 0.94f, 0.88f));
             var metal = MateriauExistant("MetalEtrier", new Color(0.62f, 0.62f, 0.64f));
-            Bloc(PrimitiveType.Cube, "Planchette", r, Vector3.zero, new Vector3(0.42f, 0.55f, 0.03f), bois, false);
-            Bloc(PrimitiveType.Cube, "Feuille", r, new Vector3(0f, -0.02f, 0.018f), new Vector3(0.34f, 0.44f, 0.006f), papier, false);
-            Bloc(PrimitiveType.Cube, "Pince", r, new Vector3(0f, 0.25f, 0.025f), new Vector3(0.16f, 0.05f, 0.025f), metal, false);
+            Bloc(PrimitiveType.Cube, "Planchette", r, Vector3.zero, TaillePlanchetteFiche, bois, false);
+            Bloc(PrimitiveType.Cube, "Feuille", r, PlaceFeuilleFiche, TailleFeuilleFiche, papier, false);
+            Bloc(PrimitiveType.Cube, "Pince", r, PlacePinceFiche, TaillePinceFiche, metal, false);
             var prise = r.gameObject.AddComponent<BoxCollider>();
             prise.center = new Vector3(0f, 0f, 0.1f);
-            prise.size = new Vector3(0.8f, 0.9f, 0.4f);
+            prise.size = TailleZonePriseFiche;
             r.gameObject.AddComponent<PancarteRond>();
             return r;
         }

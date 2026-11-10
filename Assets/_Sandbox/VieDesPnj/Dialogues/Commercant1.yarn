@@ -1,0 +1,48 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Commercant1.asset ».
+title: Commercant1
+---
+<<jump Commercant1_c5>>
+===
+title: Commercant1_c2
+---
+Commercant1: Bonjour, {nom_joueur()} bienvenu chez ... vous voulez essayer nos vetements ? #qui:e4d46d8feeee
+-> Oui je veux essayer.
+    <<jump Commercant1_c4>>
+-> non, au revoir.
+    <<jump Commercant1_c3>>
+===
+title: Commercant1_c3
+---
+<<stop>>
+===
+title: Commercant1_c4
+---
+<<essayage>>
+<<stop>>
+===
+title: Commercant1_c5
+---
+<<if connait_nom()>>
+    <<jump Commercant1_c6>>
+<<else>>
+    <<jump Commercant1_c2>>
+<<endif>>
+===
+title: Commercant1_c6
+---
+Commercant1: salut {nom_joueur()} t'as besoin de quoi ? #qui:e4d46d8feeee
+-> oui je veux essayer.
+    <<jump Commercant1_c9>>
+-> J'ai besoin de rien
+    <<jump Commercant1_c8>>
+===
+title: Commercant1_c8
+---
+<<stop>>
+===
+title: Commercant1_c9
+---
+<<essayage>>
+<<stop>>
+===

@@ -26,20 +26,20 @@ namespace Ranch
         public void Objectif(string texte)
         {
             texteObjectif.gameObject.SetActive(!string.IsNullOrEmpty(texte));
-            texteObjectif.text = $"<b>Objectif</b>\n{texte}";
+            texteObjectif.text = Langue.T($"<b>Objectif</b>\n{texte}");
         }
 
         public void Dire(string qui, string texte)
         {
             panneauDialogue.SetActive(!string.IsNullOrEmpty(texte));
-            texteDialogue.text = $"<b>{qui} :</b> {texte}";
+            texteDialogue.text = Langue.T($"<b>{qui} :</b> {texte}");
         }
 
         public void Fin(string texte)
         {
             Objectif(null);
             Dire(null, null);
-            texteEcranNoir.text = texte;
+            texteEcranNoir.text = Langue.T(texte);
             ecranNoir.alpha = 1f;
             ecranNoir.gameObject.SetActive(true);
         }

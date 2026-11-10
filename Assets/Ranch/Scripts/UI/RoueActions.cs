@@ -148,7 +148,7 @@ namespace Ranch
             jaugesPanneau.Clear();
             int n = action.jauges.Count;
             panneau.sizeDelta = new Vector2(2f * MargePanneau + n * LargeurColonne, HautPanneau);
-            titrePanneau.text = action.titre;
+            titrePanneau.text = Langue.T(action.titre);
 
             // Hauteur du centre des anneaux, depuis le bas du panneau.
             const float CentreAnneau = 64f;
@@ -334,7 +334,7 @@ namespace Ranch
             if (choisi >= 0)
             {
                 var action = actions[choisi];
-                libelle.text = action.possible || string.IsNullOrEmpty(action.raison) ? $"<b>{action.nom}</b>" : $"<b>{action.nom}</b>\n<size=70%>{action.raison}</size>";
+                libelle.text = Langue.T(action.possible || string.IsNullOrEmpty(action.raison) ? $"<b>{action.nom}</b>" : $"<b>{action.nom}</b>\n<size=70%>{action.raison}</size>");
                 libelle.color = action.possible ? Color.white : new Color(0.75f, 0.75f, 0.75f);
             }
             else libelle.text = "";

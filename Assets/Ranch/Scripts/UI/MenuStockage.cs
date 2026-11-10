@@ -106,7 +106,7 @@ namespace Ranch
             stockage = aOuvrir;
             OuvrirPour(mains);
             PreparerCases(stockage.NombreCases, stockage.CasesParLigne);
-            titre.text = stockage.Nom;
+            titre.text = Langue.T(stockage.Nom);
             // Les cases de la barre d'inventaire deviennent des cases où glisser.
             for (int i = 0; i < InventaireJoueur.NombreCases; i++)
             {

@@ -122,19 +122,19 @@ namespace Ranch
             defile.scrollSensitivity = 30f;
 
             vide = Texte(contenu, "Vide", 17, new Color(1f, 1f, 1f, 0.7f), 40f, TextAnchor.UpperCenter);
-            vide.text = "Aucun salarié";
+            vide.text = Langue.T("Aucun salarié");
             liste = Pile("Liste", contenu, 4f);
 
             var bloc = Pile("Detail", contenu, 6f);
             detail = bloc.gameObject;
             etat = Texte(bloc, "Etat", 16, Gris, 40f);
-            Texte(bloc, "TitreRole", 18, Or, 26f, gras: true).text = "Rôle";
+            Texte(bloc, "TitreRole", 18, Or, 26f, gras: true).text = Langue.T("Rôle");
             // Un bouton par rôle : un clic le donne, un second le retire.
             var roles = Rangee("Roles", bloc);
             foreach (var role in new[] { RoleEmploye.Soigneur, RoleEmploye.Ramasseur })
             {
                 var (bouton, libelle) = Bouton(roles, role.ToString(), 17, 40f);
-                libelle.text = NomDuRole(role);
+                libelle.text = Langue.T(NomDuRole(role));
                 bouton.onClick.AddListener(() =>
                 {
                     Choisi.Role = Choisi.Role == role ? RoleEmploye.Aucun : role;
@@ -155,13 +155,13 @@ namespace Ranch
             cadrage.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, 0, 0);
             blocCadrage = cadrage.gameObject;
             var retourEntretien = Bouton(cadrage, "RetourEntretien", 17, 38f);
-            retourEntretien.libelle.text = "← Retour";
+            retourEntretien.libelle.text = Langue.T("← Retour");
             retourEntretien.bouton.onClick.AddListener(FermerEntretien);
             titreCadrage = Texte(cadrage, "Ou", 17, Color.white, 26f, gras: true);
             listeCadrage = Pile("Possibles", cadrage, 4f);
             listeCadrage.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, 0, 0);
             boutonVueRanch = Bouton(cadrage, "VueRanch", 17, 38f);
-            boutonVueRanch.libelle.text = "Voir tout le ranch";
+            boutonVueRanch.libelle.text = Langue.T("Voir tout le ranch");
             boutonVueRanch.bouton.onClick.AddListener(() => QuitterCadrage?.Invoke());
             grilleZones = FabriqueUI.Rect("Zones", bloc);
             var grille = grilleZones.gameObject.AddComponent<GridLayoutGroup>();
@@ -170,7 +170,7 @@ namespace Ranch
             grille.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grille.constraintCount = 2;
             titreMateriel = Texte(bloc, "TitreMateriel", 18, Or, 26f, gras: true);
-            titreMateriel.text = "Matériel";
+            titreMateriel.text = Langue.T("Matériel");
             // Soigneur : une ligne par besoin (ce qu'on lui a donné) ; un clic montre les choix possibles.
             var lignesMateriel = Pile("Besoins", bloc, 4f);
             lignesMateriel.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, 0, 0);
@@ -187,7 +187,7 @@ namespace Ranch
             choixMateriel.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, 0, 0);
             blocChoix = choixMateriel.gameObject;
             var retourChoix = Bouton(choixMateriel, "RetourChoix", 17, 38f);
-            retourChoix.libelle.text = "← Retour";
+            retourChoix.libelle.text = Langue.T("← Retour");
             retourChoix.bouton.onClick.AddListener(AnnulerChoix);
             titreChoix = Texte(choixMateriel, "TitreChoix", 17, Color.white, 26f, gras: true);
             listeChoix = Pile("Possibles", choixMateriel, 4f);
@@ -200,10 +200,10 @@ namespace Ranch
             var actions = Rangee("Actions", bloc);
             boutons = actions.gameObject;
             var retour = Bouton(actions, "Retour", 17, 40f, CouleurChoisi);
-            retour.libelle.text = "Retour";
+            retour.libelle.text = Langue.T("Retour");
             retour.bouton.onClick.AddListener(() => Choisir(null));
             var renvoyer = Bouton(actions, "Renvoyer", 17, 40f, CouleurRenvoyer);
-            renvoyer.libelle.text = "Renvoyer";
+            renvoyer.libelle.text = Langue.T("Renvoyer");
             renvoyer.bouton.onClick.AddListener(() => confirmer = true);
 
             // La confirmation, à la place de ces boutons : la question, puis « Oui, le renvoyer » et « Annuler ».
@@ -212,14 +212,14 @@ namespace Ranch
             texteConfirmation = Texte(question, "Question", 17, Color.white, 44f, TextAnchor.MiddleCenter);
             var choix = Rangee("Choix", question);
             var oui = Bouton(choix, "Oui", 17, 40f, CouleurRenvoyer);
-            oui.libelle.text = "Oui, le renvoyer";
+            oui.libelle.text = Langue.T("Oui, le renvoyer");
             oui.bouton.onClick.AddListener(() =>
             {
                 Choisi.Renvoyer();
                 Choisir(null);
             });
             var non = Bouton(choix, "Non", 17, 40f);
-            non.libelle.text = "Annuler";
+            non.libelle.text = Langue.T("Annuler");
             non.bouton.onClick.AddListener(() => confirmer = false);
             panneau.SetActive(false);
         }
@@ -306,8 +306,8 @@ namespace Ranch
             var salaries = Salaries();
             if (Choisi && !Choisi.Recrute) Choisir(null);
             // La liste, ou la configuration du salarié choisi.
-            titre.text = Choisi ? $"{Choisi.Nom}    <size=18><color=#FFD966>{Choisi.Salaire} €/jour</color></size>"
-                : salaries.Count == 0 ? "Tes salariés" : $"Tes salariés ({salaries.Count})";
+            titre.text = Langue.T(Choisi ? $"{Choisi.Nom}    <size=18><color=#FFD966>{Choisi.Salaire} €/jour</color></size>"
+                : salaries.Count == 0 ? "Tes salariés" : $"Tes salariés ({salaries.Count})");
             vide.gameObject.SetActive(!Choisi && salaries.Count == 0);
             liste.gameObject.SetActive(!Choisi);
             detail.SetActive(Choisi);
@@ -315,32 +315,32 @@ namespace Ranch
             if (!MemesEmployes(salaries)) RefaireLignes(salaries);
             foreach (var (employe, _, libelle) in lignes)
             {
-                libelle.text = $"<b>{employe.Nom}</b>    <color=#FFD966>{employe.Salaire} €/jour</color>\n" +
-                               $"<size=15>{NomDuRole(employe.Role)}</size>";
+                libelle.text = Langue.T($"<b>{employe.Nom}</b>    <color=#FFD966>{employe.Salaire} €/jour</color>\n" +
+                               $"<size=15>{NomDuRole(employe.Role)}</size>");
                 // Sa paie du jour : sans elle, il ne fait rien.
                 if (!boutonsPayer.TryGetValue(employe, out var payer)) continue;
                 bool paye = employe.PayeAujourdhui;
                 payer.bouton.interactable = !paye && Argent.Solde >= employe.Salaire;
-                payer.libelle.text = paye ? "Payé" : $"Payer {employe.Salaire} €";
+                payer.libelle.text = Langue.T(paye ? "Payé" : $"Payer {employe.Salaire} €");
             }
 
             var zones = ZonesPossibles();
             if (!MemesZones(zones)) RefaireZones(zones);
             if (Choisi)
             {
-                etat.text = Capitaliser(Choisi.Activite);
+                etat.text = Langue.T(Capitaliser(Choisi.Activite));
                 foreach (var (role, bouton) in boutonsRoles)
                     bouton.image.color = Choisi.Role == role ? CouleurChoisi : CouleurBouton;
                 bool soigneur = Choisi.Role == RoleEmploye.Soigneur, ramasseur = Choisi.Role == RoleEmploye.Ramasseur;
                 bool entretient = soigneur || ramasseur;
                 if (!entretient) choixEntretien = false;
                 titreZones.gameObject.SetActive(entretient);
-                titreZones.text = soigneur ? $"À entretenir ({Choisi.Stocks.Count}/{Choisi.StocksMax})"
-                    : $"Poulaillers ({Choisi.Zones.Count}/{Choisi.ZonesMax})";
+                titreZones.text = Langue.T(soigneur ? $"À entretenir ({Choisi.Stocks.Count}/{Choisi.StocksMax})"
+                    : $"Poulaillers ({Choisi.Zones.Count}/{Choisi.ZonesMax})");
                 // Ce qu'il entretient, et le bouton pour le choisir ; ou, pendant le choix, tout ce qui peut l'être.
                 listeStocks.gameObject.SetActive(entretient && !choixEntretien);
                 boutonChoisirEntretien.bouton.gameObject.SetActive(entretient && !choixEntretien);
-                boutonChoisirEntretien.libelle.text = soigneur ? "+ Choisir quoi entretenir" : "+ Choisir les poulaillers";
+                boutonChoisirEntretien.libelle.text = Langue.T(soigneur ? "+ Choisir quoi entretenir" : "+ Choisir les poulaillers");
                 blocCadrage.SetActive(entretient && choixEntretien);
                 grilleZones.gameObject.SetActive(false);
                 if (entretient) RafraichirEntretien(soigneur);
@@ -361,13 +361,13 @@ namespace Ranch
                 if (ramasseur)
                 {
                     int paniers = Choisi.PaniersDisponibles;
-                    texteOeufs.text = (Choisi.Panier ? "Porte un panier" : "Pas de panier") + "\n" +
-                                      (paniers == 0 ? "Aucun panier dans les coffres de ses poulaillers" : $"Paniers dans les coffres : {paniers}");
+                    texteOeufs.text = Langue.T((Choisi.Panier ? "Porte un panier" : "Pas de panier") + "\n" +
+                                      (paniers == 0 ? "Aucun panier dans les coffres de ses poulaillers" : $"Paniers dans les coffres : {paniers}"));
                 }
-                infos.text = $"Travaille {Choisi.Horaires}";
+                infos.text = Langue.T($"Travaille {Choisi.Horaires}");
                 boutons.SetActive(!confirmer);
                 confirmation.SetActive(confirmer);
-                texteConfirmation.text = $"Es-tu sûr de vouloir renvoyer {Choisi.Nom} ?\n<size=14><color=#C0D8FF>Son matériel retournera dans l'armoire.</color></size>";
+                texteConfirmation.text = Langue.T($"Es-tu sûr de vouloir renvoyer {Choisi.Nom} ?\n<size=14><color=#C0D8FF>Son matériel retournera dans l'armoire.</color></size>");
             }
             Entourer(survolee);
         }
@@ -462,7 +462,7 @@ namespace Ranch
             foreach (var (besoin, bouton, libelle) in lignesBesoins)
             {
                 bouton.gameObject.SetActive(Utile(besoin));
-                libelle.text = $"<b>{NomDuBesoin(besoin)}</b>    {Valeur(besoin)}    <color=#C0D8FF>›</color>";
+                libelle.text = Langue.T($"<b>{NomDuBesoin(besoin)}</b>    {Valeur(besoin)}    <color=#C0D8FF>›</color>");
             }
             if (besoinEnChoix.HasValue && !Utile(besoinEnChoix.Value)) AnnulerChoix();
             if (besoinEnChoix.HasValue) RafraichirChoix(besoinEnChoix.Value);
@@ -518,7 +518,7 @@ namespace Ranch
 
         void RafraichirChoix(Besoin besoin)
         {
-            titreChoix.text = NomDuBesoin(besoin);
+            titreChoix.text = Langue.T(NomDuBesoin(besoin));
             // Seulement les choses possibles : « Aucune » n'est pas un choix, c'est ce qu'il a tant qu'on ne lui a rien donné.
             var possibles = Possibles(besoin);
             bool memes = boutonsChoix.Count == possibles.Count;
@@ -537,11 +537,11 @@ namespace Ranch
             var donne = Donne(besoin);
             foreach (var (chose, bouton, libelle) in boutonsChoix)
             {
-                libelle.text = NomDeChose(chose) + EtatDe(chose);
+                libelle.text = Langue.T(NomDeChose(chose) + EtatDe(chose));
                 bouton.image.color = chose == donne ? CouleurChoisi : CouleurBouton;
             }
             choixVide.gameObject.SetActive(possibles.Count == 0);
-            choixVide.text = "Rien au ranch";
+            choixVide.text = Langue.T("Rien au ranch");
         }
 
         // Où est une chose qu'on peut choisir, sur la vue (un seau : son armoire).
@@ -653,12 +653,12 @@ namespace Ranch
             foreach (var (chose, bouton, libelle) in boutonsStocks)
             {
                 if (!chose) continue;
-                libelle.text = (soigneur ? Employe.NomDeStock(chose, avecZone: true) : Employe.NomDeZone(chose)) + "    <color=#FFB0A0>✕</color>";
+                libelle.text = Langue.T((soigneur ? Employe.NomDeStock(chose, avecZone: true) : Employe.NomDeZone(chose)) + "    <color=#FFB0A0>✕</color>");
                 bouton.image.color = CouleurChoisi;
             }
             if (!choixEntretien) return;
 
-            titreCadrage.text = ZoneCadree ? Employe.NomDeZone(ZoneCadree) : "Tout le ranch";
+            titreCadrage.text = Langue.T(ZoneCadree ? Employe.NomDeZone(ZoneCadree) : "Tout le ranch");
             boutonVueRanch.bouton.gameObject.SetActive(ZoneCadree);
             var possibles = new List<Component>();
             if (soigneur)
@@ -676,7 +676,7 @@ namespace Ranch
                 foreach (var e in Salaries())
                     if (e != Choisi && (soigneur ? e.SOccupeDuStock(chose) : e.SOccupeDe(chose))) autres.Add(e.Nom);
                 string nom = soigneur ? Employe.NomDeStock(chose, avecZone: !ZoneCadree) : Employe.NomDeZone(chose);
-                libelle.text = nom + (autres.Count > 0 ? $" · {string.Join(", ", autres)}" : "");
+                libelle.text = Langue.T(nom + (autres.Count > 0 ? $" · {string.Join(", ", autres)}" : ""));
                 bouton.image.color = coche ? CouleurChoisi : CouleurBouton;
                 bouton.interactable = coche || !(soigneur ? Choisi.StocksPleins : Choisi.ZonesPleines);
             }

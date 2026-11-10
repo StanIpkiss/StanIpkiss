@@ -113,6 +113,17 @@ cible à l'image d'avant). Utilisé par `Cheval.PoserMainQuiCaresse` (voir `Elev
 et le contrôleur reprend. `AuSol` : vrai pendant ce temps (pas de second renversement). Posé tout seul sur le joueur. Servi par la chute du cheval
 (`ChuteCheval`, le cavalier projeté) et la ruade d'un cheval pas débourré (`Debourrage`). Pas encore de vie : il tombe, c'est tout.
 
+## IdentiteJoueur — le nom du joueur (2026-11-09)
+
+Composant sur le joueur (un par joueur, prêt pour la coop), posé tout seul s'il manque (`IdentiteJoueur.De(mains)`), nom par défaut
+« John », appellation « monsieur » (dite par un PNJ qui ne le connaît pas encore). Lu par les dialogues des PNJ (mot JOUEUR,
+voir Pnj.md). Choisi par le joueur (décision de Benjamin) : l'écran pour le taper
+et sa sauvegarde avec la partie restent à faire.
+
+## StatutSocial — la réputation du joueur (2026-11-10)
+
+Composant sur le joueur (un par joueur), 0 à 100, posé tout seul s'il manque : voir `StatutSocial.md`.
+
 ## Argent (classe statique, pas un objet de la scène)
 
 - `Solde`, `BilanJournee` (gagné moins dépensé depuis le matin).

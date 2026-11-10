@@ -83,6 +83,7 @@ namespace Ranch
             positionBase = camera.localPosition;
             rotationBase = camera.localRotation;
             lue = true;
+            SonsInterface.Sons.pancartes.prise.Jouer();
             mains.Joueur.RegardBloque = true;
         }
 
@@ -90,6 +91,7 @@ namespace Ranch
         protected void FinLecture()
         {
             lue = false;
+            SonsInterface.Sons.pancartes.raccrochage.Jouer();
             if (SourisLibre) StartCoroutine(ReverrouillerLeCurseur());
         }
 

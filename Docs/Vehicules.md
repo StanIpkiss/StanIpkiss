@@ -5,7 +5,7 @@ Dossier : `Assets/Ranch/Scripts/Vehicules/` (`Vehicule`, `Camionnette`, `Remorqu
 Prefabs : `Prefabs/Vehicules/` — Camionnette (le pick-up du joueur), Remorque, Quad (avec sa remorque à foin),
 VoitureCiterne ; décor et cinématiques sans conduite : PickUpBeck, PickUpBleu/Gris/Rouge, BerlineBlanche/Noire,
 BusScolaire, VoitureDepot (dépose John), VoitureHill, WagonTremie.
-Relu le 2026-10-16.
+Relu le 2026-11-05 (klaxon) ; avant : 2026-10-16.
 
 ## Vehicule — la base
 
@@ -16,6 +16,7 @@ Relu le 2026-10-16.
   section Véhicules), marche arrière à mi-vitesse, on ne tourne qu'en roulant. Corps : CharacterController.
 - **Garage** : en descendant à moins de `rayonGarage` d'une de ses `places`, il s'y range tout seul (`EstGareeA`,
   `IndexPlace`). Le joueur descend à 2,2 m à gauche.
+- **Klaxon** : [H] tenu au volant ; il fait peur aux bêtes (`bruitKlaxon`, voir `Peur.md`).
 - `Immobilise` (le tutoriel le bloque en attendant un passager), `Arreter()`, `Restaurer(position, rotation, place)`,
   `SuivrePlace()` (sa place a été déplacée au PC), `EstConduite`, `Corps`.
 - Surcharges : `Refus(mains)`, `Decrire`, `Interagir`, `PeutSeGarerA(place)`.

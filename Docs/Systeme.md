@@ -55,6 +55,7 @@ Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDel
 
 - Un fichier JSON par scène : `Application.persistentDataPath/sauvegarde_<scène>.json`. Écrit sur [F5]
   (`toucheSauvegarde`), relu une image après le lancement (quand tout le monde a fait son Start).
+- Depuis le 2026-11-10 : le statut social du joueur (`Partie.statutSocial`, -1 = ancienne sauvegarde ; voir `StatutSocial.md`).
 - Écriture sûre : fichier `.tmp`, puis `File.Replace` en gardant la version précédente en `.bak` ; un fichier
   illisible est copié en `.illisible` et la partie repart de la scène (le `.bak` est essayé). Une erreur pendant la
   restauration est signalée (« Sauvegarde chargée en partie »).

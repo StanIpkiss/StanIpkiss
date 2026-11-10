@@ -138,6 +138,7 @@ Utilisable à pied et à cheval (`[DefaultExecutionOrder(100)]` : après Cheval)
   mâchoire. Les autres bêtes : un point fixe de leur repère (`CouDe`). Banc `LassoCouCheval` : 6 s de débat, 0 point de la boucle dans le cou sur 2 160,
   centre à 1,1 cm de l'axe du cou au plus ; image : la boucle collée au milieu de l'encolure, sous la crinière.
 - `Lasso.Retient(bovin)` : vrai si un lasso tient cette bête (on peut alors monter à cheval avec elle au bout).
+- **Le cheval peut tenir la corde** (2026-11-05, `CordeDeSelle`, `Education.md`) : le joueur vise la selle et y pose la corde : le lasso quitte l'inventaire et la bête reste au cheval ; `Attachee`, `Rattacher`.
 - Dessin : deux LineRenderer dans le monde (boucle 36 points, corde 64 points). En l'air, forme calculée (goutte
   pincée, irrégularités, ondulation). Au sol : `CordeSimulee` (Verlet : gravité, frottement, raideur de la boucle,
   la corde ne s'étire pas, dégagement des obstacles par `Physics.ComputePenetration` avec une sonde SphereCollider

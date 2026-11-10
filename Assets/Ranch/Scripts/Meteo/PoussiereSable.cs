@@ -63,7 +63,7 @@ namespace Ranch
 
         void Start()
         {
-            if (!terrain) terrain = Terrain.activeTerrain;
+            if (!terrain) terrain = TerrainJeu.Principal;
             var mains = FindAnyObjectByType<Mains>();
             cameraJoueur = mains ? mains.CameraJoueur : Camera.main ? Camera.main.transform : null;
             if (terrain)

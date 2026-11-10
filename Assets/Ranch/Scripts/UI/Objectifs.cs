@@ -61,7 +61,7 @@ namespace Ranch
         {
             var ligne = Instance.Trouver(cle);
             if (ligne == null || ligne.faite) ligne = Instance.Creer(cle);
-            ligne.texte.text = texte;
+            ligne.texte.text = Langue.T(texte);
         }
 
         public static void Cocher(string cle)
@@ -91,7 +91,7 @@ namespace Ranch
         {
             var ligne = Instance.Trouver(cle);
             if (ligne == null || ligne.faite) ligne = Instance.Creer(cle);
-            ligne.texte.text = raison;
+            ligne.texte.text = Langue.T(raison);
             ligne.texte.color = Rouge;
             ligne.croix.SetActive(true);
             ligne.faite = true;

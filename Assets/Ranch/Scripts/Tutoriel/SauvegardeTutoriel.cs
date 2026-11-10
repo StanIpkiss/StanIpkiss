@@ -233,7 +233,7 @@ namespace Ranch
                 GUI.color = Color.black;
                 GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(20f, 20f, 400f, 30f), "Chargement de la sauvegarde…");
+                GUI.Label(new Rect(20f, 20f, 400f, 30f), Langue.T("Chargement de la sauvegarde…"));
                 return;
             }
             if (!ouvert) return;
@@ -255,10 +255,11 @@ namespace Ranch
         void EcranMenu()
         {
             var moments = momentsOuverture ??= Moments();
-            GUILayout.Label("Tutoriel");
-            GUILayout.Label($"Moment en cours : {NomDuMoment(moments, IndexEnCours(moments))}");
+            GUILayout.Label(Langue.T("Tutoriel"));
+            GUILayout.Label(Langue.T($"Moment en cours : {NomDuMoment(moments, IndexEnCours(moments))}"));
+            ChoixLangue.Dessiner();
             GUILayout.Space(8f);
-            if (GUILayout.Button("Sauvegarder", GUILayout.Height(32f)))
+            if (GUILayout.Button(Langue.T("Sauvegarder"), GUILayout.Height(32f)))
             {
                 nomSaisi = "";
                 message = "";
@@ -266,7 +267,7 @@ namespace Ranch
                 aEcraserTuto = null;
                 ecran = Ecran.Nommer;
             }
-            if (GUILayout.Button("Charger une sauvegarde", GUILayout.Height(32f)))
+            if (GUILayout.Button(Langue.T("Charger une sauvegarde"), GUILayout.Height(32f)))
             {
                 Lister();
                 message = "";
@@ -274,17 +275,17 @@ namespace Ranch
                 ecran = Ecran.Liste;
             }
             GUILayout.Space(8f);
-            if (message.Length > 0) GUILayout.Label(message);
-            if (GUILayout.Button("Reprendre le jeu  [F10]")) Fermer();
+            if (message.Length > 0) GUILayout.Label(Langue.T(message));
+            if (GUILayout.Button(Langue.T("Reprendre le jeu  [F10]"))) Fermer();
         }
 
         void EcranNommer()
         {
-            GUILayout.Label("Nom de la sauvegarde (vide : le nom du moment)");
+            GUILayout.Label(Langue.T("Nom de la sauvegarde (vide : le nom du moment)"));
             GUI.SetNextControlName("nom");
             nomSaisi = GUILayout.TextField(nomSaisi, 40);
             GUILayout.Space(8f);
-            if (GUILayout.Button("Enregistrer comme nouvelle sauvegarde", GUILayout.Height(32f)))
+            if (GUILayout.Button(Langue.T("Enregistrer comme nouvelle sauvegarde"), GUILayout.Height(32f)))
             {
                 Sauvegarder(nomSaisi);
                 ecran = Ecran.Menu;
@@ -293,13 +294,13 @@ namespace Ranch
             if (sauvegardes.Count > 0)
             {
                 GUILayout.Space(8f);
-                GUILayout.Label("Ou remplacer une sauvegarde :");
+                GUILayout.Label(Langue.T("Ou remplacer une sauvegarde :"));
                 defilement = GUILayout.BeginScrollView(defilement, GUILayout.MaxHeight(160f));
                 string choisie = null;
                 foreach (var (chemin, sauve) in sauvegardes)
                 {
                     string texte = aEcraserTuto == chemin ? $"Cliquer encore pour écraser « {sauve.nom} »" : $"{sauve.nom}   ({sauve.date}  ·  {sauve.moment})";
-                    if (GUILayout.Button(texte, GUILayout.Height(30f))) choisie = chemin;
+                    if (GUILayout.Button(Langue.T(texte), GUILayout.Height(30f))) choisie = chemin;
                 }
                 GUILayout.EndScrollView();
                 if (choisie != null)
@@ -315,7 +316,7 @@ namespace Ranch
                     }
                 }
             }
-            if (GUILayout.Button("Retour")) ecran = Ecran.Menu;
+            if (GUILayout.Button(Langue.T("Retour"))) ecran = Ecran.Menu;
         }
 
         // La sauvegarde dont le bouton attend un second clic pour être écrasée.
@@ -323,20 +324,20 @@ namespace Ranch
 
         void EcranListe()
         {
-            GUILayout.Label("Choisis une sauvegarde");
+            GUILayout.Label(Langue.T("Choisis une sauvegarde"));
             defilement = GUILayout.BeginScrollView(defilement);
-            if (sauvegardes.Count == 0) GUILayout.Label("Aucune sauvegarde.");
+            if (sauvegardes.Count == 0) GUILayout.Label(Langue.T("Aucune sauvegarde."));
             string aSupprimer = null, aCharger = null;
             foreach (var (chemin, sauve) in sauvegardes)
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.Label($"{sauve.nom}\n{sauve.date}  ·  {sauve.moment}  ·  {sauve.argent} €");
-                if (GUILayout.Button("Charger", GUILayout.Width(80f), GUILayout.Height(36f))) aCharger = chemin;
-                if (GUILayout.Button("Supprimer", GUILayout.Width(80f), GUILayout.Height(36f))) aSupprimer = chemin;
+                if (GUILayout.Button(Langue.T("Charger"), GUILayout.Width(80f), GUILayout.Height(36f))) aCharger = chemin;
+                if (GUILayout.Button(Langue.T("Supprimer"), GUILayout.Width(80f), GUILayout.Height(36f))) aSupprimer = chemin;
                 GUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView();
-            if (GUILayout.Button("Retour")) ecran = Ecran.Menu;
+            if (GUILayout.Button(Langue.T("Retour"))) ecran = Ecran.Menu;
             if (aSupprimer != null)
             {
                 try { File.Delete(aSupprimer); } catch (Exception erreur) { message = erreur.Message; }

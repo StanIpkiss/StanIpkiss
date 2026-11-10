@@ -21,6 +21,11 @@ namespace Ranch
         [SerializeField] TMP_Text texte;
         [Tooltip("Nombre de bêtes écrites à la fois sur la pancarte.")]
         [SerializeField, Min(1)] int betesVisibles = 4;
+        [Header("Fiche du cheval : elle est dense, on la lit de plus près")]
+        [Tooltip("Où elle se tient devant la caméra (x, y, z) : plus z est petit, plus elle est grande à l'écran ; y la monte ou la descend.")]
+        [SerializeField] Vector3 positionFicheCheval = new Vector3(0f, -0.01f, 0.43f);
+        [Tooltip("Degrés dont elle penche : à 0, elle fait face à la caméra.")]
+        [SerializeField, Range(0f, 20f)] float inclinaisonFicheCheval = 2f;
 
         readonly List<Bovin> betes = new List<Bovin>();
         Paturage paturage;
@@ -34,7 +39,19 @@ namespace Ranch
         Quaternion rotationDepart;
         bool leve, interfaceCachee;
 
-        void Awake() => pancarteEnMain.SetActive(false);
+        // La planche est éteinte dès le départ (rien de ce qu'elle porte ne tourne) : la fiche du cheval se prépare ici, pendant le chargement de la scène, pour que la prise soit immédiate.
+        void Awake()
+        {
+            pancarteEnMain.SetActive(false);
+            Planche().Preparer();
+            SonsInterface.Sons.Precharger();
+        }
+
+        PlancheCheval Planche()
+        {
+            var planche = pancarteEnMain.GetComponent<PlancheCheval>();
+            return planche ? planche : pancarteEnMain.AddComponent<PlancheCheval>();
+        }
 
         // La planche se lève et l'interface se cache (à chaque pancarte prise).
         void Lever()
@@ -70,8 +87,10 @@ namespace Ranch
         {
             float k = 1f - Mathf.Exp(-10f * Time.deltaTime);
             float t = Time.time;
-            var position = new Vector3(Mathf.Sin(t * 0.7f) * 0.002f, -0.06f + Mathf.Sin(t * 1.4f) * 0.003f, 0.5f);
-            var rotation = Quaternion.Euler(10f + Mathf.Sin(t * 1.1f) * 0.6f, Mathf.Sin(t * 0.8f) * 0.5f, Mathf.Sin(t * 0.9f) * 0.4f);
+            Vector3 pose = cheval ? positionFicheCheval : new Vector3(0f, -0.06f, 0.5f);
+            float inclinaison = cheval ? inclinaisonFicheCheval : 10f;
+            var position = pose + new Vector3(Mathf.Sin(t * 0.7f) * 0.002f, Mathf.Sin(t * 1.4f) * 0.003f, 0f);
+            var rotation = Quaternion.Euler(inclinaison + Mathf.Sin(t * 1.1f) * 0.6f, Mathf.Sin(t * 0.8f) * 0.5f, Mathf.Sin(t * 0.9f) * 0.4f);
             transform.localPosition = Vector3.Lerp(transform.localPosition, position, k);
             transform.localRotation = Quaternion.Slerp(transform.localRotation, rotation, k);
             transform.localScale = Vector3.Lerp(transform.localScale, Vector3.one * 1.15f, k);
@@ -113,9 +132,7 @@ namespace Ranch
             paturage = null;
             poulailler = null;
             pancarteEnMain.SetActive(true);
-            var planche = pancarteEnMain.GetComponent<PlancheCheval>();
-            if (!planche) planche = pancarteEnMain.AddComponent<PlancheCheval>();
-            planche.Montrer(source, box, pancarte, texte);
+            Planche().Montrer(source, box, pancarte, texte);
         }
 
         // La pancarte du rond (PancarteRond) : la fiche du cheval qui y est ; plusieurs, d'abord le choix du cheval (voir PlancheCheval).
@@ -126,20 +143,19 @@ namespace Ranch
             paturage = null;
             poulailler = null;
             pancarteEnMain.SetActive(true);
-            var planche = pancarteEnMain.GetComponent<PlancheCheval>();
-            if (!planche) planche = pancarteEnMain.AddComponent<PlancheCheval>();
-            planche.MontrerRond(chevaux, rond, pancarte, texte);
+            Planche().MontrerRond(chevaux, rond, pancarte, texte);
         }
 
-        public void Cacher()
+        // `fini` : appelé quand la fiche d'un cheval est revenue sur son panneau.
+        public void Cacher(System.Action fini = null)
         {
             paturage = null;
             poulailler = null;
             cheval = null;
             var planche = pancarteEnMain.GetComponent<PlancheCheval>();
-            if (planche) planche.Cacher(texte);
+            if (planche) planche.Cacher(texte, fini);
+            else fini?.Invoke();
             Baisser();
-            pancarteEnMain.SetActive(false);
             pancarteEnMain.SetActive(false);
         }
 
@@ -195,7 +211,7 @@ namespace Ranch
                 lignes.Append($"{bete.Poids:0} kg · {bete.AgeMois:0} mois · qualité {bete.Qualite:0} ({reglages.QualiteElevage(bete)})\n");
                 if (secondes > 0) lignes.Append($"Pleine : naissance dans {secondes / 60}:{secondes % 60:00}\n");
             }
-            texte.text = lignes.ToString();
+            texte.text = Langue.T(lignes.ToString());
         }
 
         // Le poulailler : ses poules sur le max, les œufs dans les nids, le niveau de chaque mangeoire et abreuvoir,
@@ -223,7 +239,7 @@ namespace Ranch
                 lignes.Append($"\n<b>{poule.Nom} {i + 1}</b> · {poule.Poids:0.0} kg · qualité {poule.Qualite:0}\n");
                 lignes.Append($"faim {poule.Faim:0} · soif {poule.Soif:0} · santé {poule.Sante:0}\n");
             }
-            texte.text = lignes.ToString();
+            texte.text = Langue.T(lignes.ToString());
         }
 
         static string Pourcent(float niveau) => $"{Mathf.RoundToInt(Mathf.Clamp01(niveau) * 100f)} %";

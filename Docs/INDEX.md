@@ -15,9 +15,11 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
 |---|---|---|
 | [Commun](Commun.md) | `IInteractif`, la base des mini-jeux `MiniJeu`, les réglages `ReglagesRanch` | `Commun` |
 | [Joueur](Joueur.md) | déplacement, boucle d'interaction, `Mains`, inventaire à 6 cases, argent, modèle animé (Humanoid, pas encore branché) | `Joueur` |
+| [Statut social](StatutSocial.md) | réputation du joueur 0–100 (un par joueur), barre qui n'apparaît que quand elle change, ce qui la fait monter ou baisser | `Joueur`, `UI` |
 | [Objets](Objets.md) | types d'objets, objets tenus (panier, sac, cigarette, lasso), pose des abreuvoirs/mangeoires | `Objets` |
 | [Animaux](Animaux.md) | bœufs (besoins, comportement, reproduction, évasion), poules, chien, bêtes sauvages | `Animaux` |
 | [Chevaux](Chevaux.md) | monter, allures, sauts, animation calculée, obstacles, besoins, écurie et box | `Chevaux` |
+| [Peur](Peur.md) | les bruits qui font peur : `Bruits.Emettre` côté source, `IEntendBruits` côté bête ; réaction du cheval (`PeurCheval`), klaxon | `Animaux`, `Chevaux`, `Vehicules` |
 | [Mini-jeux](MiniJeux.md) | la liste des mini-jeux du ranch (eau, foin, œufs, graines, lavage), ce qui n'en est pas un (le lasso) | `Commun` |
 | [Pancartes](Pancartes.md) | lire une pancarte tenue en main : caméra en plongée, interface cachée, planche qui flotte (la même logique pour toutes) | `Paturage`, `UI` |
 | [Élevage du cheval](Elevage.md) | RÈGLE 2026-10-29 : achetés débourrés, sauvages à débourrer au lasso (le débourrage en étapes est supprimé) ; licol, longe et équipement du cheval (`EquipementCheval`), races, achat | — |
@@ -29,15 +31,18 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
 | [Foin](Foin.md) | fiches de nourriture et lots, grange, fourche, brouette, fournisseurs | `Foin` |
 | [Poulailler](Poulailler.md) | enclos, nids et œufs, ramassage, mangeoires et remplissage | `Poulailler` |
 | [Stockage](Stockage.md) | coffres, armoire, menu glisser-déposer | `Stockage` |
+| [Pnj](Pnj.md) | VISION (2026-11-09) : la ville vivante, IA de jeu (pas de LLM), mémoire et rumeurs, missions ; feuille de route en 11 étapes ; étape 0 codée : apparences au hasard (pièces du pack + morphologie) | (prototype : `Assets/_Sandbox/NPCLife/`) |
 | [Employes](Employes.md) | embauche, soigneur et ramasseur, chemins (A*), page Salariés du PC | `Employes` |
 | [Ferme](Ferme.md) | le PC (vue du ciel), propriété, éléments déplaçables, lit, chaise à bascule | `Ferme` |
 | [Maisons](Maisons.md) | maisons et mobilier faits dans Blender : export FBX, import, prefabs, un matériau et des couleurs par zone (`CouleursPersonnalisables`) | `Ferme`, `Editor/Outils` |
+| [Exterieur](Exterieur.md) | pierres, cactus, sapins, herbe faits dans Blender : export FBX, import, prefabs, shaders `Ranch/Pierre` et `Ranch/Sapin`, saisons | `Editor/Outils`, `Shaders` |
 | [Commerces](Commerces.md) | magasins, vente des bêtes (abattoir, boucher), horaires | `Commerces`, `UI` |
 | [Vehicules](Vehicules.md) | conduite, pick-up et benne, remorque à bétail, quad | `Vehicules` |
 | [Systeme](Systeme.md) | horloge et heure, jour/nuit, pause, sauvegarde (ce qui est sauvé ou non) | `Systeme` |
 | [Playtest](Playtest.md) | suivi de partie pour les playtests du Bac à sable : argent, achats, ventes, temps (JSON + CSV) | `Systeme` |
 | [Meteo](Meteo.md) | poussière du désert, brume, nuages | `Meteo` |
 | [UI](UI.md) | HUD, les deux sortes de menus, dialogue, pancarte, bilan, boussole | `UI` |
+| [Langue](Langue.md) | français / anglais : `Langue.T` à l'affichage, table `Resources/Traductions/anglais.txt`, choix dans le menu [F10] | `Commun` |
 | [Tutoriel](Tutoriel.md) | le tutoriel de Stanley (moments, étapes), l'ancien tutoriel de Walt | `Tutoriel` |
 | [Generateurs](Generateurs.md) | scènes construites par code, prefabs créés une fois, migrations, menus Ranch | `Editor` |
 | [Simulateur](Simulateur.md) | simulateur d'économie : parties jouées sans joueur, temps de déblocage, revenus, travail | `Editor/Simulateur` |
@@ -95,6 +100,7 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
   `Tous` et `Copier()` ; sa création dans `InventaireJoueur.Nouveau` ; son texte dans `InventaireJoueur.Update` si
   besoin ; sa sauvegarde dans `Sauvegarde` (`SauverObjet`, `RestaurerObjets`, un booléen « …Sauves » pour les vieilles
   sauvegardes) ; son prix dans `ReglagesRanch` ; le produit dans `MenuMateriel` (ou `MarchandFoin`).
+- **Un bruit qui fait peur** : un champ `Bruit` sur la source et `Bruits.Emettre(bruit, position)` ; une bête qui entend : `IEntendBruits` (`Peur.md`).
 - **Un objet à poser** (comme un abreuvoir) : `TypeObjet` + un cas dans `PoseObjets.Gerer`.
 - **Un mini-jeu** : hériter de `MiniJeu` (`Decrire`, `PlacerOutil`, `Terminer`, `MettreAJour`) ; l'outil dans le plan
   YZ local du repère, la caméra regarde depuis -X.

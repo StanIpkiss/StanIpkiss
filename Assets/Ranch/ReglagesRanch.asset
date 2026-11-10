@@ -66,11 +66,43 @@ MonoBehaviour:
   heureReveil: 6
   heureLeverSoleil: 6
   heureCoucherSoleil: 20
+  joursParSaison: 7
+  saisonDeDepart: 0
+  dureeTransitionSaison: 4
+  saisonDansEditeur: 2
+  ventDeDepart: 1
   sauvegardeActive: 1
   toucheSauvegarde: 98
   masquerInterface: 0
   toucheMasquerInterface: 94
   tamponAudio: 512
+  sonsInterface:
+    commun:
+      survol:
+        clip: {fileID: 8300000, guid: d3ca8ddfe46984e4093b282e70f2444b, type: 3}
+        volume: 0.178
+        variation: 0.03
+      clic:
+        clip: {fileID: 8300000, guid: 97b8b179a79616743bd54b7d99775708, type: 3}
+        volume: 0.109
+        variation: 0.03
+      onglet:
+        clip: {fileID: 0}
+        volume: 0.7
+        variation: 0.03
+      refus:
+        clip: {fileID: 0}
+        volume: 0.7
+        variation: 0.03
+    pancartes:
+      prise:
+        clip: {fileID: 0}
+        volume: 0.7
+        variation: 0.03
+      raccrochage:
+        clip: {fileID: 0}
+        volume: 0.7
+        variation: 0.03
   argentDepart: 0
   argentDepartTutoriel: 0
   argentDepartBacASable: 60

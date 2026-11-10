@@ -99,7 +99,7 @@ namespace Ranch
             if (texteMission)
             {
                 texteMission.gameObject.SetActive(!string.IsNullOrWhiteSpace(mission));
-                texteMission.text = mission;
+                texteMission.text = Langue.T(mission);
             }
             bool aObjectif = objectif.HasValue;
             icone.gameObject.SetActive(aObjectif);

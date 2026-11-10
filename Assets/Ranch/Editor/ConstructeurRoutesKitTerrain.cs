@@ -190,8 +190,8 @@ namespace Ranch.Editeur
             Debug.Log($"Ranch : sol repeint là où l'ancien asphalte dépassait ({aRepeindre.Count} cases).");
         }
 
-        // Enlève l'herbe sous les tuiles (et à 30 cm autour).
-        static void EffacerHerbeKit(Terrain terrain, List<SurfaceKit> surfaces)
+        // Enlève l'herbe sous les tuiles (et à « marge » m autour, 30 cm par défaut).
+        static void EffacerHerbeKit(Terrain terrain, List<SurfaceKit> surfaces, float marge = 0.3f)
         {
             var donnees = terrain.terrainData;
             int n = donnees.detailWidth, nombre = donnees.detailPrototypes.Length;
@@ -205,20 +205,60 @@ namespace Ranch.Editeur
             {
                 if (s == null) continue;
                 Vector2 perp = new Vector2(-s.axe.y, s.axe.x);
-                float rayon = Mathf.Sqrt(s.demiU * s.demiU + s.demiV * s.demiV) + 1f;
+                float rayon = Mathf.Sqrt(s.demiU * s.demiU + s.demiV * s.demiV) + 1f + marge;
                 int i0 = Mathf.Max(0, Mathf.FloorToInt((s.centre.x - rayon - origine.x) / cote)), i1 = Mathf.Min(n - 1, Mathf.CeilToInt((s.centre.x + rayon - origine.x) / cote));
                 int j0 = Mathf.Max(0, Mathf.FloorToInt((s.centre.y - rayon - origine.z) / cote)), j1 = Mathf.Min(n - 1, Mathf.CeilToInt((s.centre.y + rayon - origine.z) / cote));
                 for (int j = j0; j <= j1; j++)
                     for (int i = i0; i <= i1; i++)
                     {
                         Vector2 d = new Vector2(origine.x + (i + 0.5f) * cote, origine.z + (j + 0.5f) * cote) - s.centre;
-                        if (Mathf.Abs(Vector2.Dot(d, s.axe)) > s.demiU + 0.3f + cote * 0.5f || Mathf.Abs(Vector2.Dot(d, perp)) > s.demiV + 0.3f + cote * 0.5f) continue;
+                        if (Mathf.Abs(Vector2.Dot(d, s.axe)) > s.demiU + marge + cote * 0.5f || Mathf.Abs(Vector2.Dot(d, perp)) > s.demiV + marge + cote * 0.5f) continue;
                         for (int l = 0; l < nombre; l++) couches[l][j, i] = 0;
                     }
             }
             for (int l = 0; l < nombre; l++) donnees.SetDetailLayer(0, 0, l, couches[l]);
             EditorUtility.SetDirty(donnees);
             AssetDatabase.SaveAssetIfDirty(donnees);
+        }
+
+        // Les surfaces des routes posées, gardées sur le disque (Sauvegardes/Routes-surfaces.bin) : SemerHerbeCarte (HerbeCarte.cs) ressème l'herbe
+        // après la pose des routes et doit l'enlever exactement au même endroit (2026-11-08 : sa première version lisait les maillages, et pour ceux
+        // qu'elle ne pouvait pas lire, vidait tout leur rectangle englobant : l'herbe disparaissait entre deux routes).
+        const string FichierSurfacesKit = "Routes-surfaces.bin";
+
+        static void EnregistrerSurfacesKit(List<SurfaceKit> surfaces)
+        {
+            using (var ecrivain = new System.IO.BinaryWriter(System.IO.File.Create(CheminSauvegardeSud(FichierSurfacesKit))))
+            {
+                int nombre = 0;
+                foreach (var s in surfaces) if (s != null) nombre++;
+                ecrivain.Write(nombre);
+                foreach (var s in surfaces)
+                {
+                    if (s == null) continue;
+                    ecrivain.Write(s.centre.x); ecrivain.Write(s.centre.y); ecrivain.Write(s.axe.x); ecrivain.Write(s.axe.y);
+                    ecrivain.Write(s.demiU); ecrivain.Write(s.demiV);
+                }
+            }
+        }
+
+        // Les surfaces gardées par la dernière pose des routes ; null si elles n'ont jamais été enregistrées (refaire les tuiles du pack).
+        static List<SurfaceKit> LireSurfacesKit()
+        {
+            string chemin = CheminSauvegardeSud(FichierSurfacesKit);
+            if (!System.IO.File.Exists(chemin)) return null;
+            var surfaces = new List<SurfaceKit>();
+            using (var lecteur = new System.IO.BinaryReader(System.IO.File.OpenRead(chemin)))
+            {
+                int nombre = lecteur.ReadInt32();
+                for (int k = 0; k < nombre; k++)
+                    surfaces.Add(new SurfaceKit
+                    {
+                        centre = new Vector2(lecteur.ReadSingle(), lecteur.ReadSingle()), axe = new Vector2(lecteur.ReadSingle(), lecteur.ReadSingle()),
+                        demiU = lecteur.ReadSingle(), demiV = lecteur.ReadSingle(),
+                    });
+            }
+            return surfaces;
         }
     }
 }

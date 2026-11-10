@@ -26,6 +26,15 @@ namespace Ranch
             return Mathf.Abs(local.x) <= taille.x / 2f && Mathf.Abs(local.z) <= taille.y / 2f;
         }
 
+        // Vers le milieu de la carrière, de 0 (à plus de `marge` de la lice) à 1 (contre elle), dans le monde : la pente qui ramène un ballon.
+        public Vector3 RenvoiDesBords(Vector3 point, float marge)
+        {
+            Vector3 local = transform.InverseTransformPoint(point);
+            float x = Mathf.Clamp01((Mathf.Abs(local.x) - (taille.x / 2f - marge)) / marge) * -Mathf.Sign(local.x);
+            float z = Mathf.Clamp01((Mathf.Abs(local.z) - (taille.y / 2f - marge)) / marge) * -Mathf.Sign(local.z);
+            return transform.TransformDirection(new Vector3(x, 0f, z));
+        }
+
         public static Carriere Contenant(Vector3 point)
         {
             foreach (var c in tous)

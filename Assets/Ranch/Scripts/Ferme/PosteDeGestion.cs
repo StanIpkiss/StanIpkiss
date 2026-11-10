@@ -121,8 +121,10 @@ namespace Ranch
             if (modeleLigne) modeleLigne.gameObject.SetActive(false);
             if (boutonRanger) boutonRanger.onClick.AddListener(Ranger);
             if (panneauInventaire) panneauInventaire.SetActive(false);
-            contour.enabled = false;
-            etiquette.gameObject.SetActive(false);
+            // (2026-11-08 : une copie de maison sans ses références d'interface ne bloque plus le démarrage du jeu)
+            if (contour) contour.enabled = false;
+            if (etiquette) etiquette.gameObject.SetActive(false);
+            if (!contour || !etiquette) Debug.LogWarning($"Ranch : le PC de gestion « {name} » ({transform.root.name}) n'a pas son contour ou son étiquette : il ne servira pas.", this);
         }
 
         public string Decrire(Mains mainsDuJoueur, out bool peutAgir)
@@ -375,7 +377,7 @@ namespace Ranch
             bool visible = !string.IsNullOrEmpty(nomAffiche) && !(EventSystem.current && EventSystem.current.IsPointerOverGameObject());
             etiquette.gameObject.SetActive(visible);
             if (!visible) return;
-            etiquette.text = char.ToUpper(nomAffiche[0]) + nomAffiche.Substring(1);
+            etiquette.text = Langue.T(char.ToUpper(nomAffiche[0]) + nomAffiche.Substring(1));
             var canvas = (RectTransform)etiquette.rectTransform.parent;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, souris, null, out var point);
             etiquette.rectTransform.localPosition = point + new Vector2(18f, -12f);
@@ -619,7 +621,7 @@ namespace Ranch
             foreach (int rangPoulailler in zone.PoulaillersEnAttente) entrees.Add(new Entree { poulailler = rangPoulailler });
             foreach (var element in zone.ElementsEnStock) entrees.Add(new Entree { element = element });
 
-            titreInventaire.text = entrees.Count == 0 ? "Ton stock est vide" : $"Ton stock ({entrees.Count})";
+            titreInventaire.text = Langue.T(entrees.Count == 0 ? "Ton stock est vide" : $"Ton stock ({entrees.Count})");
             if (texteVide) texteVide.gameObject.SetActive(entrees.Count == 0);
             string forme = entrees.Count.ToString();
             if (forme != formeListe)
@@ -641,8 +643,8 @@ namespace Ranch
             boutonRanger.interactable = !tient || refus == null;
             boutonRanger.targetGraphic.color = modeRanger ? CouleurModeRanger : tient && refus != null ? CouleurRefus : CouleurRanger;
             // Le nom du bouton et, s'il y en a un, le refus ; aucune phrase d'aide (2026-10-28).
-            titreRanger.text = tient ? $"Ranger {selection.Nom} dans le stock" : "Ranger un élément dans le stock";
-            detailRanger.text = refus != null ? $"Impossible : {refus}." : "";
+            titreRanger.text = Langue.T(tient ? $"Ranger {selection.Nom} dans le stock" : "Ranger un élément dans le stock");
+            detailRanger.text = Langue.T(refus != null ? $"Impossible : {refus}." : "");
         }
 
         void RemplirLigne(Ligne ligne, Entree entree, bool choisie)
@@ -655,25 +657,25 @@ namespace Ranch
                 var emprisePoulailler = modelePoulailler ? modelePoulailler.GetComponent<Deplacable>() : null;
                 image = emprisePoulailler ? emprisePoulailler.Image : null;
                 string nomPoulailler = NomPoulailler(entree.poulailler);
-                ligne.nom.text = char.ToUpper(nomPoulailler[0]) + nomPoulailler.Substring(1);
-                ligne.description.text = (modelePoulailler ? $"{modelePoulailler.MaxPoules} poules au plus · {modelePoulailler.NombreDeNids} nids" : "") + "\nClique pour l'installer.";
+                ligne.nom.text = Langue.T(char.ToUpper(nomPoulailler[0]) + nomPoulailler.Substring(1));
+                ligne.description.text = Langue.T((modelePoulailler ? $"{modelePoulailler.MaxPoules} poules au plus · {modelePoulailler.NombreDeNids} nids" : "") + "\nClique pour l'installer.");
             }
             else if (entree.terrain > 0)
             {
                 var niveau = reglages.Niveau(entree.terrain);
                 image = propriete ? propriete.ModeleTerrain(entree.terrain).GetComponent<Deplacable>().Image : null;
-                ligne.nom.text = $"Pâturage niveau {entree.terrain}";
-                ligne.description.text = $"{niveau.taille.x:0} × {niveau.taille.y:0} m · {niveau.maxBetes} bêtes max\nClique pour l'installer.";
+                ligne.nom.text = Langue.T($"Pâturage niveau {entree.terrain}");
+                ligne.description.text = Langue.T($"{niveau.taille.x:0} × {niveau.taille.y:0} m · {niveau.maxBetes} bêtes max\nClique pour l'installer.");
             }
             else
             {
                 var element = entree.element;
                 image = element.Image;
-                ligne.nom.text = char.ToUpper(element.Nom[0]) + element.Nom.Substring(1);
+                ligne.nom.text = Langue.T(char.ToUpper(element.Nom[0]) + element.Nom.Substring(1));
                 var paturage = element.GetComponent<Paturage>();
-                ligne.description.text = (paturage
+                ligne.description.text = Langue.T((paturage
                     ? $"{paturage.Taille.x:0} × {paturage.Taille.y:0} m · {paturage.CapaciteBetes} bêtes max"
-                    : element.Description) + "\nClique pour l'installer.";
+                    : element.Description) + "\nClique pour l'installer.");
             }
             ligne.image.sprite = image;
             ligne.image.enabled = image;

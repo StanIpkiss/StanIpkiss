@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Ranch
@@ -179,6 +179,26 @@ namespace Ranch
         [Tooltip("Le soleil passe l'horizon à l'ouest.")]
         [Range(0f, 24f)] public float heureCoucherSoleil = 20f;
 
+        // (2026-11-08, Benjamin : « dans les réglages du ranch je peux régler les saisons ») Lus par les objets Saison et Vent de la scène
+        // (leurs propres champs ne servent plus que sans ces réglages).
+        [Section("Saisons et vent")]
+        [Tooltip("Jours de jeu pour une saison (voir Saison).")]
+        [Min(1)] public int joursParSaison = 7;
+        [Tooltip("La saison du premier jour de la partie.")]
+        public SaisonDuJeu saisonDeDepart = SaisonDuJeu.Printemps;
+        [Tooltip("Durée du passage d'une saison à la suivante (secondes) : la neige arrive et fond, l'herbe et les arbres changent de couleur.")]
+        [Min(0.01f)] public float dureeTransitionSaison = 4f;
+        [Tooltip("Hors Play : la saison affichée dans l'éditeur (vue Scene : sol, herbe, arbres, pierres).")]
+        public SaisonDuJeu saisonDansEditeur = SaisonDuJeu.Ete;
+        [Tooltip("Le vent au début de la partie (la touche du jeu ou Vent.Choisir le changent ensuite).")]
+        public NiveauVent ventDeDepart = NiveauVent.Moyen;
+
+        // Un réglage changé dans l'inspecteur : l'éditeur montre tout de suite la saison choisie.
+        void OnValidate()
+        {
+            if (!Application.isPlaying) Saison.MontrerDansEditeur(saisonDansEditeur);
+        }
+
         [Section("Sauvegarde")]
         [Tooltip("Décoché : la partie repart à zéro à chaque Play (rien n'est lu ni écrit).")]
         public bool sauvegardeActive = true;
@@ -197,6 +217,8 @@ namespace Ranch
                  "1024, le réglage d'Unity : jusqu'à 85 ms, le bruit des sabots arrivait après le contact) ; trop petit, le son peut craquer sur une " +
                  "machine lente (monter à 512). 0 : celui du projet (Project Settings > Audio).")]
         [Min(0)] public int tamponAudio = 256;
+        [Tooltip("Les sons des menus et des pancartes, par catégorie. Sans clip : le silence.")]
+        public SonsDeLInterface sonsInterface = new SonsDeLInterface();
 
         [Section("Argent")]
         [Tooltip("Argent du joueur au début de la partie (une partie sauvegardée reprend avec son propre argent).")]
@@ -205,6 +227,16 @@ namespace Ranch
         public int argentDepartTutoriel = 20;
         [Tooltip("Argent du joueur dans le bac à sable (pour tout tester librement).")]
         public int argentDepartBacASable = 100000;
+
+        [Section("Statut social (0 = inconnu, 100 = extrêmement connu)")]
+        [Tooltip("Gain pour l'achat d'un terrain.")]
+        public float statutParTerrain = 5f;
+        [Tooltip("Gain pour l'achat d'un bien au magasin (par exemplaire), si son prix est d'au moins « Prix minimum bien ».")]
+        public float statutParBien = 2f;
+        [Tooltip("Prix à partir duquel un achat au magasin compte comme un bien (véhicule, cheval…) : en dessous, il ne change pas le statut.")]
+        public int prixMinimumBien = 1000;
+        [Tooltip("Temps (s) pendant lequel la barre du statut social reste à l'écran après un changement.")]
+        public float dureeBarreStatut = 3.5f;
 
         [Section("Terrains")]
         [Tooltip("Nombre max de terrains (pâturages) de la propriété au niveau 1, celui de départ compris.")]

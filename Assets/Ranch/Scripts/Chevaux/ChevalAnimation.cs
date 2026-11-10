@@ -321,6 +321,8 @@ namespace Ranch
         void Regarder()
         {
             if (!regard) return;
+            // Un bruit vient de lui faire peur : il regarde par là, même monté.
+            if (cheval.Peur.Regarde(out Vector3 bruit)) { regard.Viser(bruit); return; }
             var joueur = Joueur.Actuel;
             if (cheval.EnSelle || cheval.TeteBasse || !joueur) { regard.Relacher(); return; }
             Vector3 tete = joueur.transform.position + Vector3.up * joueur.HauteurYeux;

@@ -1,0 +1,28 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Commercant.asset ».
+title: Commercant
+---
+<<jump Commercant_c2>>
+===
+title: Commercant_c2
+---
+Commercant1: Bonjour monsieur ! #qui:e4d46d8feeee
+-> Oui, je veux tester les vetements
+    <<jump Commercant_c3>>
+-> Retour
+    <<jump Commercant_c4>>
+===
+title: Commercant_c3
+---
+<<essayage>>
+<<stop>>
+===
+title: Commercant_c4
+---
+Commercant1: Au revoir ! #qui:e4d46d8feeee #auto
+<<jump Commercant_c5>>
+===
+title: Commercant_c5
+---
+<<stop>>
+===

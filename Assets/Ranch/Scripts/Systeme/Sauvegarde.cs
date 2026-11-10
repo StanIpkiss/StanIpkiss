@@ -108,6 +108,8 @@ namespace Ranch
             public int argent;
             // Argent gagné (moins dépensé) depuis le début de la journée en cours.
             public int bilanJournee;
+            // Le statut social du joueur (0 à 100) ; -1 = ancienne sauvegarde (absent : on garde la valeur de départ).
+            public float statutSocial = -1f;
             // Le jour (0 dans les anciennes sauvegardes : on garde alors l'heure de départ) et l'heure.
             public int jour;
             public float heure;
@@ -301,6 +303,7 @@ namespace Ranch
             {
                 argent = Argent.Solde,
                 bilanJournee = Argent.BilanJournee,
+                statutSocial = StatutSocial.ValeurDe(joueur),
                 jour = temps ? temps.Jour : 0,
                 heure = temps ? temps.Heure : 0f,
                 joueur = joueur.transform.position,
@@ -434,6 +437,7 @@ namespace Ranch
         void Restaurer(Partie partie)
         {
             Argent.Restaurer(partie.argent, partie.bilanJournee);
+            if (partie.statutSocial >= 0f) StatutSocial.De(joueur)?.Poser(partie.statutSocial);
             if (temps && partie.jour > 0) temps.Restaurer(partie.jour, partie.heure);
 
             // La disposition d'abord (elle emmène ce qu'elle contient), puis le reste à sa place.

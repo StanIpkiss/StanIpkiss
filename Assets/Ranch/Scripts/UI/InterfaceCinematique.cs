@@ -53,8 +53,8 @@ namespace Ranch
         public IEnumerator Titre(string texteTitre, string sous, float duree)
         {
             if (!groupeTitre) yield break;
-            titre.text = texteTitre;
-            if (sousTitre) sousTitre.text = sous ?? "";
+            titre.text = Langue.T(texteTitre);
+            if (sousTitre) sousTitre.text = Langue.T(sous ?? "");
             groupeTitre.gameObject.SetActive(true);
             for (float t = 0f; t < duree; t += Time.deltaTime)
             {
@@ -75,8 +75,8 @@ namespace Ranch
         public void Dire(string qui, string replique, bool attendre)
         {
             panneauReplique.SetActive(true);
-            nom.text = qui;
-            texte.text = replique;
+            nom.text = Langue.T(qui);
+            texte.text = Langue.T(replique);
             texte.maxVisibleCharacters = 0;
             texte.ForceMeshUpdate();
             lettres = 0f;

@@ -30,7 +30,7 @@ namespace Ranch
 
         public void AfficherMessage(string message)
         {
-            texteMessage.text = message;
+            texteMessage.text = Langue.T(message);
             texteMessage.gameObject.SetActive(true);
             // En temps réel : le message s'efface aussi pendant une pause.
             finMessage = Time.unscaledTime + 2f;
@@ -76,7 +76,7 @@ namespace Ranch
         {
             bool visible = !string.IsNullOrEmpty(texte);
             texteConsigne.gameObject.SetActive(visible);
-            if (visible) texteConsigne.text = texte;
+            if (visible) texteConsigne.text = Langue.T(texte);
         }
 
         JaugesMonture jaugesMonture;

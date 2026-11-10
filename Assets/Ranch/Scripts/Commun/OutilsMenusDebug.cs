@@ -79,6 +79,19 @@ namespace Ranch
         }
     }
 
+    // Le choix de la langue, dans les menus de test.
+    public static class ChoixLangue
+    {
+        public static void Dessiner()
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(Langue.T("Langue"), GUILayout.Width(90f));
+            if (GUILayout.Toggle(Langue.Actuelle == CodeLangue.Francais, "Français", GUI.skin.button, GUILayout.Height(28f))) Langue.Changer(CodeLangue.Francais);
+            if (GUILayout.Toggle(Langue.Actuelle == CodeLangue.Anglais, "English", GUI.skin.button, GUILayout.Height(28f))) Langue.Changer(CodeLangue.Anglais);
+            GUILayout.EndHorizontal();
+        }
+    }
+
     public static class Formats
     {
         // « 12 min 05 s ».

@@ -45,7 +45,7 @@ namespace Ranch
             ouvert = true;
             onglet = Onglet.Partie;
             message = "";
-            nomSaisi = "Partie " + DateTime.Now.ToString("HH:mm");
+            nomSaisi = Langue.T("Partie") + " " + DateTime.Now.ToString("HH:mm");
             aEcraser = -1;
             confirmerEcrasement = false;
             sauvegarde = FindAnyObjectByType<Sauvegarde>();
@@ -83,8 +83,9 @@ namespace Ranch
             GUI.matrix = Matrix4x4.Scale(Vector3.one * 1.4f);
             float largeur = Screen.width / 1.4f, hauteur = Screen.height / 1.4f;
             GUILayout.BeginArea(new Rect(largeur * 0.1f, hauteur * 0.06f, largeur * 0.8f, hauteur * 0.88f), GUI.skin.box);
-            GUILayout.Label("PARTIE   ([F10] pour fermer)");
-            var nouvel = (Onglet)GUILayout.Toolbar((int)onglet, new[] { "Cette partie", "Sauvegarder", "Charger" }, GUILayout.Height(30f));
+            GUILayout.Label(Langue.T("PARTIE   ([F10] pour fermer)"));
+            ChoixLangue.Dessiner();
+            var nouvel = (Onglet)GUILayout.Toolbar((int)onglet, new[] { Langue.T("Cette partie"), Langue.T("Sauvegarder"), Langue.T("Charger") }, GUILayout.Height(30f));
             if (nouvel != onglet)
             {
                 onglet = nouvel;
@@ -109,7 +110,7 @@ namespace Ranch
             var tracker = PlaytestTracker.Instance;
             if (!tracker)
             {
-                GUILayout.Label("Pas de suivi de partie (le PlaytestTracker n'est pas dans cette scène).");
+                GUILayout.Label(Langue.T("Pas de suivi de partie (le PlaytestTracker n'est pas dans cette scène)."));
                 return;
             }
             DessinerStats(tracker.SessionCourante);
@@ -119,13 +120,13 @@ namespace Ranch
         {
             if (!sauvegarde)
             {
-                GUILayout.Label("Cette scène n'a pas de composant Sauvegarde : lance « Ranch > Migrations > Sauvegarde dans le Bac à sable ».");
+                GUILayout.Label(Langue.T("Cette scène n'a pas de composant Sauvegarde : lance « Ranch > Migrations > Sauvegarde dans le Bac à sable »."));
                 return;
             }
-            GUILayout.Label("Nom de la sauvegarde");
+            GUILayout.Label(Langue.T("Nom de la sauvegarde"));
             nomSaisi = GUILayout.TextField(nomSaisi, 40);
             GUILayout.Space(6f);
-            if (GUILayout.Button("Enregistrer comme nouvelle sauvegarde", GUILayout.Height(34f)))
+            if (GUILayout.Button(Langue.T("Enregistrer comme nouvelle sauvegarde"), GUILayout.Height(34f)))
             {
                 string fichier = sauvegarde.SauverSous(nomSaisi);
                 message = fichier != null ? $"« {nomSaisi.Trim()} » sauvegardée." : "Échec de la sauvegarde (voir la console).";
@@ -136,7 +137,7 @@ namespace Ranch
             if (parties.Count > 0)
             {
                 GUILayout.Space(8f);
-                GUILayout.Label("Ou remplacer une sauvegarde :");
+                GUILayout.Label(Langue.T("Ou remplacer une sauvegarde :"));
                 defilementListe = GUILayout.BeginScrollView(defilementListe, GUILayout.MaxHeight(150f));
                 for (int i = 0; i < parties.Count; i++)
                 {
@@ -155,7 +156,7 @@ namespace Ranch
                 {
                     var cible = parties[aEcraser];
                     string bouton = confirmerEcrasement ? $"Cliquer encore pour écraser « {cible.nom} »" : $"Écraser « {cible.nom} » avec cette partie";
-                    if (GUILayout.Button(bouton, GUILayout.Height(34f)))
+                    if (GUILayout.Button(Langue.T(bouton), GUILayout.Height(34f)))
                     {
                         if (!confirmerEcrasement) confirmerEcrasement = true;
                         else
@@ -170,9 +171,9 @@ namespace Ranch
                     }
                 }
             }
-            if (message.Length > 0) GUILayout.Label(message);
+            if (message.Length > 0) GUILayout.Label(Langue.T(message));
             GUILayout.Space(10f);
-            GUILayout.Label("Ce qui sera sauvegardé :");
+            GUILayout.Label(Langue.T("Ce qui sera sauvegardé :"));
             var tracker = PlaytestTracker.Instance;
             if (tracker) DessinerStats(tracker.SessionCourante);
         }
@@ -181,12 +182,12 @@ namespace Ranch
         {
             if (!sauvegarde)
             {
-                GUILayout.Label("Cette scène n'a pas de composant Sauvegarde : lance « Ranch > Migrations > Sauvegarde dans le Bac à sable ».");
+                GUILayout.Label(Langue.T("Cette scène n'a pas de composant Sauvegarde : lance « Ranch > Migrations > Sauvegarde dans le Bac à sable »."));
                 return;
             }
             if (parties.Count == 0)
             {
-                GUILayout.Label("Aucune partie sauvegardée. Va dans l'onglet « Sauvegarder ».");
+                GUILayout.Label(Langue.T("Aucune partie sauvegardée. Va dans l'onglet « Sauvegarder »."));
                 return;
             }
             GUILayout.BeginHorizontal();
@@ -210,11 +211,11 @@ namespace Ranch
                 var p = parties[choisie];
                 GUILayout.Label($"{p.nom}   ({p.date})");
                 if (p.stats != null) DessinerStats(p.stats);
-                else GUILayout.Label($"Argent : {p.argent} €  (cette sauvegarde n'a pas de statistiques de playtest).");
+                else GUILayout.Label(Langue.T($"Argent : {p.argent} €  (cette sauvegarde n'a pas de statistiques de playtest)."));
                 GUILayout.Space(6f);
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Charger cette partie", GUILayout.Height(34f))) Charger(p);
-                if (GUILayout.Button("Supprimer", GUILayout.Height(34f), GUILayout.Width(110f)))
+                if (GUILayout.Button(Langue.T("Charger cette partie"), GUILayout.Height(34f))) Charger(p);
+                if (GUILayout.Button(Langue.T("Supprimer"), GUILayout.Height(34f), GUILayout.Width(110f)))
                 {
                     Sauvegarde.Supprimer(p.fichier);
                     ActualiserListe();
@@ -228,17 +229,17 @@ namespace Ranch
         // Argent de départ, dépensé, gagné (par source), temps de jeu, et la liste de ce qui a été acheté.
         void DessinerStats(SessionPlaytest s)
         {
-            GUILayout.Label($"Argent de départ : {s.argentDepart} €");
-            GUILayout.Label($"Argent dépensé : {s.totalDepense} €");
-            GUILayout.Label($"Argent gagné : {s.totalGagne} €");
-            foreach (var g in s.gainsParSource) GUILayout.Label($"        {g.source} : {g.montant} €");
-            GUILayout.Label($"Temps de jeu : {Formats.Duree(s.dureeJeuSecondes)}   (temps réel : {Formats.Duree(s.dureeReelleSecondes)})");
+            GUILayout.Label(Langue.T($"Argent de départ : {s.argentDepart} €"));
+            GUILayout.Label(Langue.T($"Argent dépensé : {s.totalDepense} €"));
+            GUILayout.Label(Langue.T($"Argent gagné : {s.totalGagne} €"));
+            foreach (var g in s.gainsParSource) GUILayout.Label(Langue.T($"        {g.source} : {g.montant} €"));
+            GUILayout.Label(Langue.T($"Temps de jeu : {Formats.Duree(s.dureeJeuSecondes)}   (temps réel : {Formats.Duree(s.dureeReelleSecondes)})"));
             GUILayout.Space(4f);
-            GUILayout.Label($"Achats ({s.achats.Count}) :");
+            GUILayout.Label(Langue.T($"Achats ({s.achats.Count}) :"));
             defilementAchats = GUILayout.BeginScrollView(defilementAchats, GUILayout.MinHeight(140f));
-            if (s.achats.Count == 0) GUILayout.Label("        rien acheté pour l'instant");
+            if (s.achats.Count == 0) GUILayout.Label(Langue.T("        rien acheté pour l'instant"));
             foreach (var a in s.achats)
-                GUILayout.Label($"        min {a.minuteJeu:0.0}  ·  {a.quantite} × {a.nom}  ({a.prixUnitaire} €)  =  {a.total} €   ·   reste {a.argentRestant} €");
+                GUILayout.Label(Langue.T($"        min {a.minuteJeu:0.0}  ·  {a.quantite} × {a.nom}  ({a.prixUnitaire} €)  =  {a.total} €   ·   reste {a.argentRestant} €"));
             GUILayout.EndScrollView();
         }
 

@@ -303,6 +303,7 @@ namespace Ranch.Editeur
             foreach (var voie in voies) PoserVoieKit(k, voie);
             AplanirTerrainKit(terrain, k.surfaces);
             EffacerHerbeKit(terrain, k.surfaces);
+            EnregistrerSurfacesKit(k.surfaces);   // pour que l'herbe resemée plus tard évite exactement les routes (HerbeCarte, 2026-11-08)
             RepeindreSolKit(terrain, k.surfaces);
             int arbres = RetirerPaysageKit(k.surfaces);
             // Les meshes sont écrits sur le disque tout de suite (sinon ils ne le sont qu'à la fermeture d'Unity) : on peut ainsi les
@@ -904,7 +905,7 @@ namespace Ranch.Editeur
         [MenuItem("Ranch/Migrations/Routes : pack RoadKit (carte ouverte)")]
         public static void RemplacerRoutesParKit()
         {
-            var terrain = Object.FindAnyObjectByType<Terrain>();
+            var terrain = TerrainJeu.Principal;
             var ancien = GameObject.Find("Routes");
             if (!terrain || !ancien)
             {
@@ -934,7 +935,7 @@ namespace Ranch.Editeur
         [MenuItem("Ranch/Migrations/Routes : refaire toutes les tuiles du pack (carte ouverte)")]
         public static void RefaireRoutesKit()
         {
-            var terrain = Object.FindAnyObjectByType<Terrain>();
+            var terrain = TerrainJeu.Principal;
             var groupe = GameObject.Find("Routes");
             bool tuilesEnPlace = GroupeKitEnPlace(groupe);
             if (!terrain || !tuilesEnPlace)

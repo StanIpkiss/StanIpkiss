@@ -129,6 +129,23 @@ namespace Ranch
         // La bête attrapée existe encore (pas détruite : vendue, devenue un taureau du ranch…).
         bool CibleValide => cible as Object;
 
+        // La boucle est partie, en l'air.
+        public bool EnVol => etat == Etat.Vole;
+        // Ce qui est au bout de la corde (null : rien) : le cheval peut la tenir (CordeDeSelle).
+        public ICibleLasso Attachee => etat == Etat.Attache && CibleValide ? cible : null;
+        // Le cou d'une bête, dans le monde : la corde de selle y arrive.
+        public static Vector3 CouDeLaBete(ICibleLasso bete) => bete.transform.TransformPoint(CouDe(bete));
+
+        // Le cheval lui rend la corde : la boucle est de nouveau sur cette bête, le lasso en main.
+        public void Rattacher(ICibleLasso bete)
+        {
+            cible = bete;
+            sauvageTenue = null;
+            couLocal = CouDe(bete);
+            PreparerCou(bete);
+            etat = Etat.Attache;
+        }
+
         public override TypeObjet Type => TypeObjet.Lasso;
         public override string Nom => "le lasso";
         public float LongueurCorde => longueurCorde;

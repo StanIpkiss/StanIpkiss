@@ -40,6 +40,8 @@ namespace Ranch.Editeur
             Etape("ouvrier à embaucher", AjouterOuvrier);
             Etape("composants en double du joueur", ReparerDoublonsJoueur);
             Etape("contours (bouchon de l'abreuvoir, PC)", ReparerContours);
+            Etape("pancartes des chevaux à l'horizontale", MettrePancartesALHorizontale);
+            Etape("prefabs des objets des séances du cheval", AjouterPrefabsSeancesCheval);
             Debug.Log("Ranch : mise à jour des prefabs et des scènes terminée (le détail de chaque étape est juste au-dessus).");
         }
 

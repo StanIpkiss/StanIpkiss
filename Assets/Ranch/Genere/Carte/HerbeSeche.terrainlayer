@@ -7,9 +7,9 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: HerbeSeche
-  m_DiffuseTexture: {fileID: 2800000, guid: a2ed7150f6fcb5843b42b2e117fd5607, type: 3}
-  m_NormalMapTexture: {fileID: 2800000, guid: fd1776dbee72b9b4595ac9c11e99e3dd, type: 3}
-  m_MaskMapTexture: {fileID: 0}
+  m_DiffuseTexture: {fileID: 2800000, guid: 1cdbac256b343964194da5d2eddad36d, type: 3}
+  m_NormalMapTexture: {fileID: 2800000, guid: 3090ef4cd17cd1b4b82a859ea434d056, type: 3}
+  m_MaskMapTexture: {fileID: 2800000, guid: 66416f841ffc57947bc746bacd450a4c, type: 3}
   m_TileSize: {x: 6, y: 6}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
@@ -17,7 +17,7 @@ TerrainLayer:
   m_Smoothness: 0
   m_NormalScale: 1
   m_DiffuseRemapMin: {x: 0, y: 0, z: 0, w: 0}
-  m_DiffuseRemapMax: {x: 1, y: 1, z: 1, w: 1}
+  m_DiffuseRemapMax: {x: 1, y: 1, z: 1, w: 0.5}
   m_MaskMapRemapMin: {x: 0, y: 0, z: 0, w: 0}
-  m_MaskMapRemapMax: {x: 1, y: 1, z: 1, w: 1}
+  m_MaskMapRemapMax: {x: 0, y: 1, z: 1, w: 0}
   m_SmoothnessSource: 1

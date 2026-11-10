@@ -20,10 +20,23 @@ namespace Ranch
         [SerializeField] protected Transform[] places = new Transform[0];
         [SerializeField] protected float rayonGarage = 5f;
 
+        [Header("Klaxon")]
+        [Tooltip("Tenue, le véhicule klaxonne (au volant).")]
+        [SerializeField] Key toucheKlaxon = Key.H;
+        [Tooltip("Ce que les bêtes en entendent (Bruits) : à 0,6 sur 35 m, un cheval fait un écart à moins de 14 m environ et s'alerte à moins de 26 m.")]
+        [SerializeField] Bruit bruitKlaxon = new Bruit(GenreBruit.Klaxon, 0.6f, 35f);
+        [Tooltip("Klaxon tenu : les bêtes l'entendent de nouveau toutes les tant de secondes.")]
+        [SerializeField, Min(0.1f)] float intervalleBruitKlaxon = 1.5f;
+        [SerializeField, Range(0f, 1f)] float volumeKlaxon = 0.7f;
+        [Tooltip("Au-delà de cette distance (m), le joueur ne l'entend plus.")]
+        [SerializeField, Min(1f)] float distanceSonKlaxon = 120f;
+
         protected CharacterController corps;
         Mains conducteur;
         Transform placeActuelle;
         float vitesse;
+        AudioSource sourceKlaxon;
+        float prochainBruitKlaxon;
 
         public string Nom => nom;
         public Collider Corps => corps;
@@ -118,7 +131,39 @@ namespace Ranch
             conducteur = null;
         }
 
-        protected virtual void Update() => Conduire();
+        protected virtual void Update()
+        {
+            Conduire();
+            Klaxonner();
+        }
+
+        void Klaxonner()
+        {
+            var clavier = Keyboard.current;
+            if (!conducteur || clavier == null || Immobilise || Time.timeScale <= 0f || !clavier[toucheKlaxon].isPressed)
+            {
+                if (sourceKlaxon && sourceKlaxon.isPlaying) sourceKlaxon.Stop();
+                prochainBruitKlaxon = 0f;
+                return;
+            }
+            if (!sourceKlaxon)
+            {
+                sourceKlaxon = gameObject.AddComponent<AudioSource>();
+                sourceKlaxon.playOnAwake = false;
+                sourceKlaxon.loop = true;
+                sourceKlaxon.clip = SonsVehicules.Klaxon;
+                sourceKlaxon.spatialBlend = 1f;
+                sourceKlaxon.rolloffMode = AudioRolloffMode.Linear;
+                sourceKlaxon.minDistance = 3f;
+                sourceKlaxon.dopplerLevel = 0f;
+            }
+            sourceKlaxon.volume = volumeKlaxon;
+            sourceKlaxon.maxDistance = distanceSonKlaxon;
+            if (!sourceKlaxon.isPlaying) sourceKlaxon.Play();
+            if (Time.time < prochainBruitKlaxon) return;
+            prochainBruitKlaxon = Time.time + intervalleBruitKlaxon;
+            Bruits.Emettre(bruitKlaxon, transform.position);
+        }
 
         void Conduire()
         {

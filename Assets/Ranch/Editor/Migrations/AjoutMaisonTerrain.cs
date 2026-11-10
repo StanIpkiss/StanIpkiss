@@ -82,7 +82,7 @@ namespace Ranch.Editeur
         // (déplacé au PC) est dégagé en jeu par HerbeTerrain.
         static void DegagerHerbeDeLaPropriete(GameObject maison, Vector3 centre, Vector3 droite, Vector3 avant, Vector2 demi)
         {
-            var terrain = Terrain.activeTerrain;
+            var terrain = TerrainJeu.Principal;
             if (!terrain) return;
             bool etaitActive = maison.activeSelf;
             maison.SetActive(true);

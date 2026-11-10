@@ -1,12 +1,12 @@
 # Chevaux : monter, allures, sauts
 
-Dossier : `Assets/Ranch/Scripts/Chevaux/` (`Cheval` — en deux fichiers depuis le 2026-10-30 : `Cheval.cs` et `ChevalCompetences.cs`, la partie compétences (réglages « sans compétences », râles, résistance aux ordres, pas monté avant l'élevage, saut permis) ; même composant, mêmes valeurs —, `AnimationCheval`, `ObstacleSaut`, `BoxCheval`, `PorteBox`, `SupportSelle`, `BrosseBox`, `PosteLavage`, `RangementTuyau`, `LavageCheval`) ; la selle est dans `Scripts/Objets/Selle`.
+Dossier : `Assets/Ranch/Scripts/Chevaux/` (`Cheval` — en trois fichiers : `Cheval.cs`, `ChevalCompetences.cs`, la partie compétences (réglages « sans compétences », râles, résistance aux ordres, pas monté avant l'élevage, saut permis), et `ChevalPeur.cs`, les bruits qui lui font peur (`Peur.md`, 2026-11-05) ; même composant, mêmes valeurs —, `AnimationCheval`, `ObstacleSaut`, `BoxCheval`, `PorteBox`, `SupportSelle`, `BrosseBox`, `PosteLavage`, `RangementTuyau`, `LavageCheval`) ; la selle est dans `Scripts/Objets/Selle`.
 Prefabs : `Prefabs/Chevaux/Cheval` (Cheval + AnimationCheval + BeteSauvage), `Prefabs/Chevaux/Carriere` (sol de sable
 avec `SolPoussiereux`, lisses de 1,4 m, un cavaletti de 45 cm et un vertical de 95 cm, chacun avec `ObstacleSaut`).
 Prefabs de l'écurie : `Prefabs/Chevaux/BoxEcurie`, `Prefabs/Chevaux/Ecurie` et `Prefabs/Chevaux/BrosseDuBox` (+ `Prefabs/Objets/Selle`), voir « Besoins et écurie » et « Entretien ».
 Générateurs : `Editor/ConstructeurChevaux.cs` (cheval, carrière ; migration `AjoutCarriereCheval`) et `Editor/ConstructeurEcurie.cs`
 (box, écurie, poste de lavage ; migrations « Chevaux : l'écurie, les portes et l'entretien (bac à sable) » et « Chevaux : agrandir les box et support de selle (bac à sable) », qui reconstruit les prefabs `BoxEcurie` et `Ecurie` à leur place, les mêmes fichiers).
-Relu le 2026-11-04 ; équipement porté (`EquipementCheval` : pièces faites sur le squelette du cheval, le licol et son mini-jeu) ajouté le 2026-10-29, voir `Elevage.md` « Mini-jeu du licol » ; jauges en selle ajoutées le 2026-10-28 ; crinière qui réagit (`RessortsCrins`), pelage non brossé et LOD ajoutés le 2026-10-27 (migrations à lancer depuis le menu) ; bruit des sabots (`SabotsCheval`, `SonsSabots`) ajouté le 2026-10-26. Modèle animé (Quarter Horse, Blender) ajouté le 2026-10-25 : section « Modèle animé du cheval » ; pilotage écrit (`ChevalAnimation`) et migration de branchement sur le prefab `Cheval` écrite, à lancer depuis le menu.
+Relu le 2026-11-08 (race du cheval, section « Identité ») ; avant : 2026-11-04 ; équipement porté (`EquipementCheval` : pièces faites sur le squelette du cheval, le licol et son mini-jeu) ajouté le 2026-10-29, voir `Elevage.md` « Mini-jeu du licol » ; jauges en selle ajoutées le 2026-10-28 ; crinière qui réagit (`RessortsCrins`), pelage non brossé et LOD ajoutés le 2026-10-27 (migrations à lancer depuis le menu) ; bruit des sabots (`SabotsCheval`, `SonsSabots`) ajouté le 2026-10-26. Modèle animé (Quarter Horse, Blender) ajouté le 2026-10-25 : section « Modèle animé du cheval » ; pilotage écrit (`ChevalAnimation`) et migration de branchement sur le prefab `Cheval` écrite, à lancer depuis le menu.
 
 ## Cheval
 
@@ -477,3 +477,8 @@ Benjamin garde la saleté et l'écurie telles quelles tant qu'il n'a pas ses ass
 Pas de sauvegarde (cheval, contenu de la mangeoire, saleté, selle) ; la santé n'a pas de conséquence ; auge d'eau dédiée plus petite ;
 selle à vendre au magasin de matériel (il n'y a que celles des box) ; poussière qui s'envole en brossant ; la pluie qui détrempe les chemins (la météo changera la matière ou la force d'une `ZoneSalissante`) ; saleté du museau et de la tête ; l'écurie
 n'existe que dans le bac à sable (pas dans la carte principale). Priorité du chantier : la physique et le ressenti (mémoire « Chevaux »).
+
+## Identité (2026-11-05)
+
+`ChevalIdentite.cs` : `Sexe` (jument ou étalon) et `AgeAns`, réglables sur le prefab, sinon tirés une fois (`agesPossibles` 3 à 12 ans) ; `Identite` les écrit sur la fiche. L'âge n'avance pas encore ; rien n'est sauvegardé, comme le reste du cheval.
+- **Race (2026-11-08)** : `RaceCheval` (Quarter Horse, Paint, Appaloosa, Mustang, Shire ; une de plus s'ajoute à la fin), champ `race` sur le prefab (par défaut Quarter Horse), lu par `Cheval.Race`. Elle ne sert pour l'instant qu'à la photo de la fiche (`UI.md` « Photo par race ») ; pas de stats ni de robe par race encore (`Elevage.md` « Les races »). Relu le 2026-11-08.

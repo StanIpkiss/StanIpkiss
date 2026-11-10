@@ -508,7 +508,7 @@ namespace Ranch.Editeur
         // Le point posé sur le terrain (s'il y en a un).
         static Vector3 AuSol(Vector3 point)
         {
-            var terrain = Terrain.activeTerrain;
+            var terrain = TerrainJeu.Principal;
             if (terrain) point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
             return point;
         }

@@ -32,6 +32,50 @@ namespace Ranch
             if (menu) menu.Montrer(mains, qui, texte, reponses);
         }
 
+        // La conversation se referme d'elle-même dans « secondes » (2026-11-09, PNJ : « Au revoir ! » reste 2 s puis disparaît, le
+        // joueur reprend la main) ; les réponses restantes disparaissent tout de suite. À appeler depuis la « suite » d'une réponse.
+        public static void FermerDans(float secondes)
+        {
+            if (!instance) return;
+            instance.fermetureDans = secondes;
+            instance.choix.Clear();
+            instance.RefaireReponses();
+        }
+
+        // Ferme la conversation tout de suite (une réponse qui ouvre autre chose : un menu, un essayage…).
+        public static void FermerMaintenant()
+        {
+            if (instance && instance.EstOuvert) instance.Fermer();
+        }
+
+        float fermetureDans = -1f;
+
+        // Pour un dialogue piloté par un autre système (Yarn Spinner, PNJ) : la réplique et les choix sont remplacés à chaque appel ;
+        // un choix appelle quandChoisi(son numéro) sans rien fermer (c'est le pilote qui décide la suite). Sans choix : la réplique seule.
+        public static void Afficher(Mains mains, string qui, string texte, string[] lesChoix, Action<int> quandChoisi)
+        {
+            var menu = Obtenir(ref instance);
+            if (!menu) return;
+            var liste = new (string, Func<string>)[lesChoix?.Length ?? 0];
+            for (int i = 0; i < liste.Length; i++) liste[i] = (lesChoix[i], null);
+            if (menu.EstOuvert)
+            {
+                menu.nom.text = Langue.T(qui);
+                menu.replique.text = Langue.T(texte);
+                menu.fermetureDans = -1f;
+                menu.choix.Clear();
+                menu.choix.AddRange(liste);
+                menu.RefaireReponses();
+            }
+            else menu.Montrer(mains, qui, texte, liste);
+            menu.choisiAilleurs = quandChoisi;
+        }
+
+        // La conversation est-elle à l'écran ? (fermée par [E] ou Échap : le pilote doit s'arrêter)
+        public static bool Ouverte => instance && instance.EstOuvert;
+
+        Action<int> choisiAilleurs;
+
         protected override void Construire(RectTransform racine)
         {
             FabriqueUI.Placer(Panneau, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(Largeur, 0f));
@@ -58,8 +102,10 @@ namespace Ranch
 
         void Montrer(Mains mains, string qui, string texte, (string, Func<string>)[] liste)
         {
-            nom.text = qui;
-            replique.text = texte;
+            nom.text = Langue.T(qui);
+            replique.text = Langue.T(texte);
+            fermetureDans = -1f;
+            choisiAilleurs = null;   // un dialogue ordinaire (Ouvrir) ; Afficher le remet juste après
             choix.Clear();
             choix.AddRange(liste);
             RefaireReponses();
@@ -89,7 +135,7 @@ namespace Ranch
                 var libelle = bouton.GetComponentInChildren<TMP_Text>();
                 libelle.alignment = TextAlignmentOptions.Left;
                 libelle.margin = new Vector4(12f, 0f, 12f, 0f);
-                libelle.text = $"<color=#FFD070>{i + 1}.</color>  {choix[i].texte}";
+                libelle.text = Langue.T($"<color=#FFD070>{i + 1}.</color>  {choix[i].texte}");
                 bouton.onClick.AddListener(() => Choisir(index));
                 boutons.Add(bouton);
             }
@@ -98,19 +144,25 @@ namespace Ranch
         void Choisir(int index)
         {
             if (index < 0 || index >= choix.Count) return;
+            if (choisiAilleurs != null) { choisiAilleurs(index); return; }   // piloté ailleurs (Yarn Spinner)
             var suite = choix[index].suite;
             if (suite == null)
             {
                 Fermer();
                 return;
             }
-            replique.text = suite();
+            replique.text = Langue.T(suite());
             choix.RemoveAt(index);
             RefaireReponses();
         }
 
         protected override bool Rafraichir()
         {
+            if (fermetureDans >= 0f)
+            {
+                fermetureDans -= Time.unscaledDeltaTime;
+                if (fermetureDans < 0f) return false;   // faux : MenuFlottant referme la conversation
+            }
             var clavier = Keyboard.current;
             if (clavier == null) return true;
             for (int i = 0; i < choix.Count && i < 9; i++)

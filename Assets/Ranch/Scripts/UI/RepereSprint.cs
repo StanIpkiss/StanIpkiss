@@ -38,7 +38,7 @@ namespace Ranch
             instance.anneau.enabled = course;
             instance.anneau.fillAmount = temps;
             instance.mot.enabled = course;
-            instance.mot.text = Mots[ordre];
+            instance.mot.text = Langue.T(Mots[ordre]);
             instance.mot.color = tenu ? Vert : Color.white;
             instance.chrono.enabled = horsPiste >= 0f;
             if (horsPiste >= 0f) instance.chrono.text = horsPiste.ToString("0.0");

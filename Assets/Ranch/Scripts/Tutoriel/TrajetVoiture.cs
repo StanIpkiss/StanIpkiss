@@ -63,7 +63,7 @@ namespace Ranch
         // capsule n'est pas le sol). Sans terrain : la hauteur donnée.
         public static float HauteurSol(Vector3 point, float parDefaut)
         {
-            var terrain = Terrain.activeTerrain;
+            var terrain = TerrainJeu.Principal;
             if (!terrain) return parDefaut;
             float relief = terrain.SampleHeight(point) + terrain.transform.position.y;
             // Sans allocation (appelé à chaque image par chaque personnage qui marche) : un tampon réutilisé.

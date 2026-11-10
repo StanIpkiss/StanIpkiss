@@ -8,7 +8,7 @@ namespace Ranch
     // Côté eau, tout est pensé pour que le geste du joueur ait une réponse :
     // une bête assoiffée attend devant le bac vide, les bêtes accourent quand
     // on verse, et elles remuent la queue en buvant.
-    public class Bovin : Animal, IInteractif, ICibleLasso, IApprivoisable
+    public class Bovin : Animal, IInteractif, ICibleLasso, IApprivoisable, ITenuParCheval
     {
         public enum Sexe { Vache, Taureau }
 
@@ -213,6 +213,7 @@ namespace Ranch
         {
             if (meneur) meneur.BeteMenee = null;
             meneur = null;
+            chevalQuiTient = null;
             QuitterPaturage();
             paturage = null;
             activite = Activite.Errance;
@@ -426,7 +427,8 @@ namespace Ranch
             bool pousse = !(mainsDuJoueur && mainsDuJoueur.BeteMenee);
             float allure = aCheval ? Mathf.Abs(mainsDuJoueur.Monture.Vitesse)
                 : (joueur.GetComponent<CharacterController>() is { } cc ? new Vector3(cc.velocity.x, 0f, cc.velocity.z).magnitude : 0f);
-            float rayon = (aCheval ? reglages.rayonFuiteCheval : reglages.rayonFuitePied) * reactivite;
+            // Un cheval qui sait diriger un troupeau pousse les bêtes de plus loin.
+            float rayon = (aCheval ? reglages.rayonFuiteCheval * mainsDuJoueur.Monture.BonusRabattage : reglages.rayonFuitePied) * reactivite;
             Vector3 ecart = transform.position - joueur.transform.position;
             ecart.y = 0f;
             float distance = ecart.magnitude;
@@ -718,6 +720,12 @@ namespace Ranch
         {
             peutAgir = false;
             if (Sauvage) return null;
+            // Un cheval la tient : [E] reprend la corde.
+            if (chevalQuiTient)
+            {
+                peutAgir = true;
+                return $"Reprendre {Nom}";
+            }
             if (activite == Activite.Menee) return PeutEtreLachee ? TexteLacher : PasDeLacher();
             if (mains.BeteMenee) return $"Tu mènes déjà {mains.BeteMenee.Nom}";
             if (mains.Brouette) return mains.LibererBrouette;
@@ -731,8 +739,26 @@ namespace Ranch
 
         public void Interagir(Mains mains)
         {
-            if (Transportee) vehicule.Decharger(this, mains);
+            if (chevalQuiTient) chevalQuiTient.Corde.Rendre(chevalQuiTient, mains);
+            else if (Transportee) vehicule.Decharger(this, mains);
             else Prendre(mains);
+        }
+
+        // Prise au lasso, le cavalier descendu : un cheval qui sait le faire la tient (CordeDeSelle) : elle reste près de lui, les mains du joueur sont libres.
+        Cheval chevalQuiTient;
+        public Cheval TenuPar => chevalQuiTient;
+
+        public void ConfierAuCheval(Cheval cheval)
+        {
+            if (meneur) meneur.BeteMenee = null;
+            meneur = null;
+            chevalQuiTient = cheval;
+        }
+
+        public void ReprendreDuCheval(Mains mains)
+        {
+            chevalQuiTient = null;
+            Prendre(mains);
         }
 
         // Libre (ni menée, ni dans la benne, ni conduite par le chien) : un lasso peut l'attraper, même échappée.
@@ -817,7 +843,8 @@ namespace Ranch
         // cheval), elle se dépêche : plus elle est loin, plus elle va vite.
         void SuivreMeneur()
         {
-            Vector3 joueur = meneur.Joueur.transform.position;
+            // Tenue par un cheval : c'est lui qu'elle suit, à la longueur de la corde. Sinon le joueur.
+            Vector3 joueur = chevalQuiTient ? chevalQuiTient.transform.position : meneur.Joueur.transform.position;
             Vector3 ecart = joueur - transform.position;
             ecart.y = 0f;
             float vitesse = Mathf.Clamp((ecart.magnitude - 2.5f) * 1.5f, reglages.vitesseBeteMenee, 10f);

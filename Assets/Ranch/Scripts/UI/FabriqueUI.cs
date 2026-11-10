@@ -48,7 +48,7 @@ namespace Ranch
         public static TextMeshProUGUI Texte(Transform parent, string nom, string contenu, int taille, TextAnchor alignement, Color couleur)
         {
             var texte = Rect(nom, parent).gameObject.AddComponent<TextMeshProUGUI>();
-            texte.text = contenu;
+            texte.text = Langue.T(contenu);
             texte.fontSize = taille;
             texte.alignment = Alignement(alignement);
             texte.color = couleur;

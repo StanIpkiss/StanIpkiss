@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Sapin_Saisons
+  m_Shader: {fileID: 4800000, guid: e31e6d1e76b72e0428f9fa2445618418, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Masque:
+        m_Texture: {fileID: 2800000, guid: a20dcfe1018985d48896be960ac732f6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Decoupe: 0.5
+    - _DouceurNeige: 0.12
+    - _EclairciHaut: 0.22
+    - _Givre: 0.18
+    - _Hauteur: 7
+    - _Mode: 4
+    - _Poudre: 0.75
+    - _SeuilCouche: 0.88
+    - _SeuilNeige: 0.74
+    - _SuitSaison: 0
+    - _VariationCouche: 0.7
+    - _VariationNeige: 0.45
+    - _VariationNuances: 0.75
+    m_Colors:
+    - _Aiguilles: {r: 0.27450982, g: 0.47843137, b: 0.26666668, a: 1}
+    - _AiguillesHiver: {r: 0.29803923, g: 0.40784314, b: 0.41568628, a: 1}
+    - _AiguillesPrintemps: {r: 0.43137255, g: 0.6039216, b: 0.30588236, a: 1}
+    - _Ecorce: {r: 0.47843137, g: 0.41568628, b: 0.34509805, a: 1}
+    - _Neige: {r: 0.8666667, g: 0.8901961, b: 0.9098039, a: 1}
+    - _NeigeOmbre: {r: 0.7647059, g: 0.80784315, b: 0.84313726, a: 1}
+    - _Nuance0: {r: 0.36078432, g: 0.1882353, b: 0.09803922, a: 1}
+    - _Nuance1: {r: 0.5019608, g: 0.2509804, b: 0.10980392, a: 1}
+    - _Nuance2: {r: 0.65882355, g: 0.32156864, b: 0.13333334, a: 1}
+    - _Nuance3: {r: 0.8156863, g: 0.43137255, b: 0.17254902, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

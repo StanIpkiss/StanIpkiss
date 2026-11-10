@@ -76,7 +76,7 @@ namespace Ranch
                 joueur = leJoueur.transform;
                 mains = leJoueur.GetComponent<Mains>();
             }
-            terrain = Terrain.activeTerrain;
+            terrain = TerrainJeu.Principal;
             if (tete) teteDroite = tete.localRotation;
             finPause = Time.time + Random.Range(0f, pauseBroute.y);
             transform.position = AuSol(transform.position);

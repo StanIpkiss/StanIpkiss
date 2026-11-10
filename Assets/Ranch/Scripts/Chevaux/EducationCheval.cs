@@ -7,7 +7,7 @@ namespace Ranch
     public enum CompetenceCompetition { Saut, ArretGlisse, Sprint }
 
     // L'éducation d'un cheval, pour l'instant vers la compétition : un NIVEAU (0 à 100) par compétence. Sans éducation, le cheval fait le mouvement
-    // maladroitement ; la qualité du mouvement suit le niveau (voir Cheval.QualiteGlisse). À `seuil`, la compétence est « acquise » : c'est ce que
+    // maladroitement ; la qualité du mouvement suit le niveau (voir Cheval.QualiteGlisse). À `Seuil`, la compétence est « acquise » : c'est ce que
     // l'acheteur vérifiera. Quand les quatre sont acquises, c'est un cheval de compétition.
     //
     // Le niveau ne monte QUE pendant une SÉANCE, lancée depuis la fiche du cheval (FicheCheval) : une compétence, `manchesParSeance` manches sur la piste
@@ -18,8 +18,8 @@ namespace Ranch
     {
         const int Nombre = 3;
 
-        [Tooltip("Niveau (0-100) à partir duquel une compétence est acquise.")]
-        [SerializeField, Range(1f, 100f)] float seuil = 70f;
+        // Une compétence est acquise, maîtrisée, à 100 % : rien avant (Benjamin, 2026-11-05 : il n'y a pas de 70 %).
+        const float Seuil = 100f;
 
         // Benjamin, 2026-11-02 : « 3 manches sur 3 pour réussir » (avant : 5 essais dont 3 réussis). Champs renommés exprès : les anciennes valeurs
         // enregistrées sur les chevaux (5, 6…) ne s'appliquent plus.
@@ -45,6 +45,12 @@ namespace Ranch
         [Header("État (modifiable en Play pour tester)")]
         [Tooltip("Niveau de chaque compétence (dans l'ordre : saut, arrêt glissé, sprint).")]
         [SerializeField] float[] niveaux = new float[Nombre];
+        [Tooltip("Niveau de désensibilisation (cheval de particulier) : à 100, plus rien ne lui fait peur.")]
+        [SerializeField, Range(0f, 100f)] float desensibilisation;
+        [Tooltip("Niveau de « Tenir la corde » (cheval de particulier) : acquise, il tient la bête prise au lasso quand le cavalier descend.")]
+        [SerializeField, Range(0f, 100f)] float tenirCorde;
+        [Tooltip("Niveau de « Diriger le troupeau » (cheval de particulier) : acquise, il pousse les vraies bêtes de plus loin.")]
+        [SerializeField, Range(0f, 100f)] float troupeau;
         [SerializeField, Range(0f, 100f)] float fatigue;
 
         // La séance en cours (pas sauvegardée).
@@ -85,10 +91,9 @@ namespace Ranch
 
         // Plus le cheval est éduqué, mieux il fait le mouvement : « Qualité » 0 (aucune éducation : maladroit) à 1 (acquise : parfait). Il ne refuse
         // jamais (règle du refus retirée le 2026-10-28 : la phase d'éducation est à refaire).
-        public float Qualite(CompetenceCompetition c) => Mathf.Clamp01(niveaux[(int)c] / seuil);
+        public float Qualite(CompetenceCompetition c) => Mathf.Clamp01(niveaux[(int)c] / Seuil);
 
-        public float Seuil => seuil;
-        public bool Acquise(CompetenceCompetition c) => niveaux[(int)c] >= seuil;
+        public bool Acquise(CompetenceCompetition c) => niveaux[(int)c] >= Seuil;
         public float Fatigue => fatigue;
         // Le débogage : reposé d'un coup.
         public void Reposer() => fatigue = 0f;
@@ -103,7 +108,7 @@ namespace Ranch
             get
             {
                 for (int i = 0; i < Nombre; i++)
-                    if (niveaux[i] < seuil) return false;
+                    if (niveaux[i] < Seuil) return false;
                 return true;
             }
         }
@@ -115,10 +120,25 @@ namespace Ranch
             _ => "Sprint",
         };
 
+        // À quoi sert chaque compétence, sur la fiche : ce qu'elle apporte au cheval, jamais une touche.
+        public static string Description(CompetenceCompetition c) => c switch
+        {
+            CompetenceCompetition.Saut => "Il saute plus haut et se reçoit mieux.",
+            CompetenceCompetition.ArretGlisse => "Au galop, il s'arrête en glissant, droit et sur une belle distance.",
+            _ => "Il galope plus vite, jusqu'à 20 % de plus.",
+        };
+        public const string DescriptionDesensibilisation = "Il reste calme face aux bruits forts, même tout près.";
+        public const string DescriptionCorde = "Il tient la corde d'une bête prise au lasso, et te laisse les mains libres.";
+        public const string DescriptionTroupeau = "Il pousse les bêtes de plus loin pour les rabattre.";
+
         // ───── Les séances ─────
 
         public bool EnSeance { get; private set; }
-        public bool EnSeancePour(CompetenceCompetition c) => EnSeance && seanceCompetence == c;
+        public bool EnSeancePour(CompetenceCompetition c) => EnSeance && !EnParticulier && seanceCompetence == c;
+        // Une séance d'une compétence de particulier.
+        bool EnParticulier => EnDesensibilisation || EnCorde || EnTroupeau;
+        // Une séance est en cours, pour une autre compétence que celle-ci (y compris celles du particulier).
+        public bool EnAutreSeanceQue(CompetenceCompetition c) => EnSeance && !EnSeancePour(c);
         public CompetenceCompetition Competence => seanceCompetence;
         public int Essais => essais;
         public int ReussitesDeLaSeance => reussitesSeance;
@@ -153,10 +173,165 @@ namespace Ranch
         public void AnnulerSeance()
         {
             EnSeance = false;
+            if (EnDesensibilisation)
+            {
+                EnDesensibilisation = false;
+                if (!cheval) cheval = GetComponent<Cheval>();
+                cheval.Desensibilisation.Arreter();
+                return;
+            }
+            if (EnCorde)
+            {
+                EnCorde = false;
+                if (!cheval) cheval = GetComponent<Cheval>();
+                cheval.SeanceCorde.Arreter();
+                return;
+            }
+            if (EnTroupeau)
+            {
+                EnTroupeau = false;
+                if (!cheval) cheval = GetComponent<Cheval>();
+                cheval.SeanceTroupeau.Arreter();
+                return;
+            }
             LacherObstacle();
             ArreterCourse();
             Objectifs.Retirer(ObjLieu);
             Objectifs.Retirer(ObjSeance);
+        }
+
+        // ───── La désensibilisation (cheval de particulier) ─────
+
+        public const string NomDesensibilisation = "Désensibilisation";
+        public float NiveauDesensibilisation => desensibilisation;
+        public void PoserDesensibilisation(float niveau) => desensibilisation = Mathf.Clamp(niveau, 0f, 100f);
+        public bool DesensibilisationAcquise => desensibilisation >= Seuil;
+        // Ce qui reste de sa peur : 1 sans éducation, 0 à 100 %.
+        public float PartPeur => 1f - desensibilisation / 100f;
+        public bool EnDesensibilisation { get; private set; }
+
+        // ───── Une seule spécialisation par cheval (règle de Benjamin, 2026-11-02) ─────
+
+        public enum Specialisation { Competition, Particulier }
+
+        // La spécialisation que le cheval quitterait pour celle-ci, s'il y a des compétences commencées ou acquises (son nom, comme l'onglet de la fiche) ; null : rien à perdre, pas de question à poser.
+        public string SpecialisationQuittee(Specialisation voulue)
+        {
+            if (voulue == Specialisation.Competition) return desensibilisation > 0f || tenirCorde > 0f || troupeau > 0f ? "Particulier" : null;
+            foreach (float niveau in niveaux)
+                if (niveau > 0f) return "Compétition";
+            return null;
+        }
+
+        // Il passe à cette spécialisation : toutes les compétences de l'autre sont effacées, et une séance en cours est abandonnée.
+        public void ChangerDeSpecialisation(Specialisation voulue)
+        {
+            if (EnSeance) AnnulerSeance();
+            if (voulue == Specialisation.Particulier) System.Array.Clear(niveaux, 0, niveaux.Length);
+            else desensibilisation = tenirCorde = troupeau = 0f;
+        }
+
+        // Lance la séance : les objets sont posés dans la carrière ; faux (avec la raison) si elle ne peut pas commencer.
+        public bool DemarrerDesensibilisation(out string refus)
+        {
+            refus = null;
+            if (EnSeance) refus = "Une séance est déjà en cours";
+            else if (fatigue > fatigueMax) refus = "Le cheval est trop fatigué : laisse-le se reposer";
+            else if (Carriere.Tous.Count == 0) refus = "Il n'y a pas de carrière ici";
+            if (refus != null) return false;
+            if (!cheval) cheval = GetComponent<Cheval>();
+            EnSeance = EnDesensibilisation = true;
+            bilan = null;
+            var ici = Carriere.Contenant(cheval.transform.position);
+            cheval.Desensibilisation.Commencer(ici ? ici : Carriere.Tous[0], Palier(desensibilisation));
+            return true;
+        }
+
+        // Ses séances déjà réussies à ce niveau, pour durcir la suivante ; à 100 %, on reste à la difficulté de la dernière.
+        static int Palier(float niveau, int seances = SeancesEnSerie) => Mathf.Min(seances - 1, Mathf.FloorToInt(niveau * seances / 100f + 0.001f));
+
+        // La séance est finie (SeanceDesensibilisation).
+        public void TerminerDesensibilisation(bool reussie, int faits, int total)
+        {
+            TerminerParticulier(NomDesensibilisation, ref desensibilisation, reussie, faits, total);
+            EnDesensibilisation = false;
+        }
+
+        // 3 séances réussies = 100 % (sauf `seances` plus court) ; une séance ratée n'apporte rien.
+        void TerminerParticulier(string nom, ref float niveau, bool reussie, int faits, int total, int seances = SeancesEnSerie)
+        {
+            bool avant = niveau >= Seuil;
+            float gain = reussie ? 100f / seances : 0f;
+            niveau = Mathf.Min(100f, niveau + gain);
+            if (niveau > 99.9f) niveau = 100f;
+            fatigue = Mathf.Min(100f, fatigue + fatigueParSeance);
+            bilan = $"{(reussie ? "Bonne séance" : "Séance difficile")} : {faits} sur {total}. {nom} +{gain:0} (niveau {niveau:0} %)."
+                    + (!avant && niveau >= Seuil ? " Compétence acquise !" : "") + " Le cheval est fatigué.";
+            finBilan = Time.time + 12f;
+            EnSeance = false;
+        }
+
+        // ───── Tenir la corde (cheval de particulier) ─────
+
+        public const string NomCorde = "Tenir la corde";
+        public float NiveauCorde => tenirCorde;
+        public void PoserCorde(float niveau) => tenirCorde = Mathf.Clamp(niveau, 0f, 100f);
+        public bool CordeAcquise => tenirCorde >= Seuil;
+        public bool EnCorde { get; private set; }
+
+        // Lance la séance : le faux taureau est posé dans la carrière ; faux (avec la raison) si elle ne peut pas commencer.
+        public bool DemarrerCorde(Mains mains, out string refus)
+        {
+            refus = null;
+            if (EnSeance) refus = "Une séance est déjà en cours";
+            else if (fatigue > fatigueMax) refus = "Le cheval est trop fatigué : laisse-le se reposer";
+            else if (Carriere.Tous.Count == 0) refus = "Il n'y a pas de carrière ici";
+            else if (!mains.Inventaire.APlace) refus = "Inventaire plein";
+            if (refus != null) return false;
+            if (!cheval) cheval = GetComponent<Cheval>();
+            EnSeance = EnCorde = true;
+            bilan = null;
+            var ici = Carriere.Contenant(cheval.transform.position);
+            cheval.SeanceCorde.Commencer(cheval, mains, ici ? ici : Carriere.Tous[0], Palier(tenirCorde));
+            return true;
+        }
+
+        public void TerminerCorde(bool reussie, int faites, int total)
+        {
+            TerminerParticulier(NomCorde, ref tenirCorde, reussie, faites, total);
+            EnCorde = false;
+        }
+
+        // ───── Diriger le troupeau (cheval de particulier) ─────
+
+        public const string NomTroupeau = "Diriger le troupeau";
+        // 2 séances suffisent pour celle-ci (Benjamin, 2026-11-05).
+        const int SeancesTroupeau = 2;
+        public float NiveauTroupeau => troupeau;
+        public void PoserTroupeau(float niveau) => troupeau = Mathf.Clamp(niveau, 0f, 100f);
+        public bool TroupeauAcquis => troupeau >= Seuil;
+        public bool EnTroupeau { get; private set; }
+
+        // Lance la séance : les ballons et l'enclos sont posés dans la carrière ; faux (avec la raison) si elle ne peut pas commencer.
+        public bool DemarrerTroupeau(out string refus)
+        {
+            refus = null;
+            if (EnSeance) refus = "Une séance est déjà en cours";
+            else if (fatigue > fatigueMax) refus = "Le cheval est trop fatigué : laisse-le se reposer";
+            else if (Carriere.Tous.Count == 0) refus = "Il n'y a pas de carrière ici";
+            if (refus != null) return false;
+            if (!cheval) cheval = GetComponent<Cheval>();
+            EnSeance = EnTroupeau = true;
+            bilan = null;
+            var ici = Carriere.Contenant(cheval.transform.position);
+            cheval.SeanceTroupeau.Commencer(cheval, ici ? ici : Carriere.Tous[0], Palier(troupeau, SeancesTroupeau));
+            return true;
+        }
+
+        public void TerminerTroupeau(bool reussie, int faits, int total)
+        {
+            TerminerParticulier(NomTroupeau, ref troupeau, reussie, faits, total, SeancesTroupeau);
+            EnTroupeau = false;
         }
 
         // ───── La séance de saut ─────
@@ -229,7 +404,7 @@ namespace Ranch
 
         void SuivreLieu()
         {
-            if (!EnSeance || surLePlace) return;
+            if (!EnSeance || surLePlace || EnParticulier) return;
             var piste = LieuDeLExercice();
             if (!cheval) cheval = GetComponent<Cheval>();
             if (piste && !(cheval && cheval.EnSelle && piste.Contient(cheval.transform.position, MargeArrivee))) return;

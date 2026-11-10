@@ -28,6 +28,10 @@ namespace Ranch
             moteur = null;
         }
 
+        // Où en est l'herbe de cette case : 1 entière, moins pendant qu'elle repousse.
+        public static float PartRepoussee(TerrainData d, Vector2Int c) =>
+            affichees.TryGetValue(d, out var vues) && vues.TryGetValue(c, out float part) ? part : 1f;
+
         static float MinutesRepousse => ReglagesRanch.Charges ? Mathf.Max(0.01f, ReglagesRanch.Charges.MinutesRepousseHerbeCarte) : 15f;
 
         // Le terrain sous ce point (qui le couvre en X/Z et dont le sol y est le plus près en hauteur), s'il a de l'herbe (des couches de détails).
@@ -245,6 +249,7 @@ namespace Ranch
                         for (int l = 0; l < v.Length; l++)
                             d.SetDetailLayer(entree.Key.x, entree.Key.y, l, new int[,] { { Mathf.RoundToInt(v[l] * part) } });
                         vues[entree.Key] = part;
+                        Signaler(d, entree.Key.x, entree.Key.y, entree.Key.x, entree.Key.y);
                         ecrites++;
                         if (part >= 1f) finies.Add(entree.Key);
                     }
@@ -293,6 +298,7 @@ namespace Ranch
                     if (!origines.TryGetValue(c, out var v)) continue;
                     for (int l = 0; l < v.Length; l++) terrain.Key.SetDetailLayer(c.x, c.y, l, new int[,] { { v[l] } });
                     origines.Remove(c);
+                    Signaler(terrain.Key, c.x, c.y, c.x, c.y);
                 }
             }
             mangees.Clear();

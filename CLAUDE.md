@@ -11,7 +11,7 @@ Projet Unity 6 (URP, nouveau Input System). Jeu de ranch à la première personn
 
 - **Petite** : mécanique locale, réglage, bug ciblé, 1-2 fichiers, pas de prefab ni de scène touchés.
   - Lire seulement la fiche du système concerné. Coder, compiler.
-  - Pas de nouveau scénario : lancer un scénario existant s'il couvre le cas, sinon aucun. Benjamin teste en jeu.
+  - Benjamin teste en jeu.
   - « Vérifier le projet » seulement si un prefab, une migration ou un maillage est touché.
   - Aucune capture. Fiche `Docs/` : une ligne suffit.
 - **Normale** : nouveau système, prefab/migration, physique, IK, animation → protocole complet de « Façon de travailler » ci-dessous.
@@ -22,14 +22,13 @@ Projet Unity 6 (URP, nouveau Input System). Jeu de ranch à la première personn
 
 Ce protocole s'applique aux tâches **Normales** ; pour une tâche **Petite**, suivre « Taille de la tâche » ci-dessus.
 
-1. **Tester dans l'éditeur de Benjamin, là où il joue (règle du 2026-10-26).** Le banc d'essai joue un scénario dans SON Unity ouvert, dans sa scène ouverte telle qu'elle est en mémoire : `Tools/Test/lancer-dans-editeur.ps1 -Scenarios Nom` (il faut qu'il ait coché « Ranch > Tests > Laisser Claude lancer les essais ici » ; l'essai attend qu'il ne soit pas en mode Play, et il le voit se jouer). **Plus d'essais en arrière-plan dans le miroir** (`lancer-tests.ps1`) : un deuxième Unity partage ses sauvegardes et ses préférences, et le miroir (fichiers enregistrés) ne voyait pas un défaut que lui voyait en jouant. Le miroir seulement s'il le demande. Ne jamais demander à Benjamin de fermer son éditeur. Un comportement physique ou animé nouveau ou modifié a son scénario (`Assets/Ranch/Scripts/Test/Scenarios/`) ; mode d'emploi dans `Docs/Tests.md`.
-2. **Compiler, puis UN scénario ciblé** sur ce qui change, pas toute la suite. Les anciens scénarios ne sont relancés que si le changement touche ce qu'ils couvrent.
+1. **Pas de banc d'essai (règle du 2026-11-04).** On ne lance plus de scénario : Benjamin teste en jeu, là où il joue. Le banc seulement s'il le redemande. Ne jamais demander à Benjamin de fermer son éditeur.
+2. **Compiler, puis Benjamin essaie** ce qui change.
    - **Tester seulement ce qui ne marche pas (règle du 2026-10-30).** En phase de test, on isole le défaut signalé et on ne teste que lui : pas de vérification globale du système, pas de mesures sur ce qui marche déjà, pas de reprise de tout le travail. On élargit seulement si la correction touche autre chose.
-3. **Mesurer avant de régler.** Un défaut se chiffre d'abord (vitesse de rotation, écart de vitesse, distance...) par une mesure du scénario, puis on règle, puis on compare les chiffres. Les images servent à juger la forme du mouvement, pas à remplacer les mesures.
-4. **Un décor de test fidèle à la réalité** : un obstacle de test ressemble à l'obstacle du jeu (une clôture à lisses, pas un mur plein : le défaut peut s'y cacher). Un scénario ne suppose jamais un état de partie : le banc lit la partie sauvegardée de Benjamin, donc on retire ou on force ce qui en dépend.
-5. **Peu de captures, petites** : quelques caméras, et seulement quand les chiffres ne suffisent pas (Blender : `look` avec un `max_size` petit, pas de rendus gardés dans le projet). **Les supprimer en fin de travail** : `Tools/Test/nettoyer-captures.ps1` (Logs des tests, miroir, dossier temporaire de Claude). Ne jamais supprimer les références de Benjamin (`Horses/Reference`), les textures ni les images qu'il a collées.
-6. **Le ressenti se juge en jeu, par Benjamin.** Les réglages sont dans l'inspecteur (`SerializeField`) ; en rendant la main, dire ce qui a été vérifié au banc, ce qui ne l'a pas été en jeu, et quel réglage monter ou baisser si ça ne lui plaît pas.
-7. **Une chose à la fois**, sans toucher à ses scènes, prefabs ou valeurs sans demander. Pas de commit sans demande. Fiches `Docs/` à jour dans le même travail (voir plus haut).
+3. **Mesurer avant de régler.** Un défaut se chiffre d'abord (vitesse de rotation, écart de vitesse, distance...) par une mesure (logs du jeu, signalement [F11]), puis on règle, puis on compare les chiffres. Les images servent à juger la forme du mouvement, pas à remplacer les mesures.
+4. **Peu de captures, petites** : quelques caméras, et seulement quand les chiffres ne suffisent pas (Blender : `look` avec un `max_size` petit, pas de rendus gardés dans le projet). **Les supprimer en fin de travail** : `Tools/Test/nettoyer-captures.ps1` (Logs des tests, miroir, dossier temporaire de Claude). Ne jamais supprimer les références de Benjamin (`Horses/Reference`), les textures ni les images qu'il a collées.
+5. **Le ressenti se juge en jeu, par Benjamin.** Les réglages sont dans l'inspecteur (`SerializeField`) ; en rendant la main, dire ce qui a été vérifié, ce qui n'a pas été essayé, et quel réglage monter ou baisser si ça ne lui plaît pas.
+6. **Une chose à la fois**, sans toucher à ses scènes, prefabs ou valeurs sans demander. Pas de commit sans demande. Fiches `Docs/` à jour dans le même travail (voir plus haut).
 
 ## Le cheval dans Blender : plusieurs variantes pour la personnalisation (règle du 2026-10-25)
 
@@ -51,7 +50,7 @@ Le joueur a un corps visible (modèle animé, voir `Docs/Joueur.md` « Corps du 
 - **Un objet à deux mains** (brouette, objet lourd, pancarte lue…) : les deux mains se posent dessus (IK des bras), le corps suit.
 - **Prendre, poser, ranger** : la main va chercher l'objet ou le lâche ; l'objet passe d'un parent à l'autre sans saut.
 - **Seulement en gameplay de base** : pendant un mini-jeu, ni le corps ni les mains ne se voient (le corps est caché : `CorpsJoueur`).
-- **À vérifier au banc** pour chaque objet branché : distance main–point de prise (≈ 0) pendant la marche, le sprint et l'accroupi, et une petite capture de la vue du joueur. On voit aussi ces objets en coop : ce que tient le joueur doit être juste pour les autres.
+- **À regarder en jeu** pour chaque objet branché : la main reste sur le point de prise pendant la marche, le sprint et l'accroupi. On voit aussi ces objets en coop : ce que tient le joueur doit être juste pour les autres.
 
 ## Aucun texte d'aide à l'écran (règle du 2026-10-28)
 
@@ -59,13 +58,29 @@ Le joueur a un corps visible (modèle animé, voir `Docs/Joueur.md` « Corps du 
 - L'information passe par des **images** (icônes, anneaux, roue d'actions) et par le **comportement du monde**, pas par du texte. Si une info paraît vraiment nécessaire, la proposer à Benjamin au lieu de la coder.
 - **Exception : les objectifs (règle du 2026-10-30).** Quand le joueur a un objectif, il est écrit en **phrase courte** à **gauche, au milieu de l'écran**, avec une **case** ; objectif fait : la case se **coche**, le texte passe en **vert**, puis disparaît (`Objectifs`, `Docs/UI.md`). Un objectif dit **quoi faire**, jamais quelle touche, et c'est un **vrai but** que le joueur doit accomplir et finir : pas chaque action pour y arriver (pas « poser la couverture »), et jamais un constat ou une explication (pas « il refuse la selle : pas assez d'Obéissance »).
 
+## Les bruits font peur aux bêtes (règle du 2026-11-05, voir `Docs/Peur.md`)
+
+- **Tout bruit fort ou soudain ajouté au jeu se déclare** : un champ `Bruit` (genre, force, portée) sur sa source et `Bruits.Emettre(bruit, position)`, sans savoir qui est là.
+- **Chaque bête décide seule de sa réaction** (`IEntendBruits`) : jamais de code qui vise un cheval depuis une source de bruit.
+- **Pas de peur pendant une séance, un soin ou un mini-jeu**, et pas d'éjection pour l'instant.
+
+## Le jeu sera traduit (règle du 2026-11-05, voir `Docs/Langue.md`)
+
+- **Tout nouveau texte visible** (dialogue, objectif, menu, bouton, message, bilan) s'écrit en français, passe par `Langue.T` à l'affichage, et **sa traduction s'ajoute à `Resources/Traductions/anglais.txt` dans le même travail**. Une langue de plus plus tard : une table de plus, sans toucher au code.
+- **Attention aux modèles à trous** : un modèle trop court (`{0} sur {1}`) s'applique à n'importe quelle phrase qui contient ces mots. Un modèle garde assez de texte fixe pour ne tomber que sur sa phrase.
+
+## Les polices du projet (règle du 2026-11-05)
+
+- **Merriweather** pour les titres (nom du cheval, titres de pages et de sections), **Source Sans 3** pour tout le reste (boutons, jauges, descriptions). Fichiers et licences (libres, SIL OFL) dans `Assets/Ranch/Resources/Polices/`, chargés par `StyleRanch` (couleurs, polices, panneaux : le style commun des interfaces).
+- Toute nouvelle interface les utilise, pour que le jeu reste cohérent : pas d'autre police sans demander à Benjamin.
+- Leurs noms sont réservés par leur licence : garder les fichiers officiels, non modifiés (pas de version extraite d'une police variable sous le même nom).
+
 ## Outils de travail (2026-10-26, voir `Docs/Outils.md`)
 
 - **Signalement [F11]** : Benjamin fige le jeu et écrit une phrase ; quand il dit qu'il a signalé, lire le dernier dossier de `Logs/Retours/` (`retour.txt` : état chiffré du joueur, des mains, du visé, du cheval, de la console ; `vue.jpg`) et partir de ces chiffres.
 - **Garder les réglages du jeu** : retiré à sa demande le 2026-10-26 (gardé dans `Sauvegardes/Outils-retires/`) ; ne pas le remettre sans lui demander.
-- **Vérifier le projet** (Ranch > Outils) : lancé avant chaque essai du banc ; lire `Logs/Verification/rapport.txt` quand un essai échoue bizarrement. Il contrôle aussi les équipements du cheval (maillages animés et lisibles).
+- **Vérifier le projet** (Ranch > Outils) : lire `Logs/Verification/rapport.txt` quand quelque chose échoue bizarrement. Il contrôle aussi les équipements du cheval (maillages animés et lisibles).
 - **Play rapide** (2026-10-29, accord de Benjamin) : Play sans rechargement des scripts ; `PlayRapide` remet les variables `static` à leur valeur de départ à chaque Play (sauf celles qui visent un asset du projet). Une valeur qui doit survivre à un Play vient d'un asset, d'un fichier ou d'`EditorPrefs`. Comportement bizarre au 2e Play : couper le menu pour voir si c'est lui.
-- **Le banc refuse les essais sur du vieux code** : scripts qui ne compilent pas → refus avec les erreurs (code 2) ; rapport plus vieux que la demande → « l'essai n'a pas tourné ». Ne jamais lire un résultat sans vérifier qu'il vient bien de cet essai.
 
 ## Travailler plus vite (leçons du licol et de la longe, 2026-10-29)
 

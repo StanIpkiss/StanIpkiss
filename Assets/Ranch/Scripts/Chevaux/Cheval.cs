@@ -239,7 +239,7 @@ namespace Ranch
         float VitesseDe(int i) => VitesseAllure(i) * (i >= Trot && stats ? stats.FacteurVitesse : 1f) * (i == allures.Length - 1 ? BonusGalop : 1f);
         // En selle, prêt à partir (ni en train de monter, ni de descendre).
         public bool EnSelle => cavalier && !descend && transition >= 1f;
-        public bool PeutDescendre => EnSelle && AuSol && Mathf.Abs(vitesse) <= vitesseMaxDescente && !rodeo.EnCours;
+        public bool PeutDescendre => EnSelle && AuSol && Mathf.Abs(vitesse) <= vitesseMaxDescente && !rodeo.EnCours && !peur.Active && !desensibilisation.Retenu;
         // La force de l'élan (0 à 1) : monte vite quand il répond à [Maj], puis retombe en douceur.
         public float Elan
         {
@@ -280,8 +280,22 @@ namespace Ranch
 
         static readonly System.Collections.Generic.List<Cheval> tous = new System.Collections.Generic.List<Cheval>();
         public static System.Collections.Generic.IReadOnlyList<Cheval> Tous => tous;
-        void OnEnable() => tous.Add(this);
-        void OnDisable() => tous.Remove(this);
+        void OnEnable()
+        {
+            tous.Add(this);
+            Bruits.Inscrire(this);
+        }
+
+        void OnDisable()
+        {
+            tous.Remove(this);
+            Bruits.Retirer(this);
+            peur.Arreter(this);
+            desensibilisation.Arreter();
+            seanceCorde.Arreter();
+            seanceTroupeau.Arreter();
+            Corde.Detruire();
+        }
 
         // Posé un peu dans le sol (le sable de la carrière dépasse de 5 cm), son corps resterait coincé dedans : il
         // pourrait tourner, mais plus avancer. Il est remonté sur ce qu'il a sous les sabots.
@@ -759,6 +773,8 @@ namespace Ranch
         {
             if (EnChute) return;
             if (Sauvage || cavalier || Refus(mains) != null) return;
+            // La selle visée, à pied : poser la corde ou la reprendre.
+            if (ManierCorde(mains)) return;
             var tuyau = TuyauEnMain(mains);
             if (tuyau)
             {
@@ -1599,6 +1615,9 @@ namespace Ranch
             }
             // Il a faim, soif, et sa santé suit (lentement).
             EvoluerAvecLeTemps(Temps.MinutesEcoulees);
+            if (desensibilisation.EnCours) desensibilisation.Suivre(this, dt);
+            if (seanceCorde.EnCours) seanceCorde.Suivre(dt);
+            if (seanceTroupeau.EnCours) seanceTroupeau.Suivre(dt);
             var clavier = Keyboard.current;
             bool commande = EnSelle && clavier != null;
             bool avance = commande && clavier.wKey.isPressed;
@@ -1647,6 +1666,7 @@ namespace Ranch
                     trot = Time.time - dernierAppuiAvant <= delaiDoubleAppui;
                     dernierAppuiAvant = Time.time;
                 }
+                if (Application.isEditor && clavier[peur.toucheEssai].wasPressedThisFrame) peur.Essayer(this);
             }
             // [Maj] tenu en avançant : il part au galop après son temps de réaction (et s'élance) ; lâché, il revient à
             // l'allure d'avant (le pas, ou le trot s'il avait été demandé).
@@ -1696,7 +1716,25 @@ namespace Ranch
                 momentDemande = -1f;
                 direction = sprint.Alignement(transform.forward);
             }
+            // Le temps d'un écart ou d'une frayeur, il n'écoute plus (PeurCheval).
+            if (peur.Active)
+            {
+                trot = galop = false;
+                momentDemande = -1f;
+                peur.Suivre(this, cavalier ? cavalier.Joueur : null, dt, ref avance, ref retient, ref direction, ref allure);
+                if (stats) allure = stats.Limiter(allure, Trot, allures.Length - 1);
+                galop = avance && allure >= allures.Length - 1;
+            }
+            // Il se cabre en séance : le joueur le calme au clic gauche (SeanceDesensibilisation).
+            if (desensibilisation.Retenu)
+            {
+                avance = retient = trot = galop = false;
+                momentDemande = -1f;
+                direction = 0f;
+            }
             float cible = avance ? VitesseDe(Mathf.Min(allure, allures.Length - 1)) : retient && vitesse <= 0.05f ? -vitesseRecul : 0f;
+            // La peur donne des ailes : ses stats au plus bas (×0,7) ne le ralentissent pas, sinon son trot à 2,8 m/s jouerait le clip du pas (mesuré, Docs/Peur.md).
+            if (peur.Active && avance) cible = Mathf.Max(cible, VitesseAllure(allure));
             bool freine = sprint.AuDepart || retient && vitesse > 0.05f;
             SuivreGlisse(retient);
             // Devant un obstacle, il ne va pas plus vite que ce qui lui permet de s'arrêter avant.
@@ -1704,15 +1742,17 @@ namespace Ranch
             float libre = DistanceLibre(sens, Mathf.Max(Mathf.Abs(vitesse), Mathf.Abs(cible)));
             float permise = Mathf.Sqrt(2f * freinage * Mathf.Max(0f, libre - margeObstacle));
             // Au galop, en selle, il fonce : plus de freinage automatique (il percute, voir Chuter). Au pas et au trot, il freine toujours.
-            bool fonce = chuteActive && EnSelle && vitesse >= vitesseChute && !rodeo.EnCours;
+            // (Pas pendant un écart : une peur ne doit pas l'envoyer dans une clôture, c'est le joueur qui fonce, pas lui.)
+            bool fonce = chuteActive && EnSelle && vitesse >= vitesseChute && !rodeo.EnCours && !peur.Active;
             if (!fonce && Mathf.Abs(cible) > permise) cible = Mathf.Sign(cible) * permise;
             if (!fonce && Mathf.Abs(vitesse) > permise) freine = true;
 
             bool accelere = Mathf.Abs(cible) > Mathf.Abs(vitesse) && (Mathf.Abs(vitesse) < 0.05f || Mathf.Sign(cible) == Mathf.Sign(vitesse));
             float taux = accelere ? acceleration : freine ? (Glisse ? Mathf.Lerp(freinageGlisseNovice, freinageGlisse, QualiteGlisse) : freinage) : ralentissement;
             // Il arrive en douceur à la vitesse voulue (pas d'à-coup en fin d'accélération).
-            if (accelere) taux *= Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(Mathf.Abs(cible - vitesse) / 1.5f)) * (1f + pousseeElan * Elan);
+            if (accelere) taux *= Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(Mathf.Abs(cible - vitesse) / 1.5f)) * (1f + pousseeElan * Elan) * (peur.Active ? peur.accelerationFuite : 1f);
             vitesse = Mathf.MoveTowards(vitesse, cible, taux * dt);
+            if (peur.Pile || desensibilisation.Retenu) vitesse = Mathf.MoveTowards(vitesse, 0f, peur.freinageFrayeur * dt);
             // La course ne vide pas son endurance : à ses stats les plus basses, il ne tiendrait pas le galop demandé.
             if (stats && !sprint.EnCourse) stats.Suivre(dt, vitesse, VitesseDe(Pas), VitesseDe(Trot), VitesseDe(allures.Length - 1));
             // La force de la glisse (caméra du cavalier, son de RetourGlisse) : sa vitesse rapportée à celle du début, adoucie.
@@ -1721,7 +1761,7 @@ namespace Ranch
             coupGlisse = Mathf.MoveTowards(coupGlisse, Glisse ? 1f : 0f, dt / (Glisse ? Mathf.Lerp(attaqueGlisseMaladroite, AttaqueCoupGlisse, QualiteGlisse) : dureeRetourGlisse));
 
             Tourner(direction, dt);
-            Sauter(commande && !sprint.EnCourse && !sprint.AuDepart && clavier[toucheSaut].wasPressedThisFrame);
+            Sauter(commande && !sprint.EnCourse && !sprint.AuDepart && !peur.Active && !desensibilisation.Retenu && clavier[toucheSaut].wasPressedThisFrame);
             Bouger(dt);
         }
 
@@ -1950,7 +1990,7 @@ namespace Ranch
             if (AuSol && vitesseVerticale < 0f) vitesseVerticale = -2f;
             vitesseVerticale += gravite * dt;
             Vector3 avant = transform.position;
-            var contacts = corps.Move((transform.forward * vitesse + Vector3.up * vitesseVerticale) * dt);
+            var contacts = corps.Move((transform.forward * vitesse + Vector3.up * vitesseVerticale + peur.Bond) * dt);
             AuSol = corps.isGrounded;
             if (!AuSol) Sol = null;
             if (sautEnCours)
@@ -2029,6 +2069,7 @@ namespace Ranch
         {
             if (EnChute) return;
             if (animationCheval) animationCheval.Animer(Time.deltaTime);
+            Corde.Dessiner(this);
             if (!cavalier) return;
             var joueur = cavalier.Joueur;
             float lacet = Mathf.DeltaAngle(lacetPrecedent, transform.eulerAngles.y);

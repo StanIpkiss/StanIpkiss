@@ -535,8 +535,43 @@ namespace Ranch.Editeur
         // lumière rasante accroche le sol. La couche est créée une fois puis gardée telle quelle (sa taille de
         // répétition est la tienne ; une normal map n'y est mise que si elle n'en a pas) ; ses textures générées sont
         // refaites à chaque construction.
+        // Les sols dessinés dans Blender (City\Scripts\texture_sol.py, Docs/Exterieur.md « Les sols ») : une couche qui en a un le prend à la place de
+        // sa texture faite ici. RocheRouge n'en a pas encore (HerbeSeche, la prairie dorée, depuis le 2026-11-08).
+        const string DossierSolsDessines = "Assets/Ranch/Genere/Textures/Exterieur/";
+        static readonly string[] SolsDessines = { "Herbe", "HerbeSeche", "Terre", "Asphalte", "Roche", "Neige", "Sable", "Eboulis" };
+        const float TailleSolDessine = 6f;   // les images sont dessinées pour 6 m
+
         static TerrainLayer CoucheRelief(string nom, Color couleur, float variation, float taille, float bosses)
         {
+            if (System.Array.IndexOf(SolsDessines, nom) >= 0)
+            {
+                var couleurs = AssetDatabase.LoadAssetAtPath<Texture2D>($"{DossierSolsDessines}Sol{nom}.png");
+                var reliefs = AssetDatabase.LoadAssetAtPath<Texture2D>($"{DossierSolsDessines}Sol{nom}Relief.png");
+                if (couleurs && reliefs)
+                {
+                    string cheminCouche = $"{DossierCarte}/{nom}.terrainlayer";
+                    var dessinee = AssetDatabase.LoadAssetAtPath<TerrainLayer>(cheminCouche);
+                    bool neuve = !dessinee;
+                    if (neuve) dessinee = new TerrainLayer();
+                    // La taille de la tuile n'est remise à 6 m qu'au passage au sol dessiné : un réglage fait ensuite sur la couche reste.
+                    if (dessinee.diffuseTexture != couleurs) dessinee.tileSize = new Vector2(TailleSolDessine, TailleSolDessine);
+                    dessinee.diffuseTexture = couleurs;
+                    dessinee.normalMapTexture = reliefs;
+                    // Le masque (bleu : la hauteur des sols) : retiré un temps pour gagner ~19 Mo, il revient le 2026-11-08 avec le sol des saisons
+                    // (Ranch/Terrain : la neige se pose d'abord entre les cailloux, d'après cette hauteur), en 1024 px (ImportAssetsExterieur) : ~5 Mo.
+                    dessinee.maskMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{DossierSolsDessines}Sol{nom}Masque.png");
+                    dessinee.maskMapRemapMin = Vector4.zero;
+                    dessinee.maskMapRemapMax = new Vector4(0f, 1f, 1f, 0f);   // ni métal ni brillance
+                    dessinee.normalScale = 1f;
+                    // La prairie dorée est marquée pour le sol des saisons (SolSaisons.hlsl, PoidsHerbeSeche : 4e composante à 0,5), les autres non.
+                    var remap = dessinee.diffuseRemapMax;
+                    dessinee.diffuseRemapMax = new Vector4(remap.x, remap.y, remap.z, nom == "HerbeSeche" ? 0.5f : 1f);
+                    if (neuve) AssetDatabase.CreateAsset(dessinee, cheminCouche);
+                    else EditorUtility.SetDirty(dessinee);
+                    return dessinee;
+                }
+                Debug.LogWarning($"Ranch : sol dessiné « {nom} » introuvable dans {DossierSolsDessines}, la couche garde sa texture faite ici.");
+            }
             const int cote = 256;
             // Le relief du grain : des bosses douces à deux échelles et un grain fin, qui se raccordent d'un bord à l'autre.
             var relief = new float[cote, cote];
@@ -922,24 +957,42 @@ namespace Ranch.Editeur
             return Mathf.Lerp(Mathf.Lerp(V(x0, y0), V(x0 + 1, y0), tx), Mathf.Lerp(V(x0, y0 + 1), V(x0 + 1, y0 + 1), tx), ty);
         }
 
-        // Le matériau du terrain (shader de terrain URP), créé une fois.
+        // La teinte d'été du sol d'herbe (2026-11-08) : (3,5 ; 0,97 ; 0,96) au départ rendait le sol orange vif ; (2,8 ; 1,25 ; 1) donne le doré de
+        // l'herbe 3D d'été, un peu plus sombre. Changée seulement si le matériau a encore l'ancienne valeur (un réglage fait à la main reste).
+        internal static void MettreAJourTeinteEte(Material materiau)
+        {
+            if (!materiau || !materiau.HasProperty("_TeinteEte")) return;
+            if (Vector4.Distance(materiau.GetVector("_TeinteEte"), new Vector4(3.5f, 0.97f, 0.96f, 0f)) < 0.001f)
+            {
+                materiau.SetVector("_TeinteEte", new Vector4(2.8f, 1.25f, 1f, 0f));
+                EditorUtility.SetDirty(materiau);
+            }
+        }
+
+        // Le matériau du terrain, créé une fois. Depuis le 2026-11-08 : Ranch/Terrain, le sol des saisons (Docs/Exterieur.md « Sol des saisons » :
+        // l'herbe du sol suit l'herbe 3D, la neige se pose en hiver), au lieu du shader de terrain d'URP ; ses réglages (teintes, neige) se font sur
+        // ce matériau, ils sont gardés (seuls le shader, les mots-clés et les textures de neige manquantes sont posés ici).
         static Material MateriauRelief()
         {
             const string chemin = DossierMateriaux + "/Relief.mat";
+            var shader = Shader.Find("Ranch/Terrain") ?? Shader.Find("Universal Render Pipeline/Terrain/Lit");
+            if (!shader) return null;
             var materiau = AssetDatabase.LoadAssetAtPath<Material>(chemin);
             if (!materiau)
             {
-                var shader = Shader.Find("Universal Render Pipeline/Terrain/Lit");
-                if (!shader) return null;
                 materiau = new Material(shader);
                 AssetDatabase.CreateAsset(materiau, chemin);
             }
-            // Les normal maps des couches (le relief du grain du sol) ne sont lues qu'avec ce mot-clé.
-            if (!materiau.IsKeywordEnabled("_NORMALMAP"))
-            {
-                materiau.EnableKeyword("_NORMALMAP");
-                EditorUtility.SetDirty(materiau);
-            }
+            if (materiau.shader != shader) materiau.shader = shader;
+            // Les normal maps et les masques des couches ne sont lus qu'avec ces mots-clés (pas de mélange par la hauteur : 9 couches).
+            materiau.EnableKeyword("_NORMALMAP");
+            materiau.EnableKeyword("_MASKMAP");
+            MettreAJourTeinteEte(materiau);
+            if (materiau.HasProperty("_NeigeSol") && !materiau.GetTexture("_NeigeSol"))
+                materiau.SetTexture("_NeigeSol", AssetDatabase.LoadAssetAtPath<Texture2D>($"{DossierSolsDessines}SolNeige.png"));
+            if (materiau.HasProperty("_NeigeSolRelief") && !materiau.GetTexture("_NeigeSolRelief"))
+                materiau.SetTexture("_NeigeSolRelief", AssetDatabase.LoadAssetAtPath<Texture2D>($"{DossierSolsDessines}SolNeigeRelief.png"));
+            EditorUtility.SetDirty(materiau);
             return materiau;
         }
     }

@@ -59,8 +59,11 @@ namespace Ranch
             porteur.Pancarte = null;
             porteur = null;
             FinLecture();
-            foreach (var rendu in rendus) if (rendu) rendu.enabled = true;
-            fiche.Cacher();
+            // Le panneau réapparaît quand la fiche est revenue dessus.
+            fiche.Cacher(() =>
+            {
+                foreach (var rendu in rendus) if (rendu) rendu.enabled = true;
+            });
         }
     }
 }

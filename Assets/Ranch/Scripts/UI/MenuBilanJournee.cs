@@ -26,7 +26,7 @@ namespace Ranch
 
         public void Ouvrir(int bilan, int joursEcoules, Mains mainsDuJoueur)
         {
-            texteJours.text = $"{Temps.Duree(joursEcoules)} au ranch";
+            texteJours.text = Langue.T($"{Temps.Duree(joursEcoules)} au ranch");
             texteBilan.text = $"{(bilan > 0 ? "+" : "")}{bilan} €";
             texteBilan.color = bilan < 0 ? couleurPerte : couleurGain;
             // Par-dessus tout le reste de l'interface (barre d'inventaire…).

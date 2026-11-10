@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: Commercant1
+  m_EditorClassIdentifier: 
+  titre: Commercant1
+  personnage: {fileID: 11400000, guid: 64bf20230e2382e49b72164bfe74d1f9, type: 2}
+  cartes:
+  - id: c1
+    type: 0
+    position: {x: 36, y: 197.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    suivante: c5
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c2
+    type: 1
+    position: {x: 713.6, y: 426.4}
+    qui: {fileID: 0}
+    texte: Bonjour, @NomJoueur bienvenu chez ... vous voulez essayer nos vetements
+      ?
+    auto: 0
+    suivante: 
+    choix:
+    - texte: Oui je veux essayer.
+      suivante: c4
+    - texte: non, au revoir.
+      suivante: c3
+    sinon: 
+    lignes: []
+  - id: c3
+    type: 2
+    position: {x: 1346, y: 578}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c4
+    type: 5
+    position: {x: 1346, y: 409}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    suivante: 
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: essayage
+      valeurs: []
+  - id: c5
+    type: 4
+    position: {x: 237.6, y: 197.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    suivante: c6
+    choix: []
+    sinon: c2
+    lignes:
+    - fonction: connait_nom
+      valeurs: []
+  - id: c6
+    type: 1
+    position: {x: 713.6, y: 145.6}
+    qui: {fileID: 0}
+    texte: salut @NomJoueur t'as besoin de quoi ?
+    auto: 0
+    suivante: 
+    choix:
+    - texte: oui je veux essayer.
+      suivante: c9
+    - texte: J'ai besoin de rien
+      suivante: c8
+    sinon: 
+    lignes: []
+  - id: c8
+    type: 2
+    position: {x: 1346, y: 300}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c9
+    type: 5
+    position: {x: 1346, y: 131}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    suivante: 
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: essayage
+      valeurs: []
+  prochainId: 10

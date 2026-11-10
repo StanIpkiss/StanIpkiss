@@ -62,10 +62,34 @@ namespace Ranch
         public bool DernierReussi { get; private set; }
         public bool Allumee => finLueur > 0f;
 
+        // Tout ce qui se voit de la piste : cachée pendant la séance d'une autre compétence (Benjamin, 2026-11-05 : on la voyait, et un essai y donnait son verdict).
+        Renderer[] dessin;
+        bool cachee;
+
         void Awake()
         {
             var zone = transform.Find("Zone");
             if (zone) rendu = zone.GetComponent<Renderer>();
+            dessin = GetComponentsInChildren<Renderer>(true);
+        }
+
+        static bool AutreSeanceEnCours()
+        {
+            foreach (var cheval in Cheval.Tous)
+            {
+                var education = cheval.GetComponent<EducationCheval>();
+                if (education && education.EnAutreSeanceQue(Competence)) return true;
+            }
+            return false;
+        }
+
+        void SuivreVisibilite()
+        {
+            bool cacher = AutreSeanceEnCours();
+            if (cacher == cachee) return;
+            cachee = cacher;
+            foreach (var r in dessin)
+                if (r) r.enabled = !cacher;
         }
 
         void OnEnable()
@@ -82,6 +106,7 @@ namespace Ranch
 
         void Update()
         {
+            SuivreVisibilite();
             if (!rendu || finLueur <= 0f) return;
             if (Time.time >= finLueur)
             {
@@ -99,6 +124,8 @@ namespace Ranch
         {
             var cheval = resultat.cheval;
             if (!cheval || !cheval.EnSelle) return;
+            // Pendant la séance d'une autre compétence, la piste n'existe pas : ni verdict, ni son.
+            if (AutreSeanceEnCours()) return;
             // Un freinage commencé hors de la piste n'est pas pour cet exercice.
             Vector3 depart = transform.InverseTransformPoint(resultat.depart);
             if (Mathf.Abs(depart.x) > largeur / 2f || depart.z < 0f || depart.z > longueur) return;

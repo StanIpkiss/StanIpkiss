@@ -142,7 +142,8 @@ namespace Ranch.Editeur
         // B, D et F ont bougé le 2026-10-16 (le fleuve passe sur leurs anciennes places).
         static readonly LieuCarte[] TerrainsAVendreCarte =
         {
-            new LieuCarte("Terrain A", 100, 200, 62, 48), new LieuCarte("Terrain B", 250, 700, 85, 58),
+            // (Le Terrain A, à côté des Fox, est devenu leur agence immobilière le 2026-11-07 : AgenceFoxCarte.)
+            new LieuCarte("Terrain B", 250, 700, 85, 58),
             new LieuCarte("Terrain C", 430, 150, 72, 56), new LieuCarte("Terrain D", 395, 790, 70, 56),
             new LieuCarte("Terrain E", 515, 130, 60, 56), new LieuCarte("Terrain F", 60, 600, 70, 56),
             new LieuCarte("Terrain G", 150, 330, 70, 55),
@@ -153,6 +154,18 @@ namespace Ranch.Editeur
             new LieuCarte("Maison de la prairie", 92, 262, 20, 18), new LieuCarte("Ferme de l'ouest", 178, 250, 20, 18),
             new LieuCarte("Cabane de l'ouest", 100, 330, 20, 18),
         };
+
+        // Les zones de la carte (nom et rectangle dans la scène, x et z), en lecture seule : la carte des PNJ de l'éditeur de dialogues
+        // (2026-11-09) les dessine. Ne change rien à la carte.
+        public static System.Collections.Generic.IEnumerable<(string nom, Rect zone)> ZonesDeLaCarte()
+        {
+            foreach (var lieu in TousLesLieux)
+            {
+                Vector3 c = lieu.Centre;
+                Vector2 t = lieu.Taille;
+                yield return (lieu.nom, new Rect(c.x - t.x / 2f, c.z - t.y / 2f, t.x, t.y));
+            }
+        }
 
         // Tous les lieux (gardés une fois faits : le relief les parcourt pour chacun de ses millions de points).
         static LieuCarte[] tousLesLieux;
@@ -167,7 +180,7 @@ namespace Ranch.Editeur
                 {
                     DomaineHillCarte, DomaineFoxCarte, FermeStanleyCarte, ChampsStanleyCarte, VoisinCarte, TonTerrainCarte, MaisonColCarte, BeckwoodCarte,
                     RouteCommercialeCarte, ResidentielCarte, EquipementsCarte, IndustrielCarte, VoieFerreeCarte, CasseCarte,
-                    DomaineReedCarte, MaisonIsoleeCarte, RanchFleuveCarte,
+                    DomaineReedCarte, MaisonIsoleeCarte, RanchFleuveCarte, AgenceFoxCarte,
                 };
                 lieux.AddRange(TerrainsAVendreCarte);
                 lieux.AddRange(MaisonsOuestCarte);
@@ -207,8 +220,7 @@ namespace Ranch.Editeur
             new[] { new Vector2(449, 420), new Vector2(449, 512) },
             new[] { new Vector2(449, 474.5f), new Vector2(458, 474.5f) },
             new[] { new Vector2(604, 474.5f), new Vector2(645, 474.5f) },
-            // L'allée des Fox : de la route du tour, elle monte en biais à leur villa, en haut de la colline (22 % au plus).
-            new[] { new Vector2(235, 55), new Vector2(200, 76), new Vector2(165, 95) },
+            // (L'allée des Fox n'est plus une route : un chemin de terre, CheminsOuest, depuis le 2026-11-08.)
             new[] { new Vector2(614, 420), new Vector2(645, 420) },
             // La rue des équipements, qui descend jusqu'à la route du tour.
             new[] { new Vector2(645, 245), new Vector2(645, 525), new Vector2(645, 590) },
@@ -224,15 +236,21 @@ namespace Ranch.Editeur
             // du sud et rejoint la route du pont du désert ; de là, l'autre moitié longe le fleuve puis le bord ouest.
             new[]
             {
-                new Vector2(55, 240), new Vector2(57, 130), new Vector2(70, 85), new Vector2(100, 62), new Vector2(150, 55),
-                new Vector2(210, 58), new Vector2(260, 52), new Vector2(330, 58), new Vector2(420, 58), new Vector2(515, 52),
+                // (2026-11-06 : elle fait le tour de la grande vallée de l'ouest, voir Migrations/ValleeOuest.)
+                // (2026-11-08 : la vallée est un haut plateau ; la route descend son flanc en deux branches et un virage en épingle ; le sol est taillé sous elle par TaillerMontee, ValleeOuest.cs.)
+                new Vector2(-545, 110), new Vector2(-548, -60), new Vector2(-490, -205), new Vector2(-330, -235), new Vector2(-150, -236),
+                new Vector2(-60, -40), new Vector2(-48, -12), new Vector2(-30, -5), new Vector2(-15, -15), new Vector2(-5, -40), new Vector2(60, -215),
+                new Vector2(100, -215), new Vector2(150, -170), new Vector2(178, -60), new Vector2(205, 10), new Vector2(260, 52), new Vector2(330, 58), new Vector2(420, 58), new Vector2(515, 52),
                 new Vector2(600, 58), new Vector2(690, 62), new Vector2(745, 82), new Vector2(754, 160), new Vector2(755, 260),
                 new Vector2(755, 520), new Vector2(755, 565), new Vector2(740, 590), new Vector2(645, 590), new Vector2(480, 590),
                 new Vector2(350, 590), new Vector2(318, 596), new Vector2(290, 582), new Vector2(264, 550), new Vector2(250, 530),
             },
             new[]
             {
-                new Vector2(55, 240), new Vector2(55, 320), new Vector2(75, 355), new Vector2(115, 400), new Vector2(150, 450),
+                // (2026-11-08 : la montée du sud du haut plateau, deux branches et un virage en épingle ; voir TaillerMontee, ValleeOuest.cs.)
+                new Vector2(-545, 110), new Vector2(-530, 215), new Vector2(-440, 268), new Vector2(-250, 280), new Vector2(-150, 278),
+                new Vector2(-60, 90), new Vector2(-48, 62), new Vector2(-30, 55), new Vector2(-15, 65), new Vector2(-5, 90), new Vector2(45, 262),
+                new Vector2(60, 300), new Vector2(75, 355), new Vector2(115, 400), new Vector2(150, 450),
                 new Vector2(195, 495), new Vector2(232, 520), new Vector2(250, 530),
             },
             // Les trois rues du quartier résidentiel (Oak Street, Elm Street et Pine Street), branchées sur la route de Stanley.
@@ -252,24 +270,23 @@ namespace Ranch.Editeur
             new[] { new Vector2(466, 150), new Vector2(462, 100), new Vector2(470, 55) },
             new[] { new Vector2(338, 420), new Vector2(322, 436), new Vector2(310, 452) },
             // Les chemins des champs de Stanley : depuis la route de Stanley, le long de sa cour ; depuis le coin d'Oak Street.
-            new[] { new Vector2(384, 229), new Vector2(366, 226), new Vector2(362, 200), new Vector2(366, 185) },
+            // (lot 2b du 2026-11-08 : elle partait à 6 m de la route de Stanley sans la toucher, avec un virage de 6,7 m ; elle part de la route)
+            new[] { new Vector2(390, 229), new Vector2(366, 226), new Vector2(362, 200), new Vector2(366, 185) },
             new[] { new Vector2(449, 245), new Vector2(436, 222), new Vector2(420, 198), new Vector2(414, 185) },
-            // De la ferme de l'ouest au voisin ; et de la route du tour à la maison du col (au pied de la ligne de collines).
-            new[] { new Vector2(198, 252), new Vector2(214, 236), new Vector2(222, 225) },
-            new[] { new Vector2(264, 550), new Vector2(268, 505), new Vector2(288, 470) },
-            // Les chemins de la prairie de l'ouest, entre la route du tour, les maisons et les terrains A et G.
-            new[] { new Vector2(150, 290), new Vector2(135, 248) },
-            new[] { new Vector2(55, 255), new Vector2(92, 270) },
-            new[] { new Vector2(112, 272), new Vector2(150, 290), new Vector2(178, 262) },
-            new[] { new Vector2(150, 290), new Vector2(175, 330) },
-            new[] { new Vector2(75, 340), new Vector2(100, 339) },
-            new[] { new Vector2(120, 348), new Vector2(150, 358) },
-            new[] { new Vector2(175, 610), new Vector2(200, 700), new Vector2(228, 780), new Vector2(262, 818) },
-            new[] { new Vector2(160, 620), new Vector2(140, 672), new Vector2(55, 690), new Vector2(30, 700) },
+            // De la ferme de l'ouest au voisin. (Lot 2b du 2026-11-08 : elle était isolée, à 11-15 m des chemins de la vallée qu'elle longeait ; un court
+            // raccord depuis leur jonction. Le chemin de la route du tour à la maison du col est retiré : elle est desservie par la piste du col et par
+            // le chemin du sud de la vallée, et il faisait une deuxième jonction à 24 m de la fourche de la route du désert.)
+            new[] { new Vector2(208, 232), new Vector2(218, 226) },
+            // (Les 6 chemins de la prairie de l'ouest de la première carte sont retirés le 2026-11-08 : la vallée de l'ouest a ses chemins à elle,
+            // CheminsOuest ; ceux-ci restaient peints en étoile autour des maisons et dans le Ranch de la prairie.)
+            // (Lot 2b du 2026-11-08, autour du hameau : départ de la première décalé (ses départs et celui de la suivante étaient à 18 m l'un de
+            // l'autre) ; la suivante ne longe plus la piste de la boucle sur ses 40 derniers mètres ; la piste qui finissait contre la grande mesa est
+            // retirée (la maison isolée a déjà la sienne) ; celle qui finissait à 88 m de toute voie rejoint la piste de l'ouest.)
+            new[] { new Vector2(188, 602), new Vector2(200, 700), new Vector2(228, 780), new Vector2(262, 818) },
+            new[] { new Vector2(160, 620), new Vector2(140, 672), new Vector2(55, 690) },
             new[] { new Vector2(228, 780), new Vector2(290, 792), new Vector2(345, 800) },
-            new[] { new Vector2(262, 838), new Vector2(240, 875), new Vector2(190, 910) },
             new[] { new Vector2(55, 690), new Vector2(32, 770), new Vector2(38, 860), new Vector2(110, 900) },
-            new[] { new Vector2(200, 700), new Vector2(170, 760), new Vector2(130, 772) },
+            new[] { new Vector2(200, 700), new Vector2(170, 760), new Vector2(130, 772), new Vector2(80, 776), new Vector2(32, 770) },
         };
 
         // Les collines douces (sur le plan : centre, demi-largeur, demi-profondeur, hauteur en m) : celle du domaine des
@@ -363,6 +380,7 @@ namespace Ranch.Editeur
             ConstruireDomaineHill(lieux);
             ConstruireDomaineReed(m, lieux);
             ConstruireDomaineFox(m, lieux);
+            ConstruireAgenceFox(lieux);
             ConstruirePanneauFox(lieux);
             ConstruireBeckwood(m, lieux);
             AjouterOuvrierEnVille(reglages);
@@ -380,6 +398,7 @@ namespace Ranch.Editeur
             DegagerHerbe(terrain, GameObject.Find("Paysage")?.transform, routes);
             // Le chantier du tutoriel (départ de John, petite propriété, suite et magasins) : il se pose sur la carte construite.
             Etape("Ton terrain et la suite du tutoriel", PoserTonTerrainEtLaSuite);
+            PasserALaNature(scene);
 
             EditorSceneManager.SaveScene(scene, CheminCartePrincipale);
             AssetDatabase.SaveAssets();

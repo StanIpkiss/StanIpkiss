@@ -465,6 +465,8 @@ namespace Ranch.Editeur
                 Bloc(PrimitiveType.Cube, "Fronton", racine, new Vector3(0f, hauteur + 0.45f, avant - 0.15f), new Vector3(largeur * 0.35f, 0.9f, 0.3f), mur, false);
                 Bloc(PrimitiveType.Cube, "CornicheFronton", racine, new Vector3(0f, hauteur + 0.95f, avant - 0.1f), new Vector3(largeur * 0.35f + 0.25f, 0.14f, 0.4f), moulure, false);
             }
+            // porte ouverte et pièce au rez-de-chaussée (Migrations/CommercesOuverts.cs) ; la station de lavage n'a pas de porte
+            AmenagerRezDeChaussee(racine);
             return racine;
         }
 
