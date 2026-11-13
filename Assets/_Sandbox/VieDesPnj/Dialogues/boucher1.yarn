@@ -1,0 +1,89 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/boucher1.asset ».
+title: boucher1
+---
+<<oublier_cartes>>
+<<jump boucher1_c6>>
+===
+title: boucher1_c3
+---
+<<retenir_carte "boucher1_c3">>
+boucher1: Bonjour, {nom_joueur()} bienvenue, vous avez des bêtes a vendre ? #qui:79967f3f0b50
+-> J'ai des bêtes a vendre
+    <<jump boucher1_c12>>
+-> j'ai rien, au revoir
+    <<jump boucher1_c18>>
+===
+title: boucher1_c6
+---
+<<if connait_nom()>>
+    <<jump boucher1_c7>>
+<<else>>
+    <<jump boucher1_c3>>
+<<endif>>
+===
+title: boucher1_c7
+---
+<<retenir_carte "boucher1_c7">>
+boucher1: salut {nom_joueur()} tu m'a ramener quoi de beau aujourd'hui ? #qui:79967f3f0b50
+-> J'ai des bêtes a vendre
+    <<jump boucher1_c11>>
+-> j'ai rien, au revoir
+    <<jump boucher1_c8>>
+===
+title: boucher1_c8
+---
+<<stop>>
+===
+title: boucher1_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: boucher1_c11
+---
+<<if bete_amenee()>>
+    <<jump boucher1_c9>>
+<<else>>
+    <<jump boucher1_c13>>
+<<endif>>
+===
+title: boucher1_c12
+---
+<<if bete_amenee()>>
+    <<jump boucher1_c15>>
+<<else>>
+    <<jump boucher1_c16>>
+<<endif>>
+===
+title: boucher1_c13
+---
+boucher1: Met tes bêtes dans l'enclos et revient me voir. #qui:79967f3f0b50 #duree:2
+<<jump boucher1_c14>>
+===
+title: boucher1_c14
+---
+<<stop>>
+===
+title: boucher1_c15
+---
+<<boutique>>
+<<stop>>
+===
+title: boucher1_c16
+---
+boucher1: Met tes bêtes dans l'enclos et revient me voir. #qui:79967f3f0b50 #duree:2
+<<jump boucher1_c17>>
+===
+title: boucher1_c17
+---
+<<stop>>
+===
+title: boucher1_c18
+---
+<<stop>>
+===
+title: boucher1__fin
+---
+<<stop>>
+===

@@ -11,7 +11,7 @@ namespace Ranch
     public class ProfilPnj : ScriptableObject
     {
         // Le dossier des fiches (2026-11-09, demande de Benjamin) ; chaque fichier porte le nom du personnage (RenommagePersonnages).
-        public const string Dossier = "Assets/Ranch/NPC";
+        public const string Dossier = "Assets/Ranch/CreatorPersonnages";   // (avant le 2026-11-10 : Assets/Ranch/NPC)
 
         [Tooltip("Son nom (un nom propre : pas traduit).")]
         public string nom = "Sans nom";
@@ -20,6 +20,8 @@ namespace Ranch
         public CataloguePiecesPnj catalogue;
         [Tooltip("Son dialogue (éditeur visuel « Ranch > Dialogues ») : ce qu'il dit quand le joueur lui parle.")]
         public GrapheDialogue dialogue;
+        [Tooltip("Le prefab du PNJ qui porte ce personnage (Prefabs/NPC) : « Terminer » dans le créateur y met son apparence. Vide : personne.")]
+        public GameObject porteur;
 
         [Header("Pièces (vide = aucune)")]
         public GameObject tete;

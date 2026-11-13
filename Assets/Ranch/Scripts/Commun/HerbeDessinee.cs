@@ -192,6 +192,10 @@ namespace Ranch
         {
             if (Application.isPlaying || !visibleDansEditeur || !camera || camera.cameraType != CameraType.SceneView || !Pret()) return;
 #if UNITY_EDITOR
+            // Un prefab ouvert (Benjamin, 2026-11-10 : de l'herbe partout dans le prefab du boucher) : la vue Scene montre le prefab,
+            // pas la carte, donc pas d'herbe.
+            if (UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage() != null
+                || UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(camera.scene)) return;
             // Pendant que le terrain est sélectionné (Benjamin peint l'herbe avec l'outil « Paint Details », 2026-11-09), les plaques sont refaites
             // toutes les demi-secondes : la peinture apparaît sans désactiver l'objet. Refaites, pas oubliées : pas de clignotement.
             if (terrain && UnityEditor.Selection.activeGameObject == terrain.gameObject && Time.realtimeSinceStartup - dernierRafraichissement > 0.5f)

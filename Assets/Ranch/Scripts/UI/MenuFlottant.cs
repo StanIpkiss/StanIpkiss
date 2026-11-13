@@ -30,8 +30,14 @@ namespace Ranch
             var canvas = interfaceJeu ? interfaceJeu.GetComponentInParent<Canvas>() : null;
             if (!canvas)
             {
-                Debug.LogError($"Ranch : pas d'interface de jeu (InterfaceJeu sur un Canvas) dans la scène : {typeof(T).Name} ne peut pas s'ouvrir.");
-                return null;
+                // une scène d'essai sans interface de jeu (l'aperçu d'un menu, 2026-11-10) : un canvas à lui
+                var objet = new GameObject("Interface d'essai", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler));
+                canvas = objet.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                var mise = objet.GetComponent<UnityEngine.UI.CanvasScaler>();
+                mise.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                mise.referenceResolution = new Vector2(1920f, 1080f);
+                mise.matchWidthOrHeight = 0.5f;
             }
             // Une scène sans EventSystem (la carte principale…) : les clics n'arriveraient pas au menu.
             FabriqueUI.AssurerClics(canvas.rootCanvas);
@@ -69,10 +75,22 @@ namespace Ranch
             Cursor.visible = true;
         }
 
+        // Sans joueur (l'aperçu d'un menu dans une scène d'essai) : le panneau, la souris libre, rien d'autre.
+        protected void OuvrirSansJoueur()
+        {
+            Mains = null;
+            Panneau.gameObject.SetActive(true);
+            transform.SetAsLastSibling();
+            frameOuverture = Time.frameCount;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
         protected virtual void Fermer()
         {
             Panneau.gameObject.SetActive(false);
             FlouDeFond.Activer(false, null);
+            if (!Mains) return;   // aperçu sans joueur
             Mains.MiniJeuEnCours = false;
             Mains.MenuOuvert = false;
             Mains.Joueur.RegardBloque = false;

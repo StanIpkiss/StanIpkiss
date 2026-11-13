@@ -919,6 +919,8 @@ an => year
 Sert à développer les différentes compétences du cheval. => Used to develop your horse's different skills.
 
 # ───── Menu de création d'un personnage (PNJ, 2026-11-09) ─────
+Pour => For
+Personne => Nobody
 Créer un personnage => Create a character
 Nom => Name
 Tête => Head
@@ -939,9 +941,68 @@ Muscle => Muscle
 Taille de la tête => Head size
 Nouveau => New
 
+# ───── Menu du boucher (2026-11-10) ─────
+Bête présentée => Selected animal
+Caractéristiques => Animal stats
+Qualité de la viande => Meat grade
+Exigences du boucher => Butcher requirements
+Prix estimé => Estimated price
+Atteint => Reached
+Pas atteint => Not reached
+Vendre au boucher => Sell to the butcher
+Tes bêtes => Your animals
+Ta bête => Your animal
+Vendre {0} ? => Sell {0}?
+Le boucher vous en donne {0}. => The butcher offers you {0}.
+Boucherie de Beckwood => Beckwood Butcher Shop
+TES BÊTES => YOUR ANIMALS
+TA BÊTE => YOUR ANIMAL
+Prix => Price
+Prix proposé => Offered price
+Il ne prend que les meilleures bêtes, et paie cher la qualité. => He only takes the best animals, and pays well for quality.
+mois => months
+à => to
+
 # ───── Statut social du joueur (2026-11-10) ─────
 Inconnu => Unknown
 Extrêmement connu => Extremely well known
+# (2026-11-12 : un statut par clan, de « Détesté » à « Respecté »)
+Détesté => Hated
+Respecté => Respected
+Clan des Hill => The Hill clan
+Clan des Reed => The Reed clan
+Clan des Fox => The Fox clan
+
+# ───── Agence des Fox : terrains à vendre (2026-11-12) ─────
+Agence des Fox => Fox Agency
+Agence immobilière => Real estate agency
+Déjà à toi => Already yours
+Refusé => Refused
+# (les noms des lieux sur la carte : repères RepereCarte)
+Beckwood => Beckwood
+Route commerciale => Commercial strip
+Résidences => Residences
+École et sports => School and sports
+Zone industrielle => Industrial area
+Casse auto => Scrapyard
+Ranch du fleuve => River ranch
+Ferme de Stanley => Stanley's farm
+Hameau du désert => Desert hamlet
+Bureau du shérif => Sheriff's office
+Terrains à vendre => Land for sale
+Les Fox refusent de te vendre => The Foxes refuse to sell to you
+Un terrain nu, entouré de piquets. => Bare land, marked out with stakes.
+Le terrain est à toi => The land is yours
+Terrain B => Plot B
+Terrain C => Plot C
+Terrain D => Plot D
+Terrain E => Plot E
+Terrain F => Plot F
+Terrain G => Plot G
+Ranch de l'ouest => West ranch
+Ranch du col => Pass ranch
+Ranch de la prairie => Prairie ranch
+Grand ranch => Big ranch
 
 # ───── Commerçant de Beckwood (PNJ, 2026-11-09) ─────
 Bonjour, vous voulez tester nos habits ? => Hello, would you like to try on our clothes?
@@ -959,3 +1020,58 @@ Vous voulez tester nos habits ? => Would you like to try on our clothes?
 Bonjour. => Hello.
 # le mot JOUEUR des dialogues, pour un PNJ qui ne connaît pas encore son nom (IdentiteJoueur)
 monsieur => sir
+
+
+# menu de vente de l'abattoir (MenuBoucher avec un seul palier, 2026-11-11)
+Toutes bêtes => All animals
+Toute santé => Any health
+Tout poids => Any weight
+Tout âge => Any age
+Toute qualité => Any quality
+Il vous en donne {0}. => He offers you {0}.
+L'abattoir vous en donne {0}. => The slaughterhouse offers you {0}.
+Vendre à l'abattoir => Sell to the slaughterhouse
+Abattoir de Beckwood => Beckwood Slaughterhouse
+
+# interface des commerces (MenuCommerce, 2026-11-11)
+Magasin => Store
+RAYONS => AISLES
+Acheter {0} ? => Buy {0}?
+Vous payez {0}. => You pay {0}.
+Divers => Miscellaneous
+Transport => Transport
+Utilitaire => Utility
+Même geste que le seau, avec plus d'eau à chaque aller-retour. => Same as the bucket, with more water each round trip.
+Charge-la à la fourche, puis vide-la dans un râtelier. => Load it with the pitchfork, then empty it into a hay rack.
+# boutiques réglables (Boutique, 2026-11-11)
+Pour monter le cheval. => To ride the horse.
+Pour tenir et mener le cheval. => To hold and lead the horse.
+Pour mener le cheval au bout d'une corde. => To lead the horse on a rope.
+Pour brosser le cheval. => To brush the horse.
+Pour laver le cheval. => To wash the horse.
+Sellerie => Saddlery
+Harnachement => Tack
+Soins => Care
+Bétail => Livestock
+Eau => Water
+Œufs => Eggs
+Corde => Rope
+Graines => Seeds
+Cases => Slots
+Stock max => Max capacity
+Longueur => Length
+Emplacements => Slots
+{0} œufs => {0} eggs
+À payer => To pay
+Ton argent => Your money
+Garde-robe => Wardrobe
+# La dette envers les Hill : l'objectif (Docs/Dette.md, 2026-11-13)
+Payer la banque => Pay the bank
+
+# Le contrat des Fox (Docs/ContratFox.md, 2026-11-13)
+Faire payer des habitants des résidences => Make residents of the residences pay
+Livrer 6 œufs aux résidences => Deliver 6 eggs to the residences
+Livrer des bêtes aux Fox => Deliver animals to the Fox
+Service des Fox => Fox service
+
+Parler à la secrétaire des Fox => Talk to the Fox secretary

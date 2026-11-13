@@ -69,7 +69,7 @@ namespace Ranch.Editeur
                     Regler(autre, "ouverteAuDepart", p => p.boolValue = true);
             carte.barriere = BarriereLaPlusProche(carte.ranch, CentreRanchTuto + new Vector3(TailleParcelle.x / 2f, 0f, 0f));
             if (carte.barriere) Regler(carte.barriere, "ouverteAuDepart", p => p.boolValue = barriereOuverte);
-            else Debug.LogError("Ranch : les pâturages n'ont pas de barrière : lance d'abord « Ranch > Migrations > Ajouter les barrières des pâturages ».");
+            else Debug.LogError("Ranch : les pâturages n'ont pas de barrière : remets la migration AjoutBarrieresPaturages (« Ranch > Outils > Ranger les migrations jouées » > Remettre) et lance-la.");
 
             carte.modele = ConstruirePrefabBovin(m, reglages);
             carte.troupeau = new Bovin[troupeau.Length];

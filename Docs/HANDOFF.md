@@ -1,57 +1,77 @@
-# Passation — session du 2026-11-09 (PNJ : apparence, routine, créateur, dialogues)
+# Passation — session du 2026-11-12 (clans, territoires, statut par clan, agence des Fox, game design du jeu)
 
-Rien n'est commité. Tout le système PNJ est décrit dans `Docs/Pnj.md` (vision + « Décisions de Benjamin » + « État du prototype ») :
-le relire avant toute étape. Prototype dans `Assets/_Sandbox/VieDesPnj/` (Scripts, Editor, Prefabs, Scenes, Pieces, Personnages, Dialogues).
-(Passation précédente, carte : affleurements, feuilles d'automne, herbe 3D pas vus en jeu — voir `Docs/Exterieur.md`.)
+Rien n'est commité. Fiches à jour : `Docs/Clans.md` (territoires, agence, carte), `StatutSocial.md`, **`ClansMecaniques.md` (le game
+design : seul le bloc ★ en tête fait foi, le reste est un brouillon)**, `Outils.md`, `Commerces.md`, `Pnj.md`.
 
-## Fait
-- **Apparence (validée en jeu)** : pièces du pack Modular Man sur le squelette de `Joueur.fbx` (`ApparencePnj`, `CataloguePiecesPnj`),
-  bindposes recalculées sur la vraie pose de repos (rangée dans le catalogue), morphologies = shape keys faites dans Blender sur
-  chaque pièce (`Personnages.blend`, collection PNJ_Pieces, scripts `morphologies_pnj.py`, `export_pnj.py`, rangée PNJ_Morphologies),
-  couleurs dans les sommets (shader `Ranch/CouleurSommets`), 4 chapeaux de cowboy exportés (`export_chapeaux_pnj.py`, métaux en URP Lit),
-  catalogue Blender `Personnages/AssetsPersonnages.blend` (`catalogue_pieces.py`).
-- **Commerces de Beckwood** : porte + pièce au RdC (`Editor/Migrations/CommercesOuverts.cs`, aussi dans `ConstructeurBeckwood`), repères PNJ.
-- **Commerçant** du GENERAL STORE dans CartePrincipale (`PoserCommercant`, relançable = complète) : `RoutineCommercant` (routine fixe,
-  habite à l'étage), fiche « Commercant1 », capsule pour être visé, `DialoguePnj`.
-- **Créateur de personnages** : fiches `ProfilPnj` ; scène `CreateurPersonnages.unity` + `MenuCreationPersonnage` (menu « Sims » :
-  onglets, vignettes `VignettesPieces`, pastilles, curseurs, liste des fiches, Nouveau, Terminer). **Cabine d'essayage** (`CabineEssayage`).
-- **Dialogues** : Yarn Spinner 3.2.8 (paquet Git `#current`) = moteur caché ; `MemoirePnj` (souvenirs + relation) ; `PontYarn`
-  (fonctions/commandes) ; `PresentateurDialogueRanch` → `MenuDialogue` ; **éditeur visuel** « Ranch > Dialogues » (`FenetreDialogues`,
-  GraphView) : cartes avec photo (`PortraitsPnj`), choix reliés, `GrapheDialogue` = source, `ExportYarn` réécrit le `.yarn` ;
-  colonne Personnages ; **onglet Carte** = plan 2D dessiné (`CarteDesPnj.DessinerPlan`) + zones + PNJ cliquables.
-- Code du jeu touché : `MenuDialogue` (FermerDans, FermerMaintenant, Afficher), `ConstructeurCartePrincipale.ZonesDeLaCarte`
-  (lecture seule), `ConstructeurBeckwood`, `anglais.txt` (libellés PNJ). Fiches : `Docs/Pnj.md`, `UI.md`, `Generateurs.md`.
+## Le jeu (validé par Benjamin — détail dans le bloc ★ de `ClansMecaniques.md`)
+- **But** : partir de rien et **devenir le boss de toute la ville**. Le jeu ne s'arrête pas à la dette payée.
+- **C'est le joueur qui va vers les clans** (il demande du travail, fait ses preuves). Notoriété **par clan**, **jamais automatique**
+  (seuls les choix comptent ; les achats ne comptent plus). Aider un clan fait baisser chez son rival → deux clans amis, un contre soi.
+- **Avantages** : Hill = protection (moins de descentes) + petites réductions en ville ; Reed = foin, grain, véhicules, armes moins
+  chers ; Fox = terres moins chères.
+- **Dette** envers les Hill, payée chaque semaine ou non (sinon : elle grossit, ils prennent des bêtes, jamais le terrain). Chiffres
+  validés le 2026-11-13 : 4 800 $, 1 600 $ par semaine, 3 semaines (journée de 15 min). Les Fox peuvent la racheter contre des services (non faits : grosse perte chez les Fox, terres plus chères).
+- **Empire** : acheter un commerce = argent + notoriété. **Boss d'un clan** = 100 de notoriété puis tuer son chef → on prend tout ce
+  qui est au clan (Fox → toutes les terres à vendre) ; tué avant 100 → retour à 0, un autre chef.
+- **Armes** : stylé et cohérent, témoins → le shérif arrive.
+- **Encore à trancher** : les travaux de chaque clan et leurs points, les paliers des avantages, le côté négatif (descentes).
+- **2026-11-13 : la dette est codée** (`Dette.md`) : banquier, échéance, pénalité, objectif. Prochaine étape demandée par Benjamin : le
+  choix des Fox (rachat de la dette contre des services).
 
-## Décisions de Benjamin
-- Noms en français ; tout texte visible traduit ; pas de LLM dans le jeu (IA de jeu classique ; LLM seulement en scène d'essai).
-- Une seule teinte de peau par corps, ses 7 teintes (#F8D2BB…#78412C). Morphologies faites dans Blender, pas par code.
-- PNJ de la ville d'abord ; routine fixe avant la personnalité ; commerçant à l'étage, pas de pause midi ; dans SA carte principale.
-- Outils **visuels**, pas de texte : il a refusé d'écrire du Yarn (VS Code inutile) → éditeur de cartes dans Unity.
-- Un personnage = sa fiche = son dialogue (`ProfilPnj.dialogue`) ; navigation par la carte 2D (style plan de ville bleu nuit).
+## Fait (codé, compile ; peu vu en jeu)
+- **Chapeaux de cowboy** : coloris = feutre + ornements (`colorisCowboy`), pastille coupée en diagonale.
+- **Territoires** (`TerritoireClan`, enum `Clan`, `Clans`) : zones tracées à la souris (vue Scene), plus petite zone = enclave qui
+  l'emporte ; rideaux de debug **F6** (cachés, éditeur/dev seulement) ; la **boussole** écrit le clan 3 s au centre en entrant.
+  Hill = centre-ville, route commerciale, rodéo, domaine, shérif ; Reed = tout le désert (suivi sur le sable) + REED FEED ; Fox =
+  résidences, agence + parking, villa, FOX REALTY.
+- **Statut par clan** (−100 à +100, une barre centrée « Détesté / Inconnu / Respecté » dans la couleur du clan) ; boutons d'essai sur
+  `StatutSocial` en Play ; cartes de dialogue par clan.
+- **Agence des Fox** : `TerrainAVendre` (toutes les pancartes « À vendre », grands ranchs compris ; pas Ton terrain ni le G caché),
+  prix selon le statut (ennemi +100 %, mal vu +50 %, apprécié −25 %, allié −40 %, prix fictifs 1 €/m²), **carte dessinée en 2D**
+  (`CarteDessinee` : relief, courbes, forêts, eau, routes, bâtiments ; icônes `IconesCarte` ; zoom/glisser ; photos des terrains),
+  **secrétaire** (prefab `SecretaireFox`, `AccesAgenceFox`) ; carte de dialogue « Ouvrir la carte de l'agence des Fox ». La porte
+  n'ouvre plus la carte.
+- **Outils** : Gomme à arbres (n'a pas pris ses arbres du désert), Retirer tous les arbres du désert, Gizmo au centre, Dessiner la
+  carte de l'agence (+ photos), Photographier les terrains.
 
-## Pas fini / à vérifier
-- **Pas vus** : le plan simplifié (routes + noms des espaces seulement, sa demande : « lisible, je m'en fiche des arbres ») et
-  les photos des cartes de dialogue.
-- Éditeur partie 2 : cartes **Condition** (connait, souvient, confiance…) et **Effet** (retenir, relation) ; le « Bonjour / Ah,
-  rebonjour » du commerçant a disparu en passant aux cartes (ancien `.yarn` dans `Sauvegardes/Commercant-ecrit-a-la-main.yarn`).
-- Mémoire des PNJ **pas sauvegardée** (ToJson/DepuisJson prêts ; brancher sur `Sauvegarde` = code du jeu → demander).
-- Traductions des répliques écrites dans l'éditeur (ex. « Oui, je veux tester les vetements » sans accent) : pas dans anglais.txt.
-- Corps du joueur pas modulable (la cabine montre un mannequin) ; prix des vêtements plus tard.
-- `DialogueCommercant.cs` (ancien) peut être supprimé ; `EssaiApparencePnj` impose les teintes au rang de devant (outil d'essai).
+## À lancer par lui (carte ouverte, puis Ctrl+S)
+- Migrations : Territoires des clans / Retracer Hill, Reed, Fox / Retracer le désert des Reed / Reed : garder seulement le désert /
+  Déplacer le bureau du shérif / Repères des lieux / Agence des Fox : terrains à vendre / retirer l'accès par la porte.
+- Ranch > PNJ > Créer le prefab SecretaireFox, puis l'habiller (« Pour : SecretaireFox ») et la poser.
+- Ranch > Carte > Dessiner la carte de l'agence (après tout changement de la carte).
+- Réglages supprimés : `statutParTerrain`, `statutParBien`, `prixMinimumBien`, `foxRefusentEnnemi` (remplacé par `hausseFoxEnnemi`).
 
 ## Pièges
-- `Joueur.fbx` part de la 1re image d'Idle, pas du repos : toujours les bindposes du catalogue (relancer « Préparer l'essai… »).
-- Pièces : Read/Write obligatoire (sinon couleurs perdues) ; Animator en AlwaysAnimate (squelette nu = « invisible »).
-- Couleurs de référence d'un pack : les MESURER dans la palette (#EE9B69 peau), jamais à la main.
-- `MenuDialogue` : une réponse avec suite ne ferme pas seule → `FermerDans` ; [E]/Échap ferment et arrêtent Yarn.
-- Yarn : la réplique avant des choix porte « lastline » ; `#auto` = 2 s ; nom « PNJ: » = le PNJ à qui l'on parle.
-- NewScene décharge les assets juste créés : les recharger par leur chemin après (bug du créateur corrigé).
-- `ArriveeApresTutoriel` téléporte John devant « Ton terrain » dans CartePrincipale : décocher `DepartApresTutoriel` pour tester ailleurs.
-- 1 h de jeu = 37 s : les trajets à pied longs sont impossibles (d'où « habite à l'étage »).
-- Vérification hors Unity : csc de Unity + `Library/ScriptAssemblies` (+ DLL Yarn) ; Unity recompile au focus.
+- **Une autre session a rangé `Editor/Migrations`** (Carte/, Tutoriel/, Pnj/…) : les .csproj de Unity sont périmés tant qu'Unity ne
+  les refait pas → compiler hors Unity avec des globs (`Assets\Ranch\Scripts\**\*.cs`, `Assets\Ranch\Editor\**\*.cs`) dans une copie
+  temporaire des .csproj.
+- `ConstructeurScene` est partielle : noms en double entre fichiers (ex. `DistanceSegment` existe dans ReliefSud).
+- Unity coupe la couleur d'un terrain vu de très haut (`basemapDistance`) ; un maillage illisible ne se lit pas (jamais son emprise).
+- En conception : **mécaniques concrètes, une question à la fois, ne noter que le validé** (mémoire `conception-noter-valide`).
 
-## Prochaine étape
-1. Benjamin redessine le plan (onglet Carte) et dit s'il est lisible (routes + noms) ; corriger le tri des routes (`CarteDesPnj.SorteDe`) si besoin.
-2. Éditeur de dialogues partie 2 : cartes Condition (sorties oui/non) et Effet, exportées en `<<if>>`/`<<retenir>>` ; refaire le
-   « Bonjour / Ah, rebonjour » du commerçant avec elles.
-3. Puis, avec son accord : sauvegarde de la mémoire ; étape 2 de la feuille de route (besoins + cerveau utilitaire).
+## Prochaine étape (plan proposé, il n'a pas encore choisi)
+1. **Sauvegarde de la carte principale** (argent, statut, terrains achetés : rien n'est sauvé aujourd'hui).
+2. **Mesurer ce que gagne un joueur** par semaine de jeu (suivi de partie) → chiffres de la dette.
+3. **La dette** (banquier, paiement chaque semaine, objectif, pénalités, bêtes prises).
+4. **Les remises des clans** (REED FEED, casse, ville) — paliers à fixer avec lui.
+5. **Les travaux** (séance de conception d'abord).
+6. **Rachat de la dette par les Fox**.
+
+## Encore ouvert d'avant (session du 2026-11-09 au 11)
+- Le vrai corps du joueur ne porte pas encore la tenue de la garde-robe ; fiches de dialogue du sellier, de l'abattoir, du quincaillier.
+- Pas de menu [F10] dans CartePrincipale.
+
+## Session du 2026-11-13 (dette, Fox, dialogues, PNJ) — rien n'est commité
+- **Dette** (`Dette.md`) : 4 800 $, 1 600 $/semaine, journée 15 min ; banquier par SON dialogue (sujets : accueil → menu → ▣ Dette) ;
+  retard = report + 10 % ; rachat par les Fox = objectif « Payer la banque » coché. Saisies de bêtes : validées (2e retard), PAS codées.
+- **Contrat des Fox** (`ContratFox.md`) : le PATRON rachète (bureau dans l'agence des Fox, la secrétaire l'y emmène) ; la SECRÉTAIRE donne
+  les missions (un objectif par mission, « · 0 / 2 ») ; objectif « Parler à la secrétaire des Fox ». Les services eux-mêmes (œufs, bête,
+  habitant) : PAS codés ; question ouverte : l'argent de l'habitant est-il rapporté à la secrétaire ?
+- **Éditeur de dialogues** (`Pnj.md`) : Selon… (+ « Autre cas »), sous-dialogues, Retour, relais (double-clic sur un fil), Ranger,
+  ▲▼ des choix, Ctrl+clic sur une prise, durée par réplique, choix grisés (Possible) / cachés (Visible). Ne jamais écrire un graphe
+  ouvert dans l'éditeur (il réécrase).
+- **PNJ** : base procédurale `CorpsPnj` (tout déplacement passe par elle), `GestePnj` (IK), `RegardConversation`, `OrientationPnj`
+  (biais du modèle), `MarchePnj` ; `Porte` (Objets.md). À améliorer plus tard (Benjamin : « on améliorera plus tard »). Ligne de MESURE
+  « [Orientation] » encore dans la Console (à retirer).
+- **Environnement** : en fin de session, PowerShell et la compilation hors Unity ne se lançaient plus (version.dll introuvable) : la
+  dernière version (CorpsPnj) n'a été vérifiée que par relecture ; regarder la Console d'Unity.

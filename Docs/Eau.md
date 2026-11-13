@@ -5,7 +5,7 @@ Dossier : `Assets/Ranch/Scripts/Eau/` (`Recipient`, `Seau`, `Bonbonne`, `PointEa
 Prefabs : Objets/Seau, Objets/Bonbonne, Ferme/Source, Paturage/AbreuvoirSimple|Double|Source,
 Poulailler/AbreuvoirPoule|AbreuvoirPouleMoyen|AbreuvoirPouleGrand, Vehicules/VoitureCiterne.
 Shader : `Assets/Ranch/Shaders/EauDansRecipient.shader`.
-Relu le 2026-10-16 (abreuvoir siphoïde des poules ajouté ; eau restante au survol).
+Relu le 2026-11-12 (fiche allégée : historique retiré).
 
 ## La chaîne de l'eau
 
@@ -23,8 +23,8 @@ Relu le 2026-10-16 (abreuvoir siphoïde des poules ajouté ; eau restante au sur
   `Remplissage`, `Capacite`.
 - **Ouverture** : `hauteurOuverture` (`HauteurTotale`), `rayonOuverture` ; `RayonExterieur` (le corps de la bonbonne,
   plus large, sur lequel tape le jet), `RehausseVersement`.
-- **En main** : enfant de la caméra (`main` = son parent au lancement) à `positionEnMain` (réglée sur le script),
-  balancement de marche. Pendant un mini-jeu : `Tenir(position, rotation)` le place dans le monde (mélange en douceur)
+- **En main** : accroché au point de tenue (`Mains.PointDeTenue`, la main sur l'anse : voir `Objets.md`, « Prise en main ») à
+  `positionEnMain` (réglée sur le script), balancement de marche ; suit la direction du regard, pas son inclinaison. Pendant un mini-jeu : `Tenir(position, rotation)` le place dans le monde (mélange en douceur)
   et `Occupe = true` ; `Lacher()` le ramène, puis `Occupe = false`. `Secouer(force)` : tremblement sous un jet.
 - **Eau visible** : un cylindre (`volumeEau`) coupé par un plan horizontal dans le shader EauDansRecipient (propriétés
   `_PlanPoint`, `_PlanNormale` passées par MaterialPropertyBlock) ; ballottement (ressort amorti selon les
@@ -147,7 +147,4 @@ son monte avec le remplissage, comme une bouteille.
 - Le seau de départ doit être lié dans `Mains.seauDeDepart`, et les modèles dans `InventaireJoueur.modeleSeau` /
   `modeleBonbonne` : sinon erreurs au lancement, achats impossibles.
 - Ne pas supprimer/recréer le prefab Seau (bug « seau sur la tête », voir la mémoire du projet).
-
-## Contour du bouchon : matériau « Contour » réservé (2026-10-21)
-
-Le matériau `Genere/Materiaux/Contour` (shader `Ranch/Contour` : liseré, faces arrière seulement) ne sert qu'au bouchon de l'abreuvoir. Le trait de sélection du PC a son propre matériau `ContourPC` (URP Unlit) : avant, les deux se partageaient « Contour », et reconstruire une maison le remettait en URP Unlit (bouchon tout blanc). Migration « Contours : bouchon de l'abreuvoir et contour du PC » (aussi dans « Mettre à jour les prefabs et les scènes »).
+- Le matériau `Genere/Materiaux/Contour` (shader `Ranch/Contour`) est **réservé au bouchon** ; le PC a son propre `ContourPC` (URP Unlit). Partagés, reconstruire une maison remettait le bouchon tout blanc.

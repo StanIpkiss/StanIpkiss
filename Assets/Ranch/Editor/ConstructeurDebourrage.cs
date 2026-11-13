@@ -92,7 +92,6 @@ namespace Ranch.Editeur
         }
 
         // Le rond déjà fait : son prefab reçoit la pancarte (les scènes qui le contiennent la montrent aussitôt).
-        [MenuItem("Ranch/Migrations/Chevaux : pancarte du rond de débourrage")]
         public static void AjouterPancarteRond()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -188,7 +187,6 @@ namespace Ranch.Editeur
             return change;
         }
 
-        [MenuItem("Ranch/Migrations/Chevaux : soins du débourrage et brosse (bac à sable)")]
         public static void AjouterSoinsDebourrage()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -223,7 +221,6 @@ namespace Ranch.Editeur
             Debug.Log($"Ranch : {string.Join(", ", faits)}. Enregistre la scène.");
         }
 
-        [MenuItem("Ranch/Migrations/Chevaux : rond de débourrage et approche (bac à sable)")]
         public static void AjouterRondDebourrage()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

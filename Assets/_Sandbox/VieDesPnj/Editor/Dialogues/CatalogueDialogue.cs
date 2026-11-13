@@ -24,8 +24,13 @@ namespace Ranch.Editeur
         {
             public string fonction;   // son nom dans Yarn
             public string libelle;
+            public string categorie;   // le sous-menu de la liste (vide : en haut)
+            // Ce que montre la liste : « Catégorie/Libellé » (le « / » fait un sous-menu).
+            public string Chemin => string.IsNullOrEmpty(categorie) ? libelle : categorie + "/" + libelle;
             public Reglage[] reglages;
             public bool termine;      // action qui ferme la conversation
+            public string possible;   // action : la fonction Yarn qui dit si le joueur peut la faire (mêmes arguments) ; vide : toujours
+            public string visible;    // action : la fonction Yarn (sans paramètre) qui dit si elle a encore un sens ; faux = choix caché
         }
 
         // Les mots @… (MotDialogueAttribute) : @NomJoueur → {nom_joueur()} en jeu.
@@ -46,6 +51,31 @@ namespace Ranch.Editeur
 
         public static Mot TrouverMot(string mot) => Mots.FirstOrDefault(m => string.Equals(m.mot, mot, System.StringComparison.OrdinalIgnoreCase));
 
+        // Les cartes « Selon… » (SelonDialogueAttribute) : la fonction, son libellé, ses cas (valeur, libellé de la sortie).
+        public class Selon
+        {
+            public string fonction, libelle;
+            public List<(string valeur, string libelle)> cas = new List<(string, string)>();
+        }
+
+        static List<Selon> selons;
+        public static List<Selon> Selons => selons ??= TypeCache.GetMethodsWithAttribute<SelonDialogueAttribute>()
+            .OrderBy(m => m.DeclaringType.FullName).ThenBy(m => m.MetadataToken)
+            .Select(m =>
+            {
+                var a = m.GetCustomAttribute<SelonDialogueAttribute>();
+                var nomYarn = m.GetCustomAttribute<YarnFunctionAttribute>()?.Name;
+                var s = new Selon { fonction = string.IsNullOrEmpty(nomYarn) ? m.Name : nomYarn, libelle = a.libelle };
+                foreach (var c in a.cas ?? new string[0])
+                {
+                    int egal = c.IndexOf('=');
+                    s.cas.Add(egal > 0 ? (c.Substring(0, egal).Trim(), c.Substring(egal + 1).Trim()) : (c.Trim(), c.Trim()));
+                }
+                return s;
+            }).ToList();
+
+        public static Selon TrouverSelon(string fonction) => Selons.FirstOrDefault(s => s.fonction == fonction);
+
         static List<Entree> conditions, actions;
         public static List<Entree> Conditions => conditions ??= Lire(true);
         public static List<Entree> Actions => actions ??= Lire(false);
@@ -59,17 +89,17 @@ namespace Ranch.Editeur
             var liste = new List<Entree>();
             foreach (var m in methodes.OrderBy(m => m.DeclaringType.FullName).ThenBy(m => m.MetadataToken))
             {
-                string libelle; string[] champs; bool termine = false; string nomYarn;
+                string libelle, categorie, possible = null, visible = null; string[] champs; bool termine = false; string nomYarn;
                 if (condition)
                 {
                     var a = m.GetCustomAttribute<ConditionDialogueAttribute>();
-                    libelle = a.libelle; champs = a.champs;
+                    libelle = a.libelle; champs = a.champs; categorie = a.Categorie;
                     nomYarn = m.GetCustomAttribute<YarnFunctionAttribute>()?.Name;
                 }
                 else
                 {
                     var a = m.GetCustomAttribute<ActionDialogueAttribute>();
-                    libelle = a.libelle; champs = a.champs; termine = a.Termine;
+                    libelle = a.libelle; champs = a.champs; termine = a.Termine; categorie = a.Categorie; possible = a.Possible; visible = a.Visible;
                     nomYarn = m.GetCustomAttribute<YarnCommandAttribute>()?.Name;
                 }
                 var ps = m.GetParameters();
@@ -77,7 +107,10 @@ namespace Ranch.Editeur
                 {
                     fonction = string.IsNullOrEmpty(nomYarn) ? m.Name : nomYarn,
                     libelle = libelle,
+                    categorie = categorie,
                     termine = termine,
+                    possible = possible,
+                    visible = visible,
                     reglages = ps.Select((p, i) => new Reglage
                     {
                         nom = champs != null && i < champs.Length && !string.IsNullOrEmpty(champs[i]) ? champs[i] : p.Name,
@@ -87,7 +120,9 @@ namespace Ranch.Editeur
                     }).ToArray(),
                 });
             }
-            return liste;
+            // rangées par catégorie (dans l'ordre où elles apparaissent), les autres gardent leur ordre
+            var ordre = liste.Select(e => e.categorie ?? "").Distinct().ToList();
+            return liste.Select((e, i) => (e, i)).OrderBy(x => ordre.IndexOf(x.e.categorie ?? "")).ThenBy(x => x.i).Select(x => x.e).ToList();
         }
 
         // Une ligne neuve pour cette fonction (réglages par défaut).

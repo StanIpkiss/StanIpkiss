@@ -20,7 +20,8 @@ namespace Ranch
 
         protected virtual void Awake()
         {
-            panneau.SetActive(false);
+            // une boutique réglable (Boutique, 2026-11-11) n'a pas de panneau : elle s'ouvre dans l'interface des commerces
+            if (panneau) panneau.SetActive(false);
         }
 
         // Un panneau de menu resté dans le Canvas sans son commerçant (supprimé avec son bâtiment) : plus personne ne le cachait, il s'affichait vide au
@@ -57,7 +58,11 @@ namespace Ranch
         {
             mains = mainsDuJoueur;
             horaires = horairesDuCommerce;
+            // un autre menu prend sa place (MenuMagasin « Menu Commerce » : l'interface des commerces, 2026-11-11) : son panneau reste caché
+            ouvertAilleurs = OuvrirAilleurs(horairesDuCommerce);
+            if (ouvertAilleurs) return;
             frameOuverture = Time.frameCount;
+            if (!panneau) { Debug.LogWarning($"Ranch : {name} n'a pas de panneau de menu.", this); return; }
             panneau.SetActive(true);
             // Une scène sans EventSystem (la carte principale…) : les clics n'arriveraient pas au menu.
             var canvas = panneau.GetComponentInParent<Canvas>();
@@ -71,7 +76,15 @@ namespace Ranch
 
         protected void Fermer()
         {
-            panneau.SetActive(false);
+            // ouvert dans une autre interface (MenuCommerce) : c'est elle qui se ferme (son panneau à lui n'a jamais été montré)
+            if (ouvertAilleurs)
+            {
+                ouvertAilleurs = false;
+                FermerAilleurs();
+                return;
+            }
+            if (panneau) panneau.SetActive(false);
+            if (!mains) return;
             mains.MiniJeuEnCours = false;
             mains.MenuOuvert = false;
             mains.Joueur.RegardBloque = false;
@@ -82,12 +95,17 @@ namespace Ranch
 
         void Update()
         {
-            if (!panneau.activeSelf) return;
+            if (!panneau || !panneau.activeSelf) return;
             var clavier = Keyboard.current;
             bool fermer = FermeAuClavier && Time.frameCount != frameOuverture && clavier != null
                 && (clavier[toucheFermer].wasPressedThisFrame || clavier.escapeKey.wasPressedThisFrame);
             if (fermer || (horaires && !horaires.Ouvert) || !Rafraichir()) Fermer();
         }
+
+        // Vrai : le menu s'est ouvert ailleurs (une autre interface) ; « mains » est déjà posé.
+        protected virtual bool OuvrirAilleurs(HorairesOuverture horairesDuCommerce) => false;
+        protected virtual void FermerAilleurs() { }
+        bool ouvertAilleurs;
 
         // Faux : [E] et Échap ne referment pas, seul un bouton du menu le fait.
         protected virtual bool FermeAuClavier => true;

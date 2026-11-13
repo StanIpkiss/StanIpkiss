@@ -1,0 +1,398 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: Banquier
+  m_EditorClassIdentifier: 
+  groupes:
+  - id: g22
+    nom: Guichet
+  - id: g42
+    nom: Dette
+  titre: Banquier
+  personnage: {fileID: 11400000, guid: 48a2c67ff46d10b46a5968d5cc833dd4, type: 2}
+  cartes:
+  - id: c1
+    type: 0
+    position: {x: -600, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c12
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c12
+    type: 4
+    position: {x: -469.59998, y: 187.2}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c13
+    choix: []
+    sinon: c2
+    lignes:
+    - fonction: connait
+      valeurs: []
+  - id: c13
+    type: 1
+    position: {x: -120, y: 60}
+    qui: {fileID: 0}
+    texte: Re bonjour.
+    auto: 0
+    duree: 1
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c40
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c2
+    type: 1
+    position: {x: -120, y: 340}
+    qui: {fileID: 0}
+    texte: Bonjour.
+    auto: 0
+    duree: 0.5
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c40
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c40
+    type: 1
+    position: {x: 260, y: 200}
+    qui: {fileID: 0}
+    texte: Que puis-je faire pour vous ?
+    auto: 0
+    duree: 1
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Ma dette.
+      suivante: c41
+    - texte: Au revoir.
+      suivante: c14
+    sinon: 
+    lignes: []
+  - id: c41
+    type: 9
+    position: {x: 700, y: 140}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: g42
+    suivante: 
+    choix:
+    - texte: Fini
+      suivante: c43
+    sinon: 
+    lignes: []
+  - id: c43
+    type: 6
+    position: {x: 1060, y: 160}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c40
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c14
+    type: 2
+    position: {x: 700, y: 400}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c44
+    type: 10
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g42
+    appel: 
+    suivante: c19
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c19
+    type: 7
+    position: {x: 280, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: etat_dette
+    groupe: g42
+    appel: 
+    suivante: 
+    choix:
+    - texte: finie
+      suivante: c45
+    - texte: rachetee
+      suivante: c46
+    - texte: retard
+      suivante: c20
+    - texte: due
+      suivante: c25
+    - texte: payee
+      suivante: c25
+    sinon: c45
+    lignes: []
+  - id: c20
+    type: 1
+    position: {x: 640, y: -60}
+    qui: {fileID: 0}
+    texte: "Attention vous n'avez pas pay\xE9 la dette de la semaine derni\xE8re,
+      10% est ajout\xE9 a celle ci."
+    auto: 0
+    duree: 5
+    selon: 
+    groupe: g42
+    appel: 
+    suivante: c25
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c25
+    type: 9
+    position: {x: 1040, y: 160}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g42
+    appel: g22
+    suivante: 
+    choix:
+    - texte: "Pay\xE9"
+      suivante: c47
+    - texte: Parti
+      suivante: c47
+    sinon: 
+    lignes: []
+  - id: c45
+    type: 1
+    position: {x: 640, y: 381.6}
+    qui: {fileID: 0}
+    texte: "Vous avez d\xE9ja rembourser votre dette."
+    auto: 0
+    duree: 3
+    selon: 
+    groupe: g42
+    appel: 
+    suivante: c47
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c46
+    type: 1
+    position: {x: 640, y: 620}
+    qui: {fileID: 0}
+    texte: "Votre dette a \xE9t\xE9 rachet\xE9e par l'agence des Fox. Vous ne devez
+      plus rien aux Hill."
+    auto: 0
+    duree: 3
+    selon: 
+    groupe: g42
+    appel: 
+    suivante: c47
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c47
+    type: 11
+    position: {x: 1440, y: 300}
+    qui: {fileID: 0}
+    texte: Fini
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g42
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c23
+    type: 10
+    position: {x: 22, y: 140}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g22
+    appel: 
+    suivante: c27
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c27
+    type: 1
+    position: {x: 360, y: 140}
+    qui: {fileID: 0}
+    texte: Pour votre dette, que souhaitez-vous faire ?
+    auto: 0
+    duree: 1
+    selon: 
+    groupe: g22
+    appel: 
+    suivante: 
+    choix:
+    - texte: Payer ma dette de la semaine (@Echeance$)
+      suivante: c4
+    - texte: "Payer la totalit\xE9 de ma dette (@DetteRestante$)"
+      suivante: c5
+    - texte: "V\xE9rifier le prix de ma dette"
+      suivante: c9
+    - texte: C'est tout.
+      suivante: c24
+    sinon: 
+    lignes: []
+  - id: c4
+    type: 5
+    position: {x: 900, y: 40}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g22
+    appel: 
+    suivante: c7
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: payer_echeance
+      valeurs: []
+  - id: c5
+    type: 5
+    position: {x: 900, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g22
+    appel: 
+    suivante: c7
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: tout_rembourser
+      valeurs: []
+  - id: c7
+    type: 1
+    position: {x: 1300, y: 80}
+    qui: {fileID: 0}
+    texte: "merci, votre paiement est bien pass\xE9."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g22
+    appel: 
+    suivante: c28
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c28
+    type: 11
+    position: {x: 1721, y: 78}
+    qui: {fileID: 0}
+    texte: "Pay\xE9"
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g22
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c9
+    type: 1
+    position: {x: 900, y: 380}
+    qui: {fileID: 0}
+    texte: Oui pas de soucis il vous reste @DetteRestante$ a payer.
+    auto: 0
+    duree: 1
+    selon: 
+    groupe: g22
+    appel: 
+    suivante: 
+    choix:
+    - texte: Retour...
+      suivante: c10
+    sinon: 
+    lignes: []
+  - id: c10
+    type: 6
+    position: {x: 1300, y: 420}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g22
+    appel: 
+    suivante: c27
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c24
+    type: 11
+    position: {x: 900, y: 640}
+    qui: {fileID: 0}
+    texte: Parti
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g22
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 48

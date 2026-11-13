@@ -1,0 +1,102 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Abatoir1.asset ».
+title: Abatoir1
+---
+<<oublier_cartes>>
+<<jump Abatoir1_c4>>
+===
+title: Abatoir1_c4
+---
+<<if connait_nom()>>
+    <<jump Abatoir1_c15>>
+<<else>>
+    <<jump Abatoir1_c14>>
+<<endif>>
+===
+title: Abatoir1_c14
+---
+<<retenir_carte "Abatoir1_c14">>
+Abatoir1: Bonjour, {nom_joueur()} bienvenue, vous avez des bêtes a vendre ? #qui:eb75e2bc5bcf
+-> J'ai des bêtes a vendre
+    <<jump Abatoir1_c19>>
+-> j'ai rien, au revoir
+    <<jump Abatoir1_c25>>
+===
+title: Abatoir1_c15
+---
+<<retenir_carte "Abatoir1_c15">>
+Abatoir1: salut {nom_joueur()} tu m'a ramener quoi de beau aujourd'hui ? #qui:eb75e2bc5bcf
+-> J'ai des bêtes a vendre
+    <<jump Abatoir1_c18>>
+-> j'ai rien, au revoir
+    <<jump Abatoir1_c16>>
+===
+title: Abatoir1_c16
+---
+<<stop>>
+===
+title: Abatoir1_c17
+---
+<<boutique>>
+<<stop>>
+===
+title: Abatoir1_c18
+---
+<<if bete_amenee()>>
+    <<jump Abatoir1_c17>>
+<<else>>
+    <<jump Abatoir1_c20>>
+<<endif>>
+===
+title: Abatoir1_c19
+---
+<<if bete_amenee()>>
+    <<jump Abatoir1_c22>>
+<<else>>
+    <<jump Abatoir1_c26>>
+<<endif>>
+===
+title: Abatoir1_c20
+---
+Abatoir1: Met tes bêtes dans l'enclos et revient me voir l'ami. #qui:eb75e2bc5bcf #duree:2
+<<jump Abatoir1_c21>>
+===
+title: Abatoir1_c21
+---
+<<stop>>
+===
+title: Abatoir1_c22
+---
+<<boutique>>
+<<stop>>
+===
+title: Abatoir1_c23
+---
+Abatoir1: Il faut que tu mettes les bêtes dans l'enclos a coté de la boutique. revient me voir quand c'est fait. #qui:eb75e2bc5bcf #duree:2
+<<jump Abatoir1_c24>>
+===
+title: Abatoir1_c24
+---
+<<stop>>
+===
+title: Abatoir1_c25
+---
+<<stop>>
+===
+title: Abatoir1_c26
+---
+<<if connait()>>
+    <<jump Abatoir1_c27>>
+<<else>>
+    <<jump Abatoir1_c23>>
+<<endif>>
+===
+title: Abatoir1_c27
+---
+Abatoir1: je viens de te dire de mettre les betes dans l'enclos de vente l'ami. #qui:eb75e2bc5bcf #duree:2
+<<jump Abatoir1_c24>>
+===
+title: Abatoir1__fin
+---
+<<stop>>
+===

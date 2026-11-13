@@ -170,7 +170,6 @@ namespace Ranch.Editeur
             return change;
         }
 
-        [MenuItem("Ranch/Migrations/Chevaux : tuyau d'arrosage de l'écurie")]
         public static void AjouterTuyauArrosage()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

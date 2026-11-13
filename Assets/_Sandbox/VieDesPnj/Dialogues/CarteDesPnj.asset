@@ -210,6 +210,30 @@ MonoBehaviour:
       width: 20
       height: 18
   pnj:
+  - fiche: {fileID: 11400000, guid: c3a8f94878cbc864da5f107052df2f76, type: 2}
+    nom: PnjSellerie
+    position: {x: 77.5, y: 3.1}
+    objet: Apparence
+  - fiche: {fileID: 11400000, guid: ff5d267c09bde8c4bad765ba5f237307, type: 2}
+    nom: Abatoir1
+    position: {x: 198.5, y: 3.1}
+    objet: Apparence
+  - fiche: {fileID: 11400000, guid: f0f3a1a396744084bb949ae1469bce70, type: 2}
+    nom: SecretaireFox
+    position: {x: -271.05655, y: 180.36316}
+    objet: Apparence
+  - fiche: {fileID: 11400000, guid: c7ef0755ba811e241a682cf300484069, type: 2}
+    nom: MarchandMateriel
+    position: {x: 155.6, y: -42.71}
+    objet: Apparence
+  - fiche: {fileID: 11400000, guid: 48a2c67ff46d10b46a5968d5cc833dd4, type: 2}
+    nom: Banquier
+    position: {x: 184.45787, y: -5.1495266}
+    objet: Apparence
+  - fiche: {fileID: 11400000, guid: 6c7746f113f19154780ff6effa280b22, type: 2}
+    nom: boucher1
+    position: {x: 65.35877, y: -95.14}
+    objet: Apparence
   - fiche: {fileID: 11400000, guid: 64bf20230e2382e49b72164bfe74d1f9, type: 2}
     nom: Commercant1
     position: {x: 141.5, y: -43.1}

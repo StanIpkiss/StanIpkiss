@@ -1,0 +1,234 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: boucher1
+  m_EditorClassIdentifier: 
+  groupes: []
+  titre: boucher1
+  personnage: {fileID: 11400000, guid: 6c7746f113f19154780ff6effa280b22, type: 2}
+  cartes:
+  - id: c1
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c3
+    type: 1
+    position: {x: 724, y: 430}
+    qui: {fileID: 0}
+    texte: "Bonjour, @NomJoueur bienvenue, vous avez des b\xEAtes a vendre ?"
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes a vendre"
+      suivante: c12
+    - texte: j'ai rien, au revoir
+      suivante: c18
+    sinon: 
+    lignes: []
+  - id: c6
+    type: 4
+    position: {x: 248, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c7
+    choix: []
+    sinon: c3
+    lignes:
+    - fonction: connait_nom
+      valeurs: []
+  - id: c7
+    type: 1
+    position: {x: 724, y: 148}
+    qui: {fileID: 0}
+    texte: salut @NomJoueur tu m'a ramener quoi de beau aujourd'hui ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes a vendre"
+      suivante: c11
+    - texte: j'ai rien, au revoir
+      suivante: c8
+    sinon: 
+    lignes: []
+  - id: c8
+    type: 2
+    position: {x: 1120, y: 228}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c9
+    type: 5
+    position: {x: 1560, y: -10.400002}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: boutique
+      valeurs: []
+  - id: c11
+    type: 4
+    position: {x: 1120, y: 56}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c9
+    choix: []
+    sinon: c13
+    lignes:
+    - fonction: bete_amenee
+      valeurs: []
+  - id: c12
+    type: 4
+    position: {x: 1135.2, y: 481.59998}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c15
+    choix: []
+    sinon: c16
+    lignes:
+    - fonction: bete_amenee
+      valeurs: []
+  - id: c13
+    type: 1
+    position: {x: 1560, y: 148}
+    qui: {fileID: 0}
+    texte: "Met tes b\xEAtes dans l'enclos et revient me voir."
+    auto: 0
+    duree: 2
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c14
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c14
+    type: 2
+    position: {x: 1984.7999, y: 148}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c15
+    type: 5
+    position: {x: 1560, y: 481.59998}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: boutique
+      valeurs: []
+  - id: c16
+    type: 1
+    position: {x: 1560, y: 640}
+    qui: {fileID: 0}
+    texte: "Met tes b\xEAtes dans l'enclos et revient me voir."
+    auto: 0
+    duree: 2
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c17
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c17
+    type: 2
+    position: {x: 1984.7999, y: 640}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c18
+    type: 2
+    position: {x: 1135.2, y: 692.8}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 19

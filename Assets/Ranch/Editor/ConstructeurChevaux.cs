@@ -225,7 +225,6 @@ namespace Ranch.Editeur
             return change;
         }
 
-        [MenuItem("Ranch/Migrations/Chevaux : séance de saut (carrière et sa pancarte)")]
         public static void AjouterSeanceSaut()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

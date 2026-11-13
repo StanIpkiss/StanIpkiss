@@ -56,6 +56,39 @@ namespace Ranch
         public Color[] couleursPantalons;
         public Color[] couleursChaussures;
         public Color[] couleursChapeaux;
+        // Un coloris de chapeau de cowboy (2026-11-12, Benjamin : « la couleur du chapeau et la couleur des éléments décoratifs : dans la
+        // boutique ça doit prendre en compte les deux ») : le feutre + les ornements. Pastille coupée en deux dans la boutique.
+        [System.Serializable]
+        public struct ColorisCowboy
+        {
+            [Tooltip("Le feutre (calotte + bord). Il sert aussi à reconnaître le coloris (sauvegarde, garde-robe) : deux coloris n'ont jamais le même feutre.")]
+            public Color feutre;
+            [Tooltip("Les ornements : ruban, tresse, cuir, cordon, concho (le métal garde le sien). Leurs nuances (brins clairs et foncés, tranches) suivent.")]
+            public Color ornement;
+            public ColorisCowboy(Color32 f, Color32 o) { feutre = f; ornement = o; }
+        }
+
+        [Tooltip("Les coloris des chapeaux de cowboy : feutre + ornements. Départ : les coloris de Blender (Sable, Marron clair, Marron foncé, Noir) + gris fumée, crème, bordeaux.")]
+        public ColorisCowboy[] colorisCowboy =
+        {
+            new ColorisCowboy(new Color32(0xC8, 0xA2, 0x6E, 0xFF), new Color32(0x5E, 0x3B, 0x22, 0xFF)),   // sable, ruban brun
+            new ColorisCowboy(new Color32(0xCC, 0x9A, 0x66, 0xFF), new Color32(0x8A, 0x5A, 0x2B, 0xFF)),   // marron clair, ambre
+            new ColorisCowboy(new Color32(0x7E, 0x45, 0x28, 0xFF), new Color32(0x24, 0x1C, 0x17, 0xFF)),   // marron foncé, presque noir
+            new ColorisCowboy(new Color32(0x2E, 0x29, 0x25, 0xFF), new Color32(0x5A, 0x3A, 0x24, 0xFF)),   // noir, brun
+            new ColorisCowboy(new Color32(0x6E, 0x6A, 0x66, 0xFF), new Color32(0x23, 0x20, 0x1E, 0xFF)),   // gris fumée, noir
+            new ColorisCowboy(new Color32(0xE6, 0xD6, 0xB8, 0xFF), new Color32(0x6B, 0x41, 0x28, 0xFF)),   // crème, brun
+            new ColorisCowboy(new Color32(0x6A, 0x2A, 0x2A, 0xFF), new Color32(0x1E, 0x1A, 0x18, 0xFF)),   // bordeaux, noir
+        };
+
+        // L'ornement qui va avec ce feutre (Color.clear : pas un coloris du catalogue, les ornements gardent leur couleur).
+        public Color OrnementCowboy(Color feutre)
+        {
+            if (feutre.a <= 0f || colorisCowboy == null) return Color.clear;
+            foreach (var c in colorisCowboy)
+                if (Mathf.Abs(c.feutre.r - feutre.r) + Mathf.Abs(c.feutre.g - feutre.g) + Mathf.Abs(c.feutre.b - feutre.b) < 0.01f)
+                    return c.ornement.a > 0f ? c.ornement : Color.clear;
+            return Color.clear;
+        }
 
         // La peau et les cheveux d'origine du pack, MESURÉS dans la palette par le menu (la plus fréquente d'une tête, d'une pièce de
         // cheveux) : notées à la main, elles ne tombaient pas juste et la peau n'était pas reconnue (visage foncé, bras couleur

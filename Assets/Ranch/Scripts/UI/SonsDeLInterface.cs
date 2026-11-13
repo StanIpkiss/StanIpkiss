@@ -29,9 +29,16 @@ namespace Ranch
             public SonInterface raccrochage = new SonInterface();
         }
 
+        [System.Serializable]
+        public class Commerces
+        {
+            [Tooltip("Une vente conclue (la transaction). Vide : un petit « cling » de pièces fabriqué par le jeu.")]
+            public SonInterface vente = new SonInterface();
+        }
+
         public void Precharger()
         {
-            foreach (var son in new[] { commun.survol, commun.clic, commun.onglet, commun.refus, pancartes.prise, pancartes.raccrochage })
+            foreach (var son in new[] { commun.survol, commun.clic, commun.onglet, commun.refus, pancartes.prise, pancartes.raccrochage, commerces.vente })
                 son.Precharger();
         }
 
@@ -39,5 +46,7 @@ namespace Ranch
         public Commun commun = new Commun();
         [Tooltip("Toutes les pancartes.")]
         public Pancartes pancartes = new Pancartes();
+        [Tooltip("Les commerces (vente au boucher…).")]
+        public Commerces commerces = new Commerces();
     }
 }

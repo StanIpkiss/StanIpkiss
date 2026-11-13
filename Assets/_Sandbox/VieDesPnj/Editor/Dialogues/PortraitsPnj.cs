@@ -18,7 +18,8 @@ namespace Ranch.Editeur
             if (!fiche) return null;
             if (cache.TryGetValue(fiche, out var deja) && deja.image && deja.version == fiche.Version) return deja.image;
             var image = Photographier(fiche);
-            if (deja.image && deja.image != image) Object.DestroyImmediate(deja.image);
+            // l'ancienne photo n'est PAS détruite : la liste des personnages ou une carte l'affiche peut-être encore (2026-11-13, Benjamin :
+            // « quand je clique sur un personnage, sa photo s'enlève » — la fiche relue change de Version, l'ancienne image était détruite)
             cache[fiche] = (fiche.Version, image);
             return image;
         }

@@ -266,7 +266,7 @@ namespace Ranch
         {
             numero = numero, sexe = (int)sexe, paturage = paturage ? paturage.name : "",
             // Une bête échappée est sauvée dans son pâturage (au rechargement, elle y est).
-            position = AvecLeJoueur || EnConduite || Echappee ? paturage.PointAleatoire() : transform.position,
+            position = paturage && (AvecLeJoueur || EnConduite || Echappee) ? paturage.PointAleatoire() : transform.position,
             rotationY = transform.eulerAngles.y,
             soif = soif, faim = faim, sante = sante, poids = poids, ageMinutes = ageMinutes,
             gestationRestante = gestationRestante, reposRestant = reposRestant,
@@ -283,7 +283,8 @@ namespace Ranch
                 if (!paturage) paturage = FindAnyObjectByType<Paturage>();
                 var depart = paturage;
                 paturage = null;
-                ChangerDePaturage(depart);
+                // Aucun pâturage dans la scène (la carte principale, 2026-11-10) : elle vit dehors, là où elle est (VivreSansPaturage).
+                if (depart) ChangerDePaturage(depart);
             }
 
             if (restauree != null)
@@ -320,7 +321,11 @@ namespace Ranch
                 }
 
             if (meneurAuDepart) Prendre(meneurAuDepart);
-            else if (!Sauvage) CommencerErrance();
+            else if (!Sauvage)
+            {
+                if (paturage) CommencerErrance();
+                else ResterDehors();
+            }
             finPause = Time.time + Random.Range(0f, reglages.pauseErrance.y);
             AjusterTaille();
         }
@@ -350,7 +355,11 @@ namespace Ranch
             if (!paturage)
             {
                 RejoindrePaturage();
-                if (!paturage) return;
+                if (!paturage)
+                {
+                    VivreSansPaturage();
+                    return;
+                }
                 if (activite != Activite.Menee) CommencerErrance();
             }
             // Dans la remorque, tout est figé (jauges, santé, âge) : le trajet ne pénalise pas la bête.
@@ -421,6 +430,8 @@ namespace Ranch
         {
             var joueur = Joueur.Actuel;
             if (!joueur || Sauvage) return FinirRabattage();
+            // Dans un enclos de vente, elle attend l'acheteur : le joueur qui passe ne la fait pas fuir (elle sortirait par l'entrée).
+            if (EnclosVente.Contenant(transform.position)) return FinirRabattage();
             if (reactivite < 0f) reactivite = Random.Range(0.85f, 1.15f);
             if (!mainsDuJoueur) mainsDuJoueur = joueur.GetComponent<Mains>();
             bool aCheval = mainsDuJoueur && mainsDuJoueur.Monture && mainsDuJoueur.Monture.EnSelle;
@@ -1270,6 +1281,14 @@ namespace Ranch
         // Un point dehors, près de l'endroit où elle est sortie : jamais dans un pâturage (elle ne rentre pas seule).
         Vector3 PointDehors()
         {
+            // Laissée dans un enclos de vente : elle flâne dedans, sans jamais en sortir d'elle-même.
+            var enclos = EnclosVente.Contenant(centreEchappee);
+            if (enclos)
+            {
+                Vector3 dedans = enclos.PointInterieur();
+                dedans.y = transform.position.y;
+                return dedans;
+            }
             for (int essai = 0; essai < 8; essai++)
             {
                 var cercle = Random.insideUnitCircle * reglages.rayonEchappee;
@@ -1277,6 +1296,40 @@ namespace Ranch
                 if (!Paturage.Contenant(point)) return point;
             }
             return transform.position;
+        }
+
+        // Sans aucun pâturage dans la scène : elle flâne dehors autour de là où elle est (comme laissée hors d'un pâturage), sans boire ni
+        // manger ni vieillir ; on la prend au licol, on la pousse, on la lâche. Dès qu'un pâturage existe, elle le rejoint (Update).
+        void ResterDehors()
+        {
+            LibererPlaces();
+            laissee = true;
+            activite = Activite.Echappee;
+            centreEchappee = transform.position;
+            destination = PointDehors();
+            finPause = Time.time + 1f;
+        }
+
+        void VivreSansPaturage()
+        {
+            if (activite != Activite.Transportee)
+            {
+                if (!Libre) rabattue = false;
+                else if (Rabattre())
+                {
+                    AnimerTeteEtQueue();
+                    AjusterTaille();
+                    return;
+                }
+                if (activite == Activite.Menee) SuivreMeneur();
+                else
+                {
+                    if (activite != Activite.Echappee) ResterDehors();
+                    Agir();
+                }
+            }
+            AnimerTeteEtQueue();
+            AjusterTaille();
         }
 
         void CommencerErrance()

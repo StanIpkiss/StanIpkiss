@@ -1,110 +1,120 @@
 # Interface : HUD, menus, fiches, boussole
 
-Dossier : `Assets/Ranch/Scripts/UI/`. Textes en TextMeshPro. Règle de Benjamin : rien d'affiché qui ne soit
-indispensable (mémoire « UI minimale »).
-Relu le 2026-11-08 (photo de la fiche par race du cheval, menu « Photographier les races de chevaux ») ; perf le même jour (sans changement visible : `PortraitCheval` lit sa prise en asynchrone, `RepereCalme` ne touche plus sa couleur invisible, `StyleRanch.Grossir` n'écrit plus au repos) ; avant : 2026-11-05 (fiche du cheval : planchette, carte du cheval, boutons en relief ; polices Merriweather et Source Sans 3) ; avant : 2026-11-04 (tout texte affiché passe par `Langue.T`, voir `Langue.md`) ; avant : 2026-11-02.
+Dossier : `Assets/Ranch/Scripts/UI/`. Textes en TextMeshPro, tous passés par `Langue.T` (voir `Langue.md`).
+Relu le 2026-11-12 (fiche allégée : historique retiré).
 
-## Le style commun (2026-11-05)
+## Règles de Benjamin (toujours valables)
 
-- **La fiche du cheval est une feuille de papier sur une planchette** (Benjamin, 2026-11-05 : horizontale, pas de plein écran, la caméra plongée reste ; ni effet verre) : un canvas `Fiche du cheval` dans le monde, enfant de la caméra (`PlancheCheval.PlacerFiche`, `DistanceFiche`, `InclinaisonFiche`, `PartEcran`). Images dans `Resources/Fiche` : `Planchette` (bois, pile de feuilles, filet imprimé), `Pince`. La planche 3D s'efface pendant la lecture ; seul le choix du cheval y reste écrit. Elle vient du panneau accroché et y retourne : voir `Pancartes.md`.
-- La confirmation de changement de spécialisation est une seconde feuille posée sur la première.
-- **Barres** : les images de Benjamin (`Resources/Fiche/Barre_*`) : rainure longue ou courte selon le format, pour que les graduations ne s'étirent pas ; remplissage vert ou orange (teinté rouge au plus bas), étiré sans déformer ses bouts. `Barre_Creme` n'est pas encore utilisée.
-- **Sons de l'interface** (`SonsInterface`, 2026-11-05) : `ReglagesRanch` > section **Son** > **Sons Interface**, par catégories : `commun` (survol, clic, onglet, refus), `pancartes` (prise, raccrochage) ; chaque son a son clip, son volume, sa `variation` de hauteur ; sans clip, le silence. Le début d'un clip est sauté tout seul jusqu'au vrai coup, à 10 % du pic (`SonInterface.Debut`, à la première écoute, Load Type Decompress On Load ; la console dit où chacun démarre). Les clips sont préchargés au chargement de la scène (`Precharger`). `onglet` vide : le son du clic. Un menu joue `SonsInterface.Sons.commun.clic.Jouer()`. Une catégorie de plus (magasins, vêtements) s'ajoute dans `SonsDeLInterface` quand on la branche. Branchés : fiche du cheval et toutes les pancartes, pas encore les autres menus. Fichiers audio : `Assets/Ranch/Sons/UI/` (`UIInterface`, `Essais`). Import vérifié le 2026-11-08 : Decompress On Load, Vorbis, clips de moins de 300 Ko, rien à optimiser (le mono changerait l'image stéréo : pas fait).
-- **Taille des images** : Unity réduit une image dont les côtés ne sont pas des puissances de 2, sans garder ses proportions (trophée écrasé, chapeau étiré, 2026-11-05). Une image affichée avec ses proportions (`Dessin` : `Icone_*`, `Hex_*`) est donc un carré de 2^n pixels, transparent autour du dessin.
-- **Photo par race (2026-11-08)** : menu **Ranch > Outils > Photographier les races de chevaux** (`Editor/Outils/PhotosRacesChevaux.cs`) : pour chaque `RaceCheval`, le premier prefab de `Prefabs/` dont la racine porte un `Cheval` de cette race est posé dans une scène de prévisualisation (la scène ouverte n'est pas touchée) et photographié avec les réglages de `PortraitCheval` (cible, caméra, pose `idle_main`, détourage : méthodes `static` partagées), lumière : couleur et force du soleil de la scène ouverte, direction fixe (`DirectionLumiere`). Écrit `Resources/Fiche/Portraits/<Race>.png` (512 × 575, importé sans mise en puissance de 2 ni compression ni mipmaps). Race sans prefab : ignorée (console). En jeu, `PortraitCheval.Montrer` prend d'abord la photo de la race du cheval (chargée une fois par race), avec le fondu, sans caméra ni lecture GPU ; la saleté et le brossage ne s'y voient pas (accepté). Sinon, comme avant :
-- **Photo fixe** : déposer `Resources/Fiche/Portrait_Cheval.png` : le jeu l'utilise à la place de toute prise en jeu.
+- **Rien d'affiché qui ne soit indispensable** ; **aucun texte d'aide à l'écran** (règle du 2026-10-28, CLAUDE.md) : pas d'invite, pas de ligne de commandes, pas de conseil. L'info passe par des images et le comportement du monde.
+- **Exception : les objectifs** (voir « Objectifs » plus bas).
+- **Polices** : Merriweather pour les titres, Source Sans 3 pour le reste (chargées par `StyleRanch`). Pas d'autre police sans lui demander.
+- **Sons dans chaque interface** : survol, clic, refus, ouverture/fermeture dans tout commerce, menu, cabine, dialogue (`SonsInterface`).
+- **DA des menus de commerce** : cadre simple, pro, pas cartoon (pas de planchette) ; référence : `MenuBoucher`. La planchette est réservée à la fiche du cheval.
+- **Taille des images** : Unity réduit une image dont les côtés ne sont pas des puissances de 2 sans garder ses proportions (trophée écrasé). Une image affichée avec ses proportions (`Dessin` : `Icone_*`, `Hex_*`) est un carré de 2^n pixels, transparent autour du dessin.
 
-- **`StyleRanch`** : les couleurs (crème, brun, or), les polices du projet (`Titre` : Merriweather ; `Courante`, `Moyenne`, `Grasse` : Source Sans 3 ; converties pour TextMesh Pro à la première demande, toutes langues), les images (`Image(nom)`, `Dessin`), les panneaux arrondis (`Arrondi`). Tout se charge depuis `Resources/Polices` et `Resources/Fiche` : rien à régler dans une scène.
-- **Fiche du cheval** (`PlancheCheval`), d'après son image de référence : à gauche la carte du cheval (`Panneau_Cheval` : un de ses paysages très flou, brun doux, contour blanc fin et discret `Contour_Lumineux` par-dessus ; le cheval détouré en gros plan, fondu par `Panneau_Cheval_Fondu` ; le nom, son identité (symbole `Icone_Male` ou `Icone_Femelle`, `Cheval.Age`) et les 5 jauges crème, `Barre_Creme` sur un rail clair) ; à droite le titre et `Bandeau_Titre`, sa petite phrase, les 3 grandes cartes de spécialisation (`Carte_*` tons sable, grande icône blanche, nom dessous, fin contour clair et léger ; l'ouverte : plus sombre, pastille cochée) et les compétences en boutons à fin liseré, comme sa référence (`Bouton_Creme`, hexagone, nom et phrase à gauche, pourcentage et barre courte à droite, sans ombre : seule la confirmation en a une, `PoserOmbre`). Plus de degré (« maladroit », retiré par Benjamin) : le pourcentage, ou la coche ; l'étiquette miel ne sert qu'à une séance en cours. Un refus s'écrit en bandeau (`Bouton_Brun`) par-dessus le bas. Pendant une séance, son texte remplace la description.
-- **`PortraitCheval`** : une **photo fixe** du vrai cheval, tête et encolure en gros plan, de trois quarts, prise à l'ouverture (Benjamin : pas une vidéo) et **détourée** : la prise se fait sur un fond magenta, deux fois plus grande (`Largeur`, `Hauteur`) ; `Detourer` efface la couleur du coin et réduit de moitié, le cheval se tient donc dans le décor de la carte. Le temps de `ImagesDePrise` images, ses rendus passent sur la couche 31, seule vue par sa caméra (celle du joueur la garde) ; puis tout revient. Toujours la même pose : à la prise, les os reçoivent le clip `idle_main` (`ClipDePose`) par-dessus l'Animator, qui reprend seul. Si le cadrage déplaît : `PlaceCamera`, `ChampDeVision`.
-- **Lecture de la prise (2026-11-08)** : `AsyncGPUReadback` au lieu de `ReadPixels` (le jeu n'attend plus le GPU) : la photo arrive quelques images après la dernière prise, avec le fondu habituel ; les rendus sont restaurés tout de suite. La **première photo de la session** est lue à l'ancienne (référence) et sert à mesurer l'ordre des lignes de la lecture asynchrone (`Comparer`, `SensLecture`) ; si la mesure est incertaine, ou si l'API ne sait pas lire en asynchrone, ou en cas d'erreur : `ReadPixels`. Ouvrir une autre fiche avant l'arrivée ignore la lecture en route (`generation`).
-- **Le relief** : formes dessinées par code à la taille de chaque élément : `StyleRanch.Relief` (dégradé, bordure, reflet ; `densite` plus basse pour une grande surface), `Rainure`, `Remplissage`, `Surface`. Pas de flèche sur les compétences (retirées, Benjamin) : pourcentage, ou coche une fois maîtrisée.
-- Une compétence maîtrisée (100 %) ne se clique plus : coche verte à la place du pourcentage, carte teintée, pas de survol (`PlancheCheval.Cliquable`). Les boutons du débogage la relancent quand même.
-- **Survol** (`StyleRanch.Survol`, `OrClair`, `Approcher`, `Grossir`) : un miel chaud au lieu du blanc, une transition douce, un léger grossissement autour du centre (`PlancheCheval.GrossiLigne`, `GrossiCarte`, `GrossiBouton`).
-- La fiche du cheval se lit de plus près et plus droite que les autres pancartes (`FichePancarte.positionFicheCheval`, `inclinaisonFicheCheval`).
-- Images de Benjamin (`Resources/Fiche`) : les 3 cartes découpées dans un seul de ses paysages, pour des couleurs identiques ; le reste tiré de sa planche ; hexagones Désensibilisation, Corde, Troupeau : générés par Benjamin dans ChatGPT.
+## Le style commun : `StyleRanch`
+
+- Couleurs (crème, brun, or, `OrClair`), polices (`Titre` : Merriweather ; `Courante`, `Moyenne`, `Grasse` : Source Sans 3 ; converties pour TextMesh Pro à la première demande, toutes langues), images (`Image(nom)`, `Dessin`), panneaux arrondis (`Arrondi`). Tout se charge depuis `Resources/Polices` et `Resources/Fiche` : rien à régler dans une scène.
+- **Relief** dessiné par code à la taille de chaque élément : `Relief` (dégradé, bordure, reflet ; `densite` plus basse pour une grande surface), `Rainure`, `Remplissage`, `Surface`.
+- **Survol** (`Survol`, `OrClair`, `Approcher`, `Grossir`) : un miel chaud au lieu du blanc, transition douce, léger grossissement autour du centre.
+
+## Sons de l'interface (`SonsInterface`, `SonsDeLInterface`)
+
+- `ReglagesRanch` > section **Son** > **Sons Interface**, par catégories : `commun` (survol, clic, onglet, refus), `pancartes` (prise, raccrochage), **Commerces** (`vente` ; vide = son fabriqué par le menu du boucher). Chaque son : clip, volume, `variation` de hauteur ; sans clip, le silence. `onglet` vide : le son du clic.
+- Un menu joue `SonsInterface.Sons.commun.clic.Jouer()`. Une catégorie de plus s'ajoute dans `SonsDeLInterface`.
+- Le début d'un clip est sauté jusqu'au vrai coup, à 10 % du pic (`SonInterface.Debut`, Load Type Decompress On Load ; la console dit où chacun démarre). Clips préchargés au chargement de la scène (`Precharger`).
+- Fichiers : `Assets/Ranch/Sons/UI/` (`UIInterface`, `Essais`). Import : Decompress On Load, Vorbis, < 300 Ko (le mono changerait l'image stéréo : pas fait).
+- Survol (`commun.survol`, « Very_soft_short_wind_#1 ») : fichier remonté de +15 dB (original dans `Sauvegardes/Sons-avant-gain/`) ; plus fort ou plus doux : son volume dans ReglagesRanch.
+
+## Fiche du cheval (`PlancheCheval`, `PortraitCheval`)
+
+- **Une feuille de papier sur une planchette** (Benjamin : horizontale, pas de plein écran, caméra plongée gardée, ni effet verre ni cadre en bois). Canvas `Fiche du cheval` dans le monde, enfant de la caméra (`PlancheCheval.PlacerFiche`, `DistanceFiche`, `InclinaisonFiche`, `PartEcran`). Images dans `Resources/Fiche` : `Planchette`, `Pince`. La planche 3D s'efface pendant la lecture ; elle vient du panneau accroché et y retourne (voir `Pancartes.md`). Se lit de plus près et plus droite que les autres pancartes (`FichePancarte.positionFicheCheval`, `inclinaisonFicheCheval`).
+- Ouverte par `FicheCheval` (une `Pancarte`) via `FichePancarte` en mode « cheval ». Compétences cliquables à la souris : lancent une séance (voir `Education.md`).
+- **À gauche, la carte du cheval** (`Panneau_Cheval` : paysage très flou, contour blanc fin `Contour_Lumineux`) : le cheval détouré en gros plan (fondu `Panneau_Cheval_Fondu`), le nom, l'identité (`Icone_Male` / `Icone_Femelle`, `Cheval.Age`), les 5 jauges crème (`Barre_Creme` sur un rail clair).
+- **À droite** : titre et `Bandeau_Titre`, sa petite phrase, les 3 cartes de spécialisation (`Carte_*`, découpées dans un seul paysage pour des couleurs identiques ; l'ouverte : plus sombre, pastille cochée), les compétences en boutons à fin liseré (`Bouton_Creme`, hexagone, nom et phrase à gauche, pourcentage et barre courte à droite, sans ombre ; seule la confirmation en a une, `PoserOmbre`).
+- **Refus de Benjamin** : plus de degré (« maladroit ») ni de flèche sur les compétences : le pourcentage, ou la coche. Compétence à 100 % : coche verte, carte teintée, plus cliquable ni survolée (`PlancheCheval.Cliquable`) ; les boutons du débogage la relancent quand même. L'étiquette miel ne sert qu'à une séance en cours ; pendant une séance, son texte remplace la description.
+- Un refus s'écrit en bandeau (`Bouton_Brun`) par-dessus le bas. La confirmation de changement de spécialisation est une seconde feuille posée sur la première.
+- Survol : `PlancheCheval.GrossiLigne`, `GrossiCarte`, `GrossiBouton`.
+- **Barres** (`Resources/Fiche/Barre_*`, images de Benjamin) : rainure longue ou courte selon le format (les graduations ne s'étirent pas) ; remplissage vert ou orange (rouge au plus bas), étiré sans déformer ses bouts.
+- Hexagones Désensibilisation, Corde, Troupeau : générés par Benjamin (ChatGPT).
+
+### La photo du cheval (`PortraitCheval`)
+
+Une **photo fixe** (Benjamin : pas une vidéo), tête et encolure de trois quarts, détourée. Ordre de priorité :
+1. **Photo fixe** : `Resources/Fiche/Portrait_Cheval.png` s'il existe, à la place de tout.
+2. **Photo par race** : `Resources/Fiche/Portraits/<Race>.png` (512 × 575, sans mise en puissance de 2, compression ni mipmaps), faite par **Ranch > Outils > Photographier les races de chevaux** (`Editor/Outils/PhotosRacesChevaux.cs`) : premier prefab de `Prefabs/` dont la racine porte un `Cheval` de cette race, posé dans une scène de prévisualisation (la scène ouverte n'est pas touchée), mêmes réglages que `PortraitCheval` (méthodes `static` partagées), lumière : soleil de la scène ouverte, direction fixe (`DirectionLumiere`). Race sans prefab : ignorée. Chargée une fois par race ; saleté et brossage ne s'y voient pas (accepté).
+3. **Prise en jeu** : sur fond magenta, deux fois plus grande (`Largeur`, `Hauteur`) ; `Detourer` efface la couleur du coin et réduit de moitié. Pendant `ImagesDePrise` images, les rendus passent sur la couche 31, seule vue par sa caméra. Pose fixe : clip `idle_main` (`ClipDePose`) appliqué aux os par-dessus l'Animator. Cadrage : `PlaceCamera`, `ChampDeVision`.
+   - Lecture par `AsyncGPUReadback` (le jeu n'attend pas le GPU). La première photo de la session est lue par `ReadPixels` et sert à mesurer l'ordre des lignes (`Comparer`, `SensLecture`) ; mesure incertaine, API incapable ou erreur : `ReadPixels`. Ouvrir une autre fiche avant l'arrivée ignore la lecture en route (`generation`).
 
 ## Deux sortes de menus
 
 | | `MenuPnj` | `MenuFlottant` |
 |---|---|---|
 | Panneau | existe dans la scène (construit par le générateur, `ConstructeurMagasin`…) | créé par code à la 1re ouverture (`Obtenir(ref instance)`), sur le Canvas de l'InterfaceJeu |
-| Dérivés | MenuMagasin (MenuMateriel, MenuMarche, MenuTerrains, MarchandFoin), MenuVente, MenuBilanJournee | MenuStockage, MenuDialogue |
+| Dérivés | MenuMagasin (MenuMateriel, MenuMarche, MenuTerrains, MarchandFoin), MenuVente, MenuBilanJournee | MenuStockage, MenuDialogue, MenuBoucher |
 | Ouverture | `Ouvrir(mains, horaires)` | `OuvrirPour(mains)` (flou derrière sauf `Flouter` faux) |
 | Fermeture | [E] ou Échap (sauf `FermeAuClavier` faux), commerce qui ferme, `Rafraichir()` faux | [E] ou Échap, `Rafraichir()` faux ; curseur reverrouillé 3 images après |
 
-Les deux : `[DefaultExecutionOrder(10)]` (après Interaction : la touche qui ouvre ne referme pas dans la même image),
-`mains.MiniJeuEnCours`, `mains.MenuOuvert`, `Joueur.RegardBloque`, curseur libre ; `Rafraichir()` chaque image.
-`FabriqueUI.AssurerClics(canvas)` ajoute un GraphicRaycaster et un EventSystem (module du nouvel Input System) s'ils
-manquent.
+- Les deux : `[DefaultExecutionOrder(10)]` (après Interaction : la touche qui ouvre ne referme pas dans la même image), `mains.MiniJeuEnCours`, `mains.MenuOuvert`, `Joueur.RegardBloque`, curseur libre ; `Rafraichir()` chaque image.
+- `FabriqueUI.AssurerClics(canvas)` ajoute un GraphicRaycaster et un EventSystem (nouvel Input System) s'ils manquent.
+- **Panneau orphelin** : à chaque scène chargée (`SceneManager.sceneLoaded`, après les Awake), un panneau « Menu… » affiché à la racine d'un Canvas qu'aucun `MenuPnj` ne gère (PNJ supprimé avec son bâtiment) est caché, avec un message console (on peut le supprimer de la scène).
+- **À faire** : la ligne d'aide en bas des menus de magasin (« Clic : voir un produit · Molette : défiler · [E] ou Échap : fermer », `ConstructeurMagasin`) est contraire à la règle « aucun texte d'aide ».
 
-**Panneau orphelin** (2026-11-02) : le panneau d'un `MenuPnj` est caché par son menu (sur le PNJ) à l'Awake ; PNJ supprimé (avec son bâtiment), le
-panneau restait affiché, vide, dès le lancement (« MenuFoin », puis MenuMarche, MenuMateriel, MenuTerrains dans le bac à sable). Maintenant, à chaque
-scène chargée (`SceneManager.sceneLoaded`, après les Awake), un panneau « Menu… » à la racine d'un Canvas, affiché, qu'aucun MenuPnj ne gère, est caché
-(message dans la console : on peut le supprimer de la scène). Banc `InterfaceOrpheline`. **À faire** : la ligne d'aide en bas des menus (« Clic : voir un
-produit · Molette : défiler · [E] ou Échap : fermer ») est contraire à la règle « aucun texte d'aide ».
+## InterfaceJeu : le HUD (aucune logique de jeu)
 
-## InterfaceJeu — le HUD (aucune logique de jeu)
-
-- **Aucun texte d'aide à l'écran** (règle de Benjamin du 2026-10-28, voir CLAUDE.md) : plus d'invite au centre, plus de commandes en bas (cheval, mini-jeux, PC),
-  plus de ligne de l'objet tenu au-dessus de la barre. `Viser(utilisable)` : quand on vise ce qui est utilisable, le point du viseur (« Viseur ») est caché et seul un petit
-  cercle reste (« CercleViseur », créé par code) ; `AfficherInvite(texte, peutAgir)` ne fait plus que ça (le texte est ignoré). `AfficherConsigne(texte)` (en bas) ne sert plus qu'au texte
-  d'une séance d'éducation. `AfficherMessage(texte)` (en haut, 2 s en temps réel) : les messages courts (refus, « Inventaire plein », « Panier plein »).
-  Les scènes construites avant gardent des objets « Invite » et « EnMain » vides, inutilisés. **Plus de fiche de la bête visée** (retirée le 2026-10-28, à la demande
-  de Benjamin, avec sa création dans le générateur) : l'état d'une bête se lit dans sa roue d'actions (part « État »). Les scènes construites avant gardent
-  un objet « Inspection » caché, inutilisé.
+- `Viser(utilisable)` : sur ce qui est utilisable, le point du viseur (« Viseur ») est caché, seul un petit cercle reste (« CercleViseur »). `AfficherInvite(texte, peutAgir)` ne fait plus que ça (texte ignoré).
+- `AfficherConsigne(texte)` (en bas) : seulement le texte d'une séance du cheval (`Interaction`). `AfficherMessage(texte)` (en haut, 2 s en temps réel) : messages courts (refus, « Inventaire plein »).
+- **Retirés à la demande de Benjamin** : invite au centre, commandes en bas, ligne de l'objet tenu, fiche de la bête visée (l'état d'une bête se lit dans sa roue d'actions, part « État »). Les vieilles scènes gardent des objets « Invite », « EnMain », « Inspection » vides, inutilisés.
 - L'argent en continu.
-- `AfficherMonture(cheval)` : les jauges rondes du cheval monté en bas à droite de l'écran (`JaugesMonture`, créé par code à la première monte ; voir `Chevaux.md`,
-  « Jauges en selle »).
-- Masquer toute l'interface : `ReglagesRanch.masquerInterface` (aussi en Play), inversé par [F1]
-  (`toucheMasquerInterface`) ; et `InterfaceJeu.Masquer(true/false)` (un compteur) quand le jeu la cache un moment (la fiche d'un cheval en main).
+- `AfficherMonture(cheval)` : jauges rondes du cheval monté en bas à droite (`JaugesMonture`, créé par code ; voir `Chevaux.md`).
+- Masquer toute l'interface : `ReglagesRanch.masquerInterface` (aussi en Play), inversé par [F1] (`toucheMasquerInterface`) ; `InterfaceJeu.Masquer(true/false)` (un compteur) quand le jeu la cache un moment (pancarte lue, dialogue).
+
+## Objectifs (`Objectifs.cs`)
+
+Règle de Benjamin (exception voulue à « aucun texte d'aide ») :
+- **Phrase courte, en gras, à gauche, un peu au-dessus du milieu** (140 px de référence), avec une **case** ; fait : case **cochée** (deux traits verts), texte **vert**, puis fondu (1,4 s + 0,5 s).
+- Un objectif dit **quoi faire, jamais quelle touche**, et c'est un **vrai but** à finir, pas chaque action pour y arriver (refusé : « Poser la couverture », une ligne par pièce ou par étape), jamais un constat ou une explication.
+- API : `Objectifs.Ajouter(clé, texte)`, `Cocher(clé)`, `Retirer(clé)` (effacé sans coche), `Echouer(clé, raison)` (croix rouge, raison en rouge, 2,5 s) ; `Affiche`, `Coche`, `Texte` pour les essais. Créé tout seul (un canvas par-dessus le jeu).
+- Branché : séances de compétences (`EducationCheval` : lieu + « … • • • »), `SeanceCorde`, `SeanceDesensibilisation`, `SeanceTroupeau` (« Aller à la carrière », puis le but), rodéo (« Rester sur le cheval », `Cheval`, `ChevalCompetences`).
+
+## La roue d'actions (`RoueActions`)
+
+- Ouverte par un appui long sur [E] sur ce qui implémente `IActionsRoue` (le cheval ; voir `Elevage.md`). Anneau en parts égales ; pas de curseur : la souris pousse un point, [E] relâché fait l'action choisie.
+- **Action d'état** (`ActionRoue.titre` + `jauges`, des `JaugeRoue` : nom, image, valeur lue en direct, seuil) : ne fait rien au relâché ; survolée, elle ouvre à droite un panneau d'anneaux (cadre arrondi doré, titre, un anneau par jauge : rouge ≤ 20 / orange ≤ seuil / vert, image et % au centre). Pas de nom sous les anneaux (Benjamin : l'image suffit).
+- Images dessinées par code (`IconesRoue`).
+
+## MenuDialogue (MenuFlottant)
+
+- `MenuDialogue.Ouvrir(mains, qui, texte, (réponse, suite)…)` : rectangle en bas, nom, réplique, réponses numérotées. Une réponse avec `suite` remplace la réplique par ce que rend la suite et disparaît ; sans suite, elle ferme. Utilisé par l'employé et les PNJ.
+- `FermerDans(secondes)` (depuis une suite : réponses retirées, fermeture après le délai, ex. « Au revoir ! » 2 s) ; `FermerMaintenant()` (une réponse qui ouvre autre chose, ex. la cabine d'essayage).
+- **Clic seulement** : les touches 1–9 ne choisissent PAS (Benjamin) ; le numéro n'est qu'un repère.
+- **Choix impossible = GRISÉ** (Benjamin, 2026-11-13 : « si le joueur ne peut pas faire l'action, rends le choix gris ») : texte, pastille
+  et bord éteints, pas de survol ; un clic joue le son de refus. `Afficher(…, possibles)`.
+  Dialogues dessinés : un choix relié directement à une carte Faire… reçoit `<<if …>>` à l'export (`ExportYarn.Possible`) avec la
+  fonction `Possible` de chaque action (`ActionDialogue.Possible`, mêmes arguments) ; le présentateur montre alors les options
+  indisponibles en gris au lieu de les cacher. Une action sans `Possible` est toujours possible.
+- **Choix sans objet = CACHÉ** (Benjamin, 2026-11-13 : « au lieu qu'il soit gris, qu'il disparaisse ») : GRIS = possible plus tard (pas
+  assez d'argent) ; CACHÉ = n'a plus de sens (dette payée, échéance déjà payée). `ActionDialogue.Visible` (fonction Yarn SANS paramètre) →
+  l'export met `#visible:f,g` sur le choix → `PresentateurDialogueRanch` le retire si une est fausse (`PontYarn.Visible`, par réflexion
+  sur les `[YarnFunction]` de PontYarn). Plus aucun choix montré : la conversation s'arrête. Rien à régler dans l'éditeur.
+- Style (Benjamin : « plus de marron, une bordure blanche, sobre, bien arrondi ») : fond anthracite (`RayonCadre` 26), une bordure blanche en retrait de 6 px, nom en Merriweather souligné de blanc, réplique Source Sans 3 Medium ; réponses arrondies (`RayonReponse` 14) cerclées de blanc, numéro dans une pastille or clair (`Accent`), survol or clair en fondu (`VitesseFondu`). Formes par code (`Forme(rayon, trait)`).
+- Pendant la conversation, l'interface du joueur est cachée (`InterfaceJeu.Masquer`) ; le dialogue a son propre canvas (« Dialogue (canvas) », tri +10).
 
 ## Les autres écrans
 
-- **FabriqueUI** (statique) : briques créées par code : `Rect`, `Placer`, `Etirer`, `Texte`, `Contourer`, `Panneau`,
-  `Bouton`, `Alignement`, `AssurerClics`.
-- **CouleursTexte** : les couleurs des textes enrichis (Ok vert, Manque rouge clair, Danger, Attention orange, Libelle
-  beige, Or).
-- **MenuDialogue** (MenuFlottant, scène nette) : `MenuDialogue.Ouvrir(mains, qui, texte, (réponse, suite)…)` : un
-  rectangle en bas, le nom, la réplique, les réponses numérotées (clic ou touche 1–9). Une réponse avec `suite`
-  remplace la réplique par ce que rend la suite et disparaît ; sans suite, elle ferme. Utilisé par l'employé.
-  Depuis le 2026-11-09 (PNJ) : `MenuDialogue.FermerDans(secondes)` (depuis une suite : les réponses restantes disparaissent, la
-  conversation se ferme seule après ce délai, ex. « Au revoir ! » 2 s) et `MenuDialogue.FermerMaintenant()` (une réponse qui ouvre
-  autre chose, ex. la cabine d'essayage).
-- **Pancartes** : toute pancarte tenue en main se lit de la même façon (caméra en plongée, interface cachée par `InterfaceJeu.Masquer`, planche qui flotte) : voir `Pancartes.md`.
-- **PlancheCheval** (sur la pancarte tenue en main, `FichePancarte` en mode « cheval » ; ouverte par `FicheCheval`, une `Pancarte`) : la fiche d'un cheval de box écrite sur la planche, avec des jauges et des lignes de compétences cliquables à la souris (lancer une séance d'éducation). Voir `Education.md`.
+- **FabriqueUI** (statique) : `Rect`, `Placer`, `Etirer`, `Texte`, `Contourer`, `Panneau`, `Bouton`, `Alignement`, `AssurerClics`.
+- **CouleursTexte** : couleurs des textes enrichis (Ok vert, Manque rouge clair, Danger, Attention orange, Libelle beige, Or).
+- **Pancartes** : toute pancarte tenue se lit pareil (caméra en plongée, interface cachée, planche qui flotte) : voir `Pancartes.md`. **FichePancarte** : pâturage (nom, niveau, occupants/max, bêtes ; `betesVisibles` à la fois, molette pour défiler) ; poulailler (poules/max, œufs, niveau des mangeoires et abreuvoirs, poules).
 - **MenuStockage** + **CaseGlissable** : voir `Stockage.md`.
-- **MenuVente**, **MenuMagasin** et dérivés : voir `Commerces.md`.
-- **MenuBilanJournee** (MenuPnj, ouvert par le lit) : écran noir, « N jours au ranch », gain ou perte du jour ;
-  le jeu est en pause (`Pause.Demander`) jusqu'à « Continuer » ; [E] et Échap ne ferment pas.
-- **FichePancarte** : la planche tenue en main (enfant de la caméra, canvas dans le monde). Pâturage : nom, niveau,
-  occupants/max, puis les bêtes (type, poids, âge, qualité, naissance prévue), `betesVisibles` à la fois, la molette
-  fait défiler. Poulailler : poules/max, œufs dans les nids, niveau de chaque mangeoire et abreuvoir, puis les poules.
-- **Boussole** (en haut) : bande des points cardinaux qui défile avec le cap de la caméra (nord = +Z), petits traits,
-  icône orange de l'objectif (au bord si derrière soi), distance sous 50 m, et une ligne de mission dessous.
-  `Boussole.Viser(point, mission)` / `Boussole.Effacer()` (statiques ; remis à zéro à chaque Play). Utilisée par le
-  tutoriel de Stanley.
-- **FlouDeFond** : un Volume global de profondeur de champ (flou gaussien) créé à la première demande, en fondu ;
-  allume le post-traitement de la caméra le temps du flou puis le remet.
-- **AffichageHeure** : PROVISOIRE, l'heure en bas à gauche (objet « Heure » de l'interface ; à supprimer avec le script).
-- **InterfaceCinematique** (tutoriel de Stanley) : bandes noires, réplique en bas écrite lettre par lettre
-  (`Dire(qui, texte, attendre)`, `ToutEcrit`, `EcrireTout`, `Taire`), écran noir (`Noir`, `Fondu`), titre du jeu
-  (`Titre`).
+- **MenuBoucher** (+ `IconesBoucher`, `PortraitBete`), **MenuVente**, **MenuMagasin** et dérivés : voir `Commerces.md`.
+- **MenuBilanJournee** (MenuPnj, ouvert par le lit) : écran noir, « N jours au ranch », gain ou perte du jour ; jeu en pause (`Pause.Demander`) jusqu'à « Continuer » ; [E] et Échap ne ferment pas.
+- **Boussole** (en haut) : points cardinaux qui défilent avec le cap (nord = +Z), icône orange de l'objectif (au bord si derrière), distance sous 50 m, ligne de mission dessous. `Boussole.Viser(point, mission)` / `Effacer()` (statiques, remis à zéro à chaque Play). Utilisée par le tutoriel de Stanley.
+- **FlouDeFond** : Volume global de profondeur de champ créé à la demande, en fondu ; allume le post-traitement de la caméra le temps du flou.
+- **AffichageHeure** : PROVISOIRE, l'heure en bas à gauche (objet « Heure » ; à supprimer avec le script).
+- **InterfaceCinematique** (tutoriel de Stanley) : bandes noires, réplique lettre par lettre (`Dire(qui, texte, attendre)`, `ToutEcrit`, `EcrireTout`, `Taire`), écran noir (`Noir`, `Fondu`), titre (`Titre`).
 - **InterfaceTutoriel** (ancien tutoriel de Walt) : objectif en haut à gauche, réplique en bas, écran de fin.
 
 ## Éditeur
 
-L'interface plein écran apparaît comme un immense panneau dans la vue Scene : `Editor/InterfaceCacheeDansScene.cs` la
-masque dans la vue Scene seulement (menu « Ranch > Interface dans la vue Scene » pour la remontrer). Les images des
-produits du magasin sont des photos des objets prises à la construction (`Genere/Icones`).
-
-## La roue d'actions
-
-`RoueActions` (`Scripts/UI/`) : roue ouverte par un appui long sur [E] sur ce qui implémente `IActionsRoue` (le cheval) ; voir `Elevage.md`, « La roue d'actions ». Un anneau circulaire en parts égales ; pas de curseur : la souris pousse un point, [E] relâché fait l'action choisie.
-Une **action d'état** (`ActionRoue.titre` + `jauges`, des `JaugeRoue` : nom, image, valeur lue en direct, seuil) ne fait rien au relâché : survolée, elle ouvre à droite de la roue
-un **panneau d'anneaux** (cadre arrondi au bord doré, le titre, un anneau par jauge rempli selon la valeur, rouge ≤ 20 / orange ≤ seuil / vert, son image et son % au centre ;
-pas de nom dessous : l'image suffit, Benjamin). Les images (barres, goutte, assiette et couverts, croix, étincelles, cadre arrondi) sont dessinées par code (`IconesRoue`).
-
-## Objectifs (2026-10-30)
-
-Règle de Benjamin (exception voulue à « aucun texte d'aide ») : quand le joueur a un objectif, il s'écrit en **phrase courte**, **en gras**, à **gauche, un peu au-dessus du milieu de l'écran** (140 px de référence au-dessus), avec une **case** ; fait : la case se **coche** (deux traits verts), le texte passe en **vert**, puis la ligne s'efface en fondu (1,4 s + 0,5 s). Un objectif dit quoi faire, jamais quelle touche. `Scripts/UI/Objectifs.cs` (créé tout seul, un canvas par-dessus le jeu) : `Objectifs.Ajouter(clé, texte)`, `Cocher(clé)`, `Retirer(clé)` (effacé sans être coché), `Echouer(clé, raison)` (2026-10-30 : une croix rouge, la raison en rouge, 2,5 s, puis effacée) ; `Affiche`, `Coche`, `Texte` pour le banc. Branché sur les séances de compétition (`EducationCheval`, 2026-11-02 : « Réussir l'arrêt glissé dans la zone dorée • • • ») et sur les séances d'élevage (`SeanceElevage` : « Mener le cheval au rond à la longe », l'objectif de chaque manche avec son numéro (« Seller le cheval (1/3) », « Marcher avec le cheval sans le lâcher (1/3) »), « Reprendre le cheval à la longe pour recommencer ») et le mini-jeu de la selle (« Poser la couverture sur le dos », « Poser la selle sur la couverture », « Boucler la sangle », « Ne pas bouger : il s'agite »). Vu au banc (`AccepterLaSelle`) : comme la maquette de Benjamin. **Retouché le 2026-10-30** (« des objectifs, pas des actions ») : les lignes par pièce et par étape sont retirées ; la séance n'a plus que son but (« Le seller, puis le maîtriser • • • »), le retour au milieu du rond et la ligne rouge d'un raté.
+- `Editor/InterfaceCacheeDansScene.cs` masque l'interface plein écran dans la vue Scene seulement (menu « Ranch > Interface dans la vue Scene » pour la remontrer).
+- Les images des produits du magasin sont des photos des objets prises à la construction (`Genere/Icones`).

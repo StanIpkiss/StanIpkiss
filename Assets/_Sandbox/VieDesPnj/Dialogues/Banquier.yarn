@@ -1,0 +1,149 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Banquier.asset ».
+title: Banquier
+---
+<<oublier_cartes>>
+<<jump Banquier_c12>>
+===
+title: Banquier_c12
+---
+<<if connait()>>
+    <<jump Banquier_c13>>
+<<else>>
+    <<jump Banquier_c2>>
+<<endif>>
+===
+title: Banquier_c13
+---
+Banquier: Re bonjour. #qui:4985577e3d6c #duree:1
+<<jump Banquier_c40>>
+===
+title: Banquier_c2
+---
+Banquier: Bonjour. #qui:4985577e3d6c #duree:0.5
+<<jump Banquier_c40>>
+===
+title: Banquier_c40
+---
+<<retenir_carte "Banquier_c40">>
+Banquier: Que puis-je faire pour vous ? #qui:4985577e3d6c #duree:1
+-> Ma dette.
+    <<jump Banquier_c41>>
+-> Au revoir.
+    <<jump Banquier_c14>>
+===
+title: Banquier_c41
+---
+<<entrer_sous_dialogue>>
+<<lier_sortie "Fini" "Banquier_c43">>
+<<jump Banquier_c44>>
+===
+title: Banquier_c43
+---
+<<jump Banquier_c40>>
+===
+title: Banquier_c14
+---
+<<stop>>
+===
+title: Banquier_c44
+---
+<<jump Banquier_c19>>
+===
+title: Banquier_c19
+---
+<<if etat_dette() == "finie">>
+    <<jump Banquier_c45>>
+<<elseif etat_dette() == "rachetee">>
+    <<jump Banquier_c46>>
+<<elseif etat_dette() == "retard">>
+    <<jump Banquier_c20>>
+<<elseif etat_dette() == "due">>
+    <<jump Banquier_c25>>
+<<elseif etat_dette() == "payee">>
+    <<jump Banquier_c25>>
+<<else>>
+    <<jump Banquier_c45>>
+<<endif>>
+===
+title: Banquier_c20
+---
+Banquier: Attention vous n'avez pas payé la dette de la semaine dernière, 10% est ajouté a celle ci. #qui:4985577e3d6c #duree:5
+<<jump Banquier_c25>>
+===
+title: Banquier_c25
+---
+<<entrer_sous_dialogue>>
+<<lier_sortie "Payé" "Banquier_c47">>
+<<lier_sortie "Parti" "Banquier_c47">>
+<<jump Banquier_c23>>
+===
+title: Banquier_c45
+---
+Banquier: Vous avez déja rembourser votre dette. #qui:4985577e3d6c #duree:3
+<<jump Banquier_c47>>
+===
+title: Banquier_c46
+---
+Banquier: Votre dette a été rachetée par l'agence des Fox. Vous ne devez plus rien aux Hill. #qui:4985577e3d6c #duree:3
+<<jump Banquier_c47>>
+===
+title: Banquier_c47
+---
+<<jump {sortie_vers("Fini", "Banquier__fin")}>>
+===
+title: Banquier_c23
+---
+<<jump Banquier_c27>>
+===
+title: Banquier_c27
+---
+<<retenir_carte "Banquier_c27">>
+Banquier: Pour votre dette, que souhaitez-vous faire ? #qui:4985577e3d6c #duree:1
+-> Payer ma dette de la semaine ({echeance_semaine()}$) <<if peut_payer_echeance()>> #visible:echeance_a_payer
+    <<jump Banquier_c4>>
+-> Payer la totalité de ma dette ({dette_restante()}$) <<if peut_tout_rembourser()>> #visible:dette_a_payer
+    <<jump Banquier_c5>>
+-> Vérifier le prix de ma dette
+    <<jump Banquier_c9>>
+-> C'est tout.
+    <<jump Banquier_c24>>
+===
+title: Banquier_c4
+---
+<<payer_echeance>>
+<<jump Banquier_c7>>
+===
+title: Banquier_c5
+---
+<<tout_rembourser>>
+<<jump Banquier_c7>>
+===
+title: Banquier_c7
+---
+Banquier: merci, votre paiement est bien passé. #qui:4985577e3d6c
+<<jump Banquier_c28>>
+===
+title: Banquier_c28
+---
+<<jump {sortie_vers("Payé", "Banquier__fin")}>>
+===
+title: Banquier_c9
+---
+<<retenir_carte "Banquier_c9">>
+Banquier: Oui pas de soucis il vous reste {dette_restante()}$ a payer. #qui:4985577e3d6c #duree:1
+-> Retour...
+    <<jump Banquier_c10>>
+===
+title: Banquier_c10
+---
+<<jump Banquier_c27>>
+===
+title: Banquier_c24
+---
+<<jump {sortie_vers("Parti", "Banquier__fin")}>>
+===
+title: Banquier__fin
+---
+<<stop>>
+===

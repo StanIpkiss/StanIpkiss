@@ -434,7 +434,6 @@ namespace Ranch.Editeur
             Object.DestroyImmediate(modele.gameObject);
         }
 
-        [MenuItem("Ranch/Migrations/Chevaux : agrandir les box et support de selle (bac à sable)")]
         public static void AgrandirLesBox()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -494,7 +493,6 @@ namespace Ranch.Editeur
                       $"({chevaux.Count} cheval(aux) remis dans leur box). Enregistre la scène.");
         }
 
-        [MenuItem("Ranch/Migrations/Chevaux : l'écurie, les portes et l'entretien (bac à sable)")]
         public static void AjouterEcurieChevaux()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

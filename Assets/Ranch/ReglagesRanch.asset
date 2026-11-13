@@ -79,13 +79,13 @@ MonoBehaviour:
   sonsInterface:
     commun:
       survol:
-        clip: {fileID: 8300000, guid: d3ca8ddfe46984e4093b282e70f2444b, type: 3}
-        volume: 0.178
-        variation: 0.03
+        clip: {fileID: 8300000, guid: 98170ec3ebcf4ec4688881d267538227, type: 3}
+        volume: 0.48
+        variation: 0.009
       clic:
-        clip: {fileID: 8300000, guid: 97b8b179a79616743bd54b7d99775708, type: 3}
-        volume: 0.109
-        variation: 0.03
+        clip: {fileID: 8300000, guid: eab9637d5005f7942a3a87423c98313b, type: 3}
+        volume: 0.592
+        variation: 0.015
       onglet:
         clip: {fileID: 0}
         volume: 0.7
@@ -103,9 +103,21 @@ MonoBehaviour:
         clip: {fileID: 0}
         volume: 0.7
         variation: 0.03
+    commerces:
+      vente:
+        clip: {fileID: 8300000, guid: b46e6ae6e534e6244a14a03bbf2bbf99, type: 3}
+        volume: 0.385
+        variation: 0
   argentDepart: 0
   argentDepartTutoriel: 0
   argentDepartBacASable: 60
+  statutParTerrain: 5
+  statutParBien: 2
+  prixMinimumBien: 1000
+  dureeBarreStatut: 3.5
+  lectureMinDialogue: 2.5
+  lectureMaxDialogue: 4
+  lettresParSecondeDialogue: 25
   terrainsMaxNiveau1: 2
   niveauxTerrain:
   - nom: Niveau 1
@@ -140,6 +152,17 @@ MonoBehaviour:
   prixGrandRatelier: 250
   prixLasso: 120
   prixPanier: 10
+  prixSelle: 800
+  prixLicol: 40
+  prixLonge: 30
+  prixBrosse: 15
+  prixTuyauArrosage: 60
+  prixLunettes: {x: 15, y: 20}
+  prixChapeaux: {x: 40, y: 50}
+  prixPantalons: {x: 60, y: 70}
+  prixHauts: {x: 70, y: 80}
+  prixChaussures: {x: 50, y: 60}
+  sauverGardeRobeDansEditeur: 0
   sacsGraines:
   - {fileID: 6320886381384880402, guid: 5071047b9d2ba684681be27eacd63118, type: 3}
   - {fileID: 6249393777651553561, guid: dce528aac28f9454da45d8be242eb1c6, type: 3}

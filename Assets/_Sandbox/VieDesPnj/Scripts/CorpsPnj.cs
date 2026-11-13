@@ -1,0 +1,412 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Ranch
+{
+    // LE CORPS D'UN PNJ : la BASE de tous ses déplacements, en animation procédurale (2026-11-13, Benjamin : « ça fait très robotique » ;
+    // « il faut une base solide, procédurale, pour qu'ensuite toutes les animations soient bien, pas régler chaque animation »).
+    // Posé tout seul sur son porteur (CorpsPnj.De). Ceux qui le font bouger ne donnent que des ORDRES : suivre un chemin, aller à un point,
+    // faire face à une direction, s'arrêter ; le corps s'en charge, toujours de la même façon :
+    //  - il marche face à où il va (son avant RÉEL : OrientationPnj), en visant un point un peu en AVANT sur son chemin (`distanceVisee`) :
+    //    les virages s'arrondissent au lieu de casser à chaque point ;
+    //  - sa vitesse ACCÉLÈRE et FREINE en douceur (`acceleration`, `freinage`), ralentit dans un virage serré et en arrivant ;
+    //  - à l'arrêt, un grand angle à prendre : des PAS DE ROTATION (Turn_L / Turn_R du contrôleur du joueur, leur rotation de racine) ; un
+    //    petit : il pivote doucement ;
+    //  - en marchant, sa TÊTE regarde où il va (le virage d'après), un peu en avance sur le corps ;
+    //  - une chose FERMÉE devant lui (IOuvrablePnj : une porte) : le geste d'ouvrir (GestePnj), qui commande le corps le temps de le faire ;
+    //  - en CONVERSATION (debout) : il s'arrête ; le joueur bien sur le côté : il se tourne vers lui (la tête suit : RegardConversation) ;
+    //  - chaque PNJ a ses petites différences (vitesse, vivacité : `variation`), tirées une fois.
+    // L'animation de marche passe par MarchePnj (le pas réel à la vitesse réelle).
+    public class CorpsPnj : MonoBehaviour
+    {
+        [Header("Marche")]
+        [Tooltip("Vitesse de marche (m/s ; le clip de marche avance à 1,53).")]
+        [SerializeField] float vitesseMarche = 1.35f;
+        [Tooltip("Accélération au départ (m/s²).")]
+        [SerializeField] float acceleration = 1.8f;
+        [Tooltip("Freinage (m/s²) : il ralentit à temps pour s'arrêter pile.")]
+        [SerializeField] float freinage = 2.2f;
+        [Tooltip("Il vise un point à cette distance (m) devant lui sur son chemin : plus grand = virages plus arrondis.")]
+        [SerializeField] float distanceVisee = 0.9f;
+        [Tooltip("Vitesse de virage en marchant (degrés par seconde).")]
+        [SerializeField] float vitesseVirage = 160f;
+        [Tooltip("Dans un virage plus serré que cet angle (degrés), il ralentit.")]
+        [SerializeField] float angleRalentir = 35f;
+
+        [Header("Se tourner sur place")]
+        [Tooltip("À l'arrêt, au-delà de cet angle (degrés) : des pas de rotation (Turn_L / Turn_R) ; en dessous : il pivote doucement.")]
+        [SerializeField] float anglePasDeRotation = 55f;
+        [Tooltip("Il a fini de se tourner à moins de cet angle (degrés).")]
+        [SerializeField] float finSeTourner = 6f;
+        [Tooltip("Vitesse de lecture des pas de rotation (un quart de tour en 0,87 s à 1).")]
+        [SerializeField] float lectureVirage = 1.15f;
+        [Tooltip("Pivot doux (petits angles, ou sans les animations), degrés par seconde.")]
+        [SerializeField] float vitessePivot = 140f;
+
+        [Header("Conversation (debout)")]
+        [Tooltip("Le joueur au-delà de cet angle (degrés) de son avant : il se tourne vers lui (en dessous : la tête et le buste suffisent).")]
+        [SerializeField] float seuilFaceJoueur = 60f;
+
+        [Header("La tête en marchant")]
+        [Tooltip("Sa tête regarde où il va, au plus de cet angle (degrés) de chaque côté.")]
+        [SerializeField] float angleTeteMarche = 35f;
+
+        [Header("Naturel")]
+        [Tooltip("Petites différences d'un PNJ à l'autre (part de la vitesse et de la vivacité, tirée une fois).")]
+        [Range(0f, 0.3f)] [SerializeField] float variation = 0.08f;
+
+        static readonly int EtatTurnL = Animator.StringToHash("Turn_L"), EtatTurnR = Animator.StringToHash("Turn_R"),
+            EtatDeplacement = Animator.StringToHash("Deplacement");
+
+        Animator animator;
+        Transform tete, cou;
+        RegardConversation regard;
+        float facteur = 1f;   // sa variation à lui
+
+        // l'ordre en cours
+        readonly List<Vector3> chemin = new List<Vector3>();
+        int index;
+        Vector3? faceFinale;
+        // l'ordre gardé pendant un geste (Suspendre / Reprendre)
+        readonly List<Vector3> cheminGarde = new List<Vector3>();
+        int indexGarde;
+        Vector3? faceGardee;
+        bool suspendu;
+
+        float vitesse;
+        bool pasDeRotation, enVirage, faceJoueur;
+        int sensVirage;
+        float debutVirage, poidsTete;
+        Vector3 pointRegard;
+
+        // ───── ce que les autres lisent et commandent ─────
+
+        // Le corps de ce PNJ (posé tout seul sur son porteur).
+        public static CorpsPnj De(Transform t)
+        {
+            if (!t) return null;
+            var racine = DialoguePnj.RacineDe(t);
+            var corps = racine.GetComponent<CorpsPnj>();
+            if (!corps) corps = racine.gameObject.AddComponent<CorpsPnj>();   // (pas « ?? » : un composant absent est un faux null)
+            return corps;
+        }
+
+        public float Vitesse => vitesse;
+        public bool Marche => vitesse > 0.05f || index < chemin.Count;
+        public Vector3 Avant => OrientationPnj.Avant(Anim, transform);
+        // Le chemin est fini (il peut encore se tourner vers sa face finale).
+        public bool CheminFini => index >= chemin.Count;
+        // Tout est fini : chemin fait, arrêté, face à ce qu'on lui a demandé.
+        public bool Arrive => CheminFini && vitesse < 0.05f && !enVirage && (faceFinale == null || Mathf.Abs(AngleVers(faceFinale.Value)) < finSeTourner + 1f);
+
+        public void SuivreChemin(IList<Vector3> points, Vector3? face = null)
+        {
+            chemin.Clear();
+            if (points != null) chemin.AddRange(points);
+            index = 0;
+            faceFinale = face;
+            actif = true;
+        }
+
+        public void AllerA(Vector3 point, Vector3? face = null) => SuivreChemin(new[] { point }, face);
+
+        public void FaireFace(Vector3 direction)
+        {
+            chemin.Clear();
+            index = 0;
+            faceFinale = Vector3.ProjectOnPlane(direction, Vector3.up);
+            actif = true;
+        }
+
+        public void Arreter()
+        {
+            chemin.Clear();
+            index = 0;
+            faceFinale = null;
+        }
+
+        // Le poser d'un coup, face à cette direction (le PNJ apparaît, l'heure a sauté).
+        public void Teleporter(Vector3 position, Vector3 face)
+        {
+            Arreter();
+            ArreterVirage();
+            vitesse = 0f;
+            transform.position = position;
+            transform.rotation = OrientationPnj.PourRegarder(transform, Anim, face, OrientationPnj.BiaisGarde(transform, Anim));
+            MarchePnj.Regler(Anim, 0f);
+        }
+
+        // Un geste prend la main sur le corps (il garde l'ordre en cours), puis la rend.
+        public void Suspendre()
+        {
+            if (suspendu) return;
+            suspendu = true;
+            cheminGarde.Clear();
+            cheminGarde.AddRange(chemin);
+            indexGarde = index;
+            faceGardee = faceFinale;
+            Arreter();
+        }
+
+        public void Reprendre()
+        {
+            if (!suspendu) return;
+            suspendu = false;
+            chemin.Clear();
+            chemin.AddRange(cheminGarde);
+            index = indexGarde;
+            faceFinale = faceGardee;
+        }
+
+        // ───── la mise en place ─────
+
+        Animator Anim
+        {
+            get
+            {
+                if (!animator) animator = GetComponentInChildren<Animator>(true);   // (true : le commerçant caché à l'étage aussi)
+                return animator;
+            }
+        }
+
+        void Start()
+        {
+            var hasard = new System.Random(name.GetHashCode() ^ GetInstanceID());
+            facteur = 1f + variation * (float)(hasard.NextDouble() * 2.0 - 1.0);
+        }
+
+        // Le squelette (tête, cou) et les pas de rotation : préparés à la première image où son corps est visible (un commerçant encore
+        // caché à l'étage au lancement n'a pas d'Animator prêt).
+        bool pret;
+
+        void Preparer()
+        {
+            var a = Anim;
+            if (pret || !a || !a.isActiveAndEnabled) return;
+            pret = true;
+            if (a.isHuman)
+            {
+                tete = a.GetBoneTransform(HumanBodyBones.Head);
+                cou = a.GetBoneTransform(HumanBodyBones.Neck);
+            }
+            regard = GetComponentInChildren<RegardConversation>();
+            pasDeRotation = a.HasState(0, EtatTurnL) && a.HasState(0, EtatTurnR) && a.HasState(0, EtatDeplacement);
+            if (pasDeRotation)
+            {
+                var rc = a.GetComponent<RacineCorps>();
+                if (!rc) rc = a.gameObject.AddComponent<RacineCorps>();
+                rc.Tourne += TournerParAnimation;
+            }
+        }
+
+        // ───── chaque image ─────
+
+        float AngleVers(Vector3 direction)
+        {
+            direction = Vector3.ProjectOnPlane(direction, Vector3.up);
+            return direction.sqrMagnitude < 0.0001f ? 0f : Vector3.SignedAngle(Avant, direction, Vector3.up);
+        }
+
+        bool EnConversationDebout()
+        {
+            if (!DialoguePnj.Parle(transform)) return false;
+            if (!regard) regard = GetComponentInChildren<RegardConversation>();
+            return !(regard && regard.ResteASonAction);
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+            Preparer();
+
+            // en conversation, debout : il s'arrête, et se tourne vers le joueur s'il est bien sur le côté
+            if (EnConversationDebout())
+            {
+                Freiner(dt);
+                var mains = PontYarn.MainsEnCours;
+                actif = true;
+                if (mains)
+                {
+                    var joueur = mains.Joueur ? mains.Joueur.transform.position : mains.transform.position;
+                    var vers = joueur - transform.position;
+                    float angle = AngleVers(vers);
+                    if (Mathf.Abs(angle) > seuilFaceJoueur) faceJoueur = true;
+                    if (faceJoueur && SeTourner(vers, angle)) faceJoueur = false;   // presque face à lui : la tête et le buste finissent
+                }
+                Animer();
+                return;
+            }
+            faceJoueur = false;
+
+            if (!CheminFini) Avancer(dt);
+            else
+            {
+                Freiner(dt);
+                if (vitesse < 0.05f && faceFinale.HasValue) SeTourner(faceFinale.Value, AngleVers(faceFinale.Value));
+                else if (enVirage && !faceFinale.HasValue) ArreterVirage();
+            }
+            Animer();
+        }
+
+        // Il ne touche à l'animation que d'un PNJ qu'on fait bouger (un ordre reçu) : un PNJ animé autrement n'est pas dérangé.
+        bool actif;
+
+        void Animer()
+        {
+            if (actif && !enVirage) MarchePnj.Regler(Anim, vitesse);
+        }
+
+        void Freiner(float dt)
+        {
+            vitesse = Mathf.MoveTowards(vitesse, 0f, freinage * facteur * dt);
+            if (vitesse > 0f) transform.position += Avant * vitesse * dt;   // il finit son pas
+        }
+
+        // Suivre le chemin : viser un point en avant, tourner vers lui à vitesse bornée, régler la vitesse, avancer face à soi.
+        void Avancer(float dt)
+        {
+            var position = transform.position;
+            // les points atteints sont passés (le dernier : on y va pour de bon)
+            while (index < chemin.Count - 1 && Plat(chemin[index] - position).magnitude < distanceVisee * 0.6f) index++;
+
+            var cible = PointVise(position, out float reste);
+            var direction = Plat(cible - position);
+            float angle = AngleVers(direction);
+
+            // une chose fermée devant lui (une porte) : le geste d'ouvrir prend la main (il s'occupe d'approcher et de faire face)
+            if (!suspendu)
+            {
+                var ouvrable = OuvrablesPnj.Devant(position, direction.sqrMagnitude > 0.0001f ? direction : Avant, 1.4f);
+                if (ouvrable != null)
+                {
+                    var geste = GestePnj.De(transform);
+                    if (geste && !geste.EnCours) { geste.Ouvrir(ouvrable, transform); return; }
+                }
+            }
+
+            // à l'arrêt face à un grand angle : des pas de rotation d'abord
+            if (vitesse < 0.15f && Mathf.Abs(angle) > anglePasDeRotation)
+            {
+                Freiner(dt);
+                SeTourner(direction, angle);
+                return;
+            }
+            if (enVirage) ArreterVirage();
+
+            // tourner en marchant (plus vif quand il va lentement)
+            float vif = Mathf.Lerp(vitesseVirage * 1.5f, vitesseVirage, Mathf.Clamp01(vitesse / Mathf.Max(0.1f, vitesseMarche))) * facteur;
+            float pas = Mathf.Clamp(angle, -vif * dt, vif * dt);
+            transform.rotation = Quaternion.AngleAxis(pas, Vector3.up) * transform.rotation;
+
+            // la vitesse voulue : ralentir dans un virage serré et pour s'arrêter pile au bout
+            float vMax = vitesseMarche * facteur;
+            float virage = Mathf.Clamp01(1f - Mathf.Max(0f, Mathf.Abs(angle) - angleRalentir) / 60f);
+            float voulue = vMax * Mathf.Lerp(0.25f, 1f, virage);
+            voulue = Mathf.Min(voulue, Mathf.Sqrt(2f * freinage * Mathf.Max(0f, reste)));
+            vitesse = Mathf.MoveTowards(vitesse, voulue, (voulue > vitesse ? acceleration : freinage) * facteur * dt);
+
+            // avancer face à soi ; tout près du but, droit dessus (pas de tour autour)
+            var avance = Avant * vitesse * dt;
+            if (index == chemin.Count - 1 && reste < 0.5f) avance = Vector3.ClampMagnitude(Plat(chemin[index] - position), vitesse * dt + 0.002f);
+            transform.position += avance;
+
+            // arrivé au dernier point
+            if (index == chemin.Count - 1 && Plat(chemin[index] - transform.position).magnitude < 0.04f)
+            {
+                transform.position = new Vector3(chemin[index].x, transform.position.y, chemin[index].z);   // (sa hauteur reste la sienne)
+                index = chemin.Count;
+                vitesse = 0f;   // posé pile sur le but (le freinage l'y a amené presque arrêté) : pas de glissade après
+            }
+            pointRegard = cible + direction.normalized * 1.5f;
+        }
+
+        // Le point visé : à `distanceVisee` devant lui le long du chemin (ou le dernier point) ; « reste » : la distance jusqu'au bout.
+        Vector3 PointVise(Vector3 position, out float reste)
+        {
+            reste = Plat(chemin[index] - position).magnitude;
+            for (int i = index; i < chemin.Count - 1; i++) reste += Plat(chemin[i + 1] - chemin[i]).magnitude;
+            float a = distanceVisee;
+            var depart = position;
+            for (int i = index; i < chemin.Count; i++)
+            {
+                var segment = Plat(chemin[i] - depart);
+                float l = segment.magnitude;
+                if (l >= a) return depart + segment.normalized * a;
+                a -= l;
+                depart = chemin[i];
+            }
+            return chemin[chemin.Count - 1];
+        }
+
+        static Vector3 Plat(Vector3 v) => Vector3.ProjectOnPlane(v, Vector3.up);
+
+        // Se tourner vers une direction : pas de rotation (grand angle, s'il les a) ou pivot doux. Vrai quand c'est fait.
+        bool SeTourner(Vector3 direction, float angle)
+        {
+            if (Mathf.Abs(angle) < finSeTourner) { ArreterVirage(); return true; }
+            if (pasDeRotation && (enVirage || Mathf.Abs(angle) > anglePasDeRotation))
+            {
+                if (!enVirage) CommencerVirage(angle > 0f ? 1 : -1);
+                else if ((int)Mathf.Sign(angle) != sensVirage || Time.time - debutVirage > 4f) { ArreterVirage(); return false; }
+                else
+                {
+                    int etat = sensVirage > 0 ? EtatTurnR : EtatTurnL;
+                    var info = Anim.GetCurrentAnimatorStateInfo(0);
+                    if (info.shortNameHash == etat && info.normalizedTime >= 0.95f && !Anim.IsInTransition(0))
+                    {
+                        // le quart de tour est allé au bout : un autre s'il reste beaucoup, sinon le pivot doux finit
+                        if (Mathf.Abs(angle) > anglePasDeRotation * 0.6f) Anim.CrossFadeInFixedTime(etat, 0.1f, 0, 0f);
+                        else ArreterVirage();
+                    }
+                }
+                return false;
+            }
+            if (enVirage) ArreterVirage();
+            float pas = Mathf.Clamp(angle, -vitessePivot * facteur * Time.deltaTime, vitessePivot * facteur * Time.deltaTime);
+            transform.rotation = Quaternion.AngleAxis(pas, Vector3.up) * transform.rotation;
+            return false;
+        }
+
+        void CommencerVirage(int sens)
+        {
+            enVirage = true;
+            sensVirage = sens;
+            debutVirage = Time.time;
+            vitesse = 0f;
+            Anim.SetFloat("Avant", 0f);
+            Anim.speed = lectureVirage * facteur;
+            Anim.CrossFadeInFixedTime(sens > 0 ? EtatTurnR : EtatTurnL, 0.15f, 0, 0f);
+        }
+
+        void ArreterVirage()
+        {
+            if (!enVirage) return;
+            enVirage = false;
+            Anim.speed = 1f;
+            Anim.CrossFadeInFixedTime(EtatDeplacement, 0.25f, 0);
+        }
+
+        // La rotation de racine des pas de rotation tourne le porteur (le corps suit).
+        void TournerParAnimation(Quaternion delta)
+        {
+            if (!enVirage) return;
+            float lacet = Mathf.DeltaAngle(0f, delta.eulerAngles.y);
+            transform.rotation = Quaternion.AngleAxis(lacet, Vector3.up) * transform.rotation;
+        }
+
+        // En marchant : la tête regarde où il va (le point visé, un peu plus loin), en avance sur le corps. Pas pendant une conversation ni
+        // un geste (RegardConversation et GestePnj s'en occupent alors).
+        void LateUpdate()
+        {
+            bool marcheLibre = vitesse > 0.2f && !CheminFini && !GestePnj.Occupe(transform) && !DialoguePnj.Parle(transform);
+            poidsTete = Mathf.MoveTowards(poidsTete, marcheLibre ? Mathf.Clamp01(vitesse / 0.8f) : 0f, Time.deltaTime * 2.5f);
+            if (poidsTete <= 0.001f || !tete) return;
+            var vers = Plat(pointRegard - tete.position);
+            if (vers.sqrMagnitude < 0.0001f) return;
+            float lacet = Mathf.Clamp(Vector3.SignedAngle(Avant, vers, Vector3.up), -angleTeteMarche, angleTeteMarche) * poidsTete;
+            if (cou) cou.rotation = Quaternion.AngleAxis(lacet * 0.4f, Vector3.up) * cou.rotation;
+            tete.rotation = Quaternion.AngleAxis(lacet * (cou ? 0.6f : 1f), Vector3.up) * tete.rotation;
+        }
+    }
+}

@@ -11,7 +11,8 @@ namespace Ranch
     // payer, pour passer l'étape avec [F9].
     public class MenuBoutiqueTutoriel : MenuMagasin
     {
-        public enum Objet { Poule, Sac, Panier, Seau, Oeuf }
+        // Ajoutés à la fin : l'ordre est enregistré dans les scènes (champ « vend »).
+        public enum Objet { Poule, Sac, Panier, Seau, Oeuf, Bonbonne, Brouette }
 
         [Header("Le terrain")]
         [Tooltip("La pancarte « À VENDRE » : on y achète le terrain (pas ici). Tant qu'il n'est pas acheté, la boutique est grisée.")]
@@ -29,13 +30,31 @@ namespace Ranch
         [Tooltip("Où une poule offerte ([F9]) apparaît : le poulailler du terrain.")]
         [SerializeField] Poulailler poulailler;
 
+        [Header("La brouette")]
+        [Tooltip("Le modèle des brouettes vendues (prefab Prefabs/Objets/Brouette) : la carte n'a pas de brouette à copier. Rempli tout seul dans l'éditeur.")]
+        [SerializeField] Brouette modeleBrouette;
+        [Tooltip("Le panier (prefab Prefabs/Objets/Panier) : son image dans la boutique quand la carte n'a pas de panier. Rempli tout seul dans l'éditeur.")]
+        [SerializeField] Panier modelePanier;
+
+#if UNITY_EDITOR
+        void OnValidate()
+        {
+            if (!modeleBrouette) modeleBrouette = UnityEditor.AssetDatabase.LoadAssetAtPath<Brouette>("Assets/Ranch/Prefabs/Objets/Brouette.prefab");
+            if (!modelePanier) modelePanier = UnityEditor.AssetDatabase.LoadAssetAtPath<Panier>("Assets/Ranch/Prefabs/Objets/Panier.prefab");
+            // la quincaillerie s'appelle « Quincaillerie » (2026-11-11, Benjamin : « au lieu de Matériel, mets Quincaillerie »)
+            if (titreMagasin == "Matériel") titreMagasin = "Quincaillerie";
+        }
+#endif
+
         // Le terrain a été acheté (ou passé avec [F9]).
         public bool TerrainAchete => terrain && terrain.Achete;
 
         protected override string Titre => titreMagasin;
 
         // Cet objet est-il en vente ici ?
-        bool Vendu(Objet objet) => vend == null || vend.Length == 0 || System.Array.IndexOf(vend, objet) >= 0;
+        // La bonbonne et la brouette (2026-11-11) : vendues là où l'on vend le seau (la quincaillerie), sans rien à régler sur le PNJ.
+        bool Vendu(Objet objet) => vend == null || vend.Length == 0 || System.Array.IndexOf(vend, objet) >= 0
+                                   || ((objet == Objet.Bonbonne || objet == Objet.Brouette) && System.Array.IndexOf(vend, Objet.Seau) >= 0);
 
         Mains Joueur => mains ? mains : (mains = FindAnyObjectByType<Mains>());
 
@@ -59,16 +78,26 @@ namespace Ranch
                     image = sac.Image,
                     prix = reglages.PrixSac(sac),
                     details = $"{sac.Contenance:0} kg de graines",
+                    caracteristiques = Boutique.Caracteristiques(TypeObjet.SacGraines5, null, reglages),
                     description = "Pour nourrir les poules : sac en main, vise la mangeoire et verse-le.",
                     versInventaire = true,
                     limite = limite,
                     refus = RefusDe(Objet.Sac),
                     donnerOuEchoue = () => Donner(Objet.Sac),
                 });
-            if (Vendu(Objet.Panier)) liste.Add(ProduitObjet("Panier", Objet.Panier, reglages.prixPanier, "Pour ramasser les œufs des nids.", RefusDe(Objet.Panier), limite,
-                Panier.Tous.Count > 0 ? Panier.Tous[0].Image : null));
-            if (Vendu(Objet.Seau)) liste.Add(ProduitObjet("Seau", Objet.Seau, reglages.prixSeau, "Pour apporter l'eau de la source à l'abreuvoir.", RefusDe(Objet.Seau), limite,
+            // leur catégorie (2026-11-11, l'interface des commerces : les groupes = les catégories à gauche ; Benjamin : « une catégorie
+            // Transport : seau, panier »)
+            if (Vendu(Objet.Panier)) liste.Add(ProduitObjet("Transport", "Panier", Objet.Panier, reglages.prixPanier, "Pour ramasser les œufs des nids.", RefusDe(Objet.Panier), limite,
+                Panier.Tous.Count > 0 ? Panier.Tous[0].Image : modelePanier ? modelePanier.Image : null));
+            if (Vendu(Objet.Seau)) liste.Add(ProduitObjet("Transport", "Seau", Objet.Seau, reglages.prixSeau, "Pour apporter l'eau de la source à l'abreuvoir.", RefusDe(Objet.Seau), limite,
                 Joueur ? Joueur.Inventaire.ImageSeau : null));
+            // 2026-11-11 (Benjamin : « ajoute la bonbonne ; une autre catégorie Utilitaire avec la brouette »)
+            if (Vendu(Objet.Bonbonne)) liste.Add(ProduitObjet("Transport", ObjetAPoser.Nom(TypeObjet.Bonbonne), Objet.Bonbonne, reglages.prixBonbonne,
+                "Même geste que le seau, avec plus d'eau à chaque aller-retour.", RefusDe(Objet.Bonbonne), limite,
+                Joueur ? Joueur.Inventaire.ImageDe(TypeObjet.Bonbonne) : null));
+            if (Vendu(Objet.Brouette)) liste.Add(ProduitObjet("Utilitaire", ObjetAPoser.Nom(TypeObjet.Brouette), Objet.Brouette, reglages.prixBrouette,
+                "Charge-la à la fourche, puis vide-la dans un râtelier.", RefusDe(Objet.Brouette), limite,
+                Joueur ? Joueur.Inventaire.ImageDe(TypeObjet.Brouette) : null));
             // Le rachat des œufs des paniers (chez Reed) : pendant le tutoriel, seulement à l'étape de la vente.
             if (Vendu(Objet.Oeuf) && Joueur)
             {
@@ -115,9 +144,12 @@ namespace Ranch
                 }
         }
 
-        Produit ProduitObjet(string nom, Objet objet, int prix, string description, string refus, int limite, Sprite image) => new Produit
+        // les détails (contenance…) : Boutique.Details, comme toutes les boutiques
+        Produit ProduitObjet(string groupe, string nom, Objet objet, int prix, string description, string refus, int limite, Sprite image) => new Produit
         {
-            groupe = "Matériel", nom = nom, image = image, prix = prix, description = description,
+            groupe = groupe, nom = nom, image = image, prix = prix, description = description,
+            caracteristiques = Boutique.Caracteristiques(TypeDe(objet), objet == Objet.Panier && modelePanier ? modelePanier.gameObject
+                                                    : objet == Objet.Brouette && modeleBrouette ? modeleBrouette.gameObject : null, reglages),
             versInventaire = true, limite = limite, refus = refus, donnerOuEchoue = () => Donner(objet),
         };
 
@@ -140,6 +172,15 @@ namespace Ranch
             },
         };
 
+        static TypeObjet TypeDe(Objet objet) => objet switch
+        {
+            Objet.Panier => TypeObjet.Panier,
+            Objet.Bonbonne => TypeObjet.Bonbonne,
+            Objet.Brouette => TypeObjet.Brouette,
+            Objet.Sac => TypeObjet.SacGraines5,
+            _ => TypeObjet.Seau,
+        };
+
         // L'objet est déjà pris (l'étape ne s'est pas encore terminée) : pas de deuxième exemplaire.
         bool DejaPris(Objet objet)
         {
@@ -147,7 +188,8 @@ namespace Ranch
             if (!m) return false;
             if (objet == Objet.Poule) return m.PouleTenue != null || EtapeAchat.PouleDejaAchetee;
             foreach (var pris in m.Inventaire.Cases)
-                if ((objet == Objet.Sac && pris is SacGraines) || (objet == Objet.Panier && pris is Panier) || (objet == Objet.Seau && pris is Seau)) return true;
+                if ((objet == Objet.Sac && pris is SacGraines) || (objet == Objet.Panier && pris is Panier) || (objet == Objet.Seau && pris is Seau)
+                    || (objet == Objet.Bonbonne && pris is Bonbonne) || (objet == Objet.Brouette && pris is Brouette)) return true;
             return false;
         }
 
@@ -186,7 +228,10 @@ namespace Ranch
             var voulu = objet switch
             {
                 Objet.Sac => m.Inventaire.Nouveau(TypeObjet.SacGraines5),
-                Objet.Panier => m.Inventaire.Nouveau(TypeObjet.Panier),
+                Objet.Panier => m.Inventaire.Nouveau(TypeObjet.Panier) ?? (modelePanier ? modelePanier.Copier() : null),   // la carte n'a pas de panier à copier
+                Objet.Bonbonne => m.Inventaire.Nouveau(TypeObjet.Bonbonne),
+                // la carte n'a pas de brouette à copier : le modèle de la boutique (le prefab)
+                Objet.Brouette => m.Inventaire.NouvelleBrouette(false) ?? (modeleBrouette ? modeleBrouette.Copier(false) : null),
                 _ => m.Inventaire.Nouveau(TypeObjet.Seau),
             };
             if (voulu == null)

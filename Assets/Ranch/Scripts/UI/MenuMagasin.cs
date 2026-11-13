@@ -35,9 +35,75 @@ namespace Ranch
         static readonly Color CouleurChoisie = new Color(0.3f, 0.45f, 0.2f);
         static readonly Color Or = new Color(1f, 0.85f, 0.4f);
 
-        protected class Produit
+        // L'interface des commerces (2026-11-11, Benjamin : « pour le marchand de matériel, s'inspirer des autres interfaces, avec des
+        // catégories sur la gauche en colonne », puis « il remplace l'ancien menu ») : tout magasin s'ouvre dans MenuCommerce (cadre papier
+        // comme le boucher ; ses groupes = les rayons à gauche, les produits au milieu, la fiche et « Acheter » à droite) au lieu de son
+        // panneau. Même logique d'achat (Catalogue, AcheterDepuis). Seul un magasin dont un produit demande « où l'envoyer ? »
+        // (destinations : les bêtes du marché) garde son panneau, tant que MenuCommerce ne sait pas faire ce choix.
+        protected override bool OuvrirAilleurs(HorairesOuverture horairesDuCommerce)
+        {
+            if (Produits().Exists(p => p.destinations != null)) return false;
+            MenuCommerce.Ouvrir(this, mains, horairesDuCommerce);
+            return true;
+        }
+
+        protected override void FermerAilleurs() => MenuCommerce.FermerMaintenant();
+
+        public string TitreAffiche => Titre;
+
+        // Les produits, prix, refus et quantités possibles, calculés maintenant (pour MenuCommerce).
+        public List<Produit> Catalogue()
+        {
+            var liste = Produits();
+            foreach (var produit in liste) Limiter(produit);
+            return liste;
+        }
+
+        // Achète (ou vend, pour un rachat) « quantite » exemplaires de ce produit, comme le bouton du panneau : combien l'ont été.
+        public int AcheterDepuis(Produit produit, int quantite)
+        {
+            if (produit == null || produit.refus != null || produit.destinations != null) return 0;
+            if (produit.donner == null && produit.donnerOuEchoue == null) return 0;
+            if (produit.vente)
+            {
+                int vendus = Mathf.Clamp(quantite, 1, produit.max);
+                for (int i = 0; i < vendus; i++)
+                {
+                    produit.donner();
+                    Argent.Ajouter(produit.prix);
+                }
+                PlaytestTracker.NoterGain(vendus * produit.prix, produit.nom);
+                return vendus;
+            }
+            int achetes = 0;
+            for (int i = 0; i < Mathf.Clamp(quantite, 1, produit.max); i++)
+            {
+                if (!Argent.Depenser(produit.prix)) break;
+                if (produit.donnerOuEchoue != null && !produit.donnerOuEchoue())
+                {
+                    Argent.Rembourser(produit.prix);
+                    break;
+                }
+                if (produit.donnerOuEchoue == null) produit.donner();
+                achetes++;
+            }
+            PlaytestTracker.NoterAchat(produit.nom, achetes, produit.prix);
+            return achetes;
+        }
+
+        // Une caractéristique d'un produit, pour l'interface des commerces : une icône et une valeur courte (« 65 L », « 12 », « 8 m »).
+        public class Caracteristique
+        {
+            public Sprite icone;
+            public string nom;      // ce que c'est : « Eau », « Œufs », « Corde »… (traduit à l'affichage)
+            public string valeur;
+        }
+
+        public class Produit
         {
             public string groupe, nom, details, description, refus;
+            // MenuCommerce les montre en pastilles (icône + valeur) au lieu de « details ».
+            public List<Caracteristique> caracteristiques;
             public Sprite image;
             public int prix;
             // Ce que le joueur reçoit pour un exemplaire, une fois payé.
@@ -61,7 +127,7 @@ namespace Ranch
             public Action<int> donnerA;
         }
 
-        protected class Destination
+        public class Destination
         {
             public string nom, details;
             // Le message une fois acheté et envoyé là.
@@ -94,6 +160,7 @@ namespace Ranch
         protected override void Awake()
         {
             base.Awake();
+            if (!modeleLigne) return;   // pas d'ancien panneau (Boutique) : seulement l'interface des commerces
             modeleLigne.gameObject.SetActive(false);
             modeleGroupe.gameObject.SetActive(false);
             boutonAcheter.onClick.AddListener(Acheter);
@@ -146,7 +213,6 @@ namespace Ranch
                 achetes++;
             }
             PlaytestTracker.NoterAchat(produit.nom, achetes, produit.prix);
-            StatutSocial.AchatDeBien(mains, produit.prix, achetes);   // un bien (cher) : le statut social monte
             if (achetes > 0 && produit.versInventaire)
                 mains.Inventaire.Annoncer($"{(achetes > 1 ? $"{achetes} × " : "")}{produit.nom} : dans ton inventaire");
             else if (achetes > 0 && produit.annonce != null)
@@ -171,7 +237,6 @@ namespace Ranch
                 achetes++;
             }
             PlaytestTracker.NoterAchat(produit.nom, achetes, produit.prix);
-            StatutSocial.AchatDeBien(mains, produit.prix, achetes);
             if (achetes > 0)
                 mains.Inventaire.Annoncer($"{(achetes > 1 ? $"{achetes} × " : "")}{produit.nom} : {produit.destinations[destination].annonce}");
             quantite = 1;

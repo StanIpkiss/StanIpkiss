@@ -75,6 +75,86 @@ namespace Ranch
                 reperes.Add((trait.rectTransform, trait, angle));
             }
             icone.SetAsLastSibling();
+            ConstruireClan();
+        }
+
+        // ───── le clan du territoire (2026-11-12, Benjamin : « le joueur se sert de la boussole : quand il entre dans une zone qui
+        // appartient à un clan, ça affiche le clan » ; puis « au centre en dessous de la boussole, un effet qui apparaît pendant 3 s et
+        // disparaît ») : en ENTRANT dans le territoire d'un clan, son nom, dans sa couleur, centré sous la bande : il descend un peu en
+        // grossissant et en apparaissant (0,4 s), reste (dureeNomClan), puis s'efface en remontant (0,6 s). Terre neutre : rien.
+        [Tooltip("Secondes pendant lesquelles le nom du clan reste sous la boussole quand on entre dans son territoire (sans l'apparition et le fondu).")]
+        [SerializeField, Min(0.5f)] float dureeNomClan = 3f;
+        const float ApparitionClan = 0.4f, FonduClan = 0.6f, GlisseClan = 10f;
+        TextMeshProUGUI texteClan;
+        Clan clanIci = Clan.Aucun;
+        float prochainRegard, debutClan = -100f;
+        readonly Vector3[] coins = new Vector3[4];
+
+        void ConstruireClan()
+        {
+            texteClan = FabriqueUI.Texte(bande.parent, "Clan", "", 24, TextAnchor.MiddleCenter, Color.white);
+            texteClan.font = StyleRanch.Titre;
+            texteClan.textWrappingMode = TextWrappingModes.NoWrap;
+            texteClan.characterSpacing = 4f;
+            FabriqueUI.Contourer(texteClan, new Color(0f, 0f, 0f, 0.85f));
+            var r = texteClan.rectTransform;
+            r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+            r.pivot = new Vector2(0.5f, 1f);
+            r.sizeDelta = new Vector2(420f, 34f);
+            texteClan.alpha = 0f;
+        }
+
+        void MettreAJourClan(Vector3 position)
+        {
+            if (!texteClan) return;
+            float t = Time.unscaledTime;
+            if (t >= prochainRegard)
+            {
+                prochainRegard = t + 0.5f;
+                var ici = TerritoireClan.ClanEn(position);
+                if (ici != clanIci)
+                {
+                    clanIci = ici;
+                    if (ici != Clan.Aucun)
+                    {
+                        texteClan.text = Clans.Nom(ici);
+                        var c = Clans.Couleur(ici);
+                        texteClan.color = new Color(c.r, c.g, c.b, 0f);
+                        debutClan = t;
+                    }
+                }
+            }
+
+            // l'effet : apparition (descend et grossit), tenue, fondu (remonte)
+            float age = t - debutClan, total = ApparitionClan + dureeNomClan + FonduClan;
+            float alpha = 0f, decalage = 0f, echelle = 1f;
+            if (age >= 0f && age < total)
+            {
+                if (age < ApparitionClan)
+                {
+                    float k = Mathf.SmoothStep(0f, 1f, age / ApparitionClan);
+                    alpha = k;
+                    decalage = (1f - k) * GlisseClan;
+                    echelle = Mathf.Lerp(0.85f, 1f, k);
+                }
+                else if (age < ApparitionClan + dureeNomClan) alpha = 1f;
+                else
+                {
+                    float k = Mathf.SmoothStep(0f, 1f, (age - ApparitionClan - dureeNomClan) / FonduClan);
+                    alpha = 1f - k;
+                    decalage = k * GlisseClan;
+                }
+            }
+            texteClan.alpha = alpha;
+            texteClan.gameObject.SetActive(alpha > 0f);
+            if (alpha <= 0f) return;
+
+            // centré sous la bande (8 px dessous), glissé de « decalage » px vers le haut
+            var r = texteClan.rectTransform;
+            bande.GetWorldCorners(coins);
+            Vector3 basMilieu = (coins[0] + coins[3]) / 2f;
+            r.position = basMilieu - bande.up * ((8f - decalage) * bande.lossyScale.y);
+            r.localScale = Vector3.one * echelle;
         }
 
         void LateUpdate()
@@ -82,6 +162,7 @@ namespace Ranch
             if (!vue || !vue.isActiveAndEnabled) vue = Camera.main;
             if (!vue) return;
             float cap = vue.transform.eulerAngles.y, demiLargeur = bande.rect.width / 2f, demiChamp = champ / 2f;
+            MettreAJourClan(vue.transform.position);
 
             foreach (var (rect, graphique, angle) in reperes)
             {

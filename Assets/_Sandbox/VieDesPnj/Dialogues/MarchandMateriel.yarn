@@ -1,0 +1,55 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/MarchandMateriel.asset ».
+title: MarchandMateriel
+---
+<<oublier_cartes>>
+<<jump MarchandMateriel_c6>>
+===
+title: MarchandMateriel_c3
+---
+<<retenir_carte "MarchandMateriel_c3">>
+MarchandMateriel: Bonjour, {nom_joueur()} on a tout ce qu'il vous faut il vous faut quoi ? #qui:20a268e2595a
+-> Voir la boutique
+    <<jump MarchandMateriel_c5>>
+-> non, au revoir.
+    <<jump MarchandMateriel_c4>>
+===
+title: MarchandMateriel_c4
+---
+<<stop>>
+===
+title: MarchandMateriel_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: MarchandMateriel_c6
+---
+<<if connait_nom()>>
+    <<jump MarchandMateriel_c7>>
+<<else>>
+    <<jump MarchandMateriel_c3>>
+<<endif>>
+===
+title: MarchandMateriel_c7
+---
+<<retenir_carte "MarchandMateriel_c7">>
+MarchandMateriel: salut {nom_joueur()} il te faut quoi ? #qui:20a268e2595a
+-> Voir la boutique
+    <<jump MarchandMateriel_c9>>
+-> J'ai besoin de rien
+    <<jump MarchandMateriel_c8>>
+===
+title: MarchandMateriel_c8
+---
+<<stop>>
+===
+title: MarchandMateriel_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: MarchandMateriel__fin
+---
+<<stop>>
+===

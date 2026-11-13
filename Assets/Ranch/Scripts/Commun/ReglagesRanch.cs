@@ -212,6 +212,10 @@ namespace Ranch
         [Tooltip("Touche qui cache ou remontre l'interface en jeu (sans toucher à la case ci-dessus).")]
         public Key toucheMasquerInterface = Key.F1;
 
+        [Section("Debug")]
+        [Tooltip("Touche qui montre ou cache les tracés des territoires des clans en jeu (murs colorés et ligne au sol ; TerritoireClan).")]
+        public Key toucheTerritoires = Key.F6;
+
         [Section("Son")]
         [Tooltip("Taille du tampon audio (échantillons), appliquée au lancement du jeu (LatenceAudio) : plus petit, le son part plus vite (256 : ~21 ms ; " +
                  "1024, le réglage d'Unity : jusqu'à 85 ms, le bruit des sabots arrivait après le contact) ; trop petit, le son peut craquer sur une " +
@@ -228,15 +232,98 @@ namespace Ranch
         [Tooltip("Argent du joueur dans le bac à sable (pour tout tester librement).")]
         public int argentDepartBacASable = 100000;
 
-        [Section("Statut social (0 = inconnu, 100 = extrêmement connu)")]
-        [Tooltip("Gain pour l'achat d'un terrain.")]
-        public float statutParTerrain = 5f;
-        [Tooltip("Gain pour l'achat d'un bien au magasin (par exemplaire), si son prix est d'au moins « Prix minimum bien ».")]
-        public float statutParBien = 2f;
-        [Tooltip("Prix à partir duquel un achat au magasin compte comme un bien (véhicule, cheval…) : en dessous, il ne change pas le statut.")]
-        public int prixMinimumBien = 1000;
+        // (2026-11-13, Benjamin : 4 800 $ en 3 semaines, 1 600 $ par semaine, calculés sur le revenu de son tableau Google ; Docs/Dette.md)
+        [Section("Dette envers les Hill (banque)")]
+        [Tooltip("Ce que le joueur doit aux Hill au début de la partie (la dette de Stanley).")]
+        [Min(0)] public int detteDepart = 4800;
+        [Tooltip("L'échéance : ce qu'il doit payer à la banque chaque semaine.")]
+        [Min(1)] public int echeanceParSemaine = 1600;
+        [Tooltip("Jours de jeu par semaine : l'échéance se paie avant la fin du dernier jour.")]
+        [Min(1)] public int joursParSemaine = 7;
+        [Tooltip("Échéance manquée : ce qui n'est pas payé passe sur l'échéance suivante, plus cette pénalité (% du montant manqué), ajoutée à la dette.")]
+        [Range(0f, 100f)] public float penaliteRetard = 10f;
+        [Tooltip("Les scènes où la dette compte (nom exact de la scène). Ailleurs : pas de dette.")]
+        public string[] scenesAvecDette = { "CartePrincipale" };
+
+        // (2026-11-12/13, Benjamin : les Fox rachètent la dette contre des services à faire avant une date ; Docs/ContratFox.md)
+        [Section("Contrat des Fox (rachat de la dette)")]
+        // (2026-11-13, Benjamin : « n'affiche pas 0/6, affiche chaque mission, avec son nom » ; « deux missions pareilles : raccourcis-les,
+        // ramener deux bêtes 0 / 2 ») : un objectif par mission, avec son compte si elle est à faire plusieurs fois ; donnés par la secrétaire
+        [Tooltip("Les missions que le joueur doit aux Fox après leur rachat de la dette : un objectif chacune (son nom, et « 0 / 2 » si elle est à faire plusieurs fois). La secrétaire les donne toutes.")]
+        public ServiceFox[] servicesFox =
+        {
+            new ServiceFox { nom = "Faire payer des habitants des résidences", genre = GenreServiceFox.Habitant, nombre = 2 },
+            new ServiceFox { nom = "Livrer 6 œufs aux résidences", genre = GenreServiceFox.Oeufs, nombre = 2, quantite = 6 },
+            new ServiceFox { nom = "Livrer des bêtes aux Fox", genre = GenreServiceFox.Bete, nombre = 2 },
+        };
+        [Tooltip("Semaines de jeu pour faire tous les services (date limite).")]
+        [Min(1)] public int semainesContratFox = 8;
+        [Tooltip("À la date limite : statut perdu chez les Fox par service pas fait.")]
+        [Min(0f)] public float perteFoxParServiceManque = 10f;
+        [Tooltip("Un service fait : statut gagné chez les Fox.")]
+        [Min(0f)] public float gainFoxParService = 3f;
+        [Tooltip("Un service fait : statut perdu chez les Hill (rivaux des Fox).")]
+        [Min(0f)] public float perteHillParServiceFox = 1f;
+        [Tooltip("Un service fait : statut perdu chez les Reed (rivaux des Fox).")]
+        [Min(0f)] public float perteReedParServiceFox = 1f;
+        // (2026-11-13, Benjamin : le rendez-vous avec le patron selon le statut ; entre les deux seuils : seulement s'il y a une affaire, sa dette)
+        [Tooltip("Rendez-vous avec le patron des Fox : statut à partir duquel il le reçoit toujours.")]
+        [Range(-100f, 100f)] public float statutRendezVousToujours = 20f;
+        [Tooltip("Rendez-vous avec le patron des Fox : sous ce statut, il refuse toujours. Entre les deux : seulement s'il y a une affaire (sa dette, pas encore rachetée).")]
+        [Range(-100f, 100f)] public float statutRendezVousRefuse = -20f;
+
+        // (2026-11-12, Benjamin : « les terres passent par les Fox » ; prix FICTIFS en attendant son tableau de progression)
+        [Section("Agence des Fox (terrains à vendre, prix fictifs)")]
+        [Tooltip("Prix d'un terrain à vendre au m² (prix de base, avant le statut chez les Fox), si le terrain n'a pas son propre prix.")]
+        [Min(0f)] public float prixTerrainFoxParM2 = 1f;
+        // (2026-11-12, Benjamin : « il faut quand même qu'il ait la possibilité d'acheter, mais plus cher » : les Fox ne refusent plus
+        // jamais ; un ennemi paie le prix fort, sans minuteur — le prix suit le statut, il remonte en refaisant des faveurs aux Fox)
+        [Tooltip("Hausse du prix (%) si le joueur est ENNEMI des Fox (statut ≤ -60). Ils lui vendent toujours, mais très cher.")]
+        [Range(0f, 400f)] public float hausseFoxEnnemi = 100f;
+        // (en % depuis le 2026-11-12, Benjamin : « le joueur n'y gagne pas tellement : à 30 points chez les Fox, -25 % ; à plus de 60, -40 % »)
+        [Tooltip("Hausse du prix (%) si le joueur est MAL VU des Fox (-60 à -20).")]
+        [Range(0f, 300f)] public float hausseFoxMalVu = 50f;
+        [Tooltip("Remise (%) s'il est APPRÉCIÉ des Fox (+20 à +60).")]
+        [Range(0f, 100f)] public float remiseFoxApprecie = 25f;
+        [Tooltip("Remise (%) s'il est ALLIÉ des Fox (+60 et plus).")]
+        [Range(0f, 100f)] public float remiseFoxAllie = 40f;
+
+        // Le prix d'un terrain chez les Fox pour ce statut (ils vendent toujours : un ennemi paie le prix fort).
+        public int PrixTerrainFox(int prixDeBase, float statutFox)
+        {
+            float facteur;
+            switch (Clans.PalierDe(statutFox))
+            {
+                case Palier.Ennemi: facteur = 1f + hausseFoxEnnemi / 100f; break;
+                case Palier.MalVu: facteur = 1f + hausseFoxMalVu / 100f; break;
+                case Palier.Apprecie: facteur = 1f - remiseFoxApprecie / 100f; break;
+                case Palier.Allie: facteur = 1f - remiseFoxAllie / 100f; break;
+                default: facteur = 1f; break;
+            }
+            return Mathf.Max(1, Mathf.RoundToInt(prixDeBase * facteur));
+        }
+
+        [Section("Statut social (un par clan : -100 détesté, 0 inconnu, +100 respecté)")]
+        [Tooltip("Coché : en entrant dans le territoire d'un clan, la barre montre aussi quelques secondes ce que ce clan pense du joueur " +
+                 "(décoché : seule la boussole montre le nom du clan).")]
+        public bool barreStatutEnEntrant;
+        // (statutParTerrain, statutParBien, prixMinimumBien retirés le 2026-11-12, Benjamin : « il ne faut pas que ce soit automatique » :
+        // acheter ne change plus le statut ; seuls les CHOIX du joueur le font, Docs/ClansMecaniques.md § 0 bis)
         [Tooltip("Temps (s) pendant lequel la barre du statut social reste à l'écran après un changement.")]
         public float dureeBarreStatut = 3.5f;
+
+        [Section("Dialogues")]
+        [Tooltip("PNJ ordinaires (pas les commerçants, qui attendent le clic) : avant des choix, le PNJ parle d'abord seul : temps de lecture minimum (s) de sa réplique avant que les réponses du joueur apparaissent.")]
+        public float lectureMinDialogue = 0.8f;
+        [Tooltip("Temps de lecture maximum (s), même pour une très longue réplique.")]
+        public float lectureMaxDialogue = 4f;
+        [Tooltip("Vitesse de lecture : lettres par seconde ajoutées au minimum (plus haut = les réponses arrivent plus vite).")]
+        public float lettresParSecondeDialogue = 25f;
+        // (2026-11-13, Benjamin : « il faut que le joueur soit proche du PNJ pour avoir une conversation »)
+        [Tooltip("Distance (m) jusqu'à laquelle le joueur peut lancer une conversation avec un PNJ.")]
+        [Min(0.5f)] public float distanceConversation = 2.5f;
+        [Tooltip("Pendant une conversation, le joueur s'éloigne plus loin que ça (m) : elle s'arrête.")]
+        [Min(1f)] public float distanceFinConversation = 6f;
 
         [Section("Terrains")]
         [Tooltip("Nombre max de terrains (pâturages) de la propriété au niveau 1, celui de départ compris.")]
@@ -289,6 +376,67 @@ namespace Ranch
         public int prixLasso = 120;
         [Tooltip("Le panier : ramasser les œufs des nids.")]
         public int prixPanier = 10;
+
+        [Section("Sellerie (matériel des chevaux)")]
+        [Tooltip("Prix des objets du cheval vendus en boutique (script Boutique, 2026-11-11).")]
+        public int prixSelle = 800;
+        public int prixLicol = 40;
+        public int prixLonge = 30;
+        public int prixBrosse = 15;
+        [Tooltip("Le tuyau d'arrosage (lavage du cheval).")]
+        public int prixTuyauArrosage = 60;
+
+        [Section("Vêtements (boutique d'habits, cabine d'essayage)")]
+        [Tooltip("Prix des lunettes : du moins cher au plus cher, répartis sur les modèles du catalogue (2026-11-11, Benjamin : 15 à 20 €).")]
+        public Vector2Int prixLunettes = new Vector2Int(15, 20);
+        [Tooltip("Prix des chapeaux (Benjamin : 40 à 50 €).")]
+        public Vector2Int prixChapeaux = new Vector2Int(40, 50);
+        [Tooltip("Prix des pantalons (Benjamin : 60 à 70 €).")]
+        public Vector2Int prixPantalons = new Vector2Int(60, 70);
+        [Tooltip("Prix des hauts (Benjamin : 70 à 80 €).")]
+        public Vector2Int prixHauts = new Vector2Int(70, 80);
+        [Tooltip("Prix des chaussures (pas encore décidé : 50 à 60 € en attendant).")]
+        public Vector2Int prixChaussures = new Vector2Int(50, 60);
+        [Tooltip("Décoché (par défaut) : dans l'éditeur, la garde-robe (vêtements achetés, tenue) n'est ni lue ni écrite sur le disque : elle " +
+                 "vit le temps du Play (essais, débogage) et repart de la tenue de base au Play suivant. Dans le jeu (build), elle est toujours sauvegardée.")]
+        public bool sauverGardeRobeDansEditeur;
+
+        // La fourchette d'une sorte de vêtement (rang : 0 lunettes, 1 chapeau, 2 pantalon, 3 haut, 4 chaussures).
+        public Vector2Int FourchetteVetement(int sorte) => sorte switch
+        {
+            0 => prixLunettes,
+            1 => prixChapeaux,
+            2 => prixPantalons,
+            3 => prixHauts,
+            4 => prixChaussures,
+            _ => Vector2Int.zero,
+        };
+
+        // Le prix d'un objet de l'inventaire, quel qu'il soit (les boutiques réglables : Boutique) ; 0 : il n'a pas de prix ici
+        // (un sac de graines a le sien par prefab, PrixSac).
+        public int PrixObjet(TypeObjet type) => type switch
+        {
+            TypeObjet.Seau => prixSeau,
+            TypeObjet.Bonbonne => prixBonbonne,
+            TypeObjet.Brouette => prixBrouette,
+            TypeObjet.BrouetteMoyenne => prixBrouetteMoyenne,
+            TypeObjet.AbreuvoirSimple => prixAbreuvoirSimple,
+            TypeObjet.AbreuvoirDouble => prixAbreuvoirDouble,
+            TypeObjet.AbreuvoirSource => prixAbreuvoirSource,
+            TypeObjet.GrandRatelier => prixGrandRatelier,
+            TypeObjet.Lasso => prixLasso,
+            TypeObjet.Panier => prixPanier,
+            TypeObjet.Selle => prixSelle,
+            TypeObjet.Licol => prixLicol,
+            TypeObjet.Longe => prixLonge,
+            TypeObjet.Brosse => prixBrosse,
+            TypeObjet.TuyauArrosage => prixTuyauArrosage,
+            TypeObjet.AbreuvoirPouleSimple or TypeObjet.AbreuvoirPouleMoyen or TypeObjet.AbreuvoirPouleGrand => PrixAbreuvoirPoule(RangAbreuvoirPoule(type)),
+            TypeObjet.MangeoireSimple or TypeObjet.MangeoireMoyenne or TypeObjet.MangeoireGrande => PrixMangeoire(RangMangeoire(type)),
+            TypeObjet.CoffrePetit or TypeObjet.Coffre or TypeObjet.CoffreGrand => PrixCoffre(RangCoffre(type)),
+            TypeObjet.SacGraines5 or TypeObjet.SacGraines10 or TypeObjet.SacGraines20 => PrixSac(SacDeType(type)),
+            _ => 0,
+        };
 
         // Le prix d'achat d'une bête (veau, adulte, poule) et ses prix au kilo à l'abattoir et chez le boucher sont sur
         // son prefab (Vache, Taureau : composant Bovin ; Poule : composant Poule).

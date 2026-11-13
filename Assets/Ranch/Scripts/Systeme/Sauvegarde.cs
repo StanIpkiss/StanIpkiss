@@ -108,8 +108,16 @@ namespace Ranch
             public int argent;
             // Argent gagné (moins dépensé) depuis le début de la journée en cours.
             public int bilanJournee;
-            // Le statut social du joueur (0 à 100) ; -1 = ancienne sauvegarde (absent : on garde la valeur de départ).
+            // L'ancien statut social unique (0 à 100, avant le 2026-11-12) : plus relu (c'était la notoriété seule).
             public float statutSocial = -1f;
+            // Le statut social PAR CLAN (-100 à 100) ; statutParClan faux = ancienne sauvegarde (on garde les valeurs de départ).
+            public bool statutParClan;
+            public float statutHill, statutReed, statutFox;
+            // La dette envers les Hill (Dette.Instantane : restant, à payer cette semaine, payé, semaine, retards) ; vide = pas de dette
+            // dans la scène, ou ancienne sauvegarde.
+            public int[] dette;
+            // Le contrat des Fox (ContratFox.Instantane : état, services faits, dus, jour limite) ; vide = pas de contrat.
+            public int[] contratFox;
             // Le jour (0 dans les anciennes sauvegardes : on garde alors l'heure de départ) et l'heure.
             public int jour;
             public float heure;
@@ -303,7 +311,12 @@ namespace Ranch
             {
                 argent = Argent.Solde,
                 bilanJournee = Argent.BilanJournee,
-                statutSocial = StatutSocial.ValeurDe(joueur),
+                statutParClan = true,
+                statutHill = StatutSocial.ValeurDe(joueur, Clan.Hill),
+                statutReed = StatutSocial.ValeurDe(joueur, Clan.Reed),
+                statutFox = StatutSocial.ValeurDe(joueur, Clan.Fox),
+                dette = Dette.Instantane(),
+                contratFox = ContratFox.Instantane(),
                 jour = temps ? temps.Jour : 0,
                 heure = temps ? temps.Heure : 0f,
                 joueur = joueur.transform.position,
@@ -437,8 +450,17 @@ namespace Ranch
         void Restaurer(Partie partie)
         {
             Argent.Restaurer(partie.argent, partie.bilanJournee);
-            if (partie.statutSocial >= 0f) StatutSocial.De(joueur)?.Poser(partie.statutSocial);
+            var statut = partie.statutParClan ? StatutSocial.De(joueur) : null;
+            if (statut)
+            {
+                statut.Poser(Clan.Hill, partie.statutHill);
+                statut.Poser(Clan.Reed, partie.statutReed);
+                statut.Poser(Clan.Fox, partie.statutFox);
+            }
             if (temps && partie.jour > 0) temps.Restaurer(partie.jour, partie.heure);
+            // après l'horloge : une sauvegarde d'avant la dette la fait commencer à la semaine du jour sauvé
+            Dette.Restaurer(partie.dette);
+            ContratFox.Restaurer(partie.contratFox);
 
             // La disposition d'abord (elle emmène ce qu'elle contient), puis le reste à sa place.
             foreach (var sauve in partie.elements)

@@ -32,12 +32,9 @@ namespace Ranch
         [Tooltip("Durée d'une occupation (ranger un rayon, regarder la vitrine…).")]
         [SerializeField] Vector2 dureeTache = new Vector2(10f, 20f);
 
-        [Header("Marche")]
-        [Tooltip("m/s réels (la marche du clip Walk_1 : 1,53).")]
-        [SerializeField] float vitesse = 1.4f;
+        [Header("Marche (la marche elle-même : CorpsPnj, la base des déplacements)")]
+        [Tooltip("Rayon de son corps pour le calcul du chemin (A*).")]
         [SerializeField] float rayon = 0.3f;
-        [Tooltip("Vitesse de rotation (degrés par seconde).")]
-        [SerializeField] float vitesseRotation = 360f;
 
         [Header("Lecture (pour l'essai)")]
         [SerializeField] string activite;
@@ -55,7 +52,6 @@ namespace Ranch
         float prochaineTache;      // heure du jeu de la prochaine occupation
         bool ouvert;               // l'ouverture du jour est faite
         bool ferme;                // la fermeture du jour est faite
-        Quaternion regardFinal;
         System.Random hasard;
 
         Transform[] ignores;   // son propre collider (pour être visé) ne lui barre pas le chemin
@@ -119,14 +115,14 @@ namespace Ranch
             bool doitEtreEnBas = h >= heureDescente && h < heureCoucher;
             if (!doitEtreEnBas)
             {
-                if (etat != Etat.EnHaut && chemin.Count == 0)
+                if (etat != Etat.EnHaut && Corps.CheminFini)
                 {
                     if (Proche(place.position)) Monter();
                     else Aller(place.position, place.rotation, Etat.Comptoir, "rentre chez lui");
                 }
             }
             else if (etat == Etat.EnHaut) Descendre();
-            else if (chemin.Count == 0)
+            else if (Corps.CheminFini)
             {
                 if (!ouvert && h >= heureOuverture && h < heureFermeture) { ouvert = true; Aller(porte.position, porte.rotation, Etat.Porte, "ouvre la boutique"); FinAttente(h, 2f); }
                 else if (!ferme && h >= heureFermeture) { ferme = true; Aller(porte.position, porte.rotation, Etat.Porte, "ferme la boutique"); FinAttente(h, 2f); }
@@ -144,21 +140,18 @@ namespace Ranch
                 }
                 else if (etat == Etat.Comptoir) activite = ouvert && !ferme ? "au comptoir (ouvert)" : "au comptoir (fermé)";
             }
-            Marcher();
         }
 
         // La journée à l'heure h, sans marcher : en haut (invisible) ou au comptoir, l'ouverture et la fermeture déjà faites si leur heure est passée.
         void Recaler(float h)
         {
-            chemin.Clear();
-            regardFinal = place.rotation;
             ouvert = h >= heureOuverture;
             ferme = h >= heureFermeture;
             prochaineTache = h + Tirer(intervalleTaches) / 60f;
             if (h >= heureDescente && h < heureCoucher)
             {
-                transform.SetPositionAndRotation(place.position, place.rotation);
                 Montrer(true);
+                Corps.Teleporter(place.position, place.forward);
                 etat = Etat.Comptoir;
                 activite = "au comptoir";
             }
@@ -168,9 +161,8 @@ namespace Ranch
 
         void Descendre()
         {
-            transform.SetPositionAndRotation(place.position, place.rotation);
-            regardFinal = place.rotation;
             Montrer(true);
+            Corps.Teleporter(place.position, place.forward);
             etat = Etat.Comptoir;
             ouvert = false;
             ferme = false;
@@ -180,7 +172,7 @@ namespace Ranch
 
         void Monter()
         {
-            chemin.Clear();
+            Corps.Arreter();
             Montrer(false);
             etat = Etat.EnHaut;
             activite = "chez lui, à l'étage";
@@ -195,7 +187,7 @@ namespace Ranch
         {
             chemin.Clear();
             if (!Chemin.Trouver(transform.position, but, rayon, ignores, chemin)) { chemin.Clear(); chemin.Add(but); }
-            regardFinal = regard;
+            Corps.SuivreChemin(chemin, regard * Vector3.forward);   // le corps y va, puis fait face à là où il doit regarder
             etat = apres;
             activite = quoi;
         }
@@ -205,12 +197,10 @@ namespace Ranch
         [Tooltip("Après une conversation, minutes du jeu avant qu'il reparte s'occuper dans la boutique.")]
         [SerializeField] float pauseConversation = 15f;
 
-        // Le joueur lui parle : il se tourne vers lui (s'il est à l'arrêt) et remet à plus tard sa prochaine occupation.
+        // Le joueur lui parle : il remet à plus tard sa prochaine occupation (son corps s'arrête et se tourne vers lui : CorpsPnj).
         public void Parler(Vector3 joueur)
         {
             if (etat == Etat.EnHaut || !enabled) return;
-            var vers = Vector3.ProjectOnPlane(joueur - transform.position, Vector3.up);
-            if (chemin.Count == 0 && vers.sqrMagnitude > 0.01f) regardFinal = Quaternion.LookRotation(vers.normalized);
             prochaineTache = Mathf.Max(prochaineTache, temps.Heure + pauseConversation / 60f);
             activite = "parle avec le joueur";
         }
@@ -219,33 +209,8 @@ namespace Ranch
 
         bool Proche(Vector3 p) => Vector3.ProjectOnPlane(transform.position - p, Vector3.up).sqrMagnitude < 0.05f;
 
-        // Avance vers le prochain point du chemin (vitesse réelle, comme les employés), tourne vers où il va, puis vers son regard final.
-        void Marcher()
-        {
-            float vitesseActuelle = 0f;
-            if (chemin.Count > 0)
-            {
-                Vector3 cible = chemin[0];
-                cible.y = transform.position.y;
-                Vector3 ecart = cible - transform.position;
-                float distance = ecart.magnitude;
-                float pas = vitesse * Time.deltaTime;
-                if (distance <= pas)
-                {
-                    transform.position = new Vector3(cible.x, chemin[0].y, cible.z);
-                    chemin.RemoveAt(0);
-                }
-                else
-                {
-                    transform.position += ecart / distance * pas;
-                    vitesseActuelle = vitesse;
-                    var voulu = Quaternion.LookRotation(ecart / distance);
-                    transform.rotation = Quaternion.RotateTowards(transform.rotation, voulu, vitesseRotation * Time.deltaTime);
-                }
-            }
-            else transform.rotation = Quaternion.RotateTowards(transform.rotation, regardFinal, vitesseRotation * Time.deltaTime);
-
-            if (animator && animator.isActiveAndEnabled) animator.SetFloat("Avant", vitesseActuelle);
-        }
+        // Son corps : la base de ses déplacements (marche, virages, portes, conversation), qui exécute les ordres de la routine.
+        CorpsPnj corps;
+        CorpsPnj Corps => corps ? corps : corps = CorpsPnj.De(transform);
     }
 }

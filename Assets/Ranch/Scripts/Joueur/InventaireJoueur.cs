@@ -230,6 +230,8 @@ namespace Ranch
 
         // L'image du seau (pour les boutiques).
         public Sprite ImageSeau => imageSeau;
+        // L'image d'un objet de ce type (pour les boutiques : bonbonne, brouette…).
+        public Sprite ImageDe(TypeObjet type) => Image(new ObjetAPoser(type, 0));
 
         // Les objets tenus (panier, sacs) portent leur image (prise sur leur prefab).
         public Sprite Image(IObjetInventaire objet) => objet is ObjetTenu tenu ? tenu.Image : objet?.Type switch

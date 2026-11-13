@@ -23,6 +23,8 @@ MonoBehaviour:
     auto: 0
     suivante: c2
     choix: []
+    sinon: 
+    lignes: []
   - id: c2
     type: 1
     position: {x: 300, y: 150.4}
@@ -35,6 +37,8 @@ MonoBehaviour:
       suivante: c3
     - texte: Retour
       suivante: c4
+    sinon: 
+    lignes: []
   - id: c3
     type: 3
     position: {x: 674.4, y: 112}
@@ -43,6 +47,8 @@ MonoBehaviour:
     auto: 0
     suivante: 
     choix: []
+    sinon: 
+    lignes: []
   - id: c4
     type: 1
     position: {x: 893.6, y: 174.4}
@@ -51,6 +57,8 @@ MonoBehaviour:
     auto: 1
     suivante: c5
     choix: []
+    sinon: 
+    lignes: []
   - id: c5
     type: 2
     position: {x: 1431.2, y: 174.4}
@@ -59,4 +67,7 @@ MonoBehaviour:
     auto: 0
     suivante: 
     choix: []
+    sinon: 
+    lignes: []
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
   prochainId: 6

@@ -1,14 +1,18 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Ranch
 {
-    // La barre du STATUT SOCIAL (2026-11-10, choix de Benjamin : seulement quand il change). En haut, sous la boussole : « Inconnu »
-    // à gauche, « Extrêmement connu » à droite, la barre remplie jusqu'au curseur ; le curseur glisse de l'ancienne valeur à la
-    // nouvelle, l'écart (+0,5 en vert, -3 en rouge) au-dessus de lui ; puis tout s'efface (ReglagesRanch.dureeBarreStatut).
-    // Un nouveau changement pendant qu'elle est là : le curseur repart d'où il est. Temps réel (marche aussi dans un menu en pause).
-    // Créée toute seule au premier changement (un canvas par-dessus le jeu) ; cachée avec l'interface ([F1], InterfaceJeu.Masquer).
+    // La barre du STATUT SOCIAL (2026-11-10 ; un statut PAR CLAN depuis le 2026-11-12, toujours UNE seule barre : choix de Benjamin).
+    // En haut, sous la boussole : le nom du clan dans sa couleur au-dessus ; « Détesté » à gauche, « Respecté » à droite, « Inconnu » au
+    // milieu (un trait) ; le rail se remplit du milieu jusqu'au curseur, dans la couleur du clan. Le curseur glisse de l'ancienne valeur
+    // à la nouvelle, l'écart (+5 en vert, -3 en rouge) au-dessus de lui ; puis tout s'efface (ReglagesRanch.dureeBarreStatut).
+    //  - Montrer(clan, avant, après) : un statut a changé. Un autre changement du MÊME clan pendant qu'elle est là : le curseur repart
+    //    d'où il est, l'écart se cumule. Un AUTRE clan : il attend son tour (le gain d'abord, puis la perte : le joueur voit les deux).
+    //  - Rappeler(clan, valeur) : en entrant dans un territoire, sans écart (rien si la barre est déjà là).
+    // Temps réel (marche aussi dans un menu en pause). Créée toute seule (un canvas par-dessus le jeu) ; cachée avec l'interface ([F1]).
     public class BarreStatutSocial : MonoBehaviour
     {
         const float Largeur = 520f, HauteurRail = 10f, TempsGlisse = 0.9f, TempsApparition = 0.25f, TempsFondu = 0.5f;
@@ -17,26 +21,59 @@ namespace Ranch
         static BarreStatutSocial instance;
         CanvasGroup groupe;
         RectTransform remplissage, curseur;
-        TextMeshProUGUI ecartTexte;
+        Image rempliImage;
+        TextMeshProUGUI ecartTexte, titre;
         float depart, arrivee, affichee, debutGlisse, apparue = -10f, fin = -10f, ecartCumule;
+        Clan clanAffiche = Clan.Aucun;
+        readonly List<(Clan clan, float avant, float apres)> attente = new List<(Clan, float, float)>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Oublier() => instance = null;
 
-        public static void Montrer(float avant, float apres)
+        public static void Montrer(Clan clan, float avant, float apres)
         {
             var b = Instance;
+            bool visible = Time.unscaledTime < b.fin;
+            if (visible && clan != b.clanAffiche)
+            {
+                // un autre clan : il attend son tour (deux changements du même clan en attente se cumulent)
+                int i = b.attente.FindIndex(a => a.clan == clan);
+                if (i >= 0) b.attente[i] = (clan, b.attente[i].avant, apres);
+                else b.attente.Add((clan, avant, apres));
+                return;
+            }
+            b.Commencer(clan, avant, apres, true);
+        }
+
+        public static void Rappeler(Clan clan, float valeur)
+        {
+            var b = Instance;
+            if (Time.unscaledTime < b.fin) return;
+            b.Commencer(clan, valeur, valeur, false);
+        }
+
+        void Commencer(Clan clan, float avant, float apres, bool avecEcart)
+        {
             float t = Time.unscaledTime;
-            bool visible = t < b.fin;
-            b.depart = visible ? b.affichee : avant;
-            b.ecartCumule = visible ? b.ecartCumule + (apres - avant) : apres - avant;
-            b.arrivee = apres;
-            b.debutGlisse = t + (visible ? 0f : TempsApparition);
-            if (!visible) b.apparue = t;
+            bool visible = t < fin && clan == clanAffiche;
+            depart = visible ? affichee : avant;
+            ecartCumule = visible ? ecartCumule + (apres - avant) : apres - avant;
+            arrivee = apres;
+            debutGlisse = t + (visible ? 0f : TempsApparition);
+            if (!visible) apparue = t;
             float duree = ReglagesRanch.Charges ? ReglagesRanch.Charges.dureeBarreStatut : 3.5f;
-            b.fin = t + Mathf.Max(duree, TempsApparition + TempsGlisse + 0.5f);
-            b.ecartTexte.text = (b.ecartCumule > 0f ? "+" : "") + b.ecartCumule.ToString(Mathf.Approximately(b.ecartCumule, Mathf.Round(b.ecartCumule)) ? "0" : "0.0");
-            b.ecartTexte.color = b.ecartCumule >= 0f ? Vert : Rouge;
+            fin = t + Mathf.Max(duree, TempsApparition + TempsGlisse + 0.5f);
+
+            clanAffiche = clan;
+            var couleur = Clans.Couleur(clan);
+            titre.text = Clans.Nom(clan);
+            titre.color = couleur;
+            rempliImage.color = couleur;
+            bool montrerEcart = avecEcart && !Mathf.Approximately(ecartCumule, 0f);
+            ecartTexte.text = montrerEcart
+                ? (ecartCumule > 0f ? "+" : "") + ecartCumule.ToString(Mathf.Approximately(ecartCumule, Mathf.Round(ecartCumule)) ? "0" : "0.0")
+                : "";
+            ecartTexte.color = ecartCumule >= 0f ? Vert : Rouge;
         }
 
         static BarreStatutSocial Instance
@@ -66,17 +103,28 @@ namespace Ranch
             groupe.alpha = 0f;
             groupe.blocksRaycasts = false;
 
-            // le rail : fond sombre, rempli d'or jusqu'au curseur
+            // le nom du clan, dans sa couleur, au-dessus du milieu
+            titre = FabriqueUI.Texte(bloc, "Clan", "", 22, TextAnchor.MiddleCenter, StyleRanch.Creme);
+            titre.font = StyleRanch.Titre;
+            FabriqueUI.Placer(titre.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(Largeur, 30f));
+            titre.textWrappingMode = TextWrappingModes.NoWrap;
+            FabriqueUI.Contourer(titre, new Color(0f, 0f, 0f, 0.85f));
+
+            // le rail : fond sombre, rempli du milieu jusqu'au curseur
             var rail = FabriqueUI.Panneau(bloc, "Rail", new Color(0f, 0f, 0f, 0.6f));
             FabriqueUI.Placer(rail.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(Largeur, HauteurRail));
             var bord = rail.gameObject.AddComponent<Outline>();
             bord.effectColor = new Color(0f, 0f, 0f, 0.5f);
-            var rempli = FabriqueUI.Panneau(rail.transform, "Rempli", StyleRanch.Or);
-            remplissage = rempli.rectTransform;
+            rempliImage = FabriqueUI.Panneau(rail.transform, "Rempli", StyleRanch.Or);
+            remplissage = rempliImage.rectTransform;
             remplissage.anchorMin = new Vector2(0f, 0f);
             remplissage.anchorMax = new Vector2(0f, 1f);
             remplissage.pivot = new Vector2(0f, 0.5f);
             remplissage.anchoredPosition = Vector2.zero;
+
+            // « Inconnu » : un trait clair au milieu du rail
+            var milieu = FabriqueUI.Panneau(rail.transform, "Milieu", StyleRanch.Creme);
+            FabriqueUI.Placer(milieu.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(3f, HauteurRail + 8f));
 
             // le curseur : un losange crème cerclé de brun, au-dessus du rail
             curseur = FabriqueUI.Rect("Curseur", rail.transform);
@@ -93,8 +141,9 @@ namespace Ranch
             ecartTexte.font = StyleRanch.Grasse;
             FabriqueUI.Contourer(ecartTexte, new Color(0f, 0f, 0f, 0.8f));
 
-            Bout(bloc, Langue.T("Inconnu"), 0f, TextAnchor.LowerLeft);
-            Bout(bloc, Langue.T("Extrêmement connu"), 1f, TextAnchor.LowerRight);
+            Bout(bloc, Langue.T("Détesté"), 0f, TextAnchor.LowerLeft);
+            Bout(bloc, Langue.T("Inconnu"), 0.5f, TextAnchor.LowerCenter);
+            Bout(bloc, Langue.T("Respecté"), 1f, TextAnchor.LowerRight);
         }
 
         static void Bout(RectTransform bloc, string texte, float x, TextAnchor alignement)
@@ -104,7 +153,7 @@ namespace Ranch
             t.rectTransform.anchorMin = t.rectTransform.anchorMax = new Vector2(x, 0.5f);
             t.rectTransform.pivot = new Vector2(x, 1f);
             t.rectTransform.anchoredPosition = new Vector2(0f, -14f);
-            t.rectTransform.sizeDelta = new Vector2(240f, 24f);
+            t.rectTransform.sizeDelta = new Vector2(200f, 24f);
             t.textWrappingMode = TextWrappingModes.NoWrap;
             FabriqueUI.Contourer(t, new Color(0f, 0f, 0f, 0.8f));
         }
@@ -112,10 +161,19 @@ namespace Ranch
         void Update()
         {
             float t = Time.unscaledTime;
+            // le suivant qui attendait (un autre clan) : dès que celle-ci a fini
+            if (t >= fin && attente.Count > 0)
+            {
+                var (clan, avant, apres) = attente[0];
+                attente.RemoveAt(0);
+                Commencer(clan, avant, apres, true);
+            }
+
             float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - debutGlisse) / TempsGlisse));
             affichee = Mathf.Lerp(depart, arrivee, k);
-            float x = Largeur * affichee / StatutSocial.Maximum;
-            remplissage.sizeDelta = new Vector2(x, 0f);
+            float x = Largeur * (affichee - StatutSocial.Minimum) / (StatutSocial.Maximum - StatutSocial.Minimum), centre = Largeur / 2f;
+            remplissage.anchoredPosition = new Vector2(Mathf.Min(x, centre), 0f);
+            remplissage.sizeDelta = new Vector2(Mathf.Abs(x - centre), 0f);
             curseur.anchoredPosition = new Vector2(x, 0f);
 
             float alpha = Mathf.Clamp01((t - apparue) / TempsApparition) * Mathf.Clamp01((fin - t) / TempsFondu);

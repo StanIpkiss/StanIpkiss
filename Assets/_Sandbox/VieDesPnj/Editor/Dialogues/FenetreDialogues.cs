@@ -83,6 +83,7 @@ namespace Ranch.Editeur
             });
             barre.Add(champPersonnage);
             barre.Add(new ToolbarSpacer { flex = true });
+            barre.Add(new ToolbarButton(() => vue?.Ranger()) { text = "Ranger les cartes", tooltip = "Range les cartes en colonnes, dans l'ordre du dialogue (Ctrl+Z pour revenir)." });
             barre.Add(new ToolbarButton(Nouveau) { text = "Nouveau dialogue" });
             panneauDialogue.Add(barre);
 
@@ -346,7 +347,11 @@ namespace Ranch.Editeur
         void MarquerListe()
         {
             foreach (var (ligne, fiche) in lignes)
+            {
                 ligne.style.backgroundColor = fiche == personnageChoisi ? new Color(0.45f, 0.29f, 0.18f) : new Color(0, 0, 0, 0);
+                // la photo à jour (une fiche relue est rephotographiée)
+                if (ligne.childCount > 0 && ligne[0] is Image photo && fiche) photo.image = PortraitsPnj.Obtenir(fiche);
+            }
         }
 
         // Le dialogue de ce personnage (sinon : « Créer son dialogue »).
@@ -450,14 +455,14 @@ namespace Ranch.Editeur
             string texteEssayer = "Oui, je veux tester", texteRetour = "Retour", texteAuRevoir = "Au revoir !";
             foreach (var c in g.cartes)
             {
-                if (c.type == GrapheDialogue.TypeCarte.Replique && c.auto && !string.IsNullOrWhiteSpace(c.texte)) texteAuRevoir = c.texte;
+                if (c.type == GrapheDialogue.TypeCarte.Replique && (c.auto || c.duree > 0f) && !string.IsNullOrWhiteSpace(c.texte)) texteAuRevoir = c.texte;
                 if (c.type != GrapheDialogue.TypeCarte.Replique) continue;
                 foreach (var ch in c.choix)
                 {
                     var cible = g.Trouver(ch.suivante);
                     if (cible == null || string.IsNullOrWhiteSpace(ch.texte)) continue;
                     if (cible.type == GrapheDialogue.TypeCarte.Faire && cible.lignes.Exists(l => l.fonction == "essayage")) texteEssayer = ch.texte;
-                    else if (cible.type == GrapheDialogue.TypeCarte.Replique && cible.auto) texteRetour = ch.texte;
+                    else if (cible.type == GrapheDialogue.TypeCarte.Replique && (cible.auto || cible.duree > 0f)) texteRetour = ch.texte;
                 }
             }
 
@@ -494,7 +499,7 @@ namespace Ranch.Editeur
             var cabine = g.Ajouter(GrapheDialogue.TypeCarte.Faire, new Vector2(2480f, 40f));
             cabine.lignes.Add(new GrapheDialogue.Ligne { fonction = "essayage" });
             var auRevoir = Replique(texteAuRevoir, 2480f, 320f);
-            auRevoir.auto = true;
+            auRevoir.duree = 2f;
             var fin = g.Ajouter(GrapheDialogue.TypeCarte.Fin, new Vector2(2880f, 360f));
 
             debut.suivante = siNom.id;
@@ -558,7 +563,7 @@ namespace Ranch.Editeur
             cabine.lignes.Add(new GrapheDialogue.Ligne { fonction = "essayage" });
             var auRevoir = g.Ajouter(GrapheDialogue.TypeCarte.Replique, new Vector2(760f, 260f));
             auRevoir.texte = "Au revoir !";
-            auRevoir.auto = true;
+            auRevoir.duree = 2f;
             var fin = g.Ajouter(GrapheDialogue.TypeCarte.Fin, new Vector2(1180f, 300f));
             debut.suivante = bonjour.id;
             bonjour.choix.Add(new GrapheDialogue.Choix { texte = "Oui, je veux tester", suivante = cabine.id });
@@ -575,7 +580,7 @@ namespace Ranch.Editeur
     public class VueDialogue : GraphView
     {
         readonly FenetreDialogues fenetre;
-        bool rechargement;
+        bool rechargement, relaisSupprime;
 
         public VueDialogue(FenetreDialogues f)
         {
@@ -593,6 +598,39 @@ namespace Ranch.Editeur
             serializeGraphElements = Copier;
             canPasteSerializedData = data => data != null && data.StartsWith(MarqueCopie);
             unserializeAndPaste = (_, data) => Coller(data);
+            // double-clic sur un fil : un point de relais à cet endroit (comme les « reroute » des Blueprints d'Unreal)
+            RegisterCallback<MouseDownEvent>(DoubleClicFil, TrickleDown.TrickleDown);
+            // Ctrl + clic gauche sur une prise : ses fils sont enlevés (2026-11-13, Benjamin)
+            RegisterCallback<MouseDownEvent>(CtrlClicPrise, TrickleDown.TrickleDown);
+        }
+
+        void CtrlClicPrise(MouseDownEvent e)
+        {
+            if (!e.ctrlKey || e.button != 0 || !G) return;
+            var element = e.target as VisualElement;
+            var prise = element as Port ?? element?.GetFirstAncestorOfType<Port>();
+            if (prise == null) return;
+            e.StopImmediatePropagation();
+            var fils = prise.connections.ToList();
+            if (fils.Count == 0) return;
+            // passe par graphViewChanged (QuandChange) : les liens sont aussi coupés dans l'asset, Ctrl+Z les rend
+            DeleteElements(fils);
+        }
+
+        void DoubleClicFil(MouseDownEvent e)
+        {
+            if (e.clickCount != 2 || e.button != 0 || !G) return;
+            var element = e.target as VisualElement;
+            var fil = element as Edge ?? element?.GetFirstAncestorOfType<Edge>();
+            if (fil == null || !(fil.output?.userData is System.Action<string> poser) || !(fil.input?.node is CarteVue cible)) return;
+            Undo.RecordObject(G, "Ajouter un relais");
+            var ou = contentViewContainer.WorldToLocal(e.mousePosition) - new Vector2(12f, 12f);
+            var relais = G.Ajouter(GrapheDialogue.TypeCarte.Relais, ou);
+            relais.suivante = cible.Carte.id;
+            poser(relais.id);
+            e.StopImmediatePropagation();
+            fenetre.Modifie();
+            Recharger();
         }
 
         // ───── copier-coller ─────
@@ -608,7 +646,7 @@ namespace Ranch.Editeur
         {
             var copie = new Copie();
             foreach (var e in elements)
-                if (e is CarteVue v && v.Carte.type != GrapheDialogue.TypeCarte.Debut) copie.cartes.Add(v.Carte);
+                if (e is CarteVue v && v.Carte.type != GrapheDialogue.TypeCarte.Debut && v.Carte.type != GrapheDialogue.TypeCarte.Entree) copie.cartes.Add(v.Carte);
             collages = 0;
             return copie.cartes.Count > 0 ? MarqueCopie + JsonUtility.ToJson(copie) : null;
         }
@@ -630,7 +668,11 @@ namespace Ranch.Editeur
             {
                 c.id = nouveaux[c.id];
                 c.position += decalage;
-                c.suivante = Suivre(c.suivante);
+                c.groupe = groupeCourant;   // collée là où l'on regarde (un sous-dialogue collé ailleurs garde son contenu : même « appel »)
+                if (c.type == GrapheDialogue.TypeCarte.SousDialogue && G.TrouverGroupe(c.appel) == null) c.appel = null;   // d'un autre dialogue
+                // une carte Retour collée seule garde sa réplique cible si elle existe dans ce dialogue
+                c.suivante = c.type == GrapheDialogue.TypeCarte.Retour && !nouveaux.ContainsKey(c.suivante ?? "") && G.Trouver(c.suivante) != null
+                    ? c.suivante : Suivre(c.suivante);
                 c.sinon = Suivre(c.sinon);
                 foreach (var ch in c.choix) ch.suivante = Suivre(ch.suivante);
                 G.cartes.Add(c);
@@ -646,26 +688,86 @@ namespace Ranch.Editeur
         GrapheDialogue G => fenetre.Graphe;
         public GrapheDialogue Graphe => fenetre.Graphe;
 
+        // ───── les sous-dialogues (2026-11-13, Benjamin : « une autre fenêtre visuelle, plus lisible ») ─────
+        // La vue montre UN niveau : le dialogue principal, ou l'intérieur d'un sous-dialogue (double-clic sur sa carte). Un chemin en haut
+        // à gauche (« Banquier › Guichet ») et « ← Remonter ».
+        string groupeCourant = "";
+        readonly List<string> chemin = new List<string>();
+        GrapheDialogue grapheAffiche;
+        VisualElement barreGroupe;
+        Label filAriane;
+
+        public string GroupeCourant => groupeCourant;
+
+        void PreparerBarreGroupe()
+        {
+            if (barreGroupe != null) return;
+            barreGroupe = new VisualElement { style = { position = Position.Absolute, left = 8, top = 8, flexDirection = FlexDirection.Row, alignItems = Align.Center,
+                backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.85f), paddingLeft = 6, paddingRight = 10, paddingTop = 4, paddingBottom = 4,
+                borderTopLeftRadius = 6, borderTopRightRadius = 6, borderBottomLeftRadius = 6, borderBottomRightRadius = 6 } };
+            barreGroupe.Add(new Button(Remonter) { text = "← Remonter" });
+            filAriane = new Label { style = { color = new Color(0.95f, 0.9f, 0.8f), fontSize = 14, marginLeft = 8, unityFontStyleAndWeight = FontStyle.Bold } };
+            barreGroupe.Add(filAriane);
+            Add(barreGroupe);
+        }
+
+        public void Entrer(string groupe)
+        {
+            if (!G || G.TrouverGroupe(groupe) == null || groupe == groupeCourant) return;
+            chemin.Add(groupeCourant);
+            groupeCourant = groupe;
+            Recharger();
+            schedule.Execute(() => FrameAll());
+        }
+
+        void Remonter()
+        {
+            if (chemin.Count == 0) groupeCourant = "";
+            else { groupeCourant = chemin[chemin.Count - 1]; chemin.RemoveAt(chemin.Count - 1); }
+            Recharger();
+            schedule.Execute(() => FrameAll());
+        }
+
+        void MettreAJourFilAriane()
+        {
+            PreparerBarreGroupe();
+            barreGroupe.style.display = string.IsNullOrEmpty(groupeCourant) ? DisplayStyle.None : DisplayStyle.Flex;
+            if (string.IsNullOrEmpty(groupeCourant)) return;
+            var noms = new List<string> { G.titre };
+            foreach (var id in chemin) if (!string.IsNullOrEmpty(id)) noms.Add(G.TrouverGroupe(id)?.nom ?? "?");
+            noms.Add(G.TrouverGroupe(groupeCourant)?.nom ?? "?");
+            filAriane.text = string.Join("  ›  ", noms);
+        }
+
         public void Recharger()
         {
             rechargement = true;
             DeleteElements(graphElements.ToList());
             rechargement = false;
-            if (!G) return;
+            if (!G) { grapheAffiche = null; return; }
+            // un autre dialogue, ou un sous-dialogue disparu : retour au dialogue principal
+            if (G != grapheAffiche || (!string.IsNullOrEmpty(groupeCourant) && G.TrouverGroupe(groupeCourant) == null))
+            {
+                grapheAffiche = G;
+                groupeCourant = "";
+                chemin.Clear();
+            }
             var vues = new Dictionary<string, CarteVue>();
-            G.Debut.ToString();   // assure la carte Début
-            foreach (var c in G.cartes)
+            if (string.IsNullOrEmpty(groupeCourant)) G.Debut.ToString();   // assure la carte Début
+            else G.EntreeDe(groupeCourant);                                 // et l'Entrée d'un sous-dialogue
+            foreach (var c in G.cartes.Where(x => GrapheDialogue.Dans(x, groupeCourant)).ToList())
             {
                 var v = new CarteVue(this, c);
                 AddElement(v);
                 vues[c.id] = v;
             }
+            MettreAJourFilAriane();
             foreach (var v in vues.Values)
             {
                 var c = v.Carte;
-                if (c.type == GrapheDialogue.TypeCarte.Replique && c.choix.Count > 0)
+                if ((c.type == GrapheDialogue.TypeCarte.Replique || c.type == GrapheDialogue.TypeCarte.Selon || c.type == GrapheDialogue.TypeCarte.SousDialogue) && c.choix.Count > 0)
                 {
-                    for (int i = 0; i < c.choix.Count; i++) Relier(v.SortiesChoix[i], c.choix[i].suivante, vues);
+                    for (int i = 0; i < c.choix.Count && i < v.SortiesChoix.Count; i++) Relier(v.SortiesChoix[i], c.choix[i].suivante, vues);
                 }
                 else if (v.Sortie != null) Relier(v.Sortie, c.suivante, vues);
                 if (v.SortieNon != null) Relier(v.SortieNon, c.sinon, vues);
@@ -690,17 +792,54 @@ namespace Ranch.Editeur
             evt.menu.AppendAction("Ajouter : Si…", _ => Ajouter(GrapheDialogue.TypeCarte.Si, ou));
             evt.menu.AppendAction("Ajouter : Faire…", _ => Ajouter(GrapheDialogue.TypeCarte.Faire, ou));
             evt.menu.AppendAction("Ajouter : Fin", _ => Ajouter(GrapheDialogue.TypeCarte.Fin, ou));
+            evt.menu.AppendAction("Ajouter : Retour", _ => Ajouter(GrapheDialogue.TypeCarte.Retour, ou));
+            // une sortie par situation (SelonDialogue) : « Selon la dette… »
+            foreach (var s in CatalogueDialogue.Selons)
+            {
+                var selon = s;
+                evt.menu.AppendAction("Ajouter : Selon…/" + selon.libelle, _ => Ajouter(GrapheDialogue.TypeCarte.Selon, ou, selon.fonction));
+            }
+            // les sous-dialogues : un nouveau, ou un déjà fait (réutilisé : même contenu) ; pas celui où l'on est
+            evt.menu.AppendAction("Ajouter : Sous-dialogue…/Nouveau sous-dialogue", _ => AjouterSousDialogue(ou, null));
+            foreach (var gr in G.groupes.Where(x => x.id != groupeCourant && !chemin.Contains(x.id)))
+            {
+                var groupe = gr;
+                evt.menu.AppendAction("Ajouter : Sous-dialogue…/" + groupe.nom, _ => AjouterSousDialogue(ou, groupe.id));
+            }
+            if (!string.IsNullOrEmpty(groupeCourant)) evt.menu.AppendAction("Ajouter : Sortie (du sous-dialogue)", _ => Ajouter(GrapheDialogue.TypeCarte.Sortie, ou));
             evt.menu.AppendSeparator();
             base.BuildContextualMenu(evt);
         }
 
-        void Ajouter(GrapheDialogue.TypeCarte type, Vector2 ou)
+        void Ajouter(GrapheDialogue.TypeCarte type, Vector2 ou, string selon = null)
         {
             Undo.RecordObject(G, "Ajouter une carte");
             var carte = G.Ajouter(type, ou);
+            carte.selon = selon;
+            carte.groupe = groupeCourant;
+            if (type == GrapheDialogue.TypeCarte.Sortie) carte.texte = "Fini";
             // un Si… ou un Faire… arrive avec une première ligne (la première de la liste), à changer dans la carte
             var liste = type == GrapheDialogue.TypeCarte.Si ? CatalogueDialogue.Conditions : type == GrapheDialogue.TypeCarte.Faire ? CatalogueDialogue.Actions : null;
             if (liste != null && liste.Count > 0) carte.lignes.Add(CatalogueDialogue.Nouvelle(liste[0]));
+            fenetre.Modifie();
+            Recharger();
+        }
+
+        // Une carte qui ouvre un sous-dialogue : un nouveau (avec son Entrée et une Sortie « Fini ») ou un existant (réutilisé).
+        void AjouterSousDialogue(Vector2 ou, string groupe)
+        {
+            Undo.RecordObject(G, "Ajouter un sous-dialogue");
+            if (string.IsNullOrEmpty(groupe))
+            {
+                var nouveau = G.NouveauGroupe($"Sous-dialogue {G.groupes.Count + 1}");
+                var sortie = G.Ajouter(GrapheDialogue.TypeCarte.Sortie, new Vector2(500f, 200f));
+                sortie.groupe = nouveau.id;
+                sortie.texte = "Fini";
+                groupe = nouveau.id;
+            }
+            var carte = G.Ajouter(GrapheDialogue.TypeCarte.SousDialogue, ou);
+            carte.groupe = groupeCourant;
+            carte.appel = groupe;
             fenetre.Modifie();
             Recharger();
         }
@@ -712,19 +851,29 @@ namespace Ranch.Editeur
             Undo.RecordObject(G, "Modifier le dialogue");
             if (changement.elementsToRemove != null)
             {
+                // les fils d'un relais supprimé partent avec lui : ne pas les couper dans les données (il est remplacé par un fil direct)
+                var relaisRetires = new HashSet<Node>(changement.elementsToRemove.OfType<CarteVue>().Where(v => v.Carte.type == GrapheDialogue.TypeCarte.Relais));
                 foreach (var e in changement.elementsToRemove.ToList())
                 {
-                    if (e is Edge lien) Delier(lien);
+                    if (e is Edge lien)
+                    {
+                        if (relaisRetires.Contains(lien.input?.node) || relaisRetires.Contains(lien.output?.node)) continue;
+                        Delier(lien);
+                    }
                     else if (e is CarteVue carte)
                     {
-                        if (carte.Carte.type == GrapheDialogue.TypeCarte.Debut) { changement.elementsToRemove.Remove(e); continue; }   // le Début reste
+                        if (carte.Carte.type == GrapheDialogue.TypeCarte.Debut || carte.Carte.type == GrapheDialogue.TypeCarte.Entree)
+                        { changement.elementsToRemove.Remove(e); continue; }   // le Début et l'Entrée d'un sous-dialogue restent
                         G.cartes.Remove(carte.Carte);
+                        // un relais supprimé : le fil continue tout droit vers la carte d'après ; une autre carte : ses fils sont coupés
+                        string remplacant = carte.Carte.type == GrapheDialogue.TypeCarte.Relais ? carte.Carte.suivante : null;
                         foreach (var c in G.cartes)
                         {
-                            if (c.suivante == carte.Carte.id) c.suivante = null;
-                            if (c.sinon == carte.Carte.id) c.sinon = null;
-                            foreach (var ch in c.choix) if (ch.suivante == carte.Carte.id) ch.suivante = null;
+                            if (c.suivante == carte.Carte.id) c.suivante = remplacant;
+                            if (c.sinon == carte.Carte.id) c.sinon = remplacant;
+                            foreach (var ch in c.choix) if (ch.suivante == carte.Carte.id) ch.suivante = remplacant;
                         }
+                        if (remplacant != null) relaisSupprime = true;
                     }
                 }
             }
@@ -735,12 +884,102 @@ namespace Ranch.Editeur
                 foreach (var e in changement.movedElements)
                     if (e is CarteVue carte) carte.Carte.position = carte.GetPosition().position;
             fenetre.Modifie();
+            // le fil refait (sans le relais) se redessine après la suppression
+            if (relaisSupprime) { relaisSupprime = false; schedule.Execute(Recharger); }
             return changement;
         }
 
         static void Delier(Edge lien)
         {
             if (lien.output?.userData is System.Action<string> poser) poser(null);
+        }
+
+        // « Ranger les cartes » (2026-11-13, Benjamin : « un bouton qui organise les fils, des placements beaucoup plus propres ») :
+        // des COLONNES de gauche à droite selon la distance depuis le Début (la plus courte), chaque carte à hauteur de celles qui y mènent,
+        // sans chevauchement. Les cartes qu'on n'atteint pas depuis le Début : rangées pareil, en dessous. Ctrl+Z défait.
+        const float EcartColonnes = 110f, EcartCartes = 36f, EcartGroupes = 160f;
+
+        static IEnumerable<string> Liens(GrapheDialogue.Carte c)
+        {
+            if (c.type != GrapheDialogue.TypeCarte.Retour && !string.IsNullOrEmpty(c.suivante)) yield return c.suivante;   // Retour : une cible, pas un fil
+            if (!string.IsNullOrEmpty(c.sinon)) yield return c.sinon;
+            foreach (var ch in c.choix) if (!string.IsNullOrEmpty(ch.suivante)) yield return ch.suivante;
+        }
+
+        public void Ranger()
+        {
+            if (!G) return;
+            var tailles = new Dictionary<string, Vector2>();
+            foreach (var n in nodes.OfType<CarteVue>())
+            {
+                var r = n.layout;
+                tailles[n.Carte.id] = float.IsNaN(r.width) || r.width < 10f ? new Vector2(300f, 150f) : r.size;
+            }
+            Vector2 Taille(GrapheDialogue.Carte c) => tailles.TryGetValue(c.id, out var t) ? t : new Vector2(300f, 150f);
+
+            Undo.RecordObject(G, "Ranger les cartes");
+            var places = new HashSet<string>();
+            // le niveau affiché seulement (le dialogue principal, ou l'intérieur d'un sous-dialogue), depuis son Début ou son Entrée
+            var premiere = string.IsNullOrEmpty(groupeCourant) ? G.Debut : G.EntreeDe(groupeCourant);
+            var ici = G.cartes.Where(c => GrapheDialogue.Dans(c, groupeCourant)).ToList();
+            var departs = new List<GrapheDialogue.Carte> { premiere };
+            departs.AddRange(ici.Where(c => c != premiere));
+            float haut = premiere.position.y;
+            float gauche = premiere.position.x;
+            foreach (var depart in departs)
+            {
+                if (places.Contains(depart.id)) continue;
+                // les colonnes de ce groupe (distance la plus courte depuis son départ)
+                var colonne = new Dictionary<string, int> { [depart.id] = 0 };
+                var colonnes = new List<List<GrapheDialogue.Carte>> { new List<GrapheDialogue.Carte> { depart } };
+                var file = new Queue<GrapheDialogue.Carte>();
+                file.Enqueue(depart);
+                while (file.Count > 0)
+                {
+                    var c = file.Dequeue();
+                    foreach (var id in Liens(c))
+                    {
+                        var cible = G.Trouver(id);
+                        if (cible == null || !GrapheDialogue.Dans(cible, groupeCourant) || colonne.ContainsKey(id) || places.Contains(id)) continue;
+                        int k = colonne[c.id] + 1;
+                        colonne[id] = k;
+                        while (colonnes.Count <= k) colonnes.Add(new List<GrapheDialogue.Carte>());
+                        colonnes[k].Add(cible);
+                        file.Enqueue(cible);
+                    }
+                }
+                // la hauteur : la 1re colonne en pile ; les suivantes à hauteur moyenne de celles qui y mènent, puis poussées vers le bas
+                var centre = new Dictionary<string, float>();
+                float x = gauche, bas = haut;
+                for (int k = 0; k < colonnes.Count; k++)
+                {
+                    var col = colonnes[k];
+                    var voulu = new Dictionary<string, float>();
+                    for (int i = 0; i < col.Count; i++)
+                    {
+                        var c = col[i];
+                        var parents = ici.Where(p => colonne.TryGetValue(p.id, out int kp) && kp < k && centre.ContainsKey(p.id) && Liens(p).Contains(c.id)).ToList();
+                        voulu[c.id] = parents.Count > 0 ? parents.Average(p => centre[p.id]) + i * 0.001f : haut + i * 1000f;
+                    }
+                    col.Sort((a, b) => voulu[a.id].CompareTo(voulu[b.id]));
+                    float largeur = col.Max(c => Taille(c).x);
+                    float suivant = haut;
+                    foreach (var c in col)
+                    {
+                        var t = Taille(c);
+                        float y = Mathf.Max(k == 0 ? suivant : voulu[c.id] - t.y / 2f, suivant);
+                        c.position = new Vector2(x, y);
+                        centre[c.id] = y + t.y / 2f;
+                        suivant = y + t.y + EcartCartes;
+                        bas = Mathf.Max(bas, y + t.y);
+                        places.Add(c.id);
+                    }
+                    x += largeur + EcartColonnes;
+                }
+                haut = bas + EcartGroupes;
+            }
+            fenetre.Modifie();
+            Recharger();
         }
 
         public void Modifie(string quoi)
@@ -750,7 +989,7 @@ namespace Ranch.Editeur
         }
     }
 
-    // Une carte du graphe. Réplique : la photo et le nom de qui parle, sa fiche, le texte, « 2 s puis la suite », ses choix (chacun
+    // Une carte du graphe. Réplique : la photo et le nom de qui parle, sa fiche, le texte, « 2 s puis la suite » (pas pour un commerçant), ses choix (chacun
     // avec sa prise ●) ou une prise « suite ». Début : une prise. Fin, Cabine d'essayage : une entrée.
     public class CarteVue : Node
     {
@@ -782,6 +1021,52 @@ namespace Ranch.Editeur
                     Entree = Prise(Direction.Input, "", null);
                     inputContainer.Add(Entree);
                     break;
+                case GrapheDialogue.TypeCarte.Retour:
+                    // revient à la dernière réplique à choix (2026-11-13, Benjamin : « un bouton retour qui revient à la carte précédente »)
+                    title = "↩ RETOUR";
+                    titleContainer.style.backgroundColor = new Color(0.4f, 0.32f, 0.12f);
+                    Entree = Prise(Direction.Input, "", null);
+                    inputContainer.Add(Entree);
+                    ConstruireRetour();
+                    break;
+                case GrapheDialogue.TypeCarte.Selon:
+                    ConstruireSelon();
+                    break;
+                case GrapheDialogue.TypeCarte.SousDialogue:
+                    ConstruireSousDialogue();
+                    break;
+                case GrapheDialogue.TypeCarte.Entree:
+                    {
+                        var gr = GrapheCourant() ? GrapheCourant().TrouverGroupe(carte.groupe) : null;
+                        title = "▶ ENTRÉE" + (gr != null ? " — " + gr.nom : "");
+                        titleContainer.style.backgroundColor = new Color(0.25f, 0.45f, 0.2f);
+                        Sortie = Prise(Direction.Output, "", id => carte.suivante = id);
+                        outputContainer.Add(Sortie);
+                        break;
+                    }
+                case GrapheDialogue.TypeCarte.Sortie:
+                    {
+                        // on ressort du sous-dialogue par le fil de ce nom (dehors, sur sa carte)
+                        title = "◀ SORTIE";
+                        titleContainer.style.backgroundColor = new Color(0.45f, 0.18f, 0.15f);
+                        Entree = Prise(Direction.Input, "", null);
+                        inputContainer.Add(Entree);
+                        var nom = new TextField { value = carte.texte, style = { minWidth = 140 } };
+                        nom.tooltip = "Le nom de cette sortie : le fil du même nom, dehors, sur la carte du sous-dialogue.";
+                        nom.RegisterValueChangedCallback(e => { vue.Modifie("Nom de la sortie"); carte.texte = e.newValue; });
+                        extensionContainer.Add(nom);
+                        break;
+                    }
+                case GrapheDialogue.TypeCarte.Relais:
+                    // un petit point sans titre : une entrée, une sortie ; on le glisse pour faire passer le fil où l'on veut
+                    titleContainer.style.display = DisplayStyle.None;
+                    Entree = Prise(Direction.Input, "", null);
+                    inputContainer.Add(Entree);
+                    Sortie = Prise(Direction.Output, "", id => carte.suivante = id);
+                    outputContainer.Add(Sortie);
+                    style.minWidth = 0;
+                    tooltip = "Relais : glisser pour faire passer le fil. Suppr : le fil reste, tout droit.";
+                    break;
                 case GrapheDialogue.TypeCarte.Essayage:
                     title = "Cabine d'essayage";
                     titleContainer.style.backgroundColor = new Color(0.25f, 0.3f, 0.5f);
@@ -801,6 +1086,121 @@ namespace Ranch.Editeur
         }
 
         GrapheDialogue GrapheCourant() => vue.Graphe;
+
+        // Échange le choix « rang » avec son voisin (sens −1 : au-dessus, +1 : au-dessous) ; son fil part avec lui.
+        void Deplacer(int rang, int sens)
+        {
+            int autre = rang + sens;
+            if (rang < 0 || autre < 0 || rang >= Carte.choix.Count || autre >= Carte.choix.Count) return;
+            vue.Modifie("Ordre des choix");
+            (Carte.choix[rang], Carte.choix[autre]) = (Carte.choix[autre], Carte.choix[rang]);
+            vue.Recharger();
+        }
+
+        // La carte d'un sous-dialogue : son nom (le changer renomme le sous-dialogue partout), « Ouvrir ▸ » (ou double-clic) pour entrer ;
+        // un fil par Sortie de son contenu (dans Carte.choix, texte = nom de la sortie, remis dans l'ordre à chaque affichage).
+        void ConstruireSousDialogue()
+        {
+            var g = GrapheCourant();
+            var gr = g ? g.TrouverGroupe(Carte.appel) : null;
+            title = gr != null ? "▣ " + gr.nom : "⚠ Sous-dialogue disparu";
+            titleContainer.style.backgroundColor = new Color(0.3f, 0.22f, 0.45f);
+            Entree = Prise(Direction.Input, "", null);
+            inputContainer.Add(Entree);
+            if (gr == null) return;
+
+            var corps = new VisualElement { style = { paddingLeft = 6, paddingRight = 6, paddingTop = 4, paddingBottom = 4 } };
+            var nom = new TextField { value = gr.nom, style = { minWidth = 160 } };
+            nom.tooltip = "Le nom du sous-dialogue (le même sur toutes ses cartes).";
+            nom.RegisterValueChangedCallback(e => { vue.Modifie("Nom du sous-dialogue"); gr.nom = e.newValue; title = "▣ " + e.newValue; });
+            corps.Add(nom);
+            int poses = g.cartes.Count(c => c.type == GrapheDialogue.TypeCarte.SousDialogue && c.appel == gr.id);
+            if (poses > 1) corps.Add(new Label($"posé {poses} fois (même contenu)") { style = { color = new Color(0.8f, 0.8f, 0.8f), fontSize = 10 } });
+            corps.Add(new Button(() => vue.Entrer(gr.id)) { text = "Ouvrir ▸" });
+            extensionContainer.Add(corps);
+
+            var avant = Carte.choix;
+            Carte.choix = new List<GrapheDialogue.Choix>();
+            foreach (var sortie in g.SortiesDe(gr.id))
+            {
+                var ch = avant.Find(x => x.texte == sortie) ?? new GrapheDialogue.Choix { texte = sortie };
+                Carte.choix.Add(ch);
+                var prise = Prise(Direction.Output, sortie, id => ch.suivante = id);
+                outputContainer.Add(prise);
+                SortiesChoix.Add(prise);
+            }
+            // double-clic sur la carte (pas dans le champ du nom) : on entre
+            RegisterCallback<MouseDownEvent>(e =>
+            {
+                if (e.clickCount != 2 || e.button != 0) return;
+                if (e.target is VisualElement ve && (ve is TextField || ve.GetFirstAncestorOfType<TextField>() != null)) return;
+                vue.Entrer(gr.id);
+                e.StopPropagation();
+            });
+        }
+
+        // La carte « Selon… » (2026-11-13, Benjamin) : une sortie par situation, lue sur la fonction (SelonDialogue) ; rien à régler dedans.
+        // Ses sorties sont dans Carte.choix (texte = valeur du cas), remises dans l'ordre des cas à chaque affichage (un lien garde son cas).
+        void ConstruireSelon()
+        {
+            var selon = CatalogueDialogue.TrouverSelon(Carte.selon);
+            title = selon != null ? selon.libelle : $"⚠ Selon inconnu : {Carte.selon}";
+            titleContainer.style.backgroundColor = new Color(0.16f, 0.4f, 0.42f);
+            Entree = Prise(Direction.Input, "", null);
+            inputContainer.Add(Entree);
+            if (selon == null) return;
+            var avant = Carte.choix;
+            Carte.choix = new List<GrapheDialogue.Choix>();
+            foreach (var (valeur, libelle) in selon.cas)
+            {
+                var ch = avant.Find(x => x.texte == valeur) ?? new GrapheDialogue.Choix { texte = valeur };
+                Carte.choix.Add(ch);
+                var prise = Prise(Direction.Output, libelle, id => ch.suivante = id);
+                outputContainer.Add(prise);
+                SortiesChoix.Add(prise);
+            }
+            // « Autre cas » (2026-11-13, Benjamin : un fil oublié ne doit jamais couper la conversation) : toute situation non reliée — ou
+            // ajoutée plus tard — passe par là (Carte.sinon). Rien de relié du tout : ⚠ dans le titre.
+            SortieNon = Prise(Direction.Output, "Autre cas", id => Carte.sinon = id, new Color(0.7f, 0.7f, 0.7f));
+            SortieNon.tooltip = "Les situations qui ne sont pas reliées passent par ici.";
+            outputContainer.Add(SortieNon);
+            var g = GrapheCourant();
+            bool trou = Carte.choix.Exists(c => g == null || g.Destination(c.suivante) == null) && (g == null || g.Destination(Carte.sinon) == null);
+            if (trou)
+            {
+                title = "⚠ " + title;
+                tooltip = "Une situation n'est reliée à rien et « Autre cas » non plus : dans cette situation, la conversation s'arrêterait.";
+            }
+        }
+
+        // La carte Retour : la réplique où revenir, choisie dans une liste (2026-11-13, Benjamin : « dans le bouton retour je mets la case
+        // que je souhaite retourner ») ; rien de choisi = la réplique à choix d'avant. Gardée dans Carte.suivante (sans prise : pas de lien).
+        void ConstruireRetour()
+        {
+            var g = GrapheCourant();
+            const string Precedente = "";
+            var ids = new List<string> { Precedente };
+            if (g)
+                foreach (var c in g.cartes)
+                    if (c.type == GrapheDialogue.TypeCarte.Replique && GrapheDialogue.Dans(c, Carte.groupe)) ids.Add(c.id);   // celles de son niveau
+            string actuel = !string.IsNullOrEmpty(Carte.suivante) && ids.Contains(Carte.suivante) ? Carte.suivante : Precedente;
+            string Nom(string id)
+            {
+                if (string.IsNullOrEmpty(id)) return "La réplique à choix d'avant";
+                var c = GrapheCourant() ? GrapheCourant().Trouver(id) : null;
+                if (c == null) return "(carte disparue)";
+                string t = string.IsNullOrWhiteSpace(c.texte) ? "(réplique vide)" : c.texte.Replace("\n", " ").Trim();
+                return t.Length > 45 ? t.Substring(0, 45) + "…" : t;
+            }
+            var liste = new PopupField<string>(ids, actuel, Nom, Nom) { style = { width = 260 } };
+            liste.tooltip = "La réplique où revenir. « La réplique à choix d'avant » : celle d'avant celle d'où l'on vient.";
+            liste.RegisterValueChangedCallback(e =>
+            {
+                vue.Modifie("Retour vers…");
+                Carte.suivante = string.IsNullOrEmpty(e.newValue) ? null : e.newValue;
+            });
+            extensionContainer.Add(liste);
+        }
 
         void ConstruireReplique()
         {
@@ -834,9 +1234,19 @@ namespace Ranch.Editeur
                 title = q ? q.nom : "(le PNJ)";
             });
             colonne.Add(champQui);
-            var auto = new Toggle("⏱ 2 s puis la suite") { value = Carte.auto };
-            auto.RegisterValueChangedCallback(e => { vue.Modifie("Réplique automatique"); Carte.auto = e.newValue; });
-            colonne.Add(auto);
+            // la durée de la réplique seule (2026-11-13, Benjamin) : vide = none, le temps de base
+            var duree = new TextField("⏱ durée (s)") { value = Carte.duree > 0f ? Carte.duree.ToString(System.Globalization.CultureInfo.InvariantCulture) : "" };
+            duree.tooltip = "Combien de secondes la réplique reste seule avant les choix ou la suite. Vide : le temps de base.";
+            duree.labelElement.style.minWidth = 70;
+            duree.Q(TextField.textInputUssName).style.maxWidth = 50;
+            duree.RegisterValueChangedCallback(e =>
+            {
+                float.TryParse((e.newValue ?? "").Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out float s);
+                vue.Modifie("Durée de la réplique");
+                Carte.duree = Mathf.Max(0f, s);
+            });
+            colonne.Add(duree);
             haut.Add(colonne);
             corps.Add(haut);
 
@@ -862,8 +1272,20 @@ namespace Ranch.Editeur
                 var effacer = new Button(() => { vue.Modifie("Retirer un choix"); Carte.choix.Remove(ch); vue.Recharger(); }) { text = "✕" };
                 effacer.style.width = 20;
                 ligne.Add(effacer);
+                // l'ordre des réponses du joueur (2026-11-13, Benjamin : « organiser l'ordre des réponses ») : monter / descendre, le fil suit
+                int rang = i;
+                var monter = new Button(() => Deplacer(rang, -1)) { text = "▲", tooltip = "Monter ce choix" };
+                var descendre = new Button(() => Deplacer(rang, 1)) { text = "▼", tooltip = "Descendre ce choix" };
+                monter.style.width = descendre.style.width = 18;
+                monter.SetEnabled(i > 0);
+                descendre.SetEnabled(i < Carte.choix.Count - 1);
+                ligne.Add(monter);
+                ligne.Add(descendre);
                 var champ = new TextField { value = ch.texte };
                 champ.style.minWidth = 190;
+                // la prise toujours au bout de la ligne, alignée à droite de la carte (2026-11-13, Benjamin) : le texte prend la place libre
+                champ.style.flexGrow = 1;
+                ligne.style.alignSelf = Align.Stretch;
                 champ.RegisterValueChangedCallback(e => { vue.Modifie("Choix"); ch.texte = e.newValue; });
                 Arobase(champ);
                 ligne.Add(champ);
@@ -931,7 +1353,7 @@ namespace Ranch.Editeur
             corps.style.paddingTop = corps.style.paddingBottom = 6;
             corps.style.width = 320;
 
-            var libelles = catalogue.Select(e => e.libelle).ToList();
+            var libelles = catalogue.Select(e => e.Chemin).ToList();
             bool termine = false;
             for (int i = 0; i < Carte.lignes.Count; i++)
             {
@@ -944,13 +1366,17 @@ namespace Ranch.Editeur
                 var effacer = new Button(() => { vue.Modifie(si ? "Retirer une condition" : "Retirer une action"); Carte.lignes.Remove(l); vue.Recharger(); }) { text = "✕" };
                 effacer.style.width = 20;
                 ligne.Add(effacer);
+                // rangées par catégorie (2026-11-11, Benjamin : « mieux catégoriser ce menu ») : « Catégorie/Libellé » fait un sous-menu ;
+                // le champ ne montre que le libellé
                 var choixListe = new List<string>(libelles);
-                string actuel = entree != null ? entree.libelle : $"⚠ inconnue : {l.fonction}";
+                string actuel = entree != null ? entree.Chemin : $"⚠ inconnue : {l.fonction}";
                 if (entree == null) choixListe.Insert(0, actuel);
-                var liste = new PopupField<string>(choixListe, actuel) { style = { flexGrow = 1 } };
+                var liste = new PopupField<string>(choixListe, actuel,
+                    formatSelectedValueCallback: v => v != null && v.Contains("/") ? v.Substring(v.LastIndexOf('/') + 1) : v,
+                    formatListItemCallback: v => v) { style = { flexGrow = 1 } };
                 liste.RegisterValueChangedCallback(e =>
                 {
-                    var nouvelle = catalogue.FirstOrDefault(x => x.libelle == e.newValue);
+                    var nouvelle = catalogue.FirstOrDefault(x => x.Chemin == e.newValue);
                     if (nouvelle == null) return;
                     vue.Modifie(si ? "Condition" : "Action");
                     var n = CatalogueDialogue.Nouvelle(nouvelle);

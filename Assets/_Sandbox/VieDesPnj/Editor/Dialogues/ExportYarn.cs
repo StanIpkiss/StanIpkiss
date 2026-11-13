@@ -7,32 +7,92 @@ namespace Ranch.Editeur
 {
     // Écrit le fichier Yarn d'un dialogue dessiné (GrapheDialogue) : Dialogues/<titre>.yarn, réécrit à chaque modification.
     // Une carte = un nœud Yarn « <titre>_<id> » ; le Début = le nœud « <titre> » (celui que le PNJ lance) ; un lien = <<jump …>>.
-    //   Réplique : « Nom: texte » (#auto si coché), puis ses choix (-> texte / <<jump>>) ou sa suite (<<jump>>) ; rien relié = fin.
+    //   Réplique : « Nom: texte » (#duree:<s> si une durée est réglée), puis ses choix (-> texte / <<jump>>) ou sa suite (<<jump>>) ; rien relié = fin.
     //   Si… : <<if a() and b("x")>> <<jump Oui>> <<else>> <<jump Non>> <<endif>>.  Faire… : <<action …>> par ligne, puis la suite.
-    //   Fin : <<stop>>.  (Ancienne carte Cabine d'essayage : <<essayage>> puis <<stop>>.)
+    //   Fin : <<stop>>.  Retour : <<jump {carte_precedente("<titre>")}>> (les répliques à choix sont retenues par <<retenir_carte>>).
+    //   (Ancienne carte Cabine d'essayage : <<essayage>> puis <<stop>>.)
     public static class ExportYarn
     {
+        const string NoeudFin = "__fin";
+
         public static string Chemin(GrapheDialogue g) => $"{PreparerDialogues.Dossier}/{NomFichier(g.titre)}.yarn";
 
         public static void Ecrire(GrapheDialogue g)
         {
             if (!g || string.IsNullOrWhiteSpace(g.titre)) return;
+            if (!g.projet)
+            {
+                g.projet = AssetDatabase.LoadAssetAtPath<Yarn.Unity.YarnProject>(PreparerDialogues.CheminProjet);
+                if (g.projet) { EditorUtility.SetDirty(g); AssetDatabase.SaveAssetIfDirty(g); }
+            }
             var sb = new StringBuilder();
             sb.AppendLine("// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,");
             sb.AppendLine($"// il est réécrit à chaque changement de « {AssetDatabase.GetAssetPath(g)} ».");
             string titre = Titre(g.titre);
 
             var debut = g.Debut;
-            Noeud(sb, titre, () => Saut(sb, g, debut.suivante, ""));
+            // une nouvelle conversation : les cartes « Retour » repartent de zéro
+            Noeud(sb, titre, () => { sb.AppendLine($"<<{PontYarn.OublierCartes}>>"); Saut(sb, g, debut.suivante, ""); });
             foreach (var c in g.cartes)
             {
-                if (c.type == GrapheDialogue.TypeCarte.Debut) continue;
+                if (c.type == GrapheDialogue.TypeCarte.Debut || c.type == GrapheDialogue.TypeCarte.Relais) continue;   // un relais n'est qu'un passage
                 Noeud(sb, $"{titre}_{c.id}", () =>
                 {
                     switch (c.type)
                     {
                         case GrapheDialogue.TypeCarte.Fin:
                             sb.AppendLine("<<stop>>");
+                            break;
+                        case GrapheDialogue.TypeCarte.SousDialogue:
+                            {
+                                // on entre : chaque sortie du sous-dialogue est reliée à la carte où va son fil dehors (rien : la fin)
+                                if (g.TrouverGroupe(c.appel) == null) { sb.AppendLine("<<stop>>"); break; }
+                                sb.AppendLine($"<<{PontYarn.EntrerSousDialogue}>>");
+                                foreach (var ch in c.choix)
+                                {
+                                    var cible = g.Destination(ch.suivante);
+                                    string noeud = cible != null && cible.type != GrapheDialogue.TypeCarte.Debut ? $"{titre}_{cible.id}" : $"{titre}{NoeudFin}";
+                                    sb.AppendLine($"<<{PontYarn.LierSortie} \"{(ch.texte ?? "").Replace("\"", "'")}\" \"{noeud}\">>");
+                                }
+                                sb.AppendLine($"<<jump {titre}_{g.EntreeDe(c.appel).id}>>");
+                                break;
+                            }
+                        case GrapheDialogue.TypeCarte.Entree:
+                            if (!Saut(sb, g, c.suivante, "")) sb.AppendLine("<<stop>>");
+                            break;
+                        case GrapheDialogue.TypeCarte.Sortie:
+                            {
+                                // on ressort par le fil de ce nom de la carte qui a ouvert le sous-dialogue
+                                string nom = string.IsNullOrWhiteSpace(c.texte) ? "Sortie" : c.texte.Trim().Replace("\"", "'");
+                                sb.AppendLine($"<<jump {{{PontYarn.SortieVers}(\"{nom}\", \"{titre}{NoeudFin}\")}}>>");
+                                break;
+                            }
+                        case GrapheDialogue.TypeCarte.Selon:
+                            {
+                                // une sortie par situation : <<if f() == "a">> <<jump …>> <<elseif f() == "b">> … <<endif>> ; une situation non
+                                // reliée (ou inconnue) : « Autre cas » (c.sinon) ; rien non plus : fin
+                                if (string.IsNullOrEmpty(c.selon) || c.choix.Count == 0)
+                                {
+                                    if (!Saut(sb, g, c.sinon, "")) sb.AppendLine("<<stop>>");
+                                    break;
+                                }
+                                bool premier = true;
+                                foreach (var ch in c.choix)
+                                {
+                                    string valeur = (ch.texte ?? "").Replace("\"", "");
+                                    sb.AppendLine($"<<{(premier ? "if" : "elseif")} {c.selon}() == \"{valeur}\">>");
+                                    if (!Saut(sb, g, ch.suivante, "    ") && !Saut(sb, g, c.sinon, "    ")) sb.AppendLine("    <<stop>>");
+                                    premier = false;
+                                }
+                                sb.AppendLine("<<else>>");
+                                if (!Saut(sb, g, c.sinon, "    ")) sb.AppendLine("    <<stop>>");
+                                sb.AppendLine("<<endif>>");
+                                break;
+                            }
+                        case GrapheDialogue.TypeCarte.Retour:
+                            // la réplique choisie dans la carte ; sinon la réplique à choix d'avant (retenue en jeu) ; aucune : le début
+                            if (!Saut(sb, g, c.suivante, ""))
+                                sb.AppendLine($"<<jump {{{PontYarn.CartePrecedente}(\"{titre}\")}}>>");
                             break;
                         case GrapheDialogue.TypeCarte.Essayage:
                             sb.AppendLine("<<essayage>>");
@@ -70,16 +130,20 @@ namespace Ranch.Editeur
                                 break;
                             }
                         case GrapheDialogue.TypeCarte.Replique:
+                            // une réplique à choix est retenue : une carte Retour y ramène
+                            if (c.choix.Count > 0) sb.AppendLine($"<<{PontYarn.RetenirCarte} \"{titre}_{c.id}\">>");
                             // toujours un nom devant (sinon un « : » dans le texte serait pris pour un nom) ; « PNJ » = le PNJ à qui l'on parle
                             var qui = c.qui ? c.qui : g.personnage;
                             string ligne = (qui ? Echapper(qui.nom).Replace(":", "") : PresentateurDialogueRanch.NomDuPnj) + ": " + AvecTrous(c.texte);
                             // la fiche de qui parle : le jeu y lit son nom du moment (un personnage renommé l'est aussi ici)
                             if (qui) ligne += $" #{PresentateurDialogueRanch.EtiquetteQui}{qui.Identifiant}";
-                            sb.AppendLine(ligne + (c.auto ? " #auto" : ""));
+                            float duree = c.duree > 0f ? c.duree : c.auto ? 2f : 0f;   // une carte pas encore convertie (ancien « 2 s ») : 2 s
+                            if (duree > 0f) ligne += $" #{PresentateurDialogueRanch.EtiquetteDuree}{duree.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+                            sb.AppendLine(ligne);
                             if (c.choix.Count > 0)
                                 foreach (var ch in c.choix)
                                 {
-                                    sb.AppendLine("-> " + AvecTrous(string.IsNullOrWhiteSpace(ch.texte) ? "…" : ch.texte, true));
+                                    sb.AppendLine("-> " + AvecTrous(string.IsNullOrWhiteSpace(ch.texte) ? "…" : ch.texte, true) + Possible(g, ch.suivante) + Visible(g, ch.suivante));
                                     if (!Saut(sb, g, ch.suivante, "    ")) sb.AppendLine("    <<stop>>");
                                 }
                             else Saut(sb, g, c.suivante, "");
@@ -87,6 +151,9 @@ namespace Ranch.Editeur
                     }
                 });
             }
+
+            // la fin commune (une sortie de sous-dialogue reliée à rien)
+            Noeud(sb, titre + NoeudFin, () => sb.AppendLine("<<stop>>"));
 
             Directory.CreateDirectory(PreparerDialogues.Dossier);
             string chemin = Chemin(g);
@@ -114,10 +181,41 @@ namespace Ranch.Editeur
             sb.AppendLine("===");
         }
 
+        // Un choix relié DIRECTEMENT à une carte Faire… : « <<if …>> » avec ce qui rend ses actions possibles (ActionDialogue.Possible) ;
+        // faux en jeu = le choix est grisé (PresentateurDialogueRanch). Rien si aucune de ses actions n'a de condition.
+        static string Possible(GrapheDialogue g, string id)
+        {
+            var cible = g.Destination(id);
+            if (cible == null || cible.type != GrapheDialogue.TypeCarte.Faire || cible.lignes == null) return "";
+            var tests = new System.Collections.Generic.List<string>();
+            foreach (var l in cible.lignes)
+            {
+                var e = CatalogueDialogue.Trouver(false, l.fonction);
+                if (e == null || string.IsNullOrEmpty(e.possible)) continue;
+                tests.Add(e.possible + CatalogueDialogue.Arguments(e, l, true));
+            }
+            return tests.Count > 0 ? $" <<if {string.Join(" and ", tests)}>>" : "";
+        }
+
+        // Un choix relié directement à une carte Faire… : « #visible:f,g » avec ce qui donne un SENS à ses actions (ActionDialogue.Visible) ;
+        // une de ces fonctions fausse en jeu = le choix est CACHÉ (PresentateurDialogueRanch). Rien si aucune n'en a.
+        static string Visible(GrapheDialogue g, string id)
+        {
+            var cible = g.Destination(id);
+            if (cible == null || cible.type != GrapheDialogue.TypeCarte.Faire || cible.lignes == null) return "";
+            var fonctions = new System.Collections.Generic.List<string>();
+            foreach (var l in cible.lignes)
+            {
+                var e = CatalogueDialogue.Trouver(false, l.fonction);
+                if (e != null && !string.IsNullOrEmpty(e.visible) && !fonctions.Contains(e.visible)) fonctions.Add(e.visible);
+            }
+            return fonctions.Count > 0 ? $" #{PresentateurDialogueRanch.EtiquetteVisible}{string.Join(",", fonctions)}" : "";
+        }
+
         // <<jump>> vers la carte reliée ; faux si rien n'est relié (ou une carte disparue).
         static bool Saut(StringBuilder sb, GrapheDialogue g, string id, string retrait)
         {
-            var cible = g.Trouver(id);
+            var cible = g.Destination(id);   // à travers les relais
             if (cible == null || cible.type == GrapheDialogue.TypeCarte.Debut) return false;
             sb.AppendLine($"{retrait}<<jump {Titre(g.titre)}_{cible.id}>>");
             return true;

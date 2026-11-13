@@ -121,7 +121,6 @@ namespace Ranch.Editeur
             return r;
         }
 
-        [MenuItem("Ranch/Migrations/Chevaux : licol (bac à sable)")]
         public static void AjouterLicol()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

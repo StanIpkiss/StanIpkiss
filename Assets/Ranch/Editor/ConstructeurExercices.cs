@@ -107,7 +107,6 @@ namespace Ranch.Editeur
             return change;
         }
 
-        [MenuItem("Ranch/Migrations/Chevaux : exercice d'arrêt glissé et fiches des box")]
         public static void AjouterExerciceArretGlisse()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

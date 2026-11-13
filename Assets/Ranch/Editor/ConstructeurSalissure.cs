@@ -276,7 +276,6 @@ namespace Ranch.Editeur
             }
         }
 
-        [MenuItem("Ranch/Migrations/Chevaux : saleté évolutive (boue, terre, poussière)")]
         public static void AjouterSaleteEvolutive()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

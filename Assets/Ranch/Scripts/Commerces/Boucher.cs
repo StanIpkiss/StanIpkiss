@@ -85,6 +85,37 @@ namespace Ranch
             return tableau.ToString();
         }
 
+        // ───── pour son menu (MenuBoucher, 2026-11-10) ; le nom de sa boutique est sur Acheteur (même champ « nomBoutique ») ─────
+
+        protected override string NomBoutiqueParDefaut => "Boucherie de Beckwood";
+        public override Palier[] LesPaliers => Paliers ?? new Palier[0];
+        public override bool SanteRemplie(Bovin bete, Palier p) => SanteOk(bete, p);
+        public override bool PoidsRempli(Bovin bete, Palier p) => PoidsOk(bete, p);
+        public override bool AgeRempli(Bovin bete, Palier p) => AgeOk(bete, p);
+        public override bool QualiteRemplie(Bovin bete, Palier p) => QualiteOk(bete, p);
+        public override bool PalierAtteint(Bovin bete, Palier p) => Atteint(bete, p);
+        // Ce qu'il paierait pour cette bête à ce palier (le prix « estimé » du menu, même si elle ne l'atteint pas encore).
+        public override int PrixAuPalier(Bovin bete, Palier p) => Mathf.RoundToInt(bete.Poids * PrixAuKg(bete) * p.multiplicateur);
+        // Ses exigences : texte en français à trous (le menu traduit « à » et « mois » ; les nombres restent).
+        public override string TexteExigence(int critere, Palier p) => critere switch
+        {
+            0 => $"> {p.santeMin:0}",
+            1 => $"> {p.poidsMin:0} kg",
+            2 => $"{p.ageMois.x:0} {Langue.T("à")} {p.ageMois.y:0} {Langue.T("mois")}",
+            _ => ReglagesRanch.NomNiveau(p.qualiteMin),
+        };
+        public override string PhraseDonne => "Le boucher vous en donne {0}.";
+        public override string BoutonVendre => "Vendre au boucher";
+
+        // [E] : son dialogue s'il en a un (Acheteur.Interagir), sinon son menu si une bête est amenée.
+        // Son menu à lui (le style de la maquette de Benjamin), pas la fiche de vente commune.
+        public override void OuvrirVente(Mains mains)
+        {
+            if (BeteApportee(mains)) MenuBoucher.Ouvrir(this, mains);
+        }
+
+        protected override bool AvecFicheDeVente => false;
+
         protected override int PrixPropose(Bovin bete)
         {
             var palier = PalierAtteint(bete);

@@ -1,0 +1,138 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/PatronFox.asset ».
+title: PatronFox
+---
+<<oublier_cartes>>
+<<jump PatronFox_c4>>
+===
+title: PatronFox_c4
+---
+<<if etat_contrat_fox() == "aucun">>
+    <<jump PatronFox_c5>>
+<<elseif etat_contrat_fox() == "encours">>
+    <<jump PatronFox_c20>>
+<<elseif etat_contrat_fox() == "rempli">>
+    <<jump PatronFox_c21>>
+<<elseif etat_contrat_fox() == "rate">>
+    <<jump PatronFox_c22>>
+<<else>>
+    <<stop>>
+<<endif>>
+===
+title: PatronFox_c5
+---
+<<if souvient("offre_dette")>>
+    <<jump PatronFox_c7>>
+<<else>>
+    <<jump PatronFox_c2>>
+<<endif>>
+===
+title: PatronFox_c2
+---
+<<retenir_carte "PatronFox_c2">>
+PatronFox: Bonjour, en quoi je peux vous aider ? #qui:2d8f0c2dffe3 #duree:2
+-> Je suis {nom_joueur_vrai()}, le fils de Stanley. Votre secrétaire m'a dit que vous pouviez m'aider.
+    <<jump PatronFox_c6>>
+-> Rien, je me suis trompé de porte.
+    <<jump PatronFox_c9>>
+===
+title: PatronFox_c6
+---
+PatronFox: Le fils de Stanley… Celui qui doit de l'argent aux Hill. J'ai une proposition pour vous. #qui:2d8f0c2dffe3 #duree:3
+<<jump PatronFox_c8>>
+===
+title: PatronFox_c8
+---
+<<retenir "offre_dette" 1>>
+<<jump PatronFox_c10>>
+===
+title: PatronFox_c10
+---
+<<entrer_sous_dialogue>>
+<<lier_sortie "Accepté" "PatronFox_c12">>
+<<lier_sortie "Refusé" "PatronFox_c12">>
+<<jump PatronFox_c31>>
+===
+title: PatronFox_c12
+---
+<<stop>>
+===
+title: PatronFox_c9
+---
+<<stop>>
+===
+title: PatronFox_c7
+---
+PatronFox: Vous revoilà. Vous avez réfléchi à ma proposition ? #qui:2d8f0c2dffe3
+<<jump PatronFox_c11>>
+===
+title: PatronFox_c11
+---
+<<entrer_sous_dialogue>>
+<<lier_sortie "Accepté" "PatronFox_c13">>
+<<lier_sortie "Refusé" "PatronFox_c13">>
+<<jump PatronFox_c31>>
+===
+title: PatronFox_c13
+---
+<<stop>>
+===
+title: PatronFox_c20
+---
+PatronFox: Vous me devez encore des services : {services_fox_faits()} sur {services_fox_dus()}, avant le jour {jour_limite_fox()}. Ne me faites pas attendre. #qui:2d8f0c2dffe3
+<<jump PatronFox_c23>>
+===
+title: PatronFox_c21
+---
+PatronFox: Vous avez tenu parole. J'aime travailler avec des gens fiables. #qui:2d8f0c2dffe3
+<<jump PatronFox_c23>>
+===
+title: PatronFox_c22
+---
+PatronFox: Je vois de quel type vous êtes,. Revenez quand vous aurez quelque chose d'intéressant à me proposer. #qui:2d8f0c2dffe3
+<<jump PatronFox_c23>>
+===
+title: PatronFox_c23
+---
+<<stop>>
+===
+title: PatronFox_c31
+---
+<<jump PatronFox_c32>>
+===
+title: PatronFox_c32
+---
+<<retenir_carte "PatronFox_c32">>
+PatronFox: Je rachète votre dette aux Hill. En échange, vous me rendez 6 services avant 8 semaines. Vous ne devez plus rien à la banque. #qui:2d8f0c2dffe3 #duree:6
+-> J'accepte. #visible:rachat_possible
+    <<jump PatronFox_c33>>
+-> Je vais réfléchir.
+    <<jump PatronFox_c35>>
+===
+title: PatronFox_c33
+---
+<<fox_rachetent_dette>>
+<<jump PatronFox_c34>>
+===
+title: PatronFox_c34
+---
+PatronFox: Parfait. Ma secrétaire vous donnera les détails. Ne me décevez pas. Je travail avec des gens de confiance. #qui:2d8f0c2dffe3 #duree:6
+<<jump PatronFox_c36>>
+===
+title: PatronFox_c36
+---
+<<jump {sortie_vers("Accepté", "PatronFox__fin")}>>
+===
+title: PatronFox_c35
+---
+PatronFox: Ma porte reste ouverte. Pour l'instant. #qui:2d8f0c2dffe3
+<<jump PatronFox_c37>>
+===
+title: PatronFox_c37
+---
+<<jump {sortie_vers("Refusé", "PatronFox__fin")}>>
+===
+title: PatronFox__fin
+---
+<<stop>>
+===

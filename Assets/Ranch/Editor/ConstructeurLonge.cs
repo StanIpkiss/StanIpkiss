@@ -71,7 +71,6 @@ namespace Ranch.Editeur
             }
         }
 
-        [MenuItem("Ranch/Migrations/Chevaux : licol et longe dans les box")]
         public static void AjouterLicolEtLongeAuxBox()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -99,7 +98,6 @@ namespace Ranch.Editeur
             Debug.Log(change ? "Ranch : un licol et une longe accrochés dans chaque box (prefab du box)." : "Ranch : les box ont déjà leur licol et leur longe, rien n'est ajouté.");
         }
 
-        [MenuItem("Ranch/Migrations/Chevaux : longe (bac à sable)")]
         public static void AjouterLonge()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

@@ -30,11 +30,16 @@ namespace Ranch
         public static CataloguePiecesPnj CatalogueEnCours;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void RemettreAZero() { PnjEnCours = null; MainsEnCours = null; CommerceEnCours = null; CatalogueEnCours = null; ConnaissaitAuDebut = false; NomPnjEnCours = null; }
+        static void RemettreAZero() { PnjEnCours = null; MainsEnCours = null; CommerceEnCours = null; CatalogueEnCours = null; ConnaissaitAuDebut = false; NomPnjEnCours = null; PnjObjetEnCours = null; cartesVues.Clear(); appels.Clear(); }
+
+        // L'objet du PNJ à qui l'on parle (pour trouver son rôle : le boucher qui achète…).
+        public static Transform PnjObjetEnCours;
+
+        static Acheteur AcheteurEnCours => PnjObjetEnCours ? PnjObjetEnCours.GetComponentInParent<Acheteur>() : null;
 
         // Ce que le PNJ sait du joueur, appris pour une raison (2026-11-09, demande de Benjamin : « que ce soit logique ») :
-        //  - rencontre_joueur : il l'a déjà vu. Retenu TOUT SEUL au début de chaque conversation (DialoguePnj) ; « L'a déjà rencontré »
-        //    regarde s'il le savait AVANT cette conversation ;
+        //  - rencontre_joueur : il lui a parlé. Retenu TOUT SEUL au début de chaque conversation (DialoguePnj) ; « L'a déjà rencontré
+        //    aujourd'hui » regarde s'il lui avait déjà parlé ce jour-là, AVANT cette conversation (le lendemain : non) ;
         //  - nom_joueur : il connaît son nom. Seulement si le joueur se présente (action « Il apprend le nom du joueur »), ou plus tard
         //    par les rumeurs. Jamais oublié.
         public const string Rencontre = "rencontre_joueur";
@@ -42,39 +47,176 @@ namespace Ranch
 
         // ───── conditions (cartes Si…) ─────
 
-        [YarnFunction("connait"), ConditionDialogue("L'a déjà rencontré")]
+        // une RENCONTRE, pas une connaissance : vrai s'il a déjà parlé avec le joueur aujourd'hui (le lendemain : non) ; ce qu'il SAIT du
+        // joueur passe par ses souvenirs (Se souvient de…, Connaît le nom du joueur)
+        [YarnFunction("connait"), ConditionDialogue("L'a déjà rencontré aujourd'hui", Categorie = "Le joueur")]
         public static bool Connait() => ConnaissaitAuDebut;
 
-        [YarnFunction("connait_nom"), ConditionDialogue("Connaît le nom du joueur")]
+        [YarnFunction("connait_nom"), ConditionDialogue("Connaît le nom du joueur", Categorie = "Le joueur")]
         public static bool ConnaitNom() => MemoirePnj.Souvient(PnjEnCours, NomConnu);
 
-        [YarnFunction("souvient"), ConditionDialogue("Se souvient de…")]
+        [YarnFunction("souvient"), ConditionDialogue("Se souvient de…", Categorie = "Sa mémoire")]
         public static bool Souvient(string souvenir) => MemoirePnj.Souvient(PnjEnCours, souvenir);
 
-        [YarnFunction("fois_min"), ConditionDialogue("S'en souvient au moins … fois", "souvenir", "fois")]
+        [YarnFunction("fois_min"), ConditionDialogue("S'en souvient au moins … fois", "souvenir", "fois", Categorie = "Sa mémoire")]
         public static bool FoisMin(string souvenir, float fois) => MemoirePnj.Fois(PnjEnCours, souvenir) >= fois;
 
-        [YarnFunction("confiance_min"), ConditionDialogue("Sa confiance est d'au moins…", "(-100 à 100)")]
+        [YarnFunction("confiance_min"), ConditionDialogue("Sa confiance est d'au moins…", "(-100 à 100)", Categorie = "Ses sentiments")]
         public static bool ConfianceMin(float valeur) => Confiance() >= valeur;
 
-        [YarnFunction("respect_min"), ConditionDialogue("Son respect est d'au moins…", "(-100 à 100)")]
+        [YarnFunction("respect_min"), ConditionDialogue("Son respect est d'au moins…", "(-100 à 100)", Categorie = "Ses sentiments")]
         public static bool RespectMin(float valeur) => Respect() >= valeur;
 
-        [YarnFunction("peur_min"), ConditionDialogue("Sa peur est d'au moins…", "(-100 à 100)")]
+        [YarnFunction("peur_min"), ConditionDialogue("Sa peur est d'au moins…", "(-100 à 100)", Categorie = "Ses sentiments")]
         public static bool PeurMin(float valeur) => Peur() >= valeur;
 
-        [YarnFunction("heure_entre"), ConditionDialogue("Il est entre … h et … h", "de", "à")]
+        [YarnFunction("heure_entre"), ConditionDialogue("Il est entre … h et … h", "de", "à", Categorie = "Le moment")]
         public static bool HeureEntre(float debut, float fin)
         {
             float h = Heure();
             return debut <= fin ? h >= debut && h < fin : h >= debut || h < fin;   // 22 h → 6 h : passe minuit
         }
 
-        [YarnFunction("statut_min"), ConditionDialogue("Le statut social du joueur est d'au moins…", "(0 à 100)")]
-        public static bool StatutMin(float valeur) => StatutSocial.ValeurDe(MainsEnCours) >= valeur;
+        // Le statut social est PAR CLAN depuis le 2026-11-12 (-100 détesté, 0 inconnu, +100 respecté) : « ici » = le clan du territoire où
+        // est le PNJ (terre neutre : 0) ; ou un clan précis.
+        static Clan ClanIci => StatutSocial.ClanIci(PnjObjetEnCours ? (Component)PnjObjetEnCours : MainsEnCours);
 
-        [YarnFunction("argent_min"), ConditionDialogue("Le joueur a au moins … $", "$")]
+        [YarnFunction("statut_min"), ConditionDialogue("Le statut du joueur ici (clan du territoire) est d'au moins…", "(-100 à 100)", Categorie = "Le joueur")]
+        public static bool StatutMin(float valeur) => StatutSocial.ValeurDe(MainsEnCours, ClanIci) >= valeur;
+
+        [YarnFunction("statut_hill_min"), ConditionDialogue("Le statut du joueur chez les Hill est d'au moins…", "(-100 à 100)", Categorie = "Le joueur")]
+        public static bool StatutHillMin(float valeur) => StatutSocial.ValeurDe(MainsEnCours, Clan.Hill) >= valeur;
+
+        [YarnFunction("statut_reed_min"), ConditionDialogue("Le statut du joueur chez les Reed est d'au moins…", "(-100 à 100)", Categorie = "Le joueur")]
+        public static bool StatutReedMin(float valeur) => StatutSocial.ValeurDe(MainsEnCours, Clan.Reed) >= valeur;
+
+        [YarnFunction("statut_fox_min"), ConditionDialogue("Le statut du joueur chez les Fox est d'au moins…", "(-100 à 100)", Categorie = "Le joueur")]
+        public static bool StatutFoxMin(float valeur) => StatutSocial.ValeurDe(MainsEnCours, Clan.Fox) >= valeur;
+
+        // avec un enclos de vente (EnclosVente) : des bêtes déposées dedans ; sans enclos : une bête menée (ou la remorque) à portée
+        [YarnFunction("bete_amenee"), ConditionDialogue("Des bêtes à vendre lui sont amenées (son enclos, au licol ou en remorque)", Categorie = "Commerce")]
+        public static bool BeteAmenee() => AcheteurEnCours && MainsEnCours && AcheteurEnCours.BeteApportee(MainsEnCours);
+
+        [YarnFunction("argent_min"), ConditionDialogue("Le joueur a au moins … $", "$", Categorie = "Le joueur")]
         public static bool ArgentMin(float montant) => Argent.Solde >= montant;
+
+        // La dette envers les Hill (Docs/Dette.md, 2026-11-13) : pour le dialogue du banquier.
+        // La carte « Selon la dette… » : une sortie par situation (la première qui s'applique, dans cet ordre).
+        [YarnFunction("etat_dette"), SelonDialogue("Selon la dette…", "finie=Dette remboursée", "rachetee=Rachetée par les Fox", "retard=En retard",
+            "due=Échéance de la semaine due", "payee=Échéance payée")]
+        public static string EtatDette() => Dette.Rachetee ? "rachetee" : Dette.Finie ? "finie" : Dette.EcheancePayee ? "payee" : Dette.EnRetard ? "retard" : "due";
+
+        // ───── le contrat des Fox (rachat de la dette contre des services ; Docs/ContratFox.md) ─────
+        [YarnFunction("etat_contrat_fox"), SelonDialogue("Selon le contrat des Fox…", "aucun=Pas de contrat", "encours=Services en cours",
+            "rempli=Contrat rempli", "rate=Contrat raté (date passée)")]
+        public static string EtatContratFox()
+        {
+            switch (ContratFox.EtatActuel)
+            {
+                case ContratFox.Etat.EnCours: return "encours";
+                case ContratFox.Etat.Rempli: return "rempli";
+                case ContratFox.Etat.Rate: return "rate";
+                default: return "aucun";
+            }
+        }
+
+        // Le rendez-vous avec le patron (validé le 2026-11-13) : mal vu → non ; inconnu → seulement s'il y a une affaire (sa dette, pas
+        // encore rachetée) ; apprécié → toujours. Seuils dans ReglagesRanch > Contrat des Fox.
+        [YarnFunction("patron_fox_recoit"), ConditionDialogue("Le patron des Fox accepte de le recevoir", Categorie = "Les Fox")]
+        public static bool PatronFoxRecoit()
+        {
+            var r = ReglagesRanch.Charges;
+            float statut = StatutSocial.ValeurDe(MainsEnCours, Clan.Fox);
+            if (statut >= (r ? r.statutRendezVousToujours : 20f)) return true;
+            if (statut < (r ? r.statutRendezVousRefuse : -20f)) return false;
+            return ContratFox.PeutRacheter;
+        }
+
+        // La secrétaire (le PNJ à qui l'on parle) emmène le joueur au bureau du patron le plus proche ; il la suit ; une fois entré, elle
+        // retourne à son poste et le patron parle (BureauPatron).
+        [YarnCommand("accompagner_patron_fox"), ActionDialogue("Accompagner le joueur chez le patron des Fox", Termine = true, Categorie = "Les Fox")]
+        public static void AccompagnerPatronFox()
+        {
+            if (!MainsEnCours || !PnjObjetEnCours) return;
+            var pnj = PnjObjetEnCours.GetComponentInParent<VendeurMenu>() ? PnjObjetEnCours.GetComponentInParent<VendeurMenu>().transform : PnjObjetEnCours;
+            var bureau = BureauPatron.PlusProche(pnj.position, Clan.Fox);
+            if (bureau) bureau.Accompagner(pnj, MainsEnCours);
+            else Debug.LogWarning("Ranch : pas de bureau du patron des Fox dans la scène (poser le prefab InterieurAgenceFox).");
+        }
+
+        [YarnFunction("rachat_possible")]
+        public static bool RachatPossible() => ContratFox.PeutRacheter;
+
+        [YarnFunction("contrat_fox_en_cours"), ConditionDialogue("Le joueur doit encore des services aux Fox", Categorie = "Les Fox")]
+        public static bool ContratFoxEnCours() => ContratFox.EnCours;
+
+        // Visible : le choix disparaît une fois la dette rachetée (ou payée) ; les statuts se changent avec les cartes « Changer le statut ».
+        [YarnCommand("fox_rachetent_dette"), ActionDialogue("Les Fox rachètent la dette du joueur", Categorie = "Les Fox", Visible = "rachat_possible")]
+        public static void FoxRachetentDette() => ContratFox.Racheter();
+
+        // La secrétaire donne les services (2026-11-13, Benjamin) : chacun devient un objectif avec son nom. Le choix disparaît une fois
+        // donnés (ou sans contrat).
+        [YarnFunction("services_fox_a_donner")]
+        public static bool ServicesFoxADonner() => ContratFox.PeutDonner;
+
+        [YarnFunction("services_fox_donnes"), ConditionDialogue("La secrétaire a déjà donné les services des Fox", Categorie = "Les Fox")]
+        public static bool ServicesFoxDonnes() => ContratFox.Donnes;
+
+        [YarnCommand("donner_services_fox"), ActionDialogue("Donner les services des Fox au joueur", Categorie = "Les Fox", Visible = "services_fox_a_donner")]
+        public static void DonnerServicesFox() => ContratFox.DonnerServices();
+
+        [YarnFunction("service_fox_a_faire")]
+        public static bool ServiceFoxAFaire() => ContratFox.EnCours && ContratFox.Donnes;
+
+        // (le premier service pas encore fait ; les livraisons compteront le leur toutes seules quand elles existeront)
+        [YarnCommand("service_fox_reussi"), ActionDialogue("Service des Fox : réussi", Categorie = "Les Fox", Visible = "service_fox_a_faire")]
+        public static void ServiceFoxReussi() => ContratFox.ServiceReussi();
+
+        [YarnFunction("services_fox_restants"), MotDialogue("ServicesRestants", "les services qu'il reste à rendre aux Fox")]
+        public static int ServicesFoxRestants() => ContratFox.ServicesRestants;
+
+        [YarnFunction("services_fox_faits"), MotDialogue("ServicesFaits", "les services déjà rendus aux Fox")]
+        public static int ServicesFoxFaits() => ContratFox.ServicesFaits;
+
+        [YarnFunction("services_fox_dus"), MotDialogue("ServicesDus", "le nombre de services dus aux Fox")]
+        public static int ServicesFoxDus() => ContratFox.ServicesDus;
+
+        [YarnFunction("jour_limite_fox"), MotDialogue("JourLimiteFox", "le dernier jour pour faire les services des Fox")]
+        public static int JourLimiteFox() => ContratFox.JourLimite;
+
+        // Ce qui donne un sens aux paiements (Visible des actions) : faux = le choix qui y mène est caché.
+        [YarnFunction("dette_a_payer")]
+        public static bool DetteAPayer() => Dette.Existe && !Dette.Finie;
+
+        [YarnFunction("echeance_a_payer")]
+        public static bool EcheanceAPayer() => Dette.ResteCetteSemaine > 0;
+
+        [YarnFunction("dette_finie"), ConditionDialogue("La dette des Hill est remboursée", Categorie = "La dette")]
+        public static bool DetteFinie() => Dette.Finie;
+
+        [YarnFunction("echeance_payee"), ConditionDialogue("L'échéance de la semaine est payée", Categorie = "La dette")]
+        public static bool EcheancePayee() => Dette.EcheancePayee;
+
+        [YarnFunction("peut_payer_echeance"), ConditionDialogue("Le joueur a de quoi payer l'échéance", Categorie = "La dette")]
+        public static bool PeutPayerEcheance() => Dette.ResteCetteSemaine > 0 && Argent.Solde >= Dette.ResteCetteSemaine;
+
+        [YarnFunction("peut_rembourser"), ConditionDialogue("Le joueur a de quoi rembourser … $ de la dette", "$", Categorie = "La dette")]
+        public static bool PeutRembourser(float montant) => Dette.Restant > 0 && Argent.Solde >= Mathf.Min(Mathf.RoundToInt(montant), Dette.Restant);
+
+        [YarnFunction("peut_tout_rembourser"), ConditionDialogue("Le joueur a de quoi rembourser toute la dette", Categorie = "La dette")]
+        public static bool PeutToutRembourser() => Dette.Restant > 0 && Argent.Solde >= Dette.Restant;
+
+        [YarnFunction("echeance_manquee"), ConditionDialogue("Le joueur a déjà manqué une échéance", Categorie = "La dette")]
+        public static bool EcheanceManquee() => Dette.Retards > 0;
+
+        [YarnFunction("dette_restante"), MotDialogue("DetteRestante", "ce qui reste de la dette des Hill ($)")]
+        public static string DetteRestante() => Dette.Montant(Dette.Restant);
+
+        [YarnFunction("echeance_semaine"), MotDialogue("Echeance", "ce qui reste à payer cette semaine à la banque ($)")]
+        public static string EcheanceSemaine() => Dette.Montant(Dette.ResteCetteSemaine);
+
+        [YarnFunction("jour_limite"), MotDialogue("JourLimite", "le dernier jour pour payer l'échéance de la semaine")]
+        public static int JourLimite() => Dette.JourLimite;
 
         // ───── valeurs (dans les dialogues écrits à la main) ─────
 
@@ -123,38 +265,186 @@ namespace Ranch
 
         // ───── actions (cartes Faire…) ─────
 
-        [YarnCommand("retenir"), ActionDialogue("Retenir…", "souvenir", "importance (0 à 1)")]
+        [YarnCommand("retenir"), ActionDialogue("Retenir…", "souvenir", "importance (0 à 1)", Categorie = "Sa mémoire")]
         public static void Retenir(string souvenir, float importance = 0.5f) => MemoirePnj.Retenir(PnjEnCours, souvenir, importance);
 
-        [YarnCommand("apprendre_nom"), ActionDialogue("Il apprend le nom du joueur")]
+        [YarnCommand("apprendre_nom"), ActionDialogue("Il apprend le nom du joueur", Categorie = "Sa mémoire")]
         public static void ApprendreNom() => MemoirePnj.Retenir(PnjEnCours, NomConnu, 1f);
 
-        [YarnCommand("oublier"), ActionDialogue("Oublier…")]
+        [YarnCommand("oublier"), ActionDialogue("Oublier…", Categorie = "Sa mémoire")]
         public static void Oublier(string souvenir) => MemoirePnj.Oublier(PnjEnCours, souvenir);
 
-        [YarnCommand("changer_confiance"), ActionDialogue("Changer sa confiance de…", "(+ ou -)")]
+        [YarnCommand("changer_confiance"), ActionDialogue("Changer sa confiance de…", "(+ ou -)", Categorie = "Ses sentiments")]
         public static void ChangerConfiance(float ecart) => MemoirePnj.ChangerRelation(PnjEnCours, MemoirePnj.Sentiment.Confiance, ecart);
 
-        [YarnCommand("changer_respect"), ActionDialogue("Changer son respect de…", "(+ ou -)")]
+        [YarnCommand("changer_respect"), ActionDialogue("Changer son respect de…", "(+ ou -)", Categorie = "Ses sentiments")]
         public static void ChangerRespect(float ecart) => MemoirePnj.ChangerRelation(PnjEnCours, MemoirePnj.Sentiment.Respect, ecart);
 
-        [YarnCommand("changer_peur"), ActionDialogue("Changer sa peur de…", "(+ ou -)")]
+        [YarnCommand("changer_peur"), ActionDialogue("Changer sa peur de…", "(+ ou -)", Categorie = "Ses sentiments")]
         public static void ChangerPeur(float ecart) => MemoirePnj.ChangerRelation(PnjEnCours, MemoirePnj.Sentiment.Peur, ecart);
 
-        [YarnCommand("changer_statut"), ActionDialogue("Changer le statut social du joueur de…", "(+ ou -)")]
-        public static void ChangerStatut(float ecart) => StatutSocial.Changer(MainsEnCours, ecart);
+        [YarnCommand("changer_statut"), ActionDialogue("Changer le statut du joueur ici (clan du territoire) de…", "(+ ou -)", Categorie = "Le joueur")]
+        public static void ChangerStatut(float ecart) => StatutSocial.Changer(MainsEnCours, ClanIci, ecart);
 
-        [YarnCommand("donner_argent"), ActionDialogue("Donner … $ au joueur", "$")]
+        [YarnCommand("changer_statut_hill"), ActionDialogue("Changer le statut du joueur chez les Hill de…", "(+ ou -)", Categorie = "Le joueur")]
+        public static void ChangerStatutHill(float ecart) => StatutSocial.Changer(MainsEnCours, Clan.Hill, ecart);
+
+        [YarnCommand("changer_statut_reed"), ActionDialogue("Changer le statut du joueur chez les Reed de…", "(+ ou -)", Categorie = "Le joueur")]
+        public static void ChangerStatutReed(float ecart) => StatutSocial.Changer(MainsEnCours, Clan.Reed, ecart);
+
+        [YarnCommand("changer_statut_fox"), ActionDialogue("Changer le statut du joueur chez les Fox de…", "(+ ou -)", Categorie = "Le joueur")]
+        public static void ChangerStatutFox(float ecart) => StatutSocial.Changer(MainsEnCours, Clan.Fox, ecart);
+
+        [YarnCommand("donner_argent"), ActionDialogue("Donner … $ au joueur", "$", Categorie = "Le joueur")]
         public static void DonnerArgent(float montant) => Argent.Ajouter(Mathf.RoundToInt(montant));
 
-        [YarnCommand("prendre_argent"), ActionDialogue("Prendre … $ au joueur", "$")]
+        [YarnCommand("prendre_argent"), ActionDialogue("Prendre … $ au joueur", "$", Categorie = "Le joueur", Possible = "argent_min")]
         public static void PrendreArgent(float montant) => Argent.Depenser(Mathf.RoundToInt(montant));
 
-        [YarnCommand("essayage"), ActionDialogue("Ouvrir la cabine d'essayage", Termine = true)]
+        [YarnCommand("essayage"), ActionDialogue("Ouvrir la cabine d'essayage", Termine = true, Categorie = "Commerce")]
         public static void Essayage()
         {
             MenuDialogue.FermerMaintenant();
             CabineEssayage.Ouvrir(MainsEnCours, CommerceEnCours, CatalogueEnCours);
+        }
+
+        // Le menu de vente de ce PNJ (le boucher : son menu à lui) ; rien s'il n'achète pas ou si aucune bête n'est amenée.
+        // plus dans la liste de l'éditeur (2026-11-11 : « Ouvrir sa boutique » fait les deux ; les cartes « vente » y sont converties) ;
+        // gardée pour les .yarn pas encore réécrits
+        [YarnCommand("vente")]
+        public static void Vente()
+        {
+            MenuDialogue.FermerMaintenant();
+            var acheteur = AcheteurEnCours;
+            if (acheteur && MainsEnCours) acheteur.OuvrirVente(MainsEnCours);
+        }
+
+        // La boutique de ce PNJ (un marchand : VendeurMenu, 2026-11-11 ; son menu dans l'interface des commerces) ; rien s'il ne vend rien.
+        // « Ouvrir sa boutique » (2026-11-11, Benjamin : « au lieu de mettre ouvrir son menu boucher etc., juste ouvrir sa boutique ») :
+        // la boutique du PNJ, quel qu'il soit : un marchand (VendeurMenu) → ce qu'il vend ; un acheteur de bêtes (boucher, abattoir) →
+        // son menu de vente (rien sans bête amenée).
+        [YarnCommand("boutique"), ActionDialogue("Ouvrir sa boutique", Termine = true, Categorie = "Commerce")]
+        public static void Boutique()
+        {
+            MenuDialogue.FermerMaintenant();
+            if (!PnjObjetEnCours || !MainsEnCours) return;
+            var vendeur = PnjObjetEnCours.GetComponentInParent<VendeurMenu>();
+            if (vendeur) { vendeur.OuvrirMenu(MainsEnCours); return; }
+            var acheteur = PnjObjetEnCours.GetComponentInParent<Acheteur>();
+            if (acheteur) acheteur.OuvrirVente(MainsEnCours);
+        }
+
+        // La carte de l'agence des Fox (2026-11-12, Benjamin : « un personnage pour avoir un dialogue et ouvrir la carte ») : l'agence du PNJ
+        // s'il en porte une (MenuAgenceFox sur lui ou ses parents), sinon la plus proche de lui dans la scène (l'accueil de l'agence). Rien à
+        // régler sur le personnage.
+        [YarnCommand("carte_agence"), ActionDialogue("Ouvrir la carte de l'agence des Fox (terrains à vendre)", Termine = true, Categorie = "Commerce")]
+        public static void CarteAgence()
+        {
+            MenuDialogue.FermerMaintenant();
+            if (!MainsEnCours) return;
+            var agence = PnjObjetEnCours ? PnjObjetEnCours.GetComponentInParent<MenuAgenceFox>() : null;
+            if (agence) agence.Ouvrir(MainsEnCours);
+            else MenuAgenceFox.OuvrirLaPlusProche(PnjObjetEnCours ? PnjObjetEnCours.position : MainsEnCours.transform.position, MainsEnCours);
+        }
+
+        // Les paiements à la banque : rien n'est pris s'il n'a pas assez (vérifier avant avec « Le joueur a de quoi payer l'échéance »).
+        // Possible = … : le choix qui mène à l'action est grisé quand le joueur ne peut pas la faire.
+        // Visible = … : le choix est caché quand l'action n'a plus de sens (dette payée, échéance de la semaine déjà payée).
+        [YarnCommand("payer_echeance"), ActionDialogue("Payer l'échéance de la dette", Categorie = "La dette", Possible = "peut_payer_echeance", Visible = "echeance_a_payer")]
+        public static void PayerEcheance() => Dette.PayerEcheance();
+
+        [YarnCommand("rembourser_dette"), ActionDialogue("Rembourser … $ de la dette", "$", Categorie = "La dette", Possible = "peut_rembourser", Visible = "dette_a_payer")]
+        public static void RembourserDette(float montant) => Dette.Payer(Mathf.RoundToInt(montant));
+
+        [YarnCommand("tout_rembourser"), ActionDialogue("Rembourser toute la dette", Categorie = "La dette", Possible = "peut_tout_rembourser", Visible = "dette_a_payer")]
+        public static void ToutRembourser() => Dette.ToutRembourser();
+
+        // ───── choix cachés (#visible:f,g, écrit par l'export d'après ActionDialogue.Visible) ─────
+        // Vrai si toutes les fonctions nommées (des [YarnFunction] de cette classe, sans paramètre, qui rendent vrai/faux) sont vraies.
+        static System.Collections.Generic.Dictionary<string, System.Reflection.MethodInfo> fonctionsSansParametre;
+
+        public static bool Visible(string[] etiquettes)
+        {
+            if (etiquettes == null) return true;
+            foreach (var t in etiquettes)
+            {
+                if (!t.StartsWith(PresentateurDialogueRanch.EtiquetteVisible)) continue;
+                foreach (var nom in t.Substring(PresentateurDialogueRanch.EtiquetteVisible.Length).Split(','))
+                    if (!Vrai(nom.Trim())) return false;
+            }
+            return true;
+        }
+
+        static bool Vrai(string nom)
+        {
+            if (fonctionsSansParametre == null)
+            {
+                fonctionsSansParametre = new System.Collections.Generic.Dictionary<string, System.Reflection.MethodInfo>();
+                foreach (var m in typeof(PontYarn).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+                {
+                    var a = (YarnFunctionAttribute)System.Attribute.GetCustomAttribute(m, typeof(YarnFunctionAttribute));
+                    if (a != null && m.ReturnType == typeof(bool) && m.GetParameters().Length == 0) fonctionsSansParametre[a.Name ?? m.Name] = m;
+                }
+            }
+            if (!fonctionsSansParametre.TryGetValue(nom, out var methode))
+            {
+                Debug.LogWarning($"Dialogues : « {nom} » (#visible) n'est pas une fonction sans paramètre de PontYarn : le choix reste montré.");
+                return true;
+            }
+            return (bool)methode.Invoke(null, null);
+        }
+
+        // ───── la carte « Retour » (2026-11-13, Benjamin : « un bouton retour qui revient à la carte précédente ») ─────
+        // Chaque réplique à choix se retient en s'affichant (ExportYarn) ; Retour enlève celle d'où l'on vient et saute à celle d'avant.
+        // Pas dans les listes de l'éditeur (écrites par l'export seulement).
+        public const string RetenirCarte = "retenir_carte", OublierCartes = "oublier_cartes", CartePrecedente = "carte_precedente";
+        static readonly System.Collections.Generic.List<string> cartesVues = new System.Collections.Generic.List<string>();
+
+        [YarnCommand(RetenirCarte)]
+        public static void Retenir_Carte(string noeud)
+        {
+            if (cartesVues.Count == 0 || cartesVues[cartesVues.Count - 1] != noeud) cartesVues.Add(noeud);
+        }
+
+        [YarnCommand(OublierCartes)]
+        public static void Oublier_Cartes() { cartesVues.Clear(); appels.Clear(); }
+
+        // ───── les sous-dialogues (2026-11-13, Benjamin : « une autre fenêtre visuelle ») ─────
+        // La carte qui ouvre un sous-dialogue : <<entrer_sous_dialogue>>, puis <<lier_sortie "nom" "nœud">> pour chacun de ses fils, puis
+        // saut à l'Entrée. Une carte Sortie : <<jump {sortie_vers("nom", "fin")}>> : on ressort par le fil de ce nom. Imbricables (une pile).
+        public const string EntrerSousDialogue = "entrer_sous_dialogue", LierSortie = "lier_sortie", SortieVers = "sortie_vers";
+        static readonly System.Collections.Generic.List<System.Collections.Generic.Dictionary<string, string>> appels =
+            new System.Collections.Generic.List<System.Collections.Generic.Dictionary<string, string>>();
+
+        [YarnCommand(EntrerSousDialogue)]
+        public static void Entrer_Sous_Dialogue() => appels.Add(new System.Collections.Generic.Dictionary<string, string>());
+
+        [YarnCommand(LierSortie)]
+        public static void Lier_Sortie(string nom, string noeud)
+        {
+            if (appels.Count > 0) appels[appels.Count - 1][nom] = noeud;
+        }
+
+        [YarnFunction(SortieVers)]
+        public static string Sortie_Vers(string nom, string sinon)
+        {
+            if (appels.Count == 0) return sinon;
+            var haut = appels[appels.Count - 1];
+            appels.RemoveAt(appels.Count - 1);
+            return haut.TryGetValue(nom, out var noeud) ? noeud : sinon;
+        }
+
+        // sinon : le nœud où aller s'il n'y a pas de réplique d'avant (le début du dialogue)
+        [YarnFunction(CartePrecedente)]
+        public static string Carte_Precedente(string sinon)
+        {
+            if (cartesVues.Count >= 2)
+            {
+                cartesVues.RemoveAt(cartesVues.Count - 1);
+                return cartesVues[cartesVues.Count - 1];
+            }
+            cartesVues.Clear();
+            return sinon;
         }
 
         [YarnCommand("relation")]

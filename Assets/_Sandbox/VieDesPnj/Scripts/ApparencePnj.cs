@@ -7,6 +7,9 @@ namespace Ranch
     // L'habillage d'un PNJ : tire une tenue dans son catalogue et colle chaque pièce sur le squelette du modèle (mêmes os, mêmes noms :
     // les pièces suivent toutes les animations). Tire aussi la morphologie (MorphologiePnj) avec le même hasard.
     // Graine 0 = une tenue différente à chaque partie (prototype) ; une graine fixe = toujours le même PNJ.
+    // Hors Play (2026-11-10, Benjamin : le boucher habillé ne se voyait pas dans son prefab) : un PNJ qui a une fiche est habillé en
+    // APERÇU dans la scène et dans l'éditeur de prefab (pièces DontSave, jamais enregistrées ; sans morphologie) ; sans fiche, rien.
+    [ExecuteAlways]
     public class ApparencePnj : MonoBehaviour
     {
         [SerializeField] CataloguePiecesPnj catalogue;
@@ -30,13 +33,30 @@ namespace Ranch
 
         void Awake()
         {
-            if (!modele)
-            {
-                var animator = GetComponentInChildren<Animator>();
-                if (animator) modele = animator.transform;
-            }
+            if (!Application.isPlaying) return;   // hors Play : OnEnable (aperçu)
+            TrouverModele();
             if (profil) HabillerSelonFiche();
             else Habiller(graine);
+        }
+
+        void TrouverModele()
+        {
+            if (modele) return;
+            var animator = GetComponentInChildren<Animator>();
+            if (animator) modele = animator.transform;
+        }
+
+        // L'aperçu hors Play : posé à l'activation (rien ne reste dans la scène ni dans le prefab : pièces DontSave). Les pièces d'un
+        // aperçu d'avant (après un rechargement des scripts, la liste est vide mais elles sont encore là) sont retirées d'abord.
+        void OnEnable()
+        {
+            if (Application.isPlaying) return;
+            TrouverModele();
+            if (modele)
+                foreach (var t in modele.GetComponentsInChildren<Transform>(true))
+                    if (t && t != modele && (t.gameObject.hideFlags & HideFlags.DontSaveInEditor) != 0 && !pieces.Contains(t.gameObject))
+                        DestroyImmediate(t.gameObject);
+            if (profil) HabillerSelonFiche();
         }
 
         public CataloguePiecesPnj Catalogue => profil && profil.catalogue ? profil.catalogue : catalogue;
@@ -44,7 +64,7 @@ namespace Ranch
         public ProfilPnj Profil
         {
             get => profil;
-            set { profil = value; if (profil) HabillerSelonFiche(); }
+            set { profil = value; TrouverModele(); if (profil) HabillerSelonFiche(); }
         }
 
         int versionVue = -1;
@@ -74,6 +94,9 @@ namespace Ranch
                 Porter(piece, profil.CouleurDe(piece));
                 noms.Add(piece.name);
             }
+            // hors Play (aperçu dans la scène ou le prefab) : les habits seulement ; la morphologie change l'échelle des os, qui serait
+            // enregistrée avec la scène ou le prefab, elle attend le Play
+            if (!Application.isPlaying) return;
             tenueTiree = $"fiche « {profil.nom} » : " + string.Join(", ", noms);
             if (TryGetComponent(out MorphologiePnj morphologie))
                 morphologie.Imposer(profil.taille, profil.corpulence, profil.carrure, profil.muscle, profil.tailleTete);
@@ -193,7 +216,7 @@ namespace Ranch
                 var maillage = Instantiate(rendu.sharedMesh);
                 maillage.name = rendu.sharedMesh.name;
                 maillage.bindposes = liaisons;
-                if (catalogue.EstCowboy(modelePiece)) GarderSesCouleurs(maillage, rendu);   // couleurs propres dans ses sommets
+                if (catalogue.EstCowboy(modelePiece)) GarderSesCouleurs(maillage, rendu, habit);   // couleurs propres dans ses sommets (feutre teint si une couleur est choisie)
                 else Colorier(maillage, rendu, catalogue.EstTete(modelePiece), habit);
                 if (catalogue.SurLeVisage(modelePiece))
                     rendu.shadowCastingMode = catalogue.ombreCheveuxBarbesChapeaux
@@ -211,6 +234,12 @@ namespace Ranch
                 boite.extents += Vector3.one * (0.3f / echelleMonde);
                 rendu.localBounds = boite;
                 rendu.gameObject.name = modelePiece.name;
+                if (!Application.isPlaying)
+                {
+                    // aperçu hors Play : jamais enregistré dans la scène ni dans le prefab
+                    rendu.gameObject.hideFlags = HideFlags.DontSave;
+                    maillage.hideFlags = HideFlags.DontSave;
+                }
                 pieces.Add(rendu.gameObject);
             }
             Detruire(copie);
@@ -307,20 +336,61 @@ namespace Ranch
         // Chapeau de cowboy : ses couleurs sont déjà dans ses sommets (export_chapeaux_pnj.py). Chaque partie (un matériau dans Blender =
         // une partie du maillage) prend le matériau mat à couleurs de sommets, sauf les métaux, reconnus à leur couleur, qui prennent leur
         // vrai matériau (reflet de l'argent et de l'or ; demande de Benjamin, 2026-11-09 : « le taureau ne brille pas en argent »).
-        void GarderSesCouleurs(Mesh maillage, SkinnedMeshRenderer rendu)
+        void GarderSesCouleurs(Mesh maillage, SkinnedMeshRenderer rendu, Color feutre)
         {
             if (!catalogue.materiauCouleurs) return;
             var couleurs = maillage.colors;
             var materiaux = new Material[maillage.subMeshCount];
+            int partieFeutre = -1, plusGrande = 0;
             for (int s = 0; s < materiaux.Length; s++)
             {
                 var indices = maillage.GetIndices(s);
                 Material metal = null;
                 if (indices.Length > 0 && couleurs.Length > indices[0]) metal = catalogue.MateriauMetal(couleurs[indices[0]]);
                 materiaux[s] = metal ? metal : catalogue.materiauCouleurs;
+                if (!metal && indices.Length > plusGrande) { plusGrande = indices.Length; partieFeutre = s; }
+            }
+            // un coloris choisi (2026-11-12) : le FEUTRE (la plus grande partie qui n'est pas du métal : calotte + bord) prend sa couleur ;
+            // les ORNEMENTS (les autres parties hors métal : ruban, tresse, cuir, cordon, concho) prennent la sienne en gardant leurs
+            // nuances (chaque sommet garde son rapport de clarté avec la plus grande d'entre elles : brins clairs/foncés, tranches) ;
+            // le métal garde le sien
+            if (feutre.a > 0f && partieFeutre >= 0 && couleurs.Length == maillage.vertexCount)
+            {
+                var lineaire = new Color(feutre.r, feutre.g, feutre.b, 1f).linear;
+                foreach (int i in maillage.GetIndices(partieFeutre)) couleurs[i] = lineaire;
+                var ornement = catalogue.OrnementCowboy(feutre);
+                if (ornement.a > 0f)
+                {
+                    // la partie d'ornement de référence : la plus grande hors feutre et métal
+                    int reference = -1, taille = 0;
+                    for (int s = 0; s < materiaux.Length; s++)
+                    {
+                        if (s == partieFeutre || materiaux[s] != catalogue.materiauCouleurs) continue;
+                        int n = maillage.GetIndices(s).Length;
+                        if (n > taille) { taille = n; reference = s; }
+                    }
+                    if (reference >= 0)
+                    {
+                        var cible = new Color(ornement.r, ornement.g, ornement.b, 1f).linear;
+                        float clarteRef = Mathf.Max(1e-4f, Clarte(couleurs[maillage.GetIndices(reference)[0]]));
+                        for (int s = 0; s < materiaux.Length; s++)
+                        {
+                            if (s == partieFeutre || materiaux[s] != catalogue.materiauCouleurs) continue;
+                            foreach (int i in maillage.GetIndices(s))
+                            {
+                                float k = Clarte(couleurs[i]) / clarteRef;
+                                couleurs[i] = new Color(Mathf.Min(1f, cible.r * k), Mathf.Min(1f, cible.g * k), Mathf.Min(1f, cible.b * k), couleurs[i].a);
+                            }
+                        }
+                    }
+                }
+                maillage.colors = couleurs;
             }
             rendu.sharedMaterials = materiaux;
         }
+
+        // Clarté d'une couleur linéaire (luminance).
+        static float Clarte(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
 
         // Peu saturée (blanc, gris, noir) : le blanc et la pupille des yeux du pack (saturation ~0,06-0,08 ; lèvres et joues ~0,4).
         static bool EstGrise(Color c)

@@ -105,6 +105,13 @@ Shader "Ranch/Sapin"
         // Sans script Saison dans la scène : l'été.
         float4 PoidsSaison() { return dot(_SaisonPoids, 1.0) > 0.5 ? _SaisonPoids : float4(0, 1, 0, 0); }
 
+        // Une couche de neige qui suit l'hiver, hors de l'hiver (2026-11-10) : tous ses sommets au même point, rien n'est dessiné (ni pixels, ni
+        // ombres). Sur les sapins du terrain (Unity dessine tout le prefab, NeigeSapins ne peut pas éteindre la couche), elle ne coûte presque rien.
+        float4 SansNeigeHorsHiver(float4 positionCS)
+        {
+            return (_Mode > 2.5 && _Mode < 3.5 && _SuitSaison > 0.5 && PoidsSaison().w < 0.001) ? float4(0, 0, 0, 1) : positionCS;
+        }
+
         TEXTURE2D(_Masque);
         SAMPLER(sampler_Masque);
 
@@ -191,7 +198,7 @@ Shader "Ranch/Sapin"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz) + Ventiler(input.positionOS.xyz);
-                output.positionCS = TransformWorldToHClip(positionWS);
+                output.positionCS = SansNeigeHorsHiver(TransformWorldToHClip(positionWS));
                 output.positionWS = positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.color = input.color;
@@ -331,7 +338,7 @@ Shader "Ranch/Sapin"
             #else
                 positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
             #endif
-                output.positionCS = positionCS;
+                output.positionCS = SansNeigeHorsHiver(positionCS);
                 output.uv = input.uv0;
                 output.positionOS = input.positionOS.xyz;
                 return output;
@@ -376,7 +383,7 @@ Shader "Ranch/Sapin"
             {
                 VaryingsProfondeur output;
                 UNITY_SETUP_INSTANCE_ID(input);
-                output.positionCS = TransformWorldToHClip(TransformObjectToWorld(input.positionOS.xyz) + Ventiler(input.positionOS.xyz));
+                output.positionCS = SansNeigeHorsHiver(TransformWorldToHClip(TransformObjectToWorld(input.positionOS.xyz) + Ventiler(input.positionOS.xyz)));
                 output.uv = input.uv0;
                 output.positionOS = input.positionOS.xyz;
                 return output;

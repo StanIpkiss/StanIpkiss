@@ -26,11 +26,24 @@ namespace Ranch
         public MotDialogueAttribute(string mot, string description) { this.mot = mot; this.description = description; }
     }
 
+    // Une carte « Selon… » (2026-11-13, Benjamin : les Si… en cascade, « c'est une galère ») : UNE carte, UNE sortie par situation. La
+    // fonction ([YarnFunction], sans paramètre) rend la valeur de la situation du moment ; chaque cas = « valeur=Libellé de la sortie ».
+    //   [YarnFunction("etat_dette"), SelonDialogue("Selon la dette…", "finie=Dette remboursée", "retard=En retard", …)]
+    [AttributeUsage(AttributeTargets.Method)]
+    public class SelonDialogueAttribute : Attribute
+    {
+        public readonly string libelle;
+        public readonly string[] cas;
+        public SelonDialogueAttribute(string libelle, params string[] cas) { this.libelle = libelle; this.cas = cas; }
+    }
+
     [AttributeUsage(AttributeTargets.Method)]
     public class ConditionDialogueAttribute : Attribute
     {
         public readonly string libelle;
         public readonly string[] champs;
+        // La catégorie de la liste de l'éditeur (un sous-menu : « Le joueur », « Commerce »…) ; vide : en haut de la liste.
+        public string Categorie { get; set; }
         public ConditionDialogueAttribute(string libelle, params string[] champs) { this.libelle = libelle; this.champs = champs; }
     }
 
@@ -41,6 +54,16 @@ namespace Ranch
         public readonly string[] champs;
         // Vrai : l'action ferme la conversation (ex. la cabine d'essayage) : la carte n'a pas de suite.
         public bool Termine { get; set; }
+        // La catégorie de la liste de l'éditeur (un sous-menu : « Mémoire », « Commerce »…) ; vide : en haut de la liste.
+        public string Categorie { get; set; }
+        // Le nom Yarn d'une fonction qui dit si le joueur PEUT faire cette action (mêmes paramètres qu'elle, rend vrai/faux) : un choix du
+        // joueur relié directement à une carte Faire… qui la contient est GRISÉ quand elle rend faux (2026-11-13, Benjamin : « si le joueur
+        // ne peut pas faire l'action, rends le choix gris »). Vide : toujours possible.
+        public string Possible { get; set; }
+        // Le nom Yarn d'une fonction SANS paramètre qui dit si cette action a encore un SENS (ex. payer la dette : seulement s'il en reste
+        // une). Faux : le choix qui y mène est CACHÉ en jeu (pas grisé) (2026-11-13, Benjamin : « au lieu qu'il soit gris, qu'il
+        // disparaisse »). Vide : toujours montré.
+        public string Visible { get; set; }
         public ActionDialogueAttribute(string libelle, params string[] champs) { this.libelle = libelle; this.champs = champs; }
     }
 }

@@ -7,7 +7,10 @@ modifie.
 **Règle d'entretien** : quand on change le comportement d'un système, on met sa fiche à jour dans le même travail (et
 la date « Relu le » en tête). Une fiche fausse est pire que pas de fiche.
 
-Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier.
+Fiches écrites le 2026-10-16 en relisant le code ; les plus grosses allégées le 2026-11-12 (historique retiré, état actuel
+seulement ; l'ancienne version de chaque fiche est dans `Sauvegardes/Docs-avant-nettoyage-2026-11-12/` et dans git).
+Une fiche décrit **l'état actuel** : pas de journal des essais (« avant… puis… ») ; on garde les décisions et refus de
+Benjamin, les pièges encore valables et ce qui reste à faire.
 
 ## Les fiches
 
@@ -16,6 +19,10 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
 | [Commun](Commun.md) | `IInteractif`, la base des mini-jeux `MiniJeu`, les réglages `ReglagesRanch` | `Commun` |
 | [Joueur](Joueur.md) | déplacement, boucle d'interaction, `Mains`, inventaire à 6 cases, argent, modèle animé (Humanoid, pas encore branché) | `Joueur` |
 | [Statut social](StatutSocial.md) | réputation du joueur 0–100 (un par joueur), barre qui n'apparaît que quand elle change, ce qui la fait monter ou baisser | `Joueur`, `UI` |
+| [Clans](Clans.md) | les clans (Hill, Reed, Fox), leurs territoires tracés sur la carte (`TerritoireClan.ClanEn`), le tracé à la souris, le debug en jeu (F6) | `Clans` |
+| [Dette](Dette.md) | la dette des Hill : échéance chaque semaine, pénalité si manquée, objectif « Payer la banque », banquier (son dialogue), cartes de dialogue « La dette » | `Clans` |
+| [Contrat des Fox](ContratFox.md) | les Fox rachètent la dette : 6 services avant 8 semaines, Fox −10 par service manquant, objectif, cartes « Les Fox » | `Clans` |
+| [Clans : gagner et perdre](ClansMecaniques.md) | CONCEPTION à décider avec Benjamin : ce que chaque clan tient, ce que le joueur gagne et perd par palier, faveurs, progression vers l'empire | — |
 | [Objets](Objets.md) | types d'objets, objets tenus (panier, sac, cigarette, lasso), pose des abreuvoirs/mangeoires | `Objets` |
 | [Animaux](Animaux.md) | bœufs (besoins, comportement, reproduction, évasion), poules, chien, bêtes sauvages | `Animaux` |
 | [Chevaux](Chevaux.md) | monter, allures, sauts, animation calculée, obstacles, besoins, écurie et box | `Chevaux` |
@@ -46,8 +53,8 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
 | [Tutoriel](Tutoriel.md) | le tutoriel de Stanley (moments, étapes), l'ancien tutoriel de Walt | `Tutoriel` |
 | [Generateurs](Generateurs.md) | scènes construites par code, prefabs créés une fois, migrations, menus Ranch | `Editor` |
 | [Simulateur](Simulateur.md) | simulateur d'économie : parties jouées sans joueur, temps de déblocage, revenus, travail | `Editor/Simulateur` |
-| [Tests](Tests.md) | banc d'essai : scénarios joués dans un miroir du projet (éditeur ouvert), images, mesures, rapport | `Test`, `Editor/Tests` |
-| [Outils](Outils.md) | outils de travail : garder les réglages du jeu, signaler [F11], vérifier le projet, atelier de prise en main, pièces du cheval Blender → Unity, fiches à relire | `Editor/Outils` |
+| [Tests](Tests.md) | banc d'essai (plus lancé depuis le 2026-11-04, sauf si Benjamin le redemande) : scénarios, mesures, rapport | `Test`, `Editor/Tests` |
+| [Outils](Outils.md) | outils de travail : signaler [F11], vérifier le projet, ranger les migrations jouées, atelier de prise en main, pièces du cheval Blender → Unity, fiches à relire | `Editor/Outils` |
 | Cartographe | plugin de cartes (Ollama, croquis, blockout) | `Assets/Cartographe/CARTOGRAPHE.md` |
 
 ## L'architecture en une page
@@ -73,7 +80,8 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
 - **Menus** : `MenuPnj` (panneau construit dans la scène : magasins, vente, bilan) et `MenuFlottant` (créé par code à
   la première ouverture : rangements, dialogues).
 - **Scènes générées** par le menu « Ranch > Construire… » ; prefabs créés une fois puis jamais écrasés ; les scènes
-  existantes se mettent à jour par des migrations (voir `Generateurs.md`).
+  existantes se mettent à jour par des migrations (`Editor/Migrations`, rangées une fois jouées ; voir `Generateurs.md`).
+  Les passes de la carte principale sont dans `Editor/Carte` (menus « Ranch > Carte »).
 
 ## Ordre d'exécution
 
@@ -112,7 +120,7 @@ Toutes les fiches ont été écrites le 2026-10-16 en relisant le code en entier
 - **Une donnée sauvegardée** : un champ dans les classes de `Sauvegarde` avec une valeur par défaut qui veut dire
   « absent » (les anciennes sauvegardes doivent se relire).
 - **Un nouveau prefab généré** : `InstancierPrefab` / `PrefabModele(nom, construire, dossier)` dans le générateur, et
-  une migration pour les scènes déjà construites.
+  une migration (`Editor/Migrations`) pour les scènes déjà construites ; le générateur n'appelle jamais une migration.
 - **Un enum sérialisé** (`TypeObjet`, `TypeNourriture`, `RoleEmploye`, `GenreAbreuvoir`) : toujours ajouter à la fin.
 - **Renommer un champ réglé dans l'inspecteur** : `[FormerlySerializedAs("ancienNom")]` pour garder la valeur.
 

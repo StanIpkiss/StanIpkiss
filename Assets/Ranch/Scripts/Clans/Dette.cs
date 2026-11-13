@@ -1,0 +1,232 @@
+using UnityEngine;
+
+namespace Ranch
+{
+    // La DETTE envers les Hill (Docs/Dette.md ; 2026-11-13, Benjamin : 4 800 $, 1 600 $ par semaine, 3 semaines).
+    //  - Le joueur paie à la banque : le dialogue du banquier, par les cartes « La dette » (PontYarn). Il CHOISIT de payer ou non.
+    //  - Chaque semaine (ReglagesRanch.joursParSemaine jours de jeu), une échéance à payer avant la fin du dernier jour (le passage au jour
+    //    suivant, en dormant). Payer plus est possible : la dette baisse d'autant.
+    //  - Échéance manquée : le montant non payé passe sur l'échéance suivante, plus une pénalité (% du manque) ajoutée à la dette.
+    //    (Les saisies de bêtes par les Hill : une étape à part, pas encore.)
+    //  - Objectif à gauche : « Payer la banque » ; coché quand l'échéance de la semaine est payée ; croix rouge si elle est manquée.
+    // Posé tout seul dans les scènes de ReglagesRanch.scenesAvecDette (la carte principale). Un seul pour la partie (coop : la dette du
+    // ranch, comme l'argent).
+    public class Dette : MonoBehaviour
+    {
+        public const string CleObjectif = "dette_hill";
+        const string TexteObjectif = "Payer la banque";
+
+        static Dette instance;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Oublier() => instance = null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Brancher() => PoseAutomatique.Abonner<Dette>("Dette envers les Hill", scene =>
+        {
+            var r = ReglagesRanch.Charges;
+            return r && r.scenesAvecDette != null && System.Array.IndexOf(r.scenesAvecDette, scene.name) >= 0;
+        });
+
+        [Header("État (lecture en Play)")]
+        [SerializeField] int restant;
+        [Tooltip("Ce qu'il faut payer cette semaine (échéance + ce qui reste des semaines manquées).")]
+        [SerializeField] int aPayerSemaine;
+        [SerializeField] int payeSemaine;
+        [Tooltip("Numéro de la semaine en cours (0 = la première).")]
+        [SerializeField] int semaine;
+        [Tooltip("Échéances manquées depuis le début.")]
+        [SerializeField] int retards;
+        [Tooltip("Les Fox ont racheté la dette (le joueur leur doit des services : ContratFox).")]
+        [SerializeField] bool rachetee;
+
+        Temps temps;
+        ReglagesRanch reglages;
+        bool commencee;
+        enum EtatObjectif { Aucun, APayer, Paye, Finie }
+        EtatObjectif etatObjectif;
+        float reafficherA = -1f;
+
+        // ───── Ce que le reste du jeu lit ─────
+
+        // Vrai dans une scène où la dette compte (même payée).
+        public static bool Existe => instance;
+        public static int Restant => instance ? instance.restant : 0;
+        public static bool Finie => instance && instance.restant <= 0;
+        // Ce qui reste à payer cette semaine (0 : l'échéance est payée).
+        public static int ResteCetteSemaine => instance ? Mathf.Max(0, Mathf.Min(instance.aPayerSemaine - instance.payeSemaine, instance.restant)) : 0;
+        public static bool EcheancePayee => instance && ResteCetteSemaine <= 0;
+        public static int Retards => instance ? instance.retards : 0;
+        // Une échéance manquée n'est pas encore rattrapée : ce qu'il doit cette semaine dépasse l'échéance normale.
+        public static bool EnRetard => instance && !EcheancePayee && instance.aPayerSemaine > Mathf.Min(instance.Echeance, instance.restant);
+        // Le dernier jour de jeu pour payer l'échéance de la semaine.
+        public static int JourLimite => instance ? (instance.semaine + 1) * instance.JoursParSemaine : 0;
+        // Un montant comme il s'affiche dans les dialogues : « 4 800 ».
+        public static string Montant(int montant) => montant.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ");
+
+        int JoursParSemaine => reglages ? Mathf.Max(1, reglages.joursParSemaine) : 7;
+        int SemaineActuelle => temps ? (temps.Jour - 1) / JoursParSemaine : 0;
+        int Echeance => reglages ? reglages.echeanceParSemaine : 1600;
+
+        // ───── Payer (le banquier, le dialogue) ─────
+
+        // Paie ce montant (borné à la dette) ; faux s'il n'y a rien à payer ou pas assez d'argent (rien n'est pris).
+        public static bool Payer(int montant)
+        {
+            if (!instance) return false;
+            montant = Mathf.Min(montant, instance.restant);
+            if (montant <= 0 || !Argent.Depenser(montant)) return false;
+            instance.restant -= montant;
+            instance.payeSemaine += montant;
+            PlaytestTracker.NoterAchat("Banque : dette des Hill", 1, montant);
+            instance.MettreAJourObjectif();
+            return true;
+        }
+
+        public static bool PayerEcheance() => ResteCetteSemaine > 0 && Payer(ResteCetteSemaine);
+        public static bool ToutRembourser() => Payer(Restant);
+
+        // ───── Les Fox rachètent la dette (2026-11-13, ClansMecaniques.md bloc ★) ─────
+        // Ils paient les Hill : plus rien à la banque ; l'objectif « Payer la banque » se COCHE (2026-11-13, Benjamin : « il faut que le
+        // joueur ait un feedback qu'il n'a plus la dette chez les Hill ») ; le joueur doit des services aux Fox (ContratFox).
+        public static bool Rachetee => instance && instance.rachetee;
+
+        public static bool Racheter()
+        {
+            if (!instance || instance.restant <= 0) return false;
+            instance.restant = 0;
+            instance.rachetee = true;
+            instance.reafficherA = -1f;
+            instance.etatObjectif = EtatObjectif.Finie;
+            Objectifs.Ajouter(CleObjectif, TexteObjectif);   // (déjà affiché d'habitude ; sinon il apparaît pour être coché)
+            Objectifs.Cocher(CleObjectif);
+            return true;
+        }
+
+        // ───── La sauvegarde ─────
+
+        // Ce que la sauvegarde garde : restant, à payer cette semaine, payé cette semaine, semaine, retards, rachetée par les Fox (1)
+        // (null : pas de dette ici).
+        public static int[] Instantane() => instance
+            ? new[] { instance.restant, instance.aPayerSemaine, instance.payeSemaine, instance.semaine, instance.retards, instance.rachetee ? 1 : 0 }
+            : null;
+
+        // valeurs null ou incomplètes : une sauvegarde d'avant la dette.
+        public static void Restaurer(int[] valeurs)
+        {
+            if (!instance) return;
+            instance.Preparer();
+            if (valeurs != null && valeurs.Length >= 5)
+            {
+                instance.restant = valeurs[0];
+                instance.aPayerSemaine = valeurs[1];
+                instance.payeSemaine = valeurs[2];
+                instance.semaine = valeurs[3];
+                instance.retards = valeurs[4];
+                instance.rachetee = valeurs.Length >= 6 && valeurs[5] == 1;
+            }
+            else
+            {
+                // Une sauvegarde d'avant la dette : elle commence maintenant, à la semaine du jour sauvé, sans retard compté.
+                instance.semaine = instance.SemaineActuelle;
+            }
+            instance.etatObjectif = EtatObjectif.Aucun;
+            instance.MettreAJourObjectif();
+        }
+
+        // ───── La semaine qui passe ─────
+
+        void Awake()
+        {
+            if (instance && instance != this) { Debug.LogWarning("Ranch : deux Dette dans la scène, la seconde est retirée.", this); Destroy(this); return; }
+            instance = this;
+        }
+
+        void OnDestroy()
+        {
+            if (instance == this) instance = null;
+        }
+
+        void Start() => Preparer();
+
+        void Preparer()
+        {
+            if (commencee) return;
+            commencee = true;
+            reglages = ReglagesRanch.Charges;
+            temps = FindAnyObjectByType<Temps>();
+            if (!temps) Debug.LogWarning("Ranch : pas d'horloge (Temps) dans la scène : la dette reste à la semaine 1.", this);
+            restant = reglages ? reglages.detteDepart : 4800;
+            semaine = SemaineActuelle;
+            aPayerSemaine = Mathf.Min(Echeance, restant);
+            payeSemaine = 0;
+            retards = 0;
+            MettreAJourObjectif();
+        }
+
+        void Update()
+        {
+            if (!commencee) return;
+            while (semaine < SemaineActuelle) FinirSemaine();
+            if (reafficherA >= 0f && Time.time >= reafficherA)
+            {
+                reafficherA = -1f;
+                etatObjectif = EtatObjectif.Aucun;
+                MettreAJourObjectif();
+            }
+        }
+
+        // La fin d'une semaine (le joueur a dormi après le dernier jour) : l'échéance est payée, ou manquée.
+        void FinirSemaine()
+        {
+            semaine++;
+            if (restant <= 0) return;
+            int manque = Mathf.Max(0, Mathf.Min(aPayerSemaine - payeSemaine, restant));
+            payeSemaine = 0;
+            if (manque > 0)
+            {
+                retards++;
+                int penalite = Mathf.RoundToInt(manque * (reglages ? reglages.penaliteRetard : 10f) / 100f);
+                restant += penalite;
+                aPayerSemaine = Mathf.Min(Echeance + manque + penalite, restant);
+                Debug.Log($"Ranch : échéance manquée ({manque} $) : +{penalite} $ de pénalité, dette {restant} $, à payer cette semaine {aPayerSemaine} $.");
+                Objectifs.Echouer(CleObjectif, TexteObjectif);
+                etatObjectif = EtatObjectif.Aucun;
+                reafficherA = Time.time + 3.5f;   // la croix rouge s'efface, puis l'objectif de la nouvelle semaine
+                return;
+            }
+            aPayerSemaine = Mathf.Min(Echeance, restant);
+            MettreAJourObjectif();
+        }
+
+        void MettreAJourObjectif()
+        {
+            if (reafficherA >= 0f) return;   // la croix d'une échéance manquée est encore là
+            var voulu = restant <= 0 ? EtatObjectif.Finie : ResteCetteSemaine <= 0 ? EtatObjectif.Paye : EtatObjectif.APayer;
+            if (voulu == etatObjectif) return;
+            var avant = etatObjectif;
+            etatObjectif = voulu;
+            if (voulu == EtatObjectif.APayer) Objectifs.Ajouter(CleObjectif, TexteObjectif);
+            else if (avant == EtatObjectif.APayer && !rachetee) Objectifs.Cocher(CleObjectif);
+            else Objectifs.Retirer(CleObjectif);   // une sauvegarde relue (payée ou rachetée) : rien à montrer
+        }
+
+        // ───── Essais (clic droit sur le composant, en Play) ─────
+
+        [ContextMenu("Essai : passer à la semaine suivante")]
+        void EssaiSemaineSuivante()
+        {
+            if (!Application.isPlaying || !temps) return;
+            // l'horloge saute au premier jour de la semaine suivante, comme après une nuit
+            temps.Restaurer(JourLimite + 1, reglages ? reglages.heureReveil : 6f);
+            while (semaine < SemaineActuelle) FinirSemaine();
+            Debug.Log($"Ranch : semaine {semaine + 1} ; dette {restant} $, à payer {aPayerSemaine} $, retards {retards}.");
+        }
+
+        [ContextMenu("Essai : donner 2 000 $")]
+        void EssaiArgent()
+        {
+            if (Application.isPlaying) Argent.Ajouter(2000);
+        }
+    }
+}

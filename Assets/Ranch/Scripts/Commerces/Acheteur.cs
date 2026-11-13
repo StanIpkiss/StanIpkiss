@@ -35,6 +35,37 @@ namespace Ranch
         // Le calcul du prix, montré sur sa fiche.
         public abstract string DetailPrix(Bovin bete);
 
+        // ───── pour le menu de vente des commerces (MenuBoucher : boucher, puis abattoir, 2026-11-11) ─────
+        // Un acheteur sans exigences (l'abattoir) n'a qu'un « palier » : il prend tout, à son prix ; le boucher a les siens (Boucher).
+
+        [Tooltip("Le nom de sa boutique, en haut de son menu (vide : le nom par défaut, « Boucherie de Beckwood », « Abattoir de Beckwood »…).")]
+        [SerializeField] string nomBoutique = "";
+        public string NomBoutique => string.IsNullOrEmpty(nomBoutique) ? NomBoutiqueParDefaut : nomBoutique;
+        protected virtual string NomBoutiqueParDefaut => Titre;
+        public ReglagesRanch Reglages => reglages;
+
+        Boucher.Palier[] paliersSimples;
+        public virtual Boucher.Palier[] LesPaliers =>
+            paliersSimples ??= new[] { new Boucher.Palier("Toutes bêtes", -1f, -1f, new Vector2(0f, 100000f), NiveauElevage.Mauvais, 1f) };
+        public virtual bool SanteRemplie(Bovin bete, Boucher.Palier p) => true;
+        public virtual bool PoidsRempli(Bovin bete, Boucher.Palier p) => true;
+        public virtual bool AgeRempli(Bovin bete, Boucher.Palier p) => true;
+        public virtual bool QualiteRemplie(Bovin bete, Boucher.Palier p) => true;
+        public virtual bool PalierAtteint(Bovin bete, Boucher.Palier p) => Refus(bete) == null;
+        // Ce qu'il paierait pour cette bête à ce palier.
+        public virtual int PrixAuPalier(Bovin bete, Boucher.Palier p) => PrixPropose(bete);
+        // Ce qu'il demande dans le tableau (0 santé, 1 poids, 2 âge, 3 qualité), en français (le menu le traduit).
+        public virtual string TexteExigence(int critere, Boucher.Palier p) => critere switch
+        {
+            0 => "Toute santé",
+            1 => "Tout poids",
+            2 => "Tout âge",
+            _ => "Toute qualité",
+        };
+        // Les phrases de son menu (traduites par le menu).
+        public virtual string PhraseDonne => "Il vous en donne {0}.";
+        public virtual string BoutonVendre => "Vendre";
+
         // Le tableau de la fiche de vente : une ligne par caractéristique de la bête. Un acheteur exigeant
         // y ajoute une colonne par palier (voir Boucher).
         public virtual string Tableau(Bovin bete) =>
@@ -65,14 +96,37 @@ namespace Ranch
         {
             if (!remorque) remorque = FindAnyObjectByType<Remorque>(FindObjectsInactive.Include);
             if (!menu) menu = FindAnyObjectByType<MenuVente>(FindObjectsInactive.Include);
-            if (!remorque || !menu)
+            bool sansMenu = !menu && AvecFicheDeVente;
+            if (!remorque || sansMenu)
                 Debug.LogWarning($"Ranch : {name} n'a pas trouvé {(!remorque ? "la remorque " : "")}" +
-                                 $"{(!menu ? "la fiche de vente" : "")} dans la scène.", this);
+                                 $"{(sansMenu ? "la fiche de vente" : "")} dans la scène.", this);
         }
 
-        // La bête menée en priorité, sinon une de la remorque.
-        public Bovin BeteApportee(Mains mains)
+        // ───── son enclos de vente (EnclosVente, 2026-11-10 ; d'abord le boucher, puis tous les acheteurs : l'abattoir) : avec un enclos à
+        // moins de 50 m, il ne regarde QUE les bêtes déposées dedans (le plus proche de lui : deux enclos posés chacun devant sa boutique,
+        // ou un seul partagé entre deux boutiques voisines) ; sans enclos, la bête menée ou la remorque, comme avant ─────
+
+        EnclosVente enclos;
+        bool enclosCherche;
+
+        public EnclosVente Enclos
         {
+            get
+            {
+                if (!enclos && !enclosCherche) { enclos = EnclosVente.Pres(transform.position); enclosCherche = true; }
+                return enclos;
+            }
+        }
+
+        // La bête menée en priorité, sinon une de la remorque (avec un enclos : la première de l'enclos).
+        public virtual Bovin BeteApportee(Mains mains)
+        {
+            var e = Enclos;
+            if (e)
+            {
+                var dedans = e.Betes(mains);
+                return dedans.Count > 0 ? dedans[0] : null;
+            }
             if (mains.BeteMenee && APortee(mains.BeteMenee)) return mains.BeteMenee;
             if (!remorque) return null;
             foreach (var bete in remorque.Betes)
@@ -95,23 +149,61 @@ namespace Ranch
         bool APortee(Bovin bovin) =>
             Vector3.Distance(transform.position, bovin.transform.position) <= reglages.rayonVente;
 
-        public string Decrire(Mains mains, out bool peutAgir)
+        // Le menu de vente (appelé aussi par un dialogue : action « Ouvrir son menu de vente des bêtes ») ; rien sans bête amenée.
+        public virtual void OuvrirVente(Mains mains)
         {
+            if (menu && BeteApportee(mains)) menu.Ouvrir(this, mains);
+        }
+
+        // [E] (2026-11-10, d'abord le boucher, puis tous les acheteurs : l'abattoir) : s'il a un dialogue (sa fiche d'apparence en a un),
+        // on lui PARLE, toujours ; la vente s'ouvre depuis le dialogue (action « Ouvrir son menu de vente des bêtes »). Sans dialogue :
+        // la vente, seulement si une bête est amenée.
+        public virtual string Decrire(Mains mains, out bool peutAgir)
+        {
+            var dialogue = Dialogue();
+            if (dialogue && dialogue.PeutParler) { peutAgir = dialogue.Proche(mains); return $"Parler à {NomAffiche}"; }   // il faut être près de lui
             var bete = BeteApportee(mains);
             peutAgir = bete;
             if (!bete) return "Apporte-moi une bête à vendre";
             return $"Montrer {bete.Nom} à {NomAffiche}";
         }
 
-        public void Interagir(Mains mains)
+        public virtual void Interagir(Mains mains)
         {
-            if (menu && BeteApportee(mains)) menu.Ouvrir(this, mains);
+            var dialogue = Dialogue();
+            if (dialogue && dialogue.PeutParler) { if (dialogue.Proche(mains)) dialogue.Interagir(mains); }
+            else OuvrirVente(mains);
         }
 
-        public void Vendre(Bovin bete)
+        // Le dialogue de sa fiche : posé tout seul sur son corps habillé (« Apparence ») la première fois. Null sans fiche ou sans dialogue.
+        protected DialoguePnj Dialogue()
+        {
+            var apparence = GetComponentInChildren<ApparencePnj>();
+            if (!apparence || !apparence.Profil || !apparence.Profil.dialogue) return null;
+            return apparence.TryGetComponent(out DialoguePnj d) ? d : apparence.gameObject.AddComponent<DialoguePnj>();
+        }
+
+        // Toutes les bêtes apportées, à portée : la menée d'abord, puis celles de la remorque (le menu du boucher passe de l'une à l'autre).
+        public virtual System.Collections.Generic.List<Bovin> BetesApportees(Mains mains)
+        {
+            var e = Enclos;
+            if (e) return e.Betes(mains);
+            var liste = new System.Collections.Generic.List<Bovin>();
+            if (mains && mains.BeteMenee && APortee(mains.BeteMenee)) liste.Add(mains.BeteMenee);
+            if (remorque)
+                foreach (var bete in remorque.Betes)
+                    if (bete && APortee(bete) && !liste.Contains(bete)) liste.Add(bete);
+            return liste;
+        }
+
+        // Faux : il a son propre menu (le boucher, MenuBoucher), pas la fiche de vente commune.
+        protected virtual bool AvecFicheDeVente => true;
+
+        // `prixChoisi` : le prix d'un palier choisi par le joueur dans le menu du boucher (2026-11-10) ; sinon (-1) son prix habituel.
+        public void Vendre(Bovin bete, int prixChoisi = -1)
         {
             if (!bete || RefusPour(bete) != null) return;
-            int prix = Prix(bete);
+            int prix = prixChoisi >= 0 ? prixChoisi : Prix(bete);
             Argent.Ajouter(prix);
             // Pour le suivi de playtest : « Vente de vache », « Vente de taureau », « Vente de veau femelle »…
             string nature = bete.EstAdulte ? Genre(bete) : $"veau {(bete.SexeBete == Bovin.Sexe.Taureau ? "mâle" : "femelle")}";

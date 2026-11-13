@@ -55,7 +55,6 @@ namespace Ranch.Editeur
             return "Agence des Fox posée à la place du Terrain A.";
         }
 
-        [MenuItem("Ranch/Migrations/Fox : agence immobilière à la place du terrain A (carte ouverte)")]
         static void MigrerAgenceFox()
         {
             var scene = SceneManager.GetActiveScene();

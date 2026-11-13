@@ -51,9 +51,13 @@ namespace Ranch
 
         // Vrai tant qu'un achat du tutoriel reste à faire : la boutique est alors restreinte. « permis » : le seul objet qu'on peut acheter
         // maintenant (celui de l'étape en cours) ; null si le tutoriel n'en est pas encore là (rien ne s'achète).
+        // « Ranch > Essais > Achats libres » (2026-11-11) : plus aucune restriction du tutoriel le temps de ce Play (remis à faux à chaque Play).
+        public static bool AchatsLibres;
+
         public static bool Restreint(out MenuBoutiqueTutoriel.Objet? permis)
         {
             permis = null;
+            if (AchatsLibres) return false;
             bool reste = false;
             foreach (var etape in toutes)
             {

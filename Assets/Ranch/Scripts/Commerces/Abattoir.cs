@@ -11,6 +11,17 @@ namespace Ranch
 
         protected override float PrixAuKg(Bovin bete) => bete.PrixKgAbattoir;
 
+        // Son menu (2026-11-11, Benjamin : « re fais le même que le boucher ») : MenuBoucher, un seul palier (il prend tout).
+        protected override string NomBoutiqueParDefaut => "Abattoir de Beckwood";
+        public override string PhraseDonne => "L'abattoir vous en donne {0}.";
+        public override string BoutonVendre => "Vendre à l'abattoir";
+        protected override bool AvecFicheDeVente => false;
+
+        public override void OuvrirVente(Mains mains)
+        {
+            if (BeteApportee(mains)) MenuBoucher.Ouvrir(this, mains);
+        }
+
         // Un veau est payé à prix fixe (celui de son prefab) ; un adulte, au poids.
         protected override int PrixPropose(Bovin bete) =>
             bete.EstAdulte ? Mathf.RoundToInt(bete.Poids * PrixAuKg(bete)) : bete.PrixVenteVeau;

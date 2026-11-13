@@ -37,6 +37,7 @@ namespace Ranch
         {
             get
             {
+                if (EtapeAchat.AchatsLibres) return false;
                 foreach (var etape in toutes)
                     if (!etape.Terminee) return true;
                 return false;

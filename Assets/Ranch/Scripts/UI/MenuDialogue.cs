@@ -8,18 +8,19 @@ using UnityEngine.UI;
 namespace Ranch
 {
     // Une conversation avec un personnage : un rectangle en bas de l'écran, avec son nom, sa réplique et les réponses
-    // du joueur (un clic, ou la touche de son numéro). Une réponse donne la réplique suivante du personnage puis
+    // du joueur (un clic ; les touches du clavier ne choisissent pas). Une réponse donne la réplique suivante du personnage puis
     // disparaît de la liste ; une réponse sans suite (« Au revoir ») referme la conversation, comme [E] ou Échap.
     public class MenuDialogue : MenuFlottant
     {
-        const float Largeur = 720f;
-        static readonly Color Or = new Color(1f, 0.82f, 0.4f);
+        const float Largeur = 760f;
 
         static MenuDialogue instance;
 
         TMP_Text nom, replique;
         RectTransform reponses;
-        readonly List<(string texte, Func<string> suite)> choix = new List<(string, Func<string>)>();
+        // possible faux : le choix est montré GRISÉ et ne se clique pas (2026-11-13, Benjamin : « si le joueur ne peut pas faire l'action, rends
+        // le choix gris » ; ex. payer la banque sans assez d'argent).
+        readonly List<(string texte, Func<string> suite, bool possible)> choix = new List<(string, Func<string>, bool)>();
         readonly List<Button> boutons = new List<Button>();
 
         // La scène reste nette : on voit à qui l'on parle.
@@ -28,8 +29,10 @@ namespace Ranch
         // « suite » : ce que le personnage répond à cette réponse (null : la conversation se termine).
         public static void Ouvrir(Mains mains, string qui, string texte, params (string texte, Func<string> suite)[] reponses)
         {
+            var liste = new (string, Func<string>, bool)[reponses.Length];
+            for (int i = 0; i < liste.Length; i++) liste[i] = (reponses[i].texte, reponses[i].suite, true);
             var menu = Obtenir(ref instance);
-            if (menu) menu.Montrer(mains, qui, texte, reponses);
+            if (menu) menu.Montrer(mains, qui, texte, liste);
         }
 
         // La conversation se referme d'elle-même dans « secondes » (2026-11-09, PNJ : « Au revoir ! » reste 2 s puis disparaît, le
@@ -52,12 +55,13 @@ namespace Ranch
 
         // Pour un dialogue piloté par un autre système (Yarn Spinner, PNJ) : la réplique et les choix sont remplacés à chaque appel ;
         // un choix appelle quandChoisi(son numéro) sans rien fermer (c'est le pilote qui décide la suite). Sans choix : la réplique seule.
-        public static void Afficher(Mains mains, string qui, string texte, string[] lesChoix, Action<int> quandChoisi)
+        // possibles (facultatif, un par choix) : faux = choix grisé, pas cliquable.
+        public static void Afficher(Mains mains, string qui, string texte, string[] lesChoix, Action<int> quandChoisi, bool[] possibles = null)
         {
             var menu = Obtenir(ref instance);
             if (!menu) return;
-            var liste = new (string, Func<string>)[lesChoix?.Length ?? 0];
-            for (int i = 0; i < liste.Length; i++) liste[i] = (lesChoix[i], null);
+            var liste = new (string, Func<string>, bool)[lesChoix?.Length ?? 0];
+            for (int i = 0; i < liste.Length; i++) liste[i] = (lesChoix[i], null, possibles == null || i >= possibles.Length || possibles[i]);
             if (menu.EstOuvert)
             {
                 menu.nom.text = Langue.T(qui);
@@ -76,31 +80,175 @@ namespace Ranch
 
         Action<int> choisiAilleurs;
 
+        // Le style (2026-11-10, Benjamin : « le marron, je trouve pas ça joli ; des bordures, blanc, quelque chose de sobre ») : un fond
+        // anthracite neutre bien arrondi, UNE bordure blanche, le nom en Merriweather souligné d'un trait blanc uni, la réplique en
+        // Source Sans 3 ; les réponses : lignes arrondies cerclées de blanc, numéro dans une pastille or clair, survol or clair, en fondu.
+        static readonly Color Fond = new Color(0.075f, 0.08f, 0.09f, 0.9f);
+        static readonly Color Blanc = new Color(0.97f, 0.97f, 0.96f);
+        const float VitesseFondu = 5f;
+        // Les coins du cadre (px) ; les réponses, un peu moins arrondies.
+        const float RayonCadre = 26f, RayonReponse = 14f;
+        // La couleur des réponses (2026-11-10, Benjamin : « un peu plus de couleurs sur les choix, en restant cohérent ») : l'or clair
+        // des interfaces du ranch (StyleRanch.OrClair) pour la pastille du numéro et le survol.
+        static Color Accent => StyleRanch.OrClair;
+
+        CanvasGroup groupeReponses;
+
+        // Un rectangle arrondi dessiné par code, à étirer : plein (trait = 0) ou seulement son contour (trait en pixels). Rayon en pixels
+        // à l'écran (finesse 1). Gardé par forme.
+        static readonly Dictionary<Vector3, Sprite> formes = new Dictionary<Vector3, Sprite>();
+
+        static Sprite Forme(float rayon, float trait)
+        {
+            var cle = new Vector3(rayon, trait, 0f);
+            if (formes.TryGetValue(cle, out var deja) && deja) return deja;
+            int t = Mathf.CeilToInt(rayon * 2f + 8f);
+            var pixels = new Color32[t * t];
+            float demi = t / 2f - 1f - rayon;
+            for (int y = 0; y < t; y++)
+                for (int x = 0; x < t; x++)
+                {
+                    float qx = Mathf.Abs(x + 0.5f - t / 2f) - demi, qy = Mathf.Abs(y + 0.5f - t / 2f) - demi;
+                    float d = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f) - rayon;
+                    float a = trait <= 0f ? Mathf.Clamp01(0.5f - d) : Mathf.Clamp01(trait / 2f + 0.5f - Mathf.Abs(d + trait / 2f));
+                    pixels[y * t + x] = new Color(1f, 1f, 1f, a);
+                }
+            var texture = new Texture2D(t, t, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            float coin = rayon + 2f;
+            return formes[cle] = Sprite.Create(texture, new Rect(0f, 0f, t, t), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+                new Vector4(coin, coin, coin, coin));
+        }
+
+        static Image Arrondi(Transform parent, string nom, Color couleur, float rayon, float trait = 0f)
+        {
+            var image = FabriqueUI.Panneau(parent, nom, couleur);
+            Habiller(image, rayon, trait);
+            return image;
+        }
+
+        static void Habiller(Image image, float rayon, float trait = 0f)
+        {
+            image.sprite = Forme(rayon, trait);
+            image.type = Image.Type.Sliced;
+            image.fillCenter = trait <= 0f;
+            image.pixelsPerUnitMultiplier = 1f;
+        }
+
+        static void Decor(Graphic g, float marge)
+        {
+            g.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            var r = g.rectTransform;
+            r.anchorMin = Vector2.zero;
+            r.anchorMax = Vector2.one;
+            r.offsetMin = new Vector2(marge, marge);
+            r.offsetMax = new Vector2(-marge, -marge);
+        }
+
+        // Pendant une conversation, l'interface du joueur (inventaire, argent, viseur…) est cachée (2026-11-10, Benjamin : « tu laisses que
+        // l'interface des dialogues ») : InterfaceJeu.Masquer coupe tout son canvas ; la conversation a donc son propre canvas, par-dessus.
+        bool interfaceCachee;
+
+        void CacherInterface(bool cacher)
+        {
+            if (interfaceCachee == cacher) return;
+            interfaceCachee = cacher;
+            InterfaceJeu.Masquer(cacher);
+        }
+
+        protected override void Fermer()
+        {
+            base.Fermer();
+            CacherInterface(false);
+        }
+
+        void OnDestroy() => CacherInterface(false);
+
+        static void SonPropreCanvas(RectTransform racine)
+        {
+            var source = racine.GetComponentInParent<Canvas>();
+            if (!source) return;
+            source = source.rootCanvas;
+            var objet = new GameObject("Dialogue (canvas)", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            var canvas = objet.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = source.sortingOrder + 10;
+            var mise = objet.GetComponent<CanvasScaler>();
+            var miseSource = source.GetComponent<CanvasScaler>();
+            if (miseSource)
+            {
+                mise.uiScaleMode = miseSource.uiScaleMode;
+                mise.referenceResolution = miseSource.referenceResolution;
+                mise.screenMatchMode = miseSource.screenMatchMode;
+                mise.matchWidthOrHeight = miseSource.matchWidthOrHeight;
+                mise.scaleFactor = miseSource.scaleFactor;
+            }
+            FabriqueUI.AssurerClics(canvas);
+            racine.SetParent(objet.transform, false);
+            FabriqueUI.Etirer(racine);
+        }
+
         protected override void Construire(RectTransform racine)
         {
+            SonPropreCanvas(racine);
             FabriqueUI.Placer(Panneau, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(Largeur, 0f));
+            var fond = Panneau.GetComponent<Image>();
+            if (fond)
+            {
+                Habiller(fond, RayonCadre);
+                fond.color = Fond;
+            }
+            // une seule bordure blanche, bien arrondie, un peu en retrait du bord
+            Decor(Arrondi(Panneau, "Bordure", new Color(1f, 1f, 1f, 0.9f), RayonCadre - 6f, 2f), 6f);
+
             var pile = Panneau.gameObject.AddComponent<VerticalLayoutGroup>();
-            pile.padding = new RectOffset(20, 20, 14, 16);
-            pile.spacing = 6f;
+            pile.padding = new RectOffset(30, 30, 22, 24);
+            pile.spacing = 8f;
             pile.childControlWidth = pile.childControlHeight = true;
             pile.childForceExpandWidth = true;
             pile.childForceExpandHeight = false;
             Panneau.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            nom = FabriqueUI.Texte(Panneau, "Nom", "", 20, TextAnchor.MiddleLeft, Or);
-            nom.fontStyle = FontStyles.Bold;
-            replique = FabriqueUI.Texte(Panneau, "Replique", "", 20, TextAnchor.UpperLeft, Color.white);
+            nom = FabriqueUI.Texte(Panneau, "Nom", "", 21, TextAnchor.MiddleLeft, Blanc);
+            nom.font = StyleRanch.Titre;
+            nom.characterSpacing = 1.5f;
+            // un trait blanc uni sous le nom, sur toute la largeur
+            var trait = FabriqueUI.Panneau(Panneau, "Trait", new Color(1f, 1f, 1f, 0.9f));
+            var ligne = trait.gameObject.AddComponent<LayoutElement>();
+            ligne.minHeight = ligne.preferredHeight = 1.5f;
+
+            replique = FabriqueUI.Texte(Panneau, "Replique", "", 21, TextAnchor.UpperLeft, Blanc);
+            replique.font = StyleRanch.Moyenne;
+            replique.lineSpacing = 6f;
 
             reponses = FabriqueUI.Rect("Reponses", Panneau);
+            groupeReponses = reponses.gameObject.AddComponent<CanvasGroup>();
             var liste = reponses.gameObject.AddComponent<VerticalLayoutGroup>();
-            liste.padding = new RectOffset(0, 0, 8, 0);
-            liste.spacing = 4f;
+            liste.padding = new RectOffset(0, 0, 10, 0);
+            liste.spacing = 6f;
             liste.childControlWidth = liste.childControlHeight = true;
             liste.childForceExpandWidth = true;
             liste.childForceExpandHeight = false;
+
+            // le signe de la suite : une petite pastille or clair qui respire en bas à droite tant que le PNJ attend le clic (aucun texte)
+            signe = Arrondi(Panneau, "Suite", Accent, 5f);
+            signe.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            signe.rectTransform.anchorMin = signe.rectTransform.anchorMax = signe.rectTransform.pivot = new Vector2(1f, 0f);
+            signe.rectTransform.sizeDelta = new Vector2(10f, 10f);
+            signe.rectTransform.anchoredPosition = new Vector2(-22f, 20f);
+            signe.enabled = false;
         }
 
-        void Montrer(Mains mains, string qui, string texte, (string, Func<string>)[] liste)
+        Image signe;
+
+        // Le PNJ a fini sa phrase et attend le clic gauche (PresentateurDialogueRanch, 2026-11-11).
+        public static void SigneSuite(bool montrer)
+        {
+            if (instance && instance.signe) instance.signe.enabled = montrer;
+        }
+
+        void Montrer(Mains mains, string qui, string texte, (string, Func<string>, bool)[] liste)
         {
             nom.text = Langue.T(qui);
             replique.text = Langue.T(texte);
@@ -110,40 +258,80 @@ namespace Ranch
             choix.AddRange(liste);
             RefaireReponses();
             OuvrirPour(mains);
+            CacherInterface(true);
         }
 
         // Une ligne par réponse : son numéro, puis son texte ; elle s'éclaire sous la souris.
         void RefaireReponses()
         {
+            // des réponses qui arrivent (il n'y en avait pas) : en fondu
+            if (groupeReponses && boutons.Count == 0 && choix.Count > 0) groupeReponses.alpha = 0f;
             foreach (var b in boutons) Destroy(b.gameObject);
             boutons.Clear();
             for (int i = 0; i < choix.Count; i++)
             {
                 int index = i;
-                var bouton = FabriqueUI.Bouton(reponses, $"Reponse{i + 1}", "", 18, Color.white);
+                var bouton = FabriqueUI.Bouton(reponses, $"Reponse{i + 1}", "", 19, Blanc);
+                var image = (Image)bouton.targetGraphic;
+                Habiller(image, RayonReponse);
+                image.color = Color.white;
+                // au repos : à peine teintée ; survolée : l'or clair, comme les boutons des autres interfaces
                 bouton.colors = new ColorBlock
                 {
-                    normalColor = new Color(1f, 1f, 1f, 0.07f),
-                    highlightedColor = new Color(1f, 1f, 1f, 0.2f),
-                    pressedColor = new Color(1f, 1f, 1f, 0.3f),
-                    selectedColor = new Color(1f, 1f, 1f, 0.07f),
-                    disabledColor = new Color(1f, 1f, 1f, 0.03f),
+                    normalColor = new Color(1f, 1f, 1f, 0.05f),
+                    highlightedColor = new Color(Accent.r, Accent.g, Accent.b, 0.28f),
+                    pressedColor = new Color(Accent.r, Accent.g, Accent.b, 0.42f),
+                    selectedColor = new Color(1f, 1f, 1f, 0.05f),
+                    disabledColor = new Color(1f, 1f, 1f, 0.02f),
                     colorMultiplier = 1f,
-                    fadeDuration = 0.08f,
+                    fadeDuration = 0.1f,
                 };
-                bouton.gameObject.AddComponent<LayoutElement>().minHeight = 36f;
-                var libelle = bouton.GetComponentInChildren<TMP_Text>();
+                Decor(Arrondi(bouton.transform, "Bord", new Color(1f, 1f, 1f, 0.3f), RayonReponse, 1.5f), 0f);
+                bouton.gameObject.AddComponent<LayoutElement>().minHeight = 42f;
+                // le numéro dans une pastille or clair, à gauche (un repère seulement : les touches du clavier ne choisissent pas,
+                // Benjamin 2026-11-10 ; on clique)
+                var pastille = Arrondi(bouton.transform, "Pastille", Accent, 13f);
+                pastille.rectTransform.anchorMin = pastille.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                pastille.rectTransform.pivot = new Vector2(0f, 0.5f);
+                pastille.rectTransform.sizeDelta = new Vector2(26f, 26f);
+                pastille.rectTransform.anchoredPosition = new Vector2(10f, 0f);
+                var numero = FabriqueUI.Texte(pastille.transform, "Numero", (i + 1).ToString(), 15, TextAnchor.MiddleCenter, new Color(0.12f, 0.11f, 0.1f));
+                numero.font = StyleRanch.Grasse;
+                FabriqueUI.Etirer(numero.rectTransform);
+                var libelle = bouton.transform.Find("Libelle").GetComponent<TMP_Text>();
+                libelle.font = StyleRanch.Courante;
                 libelle.alignment = TextAlignmentOptions.Left;
-                libelle.margin = new Vector4(12f, 0f, 12f, 0f);
-                libelle.text = Langue.T($"<color=#FFD070>{i + 1}.</color>  {choix[i].texte}");
-                bouton.onClick.AddListener(() => Choisir(index));
+                libelle.margin = new Vector4(50f, 0f, 16f, 0f);
+                libelle.text = Langue.T(choix[i].texte);
                 boutons.Add(bouton);
+                // impossible : grisé (texte, pastille, bord éteints), ni survol ni clic ; un clic dessus joue le son de refus
+                if (!choix[i].possible)
+                {
+                    bouton.interactable = false;
+                    libelle.color = new Color(1f, 1f, 1f, 0.35f);
+                    pastille.color = new Color(0.55f, 0.55f, 0.55f, 0.45f);
+                    numero.color = new Color(0.12f, 0.11f, 0.1f, 0.6f);
+                    var bord = bouton.transform.Find("Bord");
+                    if (bord) bord.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.12f);
+                    var refus = bouton.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+                    var clicRefuse = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerClick };
+                    clicRefuse.callback.AddListener(_ => SonsInterface.Sons.commun.refus.Jouer());
+                    refus.triggers.Add(clicRefuse);
+                    continue;
+                }
+                bouton.onClick.AddListener(() => Choisir(index));
+                // ses sons (Benjamin, 2026-11-11 : « dans une interface, toujours les sons qui vont avec ») : survol, clic
+                bouton.onClick.AddListener(() => SonsInterface.Sons.commun.clic.Jouer());
+                var declencheur = bouton.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+                var entree = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerEnter };
+                entree.callback.AddListener(_ => SonsInterface.Sons.commun.survol.Jouer());
+                declencheur.triggers.Add(entree);
             }
         }
 
         void Choisir(int index)
         {
-            if (index < 0 || index >= choix.Count) return;
+            if (index < 0 || index >= choix.Count || !choix[index].possible) return;
             if (choisiAilleurs != null) { choisiAilleurs(index); return; }   // piloté ailleurs (Yarn Spinner)
             var suite = choix[index].suite;
             if (suite == null)
@@ -163,14 +351,15 @@ namespace Ranch
                 fermetureDans -= Time.unscaledDeltaTime;
                 if (fermetureDans < 0f) return false;   // faux : MenuFlottant referme la conversation
             }
-            var clavier = Keyboard.current;
-            if (clavier == null) return true;
-            for (int i = 0; i < choix.Count && i < 9; i++)
-                if (clavier[Key.Digit1 + i].wasPressedThisFrame || clavier[Key.Numpad1 + i].wasPressedThisFrame)
-                {
-                    Choisir(i);
-                    break;
-                }
+            if (signe && signe.enabled)
+            {
+                float respire = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
+                signe.color = new Color(Accent.r, Accent.g, Accent.b, Mathf.Lerp(0.35f, 1f, respire));
+                signe.rectTransform.anchoredPosition = new Vector2(-22f, 18f + 3f * respire);
+            }
+            if (groupeReponses && groupeReponses.alpha < 1f)
+                groupeReponses.alpha = Mathf.MoveTowards(groupeReponses.alpha, 1f, VitesseFondu * Time.unscaledDeltaTime);
+            // Les touches 1–9 ne choisissent plus de réponse (Benjamin, 2026-11-10) : on clique.
             return true;
         }
     }

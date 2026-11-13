@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Ranch
@@ -17,7 +18,67 @@ namespace Ranch
     [CreateAssetMenu(menuName = "Ranch/PNJ/Dialogue", fileName = "Dialogue")]
     public class GrapheDialogue : ScriptableObject
     {
-        public enum TypeCarte { Debut, Replique, Fin, Essayage, Si, Faire }
+        // Retour (2026-11-13, Benjamin) : revient à la réplique à choix d'avant (toujours à la FIN : enum sérialisé).
+        // Selon (2026-11-13) : une sortie par situation (SelonDialogue) ; ses sorties sont dans « choix » (texte = valeur du cas).
+        // Relais (2026-11-13, Benjamin : « bouger les fils à la Unreal ») : un point par où passe un fil, sans effet (l'export va droit à
+        // la carte d'après).
+        // SousDialogue, Entree, Sortie (2026-11-13, Benjamin : « une réplique qui ouvre une autre fenêtre visuelle, plus lisible ») : une
+        // carte SousDialogue (appel = le sous-dialogue) s'ouvre par double-clic ; dedans, une Entrée et des Sorties nommées (texte), qui
+        // deviennent les fils de la carte dehors (dans « choix » : texte = nom de la sortie). Réutilisable : plusieurs cartes, un contenu.
+        public enum TypeCarte { Debut, Replique, Fin, Essayage, Si, Faire, Retour, Selon, Relais, SousDialogue, Entree, Sortie }
+
+        // Un sous-dialogue : son nom ; ses cartes sont celles dont « groupe » = son id.
+        [Serializable]
+        public class Groupe
+        {
+            public string id;
+            public string nom = "Sous-dialogue";
+        }
+
+        public List<Groupe> groupes = new List<Groupe>();
+
+        public Groupe TrouverGroupe(string id) => string.IsNullOrEmpty(id) ? null : groupes.Find(x => x.id == id);
+
+        // La carte est-elle dans ce sous-dialogue (vide ou null : le dialogue principal) ?
+        public static bool Dans(Carte c, string groupe) => (c.groupe ?? "") == (groupe ?? "");
+
+        // L'Entrée d'un sous-dialogue (créée si elle manque).
+        public Carte EntreeDe(string groupe)
+        {
+            var e = cartes.Find(c => c.type == TypeCarte.Entree && Dans(c, groupe));
+            if (e != null) return e;
+            e = Ajouter(TypeCarte.Entree, new Vector2(40f, 200f));
+            e.groupe = groupe;
+            return e;
+        }
+
+        // Les noms de ses sorties, de haut en bas (une sortie de même nom posée deux fois = un seul fil dehors).
+        public List<string> SortiesDe(string groupe)
+        {
+            var noms = new List<string>();
+            foreach (var c in cartes.FindAll(x => x.type == TypeCarte.Sortie && Dans(x, groupe)).OrderBy(x => x.position.y))
+            {
+                string n = string.IsNullOrWhiteSpace(c.texte) ? "Sortie" : c.texte.Trim();
+                if (!noms.Contains(n)) noms.Add(n);
+            }
+            return noms;
+        }
+
+        public Groupe NouveauGroupe(string nom)
+        {
+            var g = new Groupe { id = "g" + prochainId++, nom = nom };
+            groupes.Add(g);
+            EntreeDe(g.id);
+            return g;
+        }
+
+        // La vraie carte au bout d'un lien : les relais sont traversés (une boucle de relais : rien).
+        public Carte Destination(string id)
+        {
+            var c = Trouver(id);
+            for (int i = 0; c != null && c.type == TypeCarte.Relais && i < 64; i++) c = Trouver(c.suivante);
+            return c != null && c.type == TypeCarte.Relais ? null : c;
+        }
 
         [Serializable]
         public class Choix
@@ -43,8 +104,16 @@ namespace Ranch
             [Tooltip("Qui parle (vide : le personnage du dialogue).")]
             public ProfilPnj qui;
             [TextArea] public string texte = "";
-            [Tooltip("La réplique reste 2 s puis la suite vient seule (ex. « Au revoir ! »).")]
-            public bool auto;
+            // ANCIEN « 2 s puis la suite » (retiré le 2026-11-13, Benjamin) : gardé seulement pour être converti en durée 2 s
+            // (ConvertirAnciennesCartes).
+            [HideInInspector] public bool auto;
+            // (2026-11-13, Benjamin) 0 = aucune : le temps de base. Sinon : la réplique reste seule ce nombre de secondes, puis les choix
+            // (s'il y en a) ou la suite, même chez un commerçant.
+            [Tooltip("Durée (s) de la réplique seule à l'écran, avant les choix ou la suite. 0 : le temps de base.")]
+            [Min(0f)] public float duree;
+            public string selon;      // Selon… : la fonction Yarn de la situation (etat_dette…)
+            public string groupe;     // le sous-dialogue où est la carte (vide : le dialogue principal)
+            public string appel;      // SousDialogue : le sous-dialogue qu'elle ouvre
             public string suivante;   // sans choix : la carte suivante (Si… : la sortie Oui)
             public List<Choix> choix = new List<Choix>();
             public string sinon;      // Si… : la sortie Non
@@ -56,6 +125,8 @@ namespace Ranch
         [Tooltip("Le personnage qui parle quand une carte n'en précise pas.")]
         public ProfilPnj personnage;
         public List<Carte> cartes = new List<Carte>();
+        [Tooltip("Le projet Yarn qui le joue (posé tout seul par l'éditeur) : un PNJ peut parler sans qu'on le règle sur lui.")]
+        public Yarn.Unity.YarnProject projet;
         [SerializeField] int prochainId = 1;
 
         // Le nom du nœud Yarn (lettres, chiffres, _), le même que celui écrit par l'éditeur (ExportYarn.Titre).
@@ -93,6 +164,18 @@ namespace Ranch
             bool change = false;
             foreach (var c in cartes)
             {
+                // l'ancien « 2 s puis la suite » devient une durée de 2 s (2026-11-13)
+                if (c.auto)
+                {
+                    if (c.duree <= 0f) c.duree = 2f;
+                    c.auto = false;
+                    change = true;
+                }
+                // « Ouvrir son menu de vente des bêtes » (vente) et « Ouvrir sa boutique » (boutique) ne font plus qu'une action
+                // (2026-11-11, Benjamin : « juste ouvrir sa boutique ») : celle du PNJ, quel qu'il soit
+                if (c.type == TypeCarte.Faire && c.lignes != null)
+                    foreach (var l in c.lignes)
+                        if (l.fonction == "vente") { l.fonction = "boutique"; change = true; }
                 if (c.type != TypeCarte.Essayage) continue;
                 c.type = TypeCarte.Faire;
                 c.lignes = new List<Ligne> { new Ligne { fonction = "essayage" } };
@@ -105,7 +188,7 @@ namespace Ranch
         {
             get
             {
-                var d = cartes.Find(c => c.type == TypeCarte.Debut);
+                var d = cartes.Find(c => c.type == TypeCarte.Debut && Dans(c, null));
                 return d ?? Ajouter(TypeCarte.Debut, new Vector2(40f, 200f));
             }
         }

@@ -26,7 +26,6 @@ namespace Ranch
         public void Interagir(Mains mains)
         {
             if (!Argent.Depenser(prix)) return;
-            StatutSocial.AchatDeTerrain(mains);
             Vendre();
         }
 

@@ -902,7 +902,6 @@ namespace Ranch.Editeur
         // Remplace les routes d'asphalte de la carte principale ouverte par celles du pack RoadKit. L'ancien groupe
         // « Routes » n'est pas détruit : il est caché et renommé « (ancienne version) » (à supprimer quand le résultat
         // plaît). Rien d'autre n'est touché. Relancée sur une carte qui a déjà ses tuiles, elle ne fait rien.
-        [MenuItem("Ranch/Migrations/Routes : pack RoadKit (carte ouverte)")]
         public static void RemplacerRoutesParKit()
         {
             var terrain = TerrainJeu.Principal;
@@ -932,7 +931,7 @@ namespace Ranch.Editeur
         // Défait puis refait toutes les tuiles du pack de la carte ouverte (après un changement du tracé ou de la façon de
         // poser : rues du quartier résidentiel et de Beckwood, par exemple). Les tuiles sont recalculées, rien d'autre
         // n'est touché ; ce qui aurait été déplacé à la main dans le groupe « Routes » est perdu. Annulable (Ctrl+Z).
-        [MenuItem("Ranch/Migrations/Routes : refaire toutes les tuiles du pack (carte ouverte)")]
+        [MenuItem("Ranch/Carte/Routes : refaire toutes les tuiles du pack")]
         public static void RefaireRoutesKit()
         {
             var terrain = TerrainJeu.Principal;
@@ -987,7 +986,6 @@ namespace Ranch.Editeur
         }
 
         // Retire les piquets des terrains (et à vendre) qui sont sur une route. Annulable (Ctrl+Z).
-        [MenuItem("Ranch/Migrations/Terrains : retirer les piquets sur les routes (carte ouverte)")]
         public static void RetirerPiquetsSurRoutes()
         {
             int retires = 0;
@@ -1004,7 +1002,6 @@ namespace Ranch.Editeur
 
         // Supprime l'ancien groupe d'asphalte caché par la migration, une fois les nouvelles routes en place (refuse sinon :
         // la carte n'aurait plus de route). Les meshes de Genere/Carte/Routes restent : l'ancien générateur les réutilise.
-        [MenuItem("Ranch/Migrations/Routes : supprimer l'ancien asphalte (carte ouverte)")]
         public static void SupprimerAncienAsphalte()
         {
             var nouveau = GameObject.Find("Routes");
@@ -1030,7 +1027,6 @@ namespace Ranch.Editeur
         // « Rues » de Beckwood et du quartier résidentiel l'asphalte, les lignes jaunes, les passages piétons, les trottoirs
         // et la ruelle. Les tuiles du pack, les bâtiments, le reste du décor ne sont pas touchés. Annulable (Ctrl+Z) tant
         // que la scène n'est pas fermée ; ne l'enregistre pas.
-        [MenuItem("Ranch/Migrations/Routes : supprimer tout le blockout (asphalte, lignes, trottoirs)")]
         public static void SupprimerBlockoutRoutes()
         {
             int ancien = 0, elements = 0;

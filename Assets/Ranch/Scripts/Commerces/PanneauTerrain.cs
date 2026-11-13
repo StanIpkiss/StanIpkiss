@@ -29,7 +29,6 @@ namespace Ranch
         {
             if (Achete || !Argent.Depenser(prix)) return;
             PlaytestTracker.NoterAchat("Terrain", 1, prix);
-            StatutSocial.AchatDeTerrain(mains);
             Acheter();
             mains.Inventaire.Annoncer("Ton terrain est à toi !");
         }
