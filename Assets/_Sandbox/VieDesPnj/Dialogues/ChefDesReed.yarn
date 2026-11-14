@@ -1,0 +1,181 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/ChefDesReed.asset ».
+title: ChefDesReed
+---
+<<oublier_cartes>>
+<<if etat_vol_reed() == "encours">>
+    <<entrer_sous_dialogue>>
+    <<lier_sortie "Dialogue normal" "ChefDesReed__normal">>
+    <<jump ChefDesReed_c42>>
+<<endif>>
+<<if etat_vol_reed() == "aramener">>
+    <<entrer_sous_dialogue>>
+    <<lier_sortie "Dialogue normal" "ChefDesReed__normal">>
+    <<jump ChefDesReed_c46>>
+<<endif>>
+<<if etat_vol_reed() == "livree">>
+    <<entrer_sous_dialogue>>
+    <<lier_sortie "Dialogue normal" "ChefDesReed__normal">>
+    <<jump ChefDesReed_c50>>
+<<endif>>
+<<jump ChefDesReed__normal>>
+===
+title: ChefDesReed__normal
+---
+<<jump ChefDesReed_c3>>
+===
+title: ChefDesReed_c31
+---
+ChefDesReed: Belle bagnole. Personne ne t'a suivi ? #qui:69a1ed808ff9 #duree:3
+<<jump ChefDesReed_c32>>
+===
+title: ChefDesReed_c32
+---
+<<reed_prennent_voiture>>
+<<jump ChefDesReed_c33>>
+===
+title: ChefDesReed_c33
+---
+ChefDesReed: Les Hill n'entendront plus parler de ta dette. Les Reed, eux, s'en souviendront. #qui:69a1ed808ff9
+<<jump ChefDesReed_c51>>
+===
+title: ChefDesReed_c34
+---
+<<retenir_carte "ChefDesReed_c34">>
+ChefDesReed: Tu l'as ? Gare-la devant moi, que je la voie. #qui:69a1ed808ff9
+-> J'y vais.
+    <<jump ChefDesReed_c47>>
+-> Autre chose.
+    <<jump ChefDesReed_c48>>
+===
+title: ChefDesReed_c35
+---
+<<retenir_carte "ChefDesReed_c35">>
+ChefDesReed: Alors, cette voiture ? Elle t'attend dans les résidences. Attends la nuit, il y aura moins de monde dehors. #qui:69a1ed808ff9
+-> J'y vais.
+    <<jump ChefDesReed_c43>>
+-> Autre chose.
+    <<jump ChefDesReed_c44>>
+===
+title: ChefDesReed_c3
+---
+<<if connait()>>
+    <<jump ChefDesReed_c4>>
+<<else>>
+    <<jump ChefDesReed_c5>>
+<<endif>>
+===
+title: ChefDesReed_c4
+---
+ChefDesReed: Encore toi. #qui:69a1ed808ff9 #duree:2
+<<jump ChefDesReed_c6>>
+===
+title: ChefDesReed_c5
+---
+ChefDesReed: Le fils de Stanley… On m'a parlé de toi. #qui:69a1ed808ff9 #duree:2
+<<jump ChefDesReed_c6>>
+===
+title: ChefDesReed_c6
+---
+<<retenir_carte "ChefDesReed_c6">>
+ChefDesReed: Qu'est-ce que tu veux ? #qui:69a1ed808ff9
+-> Les Hill me tiennent avec ma dette. #visible:etat_vol_reed=aucun
+    <<entrer_sous_dialogue>>
+    <<lier_sortie "Dialogue normal" "ChefDesReed_c6">>
+    <<jump ChefDesReed_c38>>
+-> Rien. J'y vais.
+    <<jump ChefDesReed_c21>>
+===
+title: ChefDesReed_c9
+---
+<<if vol_reed_possible()>>
+    <<jump ChefDesReed_c10>>
+<<else>>
+    <<jump ChefDesReed_c15>>
+<<endif>>
+===
+title: ChefDesReed_c10
+---
+<<retenir_carte "ChefDesReed_c10">>
+ChefDesReed: Les Hill… On peut t'arranger ça. Il y a une voiture dans les résidences des Fox. Tu me l'amènes ici, et ta dette n'existe plus. #qui:69a1ed808ff9 #duree:5
+-> Marché conclu. #visible:vol_reed_possible
+    <<jump ChefDesReed_c11>>
+-> Je vais réfléchir.
+    <<jump ChefDesReed_c14>>
+===
+title: ChefDesReed_c11
+---
+<<reed_confient_vol>>
+<<jump ChefDesReed_c12>>
+===
+title: ChefDesReed_c12
+---
+ChefDesReed: Elle t'attend. Vas-y la nuit : le soir, la plupart des gens sont chez eux. Et si quelqu'un te voit, il appellera. #qui:69a1ed808ff9
+<<jump ChefDesReed_c39>>
+===
+title: ChefDesReed_c13
+---
+<<stop>>
+===
+title: ChefDesReed_c14
+---
+ChefDesReed: Comme tu veux. Mais les Hill, eux, n'attendent pas. #qui:69a1ed808ff9
+<<jump ChefDesReed_c40>>
+===
+title: ChefDesReed_c15
+---
+ChefDesReed: Tu ne dois plus rien aux Hill. On n'a rien à se dire là-dessus. #qui:69a1ed808ff9
+<<jump ChefDesReed_c40>>
+===
+title: ChefDesReed_c21
+---
+<<stop>>
+===
+title: ChefDesReed_c38
+---
+<<jump ChefDesReed_c9>>
+===
+title: ChefDesReed_c39
+---
+<<stop>>
+===
+title: ChefDesReed_c40
+---
+<<jump {sortie_vers("Dialogue normal", "ChefDesReed__fin")}>>
+===
+title: ChefDesReed_c42
+---
+<<jump ChefDesReed_c35>>
+===
+title: ChefDesReed_c43
+---
+<<stop>>
+===
+title: ChefDesReed_c44
+---
+<<jump {sortie_vers("Dialogue normal", "ChefDesReed__fin")}>>
+===
+title: ChefDesReed_c46
+---
+<<jump ChefDesReed_c34>>
+===
+title: ChefDesReed_c47
+---
+<<stop>>
+===
+title: ChefDesReed_c48
+---
+<<jump {sortie_vers("Dialogue normal", "ChefDesReed__fin")}>>
+===
+title: ChefDesReed_c50
+---
+<<jump ChefDesReed_c31>>
+===
+title: ChefDesReed_c51
+---
+<<stop>>
+===
+title: ChefDesReed__fin
+---
+<<stop>>
+===

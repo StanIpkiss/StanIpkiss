@@ -39,6 +39,8 @@ namespace Ranch
         [SerializeField] int retards;
         [Tooltip("Les Fox ont racheté la dette (le joueur leur doit des services : ContratFox).")]
         [SerializeField] bool rachetee;
+        [Tooltip("Les Reed l'ont effacée (la voiture volée pour eux : VolReed).")]
+        [SerializeField] bool effacee;
 
         Temps temps;
         ReglagesRanch reglages;
@@ -103,12 +105,29 @@ namespace Ranch
             return true;
         }
 
+        // ───── Les Reed l'effacent (2026-11-14, ClansMecaniques.md bloc ★ ; VolReed) ─────
+        // La voiture volée est arrivée à leur casse : ils règlent l'affaire avec les Hill, la dette est à 0 ; l'objectif « Payer la banque »
+        // se coche (comme le rachat des Fox). Rien à rendre ensuite.
+        public static bool EffaceeParReed => instance && instance.effacee;
+
+        public static bool EffacerParReed()
+        {
+            if (!instance || instance.restant <= 0) return false;
+            instance.restant = 0;
+            instance.effacee = true;
+            instance.reafficherA = -1f;
+            instance.etatObjectif = EtatObjectif.Finie;
+            Objectifs.Ajouter(CleObjectif, TexteObjectif);
+            Objectifs.Cocher(CleObjectif);
+            return true;
+        }
+
         // ───── La sauvegarde ─────
 
-        // Ce que la sauvegarde garde : restant, à payer cette semaine, payé cette semaine, semaine, retards, rachetée par les Fox (1)
-        // (null : pas de dette ici).
+        // Ce que la sauvegarde garde : restant, à payer cette semaine, payé cette semaine, semaine, retards, rachetée par les Fox (1),
+        // effacée par les Reed (1) (null : pas de dette ici).
         public static int[] Instantane() => instance
-            ? new[] { instance.restant, instance.aPayerSemaine, instance.payeSemaine, instance.semaine, instance.retards, instance.rachetee ? 1 : 0 }
+            ? new[] { instance.restant, instance.aPayerSemaine, instance.payeSemaine, instance.semaine, instance.retards, instance.rachetee ? 1 : 0, instance.effacee ? 1 : 0 }
             : null;
 
         // valeurs null ou incomplètes : une sauvegarde d'avant la dette.
@@ -124,6 +143,7 @@ namespace Ranch
                 instance.semaine = valeurs[3];
                 instance.retards = valeurs[4];
                 instance.rachetee = valeurs.Length >= 6 && valeurs[5] == 1;
+                instance.effacee = valeurs.Length >= 7 && valeurs[6] == 1;
             }
             else
             {
@@ -207,7 +227,7 @@ namespace Ranch
             var avant = etatObjectif;
             etatObjectif = voulu;
             if (voulu == EtatObjectif.APayer) Objectifs.Ajouter(CleObjectif, TexteObjectif);
-            else if (avant == EtatObjectif.APayer && !rachetee) Objectifs.Cocher(CleObjectif);
+            else if (avant == EtatObjectif.APayer && !rachetee && !effacee) Objectifs.Cocher(CleObjectif);
             else Objectifs.Retirer(CleObjectif);   // une sauvegarde relue (payée ou rachetée) : rien à montrer
         }
 
@@ -221,6 +241,21 @@ namespace Ranch
             temps.Restaurer(JourLimite + 1, reglages ? reglages.heureReveil : 6f);
             while (semaine < SemaineActuelle) FinirSemaine();
             Debug.Log($"Ranch : semaine {semaine + 1} ; dette {restant} $, à payer {aPayerSemaine} $, retards {retards}.");
+        }
+
+        // Essai (VolReedEditeur…) : la dette de départ, ni rachetée ni effacée, à la semaine en cours.
+        public static void EssaiRemettre()
+        {
+            if (!instance) return;
+            instance.restant = instance.reglages ? instance.reglages.detteDepart : 4800;
+            instance.rachetee = false;
+            instance.effacee = false;
+            instance.semaine = instance.SemaineActuelle;
+            instance.aPayerSemaine = Mathf.Min(instance.Echeance, instance.restant);
+            instance.payeSemaine = 0;
+            instance.reafficherA = -1f;
+            instance.etatObjectif = EtatObjectif.Aucun;
+            instance.MettreAJourObjectif();
         }
 
         [ContextMenu("Essai : donner 2 000 $")]

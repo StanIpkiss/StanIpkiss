@@ -14,6 +14,9 @@ namespace Ranch.Editeur
     public static class ExportYarn
     {
         const string NoeudFin = "__fin";
+        // À augmenter quand les règles d'écriture changent : tous les dialogues sont réécrits (ExportAutomatique).
+        // 3 (2026-11-14) : retour aux règles d'avant l'essai d'écran en jeu (retiré à la demande de Benjamin).
+        public const int Version = 3;
 
         public static string Chemin(GrapheDialogue g) => $"{PreparerDialogues.Dossier}/{NomFichier(g.titre)}.yarn";
 
@@ -31,8 +34,25 @@ namespace Ranch.Editeur
             string titre = Titre(g.titre);
 
             var debut = g.Debut;
-            // une nouvelle conversation : les cartes « Retour » repartent de zéro
-            Noeud(sb, titre, () => { sb.AppendLine($"<<{PontYarn.OublierCartes}>>"); Saut(sb, g, debut.suivante, ""); });
+            // une nouvelle conversation : les cartes « Retour » repartent de zéro ; puis l'étape d'une MISSION qui passe en premier (la
+            // situation du moment, Docs/Missions.md), sinon le dialogue normal
+            Noeud(sb, titre, () =>
+            {
+                sb.AppendLine($"<<{PontYarn.OublierCartes}>>");
+                foreach (var m in g.missions)
+                {
+                    if (string.IsNullOrEmpty(m.selon)) continue;
+                    foreach (var e in m.etapes)
+                    {
+                        if (e.moment != GrapheDialogue.Moment.EnPremier || g.TrouverGroupe(e.groupe) == null) continue;
+                        sb.AppendLine($"<<if {m.selon}() == \"{(e.valeur ?? "").Replace("\"", "")}\">>");
+                        EntrerEtape(sb, g, titre, e, titre + NoeudNormal, "    ");
+                        sb.AppendLine("<<endif>>");
+                    }
+                }
+                sb.AppendLine($"<<jump {titre}{NoeudNormal}>>");
+            });
+            Noeud(sb, titre + NoeudNormal, () => { if (!Saut(sb, g, debut.suivante, "")) sb.AppendLine("<<stop>>"); });
             foreach (var c in g.cartes)
             {
                 if (c.type == GrapheDialogue.TypeCarte.Debut || c.type == GrapheDialogue.TypeCarte.Relais) continue;   // un relais n'est qu'un passage
@@ -130,8 +150,9 @@ namespace Ranch.Editeur
                                 break;
                             }
                         case GrapheDialogue.TypeCarte.Replique:
-                            // une réplique à choix est retenue : une carte Retour y ramène
-                            if (c.choix.Count > 0) sb.AppendLine($"<<{PontYarn.RetenirCarte} \"{titre}_{c.id}\">>");
+                            // une réplique à choix est retenue : une carte Retour y ramène (son menu : les missions y ajoutent leurs choix)
+                            var etapesAuMenu = c.menu ? EtapesAuMenu(g) : new System.Collections.Generic.List<(GrapheDialogue.Mission, GrapheDialogue.Etape)>();
+                            if (c.choix.Count > 0 || etapesAuMenu.Count > 0) sb.AppendLine($"<<{PontYarn.RetenirCarte} \"{titre}_{c.id}\">>");
                             // toujours un nom devant (sinon un « : » dans le texte serait pris pour un nom) ; « PNJ » = le PNJ à qui l'on parle
                             var qui = c.qui ? c.qui : g.personnage;
                             string ligne = (qui ? Echapper(qui.nom).Replace(":", "") : PresentateurDialogueRanch.NomDuPnj) + ": " + AvecTrous(c.texte);
@@ -140,12 +161,21 @@ namespace Ranch.Editeur
                             float duree = c.duree > 0f ? c.duree : c.auto ? 2f : 0f;   // une carte pas encore convertie (ancien « 2 s ») : 2 s
                             if (duree > 0f) ligne += $" #{PresentateurDialogueRanch.EtiquetteDuree}{duree.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
                             sb.AppendLine(ligne);
-                            if (c.choix.Count > 0)
+                            if (c.choix.Count > 0 || etapesAuMenu.Count > 0)
+                            {
+                                // les choix des missions d'abord (montrés seulement quand la mission en est à cette étape)
+                                foreach (var (m, e) in etapesAuMenu)
+                                {
+                                    sb.AppendLine("-> " + AvecTrous(string.IsNullOrWhiteSpace(e.choix) ? "…" : e.choix, true) +
+                                                  $" #{PresentateurDialogueRanch.EtiquetteVisible}{m.selon}={(e.valeur ?? "").Replace("\"", "")}");
+                                    EntrerEtape(sb, g, titre, e, $"{titre}_{c.id}", "    ");
+                                }
                                 foreach (var ch in c.choix)
                                 {
                                     sb.AppendLine("-> " + AvecTrous(string.IsNullOrWhiteSpace(ch.texte) ? "…" : ch.texte, true) + Possible(g, ch.suivante) + Visible(g, ch.suivante));
                                     if (!Saut(sb, g, ch.suivante, "    ")) sb.AppendLine("    <<stop>>");
                                 }
+                            }
                             else Saut(sb, g, c.suivante, "");
                             break;
                     }
@@ -171,6 +201,31 @@ namespace Ranch.Editeur
                 var g = AssetDatabase.LoadAssetAtPath<GrapheDialogue>(AssetDatabase.GUIDToAssetPath(guid));
                 if (g && (fiches.Contains(g.personnage) || g.cartes.Exists(c => c.qui && fiches.Contains(c.qui)))) Ecrire(g);
             }
+        }
+
+        // Le dialogue habituel du PNJ (après les étapes de mission qui passent en premier).
+        const string NoeudNormal = "__normal";
+
+        // Les étapes de mission qui sont un choix du menu (dans l'ordre des missions).
+        static System.Collections.Generic.List<(GrapheDialogue.Mission, GrapheDialogue.Etape)> EtapesAuMenu(GrapheDialogue g)
+        {
+            var l = new System.Collections.Generic.List<(GrapheDialogue.Mission, GrapheDialogue.Etape)>();
+            foreach (var m in g.missions)
+            {
+                if (string.IsNullOrEmpty(m.selon)) continue;
+                foreach (var e in m.etapes)
+                    if (e.moment == GrapheDialogue.Moment.AuMenu && g.TrouverGroupe(e.groupe) != null) l.Add((m, e));
+            }
+            return l;
+        }
+
+        // On entre dans le graphe d'une étape (comme un sous-dialogue) : sa sortie « Dialogue normal » ramène à « retour » ; les autres
+        // finissent la conversation.
+        static void EntrerEtape(StringBuilder sb, GrapheDialogue g, string titre, GrapheDialogue.Etape e, string retour, string retrait)
+        {
+            sb.AppendLine($"{retrait}<<{PontYarn.EntrerSousDialogue}>>");
+            sb.AppendLine($"{retrait}<<{PontYarn.LierSortie} \"{GrapheDialogue.SortieDialogueNormal}\" \"{retour}\">>");
+            sb.AppendLine($"{retrait}<<jump {titre}_{g.EntreeDe(e.groupe).id}>>");
         }
 
         static void Noeud(StringBuilder sb, string titre, System.Action contenu)

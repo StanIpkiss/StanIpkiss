@@ -2,10 +2,16 @@
 // il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Commercant.asset ».
 title: Commercant
 ---
+<<oublier_cartes>>
+<<jump Commercant__normal>>
+===
+title: Commercant__normal
+---
 <<jump Commercant_c2>>
 ===
 title: Commercant_c2
 ---
+<<retenir_carte "Commercant_c2">>
 Commercant1: Bonjour monsieur ! #qui:e4d46d8feeee
 -> Oui, je veux tester les vetements
     <<jump Commercant_c3>>
@@ -19,10 +25,14 @@ title: Commercant_c3
 ===
 title: Commercant_c4
 ---
-Commercant1: Au revoir ! #qui:e4d46d8feeee #auto
+Commercant1: Au revoir ! #qui:e4d46d8feeee #duree:2
 <<jump Commercant_c5>>
 ===
 title: Commercant_c5
+---
+<<stop>>
+===
+title: Commercant__fin
 ---
 <<stop>>
 ===

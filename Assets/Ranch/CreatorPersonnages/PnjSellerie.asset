@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: PnjSellerie
   m_EditorClassIdentifier: 
   nom: PnjSellerie
-  identifiant: 
+  identifiant: cca0acad700a
   catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
-  dialogue: {fileID: 0}
+  dialogue: {fileID: 11400000, guid: b20886598de70a444bfa8805dd014502, type: 2}
   porteur: {fileID: 4845095189318740514, guid: 050dbf6624a5f6143b0702e4ffcc354d, type: 3}
   tete: {fileID: 919132149155446097, guid: 2f56c165bfef2774ab1b28d2dcd821e0, type: 3}
   haut: {fileID: 919132149155446097, guid: 819d141ef1f51e44597ff3626541e7b4, type: 3}
@@ -37,3 +37,7 @@ MonoBehaviour:
   carrure: -0.48001766
   muscle: 0
   tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50

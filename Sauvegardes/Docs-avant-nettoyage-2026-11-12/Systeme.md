@@ -1,0 +1,124 @@
+# Système : l'horloge, le jour et la nuit, la pause, la sauvegarde
+
+Dossier : `Assets/Ranch/Scripts/Systeme/` (`Temps`, `CycleJourNuit`, `Pause`, `Sauvegarde`).
+Générateur : `ConstructeurJourNuit` (soleil, lune, ciel procédural, lit, bilan, heure) ; migration `AjoutJourNuit`.
+Relu le 2026-10-16 ; `LatenceAudio` ajouté le 2026-10-26 ; tampon 512 choisi le 2026-10-29.
+
+## LatenceAudio (2026-10-26)
+
+`Scripts/Systeme/LatenceAudio.cs` : au lancement du jeu (`RuntimeInitializeOnLoadMethod`, avant la scène), le tampon audio passe à
+`ReglagesRanch.tamponAudio` (section « Son », 256 par défaut ; 0 : celui du projet ; monter à 512 si le son craque) avec `AudioSettings.Reset` ; en
+cas d'échec, le tampon d'avant est remis ; le tampon obtenu est écrit dans la console. Dans un jeu exporté, les réglages ne sont pas encore chargés à
+ce moment : 256. Avec celui du projet (« Best performance », 1024 × 4 à 48 kHz), un son partait jusqu'à 85 ms après
+la demande : le bruit des sabots tombait après le contact. Mesuré au banc (`ChevalSabots`) : 21 ms au plus. Vaut pour tous les sons du jeu.
+
+**Tampon choisi : 512** (Benjamin, 2026-10-29). À 256, le son grésillait en Play dans l'éditeur : un paquet de 256 échantillons dure ~5 ms à 48 kHz, et
+quand une image est lourde le paquet suivant n'est pas prêt à temps (micro-coupures). À 512 (~10 ms par paquet), plus de grésillement ; les sabots ont
+~10 ms de retard en plus (~31 ms au total, calculé, pas mesuré), jugé acceptable. Repères : sous 20 ms de retard total, inaudible ; 20-40 ms, rarement
+remarqué ; au-delà de 40-50 ms, le son traîne derrière l'image. Si un jour ça grésille encore : 1024 (~20 ms de plus), ou mieux, programmer les sabots
+en avance (l'appui se prévoit d'après la phase de l'animation ; `PlayScheduled` part aujourd'hui à `dspTime + 0,01`), ce qui efface le retard quel que soit
+le tampon.
+
+**À faire avant d'exporter le jeu** : dans un jeu exporté, `LatenceAudio` tourne avant le chargement de `ReglagesRanch` et prend 256, pas le 512 choisi ; le
+grésillement reviendrait. Il faut que la valeur du tampon soit lisible à ce moment-là (par exemple : copiée dans un petit fichier ou dans `Resources` à
+l'export), pour garder 512 dans le jeu exporté.
+Changer le réglage du projet hors de son panneau (migration essayée) ne s'appliquait pas au son déjà lancé.
+
+## Temps — l'horloge unique (`[DefaultExecutionOrder(-100)]`)
+
+- `DeltaMinutes` = `Time.deltaTime / 60` : **toutes les durées des réglages sont en minutes réelles**. Tout ce qui
+  évolue lit `DeltaMinutes` (s'il a un lien vers l'horloge, comme `Paturage`) ou `Temps.MinutesEcoulees` (statique ;
+  sans horloge dans la scène, le temps réel). Exécutée avant les autres scripts.
+- L'heure du jour : `Heure` (0 à 24) avance de 24 h en `minutesParJour` (15 min réelles par défaut) ; départ
+  `heureDepart`. `Jour` (commence à 1), `JoursEcoules`.
+- **Minuit** : l'heure se bloque à 24 (`Minuit`) tant que le joueur n'a pas dormi. Le reste du ranch continue de vivre.
+- `HeureFigee` : l'heure n'avance plus (cinématiques, tutoriel) ; le ranch, lui, continue.
+- `Dormir()` : `Jour++`, `Heure = heureReveil`. Seule l'horloge saute : les bêtes, l'herbe et l'eau n'avancent pas
+  pendant la nuit sautée.
+- `HeureAffichee`, `FormatHeure(h)` (« 06:30 »), `Duree(jours)` (« 1 an, 2 semaines et 3 jours »), `Restaurer`.
+- Deux horloges dans une scène : avertissement, seule la dernière compte.
+
+## CycleJourNuit (sur la lumière directionnelle « Soleil »)
+
+- Le soleil suit l'heure : lever à l'est (`heureLeverSoleil`), passage au sud (`inclinaison`), coucher à l'ouest
+  (`heureCoucherSoleil`). Couleur orangée près de l'horizon (`couleurHorizon`), intensité nulle la nuit.
+- La nuit : une `lune` (lumière bleutée sans ombres), la lumière ambiante (Trilight, Flat ou Skybox) et l'exposition
+  du ciel s'assombrissent (copie du matériau de ciel : l'asset n'est pas modifié).
+
+## Pause (classe statique)
+
+`Pause.Demander(objet)` / `Pause.Liberer(objet)` : `Time.timeScale = 0` tant qu'au moins un demandeur la tient (deux
+écrans ne se marchent pas dessus). Remise à zéro à chaque Play. Utilisée par l'écran du bilan de la journée.
+Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDeltaTime` (coffres, flou, messages).
+
+## Sauvegarde
+
+- Un fichier JSON par scène : `Application.persistentDataPath/sauvegarde_<scène>.json`. Écrit sur [F5]
+  (`toucheSauvegarde`), relu une image après le lancement (quand tout le monde a fait son Start).
+- Depuis le 2026-11-10 : le statut social du joueur (`Partie.statutSocial`, -1 = ancienne sauvegarde ; voir `StatutSocial.md`).
+- Écriture sûre : fichier `.tmp`, puis `File.Replace` en gardant la version précédente en `.bak` ; un fichier
+  illisible est copié en `.illisible` et la partie repart de la scène (le `.bak` est essayé). Une erreur pendant la
+  restauration est signalée (« Sauvegarde chargée en partie »).
+- `ReglagesRanch.sauvegardeActive` décoché : rien n'est lu ni écrit. Menu « Ranch > Effacer les sauvegardes ».
+- **Scènes avec un composant Sauvegarde** : RanchTest et Niveau1 (relue au lancement), et BacASable (`chargerAuLancement`
+  décoché : chaque Play repart à neuf, seule la partie choisie dans le menu [F10] est relue ; composant ajouté par la migration
+  « Sauvegarde dans le Bac à sable (scène ouverte) »). **Sans** : CartePrincipale et Tutoriel (qui a ses propres sauvegardes, voir
+  Tutoriel.md).
+
+- **La garde-robe du joueur** (2026-11-11) a sa propre sauvegarde, valable dans toutes les scènes : `persistentDataPath/garde_robe.json`
+  (`GardeRobe`, Scripts/Joueur ; vêtements possédés et tenue portée), écrite à chaque achat ou changement de tenue, dans le jeu seulement : dans l'éditeur, rien sur le disque sauf « Sauver la garde-robe dans l'éditeur » coché (ReglagesRanch > Vêtements) (voir Pnj.md).
+
+### Ce qui est sauvegardé (classe `Partie`, version 2)
+- L'argent et le bilan du jour ; le jour et l'heure.
+- La position du joueur ; le pick-up (position, place de garage, benne) ; le stock de la grange ; le quad (position,
+  remorque) et la voiture citerne (position, eau) s'ils sont achetés.
+- La disposition faite au PC : chaque `Deplacable` (position, rotation, par son nom), les terrains achetés posés
+  (`TerrainSauve` : nom, niveau, position), et par propriété les terrains en attente et les éléments rangés.
+- Les objets du joueur (`ObjetSauve`) : chaque case de l'inventaire et la case en main, plus ce qui est posé dans le
+  monde (seaux, bonbonnes, brouettes, paniers, sacs, cigarettes, lassos) avec leur contenu (eau, lot de foin, œufs,
+  graines, reste de cigarette).
+- L'herbe de la carte broutée (`herbeBroutee` : terrain, case, âge de la repousse ; 2026-10-28).
+- Chaque pâturage (même rangé) : herbe, eau et place de l'abreuvoir d'origine, abreuvoirs posés en plus (position
+  locale, eau, genre, stock de citerne), râtelier (grand ou non, contenu).
+- Les tas des fournisseurs ; le troupeau de bœufs (`BeteSauvee` : numéro, sexe, pâturage, position, jauges, poids,
+  âge, gestation, repos, cumuls de qualité). Les bêtes sauvages ne le sont pas.
+
+### Ce qui n'est PAS sauvegardé
+Les poules et l'état des poulaillers (œufs, mangeoires, abreuvoirs posés) ; le contenu des coffres et armoires ; les
+employés (embauche, paie, rôles, matériel) ; les chevaux ; la remorque à bétail ; l'état du tutoriel.
+
+### Le chargement
+1. Argent, jour, heure. 2. La disposition d'abord (elle emmène ce qu'elle contient), terrains posés (`Instantiate` du
+modèle de leur niveau, `MarquerAchete`), propriétés. 3. Joueur, pick-up, stock, benne. 4. Les objets : ceux de la
+scène sont d'abord rangés puis réutilisés un à un pour chaque objet sauvé de leur sorte ; s'il en manque, on en copie.
+5. Quad, citerne. 6. Pâturages (abreuvoirs posés recréés par `PoseObjets.AjouterAbreuvoir`). 7. Tas.
+8. Le troupeau de départ est détruit et remplacé (`Instantiate(modele)` + `PreparerRestauration`), puis
+`Paturage.ReprendreNumeros`.
+
+### Compatibilité
+Les anciennes sauvegardes se relisent : `version` 1 (un seul seau, une seule brouette, terrains dans le pick-up),
+booléens `paniersSauves`, `sacsSauves`, `cigarettesSauvees`, `lassosSauves` (faux dans une sauvegarde plus ancienne :
+les objets de la scène restent où ils sont), `abreuvoirPlace`, `jour` à 0. Pour ajouter une donnée : un nouveau champ
+avec une valeur par défaut qui veut dire « absent ».
+
+### Les parties sauvegardées à la main (menu de partie, Bac à sable)
+`MenuPartie` (`Scripts/UI/`, se pose seul dans BacASable) : **[F10]** ouvre un menu IMGUI (le jeu est en pause) à trois onglets :
+« Cette partie » (infos du suivi de partie : argent de départ, dépensé, gagné par source, temps de jeu, achats avec leur
+minute), « Sauvegarder » (on donne un nom : `Sauvegarde.SauverSous`), « Charger » (la liste, avec les mêmes infos pour la partie
+choisie ; `Sauvegarde.Lister`, `Supprimer`). Une partie = un JSON dans `persistentDataPath/Parties/<scène>/` : la `Partie`
+habituelle + `nom`, `dateSauvegarde` et les statistiques (`SessionPlaytest`, voir Playtest.md). **Charger** : `Sauvegarde.
+DemanderChargement(fichier)`, le suivi reprend avec les statistiques de la partie (`PlaytestTracker.Restaurer`), la scène est
+rechargée (`LoadSceneInPlayMode` dans l'éditeur) et `Sauvegarde.Start` relit ce fichier au lieu de la dernière sauvegarde.
+Mêmes limites que la sauvegarde du jeu (poules, poulaillers, coffres, employés, chevaux, selles et tuyau d'arrosage non sauvés : une selle ou le pistolet en main
+à la sauvegarde n'est pas enregistré, et au chargement ils retournent à leur place).
+
+## Menus de test et argent : nettoyage (2026-10-20)
+
+- `Commun/OutilsMenusDebug.cs` : `ScenesRanch.BacASable`, `PoseAutomatique.Abonner<T>` (pose un composant tout seul dans les scènes voulues : MenuPartie, PlaytestTracker, SauvegardeTutoriel, ArriveeApresTutoriel), `JoueurFigePourMenu` (souris libre, regard bloqué, pause : ouvrir/fermer un menu IMGUI) et `Formats.Duree`.
+- `Argent` : l'argent prêté (`Preter`) est suivi à part (`pretRestant`) : le dépenser ne pèse pas sur le bilan de la journée (plus de première nuit à « −150 € » après le prêt de 110 €). `Preparer` ne se marque « prête » que si les réglages sont chargés.
+- `PlaytestTracker.SessionCourante` n'est recalculée que 2 fois par seconde au plus ; `SauvegardeTutoriel` cherche ses moments une fois à l'ouverture du menu.
+
+## Écraser une sauvegarde (2026-10-21)
+
+- **Menu de partie [F10] (Bac à sable)**, onglet « Sauvegarder » : « Enregistrer comme nouvelle sauvegarde », puis la liste des sauvegardes existantes : choisir l'une remplit le champ avec son nom ; le bouton « Écraser … avec cette partie » demande un second clic (« Cliquer encore pour écraser »). `Sauvegarde.SauverSous(nom, fichierAEcraser)` écrit dans le fichier existant (l'ancien reste en `.bak`).
+- **Sauvegardes du tutoriel [F10]**, écran « Sauvegarder » : même principe, liste « Ou remplacer une sauvegarde » (second clic pour confirmer). Pas de `.bak` ici.

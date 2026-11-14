@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
   m_Name: Dialogue
   m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
   titre: Dialogue
   personnage: {fileID: 0}
   cartes:
@@ -21,14 +23,29 @@ MonoBehaviour:
     qui: {fileID: 0}
     texte: 
     auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
     suivante: c2
     choix: []
+    sinon: 
+    lignes: []
+    menu: 0
   - id: c2
     type: 1
     position: {x: 320, y: 180}
     qui: {fileID: 0}
     texte: "\u2026"
     auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
     suivante: 
     choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
   prochainId: 3

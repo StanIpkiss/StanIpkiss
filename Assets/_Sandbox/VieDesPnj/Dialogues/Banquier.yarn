@@ -3,6 +3,10 @@
 title: Banquier
 ---
 <<oublier_cartes>>
+<<jump Banquier__normal>>
+===
+title: Banquier__normal
+---
 <<jump Banquier_c12>>
 ===
 title: Banquier_c12

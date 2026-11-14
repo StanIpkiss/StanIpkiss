@@ -17,7 +17,60 @@ namespace Ranch.Editeur
         [MenuItem("Ranch/PNJ/Créer le prefab PatronFox")]
         public static void CreerPatronFox() => CreerPnjQuiParle("PatronFox", "CostumePatronFox", new Color(0.55f, 0.3f, 0.12f), "son bureau");
 
-        static void CreerPnjQuiParle(string nom, string materiau, Color couleur, string ou)
+        // Un habitant des résidences qui doit de l'argent aux Fox (DebiteurFox ; Docs/ContratFox.md) : un prefab, une fiche par habitant.
+        // Le chef des Reed (Docs/VolReed.md) : on lui demande de l'aide pour la dette ; à poser à leur ranch du désert.
+        [MenuItem("Ranch/PNJ/Créer le prefab ChefReed")]
+        public static void CreerChefReed() => CreerPnjQuiParle("ChefReed", "TenueChefReed", new Color(0.45f, 0.32f, 0.2f), "le ranch des Reed, dans le désert");
+
+        // Un habitant qui fait sa vie dans les résidences (FlanerPnj) : témoin (TemoinPnj) ; à poser sur un trottoir du quartier.
+        // Il va aussi dans ReglagesRanch > temoinsVolReed (le vol des Reed en pose un près de la voiture), même s'il existe déjà.
+        [MenuItem("Ranch/PNJ/Créer le prefab PromeneurResidences")]
+        public static void CreerPromeneurResidences()
+        {
+            CreerPnjQuiParle("PromeneurResidences", "TenuePromeneur", new Color(0.42f, 0.5f, 0.38f),
+                "un trottoir du quartier résidentiel (il s'y promène tout seul)", t => { t.gameObject.AddComponent<FlanerPnj>(); t.gameObject.AddComponent<TemoinPnj>(); });
+            AjouterAuxReglages("PromeneurResidences", "temoinsVolReed");
+        }
+
+        // Ajoute ce prefab à une liste de ReglagesRanch s'il n'y est pas (rien d'autre n'est touché).
+        static void AjouterAuxReglages(string nomPrefab, string champ)
+        {
+            var prefab = TrouverPrefab(nomPrefab);
+            var reglages = ReglagesRanch.Charges;
+            if (!prefab || !reglages) return;
+            var so = new SerializedObject(reglages);
+            var liste = so.FindProperty(champ);
+            for (int i = 0; i < liste.arraySize; i++) if (liste.GetArrayElementAtIndex(i).objectReferenceValue == prefab) return;
+            liste.arraySize++;
+            liste.GetArrayElementAtIndex(liste.arraySize - 1).objectReferenceValue = prefab;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(reglages);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Ranch : {nomPrefab} ajouté à ReglagesRanch > {champ}.");
+        }
+
+        // Le contrat le pose lui-même devant une maison tirée au hasard : le prefab va dans ReglagesRanch > habitantsDebiteursFox (ajouté
+        // ici s'il n'y est pas ; rien d'autre n'est touché). Un 2e habitant : dupliquer le prefab, l'habiller avec une autre fiche, l'ajouter.
+        [MenuItem("Ranch/PNJ/Créer le prefab HabitantDebiteurFox")]
+        public static void CreerHabitantDebiteurFox()
+        {
+            CreerPnjQuiParle("HabitantDebiteurFox", "TenueHabitant", new Color(0.35f, 0.42f, 0.5f),
+                "rien : le contrat des Fox le pose lui-même devant une maison au hasard", t => t.gameObject.AddComponent<DebiteurFox>());
+            var prefab = TrouverPrefab("HabitantDebiteurFox");
+            var reglages = ReglagesRanch.Charges;
+            if (!prefab || !reglages) return;
+            if (System.Array.IndexOf(reglages.habitantsDebiteursFox ?? new GameObject[0], prefab) >= 0) return;
+            var so = new SerializedObject(reglages);
+            var liste = so.FindProperty("habitantsDebiteursFox");
+            liste.arraySize++;
+            liste.GetArrayElementAtIndex(liste.arraySize - 1).objectReferenceValue = prefab;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(reglages);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Ranch : HabitantDebiteurFox ajouté à ReglagesRanch > Contrat des Fox > Habitants Debiteurs Fox.");
+        }
+
+        static void CreerPnjQuiParle(string nom, string materiau, Color couleur, string ou, System.Action<Transform> enPlus = null)
         {
             if (TrouverPrefab(nom))
             {
@@ -33,6 +86,7 @@ namespace Ranch.Editeur
                 var so = new SerializedObject(vendeur);
                 so.FindProperty("invite").stringValue = "Parler";
                 so.ApplyModifiedPropertiesWithoutUndo();
+                enPlus?.Invoke(t);
                 return t;
             }, DossierPnj);
             Selection.activeObject = prefab;

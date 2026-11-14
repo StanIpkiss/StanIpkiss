@@ -56,6 +56,15 @@ namespace Ranch
             corps = GetComponent<CharacterController>();
         }
 
+        // Un véhicule fait EN JEU (une voiture garée du quartier qu'on vole : VoitureVolee) : son siège, son nom, les réglages.
+        protected void Equiper(Transform siegeConducteur, string nomVehicule)
+        {
+            siege = siegeConducteur;
+            nom = nomVehicule;
+            if (!reglages) reglages = ReglagesRanch.Charges;
+            if (!corps) corps = GetComponent<CharacterController>();
+        }
+
         // Sa place a été déplacée (grange déplacée au PC) : garé dessus, il la suit.
         public void SuivrePlace()
         {

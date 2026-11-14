@@ -1,0 +1,16 @@
+title: Commercant
+---
+// Le commerçant du General Store. Il se souvient du joueur (mémoire des PNJ, voir PontYarn.cs pour tout ce qu'on peut écrire).
+<<if connait()>>
+    <<retenir "rencontre_joueur" 0.6>>
+    Ah, rebonjour monsieur !
+<<else>>
+    <<retenir "rencontre_joueur" 0.6>>
+    Bonjour monsieur !
+<<endif>>
+-> Oui, je veux tester
+    <<essayage>>
+    <<stop>>
+-> Retour
+    Au revoir ! #auto
+===

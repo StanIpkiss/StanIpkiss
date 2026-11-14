@@ -1,0 +1,385 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: ChefDesReed
+  m_EditorClassIdentifier: 
+  groupes: []
+  titre: ChefDesReed
+  personnage: {fileID: 11400000, guid: 62bfd08fb2c3a404180bed5ac976eced, type: 2}
+  cartes:
+  - id: c1
+    type: 0
+    position: {x: -400, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel:
+    suivante: c30
+    choix: []
+    sinon:
+    lignes: []
+  - id: c30
+    type: 7
+    position: {x: -400, y: 450}
+    qui: {fileID: 0}
+    texte:
+    auto: 0
+    duree: 0
+    selon: etat_vol_reed
+    groupe:
+    appel:
+    suivante:
+    choix:
+    - texte: livree
+      suivante: c31
+    - texte: aramener
+      suivante: c34
+    - texte: encours
+      suivante: c35
+    sinon: c3
+    lignes: []
+  - id: c31
+    type: 1
+    position: {x: 150, y: 700}
+    qui: {fileID: 0}
+    texte: "Belle bagnole. Personne ne t'a suivi ?"
+    auto: 0
+    duree: 3
+    selon:
+    groupe:
+    appel:
+    suivante: c32
+    choix: []
+    sinon:
+    lignes: []
+  - id: c32
+    type: 5
+    position: {x: 550, y: 700}
+    qui: {fileID: 0}
+    texte:
+    auto: 0
+    duree: 0
+    selon:
+    groupe:
+    appel:
+    suivante: c33
+    choix: []
+    sinon:
+    lignes:
+    - fonction: reed_prennent_voiture
+      valeurs: []
+  - id: c33
+    type: 1
+    position: {x: 900, y: 700}
+    qui: {fileID: 0}
+    texte: "Les Hill n'entendront plus parler de ta dette. Les Reed, eux, s'en souviendront."
+    auto: 0
+    duree: 0
+    selon:
+    groupe:
+    appel:
+    suivante: c21
+    choix: []
+    sinon:
+    lignes: []
+  - id: c34
+    type: 1
+    position: {x: 150, y: 950}
+    qui: {fileID: 0}
+    texte: "Tu l'as ? Gare-la devant moi, que je la voie."
+    auto: 0
+    duree: 0
+    selon:
+    groupe:
+    appel:
+    suivante:
+    choix:
+    - texte: "J'y vais."
+      suivante: c21
+    - texte: Autre chose.
+      suivante: c6
+    sinon:
+    lignes: []
+  - id: c35
+    type: 1
+    position: {x: 150, y: 1200}
+    qui: {fileID: 0}
+    texte: "Alors, cette voiture ? Elle t'attend dans les r\xE9sidences. Attends la
+      nuit, il y aura moins de monde dehors."
+    auto: 0
+    duree: 0
+    selon:
+    groupe:
+    appel:
+    suivante:
+    choix:
+    - texte: "J'y vais."
+      suivante: c21
+    - texte: Autre chose.
+      suivante: c6
+    sinon:
+    lignes: []
+  - id: c3
+    type: 4
+    position: {x: -226.4, y: 197.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c4
+    choix: []
+    sinon: c5
+    lignes:
+    - fonction: connait
+      valeurs: []
+  - id: c4
+    type: 1
+    position: {x: 150, y: 80}
+    qui: {fileID: 0}
+    texte: Encore toi.
+    auto: 0
+    duree: 2
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c5
+    type: 1
+    position: {x: 150, y: 320}
+    qui: {fileID: 0}
+    texte: "Le fils de Stanley\u2026 On m'a parl\xE9 de toi."
+    auto: 0
+    duree: 2
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c6
+    type: 1
+    position: {x: 550, y: 200}
+    qui: {fileID: 0}
+    texte: Qu'est-ce que tu veux ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Les Hill me tiennent avec ma dette.
+      suivante: c8
+    - texte: Rien. J'y vais.
+      suivante: c21
+    sinon: 
+    lignes: []
+  - id: c8
+    type: 7
+    position: {x: 1009.6, y: 197.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: etat_vol_reed
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: aucun
+      suivante: c9
+    - texte: encours
+      suivante: c16
+    - texte: reussi
+      suivante: c17
+    - texte: aramener
+      suivante: c34
+    - texte: livree
+      suivante: c31
+    sinon: c15
+    lignes: []
+  - id: c9
+    type: 4
+    position: {x: 1350, y: 0}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c10
+    choix: []
+    sinon: c15
+    lignes:
+    - fonction: vol_reed_possible
+      valeurs: []
+  - id: c10
+    type: 1
+    position: {x: 1700, y: -150}
+    qui: {fileID: 0}
+    texte: "Les Hill\u2026 On peut t'arranger \xE7a. Il y a une voiture dans les
+      r\xE9sidences des Fox. Tu me l'am\xE8nes ici, et ta dette n'existe plus."
+    auto: 0
+    duree: 5
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "March\xE9 conclu."
+      suivante: c11
+    - texte: "Je vais r\xE9fl\xE9chir."
+      suivante: c14
+    sinon: 
+    lignes: []
+  - id: c11
+    type: 5
+    position: {x: 2150, y: -250}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c12
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: reed_confient_vol
+      valeurs: []
+  - id: c12
+    type: 1
+    position: {x: 2500, y: -250}
+    qui: {fileID: 0}
+    texte: "Elle t'attend. Vas-y la nuit : le soir, la plupart des gens sont chez eux.
+      Et si quelqu'un te voit, il appellera."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c13
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c13
+    type: 2
+    position: {x: 2900, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c14
+    type: 1
+    position: {x: 2150, y: -20}
+    qui: {fileID: 0}
+    texte: Comme tu veux. Mais les Hill, eux, n'attendent pas.
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c18
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c15
+    type: 1
+    position: {x: 1700, y: 200}
+    qui: {fileID: 0}
+    texte: "Tu ne dois plus rien aux Hill. On n'a rien \xE0 se dire l\xE0-dessus."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c18
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c16
+    type: 1
+    position: {x: 1700, y: 400}
+    qui: {fileID: 0}
+    texte: "La voiture est toujours l\xE0-bas. Am\xE8ne-la ici, devant moi."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c18
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c17
+    type: 1
+    position: {x: 1700, y: 600}
+    qui: {fileID: 0}
+    texte: Ta dette ? Quelle dette ? Les Hill n'en entendront plus parler.
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c18
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c18
+    type: 6
+    position: {x: 2500, y: 400}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c21
+    type: 2
+    position: {x: 1009.6, y: 385.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 36

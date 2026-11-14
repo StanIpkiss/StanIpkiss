@@ -235,6 +235,32 @@ namespace Ranch
             return Mathf.Min(lame, manche);
         }
 
+        // Un TÉLÉPHONE QUI SONNE (2026-11-14, Benjamin : « une icône de téléphone qui appelle au-dessus de sa tête », le témoin) : le
+        // combiné (la barre, l'écouteur et le micro qui pendent) et deux ondes au-dessus.
+        public static Sprite Telephone() => Faire("telephone", p =>
+        {
+            float combine = Mathf.Min(Segment(p, new Vector2(36f, 56f), new Vector2(92f, 56f), 9f),
+                Mathf.Min(Boite(p, new Vector2(32f, 42f), new Vector2(14f, 15f), 7f), Boite(p, new Vector2(96f, 42f), new Vector2(14f, 15f), 7f)));
+            float ondes = Mathf.Min(Arc(p, new Vector2(64f, 56f), 32f, 50f, 130f, 5f), Arc(p, new Vector2(64f, 56f), 48f, 55f, 125f, 5f));
+            return Mathf.Min(combine, ondes);
+        });
+
+        // Un POINT D'EXCLAMATION (2026-11-14 : un témoin vient de voir quelque chose) : la barre et le point.
+        public static Sprite Exclamation() => Faire("exclamation", p =>
+            Mathf.Min(Segment(p, new Vector2(64f, 104f), new Vector2(64f, 52f), 11f), Cercle(p, new Vector2(64f, 26f), 11f)));
+
+        // Un arc de cercle (centre, rayon, de a0 à a1 degrés, épaisseur), bouts arrondis.
+        static float Arc(Vector2 p, Vector2 c, float r, float a0, float a1, float epaisseur)
+        {
+            var v = p - c;
+            float angle = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
+            if (angle < 0f) angle += 360f;
+            if (angle >= a0 && angle <= a1) return Mathf.Abs(v.magnitude - r) - epaisseur;
+            Vector2 b0 = c + new Vector2(Mathf.Cos(a0 * Mathf.Deg2Rad), Mathf.Sin(a0 * Mathf.Deg2Rad)) * r;
+            Vector2 b1 = c + new Vector2(Mathf.Cos(a1 * Mathf.Deg2Rad), Mathf.Sin(a1 * Mathf.Deg2Rad)) * r;
+            return Mathf.Min(Vector2.Distance(p, b0), Vector2.Distance(p, b1)) - epaisseur;
+        }
+
         // ───── le dessin ─────
 
         static Sprite Faire(string cle, System.Func<Vector2, float> distance)

@@ -113,11 +113,16 @@ namespace Ranch
             // Le statut social PAR CLAN (-100 à 100) ; statutParClan faux = ancienne sauvegarde (on garde les valeurs de départ).
             public bool statutParClan;
             public float statutHill, statutReed, statutFox;
+            // La renommée (0 à 100) ; renommeeSauvee faux = ancienne sauvegarde (on garde la valeur de départ).
+            public bool renommeeSauvee;
+            public float renommee;
             // La dette envers les Hill (Dette.Instantane : restant, à payer cette semaine, payé, semaine, retards) ; vide = pas de dette
             // dans la scène, ou ancienne sauvegarde.
             public int[] dette;
             // Le contrat des Fox (ContratFox.Instantane : état, services faits, dus, jour limite) ; vide = pas de contrat.
             public int[] contratFox;
+            // Le vol de voiture pour les Reed (VolReed.Instantane : état, maison) ; vide = rien.
+            public int[] volReed;
             // Le jour (0 dans les anciennes sauvegardes : on garde alors l'heure de départ) et l'heure.
             public int jour;
             public float heure;
@@ -315,8 +320,11 @@ namespace Ranch
                 statutHill = StatutSocial.ValeurDe(joueur, Clan.Hill),
                 statutReed = StatutSocial.ValeurDe(joueur, Clan.Reed),
                 statutFox = StatutSocial.ValeurDe(joueur, Clan.Fox),
+                renommeeSauvee = true,
+                renommee = Renommee.ValeurDe(joueur),
                 dette = Dette.Instantane(),
                 contratFox = ContratFox.Instantane(),
+                volReed = VolReed.Instantane(),
                 jour = temps ? temps.Jour : 0,
                 heure = temps ? temps.Heure : 0f,
                 joueur = joueur.transform.position,
@@ -457,10 +465,13 @@ namespace Ranch
                 statut.Poser(Clan.Reed, partie.statutReed);
                 statut.Poser(Clan.Fox, partie.statutFox);
             }
+            var renommee = partie.renommeeSauvee ? Renommee.De(joueur) : null;
+            if (renommee) renommee.Poser(partie.renommee);
             if (temps && partie.jour > 0) temps.Restaurer(partie.jour, partie.heure);
             // après l'horloge : une sauvegarde d'avant la dette la fait commencer à la semaine du jour sauvé
             Dette.Restaurer(partie.dette);
             ContratFox.Restaurer(partie.contratFox);
+            VolReed.Restaurer(partie.volReed);
 
             // La disposition d'abord (elle emmène ce qu'elle contient), puis le reste à sa place.
             foreach (var sauve in partie.elements)

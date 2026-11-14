@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Sellier.asset ».
+title: Sellier
+---
+<<oublier_cartes>>
+<<jump Sellier__normal>>
+===
+title: Sellier__normal
+---
+<<jump Sellier_c6>>
+===
+title: Sellier_c3
+---
+<<retenir_carte "Sellier_c3">>
+PnjSellerie: Bonjour {nom_joueur()}. Selles, licols, brosses : tout pour vos chevaux. #qui:cca0acad700a
+-> Voir la sellerie
+    <<jump Sellier_c5>>
+-> Non, au revoir.
+    <<jump Sellier_c4>>
+===
+title: Sellier_c4
+---
+<<stop>>
+===
+title: Sellier_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Sellier_c6
+---
+<<if connait_nom()>>
+    <<jump Sellier_c7>>
+<<else>>
+    <<jump Sellier_c3>>
+<<endif>>
+===
+title: Sellier_c7
+---
+<<retenir_carte "Sellier_c7">>
+PnjSellerie: Re-bonjour {nom_joueur()}. Votre cheval a besoin de quelque chose ? #qui:cca0acad700a
+-> Voir la sellerie
+    <<jump Sellier_c9>>
+-> Pas aujourd'hui.
+    <<jump Sellier_c8>>
+===
+title: Sellier_c8
+---
+<<stop>>
+===
+title: Sellier_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Sellier__fin
+---
+<<stop>>
+===

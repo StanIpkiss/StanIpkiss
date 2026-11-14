@@ -3,6 +3,10 @@
 title: MarchandMateriel
 ---
 <<oublier_cartes>>
+<<jump MarchandMateriel__normal>>
+===
+title: MarchandMateriel__normal
+---
 <<jump MarchandMateriel_c6>>
 ===
 title: MarchandMateriel_c3

@@ -31,8 +31,31 @@ namespace Ranch
             public GameObject modele;
         }
 
+        // Un VÉHICULE à vendre (2026-11-14, matériel agricole : voiture citerne, quad avec remorque) : garé dans la scène et caché jusqu'à
+        // l'achat ; un seul exemplaire (acheté : « Possédé »).
+        [System.Serializable]
+        public class VehiculeEnVente
+        {
+            [Tooltip("Le véhicule, garé dans la scène, caché (désactivé) jusqu'à l'achat.")]
+            public GameObject vehicule;
+            public string nom = "Véhicule";
+            public string categorie = "Véhicules";
+            [Tooltip("Prix à part (-1 : celui des réglages : voiture citerne, quad).")]
+            public int prix = -1;
+            [TextArea(1, 3)] public string description;
+            public Sprite image;
+            [Tooltip("Il faut posséder cet objet pour l'acheter (ex. une bonbonne avant la voiture citerne).")]
+            public bool exigeObjet;
+            public TypeObjet objetRequis;
+            [Tooltip("La raison affichée tant qu'il manque (ex. « Achète d'abord une bonbonne »).")]
+            public string sansObjet = "";
+        }
+
         [SerializeField] string titreBoutique = "Boutique";
         [SerializeField] List<Article> articles = new List<Article>();
+        [SerializeField] List<VehiculeEnVente> vehicules = new List<VehiculeEnVente>();
+        [Tooltip("La place de retrait : un véhicule acheté « au magasin » y est garé (déjà prise : juste à côté). Vide : il reste où il est.")]
+        [SerializeField] Transform placeRetrait;
 
         [Tooltip("Facultatif : la pancarte « À VENDRE » du terrain du joueur ; tant qu'il n'est pas acheté, la boutique est grisée.")]
         [SerializeField] PanneauTerrain terrain;
@@ -64,6 +87,84 @@ namespace Ranch
                     donnerOuEchoue = () => Donner(article),
                 });
             }
+            foreach (var v in vehicules)
+            {
+                if (v == null || !v.vehicule) continue;
+                var vente = v;
+                int prix = vente.prix >= 0 ? vente.prix : PrixVehicule(vente.vehicule);
+                bool manque = vente.exigeObjet && Joueur && !Joueur.Inventaire.Possede(vente.objetRequis);
+                // le véhicule du parking RESTE en vitrine : chaque achat en donne un neuf (Benjamin, 2026-11-14 : « le joueur peut acheter
+                // plusieurs véhicules, pas qu'un »)
+                var livraisons = Livraisons(vente.nom, out var proprietes);
+                liste.Add(new Produit
+                {
+                    groupe = string.IsNullOrEmpty(vente.categorie) ? "Véhicules" : vente.categorie,
+                    nom = vente.nom,
+                    image = vente.image,
+                    prix = prix,
+                    description = vente.description,
+                    caracteristiques = CaracteristiquesVehicule(vente.vehicule),
+                    refus = refusCommun ?? (manque ? (string.IsNullOrEmpty(vente.sansObjet) ? $"Achète d'abord : {ObjetAPoser.Nom(vente.objetRequis)}" : vente.sansObjet)
+                        : prix <= 0 ? "Pas encore disponible" : null),
+                    donner = () => Donner(vente, null, placeRetrait),
+                    annonce = $"{vente.nom} : garé devant le magasin",
+                    // où le récupérer (Benjamin, 2026-11-14) : ici, ou livré dans une de ses propriétés
+                    livraisons = livraisons,
+                    livrerA = i => Donner(vente, i > 0 && i - 1 < proprietes.Count ? proprietes[i - 1] : (ProprietesJoueur.Propriete?)null, placeRetrait),
+                });
+            }
+            return liste;
+        }
+
+        // Le véhicule acheté : un NEUF, copie de celui exposé (qui reste en vitrine) ; livré : garé à côté de cette propriété ; au magasin :
+        // sur la place de retrait (déjà prise : à côté). Il entre dans la liste des véhicules du joueur (à ramener s'il le perd).
+        static void Donner(VehiculeEnVente vente, ProprietesJoueur.Propriete? livraison, Transform placeRetrait)
+        {
+            var modele = vente.vehicule;
+            var neuf = Instantiate(modele, modele.transform.position + Vector3.up * 50f, modele.transform.rotation);
+            neuf.name = modele.name;
+            var enVitrine = neuf.GetComponent<VehiculeEnVitrine>();
+            if (enVitrine) DestroyImmediate(enVitrine);
+            neuf.SetActive(true);
+            if (livraison.HasValue) ProprietesJoueur.Livrer(neuf, livraison.Value);
+            else if (placeRetrait) ProprietesJoueur.GarerSurPlace(neuf, placeRetrait);
+            else ProprietesJoueur.GarerSurPlace(neuf, modele.transform);
+            VehiculesDuJoueur.Ajouter(neuf, vente.nom);
+        }
+
+        // La place de retrait de ce magasin (où ramener un véhicule perdu), sinon null.
+        public Transform PlaceRetrait => placeRetrait;
+
+        // Les choix « où le récupérer » : au magasin (le premier), puis chaque habitation du joueur, à choisir sur la carte (« Choisir mon
+        // ranch », MenuCommerce).
+        static List<Destination> Livraisons(string nom, out List<ProprietesJoueur.Propriete> proprietes)
+        {
+            proprietes = ProprietesJoueur.Habitations();
+            var liste = new List<Destination> { new Destination { nom = "Au magasin", annonce = $"{nom} : garé devant le magasin" } };
+            foreach (var p in proprietes)
+                liste.Add(new Destination { nom = p.nom, annonce = $"{nom} : livré à {p.nom}", surCarte = true, position = p.centre });
+            return liste;
+        }
+
+        // Le prix d'un véhicule dans les réglages : la voiture citerne (sa cuve), le quad (sa remorque à foin).
+        int PrixVehicule(GameObject vehicule)
+        {
+            if (!reglages) return 0;
+            if (vehicule.GetComponentInChildren<Citerne>(true)) return reglages.prixCiterne;
+            if (vehicule.GetComponentInChildren<QuadFoin>(true)) return reglages.prixQuad;
+            if (vehicule.GetComponentInChildren<Remorque>(true)) return reglages.prixRemorqueBetail;
+            return 0;
+        }
+
+        static List<Caracteristique> CaracteristiquesVehicule(GameObject vehicule)
+        {
+            var liste = new List<Caracteristique>();
+            var cuve = vehicule.GetComponentInChildren<Citerne>(true);
+            if (cuve) liste.Add(new Caracteristique { icone = IconesBoucher.Stock(), nom = "Stock max", valeur = $"{cuve.Capacite:0} L" });
+            var remorque = vehicule.GetComponentInChildren<QuadFoin>(true);
+            if (remorque) liste.Add(new Caracteristique { icone = IconesBoucher.Stock(), nom = "Stock max", valeur = $"{remorque.Capacite:0}" });
+            var betail = vehicule.GetComponentInChildren<Remorque>(true);
+            if (betail) liste.Add(new Caracteristique { icone = IconesBoucher.Cases(), nom = "Places", valeur = $"{betail.PlacesBetes}" });
             return liste;
         }
 
@@ -142,6 +243,32 @@ namespace Ranch
                     var coffre = r ? r.CoffreDeRang(ReglagesRanch.RangCoffre(type)) : null;
                     if (coffre) Ajouter(IconesBoucher.Cases(), "Emplacements", $"{coffre.NombreCases}");
                     break;
+                // le matériel agricole (2026-11-14)
+                case TypeObjet.AbreuvoirSimple:
+                case TypeObjet.AbreuvoirDouble:
+                case TypeObjet.AbreuvoirSource:
+                    var pose = Exemplaire<PoseObjets>();
+                    var abreuvoir = pose ? pose.Modele(type == TypeObjet.AbreuvoirDouble ? GenreAbreuvoir.Double
+                        : type == TypeObjet.AbreuvoirSource ? GenreAbreuvoir.Source : GenreAbreuvoir.Simple) : null;
+                    if (abreuvoir) Ajouter(IconesBoucher.Stock(), "Stock max", $"{abreuvoir.Capacite:0} L");
+                    if (abreuvoir && abreuvoir.CapaciteCiterne > 0f) Ajouter(IconesBoucher.Stock(), "Citerne", $"{abreuvoir.CapaciteCiterne:0} L");
+                    break;
+                case TypeObjet.GrandRatelier:
+                    var ratelier = Exemplaire<Ratelier>();
+                    if (ratelier) Ajouter(IconesBoucher.Stock(), "Stock max", $"{ratelier.ContenanceGrand:0}");
+                    break;
+                case TypeObjet.AbreuvoirPouleSimple:
+                case TypeObjet.AbreuvoirPouleMoyen:
+                case TypeObjet.AbreuvoirPouleGrand:
+                    var abreuvoirPoule = r ? r.AbreuvoirPoule(ReglagesRanch.RangAbreuvoirPoule(type)) : null;
+                    if (abreuvoirPoule) Ajouter(IconesBoucher.Stock(), "Stock max", $"{abreuvoirPoule.Capacite:0} L");
+                    break;
+                case TypeObjet.MangeoireSimple:
+                case TypeObjet.MangeoireMoyenne:
+                case TypeObjet.MangeoireGrande:
+                    var mangeoire = r ? r.MangeoireDeRang(ReglagesRanch.RangMangeoire(type)) : null;
+                    if (mangeoire) Ajouter(IconesBoucher.Poids(), "Stock max", $"{mangeoire.Contenance:0} kg");
+                    break;
             }
             return liste;
         }
@@ -162,6 +289,14 @@ namespace Ranch
             TypeObjet.Longe => "Pour mener le cheval au bout d'une corde.",
             TypeObjet.Brosse => "Pour brosser le cheval.",
             TypeObjet.TuyauArrosage => "Pour laver le cheval.",
+            TypeObjet.AbreuvoirSimple => "Le même bac que celui offert avec chaque pâturage : un abreuvoir de plus, moins d'attente au bac.",
+            TypeObjet.AbreuvoirDouble => "Un bac plus grand : plus d'eau entre deux passages, et plus de bêtes boivent en même temps.",
+            TypeObjet.AbreuvoirSource => "Un bac relié à sa propre citerne, qui le remplit toute seule. Remplis la citerne à la voiture citerne : elle tient très longtemps entre deux passages.",
+            TypeObjet.GrandRatelier => "Remplace le petit râtelier d'un pâturage : plus de foin entre deux passages.",
+            TypeObjet.AbreuvoirPouleSimple or TypeObjet.AbreuvoirPouleMoyen or TypeObjet.AbreuvoirPouleGrand =>
+                "Un abreuvoir de plus dans un poulailler : plus d'eau entre deux passages au seau, et plus de poules boivent en même temps.",
+            TypeObjet.MangeoireSimple or TypeObjet.MangeoireMoyenne or TypeObjet.MangeoireGrande =>
+                "Une mangeoire de plus dans un poulailler : plus de graines entre deux sacs, et plus de poules mangent en même temps.",
             _ => "",
         };
 
@@ -174,6 +309,9 @@ namespace Ranch
             articles = lesArticles;
             OnValidate();
         }
+
+        // Les véhicules à vendre (posés dans la scène par l'outil qui pose le magasin).
+        public List<VehiculeEnVente> Vehicules => vehicules;
 
         // L'image et le modèle de chaque article, trouvés tout seuls (jamais écrasés s'ils sont déjà remplis).
         void OnValidate()

@@ -25,6 +25,8 @@ namespace Ranch
         Collider[] colliders;
 
         public bool Accrochee { get; private set; }
+        // Combien de bêtes elle transporte (la fiche du concessionnaire).
+        public int PlacesBetes => placesBetes != null ? placesBetes.Length : 0;
         // Les bêtes dans la remorque (cases vides : null).
         public Bovin[] Betes => betes;
         public Collider CorpsPickUp => pickUp.Corps;
@@ -37,9 +39,12 @@ namespace Ranch
             colliders = GetComponentsInChildren<Collider>();
         }
 
-        // Le pick-up roule à travers sa propre remorque sans s'y bloquer.
+        // Le pick-up roule à travers sa propre remorque sans s'y bloquer. Une remorque sans pick-up réglé (achetée chez Beckwood Trucks,
+        // 2026-11-14) prend celui de la scène.
         void Start()
         {
+            if (!pickUp) pickUp = FindAnyObjectByType<Camionnette>();
+            if (!pickUp) { Debug.LogWarning($"Ranch : la remorque {name} n'a aucun pick-up à qui s'accrocher.", this); return; }
             foreach (var c in colliders) Physics.IgnoreCollision(c, pickUp.Corps, true);
         }
 
@@ -78,7 +83,7 @@ namespace Ranch
             if (place >= 0) poules[place] = null;
         }
 
-        bool PickUpAPortee => !pickUp.EstConduite &&
+        bool PickUpAPortee => pickUp && !pickUp.EstConduite &&
             Vector3.Distance(pickUp.Attelage.position, attache.position) <= distanceAccroche;
 
         public string Decrire(Mains mains, out bool peutAgir)

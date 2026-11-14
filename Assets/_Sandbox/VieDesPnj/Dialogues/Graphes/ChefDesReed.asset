@@ -1,0 +1,513 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: ChefDesReed
+  m_EditorClassIdentifier: 
+  groupes:
+  - id: g37
+    nom: "Voler une voiture \xB7 aucun"
+  - id: g41
+    nom: "Voler une voiture \xB7 encours"
+  - id: g45
+    nom: "Voler une voiture \xB7 aramener"
+  - id: g49
+    nom: "Voler une voiture \xB7 livree"
+  missions:
+  - id: m36
+    nom: Voler une voiture
+    selon: etat_vol_reed
+    etapes:
+    - valeur: aucun
+      moment: 2
+      choix: Les Hill me tiennent avec ma dette.
+      groupe: g37
+    - valeur: encours
+      moment: 1
+      choix: 
+      groupe: g41
+    - valeur: aramener
+      moment: 1
+      choix: 
+      groupe: g45
+    - valeur: livree
+      moment: 1
+      choix: 
+      groupe: g49
+  - id: m52
+    nom: Mission 2
+    selon: 
+    etapes: []
+  titre: ChefDesReed
+  personnage: {fileID: 11400000, guid: 62bfd08fb2c3a404180bed5ac976eced, type: 2}
+  cartes:
+  - id: c1
+    type: 0
+    position: {x: -404.8, y: 197.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c31
+    type: 1
+    position: {x: 389.6, y: 200}
+    qui: {fileID: 0}
+    texte: Belle bagnole. Personne ne t'a suivi ?
+    auto: 0
+    duree: 3
+    selon: 
+    groupe: g49
+    appel: 
+    suivante: c32
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c32
+    type: 5
+    position: {x: 767.19995, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g49
+    appel: 
+    suivante: c33
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: reed_prennent_voiture
+      valeurs: []
+    menu: 0
+  - id: c33
+    type: 1
+    position: {x: 1140, y: 200}
+    qui: {fileID: 0}
+    texte: Les Hill n'entendront plus parler de ta dette. Les Reed, eux, s'en souviendront.
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g49
+    appel: 
+    suivante: c51
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c34
+    type: 1
+    position: {x: 150, y: 950}
+    qui: {fileID: 0}
+    texte: Tu l'as ? Gare-la devant moi, que je la voie.
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g45
+    appel: 
+    suivante: 
+    choix:
+    - texte: J'y vais.
+      suivante: c47
+    - texte: Autre chose.
+      suivante: c48
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c35
+    type: 1
+    position: {x: 415.19998, y: 200}
+    qui: {fileID: 0}
+    texte: "Alors, cette voiture ? Elle t'attend dans les r\xE9sidences. Attends
+      la nuit, il y aura moins de monde dehors."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g41
+    appel: 
+    suivante: 
+    choix:
+    - texte: J'y vais.
+      suivante: c43
+    - texte: Autre chose.
+      suivante: c44
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c3
+    type: 4
+    position: {x: -226.4, y: 197.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c4
+    choix: []
+    sinon: c5
+    lignes:
+    - fonction: connait
+      valeurs: []
+    menu: 0
+  - id: c4
+    type: 1
+    position: {x: 150, y: 80}
+    qui: {fileID: 0}
+    texte: Encore toi.
+    auto: 0
+    duree: 2
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c5
+    type: 1
+    position: {x: 150, y: 320}
+    qui: {fileID: 0}
+    texte: "Le fils de Stanley\u2026 On m'a parl\xE9 de toi."
+    auto: 0
+    duree: 2
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c6
+    type: 1
+    position: {x: 550, y: 200}
+    qui: {fileID: 0}
+    texte: Qu'est-ce que tu veux ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Rien. J'y vais.
+      suivante: c21
+    sinon: 
+    lignes: []
+    menu: 1
+  - id: c9
+    type: 4
+    position: {x: 388.00003, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g37
+    appel: 
+    suivante: c10
+    choix: []
+    sinon: c15
+    lignes:
+    - fonction: vol_reed_possible
+      valeurs: []
+    menu: 0
+  - id: c10
+    type: 1
+    position: {x: 738.4, y: 50.4}
+    qui: {fileID: 0}
+    texte: "Les Hill\u2026 On peut t'arranger \xE7a. Il y a une voiture dans les
+      r\xE9sidences des Fox. Tu me l'am\xE8nes ici, et ta dette n'existe plus."
+    auto: 0
+    duree: 5
+    selon: 
+    groupe: g37
+    appel: 
+    suivante: 
+    choix:
+    - texte: "March\xE9 conclu."
+      suivante: c11
+    - texte: "Je vais r\xE9fl\xE9chir."
+      suivante: c14
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c11
+    type: 5
+    position: {x: 1188, y: -49.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g37
+    appel: 
+    suivante: c12
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: reed_confient_vol
+      valeurs: []
+    menu: 0
+  - id: c12
+    type: 1
+    position: {x: 1538.4, y: -49.6}
+    qui: {fileID: 0}
+    texte: 'Elle t''attend. Vas-y la nuit : le soir, la plupart des gens sont chez
+      eux. Et si quelqu''un te voit, il appellera.'
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g37
+    appel: 
+    suivante: c39
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c13
+    type: 2
+    position: {x: 2900, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c14
+    type: 1
+    position: {x: 1188, y: 180}
+    qui: {fileID: 0}
+    texte: Comme tu veux. Mais les Hill, eux, n'attendent pas.
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g37
+    appel: 
+    suivante: c40
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c15
+    type: 1
+    position: {x: 738.4, y: 400}
+    qui: {fileID: 0}
+    texte: "Tu ne dois plus rien aux Hill. On n'a rien \xE0 se dire l\xE0-dessus."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g37
+    appel: 
+    suivante: c40
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c21
+    type: 2
+    position: {x: 1021.6, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c38
+    type: 10
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g37
+    appel: 
+    suivante: c9
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c39
+    type: 2
+    position: {x: 1918.4, y: -49.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g37
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c40
+    type: 11
+    position: {x: 1568, y: 180}
+    qui: {fileID: 0}
+    texte: Dialogue normal
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g37
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c42
+    type: 10
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g41
+    appel: 
+    suivante: c35
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c43
+    type: 2
+    position: {x: 795.19995, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g41
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c44
+    type: 11
+    position: {x: 795.19995, y: 340}
+    qui: {fileID: 0}
+    texte: Dialogue normal
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g41
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c46
+    type: 10
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g45
+    appel: 
+    suivante: c34
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c47
+    type: 2
+    position: {x: 530, y: 950}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g45
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c48
+    type: 11
+    position: {x: 530, y: 1090}
+    qui: {fileID: 0}
+    texte: Dialogue normal
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g45
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c50
+    type: 10
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g49
+    appel: 
+    suivante: c31
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c51
+    type: 2
+    position: {x: 1579.2, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: g49
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 53

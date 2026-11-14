@@ -8,6 +8,9 @@ proposées, dont beaucoup ont été changées ou refusées depuis. En cas de dou
 ### Le but du jeu
 - Le joueur part de **rien** (le petit ranch de Stanley) et veut **devenir le boss de toute la ville** de Beckwood.
 - Le jeu **ne s'arrête pas** quand la dette est payée : la dette n'est qu'un petit début.
+- **Pas d'histoire** (validé le 2026-11-14 : « je ne veux pas faire une histoire : beaucoup de travail, beaucoup de dialogues ; juste des
+  missions, et selon les choix il y a des conséquences ; le joueur peut grossir, tout simplement ») : un jeu ouvert, fait de **missions**
+  (écrites) et de leurs **conséquences** (respect, renommée, argent…) ; le joueur grandit à son rythme.
 
 ### Les clans
 - **Hill** (la ville : police, mairie, commerces, rodéo), **Reed** (le désert, une boutique en ville : REED FEED & SUPPLY, la casse),
@@ -19,6 +22,25 @@ proposées, dont beaucoup ont été changées ou refusées depuis. En cas de dou
 - **Jamais automatique** : acheter, vendre, travailler normalement ne compte pas. Seuls les **choix** du joueur la font bouger.
 - **Aider un clan fait baisser chez son rival** (Hill et Reed sont rivaux ; les Fox sont détestés des deux autres). On peut donc être
   bien avec **deux** clans, et le troisième est contre soi.
+
+### Respect des clans et renommée : deux mesures (validé le 2026-11-14)
+- Benjamin : « au départ, je voulais que le joueur soit puissant, connu selon ses choix ; ensuite s'est ajouté le respect des clans ».
+- **Le RESPECT** (un par clan, −100 à +100 ; ce que le code appelle aujourd'hui « statut social ») : ce que CE clan pense de lui. Il
+  monte en travaillant pour lui, baisse chez son rival. Il donne les **avantages de ce clan** (paliers, ci-dessous).
+- **La RENOMMÉE** (une seule, 0 à 100 ; pas encore codée) : à quel point toute la ville le connaît, sa puissance ; « c'est ce que tu
+  possèdes » (Benjamin). **Ses avantages** (validés le 2026-11-14 : « tout me plaît ») : acheter plus gros (commerces, grands terrains,
+  la banque) ; des portes qui s'ouvrent (les chefs le reçoivent directement, de plus grosses missions mieux payées) ; plus de crédit, à
+  meilleur taux ; ses produits achetés un peu plus cher (« c'est de chez lui ») ; plus d'hommes et de meilleurs employés veulent
+  travailler pour lui ; un témoin qui le reconnaît fuit ou s'en fiche plus souvent. **Le revers** : plus il est connu, plus les clans
+  qui le détestent le surveillent, plus grosses sont les descentes.
+- **Acheter un commerce** (validé : « les Hill ont presque toute la ville, c'est nul de devoir être bien vu d'eux pour la banque ») :
+  la **renommée** décide SI on peut (plus c'est gros, plus il faut être connu) ; le **respect** du clan propriétaire décide seulement du
+  **PRIX** (allié moins cher, ennemi beaucoup plus cher), comme les terres des Fox. (Remplace « argent ET notoriété chez le clan ».)
+- **D'où vient la renommée** (validé, 4 familles ; jamais du travail de tous les jours) : les **clans** (missions, dette effacée ou
+  rachetée : respect + renommée) ; **son empire** (terrains, ranchs, commerces, hommes embauchés, gros troupeau) ; les **exploits
+  publics** (rodéo, compétitions, la meilleure bête de la foire) ; les **coups** qui se savent (vol, bagarre : la victime lui en veut).
+- Proposé, pas validé : 5 paliers (Inconnu 0, Un nom 20, Quelqu'un 40, Une figure 60, Le boss 80) ; des pertes quand il est humilié
+  (saisie, arrestation, mission ratée) ; les chiffres de chaque source.
 
 ### Les avantages de chaque clan (quand il apprécie le joueur)
 | Clan | Avantages |
@@ -41,9 +63,24 @@ proposées, dont beaucoup ont été changées ou refusées depuis. En cas de dou
   (ex. 6 services en 8 semaines). **Refuser ou oublier, c'est pareil** : chaque service non fait à la date fait **perdre beaucoup de
   notoriété chez les Fox**. **Pas d'interdiction, pas de minuteur** : il peut toujours acheter des terres aux Fox, mais **plus cher**
   tant qu'il est mal vu (le prix suit son statut ; codé : mal vu +50 %, ennemi +100 %).
+- **Les Reed peuvent effacer la dette** (2026-11-14, Benjamin : « les Reed peuvent demander au joueur de voler une voiture pour eux à un
+  résident dans la ville, et ils effacent la dette du joueur »). **Une seule voiture efface TOUTE la dette** (validé le 2026-11-14 : un
+  gros coup risqué, contre les 6 services sur 8 semaines des Fox). **C'est le joueur qui le demande aux Reed** (validé le 2026-11-14 :
+  « comme avec la secrétaire des Fox ») : il va voir leur contact et demande de l'aide pour sa dette. **Le vol ne coûte que s'il est
+  vu** (validé le 2026-11-14) : sans témoin, la dette disparaît, Reed en hausse, rien d'autre ; un témoin le voit → il appelle le
+  shérif (qui arrive) et les Fox le détestent plus. Le risque est dans la façon de voler. Les chiffres (Reed +, Fox −) : à décider.
+  **Le vol** (validé le 2026-11-14) : les Reed **désignent une voiture** (devant une maison des résidences tirée au hasard, comme la
+  mission des Fox) ; il l'**ouvre** (un petit geste, plus long et plus risqué de jour) et la **ramène au chef des Reed** (changé le
+  2026-11-14 : plus la casse ; deux objectifs, « Voler la voiture » coché en montant dedans, puis « Ramener la voiture au chef des
+  Reed ») : le chef la prend, la dette est effacée. **Chiffres** (validés le 2026-11-14, revus le même jour) : Reed +5 à la livraison ; vu par
+  un témoin : Fox −10. Le chef conseille la nuit (le soir, la plupart des habitants sont chez eux, pas tous). **À travailler ensemble**
+  (Benjamin, 2026-11-14) : ce que coûtent les missions pas faites, et ce que veulent dire le statut et le respect chez chaque clan. Codé : `VolReed.md`, témoins : `Loi.md`.
+  (Le « une nuit à la banque avec eux » du brouillon plus bas n'a jamais été validé : remplacé par ceci.)
 
 ### L'empire : acheter, puis devenir le boss
-- **Acheter un commerce** demande **l'argent ET de la notoriété** chez le clan propriétaire.
+- **Acheter un commerce** : l'argent + assez de **renommée** ; le **respect** du clan propriétaire change seulement le prix (2026-11-14,
+  voir « Respect des clans et renommée »). **Toujours à vendre** (validé le 2026-11-14 : « le jeu, c'est d'avoir un gros empire et de le
+  grossir ») : pas d'occasion à attendre. Les chiffres (seuils, prix) : à faire avec Benjamin, il ne les a pas encore.
 - **Devenir le boss d'un clan** : il faut **100 de notoriété** chez lui, puis **tuer son chef**.
   - **À 100** : les hommes du clan le suivent ; le chef tué, **il prend sa place** et **tout ce qui appartient au clan** : Fox → l'agence,
     donc **toutes les terres à vendre**, les résidences, la villa ; Hill → leurs commerces de la ville, la banque, l'armurerie, le bureau

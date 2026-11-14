@@ -22,6 +22,8 @@ namespace Ranch
         [Header("Marche")]
         [Tooltip("Vitesse de marche (m/s ; le clip de marche avance à 1,53).")]
         [SerializeField] float vitesseMarche = 1.35f;
+        [Tooltip("Vitesse quand il court (m/s ; un témoin qui fuit). La course du contrôleur avance à 4.")]
+        [SerializeField] float vitesseCourse = 3.6f;
         [Tooltip("Accélération au départ (m/s²).")]
         [SerializeField] float acceleration = 1.8f;
         [Tooltip("Freinage (m/s²) : il ralentit à temps pour s'arrêter pile.")]
@@ -50,6 +52,10 @@ namespace Ranch
         [Header("La tête en marchant")]
         [Tooltip("Sa tête regarde où il va, au plus de cet angle (degrés) de chaque côté.")]
         [SerializeField] float angleTeteMarche = 35f;
+
+        [Header("Le sol")]
+        [Tooltip("En marchant, ses pieds suivent le sol (une pente, un trottoir, un porche) : marches de moins de 0,45 m.")]
+        [SerializeField] bool suivreSol = true;
 
         [Header("Naturel")]
         [Tooltip("Petites différences d'un PNJ à l'autre (part de la vitesse et de la vivacité, tirée une fois).")]
@@ -110,11 +116,17 @@ namespace Ranch
 
         public void AllerA(Vector3 point, Vector3? face = null) => SuivreChemin(new[] { point }, face);
 
-        public void FaireFace(Vector3 direction)
+        public void FaireFace(Vector3 direction) => FaireFace(direction, false);
+
+        // vite : un combat (2026-11-14, Benjamin : « quand il est frappé, il n'est même pas orienté vers moi ») : un pivot rapide, SANS pas
+        // de rotation (leurs clips se battaient avec ceux du combat).
+        public void FaireFace(Vector3 direction, bool vite)
         {
             chemin.Clear();
             index = 0;
             faceFinale = Vector3.ProjectOnPlane(direction, Vector3.up);
+            pivotVif = vite;
+            if (vite && enVirage) ArreterVirage();
             actif = true;
         }
 
@@ -123,7 +135,21 @@ namespace Ranch
             chemin.Clear();
             index = 0;
             faceFinale = null;
+            pivotVif = false;
         }
+
+        // Recule d'un coup reçu (glisse en arrière, ~0,15 s ; sans toucher à son ordre en cours).
+        public void Reculer(Vector3 depuis, float distance)
+        {
+            var dir = Vector3.ProjectOnPlane(transform.position - depuis, Vector3.up);
+            if (dir.sqrMagnitude < 0.0001f) dir = -Avant;
+            reculVitesse = dir.normalized * distance / 0.15f;
+            reculFin = Time.time + 0.15f;
+        }
+
+        bool pivotVif;
+        Vector3 reculVitesse;
+        float reculFin = -1f;
 
         // Le poser d'un coup, face à cette direction (le PNJ apparaît, l'heure a sauté).
         public void Teleporter(Vector3 position, Vector3 face)
@@ -148,10 +174,18 @@ namespace Ranch
             Arreter();
         }
 
+        // Un geste ou un témoin a la main sur lui : sa routine attend (elle ne donne pas d'ordre).
+        public bool Suspendu => suspendu;
+
+        // Il court (un témoin qui fuit) au lieu de marcher, jusqu'à Courir(false).
+        public bool Court { get; private set; }
+        public void Courir(bool oui) => Court = oui;
+
         public void Reprendre()
         {
             if (!suspendu) return;
             suspendu = false;
+            pivotVif = false;
             chemin.Clear();
             chemin.AddRange(cheminGarde);
             index = indexGarde;
@@ -219,6 +253,11 @@ namespace Ranch
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             Preparer();
+            if (Time.time < reculFin)
+            {
+                transform.position += reculVitesse * dt;
+                CollerAuSol();
+            }
 
             // en conversation, debout : il s'arrête, et se tourne vers le joueur s'il est bien sur le côté
             if (EnConversationDebout())
@@ -285,8 +324,8 @@ namespace Ranch
                 }
             }
 
-            // à l'arrêt face à un grand angle : des pas de rotation d'abord
-            if (vitesse < 0.15f && Mathf.Abs(angle) > anglePasDeRotation)
+            // à l'arrêt face à un grand angle : des pas de rotation d'abord (pas en combat ni en courant : il pivote vite)
+            if (vitesse < 0.15f && Mathf.Abs(angle) > anglePasDeRotation && !pivotVif && !Court)
             {
                 Freiner(dt);
                 SeTourner(direction, angle);
@@ -300,7 +339,7 @@ namespace Ranch
             transform.rotation = Quaternion.AngleAxis(pas, Vector3.up) * transform.rotation;
 
             // la vitesse voulue : ralentir dans un virage serré et pour s'arrêter pile au bout
-            float vMax = vitesseMarche * facteur;
+            float vMax = (Court ? vitesseCourse : vitesseMarche) * facteur;
             float virage = Mathf.Clamp01(1f - Mathf.Max(0f, Mathf.Abs(angle) - angleRalentir) / 60f);
             float voulue = vMax * Mathf.Lerp(0.25f, 1f, virage);
             voulue = Mathf.Min(voulue, Mathf.Sqrt(2f * freinage * Mathf.Max(0f, reste)));
@@ -319,6 +358,25 @@ namespace Ranch
                 vitesse = 0f;   // posé pile sur le but (le freinage l'y a amené presque arrêté) : pas de glissade après
             }
             pointRegard = cible + direction.normalized * 1.5f;
+            CollerAuSol();
+        }
+
+        // Les pieds sur le sol sous lui (dehors : la pente, le trottoir) ; rien de touché, ou une marche trop haute : il garde sa hauteur.
+        readonly RaycastHit[] sols = new RaycastHit[8];
+
+        void CollerAuSol()
+        {
+            if (!suivreSol) return;
+            var p = transform.position;
+            int n = Physics.RaycastNonAlloc(p + Vector3.up * 0.8f, Vector3.down, sols, 1.6f, ~0, QueryTriggerInteraction.Ignore);
+            float meilleur = float.MaxValue, y = p.y;
+            for (int i = 0; i < n; i++)
+            {
+                var t = sols[i].transform;
+                if (t == transform || t.IsChildOf(transform)) continue;
+                if (sols[i].distance < meilleur) { meilleur = sols[i].distance; y = sols[i].point.y; }
+            }
+            if (meilleur < float.MaxValue && Mathf.Abs(y - p.y) < 0.45f) transform.position = new Vector3(p.x, y, p.z);
         }
 
         // Le point visé : à `distanceVisee` devant lui le long du chemin (ou le dernier point) ; « reste » : la distance jusqu'au bout.
@@ -345,6 +403,13 @@ namespace Ranch
         bool SeTourner(Vector3 direction, float angle)
         {
             if (Mathf.Abs(angle) < finSeTourner) { ArreterVirage(); return true; }
+            if (pivotVif)
+            {
+                // un combat : pivot rapide, sans pas de rotation
+                float vif = 540f * Time.deltaTime;
+                transform.rotation = Quaternion.AngleAxis(Mathf.Clamp(angle, -vif, vif), Vector3.up) * transform.rotation;
+                return false;
+            }
             if (pasDeRotation && (enVirage || Mathf.Abs(angle) > anglePasDeRotation))
             {
                 if (!enVirage) CommencerVirage(angle > 0f ? 1 : -1);

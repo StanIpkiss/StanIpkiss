@@ -66,5 +66,6 @@ se COCHE (2026-11-13, Benjamin : un retour au joueur qu'il ne doit plus rien aux
 ## Pas encore
 
 - Les **saisies de bêtes** (2e conséquence d'un retard) ; ce que la dette payée ouvre (prêt de la banque ?).
-- Les **sorties Reed et Fox** (effacer / racheter la dette).
+- Les **sorties Reed et Fox** : faites (`ContratFox.md` : rachat ; `VolReed.md` : `Dette.EffacerParReed`, `EffaceeParReed`, 7e valeur
+  sauvée, sortie « Effacée par les Reed » de « Selon la dette… »).
 - Un vrai banquier habillé et son dialogue (Benjamin) ; l'intérieur de la banque.

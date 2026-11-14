@@ -1,7 +1,7 @@
 # Le contrat des Fox (rachat de la dette)
 
-Relu le 2026-11-13 (création, demande de Benjamin). Codé, compile ; pas vu en jeu. Première étape : le rachat et le compte des services ;
-les services eux-mêmes (livrer des œufs, une bête, mettre la pression sur un habitant) viennent ensuite.
+Relu le 2026-11-13 (création, demande de Benjamin ; puis le service de l'habitant). Codé, compile ; le rachat vu en jeu. Restent les
+livraisons (œufs, bête).
 
 ## L'idée (validée, `ClansMecaniques.md` bloc ★)
 
@@ -48,7 +48,7 @@ chez eux (agence, `Clans.md`). Chaque service fait : **Fox +3, Hill −1, Reed �
 
 ## Sauvegarde
 
-`Sauvegarde.Partie.contratFox` (état, donnés, jour limite, puis 1 par service fait). Pas de `Sauvegarde` dans la carte principale pour
+`Sauvegarde.Partie.contratFox` (détail : voir le service de l'habitant plus bas). Pas de `Sauvegarde` dans la carte principale pour
 l'instant.
 ## Le patron des Fox (2026-11-13, Benjamin : « pas à la secrétaire de gérer ça : le joueur va parler au patron, dans son bureau »)
 
@@ -77,8 +77,36 @@ l'instant.
   Fox** » (`accompagner_patron_fox`, termine le dialogue) : le PNJ à qui l'on parle emmène le joueur au bureau des Fox le plus proche.
 - Ouvert : le nom du patron (Benjamin s'en occupe dans le créateur).
 
+## Service « Faire payer des habitants » (2026-11-13, codé, compile ; pas vu en jeu)
+
+Benjamin : « il récupère la somme et doit l'emmener au **patron** ; il ne peut pas garder les sous ».
+- **`DebiteurFox`** (`Scripts/Clans`) sur un PNJ : `somme` due ($, 300 par défaut, réglée sur le prefab), `Maison` (lecture). Prefab :
+  **Ranch > PNJ > Créer le prefab HabitantDebiteurFox** (capsule, `VendeurMenu` « Parler », `DebiteurFox` ; jamais écrasé ; ajouté tout
+  seul à `ReglagesRanch.habitantsDebiteursFox`). Un habitant = une fiche (créateur) + un dialogue ; un 2e : dupliquer le prefab, autre
+  fiche, l'ajouter à la liste.
+- **Une maison au hasard** (2026-11-13, Benjamin : « prends une maison au hasard pour la mission ») : quand la secrétaire donne les
+  services, le contrat tire une maison DIFFÉRENTE par habitant à faire payer parmi les `Lot` du groupe « Quartier résidentiel »
+  (`ContratFox.ChoisirMaisons`) et y pose l'habitant (`PoserDebiteurs` : le prefab de la liste, un différent par maison tant qu'il y en
+  a), **sur le porche, devant la porte, face à la rue** (la `Porte` de la maison, sinon (−2, 0, 4) dans le lot ; au sol par rayon). Payée
+  ou non : sauvé par maison ; reposé au chargement. Personne n'est posé à la main.
+- Dans le dialogue de l'HABITANT (catégorie « Les Fox ») : Si… « **Il doit de l'argent aux Fox** » (`doit_aux_fox`) / « **Il a déjà
+  payé les Fox** » (`a_paye_fox`) ; Faire… « **Il paie ce qu'il doit aux Fox** » (`habitant_paie_fox` ; choix caché s'il a payé ou s'il ne
+  reste plus d'habitant à faire payer dans le contrat) ; mot `@SommeDueFox`. La façon de le faire payer (menace, peur, négocier…) = ses
+  répliques et les cartes qui existent (Peur, statut…).
+- Quand il paie : `ContratFox.Encaisser` → la somme est **portée pour les Fox** (`ArgentPorte`, pas dans `Argent`), objectif
+  « **Rapporter l'argent au patron des Fox** » ; sa maison est marquée payée (il ne paie qu'une fois).
+- La SECRÉTAIRE (services donnés) : Si « Le joueur rapporte l'argent des habitants aux Fox » → « Vous avez l'argent pour Monsieur Fox ?
+  Suivez-moi » → elle l'emmène au bureau. `patron_fox_recoit` compte aussi cet argent comme une affaire.
+- Le PATRON (contrat en cours) : Si argent → « Alors, cet argent ? » → « Le voilà : @ArgentFox. » → Faire… « **Le joueur remet l'argent
+  des habitants au patron** » (`remettre_argent_fox`) : **un service « Habitant » par habitant payé** (objectif « · 1 / 2 », statuts),
+  l'objectif de l'argent se coche.
+- Date passée avec l'argent en poche : l'objectif de l'argent prend une croix, l'argent est perdu (les services manqués comptent déjà).
+- Sauvegarde : `contratFox` = état, donnés, jour limite, argent porté, paiements portés, nombre de services puis un par service, puis
+  (numéro de maison, payée) par habitant.
+- Pas encore : comment le joueur sait QUELLE maison (il attend sur son porche ; une icône sur la carte ou la boussole : à décider).
+
 ## Pas encore
 
-- Les services en jeu : **livrer des œufs** (aux résidences), **livrer une bête** (n'importe laquelle du troupeau), **mettre la pression
-  sur un habitant** (son dialogue). Question ouverte : l'argent de l'habitant est-il rapporté à la secrétaire ?
+- **Livrer des œufs** (aux résidences), **livrer une bête** (n'importe laquelle du troupeau).
+- La façon de mettre la pression sur l'habitant (refus, menace) : à décider avec Benjamin.
 - La secrétaire habillée et son dialogue (Benjamin).

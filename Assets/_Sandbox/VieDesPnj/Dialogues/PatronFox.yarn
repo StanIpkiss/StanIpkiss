@@ -3,21 +3,31 @@
 title: PatronFox
 ---
 <<oublier_cartes>>
-<<jump PatronFox_c4>>
-===
-title: PatronFox_c4
----
 <<if etat_contrat_fox() == "aucun">>
-    <<jump PatronFox_c5>>
-<<elseif etat_contrat_fox() == "encours">>
-    <<jump PatronFox_c20>>
-<<elseif etat_contrat_fox() == "rempli">>
-    <<jump PatronFox_c21>>
-<<elseif etat_contrat_fox() == "rate">>
-    <<jump PatronFox_c22>>
-<<else>>
-    <<stop>>
+    <<entrer_sous_dialogue>>
+    <<lier_sortie "Dialogue normal" "PatronFox__normal">>
+    <<jump PatronFox_c47>>
 <<endif>>
+<<if etat_contrat_fox() == "encours">>
+    <<entrer_sous_dialogue>>
+    <<lier_sortie "Dialogue normal" "PatronFox__normal">>
+    <<jump PatronFox_c49>>
+<<endif>>
+<<if etat_contrat_fox() == "rempli">>
+    <<entrer_sous_dialogue>>
+    <<lier_sortie "Dialogue normal" "PatronFox__normal">>
+    <<jump PatronFox_c52>>
+<<endif>>
+<<if etat_contrat_fox() == "rate">>
+    <<entrer_sous_dialogue>>
+    <<lier_sortie "Dialogue normal" "PatronFox__normal">>
+    <<jump PatronFox_c55>>
+<<endif>>
+<<jump PatronFox__normal>>
+===
+title: PatronFox__normal
+---
+<<jump PatronFox_c23>>
 ===
 title: PatronFox_c5
 ---
@@ -80,17 +90,17 @@ title: PatronFox_c13
 title: PatronFox_c20
 ---
 PatronFox: Vous me devez encore des services : {services_fox_faits()} sur {services_fox_dus()}, avant le jour {jour_limite_fox()}. Ne me faites pas attendre. #qui:2d8f0c2dffe3
-<<jump PatronFox_c23>>
+<<jump PatronFox_c50>>
 ===
 title: PatronFox_c21
 ---
 PatronFox: Vous avez tenu parole. J'aime travailler avec des gens fiables. #qui:2d8f0c2dffe3
-<<jump PatronFox_c23>>
+<<jump PatronFox_c53>>
 ===
 title: PatronFox_c22
 ---
 PatronFox: Je vois de quel type vous êtes,. Revenez quand vous aurez quelque chose d'intéressant à me proposer. #qui:2d8f0c2dffe3
-<<jump PatronFox_c23>>
+<<jump PatronFox_c56>>
 ===
 title: PatronFox_c23
 ---
@@ -131,6 +141,59 @@ PatronFox: Ma porte reste ouverte. Pour l'instant. #qui:2d8f0c2dffe3
 title: PatronFox_c37
 ---
 <<jump {sortie_vers("Refusé", "PatronFox__fin")}>>
+===
+title: PatronFox_c41
+---
+<<if argent_fox_a_remettre()>>
+    <<jump PatronFox_c42>>
+<<else>>
+    <<jump PatronFox_c20>>
+<<endif>>
+===
+title: PatronFox_c42
+---
+<<retenir_carte "PatronFox_c42">>
+PatronFox: Alors, cet argent ? #qui:2d8f0c2dffe3
+-> Le voilà : {argent_fox_porte()}. #visible:argent_fox_a_remettre
+    <<jump PatronFox_c43>>
+===
+title: PatronFox_c43
+---
+<<remettre_argent_fox>>
+<<jump PatronFox_c44>>
+===
+title: PatronFox_c44
+---
+PatronFox: Bien. Les Fox n'oublient jamais ce qu'on leur doit. Il vous reste {services_fox_restants()} services. #qui:2d8f0c2dffe3
+<<jump PatronFox_c50>>
+===
+title: PatronFox_c47
+---
+<<jump PatronFox_c5>>
+===
+title: PatronFox_c49
+---
+<<jump PatronFox_c41>>
+===
+title: PatronFox_c50
+---
+<<stop>>
+===
+title: PatronFox_c52
+---
+<<jump PatronFox_c21>>
+===
+title: PatronFox_c53
+---
+<<stop>>
+===
+title: PatronFox_c55
+---
+<<jump PatronFox_c22>>
+===
+title: PatronFox_c56
+---
+<<stop>>
 ===
 title: PatronFox__fin
 ---

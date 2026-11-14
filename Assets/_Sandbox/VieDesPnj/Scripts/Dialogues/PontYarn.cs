@@ -93,6 +93,32 @@ namespace Ranch
         [YarnFunction("statut_fox_min"), ConditionDialogue("Le statut du joueur chez les Fox est d'au moins…", "(-100 à 100)", Categorie = "Le joueur")]
         public static bool StatutFoxMin(float valeur) => StatutSocial.ValeurDe(MainsEnCours, Clan.Fox) >= valeur;
 
+        // ───── un TÉMOIN qui vient parler au joueur (Docs/Loi.md, 2026-11-14 : réaction « confronter ») ─────
+        [YarnFunction("vient_de_voir_delit"), ConditionDialogue("Il vient de voir le joueur commettre un délit", Categorie = "Les témoins")]
+        public static bool VientDeVoirDelit() => MemoirePnj.Souvient(PnjEnCours, TemoinPnj.SouvenirDelit) && MemoirePnj.JoursDepuis(PnjEnCours, TemoinPnj.SouvenirDelit) == 0;
+
+        [YarnCommand("temoin_appelle"), ActionDialogue("Il appelle pour dénoncer ce qu'il a vu", Termine = true, Categorie = "Les témoins", Visible = "vient_de_voir_delit")]
+        public static void TemoinAppelle()
+        {
+            var temoin = TemoinPnj.De(PnjObjetEnCours);
+            if (temoin) temoin.AppelerDepuisDialogue();
+        }
+
+        [YarnCommand("temoin_oublie"), ActionDialogue("Il oublie ce qu'il a vu (il ne dénoncera pas)", Categorie = "Les témoins", Visible = "vient_de_voir_delit")]
+        public static void TemoinOublie()
+        {
+            var temoin = TemoinPnj.De(PnjObjetEnCours);
+            if (temoin) temoin.Oublier();
+            else MemoirePnj.Oublier(PnjEnCours, TemoinPnj.SouvenirDelit);
+        }
+
+        // la RENOMMÉE (Docs/Renommee.md, 2026-11-14) : toute la ville, pas un clan
+        [YarnFunction("renommee_min"), ConditionDialogue("La renommée du joueur est d'au moins…", "(0 à 100)", Categorie = "Le joueur")]
+        public static bool RenommeeMin(float valeur) => Renommee.ValeurDe(MainsEnCours) >= valeur;
+
+        [YarnCommand("changer_renommee"), ActionDialogue("Changer la renommée du joueur de…", "(+ ou -)", Categorie = "Le joueur")]
+        public static void ChangerRenommee(float ecart) => Renommee.Changer(MainsEnCours, ecart);
+
         // avec un enclos de vente (EnclosVente) : des bêtes déposées dedans ; sans enclos : une bête menée (ou la remorque) à portée
         [YarnFunction("bete_amenee"), ConditionDialogue("Des bêtes à vendre lui sont amenées (son enclos, au licol ou en remorque)", Categorie = "Commerce")]
         public static bool BeteAmenee() => AcheteurEnCours && MainsEnCours && AcheteurEnCours.BeteApportee(MainsEnCours);
@@ -103,8 +129,38 @@ namespace Ranch
         // La dette envers les Hill (Docs/Dette.md, 2026-11-13) : pour le dialogue du banquier.
         // La carte « Selon la dette… » : une sortie par situation (la première qui s'applique, dans cet ordre).
         [YarnFunction("etat_dette"), SelonDialogue("Selon la dette…", "finie=Dette remboursée", "rachetee=Rachetée par les Fox", "retard=En retard",
-            "due=Échéance de la semaine due", "payee=Échéance payée")]
-        public static string EtatDette() => Dette.Rachetee ? "rachetee" : Dette.Finie ? "finie" : Dette.EcheancePayee ? "payee" : Dette.EnRetard ? "retard" : "due";
+            "due=Échéance de la semaine due", "payee=Échéance payée", "effacee=Effacée par les Reed")]
+        public static string EtatDette() => Dette.Rachetee ? "rachetee" : Dette.EffaceeParReed ? "effacee" : Dette.Finie ? "finie" : Dette.EcheancePayee ? "payee" : Dette.EnRetard ? "retard" : "due";
+
+        // ───── les Reed effacent la dette contre une voiture volée (Docs/VolReed.md, 2026-11-14) : dans le dialogue du CHEF des Reed ─────
+        // (le contexte d'abord : le chef parle de la voiture avant tout ; 2026-11-14, Benjamin : « il me dit tu veux quoi ? alors que la
+        // mission c'est de lui ramener la voiture »)
+        [YarnFunction("etat_vol_reed"), SelonDialogue("Selon le vol pour les Reed…", "aucun=Rien demandé", "encours=Voiture à voler",
+            "aramener=Voiture volée, pas encore ramenée", "livree=Voiture garée devant le chef", "reussi=Dette effacée (voiture prise)")]
+        public static string EtatVolReed()
+        {
+            switch (VolReed.EtatActuel)
+            {
+                case VolReed.Etat.AVoler: return "encours";
+                case VolReed.Etat.ARamener: return "aramener";
+                case VolReed.Etat.Livree: return "livree";
+                case VolReed.Etat.Reussi: return "reussi";
+                default: return "aucun";
+            }
+        }
+
+        [YarnFunction("voiture_livree_reed"), ConditionDialogue("La voiture volée est garée devant le chef des Reed", Categorie = "Les Reed")]
+        public static bool VoitureLivreeReed() => VolReed.Livree;
+
+        [YarnCommand("reed_prennent_voiture"), ActionDialogue("Les Reed prennent la voiture (dette effacée)", Categorie = "Les Reed", Visible = "voiture_livree_reed")]
+        public static void ReedPrennentVoiture() => VolReed.PrendreVoiture();
+
+        [YarnFunction("vol_reed_possible"), ConditionDialogue("Les Reed peuvent effacer sa dette (une voiture à voler)", Categorie = "Les Reed")]
+        public static bool VolReedPossible() => VolReed.PeutConfier;
+
+        // le choix disparaît une fois le vol confié, ou sans dette envers les Hill
+        [YarnCommand("reed_confient_vol"), ActionDialogue("Les Reed confient le vol d'une voiture (dette effacée à la livraison)", Categorie = "Les Reed", Visible = "vol_reed_possible")]
+        public static void ReedConfientVol() => VolReed.Confier();
 
         // ───── le contrat des Fox (rachat de la dette contre des services ; Docs/ContratFox.md) ─────
         [YarnFunction("etat_contrat_fox"), SelonDialogue("Selon le contrat des Fox…", "aucun=Pas de contrat", "encours=Services en cours",
@@ -129,7 +185,7 @@ namespace Ranch
             float statut = StatutSocial.ValeurDe(MainsEnCours, Clan.Fox);
             if (statut >= (r ? r.statutRendezVousToujours : 20f)) return true;
             if (statut < (r ? r.statutRendezVousRefuse : -20f)) return false;
-            return ContratFox.PeutRacheter;
+            return ContratFox.PeutRacheter || ContratFox.ArgentARemettre;   // une affaire : sa dette, ou l'argent des habitants à remettre
         }
 
         // La secrétaire (le PNJ à qui l'on parle) emmène le joueur au bureau du patron le plus proche ; il la suit ; une fois entré, elle
@@ -171,6 +227,36 @@ namespace Ranch
         // (le premier service pas encore fait ; les livraisons compteront le leur toutes seules quand elles existeront)
         [YarnCommand("service_fox_reussi"), ActionDialogue("Service des Fox : réussi", Categorie = "Les Fox", Visible = "service_fox_a_faire")]
         public static void ServiceFoxReussi() => ContratFox.ServiceReussi();
+
+        // ───── Faire payer un habitant (DebiteurFox ; 2026-11-13, Benjamin : « il récupère la somme et doit l'emmener au patron ; il ne
+        // peut pas garder les sous ») : dans le dialogue de l'HABITANT, puis la remise dans celui du PATRON ─────
+
+        static DebiteurFox DebiteurEnCours => DebiteurFox.De(PnjObjetEnCours);
+
+        [YarnFunction("doit_aux_fox"), ConditionDialogue("Il doit de l'argent aux Fox (pas encore payé)", Categorie = "Les Fox")]
+        public static bool DoitAuxFox() { var d = DebiteurEnCours; return d && d.Doit; }
+
+        [YarnFunction("a_paye_fox"), ConditionDialogue("Il a déjà payé les Fox", Categorie = "Les Fox")]
+        public static bool APayeFox() { var d = DebiteurEnCours; return d && d.APaye; }
+
+        // le choix qui fait payer n'a un sens que s'il doit encore ET qu'il reste un habitant à faire payer dans le contrat
+        [YarnFunction("habitant_peut_payer_fox")]
+        public static bool HabitantPeutPayerFox() => DoitAuxFox() && ContratFox.PeutEncaisser;
+
+        [YarnCommand("habitant_paie_fox"), ActionDialogue("Il paie ce qu'il doit aux Fox (le joueur porte l'argent au patron)", Categorie = "Les Fox", Visible = "habitant_peut_payer_fox")]
+        public static void HabitantPaieFox() => ContratFox.Encaisser(DebiteurEnCours);
+
+        [YarnFunction("somme_due_fox"), MotDialogue("SommeDueFox", "ce que ce PNJ doit aux Fox ($)")]
+        public static string SommeDueFox() => DebiteurEnCours ? Dette.Montant(DebiteurEnCours.Somme) : Dette.Montant(0);
+
+        [YarnFunction("argent_fox_a_remettre"), ConditionDialogue("Le joueur rapporte l'argent des habitants aux Fox", Categorie = "Les Fox")]
+        public static bool ArgentFoxARemettre() => ContratFox.EnCours && ContratFox.ArgentARemettre;
+
+        [YarnCommand("remettre_argent_fox"), ActionDialogue("Le joueur remet l'argent des habitants au patron (services réussis)", Categorie = "Les Fox", Visible = "argent_fox_a_remettre")]
+        public static void RemettreArgentFox() => ContratFox.RemettreArgent();
+
+        [YarnFunction("argent_fox_porte"), MotDialogue("ArgentFox", "l'argent des habitants que le joueur porte pour les Fox ($)")]
+        public static string ArgentFoxPorte() => Dette.Montant(ContratFox.ArgentPorte);
 
         [YarnFunction("services_fox_restants"), MotDialogue("ServicesRestants", "les services qu'il reste à rendre aux Fox")]
         public static int ServicesFoxRestants() => ContratFox.ServicesRestants;
@@ -334,6 +420,23 @@ namespace Ranch
             if (acheteur) acheteur.OuvrirVente(MainsEnCours);
         }
 
+        // Ramener un véhicule perdu (2026-11-14, Benjamin : « une option où le joueur peut ramener son véhicule au magasin, s'il l'a perdu ;
+        // dans le dialogue du vendeur ; le joueur précise quelle voiture ») : la fenêtre « Quel véhicule ramener ? » (MenuRappelVehicule) ;
+        // il revient sur la place de retrait de la boutique de ce PNJ (sinon près du PNJ). Grisé s'il n'a aucun véhicule.
+        [YarnCommand("ramener_vehicule"), ActionDialogue("Ramener un de ses véhicules au magasin (il choisit lequel)", Termine = true, Categorie = "Commerce",
+            Possible = "a_un_vehicule")]
+        public static void RamenerVehicule()
+        {
+            MenuDialogue.FermerMaintenant();
+            if (!MainsEnCours) return;
+            var boutique = PnjObjetEnCours ? PnjObjetEnCours.GetComponentInParent<Boutique>() : null;
+            var place = boutique && boutique.PlaceRetrait ? boutique.PlaceRetrait : PnjObjetEnCours;
+            MenuRappelVehicule.Ouvrir(MainsEnCours, place);
+        }
+
+        [YarnFunction("a_un_vehicule"), ConditionDialogue("Le joueur a au moins un véhicule (acheté, ou son pick-up)", Categorie = "Commerce")]
+        public static bool AUnVehicule() => !VehiculesDuJoueur.Aucun;
+
         // La carte de l'agence des Fox (2026-11-12, Benjamin : « un personnage pour avoir un dialogue et ouvrir la carte ») : l'agence du PNJ
         // s'il en porte une (MenuAgenceFox sur lui ou ses parents), sinon la plus proche de lui dans la scène (l'accueil de l'agence). Rien à
         // régler sur le personnage.
@@ -377,6 +480,15 @@ namespace Ranch
 
         static bool Vrai(string nom)
         {
+            // « f=v » : la situation f (une fonction Selon… sans paramètre) vaut v (le choix d'une étape de mission dans le menu)
+            int egal = nom.IndexOf('=');
+            if (egal > 0)
+            {
+                var m = System.Linq.Enumerable.FirstOrDefault(typeof(PontYarn).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static),
+                    x => x.ReturnType == typeof(string) && x.GetParameters().Length == 0 &&
+                                         ((YarnFunctionAttribute)System.Attribute.GetCustomAttribute(x, typeof(YarnFunctionAttribute)))?.Name == nom.Substring(0, egal));
+                return m != null && (string)m.Invoke(null, null) == nom.Substring(egal + 1);
+            }
             if (fonctionsSansParametre == null)
             {
                 fonctionsSansParametre = new System.Collections.Generic.Dictionary<string, System.Reflection.MethodInfo>();

@@ -35,7 +35,7 @@ namespace Ranch
         void Update()
         {
             // On lit la pancarte sur place : on peut tourner la tête mais pas marcher.
-            joueur.DeplacementBloque = mains.Occupe || mains.Vehicule || mains.Monture || mains.Pancarte || mains.Siege;
+            joueur.DeplacementBloque = mains.Occupe || mains.Vehicule || mains.Monture || mains.Pancarte || mains.Siege || PoingsJoueur.KO;
             // En selle : les jauges du cheval en bas de l'écran (pas pendant un mini-jeu).
             interfaceJeu.AfficherMonture(mains.Monture && mains.Monture.EnSelle && !mains.MiniJeuEnCours ? mains.Monture : null);
 
@@ -155,6 +155,8 @@ namespace Ranch
             }
             // Le tutoriel n'a pas encore expliqué [E] (sauf pour cet objet-là) : rien à utiliser.
             if (cible != null && !ActionsJoueur.PeutUtiliser(cible)) cible = null;
+            // Un véhicule exposé à vendre (parking d'un concessionnaire) : rien tant qu'il n'est pas acheté.
+            if (cible != null && VehiculeEnVitrine.Bloque(cible)) cible = null;
             // L'état d'une bête (vache, poule, cheval) ne se lit plus en la visant : il est dans sa roue d'actions (Animal.ActionsRoue).
             if (cible is not IActionsRoue) appuiRoue = null;
 

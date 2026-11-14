@@ -76,6 +76,73 @@ du tutoriel remplacée par une `Boutique` « Boots & Saddles » : Harnachement =
 lasso) ; copie `Sauvegardes/CartePrincipale-avant-sellerie.unity` ; posé derrière le comptoir de « BOOTS & SADDLES », sous « PNJ de
 Beckwood », horaires. Relançable. Pas vu en jeu.
 
+**Le marché aux bêtes de la carte principale (2026-11-14 ; codé, compile, pas vu)** : inventaire du jour — sur la carte, on ne pouvait
+ni acheter de bêtes ni de matériel agricole (abreuvoirs, mangeoires, râteliers, quad, citerne ; à faire ensuite), et la sellerie n'a pas de
+dialogue. Benjamin : le marché d'abord, « je le place moi-même ». « Ranch > PNJ > Poser le marché aux bêtes ici (objet sélectionné ou
+centre de la vue, carte principale) » (`Editor/Pnj/PoserMarcheBetesCarte.cs`) : pose le prefab `Prefabs/NPC/PnjMarcheBetes` (créé une
+fois : copie du quincaillier, sa boutique remplacée par `MenuMarche` sur le PNJ : veau femelle, veau mâle, vache, taureau, dans l'interface
+des commerces ; la bête arrive à l'enfant « ArriveeBetes », 3,5 m devant lui, au licol ; pas de poule : Reed Feed en vend) sur l'objet
+sélectionné, sinon au centre de la vue Scene, tourné vers la caméra de la vue ; copie `Sauvegardes/CartePrincipale-avant-marche-betes.unity` ;
+sous « PNJ de Beckwood », horaires. Déjà posé : seulement sélectionné. Sa fiche `CreatorPersonnages/MarchandBetes` (apparence tirée au
+hasard, à retoucher dans le créateur) et son dialogue `MarchandBetes` (forme de celui du quincaillier : « Voir les bêtes » → `<<boutique>>`).
+
+Le marché aux bêtes : posé et essayé par Benjamin le 2026-11-14 (« tout marche niquel »).
+
+**Le matériel agricole de la carte principale (2026-11-14 ; codé, compile, pas vu)** : « Ranch > PNJ > Poser le matériel agricole ici »
+(`Editor/Pnj/PoserMaterielAgricoleCarte.cs`, mêmes briques que le marché : `PoserMarchandIci`, `PrefabDeMarchand`, `FicheDeMarchand`,
+`DialogueDeMarchand` dans `PoserMarcheBetesCarte.cs`). Prefab `Prefabs/NPC/PnjMaterielAgricole` : une `Boutique` « Matériel agricole » —
+Pâturages (abreuvoirs simple, double, relié à la source, grand râtelier), Poulaillers (abreuvoirs et mangeoires, 3 tailles). **Pas de
+véhicules** (Benjamin, 2026-11-14 : « ça sera un PNJ qui vend des véhicules de travail, fait exprès » ; le prefab fait avant avec la
+citerne et le quad les a perdus tout seul : `SansVehiculesAuMaterielAgricole`). Le seau, la bonbonne, les brouettes restent à la
+quincaillerie, le lasso à la sellerie. `Boutique.Caracteristiques` montre aussi les contenances des abreuvoirs, râteliers, mangeoires.
+Fiche `MarchandMaterielAgricole` (apparence au hasard) et son dialogue (« Voir le matériel »).
+**Vendre des véhicules** (prêt pour le futur vendeur de véhicules de travail) : `Boutique.vehicules` (`VehiculeEnVente` : le véhicule GARÉ
+DANS LA SCÈNE et caché jusqu'à l'achat, un seul exemplaire, « Possédé » ensuite ; prix des réglages `prixCiterne` / `prixQuad` selon sa
+`Citerne` / `QuadFoin`, ou à part ; objet requis facultatif).
+
+Le matériel agricole : posé par Benjamin le 2026-11-14.
+
+**Le dialogue du sellier (2026-11-14 ; compile, pas vu)** : sa fiche `PnjSellerie` n'avait pas de dialogue. `Editor/Pnj/DialogueSellerie.cs`
+le crée UNE fois après la compilation (aussi « Ranch > PNJ > Dialogue de base du sellier (s'il n'en a pas) ») : `Graphes/Sellier`, même
+forme que les autres marchands (« Voir la sellerie » → `<<boutique>>`), relié à la fiche ; rien dans la scène. Le nom affiché est celui de
+la fiche (« PnjSellerie ») : à renommer dans le créateur.
+
+**Beckwood Trucks : les véhicules de travail (2026-11-14 ; compile, pas vu)** — Benjamin : « un grand espace avec un parking et les voitures
+garées, avec le bâtiment Beckwood Trucks » ; il vend la voiture citerne (`prixCiterne`), le quad avec remorque (`prixQuad`), la remorque à
+bétail (`prixRemorqueBetail`, FICTIF 2 500, section « Véhicules de travail ») ; pick-ups en décor ; aucune condition d'achat.
+« Ranch > PNJ > Poser ou refaire Beckwood Trucks (vendeur et parking propre, carte principale) » (`Editor/Pnj/PoserBeckwoodTrucks.cs`) ;
+relançable : le vendeur déjà posé reste à sa place, le PARKING EST NETTOYÉ d'abord (Benjamin : « attention, il y a l'ancien
+concessionnaire, refais-le propre » : les 8 pick-ups de l'ancien concessionnaire, enfants du bâtiment, posés par `ConstructeurQuartiers`, et
+ceux d'un passage précédent ; `VehiculesDuParking`, jamais la `Camionnette` du joueur), puis tout est regaré. Trouve l'enseigne
+« BECKWOOD TRUCKS » (prefab `Ville/Concessionnaire`, parking de 40 × 14 m devant la vitrine) ; le vendeur `Prefabs/NPC/PnjConcessionnaire`
+(Boutique « Beckwood Trucks » sans articles, 3 `vehicules` : catégories « Véhicules de fonction » (citerne, quad) et « Support
+véhicule » (remorque), demandées par Benjamin le 2026-11-14) devant la vitrine, tourné vers le parking ; sur le
+parking, une rangée de 6 places nez vers la rue : les 3 véhicules à vendre VISIBLES, en vitrine (`VehiculeEnVitrine` : `Interaction` ne
+propose rien dessus ; acheté, le composant est retiré, le véhicule est au joueur là où il est garé ; « Possédé » ensuite), et des pick-ups
+décor dans les places libres (une place déjà occupée compte comme décor), sous « Parking de Beckwood Trucks » ; copie
+`Sauvegardes/CartePrincipale-avant-beckwood-trucks.unity`. Fiche `VendeurBeckwoodTrucks` + dialogue (« Voir les véhicules »). Une remorque
+sans pick-up réglé prend la `Camionnette` de la scène (`Remorque.Start`).
+
+**Où récupérer un véhicule acheté (2026-11-14 ; compile, pas vu)** — Benjamin : « quand le joueur achète, un message avec comme choix :
+chercher le véhicule au magasin (ici) ou le livrer chez le joueur (choix de la propriété) ». `MenuMagasin.Produit.livraisons` +
+`livrerA(index)` (0 = au magasin) ; `MenuCommerce` : après « Oui », une 2e carte « Où récupérer … ? » avec DEUX boutons (Benjamin) :
+« Au magasin » et « Choisir mon ranch » → la CARTE (le dessin de l'agence des Fox, cadré sur ses habitations) avec SEULEMENT ses
+habitations (`ProprietesJoueur.Habitations()` : les zones qui ont son PC ; `Destination.surCarte` / `position`), icône maison, nom au
+survol ; un clic paie et livre (`AcheterDepuis(produit, n, lieu)`), annonce « … : livré à … ». [E] / Échap : rien n'est acheté. Sans
+habitation : pas de question. Livré = garé sur une place libre et plate à 5 m de la limite (`ProprietesJoueur.PlaceLivraison`). AU
+MAGASIN : sur la PLACE DE RETRAIT (`Boutique.placeRetrait`, devant l'atelier de Beckwood Trucks, marquée de blanc, posée par l'outil) ;
+déjà prise : juste à côté (`ProprietesJoueur.GarerSurPlace`, à droite, à gauche, de plus en plus loin). Gratuit et immédiat pour l'instant.
+
+**Plusieurs véhicules, et les ramener (2026-11-14 ; compile, pas vu)** — Benjamin : « le joueur peut acheter plusieurs véhicules, pas
+qu'un » ; « une option où le joueur peut ramener son véhicule au magasin s'il l'a perdu, dans le dialogue du vendeur ; il précise quelle
+voiture ». Le véhicule du parking RESTE en vitrine : chaque achat en crée un NEUF (copie, `Boutique.Donner`), sans limite ; il entre dans
+`VehiculesDuJoueur` (nom unique : « Voiture citerne 2 »… ; plus son pick-up, la `Camionnette`, « Ton pick-up » ; pas sauvegardé). Action de
+dialogue « Ramener un de ses véhicules au magasin (il choisit lequel) » (`<<ramener_vehicule>>`, grisée sans véhicule : `a_un_vehicule`) →
+`MenuRappelVehicule` (« Quel véhicule ramener ? », une ligne par véhicule avec sa distance ; grisé : on est dedans, remorque attelée, ou
+« Déjà au magasin » à moins de 20 m de la place de retrait, `DejaAuMagasin`) → il
+revient sur la place de retrait (`Boutique.PlaceRetrait`, déjà prise : à côté). Le choix « J'ai perdu un de mes véhicules. » est ajouté
+tout seul (une fois) aux répliques du vendeur de Beckwood Trucks.
+
 **Dialogue des marchands (2026-11-11)** : `VendeurMenu` (tous les PNJ qui vendent : quincaillerie, Reed, foin…) fait comme le boucher : s'il a
 une fiche avec un dialogue, [E] lui parle toujours ; la boutique s'ouvre par l'action de dialogue « Ouvrir sa boutique (ce qu'il vend) »
 (`PontYarn.Boutique`, `<<boutique>>` → `VendeurMenu.OuvrirMenu`). Sans dialogue : [E] ouvre la boutique, comme avant.

@@ -50,6 +50,10 @@ namespace Ranch
         [Range(0f, 1f)] public float muscle;
         [Range(0.9f, 1.1f)] public float tailleTete = 1f;
 
+        [Header("Caractère (0 à 100)")]
+        [Tooltip("Son caractère : ce qu'il fait s'il voit un délit (témoin), plus tard ses choix (Docs/Pnj.md, traits).")]
+        public CaracterePnj caractere = new CaracterePnj();
+
         // Change à chaque retouche dans l'inspecteur : le personnage en Play se rhabille.
         public int Version { get; private set; }
         void OnValidate()

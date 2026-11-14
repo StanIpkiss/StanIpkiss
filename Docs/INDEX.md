@@ -19,9 +19,14 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 | [Commun](Commun.md) | `IInteractif`, la base des mini-jeux `MiniJeu`, les réglages `ReglagesRanch` | `Commun` |
 | [Joueur](Joueur.md) | déplacement, boucle d'interaction, `Mains`, inventaire à 6 cases, argent, modèle animé (Humanoid, pas encore branché) | `Joueur` |
 | [Statut social](StatutSocial.md) | réputation du joueur 0–100 (un par joueur), barre qui n'apparaît que quand elle change, ce qui la fait monter ou baisser | `Joueur`, `UI` |
+| [Renommée](Renommee.md) | la renommée du joueur (0–100, toute la ville) à côté du respect des clans : paliers, barre, essais, cartes, plan en 4 étapes | `Joueur`, `UI` |
 | [Clans](Clans.md) | les clans (Hill, Reed, Fox), leurs territoires tracés sur la carte (`TerritoireClan.ClanEn`), le tracé à la souris, le debug en jeu (F6) | `Clans` |
 | [Dette](Dette.md) | la dette des Hill : échéance chaque semaine, pénalité si manquée, objectif « Payer la banque », banquier (son dialogue), cartes de dialogue « La dette » | `Clans` |
 | [Contrat des Fox](ContratFox.md) | les Fox rachètent la dette : 6 services avant 8 semaines, Fox −10 par service manquant, objectif, cartes « Les Fox » | `Clans` |
+| [Missions](Missions.md) | CONCEPTION : des missions et leurs conséquences (pas d'histoire) ; un bloc par mission, des graphes par étape, qui passent avant le dialogue normal du PNJ | — |
+| [Vol pour les Reed](VolReed.md) | les Reed effacent la dette contre une voiture volée : chef des Reed, voiture garée au hasard rendue conduisible, forcer la portière, casse ; cartes « Les Reed » | `Clans`, `Vehicules` |
+| [Loi : délits et témoins](Loi.md) | `Delits` (un délit déclaré par sa source), `TemoinPnj` (un PNJ voit et réagit selon son caractère : appeler, fuir, confronter, s'en ficher), `CaracterePnj` ; promeneur `FlanerPnj` ; scène d'essai ; plus tard le shérif, les armes | `Loi` |
+| [Combat](Combat.md) | combat à mains nues : `Vie` (K.O. sans mort), `PoingsJoueur` (clic gauche, garde au clic droit), `CombattantPnj`, `EcranCombat` ; vraies animations du pack | `Combat`, `UI` |
 | [Clans : gagner et perdre](ClansMecaniques.md) | CONCEPTION à décider avec Benjamin : ce que chaque clan tient, ce que le joueur gagne et perd par palier, faveurs, progression vers l'empire | — |
 | [Objets](Objets.md) | types d'objets, objets tenus (panier, sac, cigarette, lasso), pose des abreuvoirs/mangeoires | `Objets` |
 | [Animaux](Animaux.md) | bœufs (besoins, comportement, reproduction, évasion), poules, chien, bêtes sauvages | `Animaux` |

@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/MarchandMaterielAgricole.asset ».
+title: MarchandMaterielAgricole
+---
+<<oublier_cartes>>
+<<jump MarchandMaterielAgricole__normal>>
+===
+title: MarchandMaterielAgricole__normal
+---
+<<jump MarchandMaterielAgricole_c6>>
+===
+title: MarchandMaterielAgricole_c3
+---
+<<retenir_carte "MarchandMaterielAgricole_c3">>
+Marchand de matériel agricole: Bonjour {nom_joueur()}. Abreuvoirs, râteliers, mangeoires : tout pour vos bêtes. #qui:9b877a9b3810
+-> Voir le matériel
+    <<jump MarchandMaterielAgricole_c5>>
+-> Non, au revoir.
+    <<jump MarchandMaterielAgricole_c4>>
+===
+title: MarchandMaterielAgricole_c4
+---
+<<stop>>
+===
+title: MarchandMaterielAgricole_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: MarchandMaterielAgricole_c6
+---
+<<if connait_nom()>>
+    <<jump MarchandMaterielAgricole_c7>>
+<<else>>
+    <<jump MarchandMaterielAgricole_c3>>
+<<endif>>
+===
+title: MarchandMaterielAgricole_c7
+---
+<<retenir_carte "MarchandMaterielAgricole_c7">>
+Marchand de matériel agricole: Re-bonjour {nom_joueur()}. Il vous manque quelque chose ? #qui:9b877a9b3810
+-> Voir le matériel
+    <<jump MarchandMaterielAgricole_c9>>
+-> Pas aujourd'hui.
+    <<jump MarchandMaterielAgricole_c8>>
+===
+title: MarchandMaterielAgricole_c8
+---
+<<stop>>
+===
+title: MarchandMaterielAgricole_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: MarchandMaterielAgricole__fin
+---
+<<stop>>
+===

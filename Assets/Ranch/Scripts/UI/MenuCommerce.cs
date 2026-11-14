@@ -555,7 +555,8 @@ namespace Ranch
             if (question)
             {
                 survolImage = -1;
-                SuivreConfirmation();
+                if (LivraisonOuverte) SuivreLivraison();
+                else SuivreConfirmation();
                 SignalerSurvol(survolImage);
                 return true;
             }
@@ -611,7 +612,7 @@ namespace Ranch
         TMP_Text question, detailQuestion;
         string aAcheter;
         int quantiteAAcheter;
-        bool ConfirmationOuverte => confirmation && confirmation.gameObject.activeSelf;
+        bool ConfirmationOuverte => (confirmation && confirmation.gameObject.activeSelf) || LivraisonOuverte;
 
         void ConstruireConfirmation()
         {
@@ -667,6 +668,236 @@ namespace Ranch
         {
             aAcheter = null;
             if (confirmation) confirmation.gameObject.SetActive(false);
+            FermerLivraison();
+        }
+
+        // ───── « Où récupérer … ? » (2026-11-14, Benjamin, les véhicules de Beckwood Trucks) ─────
+        // Après « Oui », pour un produit qui a des livraisons (MenuMagasin.Produit.livraisons) : « Au magasin » (le premier lieu) et, s'il a
+        // des habitations, « Choisir mon ranch » : la CARTE (la même que l'agence des Fox) avec SEULEMENT ses habitations ; un clic sur
+        // l'une paie et livre là. [E] / Échap : rien n'est acheté.
+
+        RectTransform livraison, carteRanchs, imageRanchs;
+        RawImage fondRanchs;
+        Rect zoneRanchs, fenetreRanchs;
+        TMP_Text nomRanchSurvole;
+        readonly List<(RectTransform zone, Image fond, int lieu)> choixLivraison = new List<(RectTransform, Image, int)>();
+        readonly List<(RectTransform marque, Vector3 position, int lieu, string nom)> marquesRanchs = new List<(RectTransform, Vector3, int, string)>();
+        string aLivrer;
+        int quantiteALivrer;
+        bool LivraisonOuverte => (livraison && livraison.gameObject.activeSelf) || CarteRanchsOuverte;
+        bool CarteRanchsOuverte => carteRanchs && carteRanchs.gameObject.activeSelf;
+        const int ChoisirSurLaCarte = -1;
+
+        void OuvrirLivraison(MenuMagasin.Produit produit, string nom, int combien)
+        {
+            FermerLivraison();
+            aLivrer = nom;
+            quantiteALivrer = combien;
+            livraison = FabriqueUI.Rect("Livraison", cadre);
+            Case(livraison, 0f, 0f, L, H);
+            FabriqueUI.Etirer(StyleRanch.Arrondi(livraison, "Voile", new Color(0.1f, 0.06f, 0.04f, 0.45f), 1.6f).rectTransform);
+            bool ranchs = produit.livraisons.Exists(d => d.surCarte);
+            int n = ranchs ? 2 : 1;
+            const float lc = 580f, hb = 64f, ecart = 14f, haut = 120f;
+            float hc = haut + n * (hb + ecart) + 24f;
+            float x = (L - lc) / 2f, y = (H - hc) / 2f;
+            Case(StyleRanch.Arrondi(livraison, "Ombre", new Color(0f, 0f, 0f, 0.3f), 2f).rectTransform, x, y + 6f, lc, hc);
+            var carte = StyleRanch.Surface(livraison, "Carte", TexturesCommerce.Papier(lc, hc, 12f, Fond, FondBas, Filet));
+            Case(carte.rectTransform, x, y, lc, hc);
+            var c = carte.rectTransform;
+            var titre = Ecrire(c, string.Format(Langue.T("Où récupérer {0} ?"), Langue.T(nom)), 30, Encre, StyleRanch.Titre, TextAlignmentOptions.Center);
+            Case(titre.rectTransform, 30f, 32f, lc - 60f, 46f);
+            titre.enableAutoSizing = true;
+            titre.fontSizeMin = 20f;
+            titre.fontSizeMax = 30f;
+            Case(FabriqueUI.Panneau(c, "Trait", Trait).rectTransform, 40f, 98f, lc - 80f, 1.5f);
+            choixLivraison.Clear();
+            choixLivraison.Add(BoutonLivraison(c, produit.livraisons[0].nom, 0, 50f, haut, lc - 100f, hb));
+            if (ranchs) choixLivraison.Add(BoutonLivraison(c, "Choisir mon ranch", ChoisirSurLaCarte, 50f, haut + hb + ecart, lc - 100f, hb));
+            livraison.SetAsLastSibling();
+            animations.SetAsLastSibling();
+        }
+
+        (RectTransform, Image, int) BoutonLivraison(RectTransform parent, string texte, int lieu, float x, float y, float largeur, float hauteur)
+        {
+            var zone = FabriqueUI.Rect(texte, parent);
+            Case(zone, x, y, largeur, hauteur);
+            StyleRanch.Centrer(zone);
+            var fond = StyleRanch.Surface(zone, "Fond", StyleRanch.Relief(largeur, hauteur, 9f, Fond, FondBas, Filet, 0.06f));
+            FabriqueUI.Etirer(fond.rectTransform);
+            Case(Ecrire(zone, Langue.T(texte), 24, Encre, StyleRanch.Grasse, TextAlignmentOptions.Center).rectTransform, 0f, 0f, largeur, hauteur);
+            return (zone, fond, lieu);
+        }
+
+        void FermerLivraison()
+        {
+            aLivrer = null;
+            choixLivraison.Clear();
+            marquesRanchs.Clear();
+            if (livraison) Destroy(livraison.gameObject);
+            if (carteRanchs) Destroy(carteRanchs.gameObject);
+            livraison = carteRanchs = null;
+        }
+
+        void SuivreLivraison()
+        {
+            if (CarteRanchsOuverte) { SuivreCarteRanchs(); return; }
+            int sur = -1;
+            for (int i = 0; i < choixLivraison.Count; i++)
+            {
+                var (zone, fond, _) = choixLivraison[i];
+                bool dessus = zone && SousLaSouris(zone);
+                if (dessus) { sur = i; survolImage = 3000 + i; }
+                StyleRanch.Approcher(fond, dessus ? StyleRanch.Survol : Color.white);
+                StyleRanch.Grossir(zone, dessus, GrossiBouton);
+            }
+            var souris = UnityEngine.InputSystem.Mouse.current;
+            if (souris == null || !souris.leftButton.wasPressedThisFrame || sur < 0) return;
+            int lieu = choixLivraison[sur].lieu;
+            if (lieu == ChoisirSurLaCarte)
+            {
+                SonsInterface.Sons.commun.clic.Jouer();
+                OuvrirCarteRanchs();
+                return;
+            }
+            Livrer(lieu);
+        }
+
+        // Paie et livre au lieu « lieu » (index des livraisons du produit : 0 = au magasin).
+        void Livrer(int lieu)
+        {
+            string nom = aLivrer;
+            int combien = quantiteALivrer;
+            FermerLivraison();
+            var produit = magasin ? magasin.Catalogue().Find(p => p.nom == nom) : null;
+            if (produit == null || produit.refus != null) { SonsInterface.Sons.commun.refus.Jouer(); return; }
+            int faits = magasin.AcheterDepuis(produit, combien, lieu);
+            if (faits <= 0) { SonsInterface.Sons.commun.refus.Jouer(); return; }
+            MenuBoucher.JouerSonVente();
+            AnimerAchat(produit, faits);
+            if (produit.livraisons != null && lieu < produit.livraisons.Count && produit.livraisons[lieu].annonce != null)
+                Mains.Inventaire.Annoncer(produit.livraisons[lieu].annonce);
+            quantite = 1;
+            prochainCalcul = 0f;
+        }
+
+        // ── la carte : seulement ses habitations ──
+
+        void OuvrirCarteRanchs()
+        {
+            var produit = magasin ? magasin.Catalogue().Find(p => p.nom == aLivrer) : null;
+            if (produit == null || produit.livraisons == null) return;
+            if (livraison) livraison.gameObject.SetActive(false);
+            carteRanchs = FabriqueUI.Rect("Choisir mon ranch", cadre);
+            Case(carteRanchs, 0f, 0f, L, H);
+            FabriqueUI.Etirer(StyleRanch.Arrondi(carteRanchs, "Voile", new Color(0.1f, 0.06f, 0.04f, 0.45f), 1.6f).rectTransform);
+            const float lc = 700f, hc = 720f, cote = 600f;
+            float x = (L - lc) / 2f, y = (H - hc) / 2f;
+            Case(StyleRanch.Arrondi(carteRanchs, "Ombre", new Color(0f, 0f, 0f, 0.3f), 2f).rectTransform, x, y + 6f, lc, hc);
+            var carte = StyleRanch.Surface(carteRanchs, "Carte", TexturesCommerce.Papier(lc, hc, 12f, Fond, FondBas, Filet));
+            Case(carte.rectTransform, x, y, lc, hc);
+            var c = carte.rectTransform;
+            var titre = Ecrire(c, Langue.T("Choisir mon ranch"), 30, Encre, StyleRanch.Titre, TextAlignmentOptions.Center);
+            Case(titre.rectTransform, 30f, 24f, lc - 60f, 46f);
+            Case(FabriqueUI.Panneau(c, "Trait", Trait).rectTransform, 40f, 80f, lc - 80f, 1.5f);
+            // le dessin de la carte (celui de l'agence des Fox), cadré sur ses habitations
+            Case(StyleRanch.Arrondi(c, "Passe-partout", new Color(0.35f, 0.27f, 0.2f), 2f).rectTransform, (lc - cote) / 2f - 3f, 100f - 3f, cote + 6f, cote + 6f);
+            imageRanchs = FabriqueUI.Rect("Image", c);
+            Case(imageRanchs, (lc - cote) / 2f, 100f, cote, cote);
+            fondRanchs = imageRanchs.gameObject.AddComponent<RawImage>();
+            fondRanchs.raycastTarget = false;
+            imageRanchs.gameObject.AddComponent<RectMask2D>();
+            var voile = FabriqueUI.Panneau(imageRanchs, "Voile", new Color(0.97f, 0.94f, 0.88f, 0.32f));
+            FabriqueUI.Etirer(voile.rectTransform);
+            PreparerFondRanchs(produit);
+
+            marquesRanchs.Clear();
+            for (int i = 0; i < produit.livraisons.Count; i++)
+            {
+                var d = produit.livraisons[i];
+                if (!d.surCarte) continue;
+                var marque = FabriqueUI.Rect(d.nom, imageRanchs);
+                marque.anchorMin = marque.anchorMax = new Vector2(0f, 0f);
+                marque.pivot = new Vector2(0.5f, 0.5f);
+                marque.sizeDelta = new Vector2(46f, 46f);
+                var ombre = FabriqueUI.Panneau(marque, "Ombre", new Color(0f, 0f, 0f, 0.3f));
+                ombre.sprite = IconesRoue.Cercle();
+                FabriqueUI.Etirer(ombre.rectTransform, -2f);
+                ombre.rectTransform.anchoredPosition = new Vector2(0f, -2f);
+                var anneau = FabriqueUI.Panneau(marque, "Anneau", new Color(0.95f, 0.74f, 0.3f));
+                anneau.sprite = IconesRoue.Cercle();
+                FabriqueUI.Etirer(anneau.rectTransform);
+                var fond = FabriqueUI.Panneau(marque, "Fond", new Color(0.14f, 0.09f, 0.06f));
+                fond.sprite = IconesRoue.Cercle();
+                FabriqueUI.Etirer(fond.rectTransform, 3f);
+                var dessin = FabriqueUI.Panneau(marque, "Maison", new Color(0.95f, 0.74f, 0.3f));
+                dessin.sprite = IconesCarte.De(IconesCarte.Forme.Maison);
+                dessin.preserveAspect = true;
+                FabriqueUI.Etirer(dessin.rectTransform, 10f);
+                marquesRanchs.Add((marque, d.position, i, d.nom));
+            }
+            // le nom de l'habitation survolée, sous la carte
+            nomRanchSurvole = Ecrire(c, "", 24, Brun, StyleRanch.Grasse, TextAlignmentOptions.Center);
+            Case(nomRanchSurvole.rectTransform, 30f, 100f + cote + 2f, lc - 60f, hc - cote - 110f);
+            carteRanchs.SetAsLastSibling();
+            animations.SetAsLastSibling();
+        }
+
+        // La carte dessinée (d'avance par l'agence, sinon dessinée maintenant) et la fenêtre qui montre toutes ses habitations.
+        void PreparerFondRanchs(MenuMagasin.Produit produit)
+        {
+            var agence = FindAnyObjectByType<MenuAgenceFox>(FindObjectsInactive.Include);
+            Texture texture = null;
+            if (agence && agence.CarteDAvance) { texture = agence.CarteDAvance; zoneRanchs = agence.ZoneDAvance; }
+            else if (CarteDessinee.Prete) { texture = CarteDessinee.Texture; zoneRanchs = CarteDessinee.Zone; }
+            else
+            {
+                zoneRanchs = agence ? agence.ZoneComplete() : new Rect(-450f, -450f, 900f, 900f);
+                if (!CarteDessinee.EnCours) StartCoroutine(CarteDessinee.Dessiner(zoneRanchs));
+            }
+            fondRanchs.texture = texture;
+            fondRanchs.color = texture ? Color.white : new Color(0.9f, 0.86f, 0.78f);
+            // la fenêtre : un carré autour de ses habitations (au moins 300 m, 120 m de marge)
+            bool premier = true;
+            Rect boite = default;
+            foreach (var d in produit.livraisons)
+            {
+                if (!d.surCarte) continue;
+                var p = new Vector2(d.position.x, d.position.z);
+                if (premier) { boite = new Rect(p, Vector2.zero); premier = false; }
+                else boite = Rect.MinMaxRect(Mathf.Min(boite.xMin, p.x), Mathf.Min(boite.yMin, p.y), Mathf.Max(boite.xMax, p.x), Mathf.Max(boite.yMax, p.y));
+            }
+            float cote = Mathf.Max(300f, Mathf.Max(boite.width, boite.height) + 240f);
+            var centre = boite.center;
+            float w = Mathf.Min(1f, cote / Mathf.Max(1f, zoneRanchs.width)), h = Mathf.Min(1f, cote / Mathf.Max(1f, zoneRanchs.height));
+            float u = (centre.x - zoneRanchs.xMin) / zoneRanchs.width - w / 2f, v = (centre.y - zoneRanchs.yMin) / zoneRanchs.height - h / 2f;
+            fenetreRanchs = new Rect(Mathf.Clamp(u, 0f, 1f - w), Mathf.Clamp(v, 0f, 1f - h), w, h);
+            fondRanchs.uvRect = fenetreRanchs;
+        }
+
+        void SuivreCarteRanchs()
+        {
+            // la carte dessinée arrive (dessin en cours à l'ouverture)
+            if (!fondRanchs.texture && CarteDessinee.Prete)
+            {
+                fondRanchs.texture = CarteDessinee.Texture;
+                fondRanchs.color = Color.white;
+            }
+            float cote = imageRanchs.rect.width;
+            int sur = -1;
+            for (int i = 0; i < marquesRanchs.Count; i++)
+            {
+                var (marque, position, _, _) = marquesRanchs[i];
+                float u = (position.x - zoneRanchs.xMin) / zoneRanchs.width, v = (position.z - zoneRanchs.yMin) / zoneRanchs.height;
+                marque.anchoredPosition = new Vector2((u - fenetreRanchs.xMin) / fenetreRanchs.width * cote, (v - fenetreRanchs.yMin) / fenetreRanchs.height * cote);
+                bool dessus = SousLaSouris(marque);
+                if (dessus) { sur = i; survolImage = 4000 + i; }
+                StyleRanch.Grossir(marque, dessus, 1.2f);
+            }
+            nomRanchSurvole.text = sur >= 0 ? Langue.T(marquesRanchs[sur].nom) : "";
+            var souris = UnityEngine.InputSystem.Mouse.current;
+            if (souris == null || !souris.leftButton.wasPressedThisFrame || sur < 0) return;
+            Livrer(marquesRanchs[sur].lieu);
         }
 
         void SuivreConfirmation()
@@ -706,6 +937,13 @@ namespace Ranch
             FermerConfirmation();
             var produit = magasin ? magasin.Catalogue().Find(p => p.nom == nom) : null;
             if (produit == null || produit.refus != null) { SonsInterface.Sons.commun.refus.Jouer(); return; }
+            // plusieurs lieux où le récupérer (ici, ses propriétés) : on demande d'abord où
+            if (!produit.vente && produit.livraisons != null && produit.livraisons.Count > 1 && produit.livrerA != null)
+            {
+                SonsInterface.Sons.commun.clic.Jouer();
+                OuvrirLivraison(produit, nom, combien);
+                return;
+            }
             int faits = magasin.AcheterDepuis(produit, combien);
             if (faits <= 0) { SonsInterface.Sons.commun.refus.Jouer(); return; }
             MenuBoucher.JouerSonVente();

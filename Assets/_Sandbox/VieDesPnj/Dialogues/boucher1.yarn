@@ -3,6 +3,10 @@
 title: boucher1
 ---
 <<oublier_cartes>>
+<<jump boucher1__normal>>
+===
+title: boucher1__normal
+---
 <<jump boucher1_c6>>
 ===
 title: boucher1_c3

@@ -56,6 +56,16 @@ namespace Ranch
         [SerializeField] List<bool> faits = new List<bool>();
         [Tooltip("Le dernier jour de jeu pour faire les services.")]
         [SerializeField] int jourLimite;
+        [Tooltip("L'argent des habitants que le joueur porte POUR les Fox ($ ; pas dans son argent : il ne peut pas le garder).")]
+        [SerializeField] int argentPorte;
+        [Tooltip("Combien d'habitants ont payé sans que l'argent soit encore remis au patron (un service chacun, compté à la remise).")]
+        [SerializeField] int paiementsPortes;
+        [Tooltip("Les maisons des habitants à faire payer (numéro du « Lot » dans le quartier résidentiel), tirées au hasard.")]
+        [SerializeField] List<int> maisons = new List<int>();
+        [Tooltip("Pour chaque maison : l'habitant a payé.")]
+        [SerializeField] List<bool> maisonsPayees = new List<bool>();
+
+        readonly List<GameObject> debiteursPoses = new List<GameObject>();
 
         Temps temps;
 
@@ -106,7 +116,71 @@ namespace Ranch
             instance.donnes = true;
             Objectifs.Cocher(CleSecretaire);
             instance.Afficher();
+            instance.ChoisirMaisons();
+            instance.PoserDebiteurs();
             return true;
+        }
+
+        // ───── Les maisons des habitants (2026-11-13, Benjamin : « prends une maison au hasard pour la mission ») ─────
+
+        // Les maisons du quartier résidentiel des Fox (QuartierResidentiel).
+        static List<Transform> Lots() => QuartierResidentiel.Lots();
+
+        // Une maison différente par habitant à faire payer, au hasard.
+        void ChoisirMaisons()
+        {
+            maisons.Clear();
+            maisonsPayees.Clear();
+            int n = 0;
+            foreach (var s in Liste) if (s.genre == GenreServiceFox.Habitant) n += Mathf.Max(1, s.nombre);
+            var libres = new List<int>();
+            for (int i = 0; i < Lots().Count; i++) libres.Add(i);
+            for (int k = 0; k < n && libres.Count > 0; k++)
+            {
+                int j = Random.Range(0, libres.Count);
+                maisons.Add(libres[j]);
+                maisonsPayees.Add(false);
+                libres.RemoveAt(j);
+            }
+            if (n > 0 && maisons.Count == 0) Debug.LogWarning("Ranch : contrat des Fox : pas de maison (« Lot » sous « Quartier résidentiel ») dans la scène pour les habitants à faire payer.");
+        }
+
+        // Chaque habitant attend sur le porche de sa maison, face à la rue (le prefab de la liste ReglagesRanch.habitantsDebiteursFox, un
+        // différent par maison tant qu'il y en a : chacun sa fiche).
+        void PoserDebiteurs()
+        {
+            foreach (var d in debiteursPoses) if (d) Destroy(d);
+            debiteursPoses.Clear();
+            var r = Reglages;
+            var modeles = r ? r.habitantsDebiteursFox : null;
+            if (maisons.Count == 0) return;
+            if (modeles == null || modeles.Length == 0)
+            {
+                Debug.LogWarning("Ranch : contrat des Fox : aucun habitant à poser (ReglagesRanch > Contrat des Fox > Habitants Debiteurs Fox ; Ranch > PNJ > Créer le prefab HabitantDebiteurFox).");
+                return;
+            }
+            var lots = Lots();
+            for (int k = 0; k < maisons.Count; k++)
+            {
+                if (maisons[k] < 0 || maisons[k] >= lots.Count) continue;
+                var modele = modeles[k % modeles.Length];
+                if (!modele) continue;
+                var lot = lots[maisons[k]];
+                Vector3 place = QuartierResidentiel.DevantPorte(lot);
+                var habitant = Instantiate(modele, place, Quaternion.LookRotation(lot.forward, Vector3.up));
+                habitant.name = $"{modele.name} (maison {maisons[k]})";
+                var debiteur = habitant.GetComponentInChildren<DebiteurFox>(true);
+                if (!debiteur) debiteur = habitant.AddComponent<DebiteurFox>();
+                debiteur.Habiter(maisons[k]);
+                debiteursPoses.Add(habitant);
+            }
+        }
+
+        public static bool MaisonPayee(int maison)
+        {
+            if (!instance) return false;
+            int k = instance.maisons.IndexOf(maison);
+            return k >= 0 && k < instance.maisonsPayees.Count && instance.maisonsPayees[k];
         }
 
         // ───── Un service fait ─────
@@ -136,27 +210,94 @@ namespace Ranch
             return true;
         }
 
+        // Combien de services de cette sorte restent à faire.
+        public static int RestantsDe(GenreServiceFox genre)
+        {
+            if (!instance) return 0;
+            var liste = Liste;
+            int n = 0;
+            for (int k = 0; k < instance.faits.Count; k++)
+            {
+                int m = MissionDe(k);
+                if (!instance.faits[k] && m < liste.Length && liste[m].genre == genre) n++;
+            }
+            return n;
+        }
+
+        // ───── L'argent des habitants (2026-11-13, Benjamin : « il récupère la somme et doit l'emmener au patron ; il ne peut pas garder
+        // les sous ») ─────
+
+        public static int ArgentPorte => instance ? instance.argentPorte : 0;
+        public static bool ArgentARemettre => instance && instance.paiementsPortes > 0;
+
+        // Faire payer un habitant a un sens : contrat en cours, services donnés, et encore un habitant à faire payer (ceux déjà portés compris).
+        public static bool PeutEncaisser => EnCours && instance.donnes && RestantsDe(GenreServiceFox.Habitant) - instance.paiementsPortes > 0;
+
+        // Un habitant paie : la somme est portée pour les Fox ; objectif « Rapporter l'argent au patron des Fox ».
+        public static bool Encaisser(DebiteurFox habitant)
+        {
+            if (!PeutEncaisser || !habitant || !habitant.Doit) return false;
+            int k = instance.maisons.IndexOf(habitant.Maison);
+            if (k < 0) return false;
+            instance.maisonsPayees[k] = true;
+            instance.argentPorte += Mathf.Max(0, habitant.Somme);
+            instance.paiementsPortes++;
+            Objectifs.Ajouter(CleArgent, TexteArgent);
+            return true;
+        }
+
+        // Le joueur remet l'argent au PATRON : un service « Habitant » par paiement porté ; l'objectif de l'argent se coche.
+        public static bool RemettreArgent()
+        {
+            if (!EnCours || !ArgentARemettre) return false;
+            int n = instance.paiementsPortes;
+            instance.paiementsPortes = 0;
+            instance.argentPorte = 0;
+            Objectifs.Cocher(CleArgent);
+            for (int i = 0; i < n; i++) ServiceReussi(GenreServiceFox.Habitant);
+            return true;
+        }
+
+        const string CleArgent = "contrat_fox_argent", TexteArgent = "Rapporter l'argent au patron des Fox";
+
         // ───── La sauvegarde ─────
 
-        // état, donnés (1), jour limite, puis un par service (1 = fait) (null : pas de contrat ici)
+        // état, donnés (1), jour limite, argent porté, paiements portés, nombre de services puis un par service (1 = fait), puis pour
+        // chaque maison d'habitant : son numéro et payée (1) (null : pas de contrat ici)
         public static int[] Instantane()
         {
             if (!instance) return null;
-            var v = new List<int> { (int)instance.etat, instance.donnes ? 1 : 0, instance.jourLimite };
+            var v = new List<int> { (int)instance.etat, instance.donnes ? 1 : 0, instance.jourLimite, instance.argentPorte, instance.paiementsPortes, instance.faits.Count };
             foreach (bool f in instance.faits) v.Add(f ? 1 : 0);
+            for (int k = 0; k < instance.maisons.Count; k++)
+            {
+                v.Add(instance.maisons[k]);
+                v.Add(k < instance.maisonsPayees.Count && instance.maisonsPayees[k] ? 1 : 0);
+            }
             return v.ToArray();
         }
 
         public static void Restaurer(int[] valeurs)
         {
-            if (!instance || valeurs == null || valeurs.Length < 3) return;
+            if (!instance || valeurs == null || valeurs.Length < 6) return;
             instance.etat = (Etat)valeurs[0];
             instance.donnes = valeurs[1] == 1;
             instance.jourLimite = valeurs[2];
+            instance.argentPorte = valeurs[3];
+            instance.paiementsPortes = valeurs[4];
+            int n = Mathf.Clamp(valeurs[5], 0, valeurs.Length - 6);
             instance.faits = new List<bool>();
-            for (int i = 3; i < valeurs.Length; i++) instance.faits.Add(valeurs[i] == 1);
-            if (instance.etat == Etat.EnCours && instance.donnes) instance.Afficher();
+            for (int i = 0; i < n; i++) instance.faits.Add(valeurs[6 + i] == 1);
+            instance.maisons.Clear();
+            instance.maisonsPayees.Clear();
+            for (int i = 6 + n; i + 1 < valeurs.Length; i += 2)
+            {
+                instance.maisons.Add(valeurs[i]);
+                instance.maisonsPayees.Add(valeurs[i + 1] == 1);
+            }
+            if (instance.etat == Etat.EnCours && instance.donnes) { instance.Afficher(); instance.PoserDebiteurs(); }
             else if (instance.etat == Etat.EnCours) Objectifs.Ajouter(CleSecretaire, TexteSecretaire);
+            if (instance.etat == Etat.EnCours && instance.paiementsPortes > 0) Objectifs.Ajouter(CleArgent, TexteArgent);
         }
 
         // ───── Le temps qui passe ─────
@@ -184,6 +325,9 @@ namespace Ranch
             int manquants = ServicesRestants;
             for (int m = 0; donnes && m < Liste.Length; m++)
                 if (FaitsDe(m) < NombreDe(m)) Objectifs.Echouer(PrefixeObjectif + m, Texte(m));
+            if (paiementsPortes > 0) Objectifs.Echouer(CleArgent, TexteArgent);   // trop tard : l'argent n'est plus attendu
+            paiementsPortes = 0;
+            argentPorte = 0;
             var joueur = FindAnyObjectByType<Mains>();
             float perte = (Reglages ? Reglages.perteFoxParServiceManque : 10f) * manquants;
             if (joueur && perte > 0f) StatutSocial.Changer(joueur, Clan.Fox, -perte);

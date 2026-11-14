@@ -28,7 +28,13 @@ namespace Ranch
         [Tooltip("Direction du coude (repère du corps : x vers l'extérieur, y vers le haut, z vers l'avant).")]
         [SerializeField] Vector3 directionCoude = new Vector3(0.6f, -0.7f, -0.2f);
 
-        enum Phase { Aucune, SePlacer, Lever, Accompagner, Relacher }
+        [Header("Téléphoner (un témoin, Docs/Loi.md)")]
+        [Tooltip("Temps (s) pour porter le téléphone à l'oreille, ou le ranger.")]
+        [SerializeField] float tempsTelephone = 0.6f;
+        [Tooltip("Pendant l'appel, la tête se tourne vers ce qu'il regarde, au plus de cet angle (degrés).")]
+        [SerializeField] float angleTeteAppel = 55f;
+
+        enum Phase { Aucune, SePlacer, Lever, Accompagner, Relacher, SortirTelephone, Appeler, RangerTelephone }
 
         Animator animator;
         CorpsPnj corps;
@@ -79,6 +85,42 @@ namespace Ranch
             corps.Suspendre();
             corps.AllerA(place, -recul);
             Passer(Phase.SePlacer);
+        }
+
+        // ───── Téléphoner (2026-11-14, Benjamin : « s'il voit le joueur, il passe un coup de fil ») : la main droite porte un téléphone à
+        // l'oreille (bras en deux segments, comme pour une porte), la tête tournée vers ce qu'il regarde ; « fini » à la fin. Le CORPS est
+        // commandé par celui qui demande (TemoinPnj : il s'arrête et se tourne). Faux sans squelette humanoïde (une capsule).
+        Transform regardeAppel, tete, telephone;
+        float dureeAppel;
+        System.Action finAppel;
+
+        public bool Telephoner(Transform pnj, Transform regarde, float duree, System.Action fini)
+        {
+            if (EnCours || !animator || !animator.isHuman) return false;
+            porteur = pnj ? pnj : transform;
+            regardeAppel = regarde;
+            dureeAppel = duree;
+            finAppel = fini;
+            droite = true;
+            epaule = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            coude = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            main = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            buste = null;
+            tete = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (!main || !tete) return false;
+            // le téléphone : un petit pavé sombre dans la main
+            var t = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(t.GetComponent<Collider>());
+            t.name = "Telephone";
+            t.transform.SetParent(main, false);
+            t.transform.localPosition = new Vector3(0f, 0.08f, 0.02f);
+            t.transform.localScale = new Vector3(0.07f, 0.14f, 0.012f);
+            var rendu = t.GetComponent<Renderer>();
+            rendu.material.color = new Color(0.08f, 0.08f, 0.09f);
+            telephone = t.transform;
+            poids = 0f;
+            Passer(Phase.SortirTelephone);
+            return true;
         }
 
         void Passer(Phase p)
@@ -138,7 +180,69 @@ namespace Ranch
                         corps.Reprendre();   // il repart sur son chemin
                     }
                     break;
+                case Phase.SortirTelephone:
+                    poids = Douceur(Avancement(tempsTelephone));
+                    if (Avancement(tempsTelephone) >= 1f) Passer(Phase.Appeler);
+                    break;
+                case Phase.Appeler:
+                    poids = 1f;
+                    if (Avancement(dureeAppel) >= 1f) Passer(Phase.RangerTelephone);
+                    break;
+                case Phase.RangerTelephone:
+                    poids = 1f - Douceur(Avancement(tempsTelephone));
+                    if (Avancement(tempsTelephone) >= 1f)
+                    {
+                        poids = 0f;
+                        if (telephone) Destroy(telephone.gameObject);
+                        telephone = null;
+                        Passer(Phase.Aucune);
+                        var fini = finAppel;
+                        finAppel = null;
+                        fini?.Invoke();
+                    }
+                    break;
             }
+        }
+
+        bool Appel => phase == Phase.SortirTelephone || phase == Phase.Appeler || phase == Phase.RangerTelephone;
+
+        // Coupe l'appel tout de suite (on lui a pris son téléphone) : le téléphone disparaît, la main redescend (sans « fini »).
+        public void CouperAppel()
+        {
+            if (!Appel) return;
+            if (telephone) Destroy(telephone.gameObject);
+            telephone = null;
+            finAppel = null;
+            poids = 0f;
+            Passer(Phase.Aucune);
+        }
+
+        // L'appel est fini (le témoin décide quand : TemoinPnj, l'appel s'arrête pendant une conversation) : il range son téléphone,
+        // puis « fini ».
+        public void Raccrocher()
+        {
+            if (phase == Phase.SortirTelephone || phase == Phase.Appeler) Passer(Phase.RangerTelephone);
+        }
+
+        // L'appel : la tête vers ce qu'il regarde (bornée), puis la main à l'oreille droite.
+        void PoserAppel()
+        {
+            var avant = OrientationPnj.Avant(animator, transform);
+            if (tete && regardeAppel)
+            {
+                var vers = Vector3.ProjectOnPlane(regardeAppel.position + Vector3.up * 1.4f - tete.position, Vector3.up);
+                if (vers.sqrMagnitude > 0.0001f)
+                {
+                    float lacet = Mathf.Clamp(Vector3.SignedAngle(avant, vers, Vector3.up), -angleTeteAppel, angleTeteAppel) * Mathf.Max(poids, 0.5f);
+                    tete.rotation = Quaternion.AngleAxis(lacet, Vector3.up) * tete.rotation;
+                }
+            }
+            var droiteCorps = Vector3.Cross(Vector3.up, avant);
+            var oreille = tete.position + droiteCorps * 0.11f + Vector3.up * 0.01f;
+            var pole = Quaternion.LookRotation(avant) * new Vector3(0.8f, -0.6f, 0.1f);
+            PoserBras(epaule, coude, main, oreille, pole, poids);
+            // le téléphone contre la joue : il suit la main, tourné vers la tête
+            if (telephone) telephone.rotation = Quaternion.LookRotation(-droiteCorps, Vector3.up);
         }
 
         static float Douceur(float t) => t * t * (3f - 2f * t);
@@ -146,7 +250,12 @@ namespace Ranch
         // Après l'animation : le buste se penche un peu, le bras va au point de main (qui suit l'objet quand il s'ouvre).
         void LateUpdate()
         {
-            if (poids <= 0.001f || objet == null || !main) return;
+            if (Appel) { if (main && tete) PoserAppel(); }
+            else if (poids > 0.001f && objet != null && main) PoserOuvrir();
+        }
+
+        void PoserOuvrir()
+        {
             var point = phase == Phase.Relacher ? dernierPoint : objet.PointDeMain(depuis);
             dernierPoint = point;
             var avant = OrientationPnj.Avant(animator, transform);

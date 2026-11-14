@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/MarchandBetes.asset ».
+title: MarchandBetes
+---
+<<oublier_cartes>>
+<<jump MarchandBetes__normal>>
+===
+title: MarchandBetes__normal
+---
+<<jump MarchandBetes_c6>>
+===
+title: MarchandBetes_c3
+---
+<<retenir_carte "MarchandBetes_c3">>
+Marchand de bêtes: Bonjour {nom_joueur()}. Vous cherchez des bêtes ? J'ai des veaux et des adultes. #qui:3885b3b4768d
+-> Voir les bêtes
+    <<jump MarchandBetes_c5>>
+-> Non, au revoir.
+    <<jump MarchandBetes_c4>>
+===
+title: MarchandBetes_c4
+---
+<<stop>>
+===
+title: MarchandBetes_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: MarchandBetes_c6
+---
+<<if connait_nom()>>
+    <<jump MarchandBetes_c7>>
+<<else>>
+    <<jump MarchandBetes_c3>>
+<<endif>>
+===
+title: MarchandBetes_c7
+---
+<<retenir_carte "MarchandBetes_c7">>
+Marchand de bêtes: Ah, {nom_joueur()}. Il vous en faut une autre ? #qui:3885b3b4768d
+-> Voir les bêtes
+    <<jump MarchandBetes_c9>>
+-> Pas aujourd'hui.
+    <<jump MarchandBetes_c8>>
+===
+title: MarchandBetes_c8
+---
+<<stop>>
+===
+title: MarchandBetes_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: MarchandBetes__fin
+---
+<<stop>>
+===

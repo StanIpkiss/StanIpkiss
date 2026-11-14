@@ -60,9 +60,22 @@ namespace Ranch
         }
 
         // Achète (ou vend, pour un rachat) « quantite » exemplaires de ce produit, comme le bouton du panneau : combien l'ont été.
-        public int AcheterDepuis(Produit produit, int quantite)
+        public int AcheterDepuis(Produit produit, int quantite, int livraison = -1)
         {
             if (produit == null || produit.refus != null || produit.destinations != null) return 0;
+            // le lieu de livraison choisi (MenuCommerce) : payé, puis livré là
+            if (livraison >= 0 && produit.livrerA != null && produit.livraisons != null && livraison < produit.livraisons.Count)
+            {
+                int livres = 0;
+                for (int i = 0; i < Mathf.Clamp(quantite, 1, produit.max); i++)
+                {
+                    if (!Argent.Depenser(produit.prix)) break;
+                    produit.livrerA(livraison);
+                    livres++;
+                }
+                PlaytestTracker.NoterAchat(produit.nom, livres, produit.prix);
+                return livres;
+            }
             if (produit.donner == null && produit.donnerOuEchoue == null) return 0;
             if (produit.vente)
             {
@@ -125,6 +138,10 @@ namespace Ranch
             // et c'est « donnerA » (index de la destination) qui le donne.
             public List<Destination> destinations;
             public Action<int> donnerA;
+            // S'il y en a (2026-11-14, Benjamin : les véhicules de Beckwood Trucks) : après « Oui », MenuCommerce demande OÙ le récupérer
+            // (ici, au magasin, ou livré dans une de ses propriétés) ; l'achat payé, c'est « livrerA » (index du choix) qui le donne.
+            public List<Destination> livraisons;
+            public Action<int> livrerA;
         }
 
         public class Destination
@@ -132,6 +149,9 @@ namespace Ranch
             public string nom, details;
             // Le message une fois acheté et envoyé là.
             public string annonce;
+            // Un lieu à choisir SUR LA CARTE (une habitation du joueur, 2026-11-14) : sa place dans le monde.
+            public bool surCarte;
+            public Vector3 position;
         }
 
         class Ligne

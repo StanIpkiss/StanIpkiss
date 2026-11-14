@@ -75,6 +75,7 @@ MonoBehaviour:
   toucheSauvegarde: 98
   masquerInterface: 0
   toucheMasquerInterface: 94
+  toucheTerritoires: 99
   tamponAudio: 512
   sonsInterface:
     commun:
@@ -111,13 +112,91 @@ MonoBehaviour:
   argentDepart: 0
   argentDepartTutoriel: 0
   argentDepartBacASable: 60
-  statutParTerrain: 5
-  statutParBien: 2
-  prixMinimumBien: 1000
+  detteDepart: 4800
+  echeanceParSemaine: 1600
+  joursParSemaine: 7
+  penaliteRetard: 10
+  scenesAvecDette:
+  - CartePrincipale
+  servicesFox:
+  - nom: "Faire payer des habitants des r\xE9sidences"
+    genre: 0
+    nombre: 2
+    quantite: 1
+  - nom: "Livrer 6 \u0153ufs aux r\xE9sidences"
+    genre: 1
+    nombre: 2
+    quantite: 6
+  - nom: "Livrer des b\xEAtes aux Fox"
+    genre: 2
+    nombre: 2
+    quantite: 1
+  semainesContratFox: 8
+  perteFoxParServiceManque: 10
+  gainFoxParService: 3
+  perteHillParServiceFox: 1
+  perteReedParServiceFox: 1
+  statutRendezVousToujours: 20
+  statutRendezVousRefuse: -20
+  habitantsDebiteursFox: []
+  gainReedVolVoiture: 5
+  perteFoxVolVoitureVu: 10
+  tempsForcerJour: 8
+  tempsForcerNuit: 4
+  dialogueChefReed: ChefDesReed
+  distancePlaceChefReed: 7
+  rayonPlaceChefReed: 3.5
+  temoinsVolReed:
+  - {fileID: 833124561650866404, guid: 787deac6cccab6f47946b817c9620036, type: 3}
+  prixTerrainFoxParM2: 1
+  hausseFoxEnnemi: 100
+  hausseFoxMalVu: 50
+  remiseFoxApprecie: 25
+  remiseFoxAllie: 40
+  barreStatutEnEntrant: 0
   dureeBarreStatut: 3.5
+  dureeAppelTemoin: 5
+  porteePrendreTelephone: 2.5
+  reculBagarre: 0.6
+  confiancePerdueTemoin: 10
+  peurGagneeTemoin: 10
+  peurFrappe: 15
+  confianceFrappe: 20
+  renommeeDelitDenonce: 1
+  renommeeBagarreGagnee: 1
+  prefabPolicier: {fileID: 3259407646796597346, guid: 78b5a441f379e7146a734cad4386344c, type: 3}
+  distanceRenfortPolice: 200
+  delaiArriveePolice: 8
+  distanceArriveePolice: 35
+  tempsPourSemer: 15
+  dureeMenottes: 2
+  amendeVol: 100
+  amendeVolVoiture: 500
+  amendeAgression: 200
+  amendeMeurtre: 2000
+  heuresPoste:
+  - 2
+  - 4
+  - 2
+  - 24
+  degatsPoingJoueur: 15
+  degatsPoingPnj: 12
+  reductionGarde: 0.7
+  cadencePoing: 0.55
+  porteePoing: 1.8
+  dureeKO: 6
+  delaiRegenVie: 8
+  regenVie: 5
+  seuilsRenommee:
+  - 20
+  - 40
+  - 60
+  - 80
   lectureMinDialogue: 2.5
   lectureMaxDialogue: 4
   lettresParSecondeDialogue: 25
+  distanceConversation: 2.5
+  distanceFinConversation: 6
   terrainsMaxNiveau1: 2
   niveauxTerrain:
   - nom: Niveau 1

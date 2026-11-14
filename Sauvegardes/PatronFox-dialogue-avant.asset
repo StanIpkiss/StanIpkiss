@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: PatronFox
+  m_EditorClassIdentifier: 
+  groupes: []
+  titre: PatronFox
+  personnage: {fileID: 11400000, guid: 1ffed6ea2612e3e4e99adfa1682e6d21, type: 2}
+  cartes:
+  - id: c1
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c2
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c2
+    type: 1
+    position: {x: 316.00003, y: 200}
+    qui: {fileID: 0}
+    texte: Salut, c'est a propos de quoi ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c3
+    type: 4
+    position: {x: 744.80005, y: 228.79999}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: connait
+      valeurs: []
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 4

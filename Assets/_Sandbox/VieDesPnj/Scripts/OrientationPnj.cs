@@ -49,7 +49,6 @@ namespace Ranch
             {
                 memoire.valeur = Biais(porteur, animator);
                 memoire.mesure = true;
-                Debug.Log($"[Orientation] {porteur.name} : le corps regarde à {memoire.valeur:0}° de l'avant de son porteur (corrigé).", porteur);   // MESURE
             }
             return memoire.valeur;
         }
@@ -58,9 +57,10 @@ namespace Ranch
     // La MARCHE d'un PNJ (2026-11-13, Benjamin : « il ne marche pas, il glisse ») : un seul endroit règle son animation, à sa vitesse
     // réelle. Le clip de marche avance à 1,53 m/s (Docs/Joueur.md) : on joue la marche pleine (Avant = 1,53) à la vitesse de lecture
     // vitesse / 1,53 (bornée), au lieu de la mélanger avec l'arrêt (les pieds glissaient). 0 : à l'arrêt, lecture normale.
+    // Au-delà de `DebutCourse` (2026-11-14 : un témoin qui fuit), la COURSE du même contrôleur (Avant = 4, le clip avance à 4 m/s).
     public static class MarchePnj
     {
-        public const float VitesseClip = 1.53f;
+        public const float VitesseClip = 1.53f, VitesseCourse = 4f, DebutCourse = 2.6f;
 
         public static void Regler(Animator animator, float vitesse)
         {
@@ -69,6 +69,12 @@ namespace Ranch
             {
                 animator.SetFloat("Avant", 0f);
                 animator.speed = 1f;
+                return;
+            }
+            if (vitesse >= DebutCourse)
+            {
+                animator.SetFloat("Avant", VitesseCourse);
+                animator.speed = Mathf.Clamp(vitesse / VitesseCourse, 0.7f, 1.4f);
                 return;
             }
             animator.SetFloat("Avant", VitesseClip);

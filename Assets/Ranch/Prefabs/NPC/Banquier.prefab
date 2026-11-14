@@ -7097,6 +7097,7 @@ GameObject:
   m_Component:
   - component: {fileID: 53142343781557836}
   - component: {fileID: 2112204449661237075}
+  - component: {fileID: 2862331239249040323}
   m_Layer: 0
   m_Name: Banquier
   m_TagString: Untagged
@@ -7135,6 +7136,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   menu: {fileID: 0}
   invite: Parler
+--- !u!114 &2862331239249040323
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591326196515615450}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1da7901b1f1c994981d943de376c0d5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ouverture: 6
+  fermeture: 22
+  ouvertAMinuit: 0
+  temps: {fileID: 0}
 --- !u!1 &3593673941129910544
 GameObject:
   m_ObjectHideFlags: 0

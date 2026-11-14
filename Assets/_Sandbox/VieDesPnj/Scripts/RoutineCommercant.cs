@@ -111,6 +111,7 @@ namespace Ranch
             // l'heure a sauté (le joueur a dormi, l'heure a été réglée) : il se remet là où il doit être
             if (heurePrecedente >= 0f && (h < heurePrecedente - 0.01f || h - heurePrecedente > 0.5f)) Recaler(h);
             heurePrecedente = h;
+            if (Corps.Suspendu) return;   // un geste ou un appel de témoin a la main sur son corps : la routine attend
 
             bool doitEtreEnBas = h >= heureDescente && h < heureCoucher;
             if (!doitEtreEnBas)

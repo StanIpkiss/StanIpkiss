@@ -14,7 +14,7 @@ namespace Ranch.Editeur
     // Dans le graphe : clic droit dans le vide pour ajouter une carte (Réplique, Fin, Cabine d'essayage), glisser pour déplacer,
     // molette pour zoomer, tirer d'une prise (●) à une carte pour relier, Suppr pour effacer. Chaque modification est enregistrée
     // dans l'asset (GrapheDialogue) et le fichier Yarn est réécrit (ExportYarn) peu après : le jeu le joue tel quel.
-    public class FenetreDialogues : EditorWindow
+    public partial class FenetreDialogues : EditorWindow
     {
         public const string DossierGraphes = "Assets/_Sandbox/VieDesPnj/Dialogues/Graphes";
         const string CleDernier = "Ranch.Dialogues.Dernier";
@@ -105,7 +105,8 @@ namespace Ranch.Editeur
             vue = new VueDialogue(this);
             vue.StretchToParentSize();
             zone.Add(vue);
-            sansDialogue = new VisualElement { style = { position = Position.Absolute, left = 0, right = 0, top = 0, bottom = 0, alignItems = Align.Center, justifyContent = Justify.Center } };
+            zone.Add(ConstruireAccueil());   // par-dessus : les blocs du personnage (Dialogue de base, Missions ; PanneauMissions.cs)
+            sansDialogue =new VisualElement { style = { position = Position.Absolute, left = 0, right = 0, top = 0, bottom = 0, alignItems = Align.Center, justifyContent = Justify.Center } };
             sansDialogue.Add(boutonCreer = new Button(CreerPourLePersonnage) { style = { height = 40, fontSize = 15, paddingLeft = 16, paddingRight = 16 } });
             zone.Add(sansDialogue);
             rangee.Add(zone);
@@ -133,6 +134,7 @@ namespace Ranch.Editeur
         {
             if (!graphe) return;
             vue.Recharger();
+            RemplirMissions();
             Modifie();
         }
 
@@ -158,6 +160,7 @@ namespace Ranch.Editeur
             Verrouiller(g && g.personnage && g.personnage.dialogue == g);
             sansDialogue.style.display = g ? DisplayStyle.None : DisplayStyle.Flex;
             vue.Recharger();
+            MontrerAccueil();   // d'abord ses blocs ; un clic sur un bloc montre ses cartes
             MarquerListe();
         }
 
@@ -174,7 +177,7 @@ namespace Ranch.Editeur
         {
             if (champGraphe == null) return;
             RemplirListe();
-            if (graphe) vue.Recharger();
+            if (graphe) { vue.Recharger(); RemplirMissions(); }
             else if (personnageChoisi) boutonCreer.text = $"Créer le dialogue de {personnageChoisi.nom}";
         }
 
@@ -368,6 +371,7 @@ namespace Ranch.Editeur
             boutonCreer.text = $"Créer le dialogue de {fiche.nom}";
             sansDialogue.style.display = DisplayStyle.Flex;
             vue.Recharger();
+            RemplirMissions();
             MarquerListe();
         }
 
@@ -705,10 +709,25 @@ namespace Ranch.Editeur
             barreGroupe = new VisualElement { style = { position = Position.Absolute, left = 8, top = 8, flexDirection = FlexDirection.Row, alignItems = Align.Center,
                 backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.85f), paddingLeft = 6, paddingRight = 10, paddingTop = 4, paddingBottom = 4,
                 borderTopLeftRadius = 6, borderTopRightRadius = 6, borderBottomLeftRadius = 6, borderBottomRightRadius = 6 } };
-            barreGroupe.Add(new Button(Remonter) { text = "← Remonter" });
+            barreGroupe.Add(boutonRemonter = new Button(Remonter) { text = "← Remonter" });
             filAriane = new Label { style = { color = new Color(0.95f, 0.9f, 0.8f), fontSize = 14, marginLeft = 8, unityFontStyleAndWeight = FontStyle.Bold } };
             barreGroupe.Add(filAriane);
             Add(barreGroupe);
+        }
+
+        // Les blocs du personnage (l'accueil de la fenêtre, PanneauMissions.cs) : « ← Accueil » y ramène, depuis le premier niveau ouvert.
+        public System.Action RetourAccueil;
+        Button boutonRemonter;
+
+        // Ouvert depuis un bloc : le dialogue de base (groupe vide) ou le graphe d'une étape de mission.
+        public void OuvrirDepuisAccueil(string groupe)
+        {
+            if (!G) return;
+            grapheAffiche = G;
+            chemin.Clear();
+            groupeCourant = G.TrouverGroupe(groupe) != null ? groupe : "";
+            Recharger();
+            schedule.Execute(() => FrameAll());
         }
 
         public void Entrer(string groupe)
@@ -722,6 +741,7 @@ namespace Ranch.Editeur
 
         void Remonter()
         {
+            if (chemin.Count == 0 && RetourAccueil != null) { RetourAccueil(); return; }
             if (chemin.Count == 0) groupeCourant = "";
             else { groupeCourant = chemin[chemin.Count - 1]; chemin.RemoveAt(chemin.Count - 1); }
             Recharger();
@@ -731,11 +751,17 @@ namespace Ranch.Editeur
         void MettreAJourFilAriane()
         {
             PreparerBarreGroupe();
-            barreGroupe.style.display = string.IsNullOrEmpty(groupeCourant) ? DisplayStyle.None : DisplayStyle.Flex;
-            if (string.IsNullOrEmpty(groupeCourant)) return;
+            bool racine = string.IsNullOrEmpty(groupeCourant);
+            barreGroupe.style.display = racine && RetourAccueil == null ? DisplayStyle.None : DisplayStyle.Flex;
+            if (racine && RetourAccueil == null) return;
+            boutonRemonter.text = chemin.Count == 0 && RetourAccueil != null ? "← Accueil" : "← Remonter";
             var noms = new List<string> { G.titre };
-            foreach (var id in chemin) if (!string.IsNullOrEmpty(id)) noms.Add(G.TrouverGroupe(id)?.nom ?? "?");
-            noms.Add(G.TrouverGroupe(groupeCourant)?.nom ?? "?");
+            if (racine) noms.Add("Dialogue de base");
+            else
+            {
+                foreach (var id in chemin) noms.Add(string.IsNullOrEmpty(id) ? "Dialogue de base" : G.TrouverGroupe(id)?.nom ?? "?");
+                noms.Add(G.TrouverGroupe(groupeCourant)?.nom ?? "?");
+            }
             filAriane.text = string.Join("  ›  ", noms);
         }
 
@@ -1247,6 +1273,15 @@ namespace Ranch.Editeur
                 Carte.duree = Mathf.Max(0f, s);
             });
             colonne.Add(duree);
+            // son menu de sujets : les missions de ce PNJ y ajoutent leurs choix (Docs/Missions.md)
+            var menu = new Toggle("☰ Menu de sujets") { value = Carte.menu, tooltip = "Les missions de ce PNJ (panneau Missions, « Choix au menu ») ajoutent leurs choix à cette réplique." };
+            menu.labelElement.style.minWidth = 110;
+            menu.RegisterValueChangedCallback(e =>
+            {
+                vue.Modifie("Menu de sujets");
+                Carte.menu = e.newValue;
+            });
+            colonne.Add(menu);
             haut.Add(colonne);
             corps.Add(haut);
 

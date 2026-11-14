@@ -283,6 +283,47 @@ namespace Ranch
             corps.localPosition = p;
             AvancerVersMainLibre();
             MainsSurObjet();
+            PoserPoings();
+        }
+
+        // ───── les POINGS dans la vue (2026-11-14, Benjamin : « on ne voit pas du tout qu'il est en train de frapper ») : la caméra est dans
+        // la tête, les bras du clip restent sous la vue ; pendant la garde et un coup, les mains sont menées DEVANT la caméra (cinématique
+        // inverse du bras, comme pour un objet tenu) : la garde, les deux poings levés ; un coup, le poing part droit devant puis revient. Les
+        // autres joueurs voient la même chose (le bras va vraiment devant). ─────
+        const float CoupAller = 0.09f, CoupTenu = 0.07f, CoupRetour = 0.2f;
+        float debutCoupVue = -10f, poidsGardeVue;
+        bool coupVueDroit;
+
+        // Un coup de poing vu par le joueur (PoingsJoueur).
+        public void Coup(bool droit)
+        {
+            debutCoupVue = Time.time;
+            coupVueDroit = droit;
+        }
+
+        void PoserPoings()
+        {
+            if (!cameraJoueur || brasDroit == null || brasGauche == null || prise.valide) return;
+            var c = cameraJoueur;
+            Vector3 f = c.forward, r = c.right, u = c.up;
+            Vector3 gardeDroite = c.position + f * 0.3f - u * 0.17f + r * 0.13f;
+            Vector3 gardeGauche = c.position + f * 0.3f - u * 0.17f - r * 0.13f;
+            float t = Time.time - debutCoupVue;
+            bool coup = t < CoupAller + CoupTenu + CoupRetour;
+            poidsGardeVue = Mathf.MoveTowards(poidsGardeVue, Garde || coup ? 1f : 0f, Time.deltaTime / 0.12f);
+            if (poidsGardeVue <= 0.001f) return;
+
+            // le poing qui frappe : de sa garde au point d'impact, droit devant la caméra, puis retour
+            Vector3 impact = c.position + f * 0.55f - u * 0.06f;
+            Vector3 frappe = coupVueDroit ? gardeDroite : gardeGauche;
+            if (coup)
+            {
+                float k = t < CoupAller ? t / CoupAller : t < CoupAller + CoupTenu ? 1f : 1f - (t - CoupAller - CoupTenu) / CoupRetour;
+                k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k));
+                frappe = Vector3.Lerp(frappe, impact + r * (coupVueDroit ? 0.03f : -0.03f), k);
+            }
+            PoserBras(brasDroit, coup && coupVueDroit ? frappe : gardeDroite, 1f, poidsGardeVue);
+            PoserBras(brasGauche, coup && !coupVueDroit ? frappe : gardeGauche, -1f, poidsGardeVue);
         }
 
         [Tooltip("La main libre trop loin (la caresse : le joueur ne peut pas se coller au cheval) : le corps s'avance vers elle de cette distance au plus (m), " +
@@ -619,8 +660,65 @@ namespace Ranch
             animator.SetBool(AccroupiP, joueur.Accroupi);
             animator.SetBool(AuSol, auSol);
             animator.SetFloat(EnLAir, enLAir);
+            // un coup, la garde, un K.O. (le combat : PoingsJoueur) : les clips du pack, puis retour au déplacement
+            if (GererCombat()) return;
             Virage(locale.magnitude, enLAir < 0.15f, dt);   // « au sol » clignote parfois une image : on le tolère
             animator.speed = enVirage ? lectureVirage : VitesseDeLecture(locale, auSol);
+        }
+
+        // ───── le COMBAT (2026-11-14, Docs/Combat.md) : les clips de combat du contrôleur (Jab_1, Punch_1, Fight_idle_1, Hit, Dying_1) ─────
+        int geste;              // l'état d'un coup en cours (0 : aucun)
+        bool gardeJouee, koJoue;
+
+        // La garde levée (clic droit tenu) : la pose de combat.
+        public bool Garde { get; set; }
+        // Au sol, K.O.
+        public bool KO { get; set; }
+
+        // Joue un coup (ou un sursaut) une fois, puis revient au déplacement (ou à la garde). Faux si le contrôleur n'a pas cet état.
+        public bool JouerGeste(string etat)
+        {
+            if (!animator || !controleurValide) return false;
+            int h = Animator.StringToHash(etat);
+            if (!animator.HasState(0, h)) return false;
+            if (enVirage) { enVirage = false; }
+            animator.speed = 1f;
+            animator.CrossFadeInFixedTime(h, 0.06f, 0, 0f);
+            geste = h;
+            return true;
+        }
+
+        static readonly int EtatGarde = Animator.StringToHash("Fight_idle_1"), EtatKO = Animator.StringToHash("Dying_1");
+
+        // Vrai : le combat tient l'animation (ni virage ni vitesse de marche).
+        bool GererCombat()
+        {
+            if (KO)
+            {
+                if (!koJoue && animator.HasState(0, EtatKO)) { animator.speed = 1f; animator.CrossFadeInFixedTime(EtatKO, 0.1f, 0, 0f); }
+                koJoue = true;
+                geste = 0;
+                return true;
+            }
+            if (koJoue) { koJoue = false; animator.CrossFadeInFixedTime(EtatDeplacement, 0.3f, 0); }
+
+            if (geste != 0)
+            {
+                var info = animator.GetCurrentAnimatorStateInfo(0);
+                bool fini = info.shortNameHash == geste && info.normalizedTime >= 0.9f && !animator.IsInTransition(0);
+                if (!fini) return true;
+                geste = 0;
+                gardeJouee = false;
+                if (!Garde) animator.CrossFadeInFixedTime(EtatDeplacement, 0.15f, 0);
+            }
+            if (Garde)
+            {
+                if (!gardeJouee && animator.HasState(0, EtatGarde)) { animator.speed = 1f; animator.CrossFadeInFixedTime(EtatGarde, 0.12f, 0, 0f); }
+                gardeJouee = true;
+                return true;
+            }
+            if (gardeJouee) { gardeJouee = false; animator.CrossFadeInFixedTime(EtatDeplacement, 0.15f, 0); }
+            return false;
         }
 
         // À l'arrêt (debout, au sol) : le corps reste où il est tant que le regard s'en écarte peu ; au-delà de `seuilVirage`, un pas de

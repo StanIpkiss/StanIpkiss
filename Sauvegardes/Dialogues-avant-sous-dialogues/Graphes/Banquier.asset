@@ -1,0 +1,232 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: Banquier
+  m_EditorClassIdentifier: 
+  titre: Banquier
+  personnage: {fileID: 11400000, guid: 48a2c67ff46d10b46a5968d5cc833dd4, type: 2}
+  cartes:
+  - id: c1
+    type: 0
+    position: {x: -1150, y: 173}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    suivante: c19
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c2
+    type: 1
+    position: {x: -24, y: 520}
+    qui: {fileID: 0}
+    texte: 'Bonjour que puis-je faire pour vous ? '
+    auto: 0
+    duree: 1
+    selon: 
+    suivante: 
+    choix:
+    - texte: Payer ma dette de la semaine @Echeance$)
+      suivante: c4
+    - texte: "Payer la totalit\xE9 de ma dette (@DetteRestante$) "
+      suivante: c5
+    - texte: Verifier le prix de ma dette
+      suivante: c9
+    - texte: Partir
+      suivante: c15
+    sinon: 
+    lignes: []
+  - id: c4
+    type: 5
+    position: {x: 456, y: 434.5}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    suivante: c7
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: payer_echeance
+      valeurs: []
+  - id: c5
+    type: 5
+    position: {x: 456, y: 605.5}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: tout_rembourser
+      valeurs: []
+  - id: c6
+    type: 2
+    position: {x: 894, y: 657.5}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c7
+    type: 1
+    position: {x: 894, y: 382.5}
+    qui: {fileID: 0}
+    texte: "merci, votre paiment est bien pass\xE9."
+    auto: 0
+    duree: 0
+    selon: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c9
+    type: 1
+    position: {x: 456, y: 776.5}
+    qui: {fileID: 0}
+    texte: Oui pas de soucis il vous reste @DetteRestante$ a payer.
+    auto: 0
+    duree: 1
+    selon: 
+    suivante: 
+    choix:
+    - texte: Retour...
+      suivante: c10
+    sinon: 
+    lignes: []
+  - id: c10
+    type: 6
+    position: {x: 894, y: 847.502}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    suivante: c13
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c12
+    type: 4
+    position: {x: -412, y: 173}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    suivante: c13
+    choix: []
+    sinon: c2
+    lignes:
+    - fonction: connait
+      valeurs: []
+  - id: c13
+    type: 1
+    position: {x: -24, y: 173}
+    qui: {fileID: 0}
+    texte: Il vous faut autre chose ?
+    auto: 0
+    duree: 1
+    selon: 
+    suivante: 
+    choix:
+    - texte: Payer ma dette de la semaine (@Echeance$)
+      suivante: c21
+    - texte: "Payer la totalit\xE9 de ma dette (@DetteRestante$) "
+      suivante: c5
+    - texte: Verifier le prix de ma dette
+      suivante: c9
+    - texte: Partir
+      suivante: c14
+    sinon: 
+    lignes: []
+  - id: c14
+    type: 2
+    position: {x: 589, y: 245}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c15
+    type: 2
+    position: {x: 456, y: 1051.5}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c19
+    type: 7
+    position: {x: -1020, y: 173}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: etat_dette
+    suivante: 
+    choix:
+    - texte: finie
+      suivante: c12
+    - texte: retard
+      suivante: c20
+    - texte: due
+      suivante: c12
+    - texte: payee
+      suivante: c12
+    sinon: 
+    lignes: []
+  - id: c20
+    type: 1
+    position: {x: -720, y: -139}
+    qui: {fileID: 0}
+    texte: "Attention vous n'avez pas pay\xE9 la dette de la semaine derni\xE8re,
+      10% est ajout\xE9 a celle ci."
+    auto: 0
+    duree: 5
+    selon: 
+    suivante: c12
+    choix: []
+    sinon: 
+    lignes: []
+  - id: c21
+    type: 8
+    position: {x: 404, y: 204}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    suivante: c4
+    choix: []
+    sinon: 
+    lignes: []
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 22

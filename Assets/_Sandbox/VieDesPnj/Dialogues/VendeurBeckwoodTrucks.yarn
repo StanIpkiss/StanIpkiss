@@ -1,0 +1,68 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/VendeurBeckwoodTrucks.asset ».
+title: VendeurBeckwoodTrucks
+---
+<<oublier_cartes>>
+<<jump VendeurBeckwoodTrucks__normal>>
+===
+title: VendeurBeckwoodTrucks__normal
+---
+<<jump VendeurBeckwoodTrucks_c6>>
+===
+title: VendeurBeckwoodTrucks_c3
+---
+<<retenir_carte "VendeurBeckwoodTrucks_c3">>
+Vendeur de Beckwood Trucks: Bonjour {nom_joueur()}, bienvenue chez Beckwood Trucks. Tout ce qui roule pour le ranch est sur le parking. #qui:7ee2eb27b5ed
+-> Voir les véhicules
+    <<jump VendeurBeckwoodTrucks_c5>>
+-> J'ai perdu un de mes véhicules. <<if a_un_vehicule()>>
+    <<jump VendeurBeckwoodTrucks_c10>>
+-> Non, au revoir.
+    <<jump VendeurBeckwoodTrucks_c4>>
+===
+title: VendeurBeckwoodTrucks_c4
+---
+<<stop>>
+===
+title: VendeurBeckwoodTrucks_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: VendeurBeckwoodTrucks_c6
+---
+<<if connait_nom()>>
+    <<jump VendeurBeckwoodTrucks_c7>>
+<<else>>
+    <<jump VendeurBeckwoodTrucks_c3>>
+<<endif>>
+===
+title: VendeurBeckwoodTrucks_c7
+---
+<<retenir_carte "VendeurBeckwoodTrucks_c7">>
+Vendeur de Beckwood Trucks: Ah, {nom_joueur()} ! Vous revenez voir le parking ? #qui:7ee2eb27b5ed
+-> Voir les véhicules
+    <<jump VendeurBeckwoodTrucks_c9>>
+-> J'ai perdu un de mes véhicules. <<if a_un_vehicule()>>
+    <<jump VendeurBeckwoodTrucks_c10>>
+-> Pas aujourd'hui.
+    <<jump VendeurBeckwoodTrucks_c8>>
+===
+title: VendeurBeckwoodTrucks_c8
+---
+<<stop>>
+===
+title: VendeurBeckwoodTrucks_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: VendeurBeckwoodTrucks_c10
+---
+<<ramener_vehicule>>
+<<stop>>
+===
+title: VendeurBeckwoodTrucks__fin
+---
+<<stop>>
+===

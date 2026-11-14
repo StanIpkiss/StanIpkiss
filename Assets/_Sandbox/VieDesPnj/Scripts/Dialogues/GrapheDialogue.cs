@@ -37,6 +37,63 @@ namespace Ranch
 
         public List<Groupe> groupes = new List<Groupe>();
 
+        // ───── les MISSIONS de ce PNJ (Docs/Missions.md ; 2026-11-14, Benjamin : « si tu veux faire une mission, tu as un bloc, et après
+        // tu as les graphes ; sinon tout est mélangé, c'est impossible ») ─────
+        // Une mission = un BLOC : son nom, la fonction qui dit où elle en est (une carte « Selon… » : etat_vol_reed…), et pour chaque
+        // situation qui a quelque chose à dire, une ÉTAPE : son propre graphe (un sous-dialogue), qui soit PASSE EN PREMIER tout seul quand
+        // on parle au PNJ, soit devient un CHOIX dans son menu de sujets (la réplique marquée « menu »). Une sortie « Dialogue normal »
+        // de l'étape ramène à son dialogue habituel (son menu) ; toute autre sortie finit la conversation.
+        public enum Moment { Rien, EnPremier, AuMenu }
+
+        [Serializable]
+        public class Etape
+        {
+            public string valeur;               // la situation (une valeur de la fonction « selon »)
+            public Moment moment;
+            public string choix = "Tu as du travail pour moi ?";   // AuMenu : ce que le joueur dit dans le menu
+            public string groupe;               // son graphe (un sous-dialogue)
+        }
+
+        [Serializable]
+        public class Mission
+        {
+            public string id;
+            public string nom = "Mission";
+            public string selon;                // la fonction qui dit où en est la mission
+            public List<Etape> etapes = new List<Etape>();
+
+            public Etape EtapeDe(string valeur) => etapes.Find(e => e.valeur == valeur);
+        }
+
+        public List<Mission> missions = new List<Mission>();
+
+        public const string SortieDialogueNormal = "Dialogue normal";
+
+        public Mission NouvelleMission(string nom)
+        {
+            var m = new Mission { id = "m" + prochainId++, nom = nom };
+            missions.Add(m);
+            return m;
+        }
+
+        // Le graphe d'une étape (créé avec son Entrée et une Sortie « Dialogue normal » s'il manque).
+        public Groupe GroupeDe(Mission m, Etape e)
+        {
+            var g = TrouverGroupe(e.groupe);
+            if (g != null) return g;
+            g = NouveauGroupe($"{m.nom} · {e.valeur}");
+            e.groupe = g.id;
+            var sortie = Ajouter(TypeCarte.Sortie, new Vector2(700f, 200f));
+            sortie.groupe = g.id;
+            sortie.texte = SortieDialogueNormal;
+            var entree = EntreeDe(g.id);
+            var replique = Ajouter(TypeCarte.Replique, new Vector2(300f, 200f));
+            replique.groupe = g.id;
+            entree.suivante = replique.id;
+            replique.suivante = sortie.id;
+            return g;
+        }
+
         public Groupe TrouverGroupe(string id) => string.IsNullOrEmpty(id) ? null : groupes.Find(x => x.id == id);
 
         // La carte est-elle dans ce sous-dialogue (vide ou null : le dialogue principal) ?
@@ -118,6 +175,8 @@ namespace Ranch
             public List<Choix> choix = new List<Choix>();
             public string sinon;      // Si… : la sortie Non
             public List<Ligne> lignes = new List<Ligne>();   // Si… : les conditions ; Faire… : les actions
+            // Réplique : c'est son MENU de sujets : les missions y ajoutent leurs choix (Docs/Missions.md)
+            public bool menu;
         }
 
         [Tooltip("Le nom du dialogue : le nœud Yarn que le PNJ lance (DialoguePnj.noeud) et le nom du fichier .yarn.")]

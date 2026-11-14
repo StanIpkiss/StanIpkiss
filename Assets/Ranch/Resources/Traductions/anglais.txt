@@ -1075,3 +1075,47 @@ Livrer des bêtes aux Fox => Deliver animals to the Fox
 Service des Fox => Fox service
 
 Parler à la secrétaire des Fox => Talk to the Fox secretary
+Rapporter l'argent au patron des Fox => Bring the money to the Fox boss
+
+# Les Reed effacent la dette contre une voiture volée (Docs/VolReed.md, 2026-11-14)
+Voler la voiture => Steal the car
+Ramener la voiture au chef des Reed => Bring the car back to the Reed boss
+
+# La renommée (Docs/Renommee.md, 2026-11-14) ; « Inconnu » est déjà traduit (barre du statut)
+Renommée => Renown
+Un nom => A name
+Quelqu'un => Somebody
+Une figure => A figure
+Le boss => The boss
+
+
+# Le matériel agricole (Boutique réglable, véhicules à vendre ; 2026-11-14)
+Matériel agricole => Farm equipment
+Véhicules => Vehicles
+Citerne => Tank
+
+# Beckwood Trucks : les véhicules de travail (2026-11-14)
+Remorque à bétail => Livestock trailer
+Places => Spots
+S'attelle au pick-up : les bêtes y montent au licol, pour les mener au ranch ou à la vente. => Hitches to the pickup: animals walk in on the halter, to take them to the ranch or to sale.
+Véhicules de fonction => Work vehicles
+Support véhicule => Vehicle attachments
+
+# Livraison d'un achat (véhicules de Beckwood Trucks, 2026-11-14)
+Où récupérer {0} ? => Where do you pick up {0}?
+Ici, au magasin => Here, at the store
+Livraison => Delivery
+{0} : livré à {1} => {0}: delivered to {1}
+Au magasin => At the store
+Choisir mon ranch => Choose my ranch
+
+# Ramener un véhicule au magasin (2026-11-14)
+Quel véhicule ramener ? => Which vehicle to bring back?
+Aucun véhicule => No vehicle
+{0} : ramené au magasin => {0}: brought back to the store
+Ton pick-up => Your pickup
+Tu es dedans => You're in it
+Accrochée au pick-up => Hitched to the pickup
+Une remorque y est accrochée => A trailer is hitched to it
+Introuvable => Not found
+Déjà au magasin => Already at the store

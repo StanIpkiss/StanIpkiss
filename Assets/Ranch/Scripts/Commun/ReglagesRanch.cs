@@ -271,6 +271,28 @@ namespace Ranch
         [Range(-100f, 100f)] public float statutRendezVousToujours = 20f;
         [Tooltip("Rendez-vous avec le patron des Fox : sous ce statut, il refuse toujours. Entre les deux : seulement s'il y a une affaire (sa dette, pas encore rachetée).")]
         [Range(-100f, 100f)] public float statutRendezVousRefuse = -20f;
+        [Tooltip("Les habitants à faire payer (prefabs avec DebiteurFox : Ranch > PNJ > Créer le prefab HabitantDebiteurFox) : posés chacun devant une maison tirée au hasard du quartier résidentiel quand la secrétaire donne les services ; un différent par maison (chacun sa fiche), dans l'ordre.")]
+        public GameObject[] habitantsDebiteursFox = new GameObject[0];
+
+        // (2026-11-14, Benjamin : « les Reed peuvent demander au joueur de voler une voiture pour eux à un résident, et ils effacent la
+        // dette » ; ClansMecaniques.md bloc ★ ; Docs/VolReed.md)
+        [Header("Les Reed : voler une voiture (effacer la dette)")]
+        [Tooltip("Statut gagné chez les Reed quand la voiture arrive à leur casse.")]
+        [Range(0f, 100f)] public float gainReedVolVoiture = 5f;
+        [Tooltip("Statut perdu chez les Fox si un témoin le voit voler la voiture (leur locataire) et appelle.")]
+        [Range(0f, 100f)] public float perteFoxVolVoitureVu = 10f;
+        [Tooltip("Temps (s) pour forcer la portière, de jour.")]
+        [Min(0.5f)] public float tempsForcerJour = 8f;
+        [Tooltip("Temps (s) pour forcer la portière, de nuit (plus discret, plus rapide).")]
+        [Min(0.5f)] public float tempsForcerNuit = 4f;
+        [Tooltip("Le dialogue du chef des Reed (son titre) : c'est devant lui qu'on ramène la voiture.")]
+        public string dialogueChefReed = "ChefDesReed";
+        [Tooltip("La place où garer la voiture (l'anneau jaune) : à cette distance (m) devant le chef des Reed.")]
+        [Min(2f)] public float distancePlaceChefReed = 7f;
+        [Tooltip("Rayon (m) de cette place.")]
+        [Min(1.5f)] public float rayonPlaceChefReed = 3.5f;
+        [Tooltip("Des habitants qui font leur vie (prefabs avec FlanerPnj et TemoinPnj : Ranch > PNJ > Créer le prefab PromeneurResidences) : quand les Reed confient le vol, un est posé sur le trottoir d'une maison voisine de la voiture (témoin possible).")]
+        public GameObject[] temoinsVolReed = new GameObject[0];
 
         // (2026-11-12, Benjamin : « les terres passent par les Fox » ; prix FICTIFS en attendant son tableau de progression)
         [Section("Agence des Fox (terrains à vendre, prix fictifs)")]
@@ -311,6 +333,54 @@ namespace Ranch
         // acheter ne change plus le statut ; seuls les CHOIX du joueur le font, Docs/ClansMecaniques.md § 0 bis)
         [Tooltip("Temps (s) pendant lequel la barre du statut social reste à l'écran après un changement.")]
         public float dureeBarreStatut = 3.5f;
+
+        // (2026-11-14, Benjamin : « le coup de fil dure 5 s ; le joueur peut interagir avec lui : selon son tempérament, il se fait enlever
+        // son téléphone, ou il se bat » ; Docs/Loi.md)
+        [Section("Témoins (délits)")]
+        [Tooltip("Durée (s) du coup de fil d'un témoin : le délit est dénoncé à la fin.")]
+        [Min(1f)] public float dureeAppelTemoin = 5f;
+        [Tooltip("Le joueur doit être à moins de cette distance (m) pour lui prendre son téléphone ([E]).")]
+        [Min(1f)] public float porteePrendreTelephone = 2.5f;
+        [Tooltip("Un coup de poing repousse celui qui le prend de cette distance (m).")]
+        [Min(0f)] public float reculBagarre = 0.6f;
+        // (2026-11-14, Benjamin : « relier la renommée et la mémoire » ; tout est relié dans le monde)
+        [Tooltip("Un témoin qui voit un délit fait moins confiance au joueur de tant (sa mémoire, -100 à 100).")]
+        [Min(0f)] public float confiancePerdueTemoin = 10f;
+        [Tooltip("Un témoin qui fuit a peur du joueur de tant en plus.")]
+        [Min(0f)] public float peurGagneeTemoin = 10f;
+        [Tooltip("Un PNJ frappé par le joueur : sa peur monte de tant…")]
+        [Min(0f)] public float peurFrappe = 15f;
+        [Tooltip("… et sa confiance baisse de tant.")]
+        [Min(0f)] public float confianceFrappe = 20f;
+        [Tooltip("Renommée gagnée quand un délit du joueur est dénoncé (un « coup qui se sait » ; une fois par affaire).")]
+        [Min(0f)] public float renommeeDelitDenonce = 1f;
+        [Tooltip("Renommée gagnée quand le joueur met un PNJ K.O. (une bagarre gagnée).")]
+        [Min(0f)] public float renommeeBagarreGagnee = 1f;
+
+        // (2026-11-14, Benjamin : « le PNJ doit vraiment se battre, donc il faut un système de combat ; le joueur peut attaquer aussi avec ses
+        // poings » ; K.O. sans mort, garde au clic droit ; Docs/Combat.md)
+        [Section("Combat à mains nues")]
+        [Tooltip("Vie qu'enlève un coup de poing du joueur.")]
+        [Min(0f)] public float degatsPoingJoueur = 15f;
+        [Tooltip("Vie qu'enlève un coup de poing d'un PNJ.")]
+        [Min(0f)] public float degatsPoingPnj = 12f;
+        [Tooltip("Part des dégâts évitée avec la garde levée (0,7 = il ne prend que 30 %).")]
+        [Range(0f, 1f)] public float reductionGarde = 0.7f;
+        [Tooltip("Temps (s) entre deux coups de poing du joueur.")]
+        [Min(0.1f)] public float cadencePoing = 0.55f;
+        [Tooltip("Portée (m) d'un coup de poing.")]
+        [Min(0.5f)] public float porteePoing = 1.8f;
+        [Tooltip("Temps (s) au sol après un K.O. (on ne meurt pas aux poings).")]
+        [Min(1f)] public float dureeKO = 6f;
+        [Tooltip("Après ce temps (s) sans prendre de coup, la vie remonte…")]
+        [Min(0f)] public float delaiRegenVie = 8f;
+        [Tooltip("… de tant par seconde.")]
+        [Min(0f)] public float regenVie = 5f;
+
+        // (2026-11-14, Benjamin : le joueur « puissant, connu selon ses choix » ; Docs/Renommee.md)
+        [Section("Renommée (0 personne, 100 le boss de Beckwood)")]
+        [Tooltip("Où commencent les paliers : Un nom, Quelqu'un, Une figure, Le boss (en dessous du premier : Inconnu). Proposés, à régler.")]
+        public float[] seuilsRenommee = { 20f, 40f, 60f, 80f };
 
         [Section("Dialogues")]
         [Tooltip("PNJ ordinaires (pas les commerçants, qui attendent le clic) : avant des choix, le PNJ parle d'abord seul : temps de lecture minimum (s) de sa réplique avant que les réponses du joueur apparaissent.")]
@@ -370,6 +440,10 @@ namespace Ranch
         public int prixBrouetteMoyenne = 150;
         public int prixQuad = 3500;
         public int prixGrandRatelier = 250;
+
+        [Section("Véhicules de travail (Beckwood Trucks)")]
+        [Tooltip("La remorque à bétail (elle s'attelle au pick-up). Prix FICTIF (2026-11-14), à régler. La voiture citerne et le quad : leurs prix plus haut (eau, foin).")]
+        public int prixRemorqueBetail = 2500;
 
         [Section("Matériel pour les bêtes (magasin)")]
         [Tooltip("Le lasso : attraper une bête (même échappée, même à cheval) et la mener comme au licol.")]

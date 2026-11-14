@@ -106,7 +106,8 @@ Chaque étape est validée en jeu avant de passer à la suivante.
 2. Besoins + cerveau utilitaire + panneau de debug.
 3. Conditions : horaires d'ouverture, argent, coûts.
 4. Inventaire : les objets proposent leurs actions (cas des cigarettes).
-5. Traits : deux PNJ identiques sauf un trait doivent faire des choix différents.
+5. Traits : deux PNJ identiques sauf un trait doivent faire des choix différents. **Commencé le 2026-11-14** : `CaracterePnj` sur la
+   fiche (civisme, peur, tempérament), utilisé par les témoins (`Loi.md`).
 6. Événements et souvenirs. (La mémoire `MemoirePnj` existe déjà, pour les dialogues ; les événements restent à faire.)
 7. Rumeurs.
 8. Actions partagées avec le joueur.
@@ -257,6 +258,8 @@ Choix de Benjamin : dans CartePrincipale, **un seul** commerçant (GENERAL STORE
   - à l'arrêt, un angle de plus de `anglePasDeRotation` (55°) : des **pas de rotation** Turn_L / Turn_R (contrôleur du joueur, rotation de
     racine passée par `RacineCorps`, lus à `lectureVirage` 1,15, répétés tant qu'il reste beaucoup d'angle, garde-fou 4 s) ; un petit
     angle : **pivot doux** (`vitessePivot` 140°/s) ;
+  - (2026-11-14) en marchant, ses pieds **suivent le sol** (`suivreSol` : pente, trottoir, porche ; marches < 0,45 m) ; `Suspendu` : un
+    geste ou un témoin a la main (la routine attend). Témoins, téléphone (`GestePnj.Telephoner`) et promeneur (`FlanerPnj`) : `Loi.md` ;
   - en marchant, sa **tête regarde où il va** (le point visé, plus loin ; ±`angleTeteMarche` 35°, selon la vitesse) ;
   - une chose **fermée devant lui** (`OuvrablesPnj.Devant`, 1,4 m, ±53° : une porte) : le **geste** d'ouvrir (`GestePnj`) prend la main
     (`Suspendre` / `Reprendre` : son ordre est gardé, puis repris) ;
@@ -340,6 +343,9 @@ Choix de Benjamin : dans CartePrincipale, **un seul** commerçant (GENERAL STORE
   `DeleteElements` : liens coupés dans l'asset, Ctrl+Z les rend). Les prises des choix sont alignées au bout de leur ligne.
 - **Piège (Claude)** : écrire un graphe (`Graphes/*.asset`) pendant qu'il est OUVERT dans « Ranch > Dialogues » : la fenêtre réenregistre
   sa version en mémoire par-dessus (arrivé au PatronFox le 2026-11-13). Faire d'abord passer Benjamin sur un autre personnage.
+- **Export automatique** (2026-11-14, `Editor/Dialogues/ExportAutomatique.cs`) : un graphe changé sur le disque (écrit par Claude, une
+  sauvegarde remise…) réécrit son .yarn tout seul ; avant, le jeu lisait l'ancien .yarn tant que la fenêtre ne rouvrait pas le graphe
+  (le chef des Reed disait « Encore toi » au lieu de parler de la voiture).
 - **Ordre des choix** (2026-11-13, Benjamin) : ▲ / ▼ sur chaque choix d'une Réplique (`CarteVue.Deplacer`) ; le fil suit le choix ;
   en jeu, les réponses s'affichent dans cet ordre. Ctrl+Z défait.
 - **Sous-dialogues** (2026-11-13, Benjamin : « une réplique qui ouvre une autre fenêtre visuelle, plus simple, plus lisible » ; à l'essai,

@@ -44,6 +44,9 @@ namespace Ranch
             return routine ? routine.transform : t;
         }
 
+        // Une conversation est-elle en cours (n'importe quel PNJ) ?
+        public static bool UnDialogueEnCours => lecteur && lecteur.IsDialogueRunning;
+
         // Ce PNJ (ou une de ses parties) est-il en train de parler avec le joueur ?
         public static bool Parle(Transform t)
         {

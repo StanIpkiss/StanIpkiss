@@ -19,6 +19,8 @@ namespace Ranch
     {
         [Tooltip("La propriété du joueur : la vue du ciel s'ouvre au-dessus, et sa limite y est tracée.")]
         [SerializeField] ZoneRanch zone;
+        // La propriété que gère ce PC (ProprietesJoueur : où livrer).
+        public ZoneRanch Zone => zone;
         [SerializeField] ReglagesRanch reglages;
         [SerializeField] float hauteurDepart = 55f;
         [SerializeField] Vector2 limitesHauteur = new Vector2(20f, 90f);

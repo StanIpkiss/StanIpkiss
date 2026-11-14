@@ -2,9 +2,18 @@
 // il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Dialogue.asset ».
 title: Dialogue
 ---
+<<oublier_cartes>>
+<<jump Dialogue__normal>>
+===
+title: Dialogue__normal
+---
 <<jump Dialogue_c2>>
 ===
 title: Dialogue_c2
 ---
 PNJ: …
+===
+title: Dialogue__fin
+---
+<<stop>>
 ===
