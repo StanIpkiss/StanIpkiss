@@ -19,7 +19,8 @@ namespace Ranch
 
         // Se pose tout seul dans le Bac à sable (sans cela, il faudrait l'ajouter à la main).
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Abonner() => PoseAutomatique.Abonner<MenuPartie>("MenuPartie", scene => scene.name == ScenesRanch.BacASable);
+        // (et dans la carte principale depuis le 2026-11-16 : la sauvegarde de la carte principale, pour tester la tranche jouable)
+        static void Abonner() => PoseAutomatique.Abonner<MenuPartie>("MenuPartie", scene => scene.name == ScenesRanch.BacASable || scene.name == "CartePrincipale");
 
         enum Onglet { Partie, Sauvegarder, Charger }
 

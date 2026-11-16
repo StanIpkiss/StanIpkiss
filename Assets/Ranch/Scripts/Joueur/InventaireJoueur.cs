@@ -455,8 +455,30 @@ namespace Ranch
         }
 
         // Sauvegarde : remplace tout le contenu (les objets sont déjà prêts, rangés).
+        // AU VOLANT, LES MAINS SONT LIBRES (2026-11-16, Benjamin : « revenu dans la save, le joueur a un objet dans la main ») : l'objet
+        // tenu est rangé en montant et repris en descendant. La sauvegarde garde sa case (CaseASauver).
+        int caseAvantVehicule = -1;
+        public int CaseASauver => caseEnMain >= 0 ? caseEnMain : caseAvantVehicule;
+
+        public void RangerPourMonter()
+        {
+            if (caseEnMain < 0) return;
+            caseAvantVehicule = caseEnMain;
+            RangerEnMain();
+        }
+
+        public void ReprendreEnDescendant()
+        {
+            int c = caseAvantVehicule;
+            caseAvantVehicule = -1;
+            if (c < 0 || caseEnMain >= 0 || cases[c] == null) return;
+            caseEnMain = c;
+            cases[c].Sortir(mains);
+        }
+
         public void Restaurer(IObjetInventaire[] objets, int enMain)
         {
+            caseAvantVehicule = -1;
             RangerEnMain();
             for (int i = 0; i < NombreCases; i++) cases[i] = i < objets.Length ? objets[i] : null;
             foreach (var objet in cases) objet?.Ranger();

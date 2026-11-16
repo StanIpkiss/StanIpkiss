@@ -102,6 +102,9 @@ namespace Ranch.Editeur
             ("PNJ/Créer le prefab HabitantDebiteurFox", "3. PNJ", "Prefabs de PNJ", "Habitant qui doit de l'argent aux Fox", "Pour la mission des Fox."),
             ("PNJ/Créer le prefab PromeneurResidences", "3. PNJ", "Prefabs de PNJ", "Promeneur des résidences", "Un habitant qui se promène (témoin)."),
             ("PNJ/Circulation : générer le réseau routier", "4. Circulation (voitures des PNJ)", "Le réseau routier", "Générer le réseau routier", "Voies, bandes d'arrêt, places de parking (à relancer quand les routes ou les parkings changent)."),
+            ("Carte/Brancher la sauvegarde (carte principale)", "5. Carte principale", "Sauvegarde", "Brancher la sauvegarde", "Le Play reprend la dernière sauvegarde ; [F5] sauvegarde ; [F10] parties nommées. Une fois, puis Ctrl+S."),
+            ("Carte/Poser le pick-up du joueur ici (objet sélectionné ou centre de la vue)", "5. Carte principale", "Sauvegarde", "Poser le pick-up du joueur", "Le pick-up 4x4 de John, à côté de John (ou à l'objet sélectionné) ; déjà posé : il y est déplacé. Puis Ctrl+S. Sauvegardé à sa place."),
+            ("Carte/Nouvelle partie (effacer la sauvegarde de la carte principale)", "5. Carte principale", "Sauvegarde", "Nouvelle partie (repartir de zéro)", "Efface la sauvegarde automatique de la carte principale ; les parties nommées du menu [F10] sont gardées."),
             ("Construire la carte principale", "5. Carte principale", "Toute la carte", "Construire la carte principale (tout refaire)", "Refait toute la carte (long)."),
             ("Mettre à jour la carte ouverte", "5. Carte principale", "Toute la carte", "Mettre à jour la carte ouverte", "Ajoute ce qui manque à la carte ouverte sans tout refaire."),
             ("Carte/Relief, désert et montagnes (fenêtre)", "5. Carte principale", "Relief et terrain", "Relief, désert et montagnes (fenêtre)", "Régler et refaire le relief."),
@@ -291,6 +294,7 @@ namespace Ranch.Editeur
         {
             new[]
             {
+                "Ranch/Carte/Nouvelle partie (effacer la sauvegarde de la carte principale)",
                 "Ranch/Circulation : TOUT LANCER un habitant qui prend sa voiture",
                 "Ranch/Circulation : TOUT LANCER (PNJ en voiture)",
                 "Ranch/Circulation : TOUT LANCER la circulation (8 automobilistes)",
@@ -310,6 +314,8 @@ namespace Ranch.Editeur
             },
             new[]
             {
+                "Ranch/Carte/Brancher la sauvegarde (carte principale)",
+                "Ranch/Carte/Poser le pick-up du joueur ici (objet sélectionné ou centre de la vue)",
                 "Ranch/PNJ/Circulation : générer le réseau routier",
                 "Ranch/Mettre à jour la carte ouverte",
                 "Ranch/PNJ/Poser les habitants et leurs lieux de vie (carte principale)",

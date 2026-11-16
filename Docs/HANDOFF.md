@@ -1,6 +1,7 @@
 # Passation — session du 2026-11-16 (PNJ en ville, circulation, fenêtre des outils, nouvelle façon de travailler)
 
-Tout est commité (`6a71d5f`, rien depuis le 14 novembre avant). Compile hors Unity (csc + rsp dans le dossier de travail de la session).
+Tout est commité (dernier commit : sauvegarde de la carte principale, étape 1). Compile hors Unity (csc + rsp dans le dossier de
+travail de la session).
 
 ## LE PLUS IMPORTANT : on change de façon de travailler (décidé avec Benjamin)
 - **Objectif suivant : une TRANCHE JOUABLE de 30-45 min, jouée d'une traite, sans debug** : tutoriel chez Stanley → arrivée dans la
@@ -11,11 +12,20 @@ Tout est commité (`6a71d5f`, rien depuis le 14 novembre avant). Compile hors Un
 - **Retours groupés** (il joue, note, envoie la liste ; F11 ou capture) ; **commit à chaque étape validée**.
 - Mémoire : `facon-de-travailler`, `methode-debug`, `outils-dans-une-fenetre`, `regles-circulation`.
 
-## Prochaine étape (choisie par Benjamin) : la SAUVEGARDE de la carte principale
-Aujourd'hui rien n'y est sauvegardé (argent, véhicules, terrains, avancée). Sans elle, chaque test de la tranche repart de zéro.
-Ensuite, pour la tranche : un départ de test (« partir de l'arrivée sur ton terrain »), le fil d'objectifs sans trou jusqu'au paiement
-de la dette, les prix réglés pour 30-45 min (tableau Google), cacher ce qui n'est pas fini, brancher `PlaytestTracker` sur la carte
-principale (il ne s'active que dans BacASable).
+## Sauvegarde de la carte principale (détail dans `Systeme.md`)
+**Étape 1 FAITE et VALIDÉE par Benjamin (2026-11-16)** : au Play, la dernière sauvegarde reprend ; [F5] sauve ; [F10] parties nommées
+(`MenuPartie`) ; outil « Nouvelle partie » (efface la sauvegarde de la carte) ; argent, heure, dette, statut, renommée, position de
+John, inventaire. Le **pick-up 4x4 du joueur** (« Pick-up du joueur », posé par l'outil « Poser le pick-up du joueur ») est sauvé à
+sa place ; sauvé au volant → John est remis au volant ; au volant les mains sont libres (objet rangé, repris en descendant).
+`PlaytestTracker` est aussi branché sur la carte principale.
+
+## LA SUITE (dans l'ordre, une à la fois, commit à chaque validation)
+1. **Sauvegarde, étape 2** : l'avancée de la suite du tutoriel (étapes de `TutorielSuite` ; sinon les 110 € sont redonnés au
+   rechargement) et « Ton terrain » (achat, maison, lit, PC : vérifier ce qui est déjà sauvé par `ZoneRanch` / terrains posés).
+2. **Sauvegarde, étape 3** : poules et poulaillers (poules, œufs, mangeoires, abreuvoirs, couvaison).
+3. Puis la tranche : un départ de test « partir de l'arrivée sur ton terrain » (bouton dans « Tester en jeu »), le fil d'objectifs
+   sans trou jusqu'au paiement de la première échéance des Hill, les prix réglés pour 30-45 min (tableau Google
+   « equilibrage_ranch »), cacher ce qui n'est pas fini.
 
 ## Méthode de debug (règle notée dans CLAUDE.md)
 Pour toute mécanique à essayer : un bouton **TOUT LANCER** (lance le Play, met tout en place, la caméra suit ; ne déplace JAMAIS John,

@@ -123,6 +123,12 @@ namespace Ranch
             public int[] contratFox;
             // Le vol de voiture pour les Reed (VolReed.Instantane : état, maison) ; vide = rien.
             public int[] volReed;
+            // Le véhicule du joueur dans la carte principale (le pick-up 4x4, 2026-11-16) ; faux dans une ancienne sauvegarde.
+            public bool vehiculeJoueurSauve;
+            public Vector3 vehiculeJoueur;
+            public float vehiculeJoueurRotationY;
+            // Sauvé au volant de son pick-up : il y est remis au rechargement (2026-11-16, Benjamin : « il est à côté du véhicule »).
+            public bool joueurAuVolant;
             // Le jour (0 dans les anciennes sauvegardes : on garde alors l'heure de départ) et l'heure.
             public int jour;
             public float heure;
@@ -200,6 +206,8 @@ namespace Ranch
         [SerializeField] Citerne citerne;
         [Tooltip("Facultatif (seulement si le quad existe dans la scène).")]
         [SerializeField] QuadFoin quad;
+        [Tooltip("Facultatif : le véhicule du joueur (le pick-up 4x4 de la carte principale), sauvé à sa place.")]
+        [SerializeField] Vehicule vehiculeJoueur;
         [Tooltip("Pour confirmer la sauvegarde à l'écran.")]
         [SerializeField] InterfaceJeu interfaceJeu;
         [Tooltip("Coché : la dernière sauvegarde ([F5]) est relue au lancement. Décoché (le Bac à sable) : la partie repart à neuf, " +
@@ -248,6 +256,14 @@ namespace Ranch
             if (!prete || clavier == null || !clavier[reglages.toucheSauvegarde].wasPressedThisFrame) return;
             Ecrire(JsonUtility.ToJson(Construire(), true), chemin);
             if (interfaceJeu) interfaceJeu.AfficherMessage("Partie sauvegardée");
+        }
+
+        // Sauvé en conduisant : John est remis à côté de la portière (pas assis dans le vide au rechargement).
+        Vector3 PositionJoueurASauver()
+        {
+            var mains = joueur.GetComponent<Mains>();
+            var v = mains ? mains.Vehicule : null;
+            return v ? v.transform.position - v.transform.right * 2.2f + Vector3.up * 0.05f : joueur.transform.position;
         }
 
         // ───── Les parties sauvegardées à la main (menu de partie) ─────
@@ -327,14 +343,19 @@ namespace Ranch
                 volReed = VolReed.Instantane(),
                 jour = temps ? temps.Jour : 0,
                 heure = temps ? temps.Heure : 0f,
-                joueur = joueur.transform.position,
+                joueur = PositionJoueurASauver(),
                 joueurRotationY = joueur.transform.eulerAngles.y,
-                camionnette = camionnette.transform.position,
-                camionnetteRotationY = camionnette.transform.eulerAngles.y,
-                camionnettePlace = camionnette.IndexPlace,
-                stock = SauverLot(grange.Contenu),
+                vehiculeJoueurSauve = vehiculeJoueur,
+                vehiculeJoueur = vehiculeJoueur ? vehiculeJoueur.transform.position : Vector3.zero,
+                vehiculeJoueurRotationY = vehiculeJoueur ? vehiculeJoueur.transform.eulerAngles.y : 0f,
+                joueurAuVolant = vehiculeJoueur && joueur.GetComponent<Mains>() && joueur.GetComponent<Mains>().Vehicule == vehiculeJoueur,
+                // (la carte principale n'a ni camionnette ni grange : 2026-11-16, sauvegarde de la carte principale)
+                camionnette = camionnette ? camionnette.transform.position : Vector3.zero,
+                camionnetteRotationY = camionnette ? camionnette.transform.eulerAngles.y : 0f,
+                camionnettePlace = camionnette ? camionnette.IndexPlace : -1,
+                stock = grange ? SauverLot(grange.Contenu) : null,
                 version = 2,
-                benne = SauverLot(camionnette.Contenu),
+                benne = camionnette ? SauverLot(camionnette.Contenu) : null,
             };
             if (quad && quad.gameObject.activeInHierarchy)
             {
@@ -402,7 +423,7 @@ namespace Ranch
             var lesBetes = new List<Bovin>(Bovin.Toutes);
             lesBetes.Sort((a, b) => a.GetInstanceID().CompareTo(b.GetInstanceID()));
             foreach (var bete in lesBetes)
-                if (!bete.Sauvage) partie.betes.Add(bete.Sauver());
+                if (!bete.Sauvage && bete.Paturage) partie.betes.Add(bete.Sauver());   // le troupeau de SES pâturages (pas les bêtes du marché)
             return partie;
         }
 
@@ -501,11 +522,19 @@ namespace Ranch
             corpsJoueur.enabled = false;
             joueur.transform.SetPositionAndRotation(partie.joueur, Quaternion.Euler(0f, partie.joueurRotationY, 0f));
             corpsJoueur.enabled = true;
-            camionnette.Restaurer(partie.camionnette, Quaternion.Euler(0f, partie.camionnetteRotationY, 0f), partie.camionnettePlace);
-            RestaurerLot(grange.Contenu, partie.stock);
-            RestaurerLot(camionnette.Contenu, partie.benne);
+            if (camionnette)
+            {
+                camionnette.Restaurer(partie.camionnette, Quaternion.Euler(0f, partie.camionnetteRotationY, 0f), partie.camionnettePlace);
+                RestaurerLot(camionnette.Contenu, partie.benne);
+            }
+            if (grange) RestaurerLot(grange.Contenu, partie.stock);
             if (partie.version >= 2) RestaurerObjets(partie);
             else RestaurerObjetsAncienFormat(partie);
+            if (vehiculeJoueur && partie.vehiculeJoueurSauve)
+            {
+                vehiculeJoueur.Restaurer(partie.vehiculeJoueur, Quaternion.Euler(0f, partie.vehiculeJoueurRotationY, 0f), -1);
+                if (partie.joueurAuVolant && joueur.GetComponent<Mains>()) vehiculeJoueur.MettreAuVolant(joueur.GetComponent<Mains>());
+            }
             if (quad && partie.quad)
             {
                 var vehicule = quad.GetComponentInParent<Vehicule>(true);
@@ -551,12 +580,14 @@ namespace Ranch
                     if (sauve.nom == tas.name) tas.Restaurer(sauve.quantite);
 
             // Le troupeau de départ est remplacé par celui de la sauvegarde (les bêtes sauvages de la scène restent).
-            foreach (var bete in Bovin.Toutes)
-                if (!bete.Sauvage) Destroy(bete.gameObject);
+            // (seulement les bêtes de ses pâturages : la carte principale a d'autres bovins, au marché par exemple)
+            if (modele)
+                foreach (var bete in Bovin.Toutes)
+                    if (!bete.Sauvage && bete.Paturage) Destroy(bete.gameObject);
             int prochainNumero = 0;
             foreach (var sauvee in partie.betes)
             {
-                if (!paturages.TryGetValue(sauvee.paturage, out var paturage)) continue;
+                if (!modele || !paturages.TryGetValue(sauvee.paturage, out var paturage)) continue;
                 // Le prefab du bon sexe (Vache ou Taureau, avec ses réglages), sinon le prefab Bovin.
                 var prefab = modele.ModelePour((Bovin.Sexe)sauvee.sexe) ?? modele;
                 var bete = Instantiate(prefab, sauvee.position, Quaternion.Euler(0f, sauvee.rotationY, 0f));
@@ -584,7 +615,7 @@ namespace Ranch
         void SauverObjets(Partie partie)
         {
             var inventaireJoueur = joueur.GetComponent<Mains>().Inventaire;
-            partie.caseEnMain = inventaireJoueur.CaseEnMain;
+            partie.caseEnMain = inventaireJoueur.CaseASauver;   // (au volant : la case rangée en montant)
             for (int i = 0; i < InventaireJoueur.NombreCases; i++)
             {
                 var objet = inventaireJoueur.Cases[i];

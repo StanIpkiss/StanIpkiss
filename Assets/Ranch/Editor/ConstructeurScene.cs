@@ -1579,6 +1579,116 @@ namespace Ranch.Editeur
             return sauvegarde;
         }
 
+        // La sauvegarde de la CARTE PRINCIPALE (2026-11-16, Benjamin : « on s'occupe de la save dans la carte principale » ; choix : le
+        // Play reprend la dernière sauvegarde, [F5] sauvegarde, [F10] sauvegarde et recharge des parties nommées) : pose le composant
+        // Sauvegarde (relu au lancement) avec ses liens ; relancé, il refait seulement les liens. La carte n'a ni camionnette ni grange :
+        // la sauvegarde s'en passe.
+        [OutilRanch("Ranch/Carte/Brancher la sauvegarde (carte principale)")]
+        public static void BrancherSauvegardeCarte()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Sauvegarde : sortir du mode Play d'abord."); return; }
+            var scene = EditorSceneManager.GetActiveScene();
+            if (scene.name != "CartePrincipale") { Debug.LogError("Sauvegarde : ouvrir la scène CartePrincipale d'abord."); return; }
+            var reglages = ReglagesRanch.Charges;
+            if (!reglages)
+                foreach (var guid in AssetDatabase.FindAssets("t:ReglagesRanch")) { reglages = AssetDatabase.LoadAssetAtPath<ReglagesRanch>(AssetDatabase.GUIDToAssetPath(guid)); break; }
+            var sauvegarde = Object.FindAnyObjectByType<Sauvegarde>(FindObjectsInactive.Include);
+            bool nouvelle = !sauvegarde;
+            if (nouvelle)
+            {
+                sauvegarde = new GameObject("Sauvegarde").AddComponent<Sauvegarde>();
+                Undo.RegisterCreatedObjectUndo(sauvegarde.gameObject, "Sauvegarde de la carte");
+            }
+            Lier(sauvegarde, "reglages", reglages);
+            Lier(sauvegarde, "joueur", Object.FindAnyObjectByType<Joueur>());
+            Lier(sauvegarde, "camionnette", Object.FindAnyObjectByType<Camionnette>(FindObjectsInactive.Include));
+            Lier(sauvegarde, "grange", Object.FindAnyObjectByType<Grange>(FindObjectsInactive.Include));
+            Lier(sauvegarde, "brouette", Object.FindAnyObjectByType<Brouette>(FindObjectsInactive.Include));
+            Lier(sauvegarde, "propriete", Object.FindAnyObjectByType<Propriete>(FindObjectsInactive.Include));
+            var bovin = TrouverPrefab("Bovin");
+            Lier(sauvegarde, "modele", bovin ? bovin.GetComponent<Bovin>() : null);
+            Lier(sauvegarde, "citerne", Object.FindAnyObjectByType<Citerne>(FindObjectsInactive.Include));
+            Lier(sauvegarde, "quad", Object.FindAnyObjectByType<QuadFoin>(FindObjectsInactive.Include));
+            Lier(sauvegarde, "interfaceJeu", Object.FindAnyObjectByType<InterfaceJeu>(FindObjectsInactive.Include));
+            var pickUp = GameObject.Find(NomPickUpJoueur);
+            Lier(sauvegarde, "vehiculeJoueur", pickUp ? pickUp.GetComponent<Vehicule>() : null);
+            var nourritures = new System.Collections.Generic.List<Nourriture>();
+            foreach (var guid in AssetDatabase.FindAssets("t:Nourriture"))
+            {
+                var n = AssetDatabase.LoadAssetAtPath<Nourriture>(AssetDatabase.GUIDToAssetPath(guid));
+                if (n) nourritures.Add(n);
+            }
+            Regler(sauvegarde, "nourritures", p =>
+            {
+                p.arraySize = nourritures.Count;
+                for (int i = 0; i < nourritures.Count; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = nourritures[i];
+            });
+            Regler(sauvegarde, "chargerAuLancement", p => p.boolValue = true);
+            EditorSceneManager.MarkSceneDirty(scene);
+            Selection.activeGameObject = sauvegarde.gameObject;
+            Debug.Log($"Sauvegarde : {(nouvelle ? "posée" : "liens refaits")} dans la carte principale ({nourritures.Count} nourritures, " +
+                      $"modèle de bovin {(bovin ? "trouvé" : "ABSENT")}). Le Play reprend la dernière sauvegarde ; [F5] sauvegarde ; [F10] parties nommées. Enregistrer la scène (Ctrl+S).");
+        }
+
+        // LE PICK-UP DU JOUEUR dans la carte principale (2026-11-16, Benjamin : « si au départ le joueur a un véhicule, tu peux mettre le
+        // pick-up ») : le pick-up 4x4 (prefab du jeu) posé à l'objet sélectionné, sinon au centre de la vue Scene, au sol ; Benjamin le
+        // place où il veut (devant son terrain), puis Ctrl+S. Un seul : déjà posé, il est sélectionné. Relié à la sauvegarde.
+        const string NomPickUpJoueur = "Pick-up du joueur";
+
+        [OutilRanch("Ranch/Carte/Poser le pick-up du joueur ici (objet sélectionné ou centre de la vue)")]
+        public static void PoserPickUpJoueur()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Pick-up : sortir du mode Play d'abord."); return; }
+            var scene = EditorSceneManager.GetActiveScene();
+            if (scene.name != "CartePrincipale") { Debug.LogError("Pick-up : ouvrir la scène CartePrincipale d'abord."); return; }
+            // OÙ : l'objet sélectionné (pas le pick-up lui-même), sinon À CÔTÉ DE JOHN (2026-11-16 : avec le centre de la vue Scene, il était
+            // tombé en (0, 0, 0), loin de tout) ; déjà posé : il est DÉPLACÉ là
+            var deja = GameObject.Find(NomPickUpJoueur);
+            var choisi = Selection.activeTransform;
+            if (choisi && deja && choisi.IsChildOf(deja.transform)) choisi = null;
+            var john = Object.FindAnyObjectByType<Joueur>();
+            Vector3 ou = choisi ? choisi.position : john ? john.transform.position + john.transform.right * 4f + john.transform.forward * 2f : Vector3.zero;
+            Quaternion orientation = john ? Quaternion.Euler(0f, john.transform.eulerAngles.y, 0f) : Quaternion.identity;
+            // le sol : le premier impact sous le point (triés par distance ; ni le pick-up lui-même, ni John, ni un arbre au-dessus de lui)
+            var impacts = Physics.RaycastAll(ou + Vector3.up * 3f, Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(impacts, (x, y) => x.distance.CompareTo(y.distance));
+            foreach (var impact in impacts)
+            {
+                var t = impact.collider.transform;
+                if ((deja && t.IsChildOf(deja.transform)) || (john && t.IsChildOf(john.transform))) continue;
+                ou.y = impact.point.y;
+                break;
+            }
+            GameObject pickUp = deja;
+            if (!pickUp)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Ranch/Prefabs/Vehicules/PickUp4x4.prefab");
+                if (!prefab) { Debug.LogError("Pick-up : Prefabs/Vehicules/PickUp4x4 introuvable."); return; }
+                pickUp = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                Undo.RegisterCreatedObjectUndo(pickUp, NomPickUpJoueur);
+                pickUp.name = NomPickUpJoueur;
+            }
+            else Undo.RecordObject(pickUp.transform, "Déplacer le pick-up du joueur");
+            pickUp.transform.SetPositionAndRotation(ou + Vector3.up * 0.05f, orientation);
+            var sauvegarde = Object.FindAnyObjectByType<Sauvegarde>(FindObjectsInactive.Include);
+            if (sauvegarde) Lier(sauvegarde, "vehiculeJoueur", pickUp.GetComponent<Vehicule>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            Selection.activeGameObject = pickUp;
+            Debug.Log($"Pick-up : {(deja ? "déplacé" : "posé")} à {ou:F0} ({(choisi ? "à l'objet sélectionné" : "à côté de John")}){(sauvegarde ? ", relié à la sauvegarde" : " (« Brancher la sauvegarde » le reliera)")}. Ajuster à la main si besoin, puis Ctrl+S.");
+        }
+
+        // Repartir à zéro dans la carte principale : efface sa sauvegarde automatique (les parties nommées du menu [F10] restent).
+        [OutilRanch("Ranch/Carte/Nouvelle partie (effacer la sauvegarde de la carte principale)")]
+        public static void NouvellePartieCarte()
+        {
+            string chemin = Sauvegarde.Chemin("CartePrincipale");
+            int n = 0;
+            foreach (var f in new[] { chemin, chemin + ".bak", chemin + ".tmp" })
+                if (File.Exists(f)) { File.Delete(f); n++; }
+            Debug.Log(n > 0 ? "Sauvegarde : la carte principale repartira de zéro au prochain Play (les parties nommées du menu [F10] sont gardées)."
+                            : "Sauvegarde : pas de sauvegarde de la carte principale : le prochain Play part déjà de zéro.");
+        }
+
         [OutilRanch("Ranch/Effacer les sauvegardes")]
         static void EffacerSauvegardes()
         {

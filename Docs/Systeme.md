@@ -52,9 +52,20 @@ Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDel
   illisible est copié en `.illisible` et la partie repart de la scène (le `.bak` est essayé). Une erreur pendant la
   restauration est signalée (« Sauvegarde chargée en partie »).
 - `ReglagesRanch.sauvegardeActive` décoché : rien n'est lu ni écrit. Menu « Ranch > Effacer les sauvegardes ».
-- **Scènes avec un composant Sauvegarde** : RanchTest et Niveau1 (relue au lancement), et BacASable (`chargerAuLancement`
-  décoché : chaque Play repart à neuf, seule la partie choisie dans le menu [F10] est relue). **Sans** : CartePrincipale et Tutoriel (qui a ses propres sauvegardes, voir
-  Tutoriel.md).
+- **Scènes avec un composant Sauvegarde** : RanchTest et Niveau1 (relue au lancement), BacASable (`chargerAuLancement`
+  décoché : chaque Play repart à neuf, seule la partie choisie dans le menu [F10] est relue) et **CartePrincipale** (2026-11-16,
+  pour la tranche jouable ; choix de Benjamin : le Play REPREND la dernière sauvegarde, [F5], [F10] parties nommées) : posée par
+  « Carte › Brancher la sauvegarde (carte principale) » (`ConstructeurScene.BrancherSauvegardeCarte`, relançable : refait les liens) ;
+  « Nouvelle partie » efface la sauvegarde automatique. `MenuPartie` et `PlaytestTracker` se posent aussi dans la carte principale.
+  Elle n'a ni camionnette ni grange : la sauvegarde s'en passe (champs nuls). Le troupeau sauvé / remplacé = les bovins qui ont un
+  pâturage (les bêtes du marché restent). **Sans** : Tutoriel (qui a ses propres sauvegardes, voir Tutoriel.md).
+  **Le pick-up du joueur** (2026-11-16, Benjamin : « si au départ le joueur a un véhicule, mets le pick-up ») : « Carte › Poser le
+  pick-up du joueur ici » pose le PickUp4x4 (« Pick-up du joueur ») à l'objet sélectionné ou au centre de la vue ; Benjamin le place ;
+  la sauvegarde le garde (`vehiculeJoueur` : position, rotation ; `vehiculeJoueurSauve` faux dans une ancienne sauvegarde). Sauvé en
+  conduisant son pick-up : John est remis au volant (`joueurAuVolant`, `Vehicule.MettreAuVolant`, sans la portière) ; dans un autre
+  véhicule : à côté de la portière. Au volant, l'objet tenu est rangé (`InventaireJoueur.RangerPourMonter`) et repris en
+  descendant ; la sauvegarde garde sa case (`CaseASauver`).
+  ⚠ Pas encore sauvés dans la carte : l'avancée de la suite du tutoriel, « Ton terrain » (à vérifier), les poules et poulaillers.
 
 - **La garde-robe du joueur** a sa propre sauvegarde, valable dans toutes les scènes : `persistentDataPath/garde_robe.json`
   (`GardeRobe`, Scripts/Joueur ; vêtements possédés et tenue portée), écrite à chaque achat ou changement de tenue, dans le jeu seulement : dans l'éditeur, rien sur le disque sauf « Sauver la garde-robe dans l'éditeur » coché (ReglagesRanch > Vêtements) (voir Pnj.md).

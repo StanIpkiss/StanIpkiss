@@ -197,11 +197,18 @@ namespace Ranch
             portiere.FermerDoucement();
         }
 
+        // Au volant tout de suite, sans la portière (le rechargement d'une partie sauvée au volant).
+        public void MettreAuVolant(Mains mains)
+        {
+            if (mains && !conducteur) MonterMaintenant(mains);
+        }
+
         void MonterMaintenant(Mains mains)
         {
             conducteur = mains;
             placeActuelle = null;
             mains.Vehicule = this;
+            if (mains.Inventaire) mains.Inventaire.RangerPourMonter();   // mains libres au volant
             mains.Joueur.GetComponent<CharacterController>().enabled = false;
         }
 
@@ -236,6 +243,7 @@ namespace Ranch
             joueur.position = transform.position - transform.right * 2.2f + Vector3.up * 0.05f;
             joueur.GetComponent<CharacterController>().enabled = true;
             conducteur.Vehicule = null;
+            if (conducteur.Inventaire) conducteur.Inventaire.ReprendreEnDescendant();
             conducteur = null;
         }
 
