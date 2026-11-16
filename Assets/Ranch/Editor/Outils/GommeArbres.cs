@@ -27,7 +27,7 @@ namespace Ranch.Editeur
         List<GameObject> sapinsObjets;
         Vector3? sousLaSouris;
 
-        [MenuItem("Ranch/Carte/Gomme à arbres")]
+        [OutilRanch("Ranch/Carte/Gomme à arbres")]
         static void Ouvrir()
         {
             var f = GetWindow<GommeArbres>(true, "Gomme à arbres");

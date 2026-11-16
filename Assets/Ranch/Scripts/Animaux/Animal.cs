@@ -5,10 +5,10 @@ namespace Ranch
 {
     // Ce que toutes les bêtes du ranch partagent : trois jauges (soif, faim, santé), la santé qui en découle,
     // la qualité d'élevage, un vrai corps (CharacterController) qui bute sur les clôtures et les autres bêtes,
-    // une prise de poids qui ralentit en approchant du poids max, et la roue d'actions (son état).
+    // une prise de poids qui ralentit en approchant du poids max, et ses actions ([E], la colonne : ChoixActions).
     // Chaque espèce a sa classe (Bovin, Poule, Cheval) avec ses réglages et son comportement.
     [RequireComponent(typeof(CharacterController))]
-    public abstract class Animal : MonoBehaviour, IActionsRoue
+    public abstract class Animal : MonoBehaviour, IActionsColonne
     {
         // Au-delà, une bête qui n'avance plus (coincée contre une clôture ou une autre bête) change de but.
         const float DureeBlocageMax = 1.5f;
@@ -37,24 +37,21 @@ namespace Ranch
             if (!detresse) detresse = gameObject.AddComponent<Detresse>();
         }
 
-        // ───── La roue d'actions (appui long sur [E]) ─────
-        // Son état ne se lit que là (2026-10-28, Benjamin : plus de fiche en visant une bête) : la part « État », survolée, montre son nom et ses jauges en anneaux.
+        // ───── La colonne des actions ([E], ChoixActions) ─────
+        // Une bête ordinaire n'a que son action habituelle ; le cheval y ajoute ses soins (Cheval.ActionsColonne). Son état ne se lit plus en
+        // la visant (la roue d'actions et sa part « État » sont supprimées le 2026-11-14 ; Benjamin : « on peut le voir via la pancarte »).
+        public virtual List<ActionColonne> ActionsColonne(Mains mains) => new List<ActionColonne>();
 
-        // Le nom en titre du panneau « État », et le seuil « bien nourri » sous lequel une jauge passe à l'orange.
-        protected abstract string TitreEtat { get; }
+        // Le seuil « bien nourri » sous lequel une jauge passe à l'orange.
         protected abstract float SeuilEtat { get; }
 
-        // Une bête ordinaire n'a que son état ; le cheval y ajoute ses soins (Cheval.ActionsRoue).
-        public virtual List<ActionRoue> ActionsRoue(Mains mains) => new List<ActionRoue> { ActionEtat() };
-
-        protected ActionRoue ActionEtat() => new ActionRoue { nom = "État", icone = IconesRoue.Barres(), titre = TitreEtat, jauges = Jauges() };
-
-        // Ses jauges, lues en direct : soif, faim, santé (le cheval y ajoute la propreté).
-        public virtual List<JaugeRoue> Jauges() => new List<JaugeRoue>
+        // Ses jauges, lues en direct : soif, faim, santé (le cheval y ajoute la propreté et l'endurance) ; montrées quand on monte le cheval
+        // (JaugesMonture).
+        public virtual List<Jauge> Jauges() => new List<Jauge>
         {
-            new JaugeRoue { nom = "Soif", icone = IconesRoue.Goutte(), valeur = () => Soif, seuil = SeuilEtat },
-            new JaugeRoue { nom = "Faim", icone = IconesRoue.Assiette(), valeur = () => Faim, seuil = SeuilEtat },
-            new JaugeRoue { nom = "Santé", icone = IconesRoue.Croix(), valeur = () => Sante, seuil = SeuilEtat },
+            new Jauge { nom = "Soif", icone = IconesDessinees.Goutte(), valeur = () => Soif, seuil = SeuilEtat },
+            new Jauge { nom = "Faim", icone = IconesDessinees.Assiette(), valeur = () => Faim, seuil = SeuilEtat },
+            new Jauge { nom = "Santé", icone = IconesDessinees.Croix(), valeur = () => Sante, seuil = SeuilEtat },
         };
 
         // ───── Qualité de l'élevage ─────

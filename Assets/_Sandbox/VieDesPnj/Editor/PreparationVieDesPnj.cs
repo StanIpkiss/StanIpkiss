@@ -33,7 +33,7 @@ namespace Ranch.Editeur
         // jamais écrites : les PNJ gardaient les couleurs du pack, 2026-11-09)
         const string Marque = "VieDesPnj-import-4";
 
-        [MenuItem("Ranch/PNJ/Préparer l'essai des apparences")]
+        [OutilRanch("Ranch/PNJ/Préparer l'essai des apparences")]
         public static void Preparer()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

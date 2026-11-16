@@ -20,7 +20,7 @@ namespace Ranch.Editeur
             ("tour-nord", 600, 58), ("route-stanley", 395, 272),
         };
 
-        [MenuItem("Ranch/Débogage/Captures des routes")]
+        [OutilRanch("Ranch/Débogage/Captures des routes")]
         public static void Prendre()
         {
             var terrain = Terrain.activeTerrain ? Terrain.activeTerrain : Object.FindAnyObjectByType<Terrain>();

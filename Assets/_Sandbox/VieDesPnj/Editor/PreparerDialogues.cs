@@ -13,7 +13,7 @@ namespace Ranch.Editeur
         public const string Dossier = "Assets/_Sandbox/VieDesPnj/Dialogues";
         public const string CheminProjet = Dossier + "/Dialogues.yarnproject";
 
-        [MenuItem("Ranch/PNJ/Préparer les dialogues (Yarn)")]
+        [OutilRanch("Ranch/PNJ/Préparer les dialogues (Yarn)")]
         public static Yarn.Unity.YarnProject Preparer()
         {
             Directory.CreateDirectory(Dossier);

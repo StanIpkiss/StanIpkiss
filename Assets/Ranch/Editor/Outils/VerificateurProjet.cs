@@ -37,10 +37,10 @@ namespace Ranch.Editeur
         const string FichierEnums = "Assets/Ranch/Editor/Outils/EnumsReference.txt";
         static string FichierRapport => Path.Combine(Path.GetDirectoryName(Application.dataPath), "Logs", "Verification", "rapport.txt");
 
-        [MenuItem("Ranch/Outils/Vérifier le projet (prefabs, scènes, enums)")]
+        [OutilRanch("Ranch/Outils/Vérifier le projet (prefabs, scènes, enums)")]
         static void MenuTout() => FenetreVerification.Montrer(VerifierTout());
 
-        [MenuItem("Ranch/Outils/Vérifier la scène ouverte")]
+        [OutilRanch("Ranch/Outils/Vérifier la scène ouverte")]
         static void MenuScene() => FenetreVerification.Montrer(VerifierSceneOuverte());
 
         // Rapide : les scènes ouvertes et les enums. Appelé par le banc avant chaque essai.
@@ -223,7 +223,7 @@ namespace Ranch.Editeur
             if (appris) EcrireEnums(reference);
         }
 
-        [MenuItem("Ranch/Outils/Accepter les enums actuels (après un changement voulu)")]
+        [OutilRanch("Ranch/Outils/Accepter les enums actuels (après un changement voulu)")]
         static void AccepterEnums()
         {
             EcrireEnums(EnumsActuels());

@@ -27,11 +27,28 @@ namespace Ranch
         // Le chemin de « depart » à « but » (les points où tourner, « but » compris), pour un corps de ce rayon. Faux :
         // pas de chemin trouvé (but enfermé, trop loin).
         public static bool Trouver(Vector3 depart, Vector3 but, float rayon, Transform[] ignores, List<Vector3> chemin)
+            => Trouver(depart, but, rayon, ignores, chemin, null);
+
+        // Avec un COÛT par endroit (2026-11-16, Benjamin : « les PNJ marchent sur les trottoirs ; ils peuvent marcher sur l'herbe, mais
+        // en priorité les trottoirs ») : 1 = le meilleur sol (trottoir), plus = moins voulu (herbe, chaussée). Le chemin le moins cher
+        // gagne ; les raccourcis en ligne droite ne passent jamais par un endroit plus cher que ceux qu'ils remplacent. Sans coût : comme
+        // avant (employés).
+        public static bool Trouver(Vector3 depart, Vector3 but, float rayon, Transform[] ignores, List<Vector3> chemin, System.Func<Vector3, float> cout)
         {
             chemin.Clear();
             float y = depart.y;
             but.y = y;
-            if (LigneLibre(depart, but, rayon, ignores))
+            float CoutIci(Vector3 p) => cout != null ? Mathf.Max(1f, cout(p)) : 1f;
+            // le plus cher le long d'un segment (tous les mètres)
+            float PireSur(Vector3 a, Vector3 b)
+            {
+                if (cout == null) return 1f;
+                float l = Vector3.Distance(a, b), pire = 1f;
+                int n = Mathf.Max(1, Mathf.CeilToInt(l));
+                for (int i = 0; i <= n; i++) pire = Mathf.Max(pire, CoutIci(Vector3.Lerp(a, b, (float)i / n)));
+                return pire;
+            }
+            if (LigneLibre(depart, but, rayon, ignores) && PireSur(depart, but) <= Mathf.Max(CoutIci(depart), CoutIci(but)) + 0.01f)
             {
                 chemin.Add(but);
                 return true;
@@ -59,17 +76,22 @@ namespace Ranch
                 return Mathf.Max(dx, dz) + 0.4142f * Mathf.Min(dx, dz);
             }
 
-            var cout = new float[n];
-            for (int i = 0; i < n; i++) cout[i] = float.MaxValue;
+            var coutCase = new float[n];   // le coût du sol de chaque case (0 : pas encore lu)
+            float CoutCase(int c) => coutCase[c] > 0f ? coutCase[c] : coutCase[c] = CoutIci(Centre(c));
+            var cumule = new float[n];
+            for (int i = 0; i < n; i++) cumule[i] = float.MaxValue;
             var parent = new int[n];
             var ferme = new bool[n];
             int debut = Case(depart), fin = Case(but);
             etat[debut] = 1;
             bool finBouchee = !EstLibre(fin);
-            cout[debut] = 0f;
+            cumule[debut] = 0f;
             parent[debut] = -1;
             var tas = new Tas();
-            tas.Ajouter(debut, Estimation(debut));
+            // avec un coût, l'estimation est gonflée (× 1,5, sous le coût de l'herbe) : beaucoup moins de cases explorées, le trottoir
+            // gagne toujours (sinon un long trajet atteint la limite d'exploration et échoue)
+            float poids = cout != null ? 1.5f : 1f;
+            tas.Ajouter(debut, Estimation(debut) * poids);
             int trouve = -1, explorees = 0;
             while (tas.Nombre > 0 && explorees++ < ExplorationMax)
             {
@@ -91,11 +113,11 @@ namespace Ranch
                     bool diagonale = DX[k] != 0 && DZ[k] != 0;
                     // En diagonale, pas en coupant un coin.
                     if (diagonale && (!EstLibre(x + cz * nx) || !EstLibre(cx + z * nx))) continue;
-                    float g = cout[c] + (diagonale ? 1.4142f : 1f) * Pas;
-                    if (g >= cout[v]) continue;
-                    cout[v] = g;
+                    float g = cumule[c] + (diagonale ? 1.4142f : 1f) * Pas * CoutCase(v);
+                    if (g >= cumule[v]) continue;
+                    cumule[v] = g;
                     parent[v] = c;
-                    tas.Ajouter(v, g + Estimation(v));
+                    tas.Ajouter(v, g + Estimation(v) * poids);
                 }
             }
             if (trouve < 0) return false;
@@ -107,11 +129,19 @@ namespace Ranch
             points.Reverse();
             points.Add(but);
 
-            // Lissé : de chaque point, tout droit jusqu'au plus loin qu'on voit sans obstacle.
+            // Lissé : de chaque point, tout droit jusqu'au plus loin qu'on voit sans obstacle (et, avec un coût, sans passer par un
+            // endroit plus cher que ceux du morceau de chemin qu'on remplace : il ne coupe pas à travers l'herbe pour quitter le trottoir).
+            bool SansPire(int i, int j)
+            {
+                if (cout == null) return true;
+                float pireChemin = 1f;
+                for (int k = i; k < j; k++) pireChemin = Mathf.Max(pireChemin, PireSur(points[k], points[k + 1]));
+                return PireSur(points[i], points[j]) <= pireChemin + 0.01f;
+            }
             for (int i = 0; i < points.Count - 1;)
             {
                 int j = Mathf.Min(points.Count - 1, i + LissageMax);
-                while (j > i + 1 && !LigneLibre(points[i], points[j], rayon, ignores)) j--;
+                while (j > i + 1 && (!LigneLibre(points[i], points[j], rayon, ignores) || !SansPire(i, j))) j--;
                 chemin.Add(points[j]);
                 i = j;
             }
@@ -155,6 +185,7 @@ namespace Ranch
         static bool Gene(Collider c, Transform[] ignores)
         {
             if (!c || c is TerrainCollider || c is CharacterController) return false;
+            if (c.GetComponent<SolMarchable>()) return false;   // un sol (route, trottoir) : on marche dessus
             if (c.attachedRigidbody && !c.attachedRigidbody.isKinematic) return false;
             if (c.GetComponentInParent<Animal>() || c.GetComponentInParent<Joueur>() || c.GetComponentInParent<Employe>()) return false;
             if (ignores != null)

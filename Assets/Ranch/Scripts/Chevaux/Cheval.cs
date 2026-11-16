@@ -404,25 +404,25 @@ namespace Ranch
             return meilleur;
         }
 
-        // ───── La roue d'actions (appui long sur [E]) ─────
+        // ───── La colonne des actions ([E], ChoixActions) ─────
 
-        // Caresser, brosser quand on tient la brosse, et son état. Une action impossible est grisée, avec sa raison. Monter et seller n'y sont pas (2026-10-28,
-        // Benjamin) : c'est l'appui court sur [E] (Interagir).
-        public override List<ActionRoue> ActionsRoue(Mains mains)
+        // Caresser, brosser quand on tient la brosse, le licol, la selle, la longe. Une action impossible est grisée, avec sa raison. L'action
+        // habituelle (monter, seller : Interagir) est mise en tête de la colonne par Interaction.GererColonne.
+        public override List<ActionColonne> ActionsColonne(Mains mains)
         {
-            // Sauvage, il ne se laisse pas approcher : tout est grisé (sauf son état).
+            // Sauvage, il ne se laisse pas approcher : tout est grisé.
             string raisonGenerale = Sauvage ? "Il est sauvage" : cavalier ? "Quelqu'un est en selle" : Refus(mains);
 
             // Sauf la caresse, le joueur tout près de lui : elle le calme (ApprocheSauvage).
             string refusCaresse = Sauvage && sauvage.Approche.PeutCaresser ? null : raisonGenerale;
-            var liste = new List<ActionRoue>
+            var liste = new List<ActionColonne>
             {
-                new ActionRoue
+                new ActionColonne
                 {
-                    nom = "Caresser", icone = IconesRoue.Main(), possible = refusCaresse == null, raison = refusCaresse,
+                    nom = "Caresser", icone = IconesDessinees.Main(), possible = refusCaresse == null, raison = refusCaresse,
                     agir = () =>
                     {
-                        // (La roue a pu rester ouverte pendant qu'il se cabrait.)
+                        // (La colonne a pu rester ouverte pendant qu'il se cabrait.)
                         if (Sauvage && !sauvage.Approche.PeutCaresser) return;
                         caresseJusque = Time.time + 3f;
                         mainsQuiCaressent = mains;
@@ -436,7 +436,7 @@ namespace Ranch
                 var pelage = GetComponent<Pelage>();
                 // Le brossage n'a rien à voir avec la propreté : un cheval sale ne se brosse pas, il faut le laver d'abord.
                 string refusBrosse = raisonGenerale ?? (!pelage ? "Il n'y a rien à brosser" : pelage.TropSale ? $"{nom} est trop sale : lave-le d'abord" : pelage.TouteBrossee ? "Son poil est déjà lisse" : null);
-                liste.Add(new ActionRoue
+                liste.Add(new ActionColonne
                 {
                     nom = "Brosser", icone = brosse.Image, possible = refusBrosse == null, raison = refusBrosse,
                     agir = () => brosse.Brosser(this, mains),
@@ -448,7 +448,7 @@ namespace Ranch
             {
                 var equipement = GetComponent<EquipementCheval>();
                 string refusLicol = raisonGenerale ?? (equipement && licol.PieceSurLeCheval && equipement.Porte(licol.PieceSurLeCheval.name) ? $"{nom} a déjà un licol" : null);
-                liste.Add(new ActionRoue
+                liste.Add(new ActionColonne
                 {
                     nom = "Mettre le licol", icone = licol.Image, possible = refusLicol == null, raison = refusLicol,
                     agir = () => licol.MettreSur(this, mains),
@@ -459,7 +459,7 @@ namespace Ranch
             if (EstSelle && !cavalier)
             {
                 string refusSelle = Sauvage ? "Il est sauvage" : mains.Inventaire && !mains.Inventaire.APlace ? "Inventaire plein" : null;
-                liste.Add(new ActionRoue
+                liste.Add(new ActionColonne
                 {
                     nom = "Reprendre la selle", icone = SelleSurLeDos.Image, possible = refusSelle == null, raison = refusSelle,
                     agir = () => Desseller(mains),
@@ -471,7 +471,7 @@ namespace Ranch
                 var longeLachee = Longe;
                 string refusReprise = cavalier ? "Quelqu'un est en selle" : mains.Inventaire && !mains.Inventaire.APlace ? "Inventaire plein"
                     : !longeLachee.APortee(mains) ? "Trop loin" : null;
-                liste.Add(new ActionRoue
+                liste.Add(new ActionColonne
                 {
                     nom = "Reprendre la longe", icone = longeLachee.Image, possible = refusReprise == null, raison = refusReprise,
                     agir = () => longeLachee.Reprendre(mains),
@@ -481,35 +481,31 @@ namespace Ranch
             else if (mains.Inventaire && mains.Inventaire.EnMain is Longe longeEnMain)
             {
                 if (Longe == longeEnMain)
-                    liste.Add(new ActionRoue { nom = "Détacher la longe", icone = longeEnMain.Image, possible = true, agir = longeEnMain.Detacher });
+                    liste.Add(new ActionColonne { nom = "Détacher la longe", icone = longeEnMain.Image, possible = true, agir = longeEnMain.Detacher });
                 else
                 {
                     var equipementLonge = GetComponent<EquipementCheval>();
                     bool aLicol = equipementLonge && (equipementLonge.Attache("Attache_Licol_G") || equipementLonge.Attache("Attache_Licol_D"));
                     string refusLonge = raisonGenerale ?? (Longe ? "Une autre longe le tient" : !aLicol ? $"{nom} n'a pas de licol" : null);
-                    liste.Add(new ActionRoue
+                    liste.Add(new ActionColonne
                     {
                         nom = "Attacher la longe", icone = longeEnMain.Image, possible = refusLonge == null, raison = refusLonge,
                         agir = () => longeEnMain.MettreSur(this, mains),
                     });
                 }
             }
-
-            // Son état : survolé, ses quatre jauges s'affichent à côté de la roue (c'est la seule fiche du cheval qu'on vise).
-            liste.Add(ActionEtat());
             return liste;
         }
 
-        protected override string TitreEtat => nom.Length > 0 ? char.ToUpper(nom[0]) + nom.Substring(1) : "Cheval";
         protected override float SeuilEtat => SeuilBienNourri;
 
-        // Ses quatre jauges : le panneau « État » de la roue, et les jauges en bas de l'écran quand on est en selle (JaugesMonture).
-        public override List<JaugeRoue> Jauges()
+        // Ses jauges en bas de l'écran quand on est en selle (JaugesMonture).
+        public override List<Jauge> Jauges()
         {
             var jauges = base.Jauges();
-            jauges.Add(new JaugeRoue { nom = "Propreté", icone = IconesRoue.Etincelles(), valeur = () => Proprete, seuil = SeuilBienNourri });
+            jauges.Add(new Jauge { nom = "Propreté", icone = IconesDessinees.Etincelles(), valeur = () => Proprete, seuil = SeuilBienNourri });
             // L'endurance (2026-11-02) : se vide au galop ; orange quand il ne pourrait pas regaloper.
-            if (stats) jauges.Add(new JaugeRoue { nom = "Endurance", icone = IconesRoue.Eclair(), valeur = () => stats.EndurancePourcent, seuil = 25f });
+            if (stats) jauges.Add(new Jauge { nom = "Endurance", icone = IconesDessinees.Eclair(), valeur = () => stats.EndurancePourcent, seuil = 25f });
             return jauges;
         }
 

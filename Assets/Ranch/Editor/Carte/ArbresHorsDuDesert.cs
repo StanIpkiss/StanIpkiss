@@ -20,7 +20,7 @@ namespace Ranch.Editeur
     // feuilles mortes recalculées. La console dit combien de chaque sorte ont été trouvés (pour savoir ce qu'étaient ces arbres).
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Carte/Retirer tous les arbres du désert")]
+        [OutilRanch("Ranch/Carte/Retirer tous les arbres du désert")]
         static void RetirerArbresDuDesert()
         {
             var scene = EditorSceneManager.GetActiveScene();

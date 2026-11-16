@@ -9,7 +9,7 @@ namespace Ranch.Editeur
     // Sauvegardes/Migrations-rangees/ depuis le 2026-11-12 (fenêtre « Ranch > Outils > Ranger les migrations jouées » pour en remettre une).
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Mettre à jour la carte ouverte", priority = 101)]
+        [OutilRanch("Ranch/Mettre à jour la carte ouverte", priority = 101)]
         public static void MettreCarteOuverteAJour()
         {
             Etape("territoires des clans", AjouterTerritoiresClans);

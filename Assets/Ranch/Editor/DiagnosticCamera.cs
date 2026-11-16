@@ -10,7 +10,7 @@ namespace Ranch.Editeur
     // Sert à trouver l'objet qui bouche la vue.
     static class DiagnosticCamera
     {
-        [MenuItem("Ranch/Débogage/Qu'est-ce qui bouche la vue ?")]
+        [OutilRanch("Ranch/Débogage/Qu'est-ce qui bouche la vue ?")]
         static void Lister()
         {
             if (!Application.isPlaying)

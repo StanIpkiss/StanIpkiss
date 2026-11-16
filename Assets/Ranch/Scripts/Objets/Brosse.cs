@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Ranch
 {
-    // La brosse du cheval : un objet qu'on prend ([E]) et qu'on tient devant soi, poils vers l'avant. En main, « Brosser » dans la roue d'actions du cheval lance le
+    // La brosse du cheval : un objet qu'on prend ([E]) et qu'on tient devant soi, poils vers l'avant. En main, « Brosser » dans la colonne des actions du cheval lance le
     // même mini-jeu que le lavage (LavageCheval) avec la brosse à la place du pistolet : on brosse chaque partie du cheval (l'encolure, le dos, le flanc, la croupe) ;
     // sur le modèle animé, les mèches qu'elle touche se couchent (PelageModele) et elle frotte (un bruit de poils qui suit sa vitesse). [G] la laisse par terre.
     // Non sauvegardée. Les réglages du mini-jeu sont ici : le mini-jeu est créé par code, il n'a pas d'inspecteur.

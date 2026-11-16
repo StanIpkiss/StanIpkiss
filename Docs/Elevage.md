@@ -2,7 +2,7 @@
 
 Relu le 2026-11-12 (fiche allégée : historique retiré)
 
-Voir aussi : `Education.md` (compétences de compétition et de particulier, fiche du box, stats), `Peur.md` (peur, désensibilisation), `Chevaux.md` (le cheval, l'écurie), `Animaux.md` (`BeteSauvage`, lasso), `Lavage.md` (lavage et brossage), `UI.md` (roue d'actions).
+Voir aussi : `Education.md` (compétences de compétition et de particulier, fiche du box, stats), `Peur.md` (peur, désensibilisation), `Chevaux.md` (le cheval, l'écurie), `Animaux.md` (`BeteSauvage`, lasso), `Lavage.md` (lavage et brossage), `UI.md` (choix des actions).
 
 ## Le parcours aujourd'hui
 
@@ -25,7 +25,7 @@ Les autres bêtes gardent `distanceFuite`. **Aucune jauge ni texte** : sur PC, l
 - **Chaque réaction a une cause** : le joueur s'est rapproché de `avanceJoueur` 1,2 m depuis sa dernière réaction (`repitReaction` 1,2 s) → il **s'écarte de profil** (`longueurEcart` 1,4 m, `vitesseEcart` 2 m/s, `virageEcart` 80°/s ; jamais vers le joueur, jamais les fesses tournées), dans `rayonNerveux` 2,5 m autour de son `Ancre` ; acculé, il se cabre. Joueur derrière à moins de `distanceRuade` 3,5 m : ruade ; à moins de `distanceCabre` 4 m : cabrage possible (`chanceCabre` 0,25) ; un geste fort toutes les `repitGesteFort` 6-10 s au plus. Râle à part et rare (`intervalleRale` 8-14 s). Tout diminue quand `Calme` monte.
 - **Tension** (0-1, `reactivite` 1,2/s) : vers 0 à l'arrêt, `tensionDouce` 0,5 au pas doux, 1 agité. Elle fait trembler l'écran.
 - **Lui parler** ([H], `toucheApaiser`, toutes les `delaiApaiser` 2 s, dans la zone) : pendant `dureeApaise` 1,5 s, tremblement réduit (`partApaisee` 0,3) et il faut avancer deux fois plus pour qu'il réagisse. Agité, [H] ne sert à rien. Il répond parfois d'un râle (`chanceRaleApaise` 0,35). **Repère** `UI/RepereApaiser` (demandé par Benjamin, exception à « aucun texte d'aide ») : la touche dans un carré et « Calmer le cheval », grisé après un appui.
-- **Caresse** (`distanceContact` 2,6 m) : « Caresser » s'allume dans la roue (`PeutCaresser`) ; le joueur fait les pas qui manquent (`vitesseRapprocheCaresse`, `distancePourCaresser` 0,7 m). **La caresse l'apaise** (`Confiant` : il s'arrête, tête basse).
+- **Caresse** (`distanceContact` 2,6 m) : « Caresser » devient possible dans la colonne des actions (`PeutCaresser`) ; le joueur fait les pas qui manquent (`vitesseRapprocheCaresse`, `distancePourCaresser` 0,7 m). **La caresse l'apaise** (`Confiant` : il s'arrête, tête basse).
 - **Calme** (jauge invisible) : la caresse dure tant que le joueur ne bouge pas ; elle remplit `Calme` en `dureeCaresse` 3 à 8 s selon le **tempérament** (`temperament` -1 = tiré au sort) ; il souffle à chaque quart. Une fuite en retire `perteFuite` 25 %. Plein : plus sauvage (`Cheval.AccepterLeCavalier`) → à débourrer (rodéo).
 - **Débogage** : anneau au sol (`zoneVisible`, vert → rouge) ; « Ranch > Débogage > Élevage » : « Sauvage (approche) », « Voir sa zone », calme, temps de caresse ; la console note entrée dans la zone et fuite.
 - **Pas essayé par Benjamin.** Le scénario `ChevalSauvageRond` décrit l'ancien comportement.
@@ -52,7 +52,7 @@ Base commune `Chevaux/MiniJeuMousqueton.cs` (coque de la tête par `PeauAnimee`,
 ### Licol (`Objets/Licol.cs`, `Chevaux/MiniJeuLicol.cs`, `Chevaux/EquipementCheval.cs`)
 - Modèle Blender `EquipementsCheval.blend`, collection `Equipement_Licol`, générateur `Horses/Scripts/equipement_licol.py` : `Licol_Base`, `Licol_Tetiere`, pondérés sur `Cheval_RigPack` ; vides `Attache_Clip_G/D`, `Attache_Mousqueton_G/D`, `Attache_Licol_G/D` (pour la longe). FBX `Modeles/Equipements/Licol_Simple.fbx` (à nettoyer : vides `Attache_G/D` de l'ancienne muserolle, sans effet). Import : Generic avec squelette, Read/Write (en « None », le prefab sortait vide).
 - Prefabs `Objets/Licol`, `Chevaux/Equipements/Licol_Simple` ; licol et longe accrochés au mur de chaque box (`BoxEcurie`).
-- En main, roue du cheval : « Mettre le licol ». `EquipementCheval.Equiper` enfile la base (os pris par nom). Deux moitiés de têtière dessinées par code, nuque derrière les oreilles (`reculNuque`), repoussées hors de la tête (`margeTete`, `ecartTete`). Clipser les deux mousquetons (`rayonSaisie`, `rayonClip`) ; la caméra change de côté (`dureeChangementCote`). [E] abandonne. Aucun texte. Cheval immobile (`EnSoin`). Non sauvegardé.
+- En main, colonne des actions du cheval ([E]) : « Mettre le licol ». `EquipementCheval.Equiper` enfile la base (os pris par nom). Deux moitiés de têtière dessinées par code, nuque derrière les oreilles (`reculNuque`), repoussées hors de la tête (`margeTete`, `ecartTete`). Clipser les deux mousquetons (`rayonSaisie`, `rayonClip`) ; la caméra change de côté (`dureeChangementCote`). [E] abandonne. Aucun texte. Cheval immobile (`EnSoin`). Non sauvegardé.
 - **Pièges** : `BakeMesh` donne ici une peau déjà dans le monde (2,8 fois trop loin) : utiliser `PeauAnimee` ; la boule doit être dessinée au bout de la courbe, pas au point de contrôle.
 
 ### Longe (`Objets/Longe.cs`, `Chevaux/MiniJeuLonge.cs`)
@@ -61,7 +61,7 @@ Base commune `Chevaux/MiniJeuMousqueton.cs` (coque de la tête par `PeauAnimee`,
 - **Tenue** (Benjamin : une seule main, pas de rouleau visible) : main droite (`PriseEnMain`, `poignetEnMain`, `doigtsEnMain`), corde qui part du point de prise ; main le long du corps quand elle mène (`mainQuandMene`), sinon devant (`positionEnMain`). Ne déroule que la distance + `mou` 25 cm, jusqu'à `longueur` 1,5 m, retendue depuis ses deux bouts. Sans cheval : roulée comme un lasso.
 - **Mené** (`Cheval.Longe`, via `Cheval.Pilote…`) : il suit au-delà de `distanceSuivi` 1,1 m, s'arrête à `distanceArret` 0,9 m (tenant compte de son élan), trotte au-dessus de `vitessePourTrotter` 1,8 m/s. La corde retient : jamais plus de `longueur` ; s'il bute, c'est le joueur qui est retenu.
 - **Pas de sprint** longe en main (`IEmpecheDeCourir`).
-- **Lâchée** ([G]) : reste clipsée et traîne (`longueurTotale` 2,5 m) ; ne se ramasse pas par terre : roue « Reprendre la longe » (refusée au-delà de 2,5 m : « Trop loin »). Reprise sans saut : la corde part de la distance du moment (`longueurEnCours`).
+- **Lâchée** ([G]) : reste clipsée et traîne (`longueurTotale` 2,5 m) ; ne se ramasse pas par terre : « Reprendre la longe » dans la colonne des actions (refusée au-delà de 2,5 m : « Trop loin »). Reprise sans saut : la corde part de la distance du moment (`longueurEnCours`).
 - Le filet à foin (`Filet`) est la ficelle verticale qu'on voit parfois devant la tête dans un box, pas la longe.
 
 ## Autour du cheval
@@ -69,7 +69,7 @@ Base commune `Chevaux/MiniJeuMousqueton.cs` (coque de la tête par `PeauAnimee`,
 - **Le rond** (`Chevaux/RondDebourrage.cs`, `IEnclos`, prefab `Chevaux/RondDebourrage`) : enclos de douze côtés (rayon 7,7 m), sol de sable, barrière de pâturage. Gardé comme enclos ; le générateur y pose un cheval sauvage. Sa pancarte : `PancarteRond` (générique `IEnclos`, aussi sur la carrière).
 - **La caresse ordinaire** : `Cheval.PoserMainQuiCaresse` pose la main du joueur sur la peau visée (`PeauTouchee`, va-et-vient `amplitudeCaresse`, `frequenceCaresse`). **Provisoire** : Benjamin fera une vraie animation de caresse dans Blender. Douteux : `PeauTouchee` suppose `BakeMesh(false)` sans échelle, ce qui n'était plus vrai le 2026-10-29 ; à passer sur `PeauAnimee`.
 - **Viser le cheval en entier** : `Cheval.RayonTouche` / `Regarde` testent la boîte de son modèle (tête, queue, pattes), à `porteeInteraction` 3 m (`Interaction`), pas seulement la capsule.
-- **Roue d'actions** (appui long [E], `delaiRoue` 0,35 s ; appui court = monter, seller, laver) : voir `UI.md` (`RoueActions`, `IActionsRoue`). Sur le cheval : Caresser, Brosser (brosse en main), État (quatre anneaux), licol et longe.
+- **Ses actions en colonne** ([E] ouvre, molette, [E] fait ; `UI.md`, `ChoixActions`, `IActionsColonne`) : l'habituelle (monter, seller, laver…) puis Caresser, Brosser (brosse en main), licol et longe. Plus de roue ni d'« État » (2026-11-14 ; ses points se voient quand on le monte).
 - **Brossage et pelage** (`Pelage`, `Brosse`, `LavageCheval` en mode brosse) : entretien, voir `Lavage.md`. Un cheval sale ne se brosse pas (`saleteMaxPourBrosser` 0,5).
 
 ## Ce qu'il faut posséder (décisions du 2026-11-02, pas codé à l'achat)

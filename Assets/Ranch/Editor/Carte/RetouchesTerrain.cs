@@ -115,7 +115,7 @@ namespace Ranch.Editeur
         // sculptures pour le calcul des passes, et la passe suivante les effaçait. La référence vient maintenant toujours d'une passe.)
 
         // Si une passe a abîmé le terrain : il revient tel qu'il était juste avant elle (sculptures comprises). Le paysage n'est pas recalé.
-        [MenuItem("Ranch/Outils/Terrain : revenir au terrain d'avant la dernière passe")]
+        [OutilRanch("Ranch/Outils/Terrain : revenir au terrain d'avant la dernière passe")]
         static void RevenirAvantPasse()
         {
             var terrain = TerrainDeLaCarte();
@@ -138,7 +138,7 @@ namespace Ranch.Editeur
             Debug.Log("Ranch : le terrain est revenu à son état d'avant la dernière passe (sculptures comprises). Ctrl + Z pour annuler.");
         }
 
-        [MenuItem("Ranch/Outils/Terrain : oublier mes retouches à la main")]
+        [OutilRanch("Ranch/Outils/Terrain : oublier mes retouches à la main")]
         static void OublierRetouches()
         {
             string chemin = CheminSauvegardeSud(FichierRetouches);

@@ -15,7 +15,7 @@ namespace Ranch.Editeur
         const string NomPorte = "Porte";
         const float LargeurBattant = 1.14f, HauteurBattant = 2.45f;
 
-        [MenuItem("Ranch/Construire la porte (prefab)")]
+        [OutilRanch("Ranch/Construire la porte (prefab)")]
         public static void CreerPorte()
         {
             if (TrouverPrefab(NomPorte)) { Debug.Log("Ranch : le prefab Porte existe déjà (jamais écrasé)."); Selection.activeObject = TrouverPrefab(NomPorte); return; }
@@ -43,7 +43,7 @@ namespace Ranch.Editeur
             return t;
         }
 
-        [MenuItem("Ranch/Migrations/Agence des Fox : porte du bureau du patron")]
+        [OutilRanch("Ranch/Migrations/Agence des Fox : porte du bureau du patron")]
         public static void PoserPorteBureauPatron()
         {
             var interieur = TrouverPrefab(NomInterieurAgence);

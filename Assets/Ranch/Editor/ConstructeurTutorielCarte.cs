@@ -12,7 +12,7 @@ namespace Ranch.Editeur
     {
         const string CheminTutoriel = "Assets/Ranch/Tutoriel.unity";
 
-        [MenuItem("Ranch/Construire le tutoriel")]
+        [OutilRanch("Ranch/Construire le tutoriel")]
         public static void ConstruireTutoriel()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

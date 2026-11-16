@@ -11,7 +11,7 @@ namespace Ranch.Editeur
     // sont décalés d'autant : RIEN ne bouge à l'écran. Ctrl+Z défait.
     public static class CentrerGizmo
     {
-        [MenuItem("Ranch/Carte/Gizmo au centre (sélection, sinon la casse auto)")]
+        [OutilRanch("Ranch/Carte/Gizmo au centre (sélection, sinon la casse auto)")]
         static void Centrer()
         {
             var cible = Selection.activeTransform;

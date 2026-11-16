@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Ranch
 {
     // Les icônes du menu du boucher (2026-11-10, Benjamin : « fais juste les icônes toi-même ») : dessinées par code, simples et
-    // plates, BLANCHES (elles se teintent : Image.color), comme celles de la roue d'actions (IconesRoue). Chacune est une forme décrite
+    // plates, BLANCHES (elles se teintent : Image.color), comme IconesDessinees. Chacune est une forme décrite
     // par sa distance au bord (positive dehors), dans un carré de 128 unités (y vers le haut), lissée au bord ; faite une fois.
     public static class IconesBoucher
     {

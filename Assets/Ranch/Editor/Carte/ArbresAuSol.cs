@@ -37,7 +37,7 @@ namespace Ranch.Editeur
             return trouve;
         }
 
-        [MenuItem("Ranch/Carte/Poser au sol les arbres en l'air")]
+        [OutilRanch("Ranch/Carte/Poser au sol les arbres en l'air")]
         static void MenuArbresAuSol() => PoserArbresAuSol(true);
 
         internal static string PoserArbresAuSol(bool annulable)

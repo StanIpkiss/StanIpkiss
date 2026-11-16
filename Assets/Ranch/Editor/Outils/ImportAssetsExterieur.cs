@@ -122,7 +122,7 @@ namespace Ranch.Editeur
             if (importes.Any(EstModele)) EditorApplication.delayCall += () => Preparer(false);
         }
 
-        [MenuItem("Ranch/Outils/Refaire les prefabs de l'extérieur (manquants)")]
+        [OutilRanch("Ranch/Outils/Refaire les prefabs de l'extérieur (manquants)")]
         public static void RefairePrefabs() => Preparer(true);
 
         static void Preparer(bool bilan)

@@ -25,7 +25,7 @@ namespace Ranch.Editeur
         const float LargeurPavillon = 22f, ProfondeurPavillon = 16f, HauteurPavillon = 4.2f, XEntreeAgence = -3f, LargeurEntreeAgence = 2.6f,
             ZCloisonAgence = -10f, XBureauPatron = 4f;
 
-        [MenuItem("Ranch/Migrations/Agence des Fox : intérieur et bureau du patron (carte ouverte)")]
+        [OutilRanch("Ranch/Migrations/Agence des Fox : intérieur et bureau du patron (carte ouverte)")]
         public static void PoserInterieurAgenceFox()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Ranch : sortir du mode Play d'abord."); return; }

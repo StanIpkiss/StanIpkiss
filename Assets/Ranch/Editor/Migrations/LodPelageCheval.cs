@@ -23,7 +23,7 @@ namespace Ranch.Editeur
         const float SeuilLod1 = 0.35f, SeuilLod2 = 0.15f, SeuilDisparu = 0.01f;
         static readonly string[] Base = { "Corps", "Criniere", "Queue", "Oeil_G", "Oeil_D" };
 
-        [MenuItem("Ranch/Migrations/Cheval : pelage non brossé (rendu et LOD)")]
+        [OutilRanch("Ranch/Migrations/Cheval : pelage non brossé (rendu et LOD)")]
         public static void Lancer()
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(CheminPrefab) == null)

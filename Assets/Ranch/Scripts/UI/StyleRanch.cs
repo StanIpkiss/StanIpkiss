@@ -323,7 +323,7 @@ namespace Ranch
         public static Image Arrondi(Transform parent, string nom, Color couleur, float finesse = 2f)
         {
             var image = FabriqueUI.Panneau(parent, nom, couleur);
-            image.sprite = IconesRoue.Arrondi();
+            image.sprite = IconesDessinees.Arrondi();
             image.type = UnityEngine.UI.Image.Type.Sliced;
             image.pixelsPerUnitMultiplier = finesse;
             return image;

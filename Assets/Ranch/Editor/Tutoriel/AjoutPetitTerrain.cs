@@ -254,7 +254,7 @@ namespace Ranch.Editeur
 
         // Menu « Ton terrain : tout remettre à la place calculée » : comme « refaire la petite propriété », mais le poulailler, la source, la pancarte et
         // le marchand reviennent aussi à leur place calculée, même si tu les avais déplacés (annulable avec Ctrl+Z).
-        [MenuItem("Ranch/Carte/Ton terrain : tout remettre à la place calculée (écrase mes déplacements)")]
+        [OutilRanch("Ranch/Carte/Ton terrain : tout remettre à la place calculée (écrase mes déplacements)")]
         public static void ToutRemettreTonTerrain()
         {
             remettreTout = true;
@@ -358,7 +358,7 @@ namespace Ranch.Editeur
             return RacineDeSource(source.transform).gameObject;
         }
 
-        [MenuItem("Ranch/Carte/Ton terrain : garder mes emplacements")]
+        [OutilRanch("Ranch/Carte/Ton terrain : garder mes emplacements")]
         public static void GarderEmplacementsTonTerrain()
         {
             var piquets = GameObject.Find("Piquets " + TonTerrainCarte.nom);

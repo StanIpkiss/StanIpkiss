@@ -64,7 +64,7 @@ Une **photo fixe** (Benjamin : pas une vidéo), tête et encolure de trois quart
 
 - `Viser(utilisable)` : sur ce qui est utilisable, le point du viseur (« Viseur ») est caché, seul un petit cercle reste (« CercleViseur »). `AfficherInvite(texte, peutAgir)` ne fait plus que ça (texte ignoré).
 - `AfficherConsigne(texte)` (en bas) : seulement le texte d'une séance du cheval (`Interaction`). `AfficherMessage(texte)` (en haut, 2 s en temps réel) : messages courts (refus, « Inventaire plein »).
-- **Retirés à la demande de Benjamin** : invite au centre, commandes en bas, ligne de l'objet tenu, fiche de la bête visée (l'état d'une bête se lit dans sa roue d'actions, part « État »). Les vieilles scènes gardent des objets « Invite », « EnMain », « Inspection » vides, inutilisés.
+- **Retirés à la demande de Benjamin** : invite au centre, commandes en bas, ligne de l'objet tenu, fiche de la bête visée (l'état d'une bête se lisait dans la roue d'actions, supprimée le 2026-11-14). Les vieilles scènes gardent des objets « Invite », « EnMain », « Inspection » vides, inutilisés.
 - L'argent en continu.
 - `AfficherMonture(cheval)` : jauges rondes du cheval monté en bas à droite (`JaugesMonture`, créé par code ; voir `Chevaux.md`).
 - Masquer toute l'interface : `ReglagesRanch.masquerInterface` (aussi en Play), inversé par [F1] (`toucheMasquerInterface`) ; `InterfaceJeu.Masquer(true/false)` (un compteur) quand le jeu la cache un moment (pancarte lue, dialogue).
@@ -77,11 +77,13 @@ Règle de Benjamin (exception voulue à « aucun texte d'aide ») :
 - API : `Objectifs.Ajouter(clé, texte)`, `Cocher(clé)`, `Retirer(clé)` (effacé sans coche), `Echouer(clé, raison)` (croix rouge, raison en rouge, 2,5 s) ; `Affiche`, `Coche`, `Texte` pour les essais. Créé tout seul (un canvas par-dessus le jeu).
 - Branché : séances de compétences (`EducationCheval` : lieu + « … • • • »), `SeanceCorde`, `SeanceDesensibilisation`, `SeanceTroupeau` (« Aller à la carrière », puis le but), rodéo (« Rester sur le cheval », `Cheval`, `ChevalCompetences`).
 
-## La roue d'actions (`RoueActions`)
+## La roue d'actions : SUPPRIMÉE (2026-11-14)
 
-- Ouverte par un appui long sur [E] sur ce qui implémente `IActionsRoue` (le cheval ; voir `Elevage.md`). Anneau en parts égales ; pas de curseur : la souris pousse un point, [E] relâché fait l'action choisie.
-- **Action d'état** (`ActionRoue.titre` + `jauges`, des `JaugeRoue` : nom, image, valeur lue en direct, seuil) : ne fait rien au relâché ; survolée, elle ouvre à droite un panneau d'anneaux (cadre arrondi doré, titre, un anneau par jauge : rouge ≤ 20 / orange ≤ seuil / vert, image et % au centre). Pas de nom sous les anneaux (Benjamin : l'image suffit).
-- Images dessinées par code (`IconesRoue`).
+Benjamin : « ce game feel est beaucoup mieux comparé à la roue, on garde ce système, supprime l'ancien » → remplacée par le **choix des
+actions en colonne** (`ChoixActions`, plus bas). `RoueActions.cs` et le scénario `RoueEtatCheval` sont retirés (copies dans
+`Sauvegardes/Roue-retiree/`) ; `delaiRoue` (Interaction) et la case d'essai `choixActionsEnColonne` aussi. Tout est renommé pour la
+colonne : `IActionsColonne` / `ActionsColonne()`, `ActionColonne`, `Jauge` (les jauges du cheval monté), `IconesDessinees` (les dessins,
+dans leur fichier). L'« État » des bêtes est supprimé (Benjamin : « on peut le voir via la pancarte »).
 
 ## MenuDialogue (MenuFlottant)
 
@@ -99,6 +101,30 @@ Règle de Benjamin (exception voulue à « aucun texte d'aide ») :
   sur les `[YarnFunction]` de PontYarn). Plus aucun choix montré : la conversation s'arrête. Rien à régler dans l'éditeur.
 - Style (Benjamin : « plus de marron, une bordure blanche, sobre, bien arrondi ») : fond anthracite (`RayonCadre` 26), une bordure blanche en retrait de 6 px, nom en Merriweather souligné de blanc, réplique Source Sans 3 Medium ; réponses arrondies (`RayonReponse` 14) cerclées de blanc, numéro dans une pastille or clair (`Accent`), survol or clair en fondu (`VitesseFondu`). Formes par code (`Forme(rayon, trait)`).
 - Pendant la conversation, l'interface du joueur est cachée (`InterfaceJeu.Masquer`) ; le dialogue a son propre canvas (« Dialogue (canvas) », tri +10).
+
+## Le choix des actions (`ChoixActions`, 2026-11-14 ; VALIDÉ par Benjamin, remplace la roue)
+
+Benjamin : « quand le joueur veut interagir et qu'il a plusieurs choix : la touche E et, à côté, en colonne, chaque interaction avec son
+nom ; il choisit avec la molette ». Ses choix : seulement à partir de 2 actions (une seule : le viseur, comme avant) ; d'abord une scène
+d'essai pour voir le rendu, puis le cheval ; validé, elle a remplacé la roue partout.
+- **En visant : seulement le viseur ; [E] OUVRE la colonne, la molette choisit, un 2e [E] fait l'action ; Échap ou regarder ailleurs la
+  referme** (Benjamin : « E ouvre, molette, E valide » ; `Ouvrir()`, `Fermer()`, `Disponible`).
+- À droite du viseur : la touche [E] (carré arrondi sombre, bord blanc) ; à sa droite la colonne des noms ; la ligne choisie reste en face de
+  la touche (la colonne glisse), blanche et grasse sur une pastille sombre avec un trait or clair ; les autres s'effacent en s'éloignant ;
+  grisée = impossible. Molette : suivante / précédente (son de survol) ; [E] : la touche s'enfonce, la pastille s'éclaire (clic ou refus).
+- API : `ChoixActions.Montrer(noms, possibles)` chaque image, `Cacher()`, `Defiler(±1)`, `Valider()`, `Choisi`, `Visible`. Canvas à lui
+  (tri 46). Réglages de rendu en constantes en tête du script.
+- Une ligne **« Retour »** en bas, ajoutée d'office : elle referme la colonne sans rien faire (`SurRetour`).
+- **Dans le jeu** (essayé sur le cheval ; « ce game feel est beaucoup mieux comparé à la roue ») : tout `IActionsColonne` visé (le cheval, les
+  bêtes) : `Interaction.GererColonne`
+  met dans la colonne son action habituelle (le texte de `Decrire`, `Interagir`) puis ses autres actions (`ActionsColonne()`) qui font quelque chose. **Pas
+  son état** : une ligne « État » avec ses jauges a été essayée puis RETIRÉE (Benjamin : « le joueur voit les points du cheval quand il
+  monte, ça suffit »). [E] ouvre, molette, [E] fait ; une seule action : [E] la fait tout de suite. Échap n'y est pas branché (il ouvre la pause) : « Retour » ou
+  regarder ailleurs. Texte : une seule police pour toutes les lignes (la choisie en gras) — changer de police sous un contour mélangeait les
+  lettres.
+- Essai : « Ranch > Essais > Scène d'essai du choix des actions » (`Assets/Ranch/Essais/ChoixActions.unity`, `EssaiChoixActions`) : la souris
+  tourne la vue ; seul le CUBE en face a des actions (le regarder pour que [E] ouvre ; regarder ailleurs referme) ; molette, [E], Échap,
+  [1] [2] [3] (3, 5 dont une grisée, 2 actions).
 
 ## Les autres écrans
 

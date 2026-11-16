@@ -31,7 +31,7 @@ namespace Ranch.Editeur
         const string PrefabSellier = "Assets/Ranch/Prefabs/NPC/PnjSellier.prefab";
         const string SauvegardeAvantSellerie = "Sauvegardes/CartePrincipale-avant-sellerie.unity";
 
-        [MenuItem("Ranch/PNJ/Poser la sellerie (boutique BOOTS & SADDLES → SELLERIE, carte principale)")]
+        [OutilRanch("Ranch/PNJ/Poser la sellerie (boutique BOOTS & SADDLES → SELLERIE, carte principale)")]
         public static void PoserSellerieCarte()
         {
             var scene = EditorSceneManager.GetActiveScene();

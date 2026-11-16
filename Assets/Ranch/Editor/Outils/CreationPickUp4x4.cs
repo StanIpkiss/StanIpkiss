@@ -1,0 +1,262 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace Ranch
+{
+    // Ranch > Véhicules > Créer le prefab du pick-up 4x4 (2026-11-15) : fait UNE FOIS le prefab conduisible du modèle de
+    // Benjamin (SM_DonttouchmyranchVehicules, exporté de DonttouchmyranchVehicules.blend). Le modèle est posé dans une racine,
+    // tourné l'avant vers +Z et posé au sol ; la racine reçoit le corps (CharacterController), le siège et VehiculeAMoteur,
+    // reliés aux roues, aux pivots de braquage et au volant. Si le prefab existe déjà, l'outil refuse : on ne recrée pas
+    // un prefab qu'il a peut-être déjà réglé.
+    static class CreationPickUp4x4
+    {
+        const string NomModele = "SM_DonttouchmyranchVehicules";   // cherché par son nom : il peut changer de dossier
+        const string CheminPrefab = "Assets/Ranch/Prefabs/Vehicules/PickUp4x4.prefab";
+        // Hauteur des yeux du joueur debout au-dessus de ses pieds (le siège est la place des pieds) ;
+        // les yeux du conducteur sont mis 0,5 m au-dessus du volant.
+        const float HauteurYeuxJoueur = 1.6f, YeuxAuDessusDuVolant = 0.5f, SiegeDerriereLeVolant = 0.55f;
+
+        static string CheminModele()
+        {
+            foreach (var guid in AssetDatabase.FindAssets(NomModele + " t:Model"))
+            {
+                var chemin = AssetDatabase.GUIDToAssetPath(guid);
+                if (System.IO.Path.GetFileNameWithoutExtension(chemin) == NomModele && chemin.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase))
+                    return chemin;
+            }
+            return null;
+        }
+
+        // Réimporte le modèle (ImportVehicules remet les roues avant et la palette), puis recale le modèle dans le prefab
+        // existant : au sol et centré ; le corps, le siège, le rayon des roues, l'empattement et la boîte de la caisse
+        // reprennent la taille du modèle. Le reste (moteur, pièces qui s'ouvrent) n'est pas touché, et les instances dans
+        // les scènes restent liées.
+        [OutilRanch("Ranch/Véhicules/Réparer le pick-up 4x4 (roues, texture)")]
+        static void Reparer()
+        {
+            var chemin = CheminModele();
+            if (chemin == null || !AssetDatabase.LoadAssetAtPath<GameObject>(CheminPrefab))
+            {
+                EditorUtility.DisplayDialog("Pick-up 4x4", "Il faut le modèle " + NomModele + ".fbx et le prefab " + CheminPrefab, "OK");
+                return;
+            }
+            if (!ImportVehicules.AssurerPalette(chemin)) AssetDatabase.ImportAsset(chemin, ImportAssetOptions.ForceUpdate);
+            var racine = PrefabUtility.LoadPrefabContents(CheminPrefab);
+            try
+            {
+                var m = racine.transform.Find("Modele");
+                if (!m) { Debug.LogError("[PickUp4x4] Pas d'enfant « Modele » dans le prefab : rien de recalé."); return; }
+                var b = Bornes(m);
+                var ecart = new Vector3(-b.center.x, -b.min.y, -b.center.z);
+                m.position += ecart;
+                b = Bornes(m);
+                var corps = racine.GetComponent<CharacterController>();
+                if (corps)
+                {
+                    corps.radius = Mathf.Min(b.size.x * 0.5f, 1.3f);
+                    corps.height = Mathf.Max(b.size.y, corps.radius * 2f);
+                    corps.center = new Vector3(0f, corps.height * 0.5f, 0f);
+                }
+
+                // Ce qui suit la taille du modèle (un nouvel export peut l'avoir changée) : le siège derrière le volant,
+                // le rayon des roues, l'empattement, la boîte de la caisse. Les anciennes valeurs sont écrites dans la console.
+                var volant = Chercher(m, "SteeringWheel");
+                var siege = racine.transform.Find("Siege");
+                if (siege && volant)
+                {
+                    var avant = siege.localPosition;
+                    Vector3 v = racine.transform.InverseTransformPoint(volant.position);
+                    siege.localPosition = new Vector3(v.x, v.y + YeuxAuDessusDuVolant - HauteurYeuxJoueur, v.z - SiegeDerriereLeVolant);
+                    Debug.Log($"[PickUp4x4] Siège : {avant} → {siege.localPosition}");
+                }
+                var vehicule = racine.GetComponent<VehiculeAMoteur>();
+                var roueArriere = Chercher(m, "Wheel_RL");
+                var pivot = Chercher(m, "SteerPivot_FL");
+                if (vehicule && roueArriere && pivot)
+                {
+                    var so = new SerializedObject(vehicule);
+                    var rayon = so.FindProperty("rayonRoue");
+                    var empattement = so.FindProperty("empattement");
+                    float nouveauRayon = Bornes(roueArriere).size.y * 0.5f;
+                    float nouvelEmpattement = Mathf.Abs(racine.transform.InverseTransformPoint(pivot.position).z
+                                                      - racine.transform.InverseTransformPoint(roueArriere.position).z);
+                    Debug.Log($"[PickUp4x4] Rayon des roues : {rayon.floatValue:0.00} → {nouveauRayon:0.00} m ; empattement : {empattement.floatValue:0.00} → {nouvelEmpattement:0.00} m");
+                    if (nouveauRayon > 0.05f) rayon.floatValue = nouveauRayon;
+                    if (nouvelEmpattement > 0.5f) empattement.floatValue = nouvelEmpattement;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+                var caisse = racine.transform.Find("Caisse");
+                if (caisse) Object.DestroyImmediate(caisse.gameObject);   // refaite à la taille du modèle par AjouterPieces
+
+                AjouterPieces(m);
+                PrefabUtility.SaveAsPrefabAsset(racine, CheminPrefab);
+                Debug.Log($"[PickUp4x4] Réparé : modèle décalé de {ecart} ; taille {b.size.x:0.00} × {b.size.y:0.00} × {b.size.z:0.00} m.");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(racine);
+            }
+        }
+
+        [OutilRanch("Ranch/Véhicules/Créer le prefab du pick-up 4x4")]
+        static void Creer()
+        {
+            var cheminModele = CheminModele();
+            if (cheminModele != null) ImportVehicules.AssurerPalette(cheminModele);
+            var modele = cheminModele != null ? AssetDatabase.LoadAssetAtPath<GameObject>(cheminModele) : null;
+            if (!modele)
+            {
+                EditorUtility.DisplayDialog("Pick-up 4x4", "Le modèle n'est pas encore importé par Unity : " + NomModele + ".fbx", "OK");
+                return;
+            }
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(CheminPrefab))
+            {
+                EditorUtility.DisplayDialog("Pick-up 4x4", "Le prefab existe déjà, je n'y touche pas :\n" + CheminPrefab, "OK");
+                Selection.activeObject = AssetDatabase.LoadAssetAtPath<GameObject>(CheminPrefab);
+                return;
+            }
+
+            var racine = new GameObject("PickUp4x4");
+            try
+            {
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(modele);
+                var m = instance.transform;
+                m.SetParent(racine.transform, false);
+                m.name = "Modele";
+
+                var hayon = Chercher(m, "Tailgate");
+                var pivotG = Chercher(m, "SteerPivot_FL");
+                var pivotD = Chercher(m, "SteerPivot_FR");
+                var volant = Chercher(m, "SteeringWheel");
+                var roues = new[] { Chercher(m, "Wheel_FL"), Chercher(m, "Wheel_FR"), Chercher(m, "Wheel_RL"), Chercher(m, "Wheel_RR") };
+                if (!hayon || !pivotG || !pivotD || !volant || System.Array.Exists(roues, r => !r))
+                {
+                    EditorUtility.DisplayDialog("Pick-up 4x4", "Il manque des pièces dans le modèle (Tailgate, SteerPivot_FL/FR, SteeringWheel, Wheel_*). Rien n'est créé.", "OK");
+                    return;
+                }
+
+                // L'avant vers +Z : du hayon vers le milieu des roues avant.
+                Vector3 avant = Vector3.ProjectOnPlane((pivotG.position + pivotD.position) * 0.5f - hayon.position, Vector3.up);
+                m.rotation = Quaternion.FromToRotation(avant.normalized, Vector3.forward) * m.rotation;
+
+                // Au sol, centré.
+                var b = Bornes(m);
+                m.position += new Vector3(-b.center.x, -b.min.y, -b.center.z);
+                b = Bornes(m);
+                if (b.size.z < 2f || b.size.z > 20f)
+                    Debug.LogWarning($"[PickUp4x4] Longueur bizarre : {b.size.z:0.00} m (attendu ~5,2 m) : vérifier l'échelle d'import du FBX.");
+                if (volant.position.x > 0f)
+                    Debug.LogWarning("[PickUp4x4] Le volant est à droite : on monte quand même par la gauche (Vehicule).");
+
+                foreach (var c in m.GetComponentsInChildren<Collider>()) c.enabled = false;
+
+                var corps = racine.AddComponent<CharacterController>();
+                corps.radius = Mathf.Min(b.size.x * 0.5f, 1.3f);
+                corps.height = Mathf.Max(b.size.y, corps.radius * 2f);
+                corps.center = new Vector3(0f, corps.height * 0.5f, 0f);
+                corps.stepOffset = 0.45f;
+                corps.slopeLimit = 45f;
+                corps.minMoveDistance = 0f;
+
+                var siege = new GameObject("Siege").transform;
+                siege.SetParent(racine.transform, false);
+                Vector3 v = racine.transform.InverseTransformPoint(volant.position);
+                siege.localPosition = new Vector3(v.x, v.y + YeuxAuDessusDuVolant - HauteurYeuxJoueur, v.z - SiegeDerriereLeVolant);
+
+                float rayon = Bornes(roues[2]).size.y * 0.5f;
+                float empattement = Mathf.Abs(racine.transform.InverseTransformPoint(pivotG.position).z
+                                            - racine.transform.InverseTransformPoint(roues[2].position).z);
+
+                var vehicule = racine.AddComponent<VehiculeAMoteur>();
+                var so = new SerializedObject(vehicule);
+                var guids = AssetDatabase.FindAssets("t:ReglagesRanch");
+                if (guids.Length > 0)
+                    so.FindProperty("reglages").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ReglagesRanch>(AssetDatabase.GUIDToAssetPath(guids[0]));
+                so.FindProperty("siege").objectReferenceValue = siege;
+                so.FindProperty("nom").stringValue = "le pick-up";
+                Liste(so, "pivotsBraquage", pivotG, pivotD);
+                Liste(so, "roues", roues);
+                so.FindProperty("volant").objectReferenceValue = volant;
+                so.FindProperty("rayonRoue").floatValue = rayon > 0.05f ? rayon : 0.6f;
+                so.FindProperty("empattement").floatValue = empattement > 0.5f ? empattement : 3.2f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                AjouterPieces(m);
+
+                var prefab = PrefabUtility.SaveAsPrefabAsset(racine, CheminPrefab);
+                Selection.activeObject = prefab;
+                EditorGUIUtility.PingObject(prefab);
+                Debug.Log($"[PickUp4x4] Prefab créé : {CheminPrefab} (longueur {b.size.z:0.00} m, roues {rayon:0.00} m, empattement {empattement:0.00} m). Glisse-le dans ta scène.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(racine);
+            }
+        }
+
+        // Les pièces qui s'ouvrent (colonne des actions) : portières et hayon. Une pièce qui en a déjà une est laissée
+        // telle quelle (ses réglages sont gardés).
+        static void AjouterPieces(Transform m)
+        {
+            Piece(m, "Door_L", "la portière conducteur", PieceOuvrante.Axe.Vertical, 70f, true);
+            Piece(m, "Door_R", "la portière passager", PieceOuvrante.Axe.Vertical, -70f, false);
+            Piece(m, "Tailgate", "le hayon", PieceOuvrante.Axe.DeCote, -90f, false);
+            AjouterCaisse(m);
+        }
+
+        // La boîte de la caisse (enfant « Caisse » de la racine) : le regard tombe sur tout le véhicule (le hayon dépasse
+        // de la capsule du corps) et le joueur ne le traverse plus. Le véhicule l'ignore pour ses propres collisions.
+        static void AjouterCaisse(Transform m)
+        {
+            var racine = m.parent;
+            if (!racine || racine.Find("Caisse")) return;
+            var b = Bornes(m);
+            var caisse = new GameObject("Caisse").transform;
+            caisse.SetParent(racine, false);
+            var boite = caisse.gameObject.AddComponent<BoxCollider>();
+            boite.center = racine.InverseTransformPoint(b.center);
+            boite.size = b.size;
+        }
+
+        // Une pièce qui en a déjà une garde ses réglages ; seule « entrée » (on monte par la portière conducteur) est posée.
+        static void Piece(Transform m, string objet, string nom, PieceOuvrante.Axe axe, float angle, bool entree)
+        {
+            var t = Chercher(m, objet);
+            if (!t) return;
+            var piece = t.GetComponent<PieceOuvrante>();
+            bool nouvelle = !piece;
+            if (nouvelle) piece = t.gameObject.AddComponent<PieceOuvrante>();
+            var so = new SerializedObject(piece);
+            if (nouvelle)
+            {
+                so.FindProperty("nom").stringValue = nom;
+                so.FindProperty("axe").enumValueIndex = (int)axe;
+                so.FindProperty("angleOuvert").floatValue = angle;
+            }
+            so.FindProperty("entree").boolValue = entree;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static Transform Chercher(Transform parent, string nom)
+        {
+            foreach (var t in parent.GetComponentsInChildren<Transform>(true))
+                if (t.name == nom) return t;
+            return null;
+        }
+
+        static Bounds Bornes(Transform t)
+        {
+            var rendus = t.GetComponentsInChildren<Renderer>();
+            if (rendus.Length == 0) return new Bounds(t.position, Vector3.zero);
+            var b = rendus[0].bounds;
+            foreach (var r in rendus) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        static void Liste(SerializedObject so, string champ, params Transform[] valeurs)
+        {
+            var p = so.FindProperty(champ);
+            p.arraySize = valeurs.Length;
+            for (int i = 0; i < valeurs.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = valeurs[i];
+        }
+    }
+}

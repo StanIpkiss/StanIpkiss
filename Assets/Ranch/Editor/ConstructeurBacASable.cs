@@ -12,7 +12,7 @@ namespace Ranch.Editeur
         static string CleVersionBacASable => "Ranch.VersionBacASable." + Application.dataPath;
         const int TerrainsMaxBacASable = 5;
 
-        [MenuItem("Ranch/Construire le bac à sable")]
+        [OutilRanch("Ranch/Construire le bac à sable")]
         public static void ConstruireBacASable()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

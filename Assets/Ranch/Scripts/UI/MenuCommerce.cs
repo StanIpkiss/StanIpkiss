@@ -120,13 +120,13 @@ namespace Ranch
 
             // l'en-tête : l'emblème (médaillon brun cerclé d'or, l'initiale de la boutique), « MAGASIN » en petites capitales, son nom en grand
             var embleme = FabriqueUI.Panneau(cadre, "Embleme", OrPalier);
-            embleme.sprite = IconesRoue.Cercle();
+            embleme.sprite = IconesDessinees.Cercle();
             Case(embleme.rectTransform, 40f, 24f, 92f, 92f);
             var disque = FabriqueUI.Panneau(embleme.rectTransform, "Disque", Panneau1);
-            disque.sprite = IconesRoue.Cercle();
+            disque.sprite = IconesDessinees.Cercle();
             Case(disque.rectTransform, 4f, 4f, 84f, 84f);
             var anneau = FabriqueUI.Panneau(disque.rectTransform, "Anneau", new Color(OrPalier.r, OrPalier.g, OrPalier.b, 0.7f));
-            anneau.sprite = IconesRoue.Anneau(0.9f);
+            anneau.sprite = IconesDessinees.Anneau(0.9f);
             Case(anneau.rectTransform, 6f, 6f, 72f, 72f);
             monogramme = Ecrire(disque.rectTransform, "", 44, Dore, StyleRanch.Titre, TextAlignmentOptions.Center);
             Case(monogramme.rectTransform, 0f, 0f, 84f, 84f);
@@ -821,14 +821,14 @@ namespace Ranch
                 marque.pivot = new Vector2(0.5f, 0.5f);
                 marque.sizeDelta = new Vector2(46f, 46f);
                 var ombre = FabriqueUI.Panneau(marque, "Ombre", new Color(0f, 0f, 0f, 0.3f));
-                ombre.sprite = IconesRoue.Cercle();
+                ombre.sprite = IconesDessinees.Cercle();
                 FabriqueUI.Etirer(ombre.rectTransform, -2f);
                 ombre.rectTransform.anchoredPosition = new Vector2(0f, -2f);
                 var anneau = FabriqueUI.Panneau(marque, "Anneau", new Color(0.95f, 0.74f, 0.3f));
-                anneau.sprite = IconesRoue.Cercle();
+                anneau.sprite = IconesDessinees.Cercle();
                 FabriqueUI.Etirer(anneau.rectTransform);
                 var fond = FabriqueUI.Panneau(marque, "Fond", new Color(0.14f, 0.09f, 0.06f));
-                fond.sprite = IconesRoue.Cercle();
+                fond.sprite = IconesDessinees.Cercle();
                 FabriqueUI.Etirer(fond.rectTransform, 3f);
                 var dessin = FabriqueUI.Panneau(marque, "Maison", new Color(0.95f, 0.74f, 0.3f));
                 dessin.sprite = IconesCarte.De(IconesCarte.Forme.Maison);
@@ -981,7 +981,7 @@ namespace Ranch
             for (int i = 0; i < 10; i++)
             {
                 var piece = FabriqueUI.Panneau(animations, "Piece", i % 3 == 0 ? Dore : OrPalier);
-                piece.sprite = IconesRoue.Cercle();
+                piece.sprite = IconesDessinees.Cercle();
                 piece.raycastTarget = false;
                 float taille = 12f + (float)hasard.NextDouble() * 10f;
                 piece.rectTransform.anchorMin = piece.rectTransform.anchorMax = new Vector2(0f, 1f);

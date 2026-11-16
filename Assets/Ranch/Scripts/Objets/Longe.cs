@@ -3,11 +3,11 @@
 namespace Ranch
 {
     // La longe : une corde de `longueur` (1,5 m) avec un mousqueton au bout, qu'on prend ([E]) et qu'on tient en main ; Docs/Elevage.md « La longe ».
-    // En main, elle pend de la main du joueur. Sur un cheval qui porte le licol, « Attacher la longe » (roue d'actions) lance son mini-jeu (MiniJeuLonge :
+    // En main, elle pend de la main du joueur. Sur un cheval qui porte le licol, « Attacher la longe » (colonne des actions) lance son mini-jeu (MiniJeuLonge :
     // brancher le mousqueton sur l'anneau sous la mâchoire, comme pour le licol). Attachée, le cheval SUIT le joueur : il marche vers lui dès qu'il est à plus de
     // `distanceSuivi`, s'arrête à `distanceArret`, trotte si le joueur va plus vite que son pas ; la corde (physique de CordeSimulee) le RETIENT : jamais plus de
     // `longueur` entre la main et l'anneau (le cheval est tiré, et s'il bute, c'est le joueur qui est retenu). Tant qu'il est mené, le débourrage le laisse.
-    // « Détacher la longe » (roue), ranger la longe ou la poser par terre libère le cheval. Non sauvegardé.
+    // « Détacher la longe » (colonne des actions), ranger la longe ou la poser par terre libère le cheval. Non sauvegardé.
     [DefaultExecutionOrder(-20)]
     public class Longe : ObjetTenu, IObjetAMousqueton, IEmpecheDeCourir
     {
@@ -72,7 +72,7 @@ namespace Ranch
         // Le cheval au bout de la longe (null : libre), l'anneau où elle est clipsée.
         public Cheval Cheval { get; private set; }
         public Transform Anneau { get; private set; }
-        // Attachée et tenue : le cheval est mené. Attachée et lâchée ([G]) : elle traîne au sol derrière lui, il est libre ; on la reprend par sa roue.
+        // Attachée et tenue : le cheval est mené. Attachée et lâchée ([G]) : elle traîne au sol derrière lui, il est libre ; on la reprend par la colonne des actions du cheval.
         public bool Tenue => Cheval && EnMain;
         public bool Lachee => Cheval && !EnMain;
         // Tenue en main, on ne court pas (Benjamin, 2026-10-29).
@@ -156,7 +156,7 @@ namespace Ranch
         }
 
         // Posée au sol : roulée, à cet endroit. Attachée à un cheval ([G] en le menant) : LÂCHÉE, elle reste clipsée au licol et traîne par terre derrière lui ;
-        // le cheval est libre ; on ne la ramasse pas par terre, on la reprend par la roue du cheval (« Reprendre la longe »).
+        // le cheval est libre ; on ne la ramasse pas par terre, on la reprend par la colonne des actions du cheval (« Reprendre la longe »).
         public override void PoserA(Vector3 position, float rotationY)
         {
             base.PoserA(position, rotationY);
@@ -171,7 +171,7 @@ namespace Ranch
             MontrerRouleau(true);
         }
 
-        // La reprendre en main (roue du cheval, longe lâchée) : il est mené de nouveau. Faux si l'inventaire est plein.
+        // La reprendre en main (colonne des actions du cheval, longe lâchée) : il est mené de nouveau. Faux si l'inventaire est plein.
         public bool Reprendre(Mains mains)
         {
             if (!Lachee || !mains.Inventaire.Prendre(this)) return false;
@@ -182,7 +182,7 @@ namespace Ranch
             return true;
         }
 
-        // On ne la reprend pas de plus loin que toute sa corde (la roue dit « Trop loin ») : mesuré du joueur à l'anneau du licol.
+        // On ne la reprend pas de plus loin que toute sa corde (la colonne dit « Trop loin ») : mesuré du joueur à l'anneau du licol.
         public bool APortee(Mains mains) => Anneau && Plat(mains.Joueur.transform.position - Anneau.position).magnitude <= Mathf.Max(longueur, longueurTotale);
 
         // La longueur que la corde laisse en ce moment : `longueur`, sauf juste après une reprise (voir Reprendre).
@@ -276,7 +276,7 @@ namespace Ranch
 
         const float DistanceTropPres = 0.7f;
 
-        // La longe part de la main : comme lâchée ([G]) : elle reste clipsée, elle traîne, on la reprend par la roue.
+        // La longe part de la main : comme lâchée ([G]) : elle reste clipsée, elle traîne, on la reprend par la colonne des actions du cheval.
         public void Arracher()
         {
             if (!Tenue || !mainsDuJoueur) return;
@@ -352,7 +352,7 @@ namespace Ranch
         }
 
         // Lâchée : la corde pend de l'anneau du licol et traîne par terre derrière le cheval (sa physique : elle tombe, frotte, suit le cheval). L'objet suit
-        // l'anneau (rien à viser : on la reprend par la roue du cheval).
+        // l'anneau (rien à viser : on la reprend par la colonne des actions du cheval).
         void Trainer()
         {
             if (!Anneau)

@@ -150,7 +150,6 @@ namespace Ranch
         float finContentement;
 
         public string Nom { get; private set; }
-        protected override string TitreEtat => Nom;
         protected override float SeuilEtat => reglages ? reglages.seuilBienNourri : 50f;
         public override float Soif => soif;
         public override float Faim => faim;

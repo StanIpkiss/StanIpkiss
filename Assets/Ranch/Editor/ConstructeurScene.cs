@@ -104,7 +104,7 @@ namespace Ranch.Editeur
             (CheminBacASable, CleVersionBacASable),
         };
 
-        [MenuItem("Ranch/Construire la scène de test")]
+        [OutilRanch("Ranch/Construire la scène de test")]
         public static void Construire()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -1579,7 +1579,7 @@ namespace Ranch.Editeur
             return sauvegarde;
         }
 
-        [MenuItem("Ranch/Effacer les sauvegardes")]
+        [OutilRanch("Ranch/Effacer les sauvegardes")]
         static void EffacerSauvegardes()
         {
             var fichiers = Directory.GetFiles(Application.persistentDataPath, "sauvegarde_*");

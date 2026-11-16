@@ -82,10 +82,10 @@ Utilisable à pied et à cheval (`[DefaultExecutionOrder(100)]` : après Cheval)
 - Prix `prixLasso` ; magasin de matériel ; modèle des lassos achetés = `Lasso.Tous[0]`.
 
 ### Selle
-Dans chaque box de l'écurie (voir `Chevaux.md`) : on la prend, [E] sur un cheval la lui met (`Selle.MettreSur`) ; la touche de dépose sur un cheval sellé, mains vides, la reprend (`QuitterLeCheval`), ou « Reprendre la selle » dans la roue (grisée si l'inventaire est plein). `Porteur`, `Toutes`. `RemettreAuBox` (chargement d'une sauvegarde). Non sauvegardée.
+Dans chaque box de l'écurie (voir `Chevaux.md`) : on la prend, [E] sur un cheval la lui met (`Selle.MettreSur`) ; la touche de dépose sur un cheval sellé, mains vides, la reprend (`QuitterLeCheval`), ou « Reprendre la selle » dans la colonne des actions (grisée si l'inventaire est plein). `Porteur`, `Toutes`. `RemettreAuBox` (chargement d'une sauvegarde). Non sauvegardée.
 
 ### Brosse
-Prefab `Objets/Brosse` : tenue poils vers l'avant. « Brosser » dans la roue d'un cheval lance le mini-jeu de brossage (`LavageCheval.Brosser`, voir `Lavage.md`) ; les réglages du brossage sont sur le prefab de la brosse.
+Prefab `Objets/Brosse` : tenue poils vers l'avant. « Brosser » dans la colonne des actions d'un cheval lance le mini-jeu de brossage (`LavageCheval.Brosser`, voir `Lavage.md`) ; les réglages du brossage sont sur le prefab de la brosse.
 
 ### Licol, Longe
 Prefabs `Objets/Licol`, `Objets/Longe` : le licol se met par un mini-jeu de mousquetons (`MiniJeuMousqueton`) ; la longe s'attache à son anneau du bas (même geste) et le cheval suit, retenu par une `CordeSimulee` de 1,5 m partant de la main droite. Voir `Elevage.md`.

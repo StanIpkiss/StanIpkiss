@@ -3,9 +3,66 @@
 Dossier : `Assets/Ranch/Scripts/Vehicules/` (`Vehicule`, `Camionnette`, `Remorque`, `Quad`, `QuadFoin`,
 `VoitureCiterne`). La cuve, le tuyau et la pompe de la voiture citerne : `Eau.md`.
 Prefabs : `Prefabs/Vehicules/` — Camionnette (le pick-up du joueur), Remorque, Quad (avec sa remorque à foin),
-VoitureCiterne ; décor et cinématiques sans conduite : PickUpBeck, PickUpBleu/Gris/Rouge, BerlineBlanche/Noire,
-BusScolaire, VoitureDepot (dépose John), VoitureHill, WagonTremie.
-Relu le 2026-11-05 (klaxon) ; avant : 2026-10-16.
+VoitureCiterne ; décor et cinématiques sans conduite : BusScolaire, VoitureDepot (dépose John), VoitureHill, WagonTremie.
+**Voitures garées de décor SUPPRIMÉES** (2026-11-16, Benjamin : « supprime tous les faux véhicules, aussi dans le projet » ;
+PickUpRouge/Gris/Bleu/Beck, BerlineBlanche/Noire) : les générateurs ne les posent plus (rues de Beckwood, allées, concessionnaire,
+supermarché, agence Fox, domaines des clans, épaves de la casse, Beckwood Trucks) ; « Ranch > Migrations > Voitures de décor :
+1. les retirer de la scène ouverte » (CartePrincipale, Tutoriel, Essais/Temoins ; copie d'avant) puis « 2. supprimer leurs prefabs
+du projet » (refusé tant qu'une scène s'en sert ; copies dans `Sauvegardes/Voitures-decor/`). Les voitures viendront des PNJ, en vrais
+véhicules (`Pnj.md`, circulation). La voiture à voler de la scène des témoins : le modèle du pick-up 4x4.
+Relu le 2026-11-15 (VehiculeAMoteur, pick-up 4x4) ; avant : 2026-11-05.
+
+## VehiculeAMoteur — un vrai moteur (2026-11-15)
+
+Sous-classe de `Vehicule` (monter, descendre, klaxon, garage inchangés) qui remplace `Conduire()` :
+- **Z** accélère jusqu'à `vitesseMaxKmh` (poussée `accelerationKmh`, plus faible près du max) ; **S** freine
+  (`freinageKmh`) puis recule jusqu'à `vitesseMaxArriereKmh` ; **Espace** freine ; rien : il ralentit (`ralentissementKmh`).
+- Direction de vraie voiture : roues avant braquées (`braquageMax`, réduit à `braquageAVitesseMax` à fond,
+  `vitesseBraquage`), il tourne autour de l'essieu arrière (`empattement`) ; pas de rotation à l'arrêt.
+- Pesanteur ; contre un mur, il prend sa vitesse réelle. `Vitesse` (m/s) publique pour les sons à venir.
+- Pièces animées (facultatives) : `pivotsBraquage`, `roues` (`rayonRoue`), `volant` (`rapportVolant`, `inverserVolant`) ;
+  les axes sont lus dans Awake, quelle que soit l'orientation de l'export.
+- Le pick-up, le quad et la voiture citerne gardent l'ancienne conduite (base `Vehicule`).
+
+**Pick-up 4x4** (modèle `SM_DonttouchmyranchVehicules`, Modeles/Vehicules) : Ranch > Véhicules > Créer le prefab du pick-up
+4x4 → `Prefabs/Vehicules/PickUp4x4.prefab` (une seule fois : refuse si le prefab existe). Avant vers +Z, posé au sol,
+CharacterController (capsule : l'avant et l'arrière dépassent), siège derrière le volant. Boîte à gants, feux : pas
+encore branchés.
+
+**Colonne des actions** (2026-11-15) : `Vehicule` est un `IActionsColonne` et propose **ce qu'on vise** (`PieceVisee` : le
+regard contre la boîte de chaque `PieceOuvrante`, 4 m) : la pièce d'entrée (`entree`, portière conducteur) → « Monter » puis
+« Ouvrir / Fermer » ; une autre pièce → seulement elle ([E] tout de suite) ; la caisse → « Monter ». Grisée (« Trop loin »)
+au-delà de `portee` (1,8 m au sol de la pièce). Un véhicule avec des pièces montre sa colonne **même pour une seule action**
+(`IActionsColonne.ColonneMemeSeule`, `ChoixActions.Montrer(…, minimum)`) : [E] la montre, [E] la fait. Une boîte « Caisse » (BoxCollider, enfant de la racine) rend tout le
+véhicule visable et solide ; `Vehicule.Awake` l'ignore pour son propre corps. La pièce
+tourne autour d'un axe du véhicule (`Vertical` : portière, `DeCote` : hayon) jusqu'à `angleOuvert` en `duree`. Pick-up 4x4 :
+Door_L conducteur +70°, Door_R passager −70°, Tailgate −90° (posées par les menus du pick-up). Sans pièce (camionnette,
+quad…), rien ne change : une seule action, [E] la fait. Pas de son de portière pour l'instant.
+
+**Import du kit Blender** (`Editor/Outils/ImportVehicules`, tout modèle sous `Modeles/Vehicules/`) : l'export FBX de
+Blender sort la palette emballée sans extension (véhicule gris) et les roues avant décalées sous `SteerPivot_*`. À chaque
+import, les `Wheel_*` sous un `SteerPivot_*` sont remises sur leur pivot et la palette passe en filtre Point.
+`M_Ranch_Palette` est relié (remap de l'importeur) à un vrai matériau `M_Ranch_Palette.mat` (URP Lit + `ranch_palette.png`),
+créé à côté du modèle par `ImportVehicules.AssurerPalette` (appelé par les menus du pick-up). Ranch > Véhicules > Réparer le pick-up 4x4 : réimporte et recale le modèle dans le prefab existant.
+
+## Les roues sur la route (`RouesAuSol`, 2026-11-16)
+
+Benjamin : « les roues du pick-up ne touchent pas la route ». Le corps (CharacterController, capsule) flotte de son skin width (8 cm) et
+ne s'incline jamais (pente, bombé, bord de trottoir). Il n'est pas touché (il fait les collisions) : `RouesAuSol`, posé tout seul par
+`VehiculeAMoteur` sur ses `roues`, pose le MODÈLE visible (l'enfant direct qui porte les roues) chaque image, après l'animation : un
+rayon sous chaque roue (le plus haut sol trouvé, sauf le véhicule et les CharacterController), puis le modèle descend / monte de l'écart
+moyen (`decalageMax` 0,5 m) et s'incline (tangage avant / arrière, roulis gauche / droite, `inclinaisonMax` 12°), en douceur
+(`douceur` 14). Lecture en Play : `ecartMoyen`, `tangage`, `roulis`. **La place du joueur suit la carrosserie** (2026-11-16,
+« caméra mal placée dans la cabine ») : `Vehicule.LateUpdate` pose le joueur sur `RouesAuSol.Corriger(siege + decalageYeux)` (même
+descente et inclinaison que le modèle) ; **`decalageYeux`** (sur le véhicule, repère du véhicule) monte / descend / avance la caméra,
+réglable en Play. Les repères du PNJ conducteur (assise, mains) sont accrochés au modèle posé : il descend et penche avec lui.
+
+## Monter par la portière (2026-11-16)
+
+Benjamin : « si le joueur choisit de monter directement dans la voiture, il ouvre la porte et monte ». Un véhicule qui a une portière
+d'entrée (`PieceOuvrante` « entree ») : « Monter » l'ouvre (`Ouvrir`), il monte à 85 % de son ouverture, elle se referme
+(`FermerDoucement`, en tournant) ; déjà ouverte : il monte tout de suite. En descendant, elle s'ouvre puis se referme. Les PNJ
+conducteurs la referment aussi en tournant (`ConducteurPnj`).
 
 ## Vehicule — la base
 
@@ -59,3 +116,10 @@ sauvegardés s'ils sont actifs ; la remorque à bétail ne l'est pas (voir `Syst
 ## Poules dans la benne du pick-up (2026-10-21)
 
 `ITransportePoules` (`Camionnette` et `Remorque`) : avec une poule dans les bras, viser la benne du pick-up (ou la remorque) et [E] « Mettre la poule dans la benne ». `Camionnette` : `poulesMax` (4) et `placesPoules` (optionnel : sinon deux de front sur le plancher de la benne, une rangée tous les 0,6 m). La poule transportée est immobile (`Poule.Activite.Transportee`, jauges figées), suit le véhicule et ne le gêne pas ; la viser puis [E] la reprend dans les bras. Pas sauvegardé.
+
+## Modèles 3D des véhicules (Blender, règle du 2026-11-15)
+
+- **Feux** : les phares émettent de la lumière et ont un verre transparent ; les clignotants (avant, ailes, feux de gabarit du toit, partie centrale des feux arrière) sont **orange**. Feux arrière rouges et orange seulement (pas de feu de recul blanc, retiré à la demande de Benjamin). Chaque type de feu a son propre matériau émissif (`M_Ranch_Light_Head`, `_Bulb`, `_Turn`, `_Tail`) dans un objet `Lights` à part, pour pouvoir les allumer / éteindre en jeu. Deux spots `Light_Phare_L/R` marquent la position et la direction des phares.
+- **Pièces mobiles** (pivot déjà au bon endroit) : `Door_L` / `Door_R` (rotation Z, charnière avant), `Tailgate` (rotation X, charnière basse), `GloveBox` (rotation X de 0 à −75°, charnière basse ; dedans un compartiment vide, rien d'autre), `SteerPivot_FL/FR` (braquage), `Wheel_*` (rotation X), `SteeringWheel`, `GearLever`.
+- **Animations de démonstration** (Blender seulement, frames 1-300) : actions `Demo_<pièce>` (portes, boîte à gants, hayon, volant, braquage, roues, levier) et `Demo_Personnage_Monter` (le personnage marche jusqu'à la portière, pose un pied, monte accroupi, pivote et s'assoit). Ses mains tiennent le volant et le suivent quand il tourne : IK vers deux repères `Grip_L/R` enfants de `SteeringWheel` (os d'aide `VolantAide_l/r` du personnage test, volant ±90°). Pneus tout-terrain : 18 crampons en chevron par côté, décalés, qui descendent sur le flanc. En jeu, ces pièces restent pilotées par le code.
+- **Gabarit conducteur** : vérifié avec `Modular_Man` (1,80 m, chapeau) assis côté conducteur, mains au volant, pieds aux pédales, ~20 cm sous le pavillon (monster truck vert, `D:\Blender\Projects\MyRanch\Vehicules`).

@@ -14,10 +14,10 @@ namespace Ranch.Editeur
     //  - « Reed : garder seulement le désert » : retire leurs autres zones (ranch, casse) ; restent le désert et leur boutique en ville.
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/Migrations/Déplacer le ranch des Reed au centre de la vue Scene")]
+        [OutilRanch("Ranch/Migrations/Déplacer le ranch des Reed au centre de la vue Scene")]
         public static void DeplacerRanchReed() => DeplacerAuCentreDeLaVue(DomaineReedCarte.nom, DomaineReedCarte.Centre, "le ranch des Reed");
 
-        [MenuItem("Ranch/Migrations/Déplacer la casse auto au centre de la vue Scene")]
+        [OutilRanch("Ranch/Migrations/Déplacer la casse auto au centre de la vue Scene")]
         public static void DeplacerCasseAuto() => DeplacerAuCentreDeLaVue(CasseCarte.nom, CasseCarte.Centre, "la casse auto");
 
         static void DeplacerAuCentreDeLaVue(string nom, Vector3 presDe, string quoi)
@@ -62,7 +62,7 @@ namespace Ranch.Editeur
             Debug.Log($"Ranch : {quoi} déplacé(e) en ({cible.x:0}, {cible.z:0}), chaque pièce reposée sur le sol. Ctrl+Z pour revenir ; enregistre la scène.");
         }
 
-        [MenuItem("Ranch/Migrations/Reed : garder seulement le désert (carte ouverte)")]
+        [OutilRanch("Ranch/Migrations/Reed : garder seulement le désert (carte ouverte)")]
         public static void GarderSeulementDesertReed()
         {
             int retires = 0;

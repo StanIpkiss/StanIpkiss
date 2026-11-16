@@ -15,7 +15,7 @@ namespace Ranch.Editeur
         const string PrefabBoucher = "Assets/Ranch/Prefabs/NPC/PnjBoucher.prefab";
         const string PrefabVache = "Assets/Ranch/Prefabs/Animaux/Vache.prefab", PrefabTaureau = "Assets/Ranch/Prefabs/Animaux/Taureau.prefab";
 
-        [MenuItem("Ranch/Essais/Scène d'essai du menu du boucher")]
+        [OutilRanch("Ranch/Essais/Scène d'essai du menu du boucher")]
         static void Ouvrir()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Sortir du mode Play d'abord."); return; }
@@ -24,7 +24,7 @@ namespace Ranch.Editeur
             Construire();
         }
 
-        [MenuItem("Ranch/Essais/Refaire la scène d'essai du menu du boucher")]
+        [OutilRanch("Ranch/Essais/Refaire la scène d'essai du menu du boucher")]
         static void Refaire()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Sortir du mode Play d'abord."); return; }

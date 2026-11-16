@@ -25,7 +25,7 @@ namespace Ranch.Editeur
         TextField champTitre;
         double exportA = -1;
 
-        [MenuItem("Ranch/Dialogues")]
+        [OutilRanch("Ranch/Dialogues")]
         public static void Ouvrir()
         {
             var f = GetWindow<FenetreDialogues>();

@@ -345,27 +345,8 @@ namespace Ranch.Editeur
                         else Poser(arbre, position + new Vector3(sx * 0.6f, 0f, 0f), Quaternion.Euler(0f, z * 53f, 0f), 0.55f);
                     }
 
-            // Les voitures, garées le long des trottoirs (à droite dans le sens de la circulation).
-            var modeles = new[]
-            {
-                PrefabModele("PickUpRouge", () => ConstruireModelePickUp("PickUpRouge", new Color(0.62f, 0.12f, 0.1f)), DossierVehicules),
-                PrefabModele("PickUpGris", () => ConstruireModelePickUp("PickUpGris", new Color(0.6f, 0.6f, 0.6f)), DossierVehicules),
-                PrefabModele("PickUpBleu", () => ConstruireModelePickUp("PickUpBleu", new Color(0.16f, 0.27f, 0.5f)), DossierVehicules),
-                PrefabModele("BerlineBlanche", () => ConstruireModeleBerline("BerlineBlanche", new Color(0.9f, 0.9f, 0.88f)), DossierVehicules),
-                PrefabModele("BerlineNoire", () => ConstruireModeleBerline("BerlineNoire", new Color(0.12f, 0.12f, 0.13f)), DossierVehicules),
-            };
-            var files = new[]
-            {
-                (ZMainStreet + DemiMainStreet - 1.3f, Vector3.left, 0.65), (ZMainStreet - DemiMainStreet + 1.3f, Vector3.right, 0.65),
-                (ZSecondStreet + DemiSecondStreet - 1.2f, Vector3.left, 0.35), (ZSecondStreet - DemiSecondStreet + 1.2f, Vector3.right, 0.35),
-            };
-            foreach (var (z, sensCirculation, remplissage) in files)
-                for (float x = XOuestVille + 3f; x < XEstVille - 3f; x += 6.5f)
-                {
-                    if (PresDUnCarrefour(x) || hasard.NextDouble() > remplissage) continue;
-                    var modele = modeles[hasard.Next(modeles.Length)];
-                    Poser(modele, new Vector3(x + (float)(hasard.NextDouble() - 0.5), 0f, z), Quaternion.LookRotation(sensCirculation));
-                }
+            // (Les voitures garées de décor le long des trottoirs : retirées le 2026-11-16, Benjamin : « supprime tous les faux
+            // véhicules » ; les places le long des trottoirs sont dans le réseau routier des PNJ, ReseauRoutier.)
         }
 
         // ───── Les modèles (prefabs) ─────
@@ -541,34 +522,7 @@ namespace Ranch.Editeur
             return racine;
         }
 
-        // Un pick-up garé, l'avant vers +Z : châssis, cabine, benne, vitres, roues.
-        static Transform ConstruireModelePickUp(string nom, Color couleur)
-        {
-            var racine = new GameObject(nom).transform;
-            var peinture = MateriauExistant("Peinture" + nom, couleur);
-            var vitre = MateriauExistant("Vitrine", new Color(0.15f, 0.18f, 0.22f));
-            Bloc(PrimitiveType.Cube, "Caisse", racine, new Vector3(0f, 0.85f, 0f), new Vector3(1.95f, 0.75f, 5.4f), peinture);
-            Bloc(PrimitiveType.Cube, "Cabine", racine, new Vector3(0f, 1.6f, 0.55f), new Vector3(1.85f, 0.8f, 2.3f), peinture);
-            Bloc(PrimitiveType.Cube, "PareBrise", racine, new Vector3(0f, 1.62f, 1.71f), new Vector3(1.7f, 0.65f, 0.04f), vitre, false);
-            Bloc(PrimitiveType.Cube, "Vitres", racine, new Vector3(0f, 1.65f, 0.55f), new Vector3(1.87f, 0.5f, 1.9f), vitre, false);
-            foreach (float cote in new[] { -1f, 1f })
-                Bloc(PrimitiveType.Cube, "Ridelle", racine, new Vector3(cote * 0.93f, 1.4f, -1.55f), new Vector3(0.1f, 0.35f, 2.2f), peinture, false);
-            AjouterRoues(racine, 0.42f, 0.98f, 1.75f);
-            return racine;
-        }
-
-        // Une berline garée, l'avant vers +Z.
-        static Transform ConstruireModeleBerline(string nom, Color couleur)
-        {
-            var racine = new GameObject(nom).transform;
-            var peinture = MateriauExistant("Peinture" + nom, couleur);
-            var vitre = MateriauExistant("Vitrine", new Color(0.15f, 0.18f, 0.22f));
-            Bloc(PrimitiveType.Cube, "Caisse", racine, new Vector3(0f, 0.7f, 0f), new Vector3(1.8f, 0.65f, 4.6f), peinture);
-            Bloc(PrimitiveType.Cube, "Habitacle", racine, new Vector3(0f, 1.28f, -0.15f), new Vector3(1.65f, 0.55f, 2.4f), peinture);
-            Bloc(PrimitiveType.Cube, "Vitres", racine, new Vector3(0f, 1.3f, -0.15f), new Vector3(1.67f, 0.4f, 2.2f), vitre, false);
-            AjouterRoues(racine, 0.36f, 0.9f, 1.45f);
-            return racine;
-        }
+        // (Les modèles de pick-up et de berline de décor : retirés le 2026-11-16, Benjamin : « supprime tous les faux véhicules ».)
 
         static void AjouterRoues(Transform racine, float rayon, float demiVoie, float demiEmpattement)
         {

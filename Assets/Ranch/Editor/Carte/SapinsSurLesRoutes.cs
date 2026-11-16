@@ -24,7 +24,7 @@ namespace Ranch.Editeur
         static readonly Regex NomDeVoie = new Regex(@"\b(route|routes|rue|ruelle|trottoir|trottoirs|street|avenue|chauss[ée]e|jonction\d*|passage|parking|carrefour)\b",
             RegexOptions.IgnoreCase);
 
-        [MenuItem("Ranch/Carte/Supprimer les sapins sur les routes et trottoirs")]
+        [OutilRanch("Ranch/Carte/Supprimer les sapins sur les routes et trottoirs")]
         public static void SupprimerSapinsSurLesRoutes()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Sapins : sortir du mode Play d'abord."); return; }
@@ -82,7 +82,7 @@ namespace Ranch.Editeur
         }
 
         // Après avoir supprimé ou déplacé des arbres à la main : le tapis de feuilles d'automne refait autour des arbres actifs.
-        [MenuItem("Ranch/Carte/Refaire les feuilles mortes autour des arbres")]
+        [OutilRanch("Ranch/Carte/Refaire les feuilles mortes autour des arbres")]
         static void MenuFeuillesMortes()
         {
             string bilan = CarteFeuillesAutomne();

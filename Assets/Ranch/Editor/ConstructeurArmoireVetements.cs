@@ -24,7 +24,7 @@ namespace Ranch.Editeur
             if (prefab) Debug.Log($"Ranch : prefab de l'armoire à vêtements créé : {AssetDatabase.GetAssetPath(prefab)} (à poser dans la maison, devant vers la pièce).", prefab);
         }
 
-        [MenuItem("Ranch/Ferme/Créer le prefab de l'armoire à vêtements")]
+        [OutilRanch("Ranch/Ferme/Créer le prefab de l'armoire à vêtements")]
         static void CreerPrefabArmoireVetements()
         {
             var existant = TrouverPrefab(PrefabArmoireVetements);

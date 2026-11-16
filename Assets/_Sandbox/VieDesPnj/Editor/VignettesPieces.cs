@@ -17,7 +17,7 @@ namespace Ranch.Editeur
         // de trois quarts, un peu au-dessus ; le personnage regarde vers +Z dans ses pièces (vérifié sur la première vignette)
         static readonly Vector3 Regard = new Vector3(0.55f, 0.25f, 1f);
 
-        [MenuItem("Ranch/PNJ/Faire les vignettes des pièces")]
+        [OutilRanch("Ranch/PNJ/Faire les vignettes des pièces")]
         public static void Faire()
         {
             var catalogue = AssetDatabase.LoadAssetAtPath<CataloguePiecesPnj>(CheminCatalogue);

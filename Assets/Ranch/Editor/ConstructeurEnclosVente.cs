@@ -24,7 +24,7 @@ namespace Ranch.Editeur
             if (prefab) Debug.Log($"Ranch : prefab de l'enclos de vente créé : {AssetDatabase.GetAssetPath(prefab)} (à poser à côté de la boucherie).", prefab);
         }
 
-        [MenuItem("Ranch/Commerces/Créer le prefab de l'enclos de vente")]
+        [OutilRanch("Ranch/Commerces/Créer le prefab de l'enclos de vente")]
         static void CreerPrefabEnclosVente()
         {
             var existant = TrouverPrefab(PrefabEnclosVente);

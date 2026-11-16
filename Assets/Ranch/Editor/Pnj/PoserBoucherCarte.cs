@@ -23,7 +23,7 @@ namespace Ranch.Editeur
         const string EnseigneBoucher = "BUTCHER", EnseignePizza = "PIZZA";
         const string SauvegardeAvantBoucher = "Sauvegardes/CartePrincipale-avant-boucher.unity";
 
-        [MenuItem("Ranch/PNJ/Poser le boucher (boutique BUTCHER, carte principale)")]
+        [OutilRanch("Ranch/PNJ/Poser le boucher (boutique BUTCHER, carte principale)")]
         public static void PoserBoucherCarte()
         {
             var scene = EditorSceneManager.GetActiveScene();

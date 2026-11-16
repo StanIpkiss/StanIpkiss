@@ -1,0 +1,516 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using UnityEditor;
+using UnityEngine;
+
+namespace Ranch.Editeur
+{
+    // « Ranch > Outils et debug » : TOUS les outils du jeu dans une seule fenêtre (2026-11-16, Benjamin : « tous les debug du jeu,
+    // réorganise-les dans une fenêtre : ça libère le menu Ranch, je peux debug plus facilement, je sais trouver tous mes boutons »).
+    //  - Les outils sont les méthodes marquées [OutilRanch("Ranch/Catégorie/Nom")] (avant : [MenuItem]) : trouvés tout seuls (TypeCache).
+    //  - Une catégorie par thème (le premier mot du chemin), avec une phrase qui dit à quoi elle sert ; dedans, un bouton par outil et,
+    //    dessous, son explication : les lignes de commentaire écrites juste au-dessus de l'outil dans le code.
+    //  - Recherche (nom, explication, catégorie) ; « Derniers utilisés » en haut ; un outil impossible maintenant est grisé ; une case à
+    //    cocher montre son état.
+    //  - Le menu Ranch ne garde que cette fenêtre. Un NOUVEL OUTIL : [OutilRanch(...)], jamais un [MenuItem("Ranch/...")].
+    public class FenetreOutilsRanch : EditorWindow
+    {
+        [MenuItem("Ranch/Outils et debug", false, 0)]
+        static void Ouvrir() => GetWindow<FenetreOutilsRanch>("Outils Ranch");
+
+        class Outil
+        {
+            public string chemin, categorie, groupe, nom, aide, aideRangement;
+            public MethodInfo methode, validation;
+            public FieldInfo cocheChamp;
+            public PropertyInfo cochePropriete;
+            public int ordre;
+            public bool? Coche => cocheChamp != null ? (bool?)(bool)cocheChamp.GetValue(null) : cochePropriete != null ? (bool?)(bool)cochePropriete.GetValue(null) : null;
+        }
+
+        // LE RANGEMENT (2026-11-16, Benjamin : « c'est encore illisible, tu as fait la même chose qu'avant dans une fenêtre ; catégorise tout
+        // pour que je me retrouve facilement ») : par CE QU'IL VEUT FAIRE, avec un nom clair et une phrase pour chaque outil. Un outil
+        // absent d'ici va dans « À ranger » (il ne disparaît jamais) : en ajouter un = une ligne ici. « (caché) » : un doublon.
+        static readonly (string nom, string aide)[] Categories =
+        {
+            ("1. Tester en jeu", "Lancer un essai : un scénario complet, une petite scène, ou quelque chose dans la partie en cours."),
+            ("2. Voir un problème", "Montrer ce qui se passe : fenêtres de debug, vue Scene, captures."),
+            ("3. PNJ", "Les personnages : leur apparence, leurs dialogues, les poser dans la carte."),
+            ("4. Circulation (voitures des PNJ)", "Les voitures des PNJ : le réseau de routes qu'ils suivent. (L'essai est dans « Tester en jeu ».)"),
+            ("5. Carte principale", "La carte principale, par morceau : à relancer quand ce morceau change. Hors Play, carte ouverte, puis Ctrl+S."),
+            ("6. Construire les autres scènes", "Refaire une autre scène depuis son générateur (ce qui y a été réglé à la main est perdu)."),
+            ("7. Créer des objets (prefabs)", "Créer le prefab d'un objet (une seule fois : un prefab existant n'est jamais écrasé)."),
+            ("8. Importer des assets", "Remettre en ordre des assets venus de Blender ou d'un pack."),
+            ("9. Vérifier et réglages de travail", "Vérifier le projet et les réglages de ton éditeur."),
+            ("10. Migrations (à lancer une fois)", "À lancer UNE fois sur une scène ou des prefabs existants (une copie d'avant est gardée). Déjà jouées : « Ranger »."),
+            ("À ranger (nouveaux outils)", "Des outils pas encore rangés : à me signaler pour que je les range."),
+        };
+
+        // (chemin de l'outil sans « Ranch/ », catégorie, groupe, nom affiché, explication)
+        static readonly (string chemin, string categorie, string groupe, string nom, string aide)[] Rangement =
+        {
+            ("Circulation : TOUT LANCER (PNJ en voiture)", "1. Tester en jeu", "Un PNJ prend sa voiture", "TOUT LANCER : un PNJ prend sa voiture", "Lance le Play si besoin, pose un pick-up et un PNJ près de John : il monte, conduit, s'arrête aux bandes, se gare, entre dans une boutique. La caméra le suit."),
+            ("Circulation : TOUT LANCER un habitant qui prend sa voiture", "1. Tester en jeu", "La circulation", "TOUT LANCER : un habitant prend sa voiture", "Un habitant sort de chez lui, monte dans sa voiture, sort de son allée en marche arrière, va au diner, se gare et finit à pied. John est à côté, la caméra le suit."),
+            ("PNJ/Donner une voiture à chaque habitant (dans son allée)", "3. PNJ", "Habitants (carte principale)", "Donner une voiture à chaque habitant", "Un pick-up garé dans l'allée de chaque habitant ; il le prend quand c'est loin."),
+            ("Circulation : TOUT LANCER la circulation (8 automobilistes)", "1. Tester en jeu", "La circulation", "TOUT LANCER : 8 automobilistes", "Huit voitures avec leur PNJ au volant, autour de John, qui roulent sans fin : voies, bandes d'arrêt, priorité à droite, distances. La caméra suit la première."),
+            ("Circulation : TOUT LANCER l'essai du carrefour (priorité à droite)", "1. Tester en jeu", "La circulation", "TOUT LANCER : le carrefour (priorité à droite)", "Sur le carrefour le plus proche de John, une voiture par branche arrive en même temps : on voit qui laisse passer qui. Caméra au-dessus."),
+            ("Circulation : essai PNJ en voiture à chaque Play", "1. Tester en jeu", "Un PNJ prend sa voiture", "Le lancer tout seul à chaque Play", "Coché : chaque Play de la carte principale lance l'essai du PNJ en voiture."),
+            ("Essais/Scène d'essai des témoins", "1. Tester en jeu", "Scènes d'essai (ouvrent une petite scène)", "Témoins d'un vol", "Une voiture à voler et quatre habitants de caractères différents : qui appelle, fuit, vient se battre, s'en fiche."),
+            ("Essais/Refaire la scène d'essai des témoins", "1. Tester en jeu", "Scènes d'essai (ouvrent une petite scène)", "Témoins d'un vol : refaire la scène", "Reconstruit la scène d'essai des témoins (si elle a été abîmée ou a changé)."),
+            ("Essais/Scène d'essai du choix des actions", "1. Tester en jeu", "Scènes d'essai (ouvrent une petite scène)", "Choix des actions (colonne à côté de [E])", "Un cube avec plusieurs actions pour essayer la colonne des actions."),
+            ("Essais/Scène d'essai du menu du boucher", "1. Tester en jeu", "Scènes d'essai (ouvrent une petite scène)", "Menu du boucher", "Ouvre la petite scène qui affiche le menu du boucher tout seul au Play."),
+            ("Essais/Refaire la scène d'essai du menu du boucher", "1. Tester en jeu", "Scènes d'essai (ouvrent une petite scène)", "Menu du boucher : refaire la scène", "Reconstruit la scène d'essai du menu du boucher."),
+            ("Essais/Achats libres (terrain acheté, 5 000 €)", "1. Tester en jeu", "Dans la partie en cours (en Play)", "Achats libres : terrain acheté + 5 000 €", "Pour essayer les boutiques sans gagner l'argent avant."),
+            ("Essais/Deux bêtes à vendre près du joueur", "1. Tester en jeu", "Dans la partie en cours (en Play)", "Deux bêtes à vendre près de John", "Pose deux bêtes à côté de John pour essayer la vente."),
+            ("Essais/Menu du boucher (3 bêtes d'essai)", "1. Tester en jeu", "Dans la partie en cours (en Play)", "Menu du boucher avec 3 bêtes", "Ouvre le menu du boucher avec trois bêtes d'essai."),
+            ("Débogage/Élevage (tester une compétence)", "1. Tester en jeu", "Dans la partie en cours (en Play)", "Élevage : tester une compétence", "Essayer une compétence de cheval (saut, sprint…) sans tout l'élevage."),
+            ("Tests/Lancer les scénarios", "1. Tester en jeu", "Banc d'essai (plus utilisé)", "Lancer les scénarios du banc", "L'ancien banc d'essai automatique (on ne s'en sert plus, sauf si tu le redemandes)."),
+            ("Tests/Ouvrir le dernier rapport", "1. Tester en jeu", "Banc d'essai (plus utilisé)", "Ouvrir le dernier rapport du banc", "Le rapport du dernier passage du banc."),
+            ("Tests/Laisser Claude lancer les essais ici", "1. Tester en jeu", "Banc d'essai (plus utilisé)", "Laisser Claude lancer les essais ici", "Coché : Claude peut lancer le banc dans cet éditeur (hors Play)."),
+            ("Debug PNJ et circulation", "2. Voir un problème", "Fenêtres de debug", "Debug PNJ et circulation (fenêtre)", "L'essai du PNJ en voiture en direct, ce que fait chaque habitant, et ce qui se dessine dans la vue Scene (voies, bandes d'arrêt, places)."),
+            ("Interface dans la vue Scene", "2. Voir un problème", "Vue Scene", "Montrer l'interface dans la vue Scene", "Coché : les panneaux d'interface se voient aussi dans la vue Scene."),
+            ("Débogage/Qu'est-ce qui bouche la vue ?", "2. Voir un problème", "Vue Scene", "Qu'est-ce qui bouche la vue ?", "Dit quel objet est devant la caméra du jeu."),
+            ("Carte/Gizmo au centre (sélection, sinon la casse auto)", "2. Voir un problème", "Vue Scene", "Centrer la vue sur la sélection", "Met la vue Scene sur l'objet sélectionné (sinon sur la casse auto)."),
+            ("Outils/Redresser la vue Scene", "2. Voir un problème", "Vue Scene", "Redresser la vue Scene", "Remet la vue Scene droite (elle était penchée)."),
+            ("Débogage/Captures des routes", "2. Voir un problème", "Captures", "Captures des routes", "~150 images des routes dans Captures/ (à supprimer ensuite)."),
+            ("Circulation : fenêtre de l'essai et du réseau routier", "(caché)", "", "", ""),
+            ("PNJ/Circulation : voir le réseau routier", "(caché)", "", "", ""),
+            ("PNJ/Nouveau personnage", "3. PNJ", "Apparence des personnages", "Nouveau personnage (créateur)", "Crée une fiche de personnage et ouvre le créateur pour le retoucher."),
+            ("PNJ/Donner un personnage au hasard aux habitants sans fiche", "3. PNJ", "Apparence des personnages", "Donner un personnage aux habitants sans fiche", "Chaque habitant sans fiche en reçoit une, tirée au hasard (il devient visible dans la scène)."),
+            ("PNJ/Préparer l'essai des apparences", "3. PNJ", "Apparence des personnages", "Préparer les pièces des PNJ", "Copie et règle les pièces (têtes, habits…), le catalogue et la scène d'essai des apparences."),
+            ("PNJ/Faire les vignettes des pièces", "3. PNJ", "Apparence des personnages", "Faire les vignettes des pièces", "Les petites images des pièces pour le créateur de personnages."),
+            ("Dialogues", "3. PNJ", "Dialogues", "Éditeur de dialogues (fenêtre)", "Tes dialogues en cartes reliées, par personnage."),
+            ("PNJ/Préparer les dialogues (Yarn)", "3. PNJ", "Dialogues", "Préparer les dialogues (Yarn)", "Refait le projet Yarn avec tous les dialogues."),
+            ("PNJ/Dialogue de base du sellier (s'il n'en a pas)", "3. PNJ", "Dialogues", "Dialogue de base du sellier", "Lui crée son dialogue s'il n'en a pas."),
+            ("PNJ/Poser les habitants et leurs lieux de vie (carte principale)", "3. PNJ", "Habitants (carte principale)", "Poser les habitants", "4 habitants avec leur cerveau, leurs maisons, le diner, les bancs (une seule fois)."),
+            ("PNJ/Ouvrir les maisons des habitants", "3. PNJ", "Habitants (carte principale)", "Ouvrir les maisons des habitants", "Porte, pièce, lit, table, fauteuil et passage d'entrée dans leurs maisons."),
+            ("PNJ/Refaire le lieu du diner", "3. PNJ", "Habitants (carte principale)", "Refaire le lieu du diner", "Ses places dans la salle, face au comptoir."),
+            ("PNJ/Poser le commerçant du General Store (carte principale)", "3. PNJ", "Commerçants (carte principale)", "General Store", "Le commerçant et sa routine."),
+            ("PNJ/Poser le boucher (boutique BUTCHER, carte principale)", "3. PNJ", "Commerçants (carte principale)", "Boucher", "Derrière le comptoir de BUTCHER."),
+            ("PNJ/Poser l'abattoir (boutique Slaughterhouse, carte principale)", "3. PNJ", "Commerçants (carte principale)", "Abattoir", "Dans le Slaughterhouse."),
+            ("PNJ/Poser la sellerie (boutique BOOTS & SADDLES → SELLERIE, carte principale)", "3. PNJ", "Commerçants (carte principale)", "Sellerie", "Renomme BOOTS & SADDLES en SELLERIE et y pose le sellier."),
+            ("PNJ/Poser le marché aux bêtes ici (objet sélectionné ou centre de la vue, carte principale)", "3. PNJ", "Commerçants (carte principale)", "Marché aux bêtes ici", "À l'objet sélectionné, sinon au centre de la vue Scene."),
+            ("PNJ/Poser le matériel agricole ici (objet sélectionné ou centre de la vue, carte principale)", "3. PNJ", "Commerçants (carte principale)", "Matériel agricole ici", "À l'objet sélectionné, sinon au centre de la vue Scene."),
+            ("PNJ/Poser ou refaire Beckwood Trucks (vendeur et parking propre, carte principale)", "3. PNJ", "Commerçants (carte principale)", "Beckwood Trucks", "Le vendeur de véhicules et son parking (relançable)."),
+            ("PNJ/Créer le prefab Banquier", "3. PNJ", "Prefabs de PNJ", "Banquier", "La HILL NATIONAL BANK (la dette)."),
+            ("PNJ/Créer le prefab PatronFox", "3. PNJ", "Prefabs de PNJ", "Patron des Fox", "Dans son bureau de l'agence."),
+            ("PNJ/Créer le prefab SecretaireFox", "3. PNJ", "Prefabs de PNJ", "Secrétaire des Fox", "À l'accueil de l'agence."),
+            ("PNJ/Créer le prefab ChefReed", "3. PNJ", "Prefabs de PNJ", "Chef des Reed", "Au ranch des Reed, dans le désert."),
+            ("PNJ/Créer le prefab HabitantDebiteurFox", "3. PNJ", "Prefabs de PNJ", "Habitant qui doit de l'argent aux Fox", "Pour la mission des Fox."),
+            ("PNJ/Créer le prefab PromeneurResidences", "3. PNJ", "Prefabs de PNJ", "Promeneur des résidences", "Un habitant qui se promène (témoin)."),
+            ("PNJ/Circulation : générer le réseau routier", "4. Circulation (voitures des PNJ)", "Le réseau routier", "Générer le réseau routier", "Voies, bandes d'arrêt, places de parking (à relancer quand les routes ou les parkings changent)."),
+            ("Construire la carte principale", "5. Carte principale", "Toute la carte", "Construire la carte principale (tout refaire)", "Refait toute la carte (long)."),
+            ("Mettre à jour la carte ouverte", "5. Carte principale", "Toute la carte", "Mettre à jour la carte ouverte", "Ajoute ce qui manque à la carte ouverte sans tout refaire."),
+            ("Carte/Relief, désert et montagnes (fenêtre)", "5. Carte principale", "Relief et terrain", "Relief, désert et montagnes (fenêtre)", "Régler et refaire le relief."),
+            ("Carte/Affleurements rocheux (montagnes et flanc du plateau)", "5. Carte principale", "Relief et terrain", "Affleurements rocheux", "Les rochers des montagnes et du flanc du plateau."),
+            ("Outils/Terrain : oublier mes retouches à la main", "5. Carte principale", "Relief et terrain", "Oublier mes retouches du terrain", "Les passes ne garderont plus ton relief sculpté."),
+            ("Outils/Terrain : revenir au terrain d'avant la dernière passe", "5. Carte principale", "Relief et terrain", "Revenir au terrain d'avant la dernière passe", "Annule la dernière passe sur le relief."),
+            ("Carte/Routes : refaire toutes les tuiles du pack", "5. Carte principale", "Routes", "Refaire toutes les routes", "Rubans, carrefours, collisions, terrain aplani dessous."),
+            ("Carte/Peupler les arbres (vallée de l'ouest et montagnes)", "5. Carte principale", "Arbres", "Peupler les arbres", "Vallée de l'ouest et montagnes."),
+            ("Carte/Remettre les arbres cachés par le peuplement", "5. Carte principale", "Arbres", "Remettre les arbres cachés", "Ceux que le peuplement avait cachés."),
+            ("Carte/Poser au sol les arbres en l'air", "5. Carte principale", "Arbres", "Poser au sol les arbres en l'air", "Recolle au sol les arbres qui flottent."),
+            ("Carte/Retirer tous les arbres du désert", "5. Carte principale", "Arbres", "Retirer les arbres du désert", ""),
+            ("Carte/Supprimer les sapins sur les routes et trottoirs", "5. Carte principale", "Arbres", "Retirer les sapins sur les routes", ""),
+            ("Carte/Gomme à arbres", "5. Carte principale", "Arbres", "Gomme à arbres", "Effacer des arbres à la main dans la vue Scene."),
+            ("Carte/Refaire les feuilles mortes autour des arbres", "5. Carte principale", "Arbres", "Refaire les feuilles mortes", "Autour des arbres."),
+            ("Carte/Sapins : passer en arbres du terrain (Play plus rapide)", "5. Carte principale", "Arbres", "Sapins → arbres du terrain", "Play plus rapide."),
+            ("Carte/Sapins : remettre en objets (annuler le passage au terrain)", "5. Carte principale", "Arbres", "Sapins → objets (annuler)", ""),
+            ("Carte/Sol des saisons et herbe 3D", "5. Carte principale", "Herbe et sol", "Sol des saisons et herbe 3D", ""),
+            ("Carte/Sauvegarder l'herbe maintenant", "5. Carte principale", "Herbe et sol", "Sauvegarder mon herbe peinte", "Une copie de ton herbe peinte, tout de suite."),
+            ("Carte/Remettre l'herbe peinte (choisir une copie)…", "5. Carte principale", "Herbe et sol", "Remettre une copie de mon herbe", "Choisir une copie de ton herbe peinte à remettre."),
+            ("Carte/Oublier mes retouches d'herbe", "5. Carte principale", "Herbe et sol", "Oublier mes retouches d'herbe", "Les passes ne garderont plus ton herbe peinte."),
+            ("Carte/Nature : les nouveaux assets dans la carte principale", "5. Carte principale", "Nature", "Poser la nouvelle nature", "Pierres, herbes, cactus, sapins du kit extérieur."),
+            ("Carte/Ton terrain : garder mes emplacements", "5. Carte principale", "Ton terrain (tutoriel)", "Garder mes emplacements", "Les objets que tu as déplacés restent où tu les as mis."),
+            ("Carte/Ton terrain : tout remettre à la place calculée (écrase mes déplacements)", "5. Carte principale", "Ton terrain (tutoriel)", "Tout remettre à la place calculée", "Écrase tes déplacements."),
+            ("Carte/Dessiner la carte de l'agence (carte ouverte)", "5. Carte principale", "Agence des Fox", "Dessiner la carte de l'agence", "La carte des terrains affichée à l'agence."),
+            ("Carte/Photographier les terrains à vendre (carte ouverte)", "5. Carte principale", "Agence des Fox", "Photographier les terrains à vendre", "Les photos de la carte de l'agence."),
+            ("Construire le tutoriel", "6. Construire les autres scènes", "", "Tutoriel", ""),
+            ("Construire le bac à sable", "6. Construire les autres scènes", "", "Bac à sable", "La scène des chevaux et des essais."),
+            ("Construire le niveau 1", "6. Construire les autres scènes", "", "Niveau 1", ""),
+            ("Construire la scène de test", "6. Construire les autres scènes", "", "Scène de test", ""),
+            ("Construire la vitrine de l'extérieur", "6. Construire les autres scènes", "", "Vitrine de l'extérieur", "Pierres, herbes, arbres côte à côte."),
+            ("Construire la vitrine des maisons", "6. Construire les autres scènes", "", "Vitrine des maisons", ""),
+            ("Construire la porte (prefab)", "7. Créer des objets (prefabs)", "Objets", "Porte", "Une porte que les PNJ et le joueur ouvrent."),
+            ("Créer le prefab de la chaise à bascule", "7. Créer des objets (prefabs)", "Objets", "Chaise à bascule", ""),
+            ("Créer le prefab de la cigarette", "7. Créer des objets (prefabs)", "Objets", "Cigarette", ""),
+            ("Ferme/Créer le prefab de l'armoire à vêtements", "7. Créer des objets (prefabs)", "Objets", "Armoire à vêtements", "La garde-robe du joueur."),
+            ("Commerces/Créer le prefab de l'enclos de vente", "7. Créer des objets (prefabs)", "Objets", "Enclos de vente", ""),
+            ("Créer les prefabs des poules et poulaillers", "7. Créer des objets (prefabs)", "Animaux", "Poules et poulaillers", ""),
+            ("Véhicules/Créer le prefab du pick-up 4x4", "7. Créer des objets (prefabs)", "Véhicules", "Pick-up 4x4", "Le pick-up qu'on conduit (et que les PNJ conduisent)."),
+            ("Véhicules/Réparer le pick-up 4x4 (roues, texture)", "7. Créer des objets (prefabs)", "Véhicules", "Réparer le pick-up 4x4", "Recale ses roues et sa texture après un import."),
+            ("Outils/Joueur : importer le modèle animé (Modular Man)", "8. Importer des assets", "", "Modèle animé du joueur", ""),
+            ("Outils/Refaire les prefabs de l'extérieur (manquants)", "8. Importer des assets", "", "Prefabs de l'extérieur manquants", "Pierres, herbes, cactus, sapins."),
+            ("Outils/Refaire les prefabs des maisons et du mobilier (manquants)", "8. Importer des assets", "", "Prefabs des maisons et du mobilier manquants", ""),
+            ("Outils/Sons du cheval : réimporter en mono", "8. Importer des assets", "", "Sons du cheval en mono", ""),
+            ("Interface/Réimporter le kit de la cabine", "8. Importer des assets", "", "Kit d'interface de la cabine", "Les images de la cabine d'essayage."),
+            ("Outils/Photographier les races de chevaux", "8. Importer des assets", "", "Photos des races de chevaux", ""),
+            ("Régénérer la musique du générique", "8. Importer des assets", "", "Musique du générique", ""),
+            ("Outils/Vérifier le projet (prefabs, scènes, enums)", "9. Vérifier et réglages de travail", "Vérifier", "Vérifier tout le projet", "Prefabs, scènes, enums : le rapport dit ce qui ne va pas."),
+            ("Outils/Vérifier la scène ouverte", "9. Vérifier et réglages de travail", "Vérifier", "Vérifier la scène ouverte", ""),
+            ("Outils/Accepter les enums actuels (après un changement voulu)", "9. Vérifier et réglages de travail", "Vérifier", "Accepter les enums actuels", "Après un changement voulu d'une liste du jeu."),
+            ("Outils/Contrôler les pièces du cheval", "9. Vérifier et réglages de travail", "Vérifier", "Contrôler les pièces du cheval", "Maillages animés et lisibles."),
+            ("Outils/Play rapide (sans rechargement des scripts)", "9. Vérifier et réglages de travail", "Réglages de travail", "Play rapide", "Coché : le Play démarre plus vite (sans recharger les scripts)."),
+            ("Effacer les sauvegardes", "9. Vérifier et réglages de travail", "Réglages de travail", "Effacer les sauvegardes", "Repartir d'une partie neuve."),
+            ("Simulateur d'économie", "9. Vérifier et réglages de travail", "Réglages de travail", "Simulateur d'économie (fenêtre)", "Les prix et les gains sur la durée."),
+            ("Migrations/Routes : ajouter les collisions", "10. Migrations (à lancer une fois)", "Routes et voitures", "Routes : ajouter les collisions", ""),
+            ("Migrations/Voitures de décor : 1. les retirer de la scène ouverte", "10. Migrations (à lancer une fois)", "Routes et voitures", "Voitures de décor : 1. retirer de la scène ouverte", ""),
+            ("Migrations/Voitures de décor : 2. supprimer leurs prefabs du projet", "10. Migrations (à lancer une fois)", "Routes et voitures", "Voitures de décor : 2. supprimer leurs prefabs", ""),
+            ("Migrations/Agence des Fox : intérieur et bureau du patron (carte ouverte)", "10. Migrations (à lancer une fois)", "Agence des Fox", "Intérieur et bureau du patron", ""),
+            ("Migrations/Agence des Fox : porte du bureau du patron", "10. Migrations (à lancer une fois)", "Agence des Fox", "Porte du bureau du patron", ""),
+            ("Migrations/Agence des Fox : retirer l'accès par la porte (carte ouverte)", "10. Migrations (à lancer une fois)", "Agence des Fox", "Retirer l'accès par la porte", ""),
+            ("Migrations/Agence des Fox : terrains à vendre (carte ouverte)", "10. Migrations (à lancer une fois)", "Agence des Fox", "Terrains à vendre", ""),
+            ("Migrations/Territoires des clans (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Territoires des clans", ""),
+            ("Migrations/Retracer les territoires des Hill (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Retracer les territoires des Hill", ""),
+            ("Migrations/Retracer les territoires des Reed (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Retracer les territoires des Reed", ""),
+            ("Migrations/Retracer les territoires des Fox (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Retracer les territoires des Fox", ""),
+            ("Migrations/Retracer le désert des Reed (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Retracer le désert des Reed", ""),
+            ("Migrations/Reed : garder seulement le désert (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Reed : garder seulement le désert", ""),
+            ("Migrations/Repères des lieux (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Repères des lieux", ""),
+            ("Migrations/Déplacer le ranch des Reed au centre de la vue Scene", "10. Migrations (à lancer une fois)", "Clans et lieux", "Déplacer le ranch des Reed (centre de la vue)", ""),
+            ("Migrations/Déplacer la casse auto au centre de la vue Scene", "10. Migrations (à lancer une fois)", "Clans et lieux", "Déplacer la casse auto (centre de la vue)", ""),
+            ("Migrations/Déplacer le bureau du shérif (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Déplacer le bureau du shérif", ""),
+            ("Migrations/Cheval : pelage non brossé (rendu et LOD)", "10. Migrations (à lancer une fois)", "Chevaux", "Pelage non brossé (rendu et LOD)", ""),
+            ("Migrations/Chevaux : trois morphologies à essayer (bac à sable)", "10. Migrations (à lancer une fois)", "Chevaux", "Trois morphologies à essayer", ""),
+            ("Outils/Ranger les migrations jouées", "10. Migrations (à lancer une fois)", "Ranger", "Ranger les migrations déjà jouées", "Les déplace dans Sauvegardes/Migrations-rangees (récupérables)."),
+        };
+
+        static List<Outil> outils;
+        static Dictionary<string, string> aides;
+        string recherche = "";
+        Vector2 defil;
+        readonly HashSet<string> ouvertes = new HashSet<string> { "1. Tester en jeu", "2. Voir un problème" };
+        const string CleRecents = "Ranch.Outils.Recents";
+        static GUIStyle styleAide, styleTitre;
+
+        void OnEnable() => outils = null;
+        void OnFocus() { if (outils == null) Charger(); }
+
+        static void Charger()
+        {
+            aides = LireAides();
+            var parChemin = new Dictionary<string, Outil>();
+            var validations = new Dictionary<string, MethodInfo>();
+            foreach (var m in TypeCache.GetMethodsWithAttribute<OutilRanchAttribute>())
+                foreach (var a in m.GetCustomAttributes<OutilRanchAttribute>())
+                {
+                    if (string.IsNullOrEmpty(a.Chemin)) continue;
+                    if (a.Validation) { validations[a.Chemin] = m; continue; }
+                    var o = new Outil { chemin = a.Chemin, methode = m, ordre = a.priority };
+                    Ranger(o);
+                    if (!string.IsNullOrEmpty(a.Coche))
+                    {
+                        const BindingFlags Tout = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+                        o.cocheChamp = m.DeclaringType.GetField(a.Coche, Tout);
+                        o.cochePropriete = o.cocheChamp == null ? m.DeclaringType.GetProperty(a.Coche, Tout) : null;
+                    }
+                    o.aide = aides.TryGetValue(a.Chemin, out var t) ? t : aides.TryGetValue("méthode:" + m.Name, out t) ? t : "";
+                    parChemin[a.Chemin] = o;
+                }
+            foreach (var kv in validations) if (parChemin.TryGetValue(kv.Key, out var o)) o.validation = kv.Value;
+            outils = parChemin.Values.OrderBy(o => o.ordre).ThenBy(o => o.groupe).ThenBy(o => o.nom).ToList();
+        }
+
+        // La place de l'outil : son entrée du rangement ; sinon « À ranger », sous son ancien chemin.
+        static void Ranger(Outil o)
+        {
+            string court = o.chemin.StartsWith("Ranch/") ? o.chemin.Substring(6) : o.chemin;
+            for (int i = 0; i < Rangement.Length; i++)
+            {
+                var r = Rangement[i];
+                if (r.chemin != court) continue;
+                o.categorie = r.categorie;
+                o.groupe = r.groupe;
+                o.nom = r.nom;
+                o.aideRangement = r.aide;
+                o.ordre = i;
+                return;
+            }
+            o.categorie = "À ranger (nouveaux outils)";
+            o.groupe = "";
+            o.nom = court.Replace("/", " › ");
+            o.ordre = 10000;
+        }
+
+        // Les explications : dans tous les scripts de l'éditeur, les lignes de commentaire juste au-dessus d'un [OutilRanch("…")] (par
+        // son chemin écrit en toutes lettres, sinon par le nom de la méthode qui suit).
+        static Dictionary<string, string> LireAides()
+        {
+            var resultat = new Dictionary<string, string>();
+            var chemin = new Regex("OutilRanch\\(\\s*\"([^\"]+)\"");
+            var signature = new Regex("static\\s+[\\w<>\\[\\],\\s]+?\\s(\\w+)\\s*\\(");
+            foreach (var fichier in Directory.GetFiles("Assets", "*.cs", SearchOption.AllDirectories))
+            {
+                if (!fichier.Replace('\\', '/').Contains("/Editor/")) continue;
+                string[] lignes;
+                try { lignes = File.ReadAllLines(fichier); } catch { continue; }
+                // le commentaire en tête du fichier (au-dessus de sa première classe) : l'explication des outils qui n'ont pas la leur
+                string tete = null;
+                for (int i = 0; i < lignes.Length && tete == null; i++)
+                {
+                    if (!Regex.IsMatch(lignes[i], "\\b(class|struct)\\s+\\w+")) continue;
+                    var t = Commentaire(lignes, i);
+                    tete = t.Length > 0 ? t : "";
+                }
+                for (int i = 0; i < lignes.Length; i++)
+                {
+                    if (!lignes[i].Contains("OutilRanch(") || lignes[i].TrimStart().StartsWith("//")) continue;
+                    string aide = Commentaire(lignes, i);
+                    if (aide.Length == 0) aide = tete ?? "";
+                    if (aide.Length == 0) continue;
+                    var m = chemin.Match(lignes[i]);
+                    if (m.Success && !resultat.ContainsKey(m.Groups[1].Value)) resultat[m.Groups[1].Value] = aide;
+                    for (int j = i + 1; j < Mathf.Min(lignes.Length, i + 6); j++)
+                    {
+                        var s = signature.Match(lignes[j]);
+                        if (s.Success) { resultat["méthode:" + s.Groups[1].Value] = aide; break; }
+                    }
+                }
+            }
+            return resultat;
+        }
+
+        // Les lignes de commentaire juste au-dessus de la ligne « i » (en sautant les attributs), mises bout à bout.
+        static string Commentaire(string[] lignes, int i)
+        {
+            int k = i - 1;
+            while (k >= 0 && lignes[k].TrimStart().StartsWith("[")) k--;
+            var texte = new List<string>();
+            while (k >= 0 && lignes[k].TrimStart().StartsWith("//")) { texte.Insert(0, lignes[k].TrimStart().Substring(2).Trim()); k--; }
+            return string.Join(" ", texte);
+        }
+
+        static readonly string[] Onglets = { "Tester", "Voir", "Préparer", "Tout le reste" };
+        static int onglet;
+        Vector2 defilOnglet;
+
+        // Ce que montre chaque onglet : les outils qui servent souvent (leur chemin), dans l'ordre. Tout le reste : l'onglet 4.
+        static readonly string[][] ContenuOnglets =
+        {
+            new[]
+            {
+                "Ranch/Circulation : TOUT LANCER un habitant qui prend sa voiture",
+                "Ranch/Circulation : TOUT LANCER (PNJ en voiture)",
+                "Ranch/Circulation : TOUT LANCER la circulation (8 automobilistes)",
+                "Ranch/Circulation : TOUT LANCER l'essai du carrefour (priorité à droite)",
+                "Ranch/Essais/Scène d'essai des témoins",
+                "Ranch/Essais/Scène d'essai du choix des actions",
+                "Ranch/Essais/Achats libres (terrain acheté, 5 000 €)",
+                "Ranch/Essais/Deux bêtes à vendre près du joueur",
+            },
+            new[]
+            {
+                "Ranch/Debug PNJ et circulation",
+                "Ranch/Interface dans la vue Scene",
+                "Ranch/Débogage/Qu'est-ce qui bouche la vue ?",
+                "Ranch/Carte/Gizmo au centre (sélection, sinon la casse auto)",
+                "Ranch/Outils/Redresser la vue Scene",
+            },
+            new[]
+            {
+                "Ranch/PNJ/Circulation : générer le réseau routier",
+                "Ranch/Mettre à jour la carte ouverte",
+                "Ranch/PNJ/Poser les habitants et leurs lieux de vie (carte principale)",
+                "Ranch/PNJ/Ouvrir les maisons des habitants",
+                "Ranch/PNJ/Donner une voiture à chaque habitant (dans son allée)",
+                "Ranch/Outils/Vérifier le projet (prefabs, scènes, enums)",
+                "Ranch/Outils/Play rapide (sans rechargement des scripts)",
+            },
+        };
+
+        static readonly string[] PhraseOnglets =
+        {
+            "Lancer un essai. Hors Play, le bouton démarre le Play tout seul.",
+            "Voir ce qui se passe.",
+            "Hors Play, carte principale ouverte : à relancer quand la carte change, puis Ctrl+S.",
+        };
+
+        void DessinerOnglet(int n)
+        {
+            EditorGUILayout.LabelField(PhraseOnglets[n], styleAide);
+            defilOnglet = EditorGUILayout.BeginScrollView(defilOnglet);
+            var gros = new GUIStyle(GUI.skin.button) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            foreach (var chemin in ContenuOnglets[n])
+            {
+                var o = outils.FirstOrDefault(x => x.chemin == chemin);
+                if (o == null) continue;
+                EditorGUILayout.Space(3f);
+                var coche = o.Coche;
+                if (coche.HasValue)
+                {
+                    bool nouveau = EditorGUILayout.ToggleLeft("  " + o.nom, coche.Value, new GUIStyle(EditorStyles.boldLabel) { fontSize = 13 });
+                    if (nouveau != coche.Value) Lancer(o);
+                }
+                else if (GUILayout.Button(new GUIContent("  ▶  " + o.nom, InfoBulle(o)), gros, GUILayout.Height(32f))) Lancer(o);
+                if (!string.IsNullOrEmpty(o.aideRangement)) EditorGUILayout.LabelField(o.aideRangement, styleAide);
+            }
+            if (n == 0) EssaiEnCours();
+            EditorGUILayout.EndScrollView();
+        }
+
+        // L'onglet Tester : ce qui roule ou marche en ce moment (une ligne par PNJ conducteur), Voir / Suivre.
+        void EssaiEnCours()
+        {
+            if (!Application.isPlaying) return;
+            var conducteurs = Object.FindObjectsByType<ConducteurPnj>(FindObjectsSortMode.InstanceID);
+            if (conducteurs.Length == 0) return;
+            EditorGUILayout.Space(10f);
+            EditorGUILayout.LabelField("En cours", EditorStyles.boldLabel);
+            foreach (var c in conducteurs)
+            {
+                if (c.EtapeEnCours == ConducteurPnj.Etape.Attend) continue;   // un habitant à pied (sa voiture garée)
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    var pilote = c.vehicule ? c.vehicule.GetComponent<PiloteVehicule>() : null;
+                    string quoi = pilote && pilote.Actif ? $"{c.vehicule.Vitesse * 3.6f:0} km/h, {pilote.Etat}" : (c.Detail ?? c.EtapeEnCours.ToString());
+                    EditorGUILayout.LabelField($"{c.name} : {quoi}", EditorStyles.wordWrappedLabel);
+                    if (GUILayout.Button("Voir", GUILayout.Width(45f))) Ranch.EssaiConduite.Voir(c);
+                    if (GUILayout.Button("Suivre", GUILayout.Width(55f))) CameraSuiviPnj.Suivre(c);
+                }
+            }
+            if (CameraSuiviPnj.Active && GUILayout.Button("Revenir à la vue de John")) CameraSuiviPnj.Arreter();
+        }
+
+        void OnInspectorUpdate() { if (Application.isPlaying && onglet == 0) Repaint(); }
+
+        void OnGUI()
+        {
+            if (outils == null) Charger();
+            if (styleAide == null)
+            {
+                styleAide = new GUIStyle(EditorStyles.wordWrappedMiniLabel) { richText = false };
+                styleTitre = new GUIStyle(EditorStyles.foldout) { fontStyle = FontStyle.Bold, fontSize = 13 };
+            }
+
+            // LES ONGLETS (2026-11-16, Benjamin : « la fenêtre de debug est incompréhensible, il y a trop de boutons » ; choix : des onglets
+            // avec peu de gros boutons, les 120 outils dans « Tout le reste »)
+            onglet = GUILayout.Toolbar(onglet, Onglets, GUILayout.Height(28f));
+            EditorGUILayout.Space(4f);
+            if (onglet < 3) { DessinerOnglet(onglet); return; }
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label("Chercher :", GUILayout.Width(70f));
+                recherche = EditorGUILayout.TextField(recherche);
+                if (GUILayout.Button("×", GUILayout.Width(22f))) { recherche = ""; GUI.FocusControl(null); }
+                if (GUILayout.Button("Relire", GUILayout.Width(55f))) Charger();
+            }
+            EditorGUILayout.LabelField("Rangés par ce que tu veux faire. Survole un bouton : son ancien nom (« Ranch > … », celui des fiches) et ce que dit le code.", styleAide);
+
+            defil = EditorGUILayout.BeginScrollView(defil);
+            string filtre = recherche.Trim().ToLowerInvariant();
+
+            // les derniers utilisés
+            if (filtre.Length == 0)
+            {
+                var recents = Recents();
+                if (recents.Count > 0)
+                {
+                    Bandeau("Derniers utilisés", null, true);
+                    foreach (var c in recents)
+                    {
+                        var o = outils.FirstOrDefault(x => x.chemin == c);
+                        if (o != null) Ligne(o, true);
+                    }
+                }
+            }
+
+            var categories = Categories.Select(c => c.nom);
+            foreach (var cat in categories)
+            {
+                var dedans = outils.Where(o => o.categorie == cat && Correspond(o, filtre)).ToList();
+                if (dedans.Count == 0) continue;
+                string aideCat = Categories.FirstOrDefault(c => c.nom == cat).aide;
+                bool ouverte = filtre.Length > 0 || ouvertes.Contains(cat);
+                bool nouvelle = Bandeau($"{cat} ({dedans.Count})", aideCat, ouverte);
+                if (filtre.Length == 0 && nouvelle != ouverte) { if (nouvelle) ouvertes.Add(cat); else ouvertes.Remove(cat); }
+                if (!nouvelle) continue;
+                string groupe = null;
+                foreach (var o in dedans.OrderBy(x => x.ordre).ThenBy(x => x.nom))
+                {
+                    if (o.groupe != groupe)
+                    {
+                        groupe = o.groupe;
+                        if (!string.IsNullOrEmpty(groupe)) EditorGUILayout.LabelField(groupe, EditorStyles.boldLabel);
+                    }
+                    Ligne(o, false);
+                }
+            }
+            EditorGUILayout.EndScrollView();
+        }
+
+        static bool Correspond(Outil o, string filtre) =>
+            filtre.Length == 0 || o.chemin.ToLowerInvariant().Contains(filtre) || (o.nom ?? "").ToLowerInvariant().Contains(filtre)
+            || (o.aideRangement ?? "").ToLowerInvariant().Contains(filtre) || (o.groupe ?? "").ToLowerInvariant().Contains(filtre)
+            || (o.aide ?? "").ToLowerInvariant().Contains(filtre);
+
+        static bool Bandeau(string titre, string aide, bool ouvert)
+        {
+            EditorGUILayout.Space(6f);
+            var r = EditorGUILayout.GetControlRect(false, 22f);
+            EditorGUI.DrawRect(r, new Color(0.22f, 0.3f, 0.4f, 0.55f));
+            bool resultat = EditorGUI.Foldout(r, ouvert, "  " + titre, true, styleTitre);
+            if (!string.IsNullOrEmpty(aide)) EditorGUILayout.LabelField(aide, styleAide);
+            return resultat;
+        }
+
+        void Ligne(Outil o, bool montrerCategorie)
+        {
+            bool possible = true;
+            if (o.validation != null)
+            {
+                try { possible = (bool)o.validation.Invoke(null, null); } catch { possible = true; }
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Space(12f);
+                using (new EditorGUILayout.VerticalScope())
+                {
+                    using (new EditorGUI.DisabledScope(!possible))
+                    {
+                        string nom = montrerCategorie ? $"{o.categorie} › {o.nom}" : o.nom;
+                        var coche = o.Coche;
+                        if (coche.HasValue)
+                        {
+                            bool nouveau = EditorGUILayout.ToggleLeft(nom, coche.Value, EditorStyles.boldLabel);
+                            if (nouveau != coche.Value) Lancer(o);
+                        }
+                        else if (GUILayout.Button(new GUIContent(nom, InfoBulle(o)), GUILayout.MinHeight(22f))) Lancer(o);
+                    }
+                    if (!string.IsNullOrEmpty(o.aideRangement)) EditorGUILayout.LabelField(o.aideRangement, styleAide);
+                    else if (o.categorie.StartsWith("À ranger") && !string.IsNullOrEmpty(o.aide))
+                        EditorGUILayout.LabelField(o.aide.Length > 300 ? o.aide.Substring(0, 300) + "…" : o.aide, styleAide);
+                }
+            }
+        }
+
+        // L'info-bulle du bouton : l'ancien nom de menu (celui des fiches Docs) et le commentaire du code.
+        static string InfoBulle(Outil o)
+        {
+            string code = string.IsNullOrEmpty(o.aide) ? "" : "\n\n" + (o.aide.Length > 500 ? o.aide.Substring(0, 500) + "…" : o.aide);
+            return o.chemin.Replace("/", " > ") + code;
+        }
+
+        void Lancer(Outil o)
+        {
+            AjouterRecent(o.chemin);
+            try { o.methode.Invoke(null, null); }
+            catch (TargetInvocationException e) { Debug.LogException(e.InnerException ?? e); }
+            catch (System.Exception e) { Debug.LogException(e); }
+            Repaint();
+        }
+
+        static List<string> Recents() => EditorPrefs.GetString(CleRecents, "").Split('\n').Where(s => s.Length > 0).ToList();
+
+        static void AjouterRecent(string chemin)
+        {
+            var liste = Recents();
+            liste.Remove(chemin);
+            liste.Insert(0, chemin);
+            if (liste.Count > 8) liste.RemoveRange(8, liste.Count - 8);
+            EditorPrefs.SetString(CleRecents, string.Join("\n", liste));
+        }
+    }
+}

@@ -108,10 +108,10 @@ namespace Ranch
 
             // l'en-tête
             var embleme = FabriqueUI.Panneau(cadre, "Embleme", OrangeFox);
-            embleme.sprite = IconesRoue.Cercle();
+            embleme.sprite = IconesDessinees.Cercle();
             Case(embleme.rectTransform, 36f, 14f, 80f, 80f);
             var disque = FabriqueUI.Panneau(embleme.rectTransform, "Disque", Panneau1);
-            disque.sprite = IconesRoue.Cercle();
+            disque.sprite = IconesDessinees.Cercle();
             Case(disque.rectTransform, 4f, 4f, 72f, 72f);
             var monogramme = Ecrire(disque.rectTransform, "F", 40, OrangeFox, StyleRanch.Titre, TextAlignmentOptions.Center);
             Case(monogramme.rectTransform, 0f, 0f, 72f, 72f);
@@ -315,16 +315,16 @@ namespace Ranch
                 l.rect.pivot = new Vector2(0.5f, 0.5f);
                 l.rect.sizeDelta = new Vector2(34f, 34f);
                 var ombre = FabriqueUI.Panneau(l.rect, "Ombre", new Color(0f, 0f, 0f, 0.3f));
-                ombre.sprite = IconesRoue.Cercle();
+                ombre.sprite = IconesDessinees.Cercle();
                 ombre.raycastTarget = false;
                 FabriqueUI.Etirer(ombre.rectTransform, -2f);
                 ombre.rectTransform.anchoredPosition = new Vector2(0f, -2f);
                 var anneau = FabriqueUI.Panneau(l.rect, "Anneau", repere.couleur);
-                anneau.sprite = IconesRoue.Cercle();
+                anneau.sprite = IconesDessinees.Cercle();
                 anneau.raycastTarget = false;
                 FabriqueUI.Etirer(anneau.rectTransform);
                 var fondIcone = FabriqueUI.Panneau(l.rect, "Fond", Sombre);
-                fondIcone.sprite = IconesRoue.Cercle();
+                fondIcone.sprite = IconesDessinees.Cercle();
                 fondIcone.raycastTarget = false;
                 FabriqueUI.Etirer(fondIcone.rectTransform, 3f);
                 if (lettre != null)
@@ -733,7 +733,7 @@ namespace Ranch
             for (int i = 0; i < 10; i++)
             {
                 var piece = FabriqueUI.Panneau(animations, "Piece", i % 3 == 0 ? Dore : OrPalier);
-                piece.sprite = IconesRoue.Cercle();
+                piece.sprite = IconesDessinees.Cercle();
                 piece.raycastTarget = false;
                 float t = 12f + (float)hasard.NextDouble() * 10f;
                 piece.rectTransform.anchorMin = piece.rectTransform.anchorMax = new Vector2(0f, 1f);

@@ -10,7 +10,7 @@ namespace Ranch
     // arroser toute la partie (elle est découpée en cases ; chacune demande un moment de jet), et sa saleté s'efface à mesure. Une fois la
     // partie propre, la caméra tourne autour du cheval vers la partie sale suivante, et ainsi de suite. Plus rien de sale : le mini-jeu se
     // termine ; [E] le quitte avant.
-    // Avec la brosse (Brosse, « Brosser » dans la roue d'actions du cheval) c'est le même mini-jeu, mais ce n'est PAS du lavage : la brosse se promène à la place du pistolet, pas d'eau, et
+    // Avec la brosse (Brosse, « Brosser » dans la colonne des actions du cheval) c'est le même mini-jeu, mais ce n'est PAS du lavage : la brosse se promène à la place du pistolet, pas d'eau, et
     // elle démêle le pelage (Pelage : touffes emmêlées, rien à voir avec la saleté), partie par partie : l'encolure, le dos (vu d'en haut), le flanc, la croupe. Un cheval sale ne se brosse
     // pas (il faut le laver d'abord). Le cheval peut être n'importe où (le rond de débourrage), pas seulement dans son box. Sur le modèle animé (PelageModele), c'est la vue du
     // joueur debout à côté du cheval (à hauteur de ses yeux) : la brosse suit la souris sur le cheval, ce qui est sous elle à l'écran se brosse (mèches couchées, robe qui

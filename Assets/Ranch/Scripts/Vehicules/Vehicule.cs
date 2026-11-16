@@ -7,13 +7,16 @@ namespace Ranch
     // conduit (ZQSD), le joueur assis sur le siège ; on descend avec [E]. Près d'une de ses places de garage,
     // il s'y range tout seul. Un CharacterController lui sert de corps. Chaque véhicule ajoute le reste
     // dans son propre script (Camionnette, VoitureCiterne, Quad).
-    public class Vehicule : MonoBehaviour, IInteractif
+    public class Vehicule : MonoBehaviour, IInteractif, IActionsColonne
     {
         [SerializeField] protected ReglagesRanch reglages;
         [Tooltip("Place des pieds du conducteur (le joueur y est posé pendant la conduite).")]
         [SerializeField] Transform siege;
         [Tooltip("Nom dans l'invite (« Monter dans … »).")]
         [SerializeField] protected string nom = "le véhicule";
+        [Tooltip("Décalage de la place du joueur au volant (m, repère du véhicule : x à droite, y en haut, z en avant) : monter ou "
+                 + "descendre la caméra dans la cabine (2026-11-16, « caméra mal placée dans la cabine »). Se règle en Play.")]
+        [SerializeField] Vector3 decalageYeux;
 
         [Header("Garage")]
         [Tooltip("Places où il se gare tout seul quand on en descend assez près (facultatif).")]
@@ -34,13 +37,15 @@ namespace Ranch
         protected CharacterController corps;
         Mains conducteur;
         Transform placeActuelle;
-        float vitesse;
+        protected float vitesse;   // m/s, négative en marche arrière
         AudioSource sourceKlaxon;
         float prochainBruitKlaxon;
 
         public string Nom => nom;
         public Collider Corps => corps;
         public bool EstConduite => conducteur;
+        // Quelqu'un au volant, et rien ne le retient : les pédales et le volant répondent.
+        protected bool AuVolant => conducteur && !Immobilise;
         // Le tutoriel l'immobilise (il attend un passager) : les touches ne le font plus avancer.
         public bool Immobilise { get; set; }
 
@@ -54,6 +59,43 @@ namespace Ranch
         protected virtual void Awake()
         {
             corps = GetComponent<CharacterController>();
+            pieces = GetComponentsInChildren<PieceOuvrante>(true);
+            // Ses propres colliders (la boîte de la caisse, qu'on vise et que le joueur ne traverse pas) ne gênent pas son corps.
+            if (corps)
+                foreach (var c in GetComponentsInChildren<Collider>(true))
+                    if (c != corps) Physics.IgnoreCollision(corps, c);
+        }
+
+        PieceOuvrante[] pieces = new PieceOuvrante[0];
+
+        const float PorteeVisee = 4f;
+
+        // La pièce qui s'ouvre (PieceOuvrante) que le joueur regarde ; null : la caisse, ou rien à ouvrir.
+        protected PieceOuvrante PieceVisee(Mains mains)
+        {
+            if (pieces.Length == 0 || !mains || !mains.CameraJoueur) return null;
+            var camera = mains.CameraJoueur;
+            var rayon = new Ray(camera.position, camera.forward);
+            PieceOuvrante visee = null;
+            float plusPres = PorteeVisee;
+            foreach (var piece in pieces)
+                if (piece && piece.Visee(rayon, out float distance) && distance < plusPres) { plusPres = distance; visee = piece; }
+            return visee;
+        }
+
+        // La colonne des actions (ChoixActions) propose CE QU'ON VISE (Benjamin, 2026-11-15) : la portière conducteur visée,
+        // « Monter » puis l'ouvrir / la fermer ; une autre pièce (hayon, portière passager) : seulement elle ([E] tout de suite) ;
+        // la caisse : « Monter ». Sans pièce (camionnette, quad…), rien ne change.
+        // Un véhicule qui a des pièces à ouvrir montre toujours sa colonne, même pour une seule action (la portière passager,
+        // le hayon) ; les autres (camionnette, quad…) montent tout de suite avec [E], comme avant.
+        public bool ColonneMemeSeule => pieces.Length > 0;
+
+        public virtual System.Collections.Generic.List<ActionColonne> ActionsColonne(Mains mains)
+        {
+            var actions = new System.Collections.Generic.List<ActionColonne>();
+            var piece = PieceVisee(mains);
+            if (piece && piece.Entree) actions.Add(piece.Action(mains));
+            return actions;
         }
 
         // Un véhicule fait EN JEU (une voiture garée du quartier qu'on vole : VoitureVolee) : son siège, son nom, les réglages.
@@ -89,6 +131,13 @@ namespace Ranch
 
         public virtual string Decrire(Mains mains, out bool peutAgir)
         {
+            var piece = PieceVisee(mains);
+            if (piece && !piece.Entree)
+            {
+                var action = piece.Action(mains);
+                peutAgir = action.possible;
+                return action.nom;
+            }
             string refus = Refus(mains) ?? (CoteConducteur(mains) ? null : "Passe côté conducteur pour monter");
             peutAgir = refus == null;
             return refus ?? $"Monter dans {nom}";
@@ -98,9 +147,57 @@ namespace Ranch
         // (le côté où il descend).
         protected bool CoteConducteur(Mains mains) => transform.InverseTransformPoint(mains.Joueur.transform.position).x < 0f;
 
-        public virtual void Interagir(Mains mains) => Monter(mains);
+        public virtual void Interagir(Mains mains)
+        {
+            var piece = PieceVisee(mains);
+            if (piece && !piece.Entree) piece.Basculer();
+            else Monter(mains);
+        }
+
+        // MONTER PAR LA PORTIÈRE (2026-11-16, Benjamin : « si le joueur choisit de monter directement dans la voiture, il ouvre la porte et
+        // monte ») : la portière d'entrée (PieceOuvrante « entree ») s'ouvre, il monte quand elle est presque ouverte, puis elle se
+        // referme ; déjà ouverte, il monte tout de suite et elle se referme. Sans portière : comme avant.
+        PieceOuvrante Portiere
+        {
+            get
+            {
+                foreach (var p in pieces) if (p && p.Entree) return p;
+                return null;
+            }
+        }
+        bool monteEnCours;
 
         protected void Monter(Mains mains)
+        {
+            var portiere = Portiere;
+            if (!portiere) { MonterMaintenant(mains); return; }
+            if (monteEnCours) return;
+            StartCoroutine(MonterParLaPortiere(mains, portiere));
+        }
+
+        System.Collections.IEnumerator MonterParLaPortiere(Mains mains, PieceOuvrante portiere)
+        {
+            monteEnCours = true;
+            if (!portiere.Ouverte)
+            {
+                portiere.Ouvrir();
+                yield return new WaitForSeconds(portiere.Duree * 0.85f);
+            }
+            if (mains && !conducteur) MonterMaintenant(mains);
+            yield return new WaitForSeconds(0.3f);
+            portiere.FermerDoucement();
+            monteEnCours = false;
+        }
+
+        // En descendant : la portière s'ouvre, puis se referme derrière lui.
+        System.Collections.IEnumerator OuvrirPuisFermer(PieceOuvrante portiere)
+        {
+            portiere.Ouvrir();
+            yield return new WaitForSeconds(portiere.Duree + 0.5f);
+            portiere.FermerDoucement();
+        }
+
+        void MonterMaintenant(Mains mains)
         {
             conducteur = mains;
             placeActuelle = null;
@@ -133,6 +230,8 @@ namespace Ranch
                 placeActuelle = proche;
             }
 
+            var portiere = Portiere;
+            if (portiere && isActiveAndEnabled) StartCoroutine(OuvrirPuisFermer(portiere));
             var joueur = conducteur.Joueur.transform;
             joueur.position = transform.position - transform.right * 2.2f + Vector3.up * 0.05f;
             joueur.GetComponent<CharacterController>().enabled = true;
@@ -174,7 +273,8 @@ namespace Ranch
             Bruits.Emettre(bruitKlaxon, transform.position);
         }
 
-        void Conduire()
+        // Conduite simple (vitesse fixe des réglages) ; VehiculeAMoteur la remplace par un vrai moteur.
+        protected virtual void Conduire()
         {
             float avancer = 0f, tourner = 0f;
             var clavier = Keyboard.current;
@@ -196,9 +296,15 @@ namespace Ranch
         }
 
         // Le conducteur suit son siège (il regarde librement autour de lui).
+        RouesAuSol sol;
+
         protected virtual void LateUpdate()
         {
-            if (conducteur) conducteur.Joueur.transform.position = siege.position;
+            if (!conducteur) return;
+            // la place du joueur suit la carrosserie posée sur la route (RouesAuSol : descente, inclinaison), plus le réglage des yeux
+            if (!sol) sol = GetComponent<RouesAuSol>();
+            Vector3 place = siege.position + transform.rotation * decalageYeux;
+            conducteur.Joueur.transform.position = sol ? sol.Corriger(place) : place;
         }
     }
 }

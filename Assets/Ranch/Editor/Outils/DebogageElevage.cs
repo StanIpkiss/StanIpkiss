@@ -10,7 +10,7 @@ namespace Ranch.Editeur
     {
         Cheval cheval;
 
-        [MenuItem("Ranch/Débogage/Élevage (tester une compétence)")]
+        [OutilRanch("Ranch/Débogage/Élevage (tester une compétence)")]
         static void Ouvrir() => GetWindow<DebogageElevage>("Élevage (débogage)");
 
         void OnSelectionChange()

@@ -10,7 +10,7 @@ namespace Ranch.Editeur
     {
         const int Argent = 5000;
 
-        [MenuItem("Ranch/Essais/Achats libres (terrain acheté, 5 000 €)")]
+        [OutilRanch("Ranch/Essais/Achats libres (terrain acheté, 5 000 €)")]
         static void Lancer()
         {
             if (!EditorApplication.isPlaying) { Debug.LogError("Achats libres : lancer le Play d'abord."); return; }

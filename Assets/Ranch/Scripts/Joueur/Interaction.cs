@@ -17,8 +17,6 @@ namespace Ranch
         [SerializeField] Key toucheInteraction = Key.E;
         [Tooltip("Distance max pour utiliser un objet avec [E].")]
         [SerializeField] float porteeInteraction = 3f;
-        [Tooltip("Secondes d'appui sur la touche pour ouvrir la roue d'actions (cheval).")]
-        [SerializeField, Min(0.1f)] float delaiRoue = 0.35f;
 
         // L'interface perdue (objet Interface supprimé puis remis, lien cassé) : on reprend celle de la scène.
         void Start()
@@ -157,8 +155,8 @@ namespace Ranch
             if (cible != null && !ActionsJoueur.PeutUtiliser(cible)) cible = null;
             // Un véhicule exposé à vendre (parking d'un concessionnaire) : rien tant qu'il n'est pas acheté.
             if (cible != null && VehiculeEnVitrine.Bloque(cible)) cible = null;
-            // L'état d'une bête (vache, poule, cheval) ne se lit plus en la visant : il est dans sa roue d'actions (Animal.ActionsRoue).
-            if (cible is not IActionsRoue) appuiRoue = null;
+            // la colonne des actions (ChoixActions) disparaît dès qu'on ne vise plus ce qui la proposait, ou qu'on a les mains prises
+            if (cible is not IActionsColonne || mains.Occupe || mains.PouleTenue) ChoixActions.Cacher();
 
             // Une poule dans les bras : on ne fait rien d'autre que la poser.
             if (mains.PouleTenue)
@@ -205,26 +203,11 @@ namespace Ranch
             }
 
             string texte = cible.Decrire(mains, out bool peutAgir);
-            // Ce qui propose plusieurs actions : appui court = l'action habituelle (au relâchement), appui long = la roue d'actions (toujours là : le viseur s'entoure).
-            if (cible is IActionsRoue roue && clavier != null)
+            // Ce qui propose plusieurs actions (le cheval…) : leur COLONNE à côté de [E] (ChoixActions ; 2026-11-14, Benjamin : « ce game
+            // feel est beaucoup mieux que la roue, on garde ce système » ; la roue d'actions est supprimée)
+            if (cible is IActionsColonne colonne && clavier != null)
             {
-                interfaceJeu.Viser(true);
-                var touche = clavier[toucheInteraction];
-                if (touche.wasPressedThisFrame)
-                {
-                    appuiRoue = roue;
-                    debutAppui = Time.time;
-                }
-                if (appuiRoue == roue && touche.isPressed && Time.time - debutAppui >= delaiRoue)
-                {
-                    appuiRoue = null;
-                    RoueActions.Ouvrir(mains, roue.ActionsRoue(mains), toucheInteraction);
-                }
-                else if (appuiRoue == roue && touche.wasReleasedThisFrame)
-                {
-                    appuiRoue = null;
-                    if (peutAgir) cible.Interagir(mains);
-                }
+                GererColonne(colonne, cible, texte, peutAgir, clavier);
                 return;
             }
             interfaceJeu.AfficherInvite(texte, peutAgir);
@@ -233,9 +216,54 @@ namespace Ranch
                 cible.Interagir(mains);
         }
 
-        // La roue d'actions : la cible dont on a pressé la touche, et depuis quand.
-        IActionsRoue appuiRoue;
-        float debutAppui;
+        // ───── la colonne des actions (ChoixActions) ─────
+
+        readonly System.Collections.Generic.List<System.Action> actionsColonne = new System.Collections.Generic.List<System.Action>();
+        readonly System.Collections.Generic.List<string> nomsColonne = new System.Collections.Generic.List<string>();
+        readonly System.Collections.Generic.List<bool> possiblesColonne = new System.Collections.Generic.List<bool>();
+        // Ses actions : l'habituelle d'abord (monter, mener…), puis les autres qui font quelque chose (pas son état : les jauges).
+        // [E] ouvre la colonne ; molette ; [E] fait l'action ; « Retour » ou regarder ailleurs referme.
+        // Une seule action : [E] la fait tout de suite, comme avant.
+        void GererColonne(IActionsColonne source, IInteractif cible, string texte, bool peutAgir, Keyboard clavier)
+        {
+            interfaceJeu.Viser(true);
+            actionsColonne.Clear();
+            nomsColonne.Clear();
+            possiblesColonne.Clear();
+            if (!string.IsNullOrEmpty(texte))
+            {
+                nomsColonne.Add(texte);
+                possiblesColonne.Add(peutAgir);
+                actionsColonne.Add(() => cible.Interagir(mains));
+            }
+            // son état (les jauges) n'y est pas : Benjamin, 2026-11-14 : « le joueur voit les points du cheval quand il monte, ça suffit »
+            foreach (var a in source.ActionsColonne(mains))
+            {
+                if (a == null || a.agir == null || string.IsNullOrEmpty(a.nom)) continue;
+                nomsColonne.Add(a.nom);
+                possiblesColonne.Add(a.possible);
+                actionsColonne.Add(a.agir);
+            }
+            ChoixActions.Montrer(nomsColonne, possiblesColonne, source.ColonneMemeSeule ? 1 : 2);
+
+            if (ChoixActions.Visible)
+            {
+                var souris = Mouse.current;
+                float molette = souris != null ? souris.scroll.ReadValue().y : 0f;
+                if (molette > 0.01f) ChoixActions.Defiler(-1);
+                else if (molette < -0.01f) ChoixActions.Defiler(1);
+            }
+            if (!clavier[toucheInteraction].wasPressedThisFrame) return;
+            if (!ChoixActions.Visible)
+            {
+                if (ChoixActions.Ouvrir()) return;
+                // une seule action : tout de suite
+                if (actionsColonne.Count == 1 && possiblesColonne[0]) actionsColonne[0]?.Invoke();
+                return;
+            }
+            int choix = ChoixActions.Choisi;
+            if (ChoixActions.Valider() && choix < actionsColonne.Count) actionsColonne[choix]?.Invoke();
+        }
 
         // Siffle : les bêtes à portée obéissent si une barrière est ouverte (elles sortent et vont dans l'autre pâturage).
         void Siffler()

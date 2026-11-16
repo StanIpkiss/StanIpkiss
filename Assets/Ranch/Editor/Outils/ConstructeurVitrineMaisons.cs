@@ -45,7 +45,7 @@ namespace Ranch.Editeur
             Construire();
         }
 
-        [MenuItem("Ranch/Construire la vitrine des maisons")]
+        [OutilRanch("Ranch/Construire la vitrine des maisons")]
         public static void Construire()
         {
             if (!File.Exists(CheminJson)) { Debug.LogError($"Vitrine : {CheminJson} absent (exporter_vitrine.py dans Blender)."); return; }

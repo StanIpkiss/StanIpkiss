@@ -11,20 +11,20 @@ namespace Ranch.Editeur
     //  - PatronFox (le patron des Fox, Docs/ContratFox.md) : dans son bureau ; on le rencontre par la secrétaire.
     public static partial class ConstructeurScene
     {
-        [MenuItem("Ranch/PNJ/Créer le prefab Banquier")]
+        [OutilRanch("Ranch/PNJ/Créer le prefab Banquier")]
         public static void CreerBanquier() => CreerPnjQuiParle("Banquier", "CostumeBanquier", new Color(0.32f, 0.33f, 0.36f), "la HILL NATIONAL BANK");
 
-        [MenuItem("Ranch/PNJ/Créer le prefab PatronFox")]
+        [OutilRanch("Ranch/PNJ/Créer le prefab PatronFox")]
         public static void CreerPatronFox() => CreerPnjQuiParle("PatronFox", "CostumePatronFox", new Color(0.55f, 0.3f, 0.12f), "son bureau");
 
         // Un habitant des résidences qui doit de l'argent aux Fox (DebiteurFox ; Docs/ContratFox.md) : un prefab, une fiche par habitant.
         // Le chef des Reed (Docs/VolReed.md) : on lui demande de l'aide pour la dette ; à poser à leur ranch du désert.
-        [MenuItem("Ranch/PNJ/Créer le prefab ChefReed")]
+        [OutilRanch("Ranch/PNJ/Créer le prefab ChefReed")]
         public static void CreerChefReed() => CreerPnjQuiParle("ChefReed", "TenueChefReed", new Color(0.45f, 0.32f, 0.2f), "le ranch des Reed, dans le désert");
 
         // Un habitant qui fait sa vie dans les résidences (FlanerPnj) : témoin (TemoinPnj) ; à poser sur un trottoir du quartier.
         // Il va aussi dans ReglagesRanch > temoinsVolReed (le vol des Reed en pose un près de la voiture), même s'il existe déjà.
-        [MenuItem("Ranch/PNJ/Créer le prefab PromeneurResidences")]
+        [OutilRanch("Ranch/PNJ/Créer le prefab PromeneurResidences")]
         public static void CreerPromeneurResidences()
         {
             CreerPnjQuiParle("PromeneurResidences", "TenuePromeneur", new Color(0.42f, 0.5f, 0.38f),
@@ -51,7 +51,7 @@ namespace Ranch.Editeur
 
         // Le contrat le pose lui-même devant une maison tirée au hasard : le prefab va dans ReglagesRanch > habitantsDebiteursFox (ajouté
         // ici s'il n'y est pas ; rien d'autre n'est touché). Un 2e habitant : dupliquer le prefab, l'habiller avec une autre fiche, l'ajouter.
-        [MenuItem("Ranch/PNJ/Créer le prefab HabitantDebiteurFox")]
+        [OutilRanch("Ranch/PNJ/Créer le prefab HabitantDebiteurFox")]
         public static void CreerHabitantDebiteurFox()
         {
             CreerPnjQuiParle("HabitantDebiteurFox", "TenueHabitant", new Color(0.35f, 0.42f, 0.5f),

@@ -16,7 +16,7 @@ namespace Ranch.Editeur
     {
         const string NomSecretaireFox = "SecretaireFox";
 
-        [MenuItem("Ranch/PNJ/Créer le prefab SecretaireFox")]
+        [OutilRanch("Ranch/PNJ/Créer le prefab SecretaireFox")]
         public static void CreerSecretaireFox()
         {
             if (TrouverPrefab(NomSecretaireFox))
@@ -45,7 +45,7 @@ namespace Ranch.Editeur
             return t;
         }
 
-        [MenuItem("Ranch/Migrations/Agence des Fox : retirer l'accès par la porte (carte ouverte)")]
+        [OutilRanch("Ranch/Migrations/Agence des Fox : retirer l'accès par la porte (carte ouverte)")]
         public static void RetirerAccesPorteAgence()
         {
             int retires = 0;

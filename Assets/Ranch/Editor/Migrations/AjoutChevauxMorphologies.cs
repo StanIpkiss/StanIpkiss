@@ -22,7 +22,7 @@ namespace Ranch.Editeur
             ("Cheval Robuste", 0f, 1f, 0f, new Vector3(0f, 0.05f, 7.5f)),
         };
 
-        [MenuItem("Ranch/Migrations/Chevaux : trois morphologies à essayer (bac à sable)")]
+        [OutilRanch("Ranch/Migrations/Chevaux : trois morphologies à essayer (bac à sable)")]
         public static void PoserChevauxMorphologies()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

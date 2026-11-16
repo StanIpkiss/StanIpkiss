@@ -88,7 +88,7 @@ namespace Ranch.Editeur
             }
         }
 
-        [MenuItem("Ranch/Outils/Joueur : importer le modèle animé (Modular Man)")]
+        [OutilRanch("Ranch/Outils/Joueur : importer le modèle animé (Modular Man)")]
         public static void Lancer()
         {
             if (!System.IO.File.Exists(CheminFbx) || !System.IO.File.Exists(CheminPalette))

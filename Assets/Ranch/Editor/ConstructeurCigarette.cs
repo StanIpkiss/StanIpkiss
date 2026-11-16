@@ -15,7 +15,7 @@ namespace Ranch.Editeur
         // En main, tout près du visage, à hauteur de la bouche, un peu à droite.
         static readonly Vector3 CigaretteEnMain = new Vector3(0.08f, -0.06f, 0.11f);
 
-        [MenuItem("Ranch/Créer le prefab de la cigarette")]
+        [OutilRanch("Ranch/Créer le prefab de la cigarette")]
         public static void CreerPrefabCigarette()
         {
             bool existait = TrouverPrefab(PrefabCigarette);

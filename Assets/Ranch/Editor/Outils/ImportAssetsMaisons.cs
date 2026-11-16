@@ -166,7 +166,7 @@ namespace Ranch.Editeur
             EditorApplication.delayCall += () => CreerPrefabs(modeles, false);
         }
 
-        [MenuItem("Ranch/Outils/Refaire les prefabs des maisons et du mobilier (manquants)")]
+        [OutilRanch("Ranch/Outils/Refaire les prefabs des maisons et du mobilier (manquants)")]
         public static void CreerPrefabsManquants()
         {
             var modeles = Dossiers.SelectMany(d => AssetDatabase.FindAssets("t:Model", new[] { d.TrimEnd('/') }))

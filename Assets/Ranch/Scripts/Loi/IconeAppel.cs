@@ -35,7 +35,7 @@ namespace Ranch
             var rond = new GameObject("Rond").transform;
             rond.SetParent(o.transform, false);
             var fond = rond.gameObject.AddComponent<SpriteRenderer>();
-            fond.sprite = IconesRoue.Cercle();
+            fond.sprite = IconesDessinees.Cercle();
             fond.color = couleurFond;
             fond.sortingOrder = 10;
             var dessus = new GameObject("Image").AddComponent<SpriteRenderer>();

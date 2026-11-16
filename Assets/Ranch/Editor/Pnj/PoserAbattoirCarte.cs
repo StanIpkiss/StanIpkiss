@@ -21,7 +21,7 @@ namespace Ranch.Editeur
         const string EnseigneAbattoir = "Slaughterhouse";
         const string SauvegardeAvantAbattoir = "Sauvegardes/CartePrincipale-avant-abattoir.unity";
 
-        [MenuItem("Ranch/PNJ/Poser l'abattoir (boutique Slaughterhouse, carte principale)")]
+        [OutilRanch("Ranch/PNJ/Poser l'abattoir (boutique Slaughterhouse, carte principale)")]
         public static void PoserAbattoirCarte()
         {
             var scene = EditorSceneManager.GetActiveScene();

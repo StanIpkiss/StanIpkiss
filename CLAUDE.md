@@ -55,7 +55,7 @@ Le joueur a un corps visible (modèle animé, voir `Docs/Joueur.md` « Corps du 
 ## Aucun texte d'aide à l'écran (règle du 2026-10-28)
 
 - **Ne jamais ajouter de phrase pour expliquer une interaction ou des touches** : pas d'invite « [E] Descendre », pas de ligne de commandes (« [Z] pas · [Z] ×2 trot… »), pas d'indice « maintiens [E] : actions », pas d'aide de mini-jeu, pas de conseil. Ça vaut pour tout nouveau système.
-- L'information passe par des **images** (icônes, anneaux, roue d'actions) et par le **comportement du monde**, pas par du texte. Si une info paraît vraiment nécessaire, la proposer à Benjamin au lieu de la coder.
+- L'information passe par des **images** (icônes, anneaux, la colonne des actions à côté de [E]) et par le **comportement du monde**, pas par du texte. Si une info paraît vraiment nécessaire, la proposer à Benjamin au lieu de la coder.
 - **Exception : les objectifs (règle du 2026-10-30).** Quand le joueur a un objectif, il est écrit en **phrase courte** à **gauche, au milieu de l'écran**, avec une **case** ; objectif fait : la case se **coche**, le texte passe en **vert**, puis disparaît (`Objectifs`, `Docs/UI.md`). Un objectif dit **quoi faire**, jamais quelle touche, et c'est un **vrai but** que le joueur doit accomplir et finir : pas chaque action pour y arriver (pas « poser la couverture »), et jamais un constat ou une explication (pas « il refuse la selle : pas assez d'Obéissance »).
 
 ## Les bruits font peur aux bêtes (règle du 2026-11-05, voir `Docs/Peur.md`)
@@ -76,6 +76,16 @@ Le joueur a un corps visible (modèle animé, voir `Docs/Joueur.md` « Corps du 
 - Leurs noms sont réservés par leur licence : garder les fichiers officiels, non modifiés (pas de version extraite d'une police variable sous le même nom).
 
 ## Outils de travail (2026-10-26, voir `Docs/Outils.md`)
+
+- **Tous les outils sont dans UNE fenêtre : « Ranch > Outils et debug »** (règle du 2026-11-16 : « ça libère le menu Ranch, je sais trouver tous mes boutons »), **rangés par ce que Benjamin veut faire** (Tester en jeu, Voir un problème, PNJ, Circulation, Carte principale, Construire les autres scènes, Créer des objets, Importer des assets, Vérifier et réglages, Migrations), chacun avec **un nom clair et une phrase d'explication** (« c'est encore illisible, catégorise tout »). Un nouvel outil = une méthode statique `[OutilRanch("Ranch/…")]` (jamais `[MenuItem("Ranch/…")]`) **+ sa ligne dans `Rangement`** (`FenetreOutilsRanch.cs` : catégorie, groupe, nom clair, explication) ; sans elle, il tombe dans « À ranger ». La fenêtre s'ouvre sur des **onglets à peu de gros boutons** (Tester / Voir / Préparer, « trop de boutons » sinon) : un outil qui sert souvent va aussi dans `ContenuOnglets` ; tout le reste dans l'onglet « Tout le reste ». Quand je lui dis de lancer un outil, je donne son nom clair de la fenêtre.
+
+## Méthode de debug (règle du 2026-11-16, « note cette nouvelle méthode de travail »)
+
+Pour toute mécanique à essayer (PNJ, conduite, mini-jeu…), avant de lui rendre la main :
+1. **Un bouton « TOUT LANCER »** dans la fenêtre des outils (catégorie « Tester en jeu ») : il lance le Play si besoin, met tout en place (objets, PNJ), **amène John à côté** et **une caméra suit** ce qu'il faut regarder. Jamais « pose X puis lance Y, puis Z ».
+2. **L'état en direct, en clair** dans une fenêtre de debug (l'étape en mots, les chiffres utiles, « Voir », « Suivre ») et chaque étape dans la console.
+3. **Un journal de mesure** écrit pendant le Play dans `Logs/Tests/<sujet>.txt`, que je lis quand il dit « c'est fait » : je corrige à partir des chiffres, pas d'hypothèses.
+4. Ce qui se dessine dans la vue Scene a une légende (chaque couleur dit ce qu'elle est).
 
 - **Signalement [F11]** : Benjamin fige le jeu et écrit une phrase ; quand il dit qu'il a signalé, lire le dernier dossier de `Logs/Retours/` (`retour.txt` : état chiffré du joueur, des mains, du visé, du cheval, de la console ; `vue.jpg`) et partir de ces chiffres.
 - **Garder les réglages du jeu** : retiré à sa demande le 2026-10-26 (gardé dans `Sauvegardes/Outils-retires/`) ; ne pas le remettre sans lui demander.

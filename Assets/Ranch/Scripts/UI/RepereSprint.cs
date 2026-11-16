@@ -71,7 +71,7 @@ namespace Ranch
             const float Pas = 16f, Point = 10f;
             var points = new Image[nombre];
             for (int i = 0; i < nombre; i++)
-                points[i] = Creer(nom, parent, IconesRoue.Cercle(), new Vector2((i - (nombre - 1) / 2f) * Pas, y), new Vector2(Point, Point));
+                points[i] = Creer(nom, parent, IconesDessinees.Cercle(), new Vector2((i - (nombre - 1) / 2f) * Pas, y), new Vector2(Point, Point));
             return points;
         }
 
@@ -91,8 +91,8 @@ namespace Ranch
             instance.groupe.interactable = instance.groupe.blocksRaycasts = false;
             var racine = FabriqueUI.Rect("Repere", o.transform);
             FabriqueUI.Placer(racine, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(Taille, Taille));
-            instance.rond = Creer("Rond", racine, IconesRoue.Cercle(), Vector2.zero, new Vector2(Taille, Taille));
-            instance.anneau = Creer("Anneau", racine, IconesRoue.Anneau(0.85f), Vector2.zero, new Vector2(Taille, Taille));
+            instance.rond = Creer("Rond", racine, IconesDessinees.Cercle(), Vector2.zero, new Vector2(Taille, Taille));
+            instance.anneau = Creer("Anneau", racine, IconesDessinees.Anneau(0.85f), Vector2.zero, new Vector2(Taille, Taille));
             instance.anneau.color = Color.white;
             instance.anneau.type = Image.Type.Filled;
             instance.anneau.fillMethod = Image.FillMethod.Radial360;

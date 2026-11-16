@@ -434,10 +434,10 @@ namespace Ranch.Editeur
                 * Lisse((dChemin - MargeCheminArbres) / (MargeCheminArbresFin - MargeCheminArbres));
         }
 
-        [MenuItem("Ranch/Carte/Peupler les arbres (vallée de l'ouest et montagnes)")]
+        [OutilRanch("Ranch/Carte/Peupler les arbres (vallée de l'ouest et montagnes)")]
         static void MenuPeuplerArbres() => PeuplerArbres();
 
-        [MenuItem("Ranch/Carte/Remettre les arbres cachés par le peuplement")]
+        [OutilRanch("Ranch/Carte/Remettre les arbres cachés par le peuplement")]
         static void MenuRemettreArbresPeuplement()
         {
             var scene = EditorSceneManager.GetActiveScene();

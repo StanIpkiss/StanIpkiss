@@ -19,7 +19,7 @@ namespace Ranch.Editeur
         const float MargeVoieHerbe = 2.5f;   // pas d'herbe à moins de ça du bord d'un chemin (m)
         const float MargeRouteHerbe = 1f;    // ni à moins de ça d'un maillage de route posé (chaussée, trottoir, carrefour)
 
-        [MenuItem("Ranch/Carte/Sol des saisons et herbe 3D")]
+        [OutilRanch("Ranch/Carte/Sol des saisons et herbe 3D")]
         static void MenuSolSaisonsHerbe()
         {
             foreach (var nom in SolsDessines)
@@ -168,7 +168,7 @@ namespace Ranch.Editeur
             if (retouchesHerbeGardees != null) Debug.Log($"Ranch : retouches d'herbe à la main gardées ({casesHerbeGardees} cases).");
         }
 
-        [MenuItem("Ranch/Carte/Oublier mes retouches d'herbe")]
+        [OutilRanch("Ranch/Carte/Oublier mes retouches d'herbe")]
         static void OublierRetouchesHerbe()
         {
             string chemin = CheminSauvegardeSud(FichierHerbeSansRetouches);

@@ -22,7 +22,7 @@ namespace Ranch.Editeur
         static readonly Color CouleurLumiere = new Color(1f, 0.957f, 0.839f);
         const float ForceLumiere = 1f;
 
-        [MenuItem("Ranch/Outils/Photographier les races de chevaux")]
+        [OutilRanch("Ranch/Outils/Photographier les races de chevaux")]
         static void Photographier()
         {
             var prefabs = PrefabsParRace();

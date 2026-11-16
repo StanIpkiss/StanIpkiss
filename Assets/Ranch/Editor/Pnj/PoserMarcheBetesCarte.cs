@@ -25,7 +25,7 @@ namespace Ranch.Editeur
         const string GrapheMarcheBetes = "Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/MarchandBetes.asset";
         const string SauvegardeAvantMarche = "Sauvegardes/CartePrincipale-avant-marche-betes.unity";
 
-        [MenuItem("Ranch/PNJ/Poser le marché aux bêtes ici (objet sélectionné ou centre de la vue, carte principale)")]
+        [OutilRanch("Ranch/PNJ/Poser le marché aux bêtes ici (objet sélectionné ou centre de la vue, carte principale)")]
         public static void PoserMarcheBetesCarte()
         {
             if (!SceneCartePrincipale("Marché aux bêtes", out var scene)) return;

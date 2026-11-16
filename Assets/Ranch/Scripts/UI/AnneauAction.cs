@@ -53,7 +53,7 @@ namespace Ranch
             o.transform.SetParent(parent, false);
             FabriqueUI.Placer((RectTransform)o.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(Taille, Taille));
             var image = o.GetComponent<Image>();
-            image.sprite = IconesRoue.Anneau(0.8f);
+            image.sprite = IconesDessinees.Anneau(0.8f);
             image.color = couleur;
             image.raycastTarget = false;
             return image;

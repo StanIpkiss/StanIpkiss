@@ -106,7 +106,7 @@ namespace Ranch.Editeur
             public readonly List<PierreAffleurement> pierres = new List<PierreAffleurement>();
         }
 
-        [MenuItem("Ranch/Carte/Affleurements rocheux (montagnes et flanc du plateau)")]
+        [OutilRanch("Ranch/Carte/Affleurements rocheux (montagnes et flanc du plateau)")]
         static void MenuPoserAffleurements() => PoserAffleurements();
 
         static ObstaclesAffleurements ObstaclesDesAffleurements()

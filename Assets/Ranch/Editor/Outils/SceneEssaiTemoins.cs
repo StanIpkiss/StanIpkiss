@@ -15,7 +15,7 @@ namespace Ranch.Editeur
     {
         const string CheminEssaiTemoins = "Assets/Ranch/Essais/Temoins.unity";
 
-        [MenuItem("Ranch/Essais/Scène d'essai des témoins")]
+        [OutilRanch("Ranch/Essais/Scène d'essai des témoins")]
         static void OuvrirEssaiTemoins()
         {
             // cliqué en Play (2026-11-14 : « rien ne se lance ») : le Play s'arrête, puis la scène s'ouvre
@@ -25,7 +25,7 @@ namespace Ranch.Editeur
             ConstruireEssaiTemoins();
         }
 
-        [MenuItem("Ranch/Essais/Refaire la scène d'essai des témoins")]
+        [OutilRanch("Ranch/Essais/Refaire la scène d'essai des témoins")]
         static void RefaireEssaiTemoins()
         {
             if (ApresLePlay(RefaireEssaiTemoins)) return;
@@ -98,8 +98,13 @@ namespace Ranch.Editeur
             Lier(interaction, "interfaceJeu", interfaceJeu);
 
             // la voiture à voler, garée au milieu
-            var modeleVoiture = TrouverPrefab("PickUpRouge");
-            if (!modeleVoiture) modeleVoiture = TrouverPrefab("BerlineBlanche");   // (pas « ?? » : un objet Unity absent est un faux null)
+            // le modèle du pick-up 4x4 (2026-11-16 : les voitures de décor sont supprimées ; VoitureVolable en fait une voiture à voler)
+            GameObject modeleVoiture = null;
+            foreach (var guid in AssetDatabase.FindAssets("SM_DonttouchmyranchVehicules t:Model"))
+            {
+                var chemin = AssetDatabase.GUIDToAssetPath(guid);
+                if (System.IO.Path.GetFileNameWithoutExtension(chemin) == "SM_DonttouchmyranchVehicules") { modeleVoiture = AssetDatabase.LoadAssetAtPath<GameObject>(chemin); break; }
+            }
             VoitureVolable volable = null;
             if (modeleVoiture)
             {
@@ -108,7 +113,7 @@ namespace Ranch.Editeur
                 voiture.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
                 volable = voiture.AddComponent<VoitureVolable>();
             }
-            else Debug.LogWarning("Scène d'essai des témoins : pas de modèle de voiture (PickUpRouge, BerlineBlanche).");
+            else Debug.LogWarning("Scène d'essai des témoins : pas de modèle de voiture (SM_DonttouchmyranchVehicules).");
 
             // quatre habitants, chacun son caractère (civisme, peur, tempérament)
             var promeneur = TrouverPrefab("PromeneurResidences");

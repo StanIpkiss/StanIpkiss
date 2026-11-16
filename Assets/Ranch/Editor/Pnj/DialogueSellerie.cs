@@ -20,7 +20,7 @@ namespace Ranch.Editeur
             Creer();
         };
 
-        [MenuItem("Ranch/PNJ/Dialogue de base du sellier (s'il n'en a pas)")]
+        [OutilRanch("Ranch/PNJ/Dialogue de base du sellier (s'il n'en a pas)")]
         static void Creer()
         {
             var fiche = AssetDatabase.LoadAssetAtPath<ProfilPnj>(Fiche);

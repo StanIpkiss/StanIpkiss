@@ -21,7 +21,7 @@ namespace Ranch.Editeur
 
         // Crée les prefabs qui n'existent pas. Ceux qui existent ne sont pas touchés, sauf un lien vide vers les
         // réglages sur la poule, qui est rempli (aucune valeur réglée n'est changée).
-        [MenuItem("Ranch/Créer les prefabs des poules et poulaillers")]
+        [OutilRanch("Ranch/Créer les prefabs des poules et poulaillers")]
         public static void CreerPrefabsPoules()
         {
             var crees = new System.Collections.Generic.List<string>();

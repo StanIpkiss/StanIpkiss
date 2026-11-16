@@ -19,7 +19,7 @@ namespace Ranch.Editeur.Simulation
         string resume, dossier;
         readonly List<string> manques = new List<string>();
 
-        [MenuItem("Ranch/Simulateur d'économie")]
+        [OutilRanch("Ranch/Simulateur d'économie")]
         static void Ouvrir() => GetWindow<FenetreSimulateur>("Simulateur d'économie");
 
         void OnEnable()

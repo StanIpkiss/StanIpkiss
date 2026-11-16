@@ -216,9 +216,9 @@ namespace Ranch.Tests
             }
             banc.Capturer("lachee");
 
-            // 7) Reprise par la roue du cheval.
-            var reprendre = cheval.ActionsRoue(mains).FirstOrDefault(a => a.nom == "Reprendre la longe");
-            banc.Verifier(reprendre != null && reprendre.possible, "7) la roue du cheval propose « Reprendre la longe »");
+            // 7) Reprise par la colonne des actions du cheval.
+            var reprendre = cheval.ActionsColonne(mains).FirstOrDefault(a => a.nom == "Reprendre la longe");
+            banc.Verifier(reprendre != null && reprendre.possible, "7) la colonne du cheval propose « Reprendre la longe »");
             reprendre?.agir();
             yield return banc.Attendre(0.5f);
             banc.Verifier(longe.Tenue && mains.Inventaire.EnMain == (IObjetInventaire)longe, "7) reprise : en main, le cheval de nouveau mené");

@@ -5,12 +5,12 @@ using UnityEngine;
 
 namespace Ranch.Tests
 {
-    // Le défaut signalé par Benjamin (2026-10-30) : la longe lâchée, reprise par la roue, le cheval « se téléporte » vers le joueur. Longe lâchée près du
+    // Le défaut signalé par Benjamin (2026-10-30) : la longe lâchée, reprise par la colonne, le cheval « se téléporte » vers le joueur. Longe lâchée près du
     // cheval ; le joueur recule à 2,3 m de l'anneau et la reprend : on mesure le plus grand pas du cheval d'une image à l'autre (un saut = plus de 15 cm) et
-    // qu'il vient vers le joueur en marchant (anneau à moins de 1,6 m de la main au bout de 4 s). À 4 m, la roue refuse (« Trop loin »).
+    // qu'il vient vers le joueur en marchant (anneau à moins de 1,6 m de la main au bout de 4 s). À 4 m, la colonne refuse (« Trop loin »).
     public class LongeReprise : Scenario
     {
-        public override string Description => "longe reprise par la roue : le cheval vient en marchant, pas de saut ; de trop loin, refusé";
+        public override string Description => "longe reprise par la colonne : le cheval vient en marchant, pas de saut ; de trop loin, refusé";
         public override float DureeMax => 40f;
 
         public override IEnumerator Jouer(Banc banc)
@@ -59,13 +59,13 @@ namespace Ranch.Tests
             // De trop loin : refusé.
             PlacerJoueur(4f);
             yield return banc.Attendre(0.2f);
-            var action = cheval.ActionsRoue(mains).FirstOrDefault(a => a.nom == "Reprendre la longe");
+            var action = cheval.ActionsColonne(mains).FirstOrDefault(a => a.nom == "Reprendre la longe");
             banc.Verifier(action != null && !action.possible && action.raison == "Trop loin", $"à 4 m : « Reprendre la longe » refusé ({action?.raison ?? "absente"})");
 
             // À 2,3 m : reprise ; le cheval vient sans saut.
             PlacerJoueur(2.3f);
             yield return banc.Attendre(0.2f);
-            action = cheval.ActionsRoue(mains).FirstOrDefault(a => a.nom == "Reprendre la longe");
+            action = cheval.ActionsColonne(mains).FirstOrDefault(a => a.nom == "Reprendre la longe");
             banc.Verifier(action != null && action.possible, $"à 2,3 m : « Reprendre la longe » possible ({action?.raison ?? "oui"})");
             Vector3 avant = cheval.transform.position;
             action?.agir();

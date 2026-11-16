@@ -28,7 +28,7 @@ namespace Ranch.Editeur
         List<string> rangees = new List<string>();
         Vector2 defilement;
 
-        [MenuItem("Ranch/Outils/Ranger les migrations jouées")]
+        [OutilRanch("Ranch/Outils/Ranger les migrations jouées")]
         static void Ouvrir() => GetWindow<RangementMigrations>("Migrations").Analyser();
 
         void OnEnable() => Analyser();

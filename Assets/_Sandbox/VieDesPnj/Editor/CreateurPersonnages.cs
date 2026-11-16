@@ -20,7 +20,7 @@ namespace Ranch.Editeur
         const string CheminPrefab = Racine + "/Prefabs/PnjModulaire.prefab";
         const string CheminCatalogue = Racine + "/CataloguePiecesPnj.asset";
 
-        [MenuItem("Ranch/PNJ/Nouveau personnage")]
+        [OutilRanch("Ranch/PNJ/Nouveau personnage")]
         public static void NouveauPersonnage()
         {
             var catalogue = AssetDatabase.LoadAssetAtPath<CataloguePiecesPnj>(CheminCatalogue);

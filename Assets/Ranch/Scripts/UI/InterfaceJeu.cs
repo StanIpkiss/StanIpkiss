@@ -60,7 +60,7 @@ namespace Ranch
                 if (!utilisable) return;
                 var parent = canvas ? canvas.rootCanvas.transform : GetComponentInParent<Canvas>().rootCanvas.transform;
                 cercleViseur = FabriqueUI.Panneau(parent, "CercleViseur", new Color(1f, 1f, 1f, 0.85f));
-                cercleViseur.sprite = IconesRoue.Anneau(0.72f);
+                cercleViseur.sprite = IconesDessinees.Anneau(0.72f);
                 FabriqueUI.Placer(cercleViseur.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22f, 22f));
                 var point = parent.Find("Viseur");
                 pointViseur = point ? point.gameObject : null;

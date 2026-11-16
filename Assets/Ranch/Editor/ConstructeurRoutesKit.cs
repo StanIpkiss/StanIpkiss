@@ -725,6 +725,7 @@ namespace Ranch.Editeur
             rendu.sharedMaterials = materiauxJonction;
             rendu.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             GameObjectUtility.SetStaticEditorFlags(objet, StaticEditorFlags.BatchingStatic);
+            CollisionRouteKit(objet);
             k.surfaces.Add(SurfaceDeJonctionKit(k, n));
             k.jonctions++;
         }
@@ -764,8 +765,41 @@ namespace Ranch.Editeur
             rendu.sharedMaterials = materiaux.ToArray();
             rendu.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             GameObjectUtility.SetStaticEditorFlags(objet, StaticEditorFlags.BatchingStatic);
+            CollisionRouteKit(objet);
             k.surfaces.AddRange(SurfacesDeProfilKit(profil));
             k.rubans++;
+        }
+
+        // Les collisions d'un ruban ou d'une jonction (2026-11-16, Benjamin : « les PNJ traversent les routes, les trottoirs ») : son
+        // maillage en MeshCollider (les pieds et les roues se posent sur la chaussée et montent sur le trottoir de 21 cm) et SolMarchable
+        // (le chemin à pied ne le prend pas pour un obstacle). Avant : aucun collider, on marchait sur le terrain, sous la route.
+        static bool CollisionRouteKit(GameObject objet)
+        {
+            var mesh = objet.GetComponent<MeshFilter>() ? objet.GetComponent<MeshFilter>().sharedMesh : null;
+            if (!mesh) return false;
+            bool ajoute = false;
+            var collider = objet.GetComponent<MeshCollider>();
+            if (!collider) { collider = objet.AddComponent<MeshCollider>(); ajoute = true; }
+            collider.sharedMesh = mesh;
+            if (!objet.GetComponent<SolMarchable>()) { objet.AddComponent<SolMarchable>(); ajoute = true; }
+            return ajoute;
+        }
+
+        [OutilRanch("Ranch/Migrations/Routes : ajouter les collisions")]
+        public static void AjouterCollisionsRoutes()
+        {
+            var groupe = GameObject.Find("Routes");
+            if (!groupe) { Debug.LogError("Ranch : pas de groupe « Routes » dans la scène ouverte."); return; }
+            int n = 0, total = 0;
+            foreach (Transform enfant in groupe.transform)
+            {
+                if (!enfant.name.StartsWith("Ruban") && !enfant.name.StartsWith("Jonction")) continue;
+                total++;
+                Undo.RegisterFullObjectHierarchyUndo(enfant.gameObject, "Collisions des routes");
+                if (CollisionRouteKit(enfant.gameObject)) n++;
+            }
+            EditorSceneManager.MarkSceneDirty(groupe.scene);
+            Debug.Log($"Ranch : collisions ajoutées à {n} morceau(x) de route sur {total} (rubans et jonctions). Enregistrer la scène (Ctrl+S).");
         }
 
         // Le groupe « Routes » de la scène est-il fait avec le pack (rubans et jonctions) ?
@@ -931,7 +965,7 @@ namespace Ranch.Editeur
         // Défait puis refait toutes les tuiles du pack de la carte ouverte (après un changement du tracé ou de la façon de
         // poser : rues du quartier résidentiel et de Beckwood, par exemple). Les tuiles sont recalculées, rien d'autre
         // n'est touché ; ce qui aurait été déplacé à la main dans le groupe « Routes » est perdu. Annulable (Ctrl+Z).
-        [MenuItem("Ranch/Carte/Routes : refaire toutes les tuiles du pack")]
+        [OutilRanch("Ranch/Carte/Routes : refaire toutes les tuiles du pack")]
         public static void RefaireRoutesKit()
         {
             var terrain = TerrainJeu.Principal;

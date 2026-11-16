@@ -61,7 +61,7 @@ namespace Ranch.Editeur
             importeur.SetTextureSettings(reglages);
         }
 
-        [MenuItem("Ranch/Interface/Réimporter le kit de la cabine")]
+        [OutilRanch("Ranch/Interface/Réimporter le kit de la cabine")]
         static void Reimporter()
         {
             foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Dossier.TrimEnd('/') }))

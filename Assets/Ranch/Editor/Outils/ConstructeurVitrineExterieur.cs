@@ -51,7 +51,7 @@ namespace Ranch.Editeur
             Construire();
         }
 
-        [MenuItem("Ranch/Construire la vitrine de l'extérieur")]
+        [OutilRanch("Ranch/Construire la vitrine de l'extérieur")]
         public static void Construire()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

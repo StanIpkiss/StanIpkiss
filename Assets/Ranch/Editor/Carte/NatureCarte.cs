@@ -42,7 +42,7 @@ namespace Ranch.Editeur
             public float enfoncement;
         }
 
-        [MenuItem("Ranch/Carte/Nature : les nouveaux assets dans la carte principale")]
+        [OutilRanch("Ranch/Carte/Nature : les nouveaux assets dans la carte principale")]
         internal static void MigrerNature()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

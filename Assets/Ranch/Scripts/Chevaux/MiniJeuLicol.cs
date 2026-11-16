@@ -2,7 +2,7 @@
 
 namespace Ranch
 {
-    // Le mini-jeu « mettre le licol » (Licol, roue d'actions du cheval ; Docs/Elevage.md), sur la base MiniJeuMousqueton. La base du licol (muserolle, montants,
+    // Le mini-jeu « mettre le licol » (Licol, colonne des actions du cheval ; Docs/Elevage.md), sur la base MiniJeuMousqueton. La base du licol (muserolle, montants,
     // anneaux) est enfilée d'office ; la têtière pend OUVERTE, dessinée par le jeu : deux rubans de cuir de la nuque (derrière les oreilles) à chaque mousqueton.
     // On branche le mousqueton de son côté sur l'anneau de joue, puis la caméra passe de l'autre côté pour le second. Les deux branchés : la vraie têtière
     // apparaît, le licol est porté par le cheval et quitte l'inventaire. [E] abandonne : le licol est retiré du cheval et revient en main.

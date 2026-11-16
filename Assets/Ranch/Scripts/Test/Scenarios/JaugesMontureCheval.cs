@@ -9,12 +9,12 @@ using UnityEngine.UI;
 
 namespace Ranch.Tests
 {
-    // Les jauges du cheval monté (Docs/Chevaux.md, « Jauges en selle ») : la roue du cheval n'a plus « Monter » ; en selle, quatre jauges rondes en bas de l'écran,
+    // Les jauges du cheval monté (Docs/Chevaux.md, « Jauges en selle ») : la colonne du cheval n'a plus « Monter » ; en selle, quatre jauges rondes en bas de l'écran,
     // chaque anneau rempli comme la valeur du cheval, dans l'écran et au-dessus des commandes du cheval (la consigne, affichée à l'arrêt) ; descendu, plus rien.
     // L'interface est en surimpression : l'image est une capture de l'écran (ecran.jpg).
     public class JaugesMontureCheval : Scenario
     {
-        public override string Description => "en selle : 4 jauges rondes en bas à droite, justes, aucun texte d'aide ; roue sans « Monter »";
+        public override string Description => "en selle : 4 jauges rondes en bas à droite, justes, aucun texte d'aide ; colonne sans « Monter »";
         public override float DureeMax => 25f;
 
         public override IEnumerator Jouer(Banc banc)
@@ -42,8 +42,8 @@ namespace Ranch.Tests
             var so = new UnityEditor.SerializedObject(cheval);
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            var noms = cheval.ActionsRoue(mains).Select(a => a.nom).ToList();
-            banc.Verifier(!noms.Contains("Monter") && !noms.Contains("Seller"), $"la roue n'a ni « Monter » ni « Seller » ({string.Join(", ", noms)})");
+            var noms = cheval.ActionsColonne(mains).Select(a => a.nom).ToList();
+            banc.Verifier(!noms.Contains("Monter") && !noms.Contains("Seller"), $"la colonne n'a ni « Monter » ni « Seller » ({string.Join(", ", noms)})");
 
             cheval.Interagir(mains);
             yield return banc.AttendreJusqua(() => cheval.EnSelle, 4f, "le joueur est en selle");

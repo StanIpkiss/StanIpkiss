@@ -17,7 +17,7 @@ namespace Ranch.Editeur
     {
         const string NomBureauSherif = "Bureau du shérif";
 
-        [MenuItem("Ranch/Migrations/Déplacer le bureau du shérif (carte ouverte)")]
+        [OutilRanch("Ranch/Migrations/Déplacer le bureau du shérif (carte ouverte)")]
         public static void DeplacerBureauSherif()
         {
             var sherif = TrouverLePlusProche("SHERIFF", new Vector3(XDeuxiemeAvenue, 0f, ZSecondStreet));

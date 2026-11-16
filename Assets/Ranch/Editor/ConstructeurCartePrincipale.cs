@@ -325,7 +325,7 @@ namespace Ranch.Editeur
 
         // ───── La construction ─────
 
-        [MenuItem("Ranch/Construire la carte principale")]
+        [OutilRanch("Ranch/Construire la carte principale")]
         public static void ConstruireCartePrincipale()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

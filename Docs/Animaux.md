@@ -10,9 +10,9 @@ Relu le 2026-11-12 (fiche allégée : historique retiré).
 
 - `CharacterController` obligatoire : un vrai corps qui bute sur les clôtures et les autres bêtes.
 - Jauges `Soif`, `Faim`, `Sante` (0 à 100). `Animal.Rassasiee` = 98, partagé.
-- **Roue d'actions** (décision de Benjamin) : `Animal` est un `IActionsRoue`. Appui long [E] sur une bête → roue avec la part « État » (`ActionEtat` : `TitreEtat`, jauges en anneaux `Jauges()`, orange sous `SeuilEtat`).
+- **Actions** : `Animal` est un `IActionsColonne` (la colonne de [E], `ChoixActions`). Son « État » est SUPPRIMÉ (2026-11-14 ; Benjamin : « on peut le voir via la pancarte ») : une vache ou une poule n'a que son action habituelle. `Jauges()` (orange sous `SeuilEtat`) reste pour les jauges du cheval monté.
   **C'est le seul endroit où l'on voit son état** : plus de fiche en visant la bête (retirée). Poids, âge, qualité, naissance prévue : sur la pancarte du pâturage.
-  Piège : comme la bête a une roue, son action [E] (licol, attraper) part au **relâché** de la touche.
+  [E] fait son action tout de suite (une seule action : pas de colonne) ; plus d'action au relâché de la touche (c'était à cause de la roue).
 - **Qualité** (0-100) = moitié moyenne des jauges sur la vie (`SuivreJauges`), moitié note moyenne des repas (`NoterRepas`). Niveau : `ReglagesRanch.NiveauElevageDe` (excellent > 90, bon ≥ 70, moyen > 50, sinon mauvais). Non sérialisée.
 - **Santé** : `SanteGagnee(...)` : gain si soif et faim au-dessus du seuil, plus l'effet de la nourriture (Positif ; NegatifALaLongue si seule nourriture depuis `minutesAvantEffetNegatif`).
   Privation : `perte` (5) d'un coup toutes les `secondesPerteUneJaugeVide` (60 s) si soif OU faim à 0, toutes les `secondesPerteDeuxJaugesVides` (30 s) si les deux. **Pas de mort** : à 0 elle y reste (et crie).

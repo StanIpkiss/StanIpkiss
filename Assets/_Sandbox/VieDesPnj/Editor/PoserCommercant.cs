@@ -19,7 +19,7 @@ namespace Ranch.Editeur
         const string Sauvegarde = "Sauvegardes/CartePrincipale-avant-commercant.unity";
         const int Graine = 1907;
 
-        [MenuItem("Ranch/PNJ/Poser le commerçant du General Store (carte principale)")]
+        [OutilRanch("Ranch/PNJ/Poser le commerçant du General Store (carte principale)")]
         public static void Poser()
         {
             var scene = EditorSceneManager.GetActiveScene();

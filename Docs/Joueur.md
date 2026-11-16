@@ -75,13 +75,13 @@ Une seule chose à la fois ; chaque objet décide de ce qu'il propose en lisant 
 2. Une seule action possible, [E], sans texte : pancarte en main (la remettre), au volant (descendre), assis (se lever), à cheval (descendre si `PeutDescendre`).
 3. [G] sur un cheval sellé visé, mains vides : `Cheval.Desseller` (la selle revient en main), puis rien d'autre.
 4. [G] (`toucheLacherSeau`, si `ActionsJoueur.Poser` et pas occupé) : poser la poule, sinon lâcher la bête menée, sinon la brouette, sinon l'`ObjetTenu`, sinon le récipient.
-5. Rayon depuis la caméra : un `IInteractif` à moins de `porteeInteraction` (3 m) devient la cible (filtrée par `ActionsJoueur`). Plus de fiche de bête visée : son état est dans sa roue (`Animal.ActionsRoue`). En selle, jauges du cheval en bas à droite (`InterfaceJeu.AfficherMonture`).
+5. Rayon depuis la caméra : un `IInteractif` à moins de `porteeInteraction` (3 m) devient la cible (filtrée par `ActionsJoueur`). Plus de fiche de bête visée ; son état se lit sur la pancarte (l'« État » de la roue est supprimé). Ses actions : `Animal.ActionsColonne` (la colonne de [E]). En selle, jauges du cheval en bas à droite (`InterfaceJeu.AfficherMonture`).
 6. Poule dans les bras : seulement [G] la poser (ou [E] dans un véhicule à poules).
 7. Geste en cours : rien d'autre.
 8. `ObjetAPoser` en main : `PoseObjets.Gerer` (sauf si on vise un rangement).
 9. Tuyau en main : `TuyauCiterne.GererEnMain`.
 10. Sinon : commerce fermé ? → `Decrire` (`peutAgir` entoure le viseur, `InterfaceJeu.Viser` ; son texte n'est pas affiché) → [E] → `Interagir`.
-    Cible à roue (`IActionsRoue`, toutes les bêtes) : viseur toujours entouré ; [E] agit au **relâché**, l'appui long ouvre la roue.
+    Cible à plusieurs actions (`IActionsColonne`, toutes les bêtes) : viseur entouré ; [E] ouvre la colonne des actions (`ChoixActions`), molette, [E] fait l'action ; une seule action : [E] la fait tout de suite.
 - Sifflet des bêtes : `Interaction.Siffler` (voir `Animaux.md`). Le chien est supprimé.
 - Retrouve l'`InterfaceJeu` si le lien est perdu ; sans interface, se désactive avec une erreur.
 

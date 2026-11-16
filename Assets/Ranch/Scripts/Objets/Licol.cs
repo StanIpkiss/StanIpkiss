@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Ranch
 {
-    // Le licol : un objet qu'on prend ([E]) et qu'on tient en main. En main, « Mettre le licol » dans la roue d'actions du cheval lance son mini-jeu (MiniJeuLicol) :
+    // Le licol : un objet qu'on prend ([E]) et qu'on tient en main. En main, « Mettre le licol » dans la colonne des actions du cheval lance son mini-jeu (MiniJeuLicol) :
     // la base est enfilée sur le nez, la têtière pend ouverte, et le joueur branche à la souris ses deux mousquetons sur les anneaux des joues. Fini, le licol est
     // porté par le cheval (EquipementCheval, la pièce `pieceSurLeCheval`) et quitte l'inventaire. [G] le laisse par terre. Non sauvegardé. Docs/Elevage.md.
     public class Licol : ObjetTenu, IObjetAMousqueton

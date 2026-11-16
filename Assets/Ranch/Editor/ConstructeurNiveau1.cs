@@ -27,7 +27,7 @@ namespace Ranch.Editeur
             new Vector3(-4f, 0f, -40f), new Vector3(42f, 0f, -10f), new Vector3(2f, 0f, -36f), new Vector3(42f, 0f, -42f),
         };
 
-        [MenuItem("Ranch/Construire le niveau 1")]
+        [OutilRanch("Ranch/Construire le niveau 1")]
         public static void ConstruireNiveau1()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

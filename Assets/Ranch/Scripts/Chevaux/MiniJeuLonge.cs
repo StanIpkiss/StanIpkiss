@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Ranch
 {
-    // Le mini-jeu « attacher la longe » (Longe, roue d'actions d'un cheval qui porte le licol ; Docs/Elevage.md), sur la base MiniJeuMousqueton : un seul bout, le
+    // Le mini-jeu « attacher la longe » (Longe, colonne des actions d'un cheval qui porte le licol ; Docs/Elevage.md), sur la base MiniJeuMousqueton : un seul bout, le
     // mousqueton de la longe, qui pend au bout de la corde tenue par le joueur (en bas de l'image, vers sa main) ; on le branche sur l'anneau du bas du licol, de
     // son côté (Attache_Licol_G / _D). Branché : la longe est attachée, le cheval suit le joueur. [E] abandonne : rien n'est attaché.
     public class MiniJeuLonge : MiniJeuMousqueton

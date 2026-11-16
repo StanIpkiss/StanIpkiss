@@ -110,10 +110,7 @@ namespace Ranch.Editeur
             // L'énorme maison, l'arène de rodéo, l'écurie, le poulailler, le pâturage (ConstructeurRanchHill).
             AmenagerRanchHill(domaine, versEntree);
             PoserDansDomaine("GrangeRouge", ConstruireModeleGrangeRouge, domaine, DansLeDomaine(versEntree, 22f, -profondeur * 0.3f), versEntree);
-            // Des pick-ups neufs devant la maison.
-            var voitures = ModelesVoitures();
-            PoserDans(voitures[4], domaine, DansLeDomaine(versEntree, -10f, 2f), versEntree.eulerAngles.y + 90f);
-            PoserDans(voitures[2], domaine, DansLeDomaine(versEntree, -4f, 2f), versEntree.eulerAngles.y + 90f);
+            // (Les pick-ups de décor devant la maison : retirés le 2026-11-16, « supprime tous les faux véhicules ».)
             AlleesRanchHill(domaine, entree, versEntree);
         }
 
@@ -161,10 +158,7 @@ namespace Ranch.Editeur
             PoserDansDomaine("MaisonReed", ConstruireModeleMaisonReed, domaine, DansLeDomaine(versEntree, -18f, -profondeur * 0.2f), versEntree);
             PoserDansDomaine("GrangeDelavee", ConstruireModeleGrangeDelavee, domaine, DansLeDomaine(versEntree, 24f, -profondeur * 0.35f), versEntree);
             PoserDansDomaine("Eolienne", ConstruireModeleEolienne, domaine, DansLeDomaine(versEntree, 6f, -profondeur * 0.55f), versEntree, 30f);
-            // Un vieux pick-up garé de travers, et des armoises qui gagnent la cour.
-            var voitures = ModelesVoitures();
-            var epave = PoserDans(voitures[0], domaine, DansLeDomaine(versEntree, 8f, 6f), versEntree.eulerAngles.y + 160f);
-            epave.transform.localRotation *= Quaternion.Euler(0f, 0f, 3f);
+            // Des armoises qui gagnent la cour (le vieux pick-up de décor : retiré le 2026-11-16).
             var armoise = PrefabModele("Armoise", ConstruireModeleArmoise, "Decor");
             for (int i = 0; i < 25; i++)
             {
@@ -189,9 +183,7 @@ namespace Ranch.Editeur
             });
             PoserDansDomaine("PortailFox", ConstruireModelePortailFox, domaine, entree, versEntree);
             PoserDansDomaine("VillaFox", ConstruireModeleVillaFox, domaine, DansLeDomaine(versEntree, 0f, -lieu.Taille.y * 0.12f), versEntree);
-            var voitures = ModelesVoitures();
-            foreach (float droite in new[] { 18f, 22f })
-                PoserDans(voitures[4], domaine, DansLeDomaine(versEntree, droite, -2f), versEntree.eulerAngles.y);
+            // (les berlines de décor : retirées le 2026-11-16)
         }
 
         // Le grand panneau des Fox, au bord de la route, juste avant la ville quand on arrive du col.

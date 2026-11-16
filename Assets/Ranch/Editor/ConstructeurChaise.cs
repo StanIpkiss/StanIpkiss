@@ -11,7 +11,7 @@ namespace Ranch.Editeur
         // Rayon des patins (m) : la chaise roule dessus (ChaiseABascule.rayonPatins).
         const float RayonPatins = 1.2f;
 
-        [MenuItem("Ranch/Créer le prefab de la chaise à bascule")]
+        [OutilRanch("Ranch/Créer le prefab de la chaise à bascule")]
         public static void CreerPrefabChaiseABascule()
         {
             bool existait = TrouverPrefab(PrefabChaiseABascule);

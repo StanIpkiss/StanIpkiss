@@ -162,13 +162,13 @@ namespace Ranch
             cadre.Find("Decoupe").GetComponent<Image>().preserveAspect = true;
             cadre.Find("Decoupe").GetComponent<Image>().color = new Color(Brun.r, Brun.g, Brun.b, 0.62f);   // assez visible (Benjamin : « on ne voit pas trop la vache »)
             var embleme = FabriqueUI.Panneau(cadre, "Embleme", OrPalier);
-            embleme.sprite = IconesRoue.Cercle();
+            embleme.sprite = IconesDessinees.Cercle();
             Case(embleme.rectTransform, 40f, 24f, 92f, 92f);
             var disque = FabriqueUI.Panneau(embleme.rectTransform, "Disque", Panneau1);
-            disque.sprite = IconesRoue.Cercle();
+            disque.sprite = IconesDessinees.Cercle();
             Case(disque.rectTransform, 4f, 4f, 84f, 84f);
             var anneau = FabriqueUI.Panneau(disque.rectTransform, "Anneau", new Color(OrPalier.r, OrPalier.g, OrPalier.b, 0.7f));
-            anneau.sprite = IconesRoue.Anneau(0.9f);
+            anneau.sprite = IconesDessinees.Anneau(0.9f);
             Case(anneau.rectTransform, 6f, 6f, 72f, 72f);
             Centre(Icone(disque.rectTransform, IconesBoucher.Couperets(), Dore), 42f, 42f, 46f);
             boutique = Ecrire(cadre, "", 16, Brun, StyleRanch.Grasse, TextAlignmentOptions.MidlineLeft);
@@ -369,7 +369,7 @@ namespace Ranch
             for (int i = 0; i < 16; i++)
             {
                 var piece = FabriqueUI.Panneau(animations, "Piece", i % 3 == 0 ? Dore : OrPalier);
-                piece.sprite = IconesRoue.Cercle();
+                piece.sprite = IconesDessinees.Cercle();
                 piece.raycastTarget = false;
                 float taille = 12f + (float)hasard.NextDouble() * 12f;
                 piece.rectTransform.anchorMin = piece.rectTransform.anchorMax = new Vector2(0f, 1f);

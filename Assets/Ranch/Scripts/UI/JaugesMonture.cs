@@ -18,7 +18,7 @@ namespace Ranch
 
         RectTransform racine;
         Cheval cheval;
-        readonly List<(JaugeRoue jauge, Image anneau)> jauges = new List<(JaugeRoue, Image)>();
+        readonly List<(Jauge jauge, Image anneau)> jauges = new List<(Jauge, Image)>();
         readonly List<GameObject> objets = new List<GameObject>();
 
         public static JaugesMonture Creer(Transform canvas)
@@ -49,7 +49,7 @@ namespace Ranch
             }
         }
 
-        void Construire(List<JaugeRoue> liste)
+        void Construire(List<Jauge> liste)
         {
             foreach (var o in objets) Destroy(o);
             objets.Clear();
@@ -62,15 +62,15 @@ namespace Ranch
                 var centre = new Vector2((i - (n - 1) / 2f) * Ecart, 0f);
 
                 var disque = FabriqueUI.Panneau(racine, "Disque " + jauge.nom, Disque);
-                disque.sprite = IconesRoue.Cercle();
+                disque.sprite = IconesDessinees.Cercle();
                 FabriqueUI.Placer(disque.rectTransform, new Vector2(0.5f, 0.5f), centre, new Vector2(Diametre, Diametre));
 
                 var piste = FabriqueUI.Panneau(racine, "Piste " + jauge.nom, Piste);
-                piste.sprite = IconesRoue.Anneau(PartDuTrou);
+                piste.sprite = IconesDessinees.Anneau(PartDuTrou);
                 FabriqueUI.Placer(piste.rectTransform, new Vector2(0.5f, 0.5f), centre, new Vector2(Diametre, Diametre));
 
                 var anneau = FabriqueUI.Panneau(racine, "Anneau " + jauge.nom, Color.white);
-                anneau.sprite = IconesRoue.Anneau(PartDuTrou);
+                anneau.sprite = IconesDessinees.Anneau(PartDuTrou);
                 anneau.type = Image.Type.Filled;
                 anneau.fillMethod = Image.FillMethod.Radial360;
                 anneau.fillOrigin = (int)Image.Origin360.Top;

@@ -63,7 +63,7 @@ namespace Ranch.Editeur
             EditorApplication.delayCall += () => { foreach (var p in pieces) Controler(p); };
         }
 
-        [MenuItem("Ranch/Outils/Contrôler les pièces du cheval")]
+        [OutilRanch("Ranch/Outils/Contrôler les pièces du cheval")]
         static void ControlerTout()
         {
             var chemins = AssetDatabase.FindAssets("t:Model", new[] { Dossier.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath).Where(EstPiece).ToList();

@@ -74,7 +74,7 @@ namespace Ranch.Editeur
             return terrain && terrain.name == "Relief" ? terrain.terrainData : null;
         }
 
-        [MenuItem("Ranch/Carte/Sauvegarder l'herbe maintenant")]
+        [OutilRanch("Ranch/Carte/Sauvegarder l'herbe maintenant")]
         static void SauvegarderMaintenant()
         {
             var donnees = DonneesCarte();
@@ -84,7 +84,7 @@ namespace Ranch.Editeur
             Debug.Log($"Herbe : terrain enregistré, copie de l'herbe dans {copie}.");
         }
 
-        [MenuItem("Ranch/Carte/Remettre l'herbe peinte (choisir une copie)…")]
+        [OutilRanch("Ranch/Carte/Remettre l'herbe peinte (choisir une copie)…")]
         static void Remettre()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Herbe : sortir du mode Play d'abord."); return; }

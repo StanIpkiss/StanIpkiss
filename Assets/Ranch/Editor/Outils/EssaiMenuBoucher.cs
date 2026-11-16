@@ -14,7 +14,7 @@ namespace Ranch.Editeur
     {
         const string PrefabVache = "Assets/Ranch/Prefabs/Animaux/Vache.prefab", PrefabTaureau = "Assets/Ranch/Prefabs/Animaux/Taureau.prefab";
 
-        [MenuItem("Ranch/Essais/Menu du boucher (3 bêtes d'essai)")]
+        [OutilRanch("Ranch/Essais/Menu du boucher (3 bêtes d'essai)")]
         static void Lancer()
         {
             if (!EditorApplication.isPlaying) { Debug.LogError("Essai du boucher : lancer le Play d'abord."); return; }
@@ -81,7 +81,7 @@ namespace Ranch.Editeur
         // en Play, devant le joueur, une vache qui atteint le plus haut palier du boucher et un taureau qui atteint le premier. La vache
         // est laissée sur place (comme lâchée hors d'un pâturage : elle ne part pas vers un pâturage de la carte) ; le taureau est au licol
         // du joueur. Il n'y a plus qu'à les mener dans l'enclos de vente et à parler au boucher.
-        [MenuItem("Ranch/Essais/Deux bêtes à vendre près du joueur")]
+        [OutilRanch("Ranch/Essais/Deux bêtes à vendre près du joueur")]
         static void DeuxBetes()
         {
             if (!EditorApplication.isPlaying) { Debug.LogError("Bêtes d'essai : lancer le Play d'abord."); return; }

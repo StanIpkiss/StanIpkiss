@@ -58,14 +58,9 @@ namespace Ranch.Editeur
             allee.transform.localRotation = Quaternion.LookRotation(ab.normalized);
         }
 
-        static GameObject[] ModelesVoitures() => new[]
-        {
-            PrefabModele("PickUpRouge", () => ConstruireModelePickUp("PickUpRouge", new Color(0.62f, 0.12f, 0.1f)), DossierVehicules),
-            PrefabModele("PickUpGris", () => ConstruireModelePickUp("PickUpGris", new Color(0.6f, 0.6f, 0.6f)), DossierVehicules),
-            PrefabModele("PickUpBleu", () => ConstruireModelePickUp("PickUpBleu", new Color(0.16f, 0.27f, 0.5f)), DossierVehicules),
-            PrefabModele("BerlineBlanche", () => ConstruireModeleBerline("BerlineBlanche", new Color(0.9f, 0.9f, 0.88f)), DossierVehicules),
-            PrefabModele("BerlineNoire", () => ConstruireModeleBerline("BerlineNoire", new Color(0.12f, 0.12f, 0.13f)), DossierVehicules),
-        };
+        // (2026-11-16, Benjamin : « supprime tous les faux véhicules, aussi dans le projet » : les voitures garées de décor —
+        // PickUpRouge/Gris/Bleu/Beck, BerlineBlanche/Noire — ne sont plus posées nulle part ; les voitures viendront des PNJ, en vrais
+        // véhicules.)
 
         // ───── La route commerciale ─────
 
@@ -74,23 +69,10 @@ namespace Ranch.Editeur
         static void ConstruireRouteCommerciale(Transform parent)
         {
             var quartier = Groupe(parent, "Route commerciale");
-            var hasard = new System.Random(5);
-            var voitures = ModelesVoitures();
             PoserModele("Motel", ConstruireModeleMotel, quartier, 370f, 389f, 180f);
-            var supermarche = PoserModele("Supermarche", ConstruireModeleSupermarche, quartier, 421f, 391f, 180f);
+            PoserModele("Supermarche", ConstruireModeleSupermarche, quartier, 421f, 391f, 180f);
             PoserModele("FastFood", ConstruireModeleFastFood, quartier, 360f, 448f, 0f);
-            var concession = PoserModele("Concessionnaire", ConstruireModeleConcessionnaire, quartier, 415f, 449f, 0f);
-
-            // Les pick-ups à vendre, en deux rangées sur le parking du concessionnaire.
-            for (int i = 0; i < 8; i++)
-                PoserDans(voitures[i % 3], concession, new Vector3(-17f + i * 4.6f, 0f, i % 2 == 0 ? 5f : 10.5f), 0f);
-            // Des voitures sur les places du supermarché.
-            for (int i = 0; i < 14; i++)
-            {
-                if (hasard.NextDouble() < 0.45) continue;
-                float x = -19.5f + (i % 7) * 6f, z = i < 7 ? 10.5f : 17.5f;
-                PoserDans(voitures[hasard.Next(voitures.Length)], supermarche, new Vector3(x, 0f, z), i < 7 ? 0f : 180f);
-            }
+            PoserModele("Concessionnaire", ConstruireModeleConcessionnaire, quartier, 415f, 449f, 0f);
         }
 
         // ───── Le quartier résidentiel ─────
@@ -118,7 +100,6 @@ namespace Ranch.Editeur
             var beton = MateriauExistant("Trottoir", new Color(0.62f, 0.6f, 0.57f));
             var noir = MateriauExistant("MetalNoir", new Color(0.08f, 0.08f, 0.08f));
             var arbre = PrefabModele("Arbre", () => ConstruireModeleArbre(m), "Decor");
-            var voitures = ModelesVoitures();
             int numero = 0;
             foreach (float rue in RuesResidentielles)
                 foreach (float cote in new[] { -1f, 1f })
@@ -142,7 +123,7 @@ namespace Ranch.Editeur
                             Troncon(lot, new Vector3(-1.1f, 0f, 9.5f), new Vector3(2.9f, 0f, 9.5f), blanc);
                             Bloc(PrimitiveType.Cube, "PoteauBoite", lot, new Vector3(-6.8f, 0.6f, 10.8f), new Vector3(0.1f, 1.2f, 0.1f), noir, false);
                             Bloc(PrimitiveType.Cube, "BoiteAuxLettres", lot, new Vector3(-6.8f, 1.3f, 10.8f), new Vector3(0.25f, 0.28f, 0.5f), noir, false);
-                            if (hasard.NextDouble() < 0.55) PoserDans(voitures[hasard.Next(voitures.Length)], lot, new Vector3(5f, 0f, 6.8f), 0f);
+                            hasard.NextDouble();   // (l'ancienne voiture garée : le tirage est gardé pour que les arbres restent les mêmes)
                             if (hasard.NextDouble() < 0.6) PoserDans(arbre, lot, new Vector3(-6f, 0f, 6.5f), (float)hasard.NextDouble() * 360f, 0.7f);
                         }
                     }
@@ -321,21 +302,7 @@ namespace Ranch.Editeur
             float morceau = z - entree;
             Bloc(PrimitiveType.Cube, "Mur", casse, c + new Vector3(-x, hauteur / 2f, entree + morceau / 2f), new Vector3(0.1f, hauteur, morceau), tole);
             Bloc(PrimitiveType.Cube, "Mur", casse, c + new Vector3(-x, hauteur / 2f, -entree - morceau / 2f), new Vector3(0.1f, hauteur, morceau), tole);
-
-            var hasard = new System.Random(9);
-            var voitures = ModelesVoitures();
-            for (int i = 0; i < 14; i++)
-            {
-                var position = c + new Vector3((float)(hasard.NextDouble() * 2 - 1) * (x - 4f), 0f, (float)(hasard.NextDouble() * 2 - 1) * (z - 4f));
-                var epave = PoserDans(voitures[hasard.Next(voitures.Length)], casse, position, (float)hasard.NextDouble() * 360f);
-                if (i % 4 == 0)
-                {
-                    // Une épave posée sur une autre, de travers.
-                    var dessus = PoserDans(voitures[hasard.Next(voitures.Length)], casse, position + Vector3.up * 1.5f, (float)hasard.NextDouble() * 360f);
-                    dessus.transform.localRotation *= Quaternion.Euler(0f, 0f, 8f);
-                }
-                else epave.transform.localRotation *= Quaternion.Euler((float)(hasard.NextDouble() * 10 - 5), 0f, (float)(hasard.NextDouble() * 10 - 5));
-            }
+            // (les épaves étaient des voitures de décor : retirées le 2026-11-16 avec elles)
         }
     }
 }

@@ -44,7 +44,7 @@ Un seul poste, contre le mur d'entrée de l'écurie, à gauche de la porte (pref
 
 ## 5. Le brossage (même mini-jeu, sur le pelage)
 
-`LavageCheval.Brosser(cheval, mains, brosse)` (depuis « Brosser » dans la roue, `Brosse.Brosser`) : même geste avec la brosse à la place du pistolet, sur le **pelage** (`Pelage`), pas la saleté. Voir aussi `Elevage.md`, « les soins ».
+`LavageCheval.Brosser(cheval, mains, brosse)` (depuis « Brosser » dans la colonne des actions, `Brosse.Brosser`) : même geste avec la brosse à la place du pistolet, sur le **pelage** (`Pelage`), pas la saleté. Voir aussi `Elevage.md`, « les soins ».
 - Un cheval sale ne se brosse pas : le laver d'abord. Pas besoin d'être au box.
 - Composant créé par code sur un objet à part (`BrossageCheval`) : **pas d'inspecteur, les réglages du brossage sont sur le prefab `Objets/Brosse`**.
 - Sans `PelageModele` sur le cheval, la brosse le pose au lancement, avec un avertissement.

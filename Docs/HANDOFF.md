@@ -54,6 +54,12 @@ Rien n'est commité. Tout compile hors Unity (csc + rsp dans le dossier de trava
 - Outils : la vente de véhicules est générique (`Boutique.vehicules`) ; une remorque achetée s'accroche au pick-up de la scène ;
   « Ranch > Outils > Redresser la vue Scene » (sa vue était penchée de 1,7°).
 
+## Choix des actions en colonne (après le commit) — VALIDÉ, remplace la roue
+- Plusieurs actions sur ce qu'on vise (le cheval) : **[E] ouvre une colonne** à côté de la touche, la molette choisit, [E] fait l'action,
+  « Retour » ou regarder ailleurs referme ; une seule action : [E] la fait tout de suite (`ChoixActions`, `Interaction.GererColonne`).
+- **La roue d'actions est supprimée**, et l'« État » des bêtes avec (Benjamin : « on peut le voir via la pancarte ») ; renommés :
+  `IActionsColonne`, `ActionColonne`, `Jauge`, `IconesDessinees`. Essai : « Ranch > Essais > Scène d'essai du choix des actions » (le cube).
+
 ## À lancer par lui (carte principale ouverte, puis Ctrl+S)
 - Ranch > PNJ > **Poser ou refaire Beckwood Trucks** (pose la place de retrait et relie les véhicules ; relançable).
 - Vérifier en jeu : achat d'un véhicule (au magasin / livré), ramener un véhicule, dialogue du sellier, choix du vendeur ajouté.

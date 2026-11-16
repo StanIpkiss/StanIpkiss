@@ -26,11 +26,7 @@ namespace Ranch.Editeur
                 domaine.position = c;
             }
             PoserDansDomaine("AgenceFox", ConstruireModeleAgenceFox, domaine, Vector3.zero, versEntree, 0f, DossierVille);
-            // Des berlines garées, le nez vers l'allée (les places du premier rang, côté entrée).
-            var voitures = ModelesVoitures();
-            var garees = new[] { (voitures[4], -14.3f), (voitures[4], -9.1f), (voitures[3], 1.3f), (voitures[4], 11.7f) };
-            foreach (var (voiture, x) in garees)
-                PoserDans(voiture, domaine, versEntree * new Vector3(x, 0f, 17.5f), versEntree.eulerAngles.y + 180f);
+            // (Les berlines garées de décor : retirées le 2026-11-16, Benjamin : « supprime tous les faux véhicules ».)
             // Plus d'herbe sous le parking et le pavillon (rien n'est gardé : l'agence et les voitures comptent).
             if (terrain) DegagerHerbeDans(terrain, new Rect(domaine.position.x - 34f, domaine.position.z - 34f, 68f, 68f));
         }

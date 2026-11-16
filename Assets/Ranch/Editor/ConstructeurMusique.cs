@@ -21,7 +21,7 @@ namespace Ranch.Editeur
         }
 
         // Refait la musique (écrase Genere/Audio/Generique.wav : si tu y as mis ta propre musique, elle est remplacée).
-        [MenuItem("Ranch/Régénérer la musique du générique")]
+        [OutilRanch("Ranch/Régénérer la musique du générique")]
         public static void RegenererMusiqueGenerique()
         {
             if (AssetDatabase.LoadAssetAtPath<AudioClip>(CheminMusiqueGenerique) && !Application.isBatchMode &&

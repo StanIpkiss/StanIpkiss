@@ -20,7 +20,7 @@ namespace Ranch.Editeur
         const string RacineTerritoires = "Territoires des clans";
         static readonly Color CouleurHill = new Color(0.96f, 0.79f, 0.32f);
 
-        [MenuItem("Ranch/Migrations/Territoires des clans (carte ouverte)")]
+        [OutilRanch("Ranch/Migrations/Territoires des clans (carte ouverte)")]
         public static void AjouterTerritoiresClans()
         {
             if (Object.FindAnyObjectByType<TerritoireClan>(FindObjectsInactive.Include))
@@ -38,13 +38,13 @@ namespace Ranch.Editeur
             Debug.Log("Ranch : territoires des clans posés. Sélectionne un territoire pour corriger son tracé dans la vue Scene, puis enregistre la scène.");
         }
 
-        [MenuItem("Ranch/Migrations/Retracer les territoires des Hill (carte ouverte)")]
+        [OutilRanch("Ranch/Migrations/Retracer les territoires des Hill (carte ouverte)")]
         public static void RetracerTerritoiresHill() => Retracer(Clan.Hill, TracerHill);
 
-        [MenuItem("Ranch/Migrations/Retracer les territoires des Reed (carte ouverte)")]
+        [OutilRanch("Ranch/Migrations/Retracer les territoires des Reed (carte ouverte)")]
         public static void RetracerTerritoiresReed() => Retracer(Clan.Reed, TracerReed);
 
-        [MenuItem("Ranch/Migrations/Retracer les territoires des Fox (carte ouverte)")]
+        [OutilRanch("Ranch/Migrations/Retracer les territoires des Fox (carte ouverte)")]
         public static void RetracerTerritoiresFox() => Retracer(Clan.Fox, TracerFox);
 
         // Les Fox (2026-11-12, Benjamin : « les Fox, c'est l'immobilier : ils ont toutes les maisons, toutes les résidences, c'est eux qui
@@ -130,7 +130,7 @@ namespace Ranch.Editeur
 
         // 2026-11-12, Benjamin : « retrace mieux juste le désert, pas tout » : seule la zone du désert est refaite (les autres zones des Reed
         // ne bougent pas).
-        [MenuItem("Ranch/Migrations/Retracer le désert des Reed (carte ouverte)")]
+        [OutilRanch("Ranch/Migrations/Retracer le désert des Reed (carte ouverte)")]
         public static void RetracerDesertReed()
         {
             var racineObjet = GameObject.Find(RacineTerritoires);

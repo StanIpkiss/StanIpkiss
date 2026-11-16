@@ -11,7 +11,7 @@ namespace Ranch.Editeur
     // regardée), perspective, 3D, champ de vision 60°.
     static class RedresserVueScene
     {
-        [MenuItem("Ranch/Outils/Redresser la vue Scene")]
+        [OutilRanch("Ranch/Outils/Redresser la vue Scene")]
         static void Redresser()
         {
             var vue = SceneView.lastActiveSceneView;

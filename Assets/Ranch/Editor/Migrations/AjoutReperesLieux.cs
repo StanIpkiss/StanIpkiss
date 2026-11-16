@@ -14,7 +14,7 @@ namespace Ranch.Editeur
     {
         static readonly Color CremeRepere = new Color(0.98f, 0.94f, 0.86f);
 
-        [MenuItem("Ranch/Migrations/Repères des lieux (carte ouverte)")]
+        [OutilRanch("Ranch/Migrations/Repères des lieux (carte ouverte)")]
         public static void AjouterReperesLieux()
         {
             // (objet de la scène, nom affiché, couleur, place sur le plan si l'objet manque)

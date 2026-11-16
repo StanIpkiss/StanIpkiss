@@ -4,7 +4,7 @@
 > À lire **avant chaque étape** de développement de ce système.
 > Il décrit la cible finale. Chaque étape n'en construit qu'une partie, mais aucune étape ne doit bloquer les suivantes.
 
-Relu le 2026-11-12 (fiche allégée : historique retiré). Les sections 1 à 6 sont la vision (inchangée) ; « Décisions de Benjamin »
+Relu le 2026-11-16 (étape 2 : cerveau des habitants). Les sections 1 à 6 sont la vision (inchangée) ; « Décisions de Benjamin »
 la corrige là où elle a changé ; « État du prototype » dit ce qui existe.
 
 ---
@@ -103,7 +103,7 @@ Chaque étape est validée en jeu avant de passer à la suivante.
 
 0. (Ajoutée par Benjamin) Des PNJ différents entre eux : apparence. **Validée en jeu.**
 1. Horloge de jeu + un PNJ qui se déplace selon l'heure. **Codée (commerçant du General Store), pas vue en jeu.**
-2. Besoins + cerveau utilitaire + panneau de debug.
+2. Besoins + cerveau utilitaire + panneau de debug. **Codée le 2026-11-16 (4 habitants dans la carte principale), pas vue en jeu.**
 3. Conditions : horaires d'ouverture, argent, coûts.
 4. Inventaire : les objets proposent leurs actions (cas des cigarettes).
 5. Traits : deux PNJ identiques sauf un trait doivent faire des choix différents. **Commencé le 2026-11-14** : `CaracterePnj` sur la
@@ -214,6 +214,211 @@ Choix de Benjamin : dans CartePrincipale, **un seul** commerçant (GENERAL STORE
 - Pose : « Ranch > PNJ > Poser le commerçant du General Store (carte principale) » (`PoserCommercant`) : racine « PNJ de Beckwood »,
   `PnjModulaire` + `RoutineCommercant`, graine 1907, fiche « Commercant1 » (choisie par Benjamin), `DialoguePnj`, capsule ; relancée, elle
   complète. Benjamin enregistre la scène.
+
+### Étape 2 — Besoins et cerveau utilitaire : codée le 2026-11-16, pas vue en jeu
+Choix de Benjamin : **3-4 habitants** dans CartePrincipale ; lieux : leur maison, le Stockman Diner, les bancs du parc, et flâner ;
+**debout partout** pour l'instant (pas d'animation assise : s'asseoir viendra en animation procédurale, une étape à part).
+Code : `Scripts/Cerveau/` (`LieuActif.cs`, `CerveauPnj.cs`), `Editor/PoserHabitants.cs`, `Editor/FenetreCerveauPnj.cs`.
+- **`Besoin`** (enum : Faim, Repos, Compagnie ; 0 = urgent, 100 = comblé). Un besoin de plus = une valeur de plus.
+- **`OffreAction`** (réglée dans l'inspecteur du lieu) : nom, ce qu'elle rend par heure du jeu à chaque besoin, durée (min du jeu),
+  **créneaux** (heures, peuvent passer minuit) avec `bonusCreneau` (score × 1 + bonus) et `horsCreneau` (score × ça hors créneau :
+  l'horaire est un BIAIS), `dedans` (il disparaît : chez lui).
+- **`LieuActif`** : nom, actions, places (une par PNJ, réservée dès qu'il choisit d'y aller), `prive` (seul celui dont c'est la
+  `Maison`). Registre `LieuActif.Tous` : un nouveau lieu = ce composant posé, sans code.
+- **`CerveauPnj`** : besoins de départ (± `ecartDepart` 15), baisse par heure du jeu (faim 6, repos 4, compagnie 3). Libre : toutes
+  les `intervalle` (1,5 s) il note chaque action de chaque lieu permis :
+  `valeur = Σ min(gain × durée, 100 − besoin)/100 × (1 + poidsUrgence(3) × manque²)` ;
+  `score = valeur × horaire − coutMarcheParHeure(0,15) × heures du jeu de marche (distance × 1,3 / 1,4 m/s) + hasard(0 à 0,1)`.
+  Flâner : une action à lui (`envieFlaner` 0,15 + compagnie 8/h − la marche d'une promenade moyenne (0,6 × `rayonFlaner`) ; trottoir
+  d'une maison à `rayonFlaner` 45 m de chez lui, arrêt `arretFlaner` 25-45 min). (2026-11-16, Benjamin : « ils ne font que marcher » :
+  l'ancien coût, 0,01 par MINUTE, retirait 1,7 point pour aller au diner ; seule la promenade, gratuite, gagnait, et elle était surtout
+  de la marche. Champs renommés pour repartir des nouvelles valeurs.) **Journal** (`journal`, éditeur) : chaque choix (besoins, 4
+  meilleurs scores), départ (longueur du chemin), arrivée (temps de marche), fin, dans `Logs/Tests/cerveau_pnj.txt`. Il ne fait que donner des ordres à `CorpsPnj`. Arrivé : l'action dure (ses besoins remontent) ; `dedans` (plus utilisé) : caché (rendus,
+  colliders, témoin coupés, comme `FlanerPnj`). Pas de chemin : lieu oublié `oubliSansChemin` (60 min du jeu). Coincé en route (2,5 ×
+  la marche estimée, 20 s au moins) : il abandonne. Témoin, combat, geste, conversation : il attend (parler au joueur : compagnie
+  +30/h). **Nuit sautée** (l'heure recule ou saute de plus de 30 min) : il a dormi chez lui (repos ≥ 90, faim et compagnie baissent de la
+  moitié des heures passées), il se réveille dedans.
+  ⚠ L'horloge s'arrête à minuit jusqu'à ce que le joueur dorme : rien ne bouge chez les PNJ pendant ce temps.
+- **Pose** : « Ranch > PNJ > Poser les habitants et leurs lieux de vie (carte principale) » (`PoserHabitants`) : groupe « Vie des PNJ »
+  (Lieux, Habitants), rien d'autre touché ; copie `Sauvegardes/CartePrincipale-avant-habitants.unity` ; déjà là : rien (le supprimer
+  pour refaire). Diner : 3 places dans la salle, face au comptoir (« Manger au diner » : faim 80/h, compagnie 20/h, 30-50 min, repas
+  7-9 h / 12-14 h / 19-21 h). Bancs : debout devant (« Se reposer sur un banc » : repos 10/h, compagnie 6/h, 20-40 min). Maisons des 4
+  lots les plus proches du diner et du parc, devant la porte : « Dormir » (repos 14/h, 6-9 h, créneau 21 h 30-6 h, bonus 2, hors
+  créneau × 0,15), « Manger chez lui » (faim 70/h, 20-40 min, repas), « Se reposer chez lui » (repos 10/h, 30-60 min). Habitants :
+  `PnjModulaire` (graines 2101-2104), `CerveauPnj` relié à sa maison, capsule pour être visé ; posés sur le trottoir. **Chacun a SA fiche tirée au
+  hasard** (2026-11-16, Benjamin : « ils n'ont pas de corps » : sans fiche, un PnjModulaire ne s'habille qu'en Play) : « Habitant N »
+  dans `ProfilPnj.Dossier`, à retoucher dans le créateur ; pour des habitants déjà posés : « Ranch > PNJ > Donner un personnage au
+  hasard aux habitants sans fiche » (une fiche donnée n'est jamais remplacée). Pas encore de dialogue.
+- **PERSONNE NE DISPARAÎT** (2026-11-16, Benjamin : « je ne t'ai jamais dit qu'ils doivent disparaître, ils doivent vraiment faire des
+  actions » ; on optimisera plus tard selon où est le joueur). Choix : **ouvrir leurs maisons** (`Editor/MaisonsHabitants.cs`, « Ranch >
+  PNJ > Ouvrir les maisons des habitants », aussi appelé par la pose ; copie `Sauvegardes/CartePrincipale-avant-maisons-ouvertes.unity`) :
+  la maison de chaque habitant (seulement elle) est détachée de son prefab ; le bloc plein « Murs » devient des murs de 20 cm avec
+  l'ouverture de la porte (1,20 × 2,50 m) et deux fenêtres ouvertes (cadres blancs, sans vitre), plancher (dessus à 20 cm), plafond ;
+  une vraie `Porte` (le PNJ l'ouvre de la main, le joueur avec [E]) ; meubles provisoires en blocs (« Interieur ») : **lit** (PlaceLit),
+  **table** (PlaceTable), **fauteuil** (PlaceFauteuil). « Chez lui » : Dormir au lit, Manger chez lui à table, Se reposer au fauteuil
+  (`OffreAction.place` : la place d'une action dans son lieu). Les portes sont ignorées par le chemin (A*) du cerveau : fermées, elles le
+  barreraient ; le corps les ouvre en passant. Après la nuit sautée : debout à côté de son lit.
+  **Passage d'entrée** (`LieuActif.entree`, 2026-11-16 : « Manger chez lui : pas de chemin » — le chemin A* va sur une grille à la
+  hauteur du départ et prenait le porche de 30 cm pour un mur) : Entree1_PiedDuPorche, Entree2_Seuil, Entree3_Dedans dans « Interieur ».
+  Le trajet du cerveau (`CerveauPnj.Construire`) est fait de morceaux : sortir du lieu où il est (`dansLieu`, son passage à l'envers),
+  A* jusqu'au passage du lieu visé, le passage, A* jusqu'à la place ; le corps monte les marches seul.
+  **Diner** (2026-11-16 : trois habitants « mangeaient » debout au milieu de la rue) : la pose ne prend qu'un « STOCKMAN DINER » ACTIF
+  dont la salle est visible, écrit chaque candidat dans la console, et écarte une place hors du sol de la salle ; « Ranch > PNJ >
+  Refaire le lieu du diner » refait seulement ce lieu. `dedans` reste possible mais n'est plus
+  utilisé. Debout partout (se coucher, s'asseoir : animation procédurale plus tard).
+- **Panneau « Cerveau des PNJ » RETIRÉ** (2026-11-16, Benjamin : « je ne m'en sers pas ») ; le journal (`Logs/Tests/cerveau_pnj.txt`)
+  reste, les candidats aussi (`CerveauPnj.Candidats`).
+- **Les trottoirs d'abord** (2026-11-16, Benjamin : « ils peuvent marcher sur l'herbe, mais en priorité les trottoirs ») : `Chemin.Trouver`
+  prend un coût par endroit (facultatif ; sans coût, comme avant : employés) : A* sur le coût, ligne droite et lissage refusés s'ils
+  passent par un endroit plus cher que le chemin qu'ils remplacent. Coût donné par le réseau routier (`ReseauRoutier.CoutPieton`, index
+  par cases de 20 m) : trottoir (de la demi-chaussée à + `largeurTrottoir` 1,6 m) 1, chaussée `coutChaussee` 5 (on la traverse),
+  ailleurs `coutAilleurs` 2,5. Réglages sur l'asset `Resources/ReseauRoutier`, gardés quand on régénère le réseau. ⚠ A* plus coûteux avec les coûts : un trajet long peut tomber en « pas de chemin » (limite d'exploration).
+- **À venir (Benjamin, 2026-11-16)** : pour l'instant ils n'ont presque rien à faire ; on ajoutera le saloon, etc. (boire, manger…).
+- Pas encore : horaires d'ouverture (étape 3), traits (étape 5), la compagnie selon les gens présents, s'asseoir, le commerçant reste
+  en routine fixe (« travailler » deviendra une action), simulation hors champ (étape 11).
+
+### Circulation : les PNJ en voiture (lancé le 2026-11-16)
+Benjamin : « la plupart des PNJ auront des véhicules (le pick-up en exemple) ; ils cherchent une place de parking, se garent, puis vont
+à leur activité ; la voiture sert si la destination n'est pas proche ». Choix : **vraie conduite** (le PNJ pilote le même
+`VehiculeAMoteur` que le joueur : chocs, vol possible). Plan en 4 étapes, une à la fois, validée en jeu : 1. réseau routier et places
+de parking lisibles en jeu ; 2. un PNJ conduit sur le réseau ; 3. monter / descendre (pose assise procédurale, resservira aux bancs,
+table, fauteuil) ; 4. le cerveau choisit à pied ou en voiture.
+- **Étape 1 (codée, pas vue)** : `Scripts/Circulation/ReseauRoutier.cs` (ScriptableObject dans `Resources`, `ReseauRoutier.Charge`) :
+  nœuds, tronçons (axe au sol tous les 4 m, demi-chaussée), on roule à DROITE (`VoieDroite` : axe décalé de `Decalage` = le milieu de la partie
+  roulable de son côté : demi-chaussée / 2 sur une route simple (2 m), (demi-chaussée − `largeurStationnement` 2,4) / 2 sur une rue à
+  stationnement (demi-chaussée ≥ 5 m) ; 2026-11-16, Benjamin : « il roule au milieu au lieu de prendre la voie de droite » — avant,
+  1,75 m partout), `PlusProche`. Places (`Place` : genre Rue / Parking / Allee, position, cap, point d'accès sur la
+  voie, tronçon, sens, lot) : ⚠ **plus de places Rue depuis le 2026-11-16** (Benjamin : « tu ne peux pas te garer devant une
+  boutique ; il faut trouver une place comme ici », un vrai parking peint) ; **Parking** : toute ligne « Ligne » ou « LigneParking »
+  fine (≤ 0,3 m) et longue de 3,5 à 10 m posée sur une dalle « Parking » (Food Mart, motel, fast-food, agence Fox, école, église,
+  arène), entre deux lignes parallèles écartées de 2,4 à 4,3 m ; l'itinéraire passe par le point d'accès (l'allée du parking) avant
+  d'entrer dans la place. (Ancien : **Rue** le long des trottoirs des rues de plus de 10 m de chaussée (Beckwood), tous les 6,5 m, pas à
+  moins de 14 m d'un carrefour, là où rien ne gêne ; **Parking** entre deux « LigneParking » (école, église, arène), nez au fond ;
+  **Allée** de chaque maison (lot (5, 0, 6,8)), nez vers le garage. Généré par « Ranch > PNJ > Circulation : générer le réseau
+  routier » (`Editor/GenerateurReseauRoutier.cs`, depuis `ReseauKit`, le tracé qui pose les rubans ; refait à chaque fois, rien dans
+  la scène) ; vu par « Ranch > PNJ > Circulation : voir le réseau routier » (`FenetreReseauRoutier` : axes gris, voies bleues fléchées,
+  carrefours jaunes, places vertes / cyan / orange, accès en pointillé). **Validée par Benjamin le 2026-11-16 (« niquel »).**
+- **Étape 2 (codée, pas vue) : un PNJ conduit.** `VehiculeAMoteur` lit un **pilote** (`IPiloteVehicule.Commandes` : gaz −1..1, frein
+  0..1, tourner −1..1) quand le joueur n'est pas au volant : même poussée, freinage, braquage (`Empattement`, `BraquagePossible`).
+  Itinéraire : `ReseauRoutier.Itineraire(départ, avant, place, points, carrefours)` : sa voie dans son sens, Dijkstra sur les nœuds
+  (pas de demi-tour sauf impasse), voies coupées à 3 m des carrefours (il arrondit), la voie jusqu'à l'accès, puis la place par
+  l'arrière (4,5 m avant). **`PiloteVehicule`** (`Scripts/Circulation`) : volant en poursuite pure (point visé à 4,5 m + 0,6 m par m/s,
+  max 14) ; vitesse voulue = min(ville 35 km/h ; virage à venir (angle sur 10 m + 2 s → jusqu'à 12 km/h à 70°) ; s'arrêter à la place
+  (freinage confortable 3 m/s², 6 km/h dans les 6 derniers m) ; **marquer l'arrêt** 1 s à 7 m de chaque carrefour de 3 routes ou plus ;
+  ce qu'il y a devant (BoxCast à sa largeur, 6 m + 1,5 s : il garde 2,5 m, attend)) ; gaz / frein dosés. Garé : frein à fond.
+  **Les voies PEINTES** (2026-11-16, Benjamin : « il prend la mauvaise voie ; les flèches gauche et droite disent quelle voie prendre ;
+  la voie de droite permet de tourner à droite ou d'aller en face ») : `ReseauRoutier` refait le calcul du ruban (`Copies`, mêmes
+  nombres que `ConstructeurRoutesKitRuban` : CentreZone 0,3, bords 0,8, voie du modèle 1,7) : une rue de demi-chaussée >= 4,5 m a DEUX
+  voies par sens (`DeuxVoies`) ; `Decalage` = milieu de la voie de droite (tout droit, à droite ; la seule sur une route de 8 m :
+  1,9 m), `DecalageGauche` = milieu de la voie du milieu (flèche gauche). Avant un virage à gauche (> 35°), l'itinéraire passe sur la
+  voie de gauche entre `changementVoie` (45 → 20 m) avant le carrefour ; le virage part de là. Il n'y a pas de file de stationnement.
+  **Les BANDES D'ARRÊT** (2026-11-16, Benjamin : « il doit s'arrêter au stop, la bande blanche au sol ») : peintes au bord de chaque
+  tuile de T ou de carrefour ; le générateur appelle `ClasserNoeudKit` (comme la pose des routes) et range, par bout de tronçon,
+  `stopA` / `stopB` et `retraitA` / `retraitB` (distance du milieu du nœud au bord de la tuile). Les voies de l'itinéraire s'arrêtent
+  là (le virage traverse la tuile) ; `PiloteVehicule` (`marquerArret` coché) arrête l'avant de la voiture `avantLaBande` (0,3 m) avant
+  chaque bande, `tempsArret` 1,5 s, puis repart. À régénérer : « Générer le réseau routier ».
+  **Corrections du 2026-11-16** (Benjamin : « rien ne va quand il conduit : il s'arrête au mauvais moment, dans un virage, prend la
+  mauvaise voie ») : (1) obstacles cherchés LE LONG DE L'ITINÉRAIRE (boîtes de sa largeur tous les 1,5 m, tournées comme le chemin)
+  au lieu d'une boîte tout droit devant le capot (elle touchait le coin de la rue en virage) ; (2) plus d'arrêt automatique aux
+  carrefours (`marquerArret` décoché) ; (3) aux carrefours, chaque voie s'arrête au bord du carrefour (`Retrait` : moitié de la plus
+  large route + 1 m ; un coude : 1 m) et un VIRAGE de Bézier (tiré vers le croisement des deux voies) relie la fin de sa voie au
+  début de la suivante ; visée plus proche (3,5 m + 0,35 m par m/s, max 8). **Mesure** toutes les 2 s (console « Circulation
+  (conduite) : … » et `Logs/Tests/conduite_pnj.txt`) : vitesse / voulue, état, virage, obstacle et son nom, écart à l'itinéraire, côté
+  de la route (DROIT = bon), voie attendue.
+  Pas de feux, pas de priorité entre voitures (seulement s'arrêter derrière). L'essai « de place en place » est RETIRÉ (Benjamin : « il
+  tourne en rond dans la ville »).
+- **Étape 3 (codée, pas vue) : un PNJ prend sa voiture** (2026-11-16, Benjamin : « aucun PNJ dans le pick-up ; un test avec un PNJ qui
+  monte, se gare sur un parking, va dans une boutique ; un bouton de debug »).
+  - **`PoseAssisePnj`** (`Scripts/PoseAssisePnj.cs`, animation procédurale, après l'animation, ordre 1000) : bassin (Hips) posé sur
+    `assise` et tourné vers son avant (avant réel du corps : `OrientationPnj`), buste calé (`dossier` 8°), cuisses vers l'avant
+    (`penteCuisses`, `ecartGenoux`), jambes vers le bas (`avanceJambes`), pieds vers l'avant, mains sur `mainGauche` / `mainDroite`
+    (`GestePnj.PoserBras`, rendu public). Resservira au banc, à la chaise, au fauteuil.
+  - **`ConducteurPnj`** (`Scripts/Circulation`) : VersPortiere (à pied, trottoirs d'abord, face à la portière, `aCotePortiere` 1,7 m à
+    gauche) → Ouvre (la `PieceOuvrante` d'entrée) → Monte (parenté au véhicule, `CorpsPnj` coupé, colliders coupés, assis : repères
+    accrochés au véhicule depuis le volant `SteeringWheel` : `bassinDepuisVolant` (0, −0,38, −0,55), mains à ± `ecartMains` 0,18 m ;
+    portière refermée) → Roule (`PiloteVehicule.Aller(place)`) → Descend (garé : ouvre, descend à côté de la portière, referme) →
+    VersBoutique (sa porte « PorteDehors », « PorteDedans », puis 2,1 m devant « PlaceCommercant », face au comptoir) → DansBoutique.
+    Échec écrit (console + fenêtre). Jamais caché.
+  - **Essai** (`EssaiConduite`, statique, éditeur) : un PickUp4x4 garé sur la place (rue / parking) la plus proche du joueur ; un
+    PnjModulaire sur le trottoir à côté ; la boutique : une pièce aménagée dont la place libre la plus proche est à plus de 80 m (le
+    GENERAL STORE de préférence). Lancé par le **bouton** de la fenêtre « Ranch > Circulation : fenêtre de l'essai et du réseau
+    routier » (aussi « Ranch > PNJ > Circulation : voir le réseau routier »), par « Ranch > Circulation : PNJ en voiture (en Play) », ou à
+    chaque Play (case « essai PNJ en voiture à chaque Play », lancé par le jeu au démarrage de CartePrincipale). La fenêtre montre
+    l'étape de chaque conducteur. **TOUT LANCER** (bouton ; menu « Ranch > Circulation : TOUT LANCER (PNJ en voiture) ») : hors Play,
+    lance le Play et l'essai démarre avec la partie (`EssaiConduite.CleUneFois`) ; relancer retire l'ancien essai ; John est amené sur le
+    trottoir derrière le PNJ. **Voir** : John amené à côté du PNJ (derrière la voiture s'il conduit). **Caméra qui suit le PNJ**
+    (`CameraSuiviPnj`, caméra à part au-dessus de celle du joueur : derrière la voiture (0, 4,5, −10) ou derrière lui à pied ; mise
+    d'office au lancement, une case de la fenêtre la retire). Garde-fou à pied : 20 s sans atteindre la portière → chiffres dans la
+    console, puis posé à la portière. Console : « Circulation (PNJ en voiture) : … ».
+  - ⚠ Unity a déjà ignoré un fichier créé PENDANT une compilation (le menu de l'essai, 2026-11-16 : sa liste de fichiers ne l'a jamais
+    repris) : un nouveau fichier que rien ne référence peut manquer sans erreur ; vérifier dans `Library/ScriptAssemblies`.
+
+### Étape 4 : le cerveau prend sa voiture (2026-11-16, codée, pas vue)
+Benjamin a validé le tracé (« niquel, on va rester sur ça ») puis choisi : « le cerveau prend sa voiture ».
+- **Sa voiture** : « PNJ › Donner une voiture à chaque habitant » pose un PickUp4x4 dans l'allée de chacun (place Allée du réseau, nez
+  vers le garage ; « Vie des PNJ/Voitures » ; `CerveauPnj.voiture`). Places prises en jeu : `ReseauRoutier.occupees`
+  (`PlaceLibreLaPlusProche`, `AlleeLaPlusProche`).
+- **Le choix** (`CerveauPnj.Decider`) : au-delà de `distanceVoitureMin` (120 m), temps en voiture = marcher jusqu'à elle + rouler
+  (×1,4 / `vitesseVoitureEstimee` 7 m/s) + finir à pied depuis la place (chez lui : son allée ; sinon la place libre à moins de
+  `parkingMax` 150 m, ou là où est déjà sa voiture) + `tempsVoitureFixe` 20 s ; il la prend si c'est moins de `gainVoiture` (0,75) du
+  temps à pied. Le journal dit « EN VOITURE ».
+- **Le trajet** : `VersVoiture` (il sort de chez lui par son passage d'entrée, marche à sa portière ; garde-fou : posé à la portière) →
+  `EnVoiture` (`ConducteurPnj.Conduire(voiture, place, suite)` : ouvre, monte, sort de sa place, roule, se gare, descend, referme) →
+  `Aller` à pied jusqu'à sa place. La voiture reste là (`placeVoiture`) ; il revient la chercher. Nuit sautée : il sort de la voiture,
+  elle est remise dans son allée.
+- **Sortir en marche arrière** (`PiloteVehicule`) : si le début du trajet est derrière lui (garé nez au garage ou au fond d'une place),
+  il recule en braquant (nez vers le sens de la route qui mène le plus court à sa destination) jusqu'à 25° de ce sens, `reculMax` 11 m ou
+  un obstacle derrière, à `vitesseReculKmh` 6 km/h, puis repart en marche avant.
+- **Essai** : « Tester › TOUT LANCER : un habitant prend sa voiture » (le premier habitant qui a une voiture va au Stockman Diner en
+  voiture ; caméra qui le suit). Relancer un essai ne touche plus aux habitants (`EssaiConduite.Nettoyer`). **Les essais ne déplacent
+  plus John** (2026-11-16, « le joueur spawn au même endroit même s'il est posé avant le Play, à cause du debug ») : seul « Voir » le fait.
+- Pas encore : le vol des Reed sur ces voitures (VoitureVolee enveloppe un modèle de décor, pas un VehiculeAMoteur).
+
+### Le tracé du réseau = la chaussée posée (2026-11-16)
+Benjamin : « il a du mal à suivre la route, notamment les virages ; pourquoi le tracé est mal fait ? » (captures : voies en lignes droites
+à travers l'herbe, voies qui partent vers le ciel). Avant : les points de passage bruts de `RoutesCarte` reliés en lignes droites, la
+hauteur du premier impact de `RaycastAll` (dans le désordre). Maintenant le générateur refait la chaîne de la pose des routes :
+`ClasserNoeudKit`, **`FusionnerVoiesKit`** (les routes qui se suivent à un coude ne font qu'une), hauteur des nœuds, puis
+**`ProfilDeVoieKit`** (le tracé arrondi, raccordé tout droit au bras de chaque tuile) : l'axe d'un tronçon = milieu du nœud a → profil
+→ milieu du nœud b, un point tous les 2 m ; hauteur : un rayon de très haut (tous les terrains : le terrain ACTIF seul donnait des voies dans le ciel), la route la plus proche du terrain touché, à moins de 8 m (sinon terrain + 6 cm).
+La console dit combien de routes sont sur la courbe posée.
+
+### Circulation : priorité à droite, automobilistes, essais (2026-11-16)
+Benjamin : « une vraie circulation avec priorité à droite ; ajoute d'autres automobilistes, fais des tests ; un PNJ en face, il s'arrête ».
+- **Virages à droite élargis** (sa capture : les roues arrière montaient sur le trottoir du coin ; mesure : trajet bien suivi, c'est le
+  virage qui serrait le coin) : le point de contrôle de la courbe est tiré vers le milieu du carrefour (`elargirVirageDroite` 0,5 sur
+  l'asset du réseau, gardé à la régénération).
+- **Pas de demi-tour sur place** : le premier / dernier morceau d'un trajet ne va plus à l'envers (mesure « virage 177° ») ; un parking
+  est abordé par la voie de son côté.
+- **Priorité à droite** (`PiloteVehicule`) : toutes les voitures conduites se voient (`PiloteVehicule.Tous`). Chaque arrêt du trajet
+  connaît son carrefour (`Itineraire(..., noeudsArrets)`) et le sens d'arrivée. À la bande : marquer l'arrêt (`tempsArret`), puis passer
+  seulement si personne n'est DANS le carrefour (`NoeudEngage` : entre sa bande et la sortie, `RayonCarrefour` + 3 m) et si aucune
+  voiture n'arrive ou n'attend À DROITE (sens d'arrivée tourné de −45° à −135°, à moins de `distancePriorite` 20 m de sa bande) ;
+  blocage (tout le monde attend) : le premier arrivé passe après `blocage` 4 s. L'état dit pourquoi il attend (« priorité à droite :
+  laisse passer … », « attend : … est dans le carrefour »).
+- **Devant lui** (piéton, John, autre voiture) : il s'arrête (boîtes le long de son trajet), comme avant.
+- **Automobilistes** : `ConducteurPnj.enBoucle` : assis au volant dès le départ, il roule de destination en destination (un point d'une
+  voie à 80-350 m, `distanceDestination`) sans fin ; une première destination peut être donnée.
+- **Essais** (« Tester en jeu », et boutons de la fenêtre de debug PNJ) : **TOUT LANCER : 8 automobilistes** (40 à 250 m de John, à
+  15 m les uns des autres ; la caméra suit le premier) ; **TOUT LANCER : le carrefour** (le plus proche de John qui a ses bandes et des
+  branches de plus de 45 m : une voiture par branche à 25 m de sa bande, tout droit, caméra fixe au-dessus : `CameraSuiviPnj.Regarder`).
+  Hors Play : le Play démarre et le jeu lance l'essai (`EssaiConduite.CleMode`). Relancer retire les essais en cours (`Nettoyer`).
+  Mesures : `Logs/Tests/conduite_pnj.txt` (une ligne par voiture toutes les 2 s, avec son état).
+- Pas encore : feux, priorité des voitures qui tournent à gauche face à celles qui vont tout droit, sortir d'une place en marche arrière.
+
+### Fenêtre de debug « Ranch > Debug PNJ et circulation » (2026-11-16)
+Benjamin : « une fenêtre de debug où tu regroupes tout ce qui me permet de debug, une fenêtre explicite ». Classe
+`FenetreReseauRoutier` (`Editor/FenetreReseauRoutier.cs`, nom gardé : Unity avait ignoré un nouveau fichier) ; aussi ouverte par les
+anciens menus « Circulation ». Quatre parties repliables, chacune avec une phrase qui dit à quoi elle sert :
+1. **Essai : un PNJ prend sa voiture** : TOUT LANCER (hors Play : démarre le Play), case « à chaque Play », vue Scene qui suit, caméra
+   du jeu qui suit ; pour chaque conducteur : étape en clair, détail, au volant (km/h, état, écart à sa voie, obstacle), Voir (John
+   amené à côté), Suivre (caméra).
+2. **Habitants** : activité, action @ lieu jusqu'à quelle heure, besoins en barres ; Voir, Suivre (`CameraSuiviPnj.Suivre(Transform)`).
+3. **Ce qui se dessine dans la vue Scene** (chaque case dit ce que veut dire chaque couleur) : voies (bleu droite, pointillé clair
+   gauche, gris axe, jaune carrefour), bandes d'arrêt (rouge), places (cyan parking, orange allée), accès, activités et itinéraires en
+   Play ; résumé du réseau.
+4. **Préparer la carte** (hors Play) : Générer le réseau routier, collisions des routes, poser les habitants, ouvrir les maisons,
+   refaire le diner, personnages ; ouvrir les journaux `conduite_pnj.txt` et `cerveau_pnj.txt`.
 
 ### Créateur de personnages (personnages importants faits par Benjamin) : codé, pas vu en jeu
 - **Fiche `ProfilPnj`** (ScriptableObject) dans **`Assets/Ranch/CreatorPersonnages/<nom>.asset`** (`ProfilPnj.Dossier`), fichier

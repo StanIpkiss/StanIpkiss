@@ -113,7 +113,7 @@ namespace Ranch
         float tempsAgite, distanceJoueur, distanceReference, prochaineReaction, prochainGesteFort, prochainRale, debutRuade = -10f;
         bool toutPres;
         float prochainApaisement, finApaise;
-        // Le joueur est tout près de lui, dans sa zone : la roue propose de le caresser.
+        // Le joueur est tout près de lui, dans sa zone : la colonne des actions propose de le caresser.
         // Pas pendant qu'il se cabre (Benjamin, 2026-11-04 : la caresse coupait son cabrage).
         public bool PeutCaresser => DansLaZone && distanceJoueur <= distanceContact && !seCabre;
         bool seCabre;

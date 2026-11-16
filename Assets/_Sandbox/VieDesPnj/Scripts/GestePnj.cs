@@ -271,7 +271,7 @@ namespace Ranch
 
         // Deux segments : le coude à l'intersection des deux sphères (longueurs du bras), dans le plan du pôle ; chaque os tourné au plus
         // court vers sa nouvelle direction. Le poids rapproche la cible de la pose animée.
-        static void PoserBras(Transform haut, Transform bas, Transform main, Vector3 cible, Vector3 pole, float poids)
+        public static void PoserBras(Transform haut, Transform bas, Transform main, Vector3 cible, Vector3 pole, float poids)
         {
             if (!haut || !bas || !main) return;
             Vector3 voulu = Vector3.Lerp(main.position, cible, poids);

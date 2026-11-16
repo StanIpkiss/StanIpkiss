@@ -56,10 +56,9 @@ namespace Ranch.Editeur
                           : "Ranch : Play rapide coupé (Unity recharge les scripts à chaque Play, comme avant).");
         }
 
-        [MenuItem(Menu)]
+        [OutilRanch(Menu, Coche = nameof(Actif))]
         static void Basculer() => Regler(!Actif);
 
-        [MenuItem(Menu, true)]
         static bool Coche()
         {
             UnityEditor.Menu.SetChecked(Menu, Actif);

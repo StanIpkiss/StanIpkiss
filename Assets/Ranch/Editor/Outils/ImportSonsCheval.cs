@@ -25,7 +25,7 @@ namespace Ranch.Editeur
         // Pour les fichiers déjà là : les réimporter (une fois, et depuis le menu).
         static bool forcer;
 
-        [MenuItem("Ranch/Outils/Sons du cheval : réimporter en mono")]
+        [OutilRanch("Ranch/Outils/Sons du cheval : réimporter en mono")]
         public static void Reimporter()
         {
             if (!AssetDatabase.IsValidFolder(Dossier.TrimEnd('/'))) return;   // pas encore de sons (projet tout neuf)

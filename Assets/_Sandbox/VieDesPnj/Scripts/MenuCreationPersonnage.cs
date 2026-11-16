@@ -259,7 +259,7 @@ namespace Ranch
                 var entete = FabriqueUI.Rect("Entete", colonne);
                 Hauteur(entete.gameObject, 64f);
                 var retour = FabriqueUI.Panneau(entete, "Retour", StyleRanch.Brun);
-                retour.sprite = IconesRoue.Cercle();
+                retour.sprite = IconesDessinees.Cercle();
                 retour.raycastTarget = true;
                 var rr = retour.rectTransform;
                 rr.anchorMin = rr.anchorMax = rr.pivot = new Vector2(0f, 0.5f);
@@ -640,7 +640,7 @@ namespace Ranch
                 if (CabineEssayage.PossedeUneCouleur(cat, piece))
                 {
                     var rond = FabriqueUI.Panneau(cadre.transform, "A lui", StyleRanch.Vert);
-                    rond.sprite = IconesRoue.Cercle();
+                    rond.sprite = IconesDessinees.Cercle();
                     var rr = rond.rectTransform;
                     rr.anchorMin = rr.anchorMax = rr.pivot = new Vector2(1f, 1f);
                     rr.sizeDelta = new Vector2(26f, 26f);

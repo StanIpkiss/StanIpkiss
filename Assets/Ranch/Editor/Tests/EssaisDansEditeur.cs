@@ -61,7 +61,7 @@ namespace Ranch.Editeur
             EditorApplication.QueuePlayerLoopUpdate();
         }
 
-        [MenuItem(Menu)]
+        [OutilRanch(Menu, Coche = nameof(Permis))]
         static void Basculer()
         {
             EditorPrefs.SetBool(Cle, !Permis);
@@ -69,7 +69,6 @@ namespace Ranch.Editeur
                              : "Ranch : Claude ne lance plus d'essais dans cet éditeur (il reste le miroir).");
         }
 
-        [MenuItem(Menu, true)]
         static bool Coche()
         {
             UnityEditor.Menu.SetChecked(Menu, Permis);

@@ -1,8 +1,31 @@
 # Outils de travail : aller plus vite entre Benjamin, Unity, Blender et Claude
 
-Relu le 2026-11-12 (fiche allégée : historique retiré). Les outils qui ne sont pas du jeu : régler, signaler, vérifier, exporter plus vite.
-Menus **Ranch > Outils**, **Ranch > Carte**, **Ranch > Débogage** ; scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et
-`Scripts/Systeme/Signalement.cs`.
+Relu le 2026-11-16 (tous les outils dans une fenêtre). Les outils qui ne sont pas du jeu : régler, signaler, vérifier, exporter plus vite.
+Scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
+
+## La fenêtre « Ranch > Outils et debug » (2026-11-16)
+
+Benjamin : « tous les debug du jeu, réorganise-les dans une fenêtre : ça libère le menu Ranch, je peux debug plus facilement, je sais
+trouver tous mes boutons ». Le menu Ranch ne contient plus que cette fenêtre (`FenetreOutilsRanch`).
+- **Les ~120 outils** (avant : `[MenuItem("Ranch/…")]` dans 84 fichiers) sont marqués **`[OutilRanch("Ranch/…")]`** (`OutilRanch.cs`,
+  hors espace de noms ; mêmes chemins, mêmes méthodes ; `validation` : grisé si impossible ; `Coche = nameof(…)` : une case à cocher
+  qui montre son état : Play rapide, Interface dans la vue Scene, Laisser Claude lancer les essais, Essai PNJ en voiture à chaque Play).
+  Trouvés tout seuls (`TypeCache`).
+- **Les onglets** (2026-11-16, Benjamin : « la fenêtre de debug est incompréhensible, il y a trop de boutons » ; choix : onglets + peu de
+  boutons) : **Tester** (les 7 essais qui servent : PNJ en voiture, 8 automobilistes, carrefour, témoins, choix des actions, achats
+  libres, deux bêtes à vendre ; gros boutons ▶ ; dessous « En cours » : une ligne par PNJ conducteur, Voir, Suivre, « Revenir à la vue de
+  John »), **Voir** (5), **Préparer** (6), **Tout le reste** (les 120, rangés, avec la recherche). Ce que montre un onglet :
+  `ContenuOnglets` (chemins) ; chaque onglet a sa phrase (`PhraseOnglets`).
+- **Tout le reste** : recherche (nom clair, explication, groupe, ancien chemin, commentaire du code), « Derniers utilisés » (8,
+  `EditorPrefs`), puis **10 catégories par usage** (2026-11-16, Benjamin : « c'est encore illisible, catégorise tout ») : 1. Tester en
+  jeu, 2. Voir un problème (ouvertes d'office), 3. PNJ, 4. Circulation, 5. Carte principale, 6. Construire les autres scènes, 7. Créer
+  des objets, 8. Importer des assets, 9. Vérifier et réglages de travail, 10. Migrations ; chacune avec sa phrase, des groupes dedans,
+  et pour chaque outil **un nom clair et une phrase** écrits à la main dans `Rangement` (`FenetreOutilsRanch.cs`). L'info-bulle d'un
+  bouton : son ancien chemin (« Ranch > … », celui des fiches) et le commentaire du code. Un outil absent de `Rangement` : catégorie
+  « À ranger ». « (caché) » : doublons (les anciens menus de la fenêtre de debug PNJ). « Relire » recharge la liste.
+- **Un nouvel outil** : `[OutilRanch(...)]` + un commentaire au-dessus ; jamais un `[MenuItem("Ranch/…")]`. Les menus « Assets/… »
+  (clic droit sur un fichier) restent des menus.
+- La fenêtre de debug des PNJ (« Debug PNJ et circulation », `Pnj.md`) s'ouvre depuis elle.
 
 ## Garder les réglages du jeu : RETIRÉ
 

@@ -12,10 +12,10 @@ namespace Ranch.Editeur
     // (sans -quit : le banc quitte lui-même, code 0 si tout est réussi, 1 sinon). Le rapport est dans Logs/Tests/derniere/.
     public static class LanceurTests
     {
-        [MenuItem("Ranch/Tests/Lancer les scénarios")]
+        [OutilRanch("Ranch/Tests/Lancer les scénarios")]
         public static void LancerTous() => Lancer(new string[0]);
 
-        [MenuItem("Ranch/Tests/Ouvrir le dernier rapport")]
+        [OutilRanch("Ranch/Tests/Ouvrir le dernier rapport")]
         public static void OuvrirRapport()
         {
             string rapport = Path.Combine(Banc.DossierRapport, "rapport.txt");

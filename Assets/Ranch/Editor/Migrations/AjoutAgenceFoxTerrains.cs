@@ -14,7 +14,7 @@ namespace Ranch.Editeur
     {
         const string NomAccueilFox = "Accueil de l'agence";
 
-        [MenuItem("Ranch/Migrations/Agence des Fox : terrains à vendre (carte ouverte)")]
+        [OutilRanch("Ranch/Migrations/Agence des Fox : terrains à vendre (carte ouverte)")]
         public static void AjouterAgenceFoxTerrains()
         {
             Undo.SetCurrentGroupName("Agence des Fox : terrains à vendre");

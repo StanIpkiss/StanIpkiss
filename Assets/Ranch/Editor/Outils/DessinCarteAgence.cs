@@ -16,7 +16,7 @@ namespace Ranch.Editeur
         const string Chemin = "Assets/Ranch/Genere/Carte/CarteAgence.png";
         const int Taille = 2048;
 
-        [MenuItem("Ranch/Carte/Dessiner la carte de l'agence (carte ouverte)")]
+        [OutilRanch("Ranch/Carte/Dessiner la carte de l'agence (carte ouverte)")]
         static void Dessiner()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Carte de l'agence : sortir du mode Play d'abord."); return; }
@@ -77,7 +77,7 @@ namespace Ranch.Editeur
         const string DossierPhotos = "Assets/Ranch/Genere/Carte/Terrains";
         const int LargeurPhoto = 768, HauteurPhoto = 480;
 
-        [MenuItem("Ranch/Carte/Photographier les terrains à vendre (carte ouverte)")]
+        [OutilRanch("Ranch/Carte/Photographier les terrains à vendre (carte ouverte)")]
         static void PhotographierMenu()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Photos des terrains : sortir du mode Play d'abord."); return; }

@@ -8,7 +8,7 @@ namespace Ranch.Editeur
     {
         string bilan = "";
 
-        [MenuItem("Ranch/Carte/Relief, désert et montagnes (fenêtre)")]
+        [OutilRanch("Ranch/Carte/Relief, désert et montagnes (fenêtre)")]
         static void Ouvrir() => GetWindow<FenetreReliefSud>("Relief de la carte");
 
         void OnGUI()

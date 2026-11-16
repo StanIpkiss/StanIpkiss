@@ -69,8 +69,8 @@ MonoBehaviour:
   joursParSaison: 7
   saisonDeDepart: 0
   dureeTransitionSaison: 4
-  saisonDansEditeur: 2
-  ventDeDepart: 1
+  saisonDansEditeur: 0
+  ventDeDepart: 2
   sauvegardeActive: 1
   toucheSauvegarde: 98
   masquerInterface: 0
@@ -164,21 +164,6 @@ MonoBehaviour:
   confianceFrappe: 20
   renommeeDelitDenonce: 1
   renommeeBagarreGagnee: 1
-  prefabPolicier: {fileID: 3259407646796597346, guid: 78b5a441f379e7146a734cad4386344c, type: 3}
-  distanceRenfortPolice: 200
-  delaiArriveePolice: 8
-  distanceArriveePolice: 35
-  tempsPourSemer: 15
-  dureeMenottes: 2
-  amendeVol: 100
-  amendeVolVoiture: 500
-  amendeAgression: 200
-  amendeMeurtre: 2000
-  heuresPoste:
-  - 2
-  - 4
-  - 2
-  - 24
   degatsPoingJoueur: 15
   degatsPoingPnj: 12
   reductionGarde: 0.7
@@ -229,6 +214,7 @@ MonoBehaviour:
   prixBrouetteMoyenne: 150
   prixQuad: 3500
   prixGrandRatelier: 250
+  prixRemorqueBetail: 2500
   prixLasso: 120
   prixPanier: 10
   prixSelle: 800

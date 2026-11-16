@@ -96,7 +96,9 @@ Relu le 2026-11-12 (fiche allégée : historique retiré).
   (`RepeindreSolKit`), arbres et rochers du « Paysage » dessous retirés.
 - Allées des lots raccourcies au trottoir (`RaccourcirAlleesKit`) ; piquets des terrains jamais à moins de 7 m d'un axe (`SurUneRouteKit`,
   `RetirerPiquetsSurRoutes`).
-- Pas de collider. **Nouveau tracé ou nouvelles largeurs** : modifier `RoutesCarte` / `LargeurRouteKit`, puis « Ranch > Carte > Routes : refaire
+- **Collisions** (2026-11-16, Benjamin : « les PNJ traversent les routes, les trottoirs ») : chaque ruban et jonction a un MeshCollider de
+  son maillage et `SolMarchable` (le chemin à pied, `Chemin`, ne le prend pas pour un obstacle) ; routes déjà posées : « Ranch >
+  Migrations > Routes : ajouter les collisions ». Les véhicules montent le trottoir de 21 cm (stepOffset 0,3 à 0,45). **Nouveau tracé ou nouvelles largeurs** : modifier `RoutesCarte` / `LargeurRouteKit`, puis « Ranch > Carte > Routes : refaire
   toutes les tuiles du pack » (`RefaireRoutesKit` ; relance aussi allées, piquets, terrain et herbe). Calcul « pur », essayable hors d'Unity
   (`ConstruireBaseKit`, `ProfilDeVoieKit`, `ConstruireRubanKit`, `ConstruireJonctionKit`, `AplanirKit`).
 - « Ranch > Débogage > Captures des routes » (`CapturesRoutes.cs`) : ~150 vues PNG dans `Captures/` (à supprimer ensuite).

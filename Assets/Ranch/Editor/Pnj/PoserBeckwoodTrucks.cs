@@ -32,7 +32,7 @@ namespace Ranch.Editeur
         static readonly Vector3 PlaceVendeur = new Vector3(6f, HautParking, 1.8f);
         // La place de retrait : devant la porte de l'atelier (x = -13), entre la vitrine (z = 0) et la rangée (z ≈ 5,5).
         static readonly Vector3 PlaceRetrait = new Vector3(-14f, HautParking, 2.8f);
-        [MenuItem("Ranch/PNJ/Poser ou refaire Beckwood Trucks (vendeur et parking propre, carte principale)")]
+        [OutilRanch("Ranch/PNJ/Poser ou refaire Beckwood Trucks (vendeur et parking propre, carte principale)")]
         public static void PoserBeckwoodTrucks()
         {
             const string Quoi = "Beckwood Trucks";
@@ -98,11 +98,10 @@ namespace Ranch.Editeur
             var so = boutique ? new SerializedObject(boutique) : null;
             var liste = so?.FindProperty("vehicules");
 
-            // une rangée de 6 places, nez vers la rue : un pick-up, les trois à vendre, deux pick-ups
-            var aPoser = new List<(string prefab, int vente)> { ("PickUpRouge", -1) };
+            // une rangée de places, nez vers la rue : les véhicules à vendre (les pick-ups de décor autour : retirés le 2026-11-16,
+            // Benjamin : « supprime tous les faux véhicules »)
+            var aPoser = new List<(string prefab, int vente)>();
             for (int i = 0; liste != null && i < liste.arraySize; i++) aPoser.Add((NomPrefabVente(liste.GetArrayElementAtIndex(i).FindPropertyRelative("nom").stringValue), i));
-            aPoser.Add(("PickUpBleu", -1));
-            aPoser.Add(("PickUpGris", -1));
 
             int place = 0;
             var vendus = new List<string>();

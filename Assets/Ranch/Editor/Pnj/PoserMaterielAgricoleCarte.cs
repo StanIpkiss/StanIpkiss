@@ -22,7 +22,7 @@ namespace Ranch.Editeur
         const string PhraseMaterielAgricole = "Bonjour @NomJoueur. Abreuvoirs, râteliers, mangeoires : tout pour vos bêtes.";
         const string AnciennePhraseMaterielAgricole = "Bonjour @NomJoueur. Abreuvoirs, râteliers, mangeoires, véhicules : tout pour le ranch.";
 
-        [MenuItem("Ranch/PNJ/Poser le matériel agricole ici (objet sélectionné ou centre de la vue, carte principale)")]
+        [OutilRanch("Ranch/PNJ/Poser le matériel agricole ici (objet sélectionné ou centre de la vue, carte principale)")]
         public static void PoserMaterielAgricoleCarte()
         {
             const string Quoi = "Matériel agricole";

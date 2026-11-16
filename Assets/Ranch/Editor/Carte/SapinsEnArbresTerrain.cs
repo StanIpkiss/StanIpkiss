@@ -48,7 +48,7 @@ namespace Ranch.Editeur
             public bool statique;
         }
 
-        [MenuItem("Ranch/Carte/Sapins : passer en arbres du terrain (Play plus rapide)")]
+        [OutilRanch("Ranch/Carte/Sapins : passer en arbres du terrain (Play plus rapide)")]
         static void Passer()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Sapins : sortir du mode Play d'abord."); return; }
@@ -218,7 +218,7 @@ namespace Ranch.Editeur
                       "ENREGISTRER LA SCÈNE (Ctrl+S) pour que le Play aille plus vite.");
         }
 
-        [MenuItem("Ranch/Carte/Sapins : remettre en objets (annuler le passage au terrain)")]
+        [OutilRanch("Ranch/Carte/Sapins : remettre en objets (annuler le passage au terrain)")]
         static void Remettre()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Sapins : sortir du mode Play d'abord."); return; }

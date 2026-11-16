@@ -1,0 +1,121 @@
+using UnityEngine;
+
+namespace Ranch
+{
+    // LES ROUES SUR LA ROUTE (2026-11-16, Benjamin : « les roues du pick-up ne touchent pas la route, fais attention »).
+    // Le corps du véhicule est un CharacterController (une capsule) : il flotte de son « skin width » (8 cm) au-dessus du sol et ne
+    // s'incline jamais (pente, bombé de la chaussée, bord de trottoir : des roues en l'air). On ne touche pas à ce corps (il fait les
+    // collisions) : c'est le MODÈLE visible qu'on pose, chaque image, après l'animation des roues :
+    //  - un rayon sous chaque roue trouve le sol (route, trottoir, terrain ; pas le véhicule lui-même) ;
+    //  - le modèle descend ou monte de l'écart moyen, s'incline (tangage : avant / arrière, roulis : gauche / droite) pour que les roues
+    //    touchent, en douceur, dans des bornes (decalageMax, inclinaisonMax).
+    // Posé tout seul par VehiculeAMoteur sur ses roues (roues, rayonRoue).
+    [DefaultExecutionOrder(500)]
+    public class RouesAuSol : MonoBehaviour
+    {
+        [Tooltip("Vitesse à laquelle le modèle rejoint le sol (plus haut : plus raide).")]
+        [SerializeField] float douceur = 14f;
+        [Tooltip("Il ne descend ni ne monte de plus de ça (m).")]
+        [SerializeField] float decalageMax = 0.5f;
+        [Tooltip("Il ne penche pas de plus de ça (degrés).")]
+        [SerializeField] float inclinaisonMax = 12f;
+
+        [Header("Lecture (en Play)")]
+        [SerializeField] float ecartMoyen;
+        [SerializeField] float tangage, roulis;
+
+        Transform[] roues;
+        float rayon;
+        Transform modele;
+        Vector3 positionBase;
+        Quaternion rotationBase;
+        float decalage, tangageLisse, roulisLisse;
+        readonly RaycastHit[] impacts = new RaycastHit[12];
+
+        public void Regler(Transform[] lesRoues, float rayonRoue)
+        {
+            roues = lesRoues;
+            rayon = rayonRoue;
+            modele = null;
+            if (roues == null || roues.Length == 0 || !roues[0]) return;
+            // le modèle : l'enfant direct du véhicule qui porte les roues
+            var t = roues[0];
+            while (t.parent && t.parent != transform) t = t.parent;
+            if (t.parent != transform || t == transform) return;
+            modele = t;
+            positionBase = modele.localPosition;
+            rotationBase = modele.localRotation;
+        }
+
+        void LateUpdate()
+        {
+            if (!modele || roues == null) return;
+            // la pose d'origine, puis la mesure (sans jamais mesurer une pose déjà corrigée)
+            modele.localPosition = positionBase;
+            modele.localRotation = rotationBase;
+            float avant = 0f, arriere = 0f, gauche = 0f, droite = 0f, somme = 0f;
+            int nAvant = 0, nArriere = 0, nGauche = 0, nDroite = 0, n = 0;
+            float empattement = 0.1f, voie = 0.1f;
+            float zMin = float.MaxValue, zMax = float.MinValue, xMin = float.MaxValue, xMax = float.MinValue;
+            foreach (var roue in roues)
+            {
+                if (!roue) continue;
+                Vector3 local = transform.InverseTransformPoint(roue.position);
+                if (!Sol(roue.position, out float sol)) continue;
+                float ecart = sol - (roue.position.y - rayon);   // + : le sol est plus haut que le bas de la roue
+                somme += ecart; n++;
+                if (local.z >= 0f) { avant += ecart; nAvant++; } else { arriere += ecart; nArriere++; }
+                if (local.x >= 0f) { droite += ecart; nDroite++; } else { gauche += ecart; nGauche++; }
+                zMin = Mathf.Min(zMin, local.z); zMax = Mathf.Max(zMax, local.z);
+                xMin = Mathf.Min(xMin, local.x); xMax = Mathf.Max(xMax, local.x);
+            }
+            if (n == 0) return;
+            empattement = Mathf.Max(0.5f, zMax - zMin);
+            voie = Mathf.Max(0.5f, xMax - xMin);
+            float moyen = somme / n;
+            float voulu = Mathf.Clamp(moyen, -decalageMax, decalageMax);
+            float pente = nAvant > 0 && nArriere > 0 ? Mathf.Atan2(avant / nAvant - arriere / nArriere, empattement) * Mathf.Rad2Deg : 0f;
+            float travers = nDroite > 0 && nGauche > 0 ? Mathf.Atan2(droite / nDroite - gauche / nGauche, voie) * Mathf.Rad2Deg : 0f;
+            pente = Mathf.Clamp(pente, -inclinaisonMax, inclinaisonMax);
+            travers = Mathf.Clamp(travers, -inclinaisonMax, inclinaisonMax);
+            float k = 1f - Mathf.Exp(-douceur * Time.deltaTime);
+            decalage = Mathf.Lerp(decalage, voulu, k);
+            tangageLisse = Mathf.Lerp(tangageLisse, pente, k);
+            roulisLisse = Mathf.Lerp(roulisLisse, travers, k);
+            ecartMoyen = moyen; tangage = tangageLisse; roulis = roulisLisse;
+            // l'avant plus haut : le nez se lève (rotation négative autour de la droite) ; la droite plus haute : rotation autour de l'avant
+            var inclinaison = Quaternion.AngleAxis(-tangageLisse, Vector3.right) * Quaternion.AngleAxis(roulisLisse, Vector3.forward);
+            modele.localPosition = positionBase + Vector3.up * decalage;
+            modele.localRotation = inclinaison * rotationBase;
+        }
+
+        // Le modèle posé (pour y accrocher ce qui doit suivre la carrosserie : les repères du conducteur PNJ).
+        public Transform Modele => modele;
+
+        // Ce point du véhicule, déplacé comme la carrosserie (descente et inclinaison autour de l'origine du modèle) : la place du joueur
+        // au volant suit la cabine (2026-11-16, Benjamin : la caméra « mal placée dans la cabine » une fois la carrosserie posée).
+        public Vector3 Corriger(Vector3 pointMonde)
+        {
+            if (!modele) return pointMonde;
+            Vector3 local = transform.InverseTransformPoint(pointMonde);
+            var inclinaison = Quaternion.AngleAxis(-tangageLisse, Vector3.right) * Quaternion.AngleAxis(roulisLisse, Vector3.forward);
+            Vector3 corrige = positionBase + inclinaison * (local - positionBase) + Vector3.up * decalage;
+            return transform.TransformPoint(corrige);
+        }
+
+        // Le sol sous ce point (le plus haut sous lui, sauf le véhicule lui-même et ce qu'il transporte).
+        bool Sol(Vector3 p, out float hauteur)
+        {
+            hauteur = 0f;
+            int n = Physics.RaycastNonAlloc(p + Vector3.up * 1f, Vector3.down, impacts, 2.6f, ~0, QueryTriggerInteraction.Ignore);
+            bool trouve = false;
+            for (int i = 0; i < n; i++)
+            {
+                var c = impacts[i].collider;
+                if (!c || c.transform.IsChildOf(transform) || c is CharacterController) continue;
+                if (!trouve || impacts[i].point.y > hauteur) { hauteur = impacts[i].point.y; trouve = true; }
+            }
+            return trouve;
+        }
+    }
+}

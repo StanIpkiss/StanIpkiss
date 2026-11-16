@@ -38,14 +38,13 @@ namespace Ranch.Editeur
             };
         }
 
-        [MenuItem(CheminMenu)]
+        [OutilRanch(CheminMenu, Coche = nameof(Visible))]
         static void Basculer()
         {
             Visible = !Visible;
             Appliquer();
         }
 
-        [MenuItem(CheminMenu, true)]
         static bool Coche()
         {
             Menu.SetChecked(CheminMenu, Visible);

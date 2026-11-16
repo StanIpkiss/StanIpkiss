@@ -1,5 +1,9 @@
 # Les Reed effacent la dette : la voiture volée
 
+⚠ **2026-11-16 : plus de voiture à voler sur la carte.** Les voitures garées de décor sont supprimées (`Vehicules.md`) : le vol
+cherche une voiture garée dans une allée (`QuartierResidentiel.VoitureGaree`) et n'en trouve plus. Il reviendra avec les voitures des
+habitants (vrais véhicules, circulation des PNJ, `Pnj.md`) : la voiture volée sera celle d'un habitant.
+
 Relu le 2026-11-14 (création). Codé, compile ; pas vu en jeu. Validé avec Benjamin le 2026-11-14 (`ClansMecaniques.md` bloc ★) :
 « les Reed peuvent demander au joueur de voler une voiture pour eux à un résident dans la ville, et ils effacent la dette du joueur ».
 

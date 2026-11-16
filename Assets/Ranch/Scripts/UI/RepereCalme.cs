@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace Ranch
 {
     // Le repère du cheval à calmer au clic gauche (SeanceDesensibilisation) : un anneau sous le viseur, qui se remplit à mesure qu'il se calme, et en son centre une souris dont le
-    // bouton gauche clignote (dessinée par code, comme les icônes de la roue). Aucun texte. Demandé à chaque image ; sans demande, il s'efface. Créé tout seul à la première
+    // bouton gauche clignote (dessinée par code, comme IconesDessinees). Aucun texte. Demandé à chaque image ; sans demande, il s'efface. Créé tout seul à la première
     // demande, comme RepereApaiser.
     public class RepereCalme : MonoBehaviour
     {
@@ -107,7 +107,7 @@ namespace Ranch
             o.transform.SetParent(parent, false);
             FabriqueUI.Etirer((RectTransform)o.transform);
             var image = o.GetComponent<Image>();
-            image.sprite = IconesRoue.Anneau(PartDuTrou);
+            image.sprite = IconesDessinees.Anneau(PartDuTrou);
             image.raycastTarget = false;
             return image;
         }
