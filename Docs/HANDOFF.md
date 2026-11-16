@@ -1,80 +1,52 @@
-# Passation — session du 2026-11-14 (Fox, Reed, témoins, combat, renommée, missions, commerçants de la carte)
+# Passation — session du 2026-11-16 (PNJ en ville, circulation, fenêtre des outils, nouvelle façon de travailler)
 
-Rien n'est commité. Tout compile hors Unity (csc + rsp dans le dossier de travail) ; **peu de choses vues en jeu** sauf ce qui est marqué
-« essayé ». Fiches à jour : `ContratFox.md`, `VolReed.md`, `Loi.md`, `Combat.md`, `Renommee.md`, `Missions.md`, `ClansMecaniques.md`
-(bloc ★), `Commerces.md`, `UI.md`, `Pnj.md`, `Dette.md`.
+Tout est commité (`6a71d5f`, rien depuis le 14 novembre avant). Compile hors Unity (csc + rsp dans le dossier de travail de la session).
 
-## Règles de Benjamin apprises cette session (dans la mémoire)
-- **Tout est relié** : un vol, une bagarre… passent par les mêmes mécanismes (délits, témoins selon leur caractère, statut, renommée,
-  mémoire) ; jamais un cas codé à part (`systemes-relies`).
-- **« Le système de dialogue »** peut vouloir dire SA fenêtre « Ranch > Dialogues », pas le jeu : demander (`dialogue-editeur-vs-jeu`).
-- Dialogues : le contexte d'abord (le PNJ parle de la mission en cours avant tout le reste).
+## LE PLUS IMPORTANT : on change de façon de travailler (décidé avec Benjamin)
+- **Objectif suivant : une TRANCHE JOUABLE de 30-45 min, jouée d'une traite, sans debug** : tutoriel chez Stanley → arrivée dans la
+  carte principale → ton terrain → poules / œufs → vendre (marché, boucher) / acheter → **payer la première échéance de la dette des Hill**.
+  Une question : « est-ce que cette boucle est amusante pendant 30 min ? ».
+- **Gel des nouveautés** pendant la tranche : on ne fait que ce qui la bloque ; toute autre idée va dans une liste « plus tard ».
+- **Finir avant d'ouvrir** : fini = vu en jeu + validé par Benjamin + commit. Deux chantiers ouverts au plus.
+- **Retours groupés** (il joue, note, envoie la liste ; F11 ou capture) ; **commit à chaque étape validée**.
+- Mémoire : `facon-de-travailler`, `methode-debug`, `outils-dans-une-fenetre`, `regles-circulation`.
 
-## Clans et dette
-- **Services des Fox** : l'habitant débiteur (une maison au hasard) ; le joueur récupère l'argent et doit le rapporter au patron (il ne
-  le garde pas). Le reste des missions Fox : en pause (« on ne développe pas encore »).
-- **Vol pour les Reed** (`VolReed.md`) : le chef des Reed (le joueur lui demande, comme à la secrétaire des Fox) efface TOUTE la dette
-  contre une voiture volée chez un habitant. Voiture désignée, portière à forcer ([E] pour arrêter ; plus rapide la nuit), objectifs
-  « Voler la voiture » → « Ramener la voiture au chef des Reed », zone de dépôt marquée au sol devant lui ; Reed +5 ; vu par un témoin :
-  Fox −10. Le chef conseille la nuit (des habitants rentrent chez eux le soir, pas tous). Boutons de debug pour chaque étape.
-- **Respect et renommée** (bloc ★ de `ClansMecaniques.md`, `Renommee.md`) : respect PAR CLAN + une renommée (0–100, paliers Inconnu →
-  Le boss) ; acheter un commerce : la renommée dit SI, le respect du clan propriétaire dit LE PRIX ; commerces toujours à vendre.
-  Barre de renommée quelques secondes quand elle change (plus tard dans le téléphone). Onglets « Respect » et « Renommée » dans le
-  tableau Google ; le rythme : plus tard, avec la boucle de jeu.
+## Prochaine étape (choisie par Benjamin) : la SAUVEGARDE de la carte principale
+Aujourd'hui rien n'y est sauvegardé (argent, véhicules, terrains, avancée). Sans elle, chaque test de la tranche repart de zéro.
+Ensuite, pour la tranche : un départ de test (« partir de l'arrivée sur ton terrain »), le fil d'objectifs sans trou jusqu'au paiement
+de la dette, les prix réglés pour 30-45 min (tableau Google), cacher ce qui n'est pas fini, brancher `PlaytestTracker` sur la carte
+principale (il ne s'active que dans BacASable).
 
-## PNJ : témoins, réactions, combat (`Loi.md`, `Combat.md`)
-- **Témoins** : un PNJ voit (champ de vision, jour/nuit) ou entend un délit ; selon son **caractère** (civisme, peur, tempérament → des
-  chances, puis un tirage) il **appelle** (icône téléphone, 5 s, une seule fois), **fuit**, **confronte** (vient parler ou se battre) ou
-  **s'en fiche**. Mémoire du PNJ (confiance, peur) et renommée reliées.
-- **Combat à mains nues** : clic gauche poings (mains vides), clic droit garde, K.O. sans mort, PNJ qui se battent, coups visibles en
-  vue à la première personne, retour de coup.
-- **Promeneur** (`FlanerPnj`) qui vit dans les résidences et rentre le soir. **Scène d'essai des témoins** : Ranch > Essais.
-- **Retirés à sa demande** : la police (à refaire proprement plus tard), arracher le téléphone.
+## Méthode de debug (règle notée dans CLAUDE.md)
+Pour toute mécanique à essayer : un bouton **TOUT LANCER** (lance le Play, met tout en place, la caméra suit ; ne déplace JAMAIS John,
+seul « Voir » le fait), l'état en direct en clair, un **journal de mesure** `Logs/Tests/<sujet>.txt` que je lis, une légende pour
+chaque couleur de la vue Scene.
 
-## Missions et éditeur de dialogues (`Missions.md`)
-- **Pas d'histoire** : des missions et leurs conséquences. **Une mission = un bloc** avec un graphe par étape (passe en premier, ou choix
-  au menu) ; trois sources de choix avec un PNJ (son rôle, ses missions, la situation). Missions du chef des Reed et des Fox converties.
-- **Fenêtre « Ranch > Dialogues » — ESSAYÉ, validé** : un clic sur un personnage montre d'abord des **blocs** (« Dialogue de base » et
-  la catégorie « Missions ») ; un clic sur un bloc montre ses cartes reliées ; « ← Accueil » y ramène. L'ancien panneau de droite est retiré.
-- Un essai d'écran au centre EN JEU a été fait par erreur puis **entièrement retiré** : le dialogue en jeu est comme avant.
-- Les `.yarn` se réécrivent tout seuls quand les règles d'export changent (`ExportYarn.Version`) ou qu'un graphe change sur le disque.
+## Tous les outils : « Ranch > Outils et debug » (CLAUDE.md, `Docs/Outils.md`)
+Le menu Ranch ne contient plus que cette fenêtre. Onglets **Tester / Voir / Préparer** (peu de gros boutons) + **Tout le reste** (les
+~120 outils rangés par usage, nom clair + phrase). Un nouvel outil : `[OutilRanch("Ranch/…")]` + sa ligne dans `Rangement`
+(`FenetreOutilsRanch.cs`), jamais `[MenuItem("Ranch/…")]`. Unity a déjà ignoré un fichier créé pendant une compilation : un nouveau
+fichier que rien ne référence peut manquer sans erreur.
 
-## Commerçants de la carte principale (`Commerces.md`)
-- **Marché aux bêtes** — ESSAYÉ (« tout marche niquel ») : « Ranch > PNJ > Poser le marché aux bêtes ici » (posé par Benjamin) ; veaux
-  et adultes, la bête arrive au licol ; fiche et dialogue de base.
-- **Matériel agricole** — posé par Benjamin : abreuvoirs, grand râtelier, abreuvoirs et mangeoires de poulailler. **Pas de véhicules.**
-- **Sellier** : son dialogue de base (« Voir la sellerie »). Sa fiche s'appelle encore « PnjSellerie » (à renommer dans le créateur).
-- **Beckwood Trucks** (véhicules de travail), sur l'ancien concessionnaire : « Ranch > PNJ > Poser ou refaire Beckwood Trucks » (nettoie
-  le parking : les 8 vieux pick-ups) ; vendeur devant la vitrine ; parking : voiture citerne, quad avec remorque, remorque à bétail
-  (2 500, prix FICTIF) EXPOSÉS (on ne peut pas s'en servir) + pick-ups décor ; catégories « Véhicules de fonction » / « Support véhicule ».
-  - **Acheter** : un véhicule NEUF à chaque achat (plusieurs possibles) ; question « Où récupérer … ? » : **Au magasin** (place de
-    retrait marquée de blanc devant l'atelier ; prise : à côté) ou **Choisir mon ranch** (carte de l'agence, seulement ses habitations).
-  - **Ramener un véhicule perdu** : choix « J'ai perdu un de mes véhicules. » dans le dialogue du vendeur → « Quel véhicule ramener ? »
-    (grisé : dedans, remorque attelée, déjà au magasin).
-- Outils : la vente de véhicules est générique (`Boutique.vehicules`) ; une remorque achetée s'accroche au pick-up de la scène ;
-  « Ranch > Outils > Redresser la vue Scene » (sa vue était penchée de 1,7°).
+## Ce qui a été fait cette session (détail dans `Pnj.md`, `Vehicules.md`, `Generateurs.md`)
+- **Habitants** (4, carte principale) : cerveau (besoins, actions notées), maisons OUVERTES (porte, lit, table, fauteuil, passage
+  d'entrée), personne ne disparaît, trottoirs d'abord (`Chemin` avec coût). Diner, bancs, flâner.
+- **Circulation** (tracé VALIDÉ : « niquel, on va rester sur ça ») : réseau routier sur la courbe de la chaussée posée, voies peintes
+  (2 par sens à Beckwood, flèches), bandes d'arrêt, priorité à droite, vrais parkings (pas dans la rue), sortie en marche arrière ;
+  PNJ conducteurs assis (pose procédurale) ; automobilistes ; chaque habitant a SA voiture dans son allée et la prend si c'est loin.
+- **Véhicules** : roues posées sur la route (`RouesAuSol`, le modèle s'incline), place du joueur qui suit la carrosserie
+  (`decalageYeux` à régler), portière ouverte pour monter / descendre, routes avec collisions, voitures de décor supprimées.
 
-## Choix des actions en colonne (après le commit) — VALIDÉ, remplace la roue
-- Plusieurs actions sur ce qu'on vise (le cheval) : **[E] ouvre une colonne** à côté de la touche, la molette choisit, [E] fait l'action,
-  « Retour » ou regarder ailleurs referme ; une seule action : [E] la fait tout de suite (`ChoixActions`, `Interaction.GererColonne`).
-- **La roue d'actions est supprimée**, et l'« État » des bêtes avec (Benjamin : « on peut le voir via la pancarte ») ; renommés :
-  `IActionsColonne`, `ActionColonne`, `Jauge`, `IconesDessinees`. Essai : « Ranch > Essais > Scène d'essai du choix des actions » (le cube).
+## Pas encore vu en jeu (à vérifier quand on y repasse)
+Le cerveau qui prend sa voiture (étape 4), la marche arrière de l'allée, la caméra au volant après correction, le réseau régénéré (plus
+dans le ciel). À lancer hors Play : « Préparer › Générer le réseau routier », « Donner une voiture à chaque habitant », Ctrl+S.
 
-## À lancer par lui (carte principale ouverte, puis Ctrl+S)
-- Ranch > PNJ > **Poser ou refaire Beckwood Trucks** (pose la place de retrait et relie les véhicules ; relançable).
-- Vérifier en jeu : achat d'un véhicule (au magasin / livré), ramener un véhicule, dialogue du sellier, choix du vendeur ajouté.
+## Plus tard (gelé pendant la tranche)
+Saloon et autres lieux, s'asseoir (bancs, table), plus d'habitants ; étapes du cerveau (horaires, objets, traits, souvenirs, rumeurs,
+missions déclenchées, 30 PNJ hors champ) ; vol des Reed sur les vraies voitures (il n'a plus de voiture à voler) ; feux, priorité
+tourner à gauche ; garage et autres commerçants ; police ; liste de missions.
 
 ## Pièges
-- Ne jamais écrire un graphe de dialogue sur le disque pendant qu'il est ouvert dans l'éditeur : passer par Unity (code en
-  `[InitializeOnLoadMethod]` qui modifie l'asset, puis `ExportYarn.Ecrire`).
-- Les fiches (`ProfilPnj`) sont renommées d'après leur nom (« Vendeur de Beckwood Trucks.asset ») : ne pas compter sur leur chemin.
-- « Propriétés du joueur » n'existe pas en un seul endroit : `ProprietesJoueur` prend les zones qui ont son PC (habitations) et les
-  terrains achetés aux Fox. Rien n'est sauvegardé sur la carte principale (argent, véhicules, terrains…).
-- Compiler hors Unity : `dotnet exec <sdk>/Roslyn/bincore/csc.dll -target:library -out:… @args4.rsp` (rsp dans le dossier de travail de
-  la session ; ajouter chaque nouveau fichier).
-
-## Prochaine étape (son plan)
-1. Finir de **poser tous les commerçants et PNJ dont le joueur a besoin** sur la carte (reste à voir : garage, autres services).
-2. Puis **la vie des PNJ** (le « cerveau »).
-3. Puis **la liste de missions** (il fera une liste d'idées, après la boucle de jeu simple).
-- Plus tard : la police (proprement), s'interposer dans une bagarre, la sauvegarde de la carte principale, le rythme de la renommée.
+- Compiler hors Unity : `dotnet exec <sdk>/Roslyn/bincore/csc.dll` avec les rsp (refs + liste des .cs) du dossier de travail.
+- Ne jamais écrire un graphe de dialogue sur le disque pendant qu'il est ouvert dans l'éditeur.
+- `ReseauRoutier.asset` : régénéré par l'outil, ses réglages (coûts à pied, élargissement des virages…) sont gardés.
