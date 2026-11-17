@@ -1,7 +1,35 @@
 # Outils de travail : aller plus vite entre Benjamin, Unity, Blender et Claude
 
-Relu le 2026-11-16 (tous les outils dans une fenêtre). Les outils qui ne sont pas du jeu : régler, signaler, vérifier, exporter plus vite.
-Scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
+Relu le 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
+vérifier, exporter plus vite. Scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
+
+## Copie de sécurité avant écrasement (`Editor/SauvegardeAvant.cs`, 2026-11-17)
+
+Règle « copie avant écrasement » : tout outil qui écrase une scène, un prefab ou une sauvegarde de Benjamin appelle d'abord
+`SauvegardeAvant.Faire("<sujet>", chemins…)` : copie datée (avec les .meta) dans **`Sauvegardes/Avant-<sujet>_<date>/`**, jamais écrasée ;
+les **5 dernières** copies de chaque sujet sont gardées. Rend le dossier (cité dans la console), ou null : l'outil s'arrête alors sans rien
+toucher. Récupérer : recopier le fichier à sa place (le .meta d'origine reste). Sujets (2026-11-17) : `tutoriel`, `nature-carte`,
+`nouvelle-partie`, `agence-fox`, `lod-pelage-cheval`, `pickup-reparer`, `pickup-collisions`, `scenes-generees`, `pnj-habitants`
+(« Commerçant et promeneur : en faire des habitants », `Pnj.md`).
+- **Refaire la carte du tutoriel** : copie de `Tutoriel.unity` avant de l'écraser ; une erreur pendant la construction remet la copie et
+  rouvre l'ancien tutoriel (console : « REMIS depuis la copie »).
+- **Poser la nouvelle nature** (`Carte/NatureCarte.cs`) : demande d'abord (aussi quand Claude la lance par `Logs/Vitrine/nature.txt`) ;
+  refuse si la carte principale est ouverte avec des changements pas enregistrés ; copie de la carte ; carte ouverte : modifiée mais **pas
+  enregistrée** (Ctrl+S pour garder) ; carte fermée : ouverte à côté, enregistrée, toujours refermée (même en cas d'erreur).
+- **Nouvelle partie** : demande d'abord ; la sauvegarde automatique (et .bak, .tmp) est **déplacée** dans
+  `Sauvegardes/Avant-nouvelle-partie_<date>/`, plus détruite (la recopier dans son dossier pour reprendre la partie).
+- **Banc d'essai** (`Tests/LanceurTests.cs`) : propose d'enregistrer la scène ouverte avant d'ouvrir sa scène vide ; « Annuler » = pas de banc.
+- **Intérieur de l'agence des Fox** : un ancien prefab `InterieurAgenceFox` (sans « Vitre gauche ») n'est plus supprimé : refus avec un
+  message, rien n'est fait. Copie datée d'`AgenceFox.prefab` avant de le creuser.
+- **Pelage non brossé (LOD)** (`Migrations/LodPelageCheval.cs`) : copie de `ChevalModele.prefab` ; des seuils de LOD déjà réglés autrement
+  ne sont plus écrasés d'office (dialogue « Garder mes seuils » ; en batch, gardés).
+- **Pick-up 4x4** (`Outils/CreationPickUp4x4.cs`) : « Réparer » et « Collisions par morceaux » font une copie datée du prefab (avant : une
+  seule copie, écrasée à chaque passage, ou aucune).
+- **Vitrines** (extérieur, maisons) : refus si la vitrine est ouverte avec des changements pas enregistrés ; la scène construite à côté est
+  toujours refermée, même en cas d'erreur.
+- `ModifierScenesGenerees` (`OutilsScenes.cs`) copie toutes les scènes générées avant d'en enregistrer une. Plus appelée dans le projet,
+  gardée pour les migrations rangées qui l'appellent. L'ancienne commande `AjouterPoulaillersEnVente` (sans appelant ni outil) est retirée
+  (`AjoutPoulaillersEnVente.cs` garde `LierModelesPoulailler`, utilisé par le niveau 1).
 
 ## La fenêtre « Ranch > Outils et debug » (2026-11-16)
 
@@ -12,9 +40,10 @@ trouver tous mes boutons ». Le menu Ranch ne contient plus que cette fenêtre (
   qui montre son état : Play rapide, Interface dans la vue Scene, Laisser Claude lancer les essais, Essai PNJ en voiture à chaque Play).
   Trouvés tout seuls (`TypeCache`).
 - **Les onglets** (2026-11-16, Benjamin : « la fenêtre de debug est incompréhensible, il y a trop de boutons » ; choix : onglets + peu de
-  boutons) : **Tester** (les 7 essais qui servent : PNJ en voiture, 8 automobilistes, carrefour, témoins, choix des actions, achats
-  libres, deux bêtes à vendre ; gros boutons ▶ ; dessous « En cours » : une ligne par PNJ conducteur, Voir, Suivre, « Revenir à la vue de
-  John »), **Voir** (5), **Préparer** (6), **Tout le reste** (les 120, rangés, avec la recherche). Ce que montre un onglet :
+  boutons) : **Tester** (les essais qui servent : le commerçant ferme et rentre dormir (2026-11-17), PNJ en voiture, 8 automobilistes,
+  carrefour, témoins, choix des actions, achats libres, deux bêtes à vendre ; gros boutons ▶ ; dessous « En cours » : une ligne par PNJ conducteur, Voir, Suivre, « Revenir à la vue de
+  John »), **Voir** (4 ; seulement des outils qui regardent : le « Gizmo au centre » qui modifie la scène en est sorti le 2026-11-17),
+  **Préparer** (6), **Tout le reste** (les 120, rangés, avec la recherche). Ce que montre un onglet :
   `ContenuOnglets` (chemins) ; chaque onglet a sa phrase (`PhraseOnglets`).
 - **Tout le reste** : recherche (nom clair, explication, groupe, ancien chemin, commentaire du code), « Derniers utilisés » (8,
   `EditorPrefs`), puis **10 catégories par usage** (2026-11-16, Benjamin : « c'est encore illisible, catégorise tout ») : 1. Tester en
@@ -42,7 +71,11 @@ demander.** Conséquence : les réglages trouvés en Play (ex. poignées de l'at
   brouette, bête menée, monture) ; visé (30 m) ; cheval monté ou le plus proche (15 m) ; réglages JSON des scripts `Ranch` de l'objet en main,
   du visé et du cheval ; 40 dernières lignes de la console.
 - **Pour Claude** : quand Benjamin dit qu'il a signalé, lire le dernier dossier de `Logs/Retours/`. Ces dossiers sont à lui :
-  `nettoyer-captures.ps1` n'y touche pas.
+  `nettoyer-captures.ps1` n'y touche pas (il nettoie `Logs` sauf `Retours`, `Vitrine` et `Verification`, `Captures\` et le dossier temporaire
+  de Claude sauf `images` ; 2026-11-17).
+- **Les hooks qui posent une chose tout seuls après la compilation** (choix « véhicule perdu » du vendeur Beckwood, matériel agricole sans
+  véhicules, prefab du sellier, clips du joueur) ne s'appliquent qu'**une fois** depuis le 2026-11-17 : drapeau EditorPrefs `Ranch.<…>.Fait`.
+  Pour en rejouer un, effacer sa clé.
 
 ## Vérifier le projet (`Editor/Outils/VerificateurProjet.cs`)
 
@@ -88,6 +121,9 @@ Pour chaque fiche de `INDEX.md`, compare sa date « Relu le » à la dernière m
 « Ranch > Outils > Ranger les migrations jouées » : liste chaque fichier de `Editor/Migrations` avec ses menus ; cocher celles jouées partout,
 « Ranger » les sort du projet (fichier + .meta dans `Sauvegardes/Migrations-rangees/`, plus compilées, plus dans le menu, rien de détruit) ;
 « Remettre » les ramène. Demandé par Benjamin : le menu Migrations était trop long.
+- (2026-11-17) Les menus affichés sont lus dans les `[OutilRanch("Ranch/…")]` (avant : `MenuItem`, la liste restait vide). Une version du
+  même nom déjà rangée n'est plus supprimée : la nouvelle est rangée sous `Nom~<date>.cs` ; « Remettre » et le filet de compilation la
+  ramènent sous son vrai nom.
 - Une migration dont un nom sert ailleurs est grisée, mais **ce repérage par le texte n'est pas sûr** (un premier rangement a cassé la
   compilation). `GardeCompilation` laisse Unity recompiler après un rangement : en cas d'erreur, les migrations rangées qui déclarent un nom cité
   par une erreur reviennent seules (toutes si aucun nom n'est reconnu).
@@ -129,6 +165,8 @@ Ctrl+Z par coup ; copie des terrains touchés dans `Sauvegardes/GommeArbres_<dat
 
 **Ranch > Carte > Gizmo au centre (sélection, sinon la casse auto)** : le pivot de l'objet sélectionné va au centre de ce qu'il dessine, posé
 sur le sol ; les enfants ne bougent pas à l'écran ; Ctrl+Z. Pour les groupes du générateur dont la racine est restée à l'origine.
+**Il modifie la scène** : dans la fenêtre, « Pivot au centre de l'objet (modifie la scène) », catégorie Carte principale, groupe
+« Retouches de la scène » (avant le 2026-11-17 : « Centrer la vue sur la sélection », onglet Voir, ce qui était faux).
 
 ## Débogage des compétences (`Editor/Outils/DebogageElevage.cs`)
 

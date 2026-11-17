@@ -42,7 +42,8 @@ namespace Ranch.Editeur
             {
                 string texte = textes[chemin];
                 var m = new Migration { chemin = chemin, nom = Path.GetFileNameWithoutExtension(chemin) };
-                foreach (Match x in Regex.Matches(texte, "MenuItem\\(\"(Ranch/[^\"]+)\""))
+                // les outils sont des [OutilRanch("Ranch/…")] depuis le 2026-11-16 (plus des MenuItem : la liste des menus restait vide)
+                foreach (Match x in Regex.Matches(texte, "OutilRanch\\(\\s*\"(Ranch/[^\"]+)\""))
                     m.menus.Add(x.Groups[1].Value.Replace("Ranch/Migrations/", ""));
                 m.utiliseePar = Utilisation(chemin, texte, textes);
                 migrations.Add(m);
@@ -124,20 +125,22 @@ namespace Ranch.Editeur
             if (!EditorUtility.DisplayDialog("Ranger les migrations", $"Sortir ces {cochees.Count} migrations du projet (vers {DossierRange}) ?\n\n{liste}", "Ranger", "Annuler"))
                 return;
             Directory.CreateDirectory(DossierRange);
+            var ranges = new List<string>();
             foreach (var m in cochees)
             {
                 string cible = $"{DossierRange}/{Path.GetFileName(m.chemin)}";
-                if (File.Exists(cible)) File.Delete(cible);
+                // Une version du même nom déjà rangée n'est plus supprimée (2026-11-17) : la nouvelle prend la date dans son nom
+                // (Nom~2026-11-17_10-00-00.cs) ; « Remettre » la ramène sous son vrai nom.
+                if (File.Exists(cible) || File.Exists(cible + ".meta"))
+                    cible = $"{DossierRange}/{Path.GetFileNameWithoutExtension(m.chemin)}~{System.DateTime.Now:yyyy-MM-dd_HH-mm-ss}{Path.GetExtension(m.chemin)}";
+                if (File.Exists(cible)) { Debug.LogWarning($"Ranch : {cible} existe déjà : {m.nom} n'est pas rangée (relance dans une seconde)."); continue; }
                 File.Move(m.chemin, cible);
-                if (File.Exists(m.chemin + ".meta"))
-                {
-                    if (File.Exists(cible + ".meta")) File.Delete(cible + ".meta");
-                    File.Move(m.chemin + ".meta", cible + ".meta");
-                }
+                if (File.Exists(m.chemin + ".meta")) File.Move(m.chemin + ".meta", cible + ".meta");
+                ranges.Add(Path.GetFileName(cible));
             }
-            Debug.Log($"Ranch : {cochees.Count} migrations rangées dans {DossierRange} : {string.Join(", ", cochees.Select(m => m.nom))}. " +
+            Debug.Log($"Ranch : {ranges.Count} migrations rangées dans {DossierRange} : {string.Join(", ", ranges)}. " +
                       "Unity recompile : si une autre partie du code en a besoin, elles reviennent toutes seules.");
-            GardeCompilation.Surveiller(cochees.Select(m => Path.GetFileName(m.chemin)));
+            GardeCompilation.Surveiller(ranges);
             AssetDatabase.Refresh();
             Analyser();
         }
@@ -182,23 +185,37 @@ namespace Ranch.Editeur
                                          Regex.IsMatch(t, "[\\w>\\]]\\s+" + n + "\\s*(?:\\(|=|;|<)"));
                 }).ToList();
                 if (aRemettre.Count == 0) aRemettre = fichiers;
+                var remises = new List<string>();
                 foreach (var f in aRemettre)
                 {
-                    string cible = $"{DossierMigrations}/{f}";
-                    if (File.Exists(cible)) continue;
+                    string cible = $"{DossierMigrations}/{NomDOrigine(f)}";
+                    if (File.Exists(cible))
+                    {
+                        // 2026-11-17 (relecture) : un fichier du même nom est déjà dans le projet : celui-ci reste rangé, et on le dit
+                        // (avant, il était compté « remis » sans l'être, et l'erreur de compilation restait sans explication).
+                        Debug.LogWarning($"Ranch : la migration rangée {DossierRange}/{f} devait revenir (la compilation en a besoin), mais {cible} existe déjà : " +
+                                         "elle reste rangée. Comparer les deux fichiers et garder le bon à la main.");
+                        continue;
+                    }
                     File.Move($"{DossierRange}/{f}", cible);
                     if (File.Exists($"{DossierRange}/{f}.meta")) File.Move($"{DossierRange}/{f}.meta", cible + ".meta");
+                    remises.Add(f);
                 }
                 var restent = fichiers.Except(aRemettre).ToList();
                 if (restent.Count == 0) SessionState.EraseString(Cle); else SessionState.SetString(Cle, string.Join("|", restent));
-                Debug.LogWarning($"Ranch : ces migrations servent encore ailleurs, remises dans le projet : {string.Join(", ", aRemettre.Select(Path.GetFileNameWithoutExtension))}.");
+                if (remises.Count > 0)
+                    Debug.LogWarning($"Ranch : ces migrations servent encore ailleurs, remises dans le projet : {string.Join(", ", remises.Select(Path.GetFileNameWithoutExtension))}.");
                 EditorApplication.delayCall += AssetDatabase.Refresh;
             }
         }
 
+        // Le vrai nom d'un fichier rangé : sans la date ajoutée quand une version du même nom était déjà rangée (Nom~<date>.cs → Nom.cs).
+        static string NomDOrigine(string fichier) =>
+            Regex.Replace(Path.GetFileName(fichier), "~\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}(?=\\.cs$)", "");
+
         void Remettre(string chemin)
         {
-            string cible = $"{DossierMigrations}/{Path.GetFileName(chemin)}";
+            string cible = $"{DossierMigrations}/{NomDOrigine(chemin)}";
             if (File.Exists(cible)) { Debug.LogWarning($"Ranch : {cible} existe déjà : rien remis."); return; }
             File.Move(chemin, cible);
             if (File.Exists(chemin + ".meta")) File.Move(chemin + ".meta", cible + ".meta");

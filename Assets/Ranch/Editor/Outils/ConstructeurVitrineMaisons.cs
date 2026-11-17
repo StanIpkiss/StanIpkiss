@@ -49,9 +49,40 @@ namespace Ranch.Editeur
         public static void Construire()
         {
             if (!File.Exists(CheminJson)) { Debug.LogError($"Vitrine : {CheminJson} absent (exporter_vitrine.py dans Blender)."); return; }
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogWarning("Vitrine des maisons : à construire hors du mode Play."); return; }
+            // La vitrine ouverte avec des changements pas enregistrés : refus (2026-11-17), elle n'est pas écrasée.
+            var vitrineOuverte = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(CheminScene);
+            if (vitrineOuverte.isLoaded && vitrineOuverte.isDirty)
+            {
+                string refus = $"{CheminScene} est ouverte avec des changements pas enregistrés : enregistre-les ou annule-les, puis relance. Rien n'a été fait.";
+                Debug.LogWarning("Vitrine des maisons : " + refus);
+                if (!Application.isBatchMode) EditorUtility.DisplayDialog("Vitrine des maisons", refus, "OK");
+                return;
+            }
             var liste = JsonUtility.FromJson<Liste>(File.ReadAllText(CheminJson));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            bool enregistree;
+            int poses = 0, manquants = 0;
+            try
+            {
+                PoserLaVitrine(scene, liste, ref poses, ref manquants);
+                enregistree = EditorSceneManager.SaveScene(scene, CheminScene);
+            }
+            finally
+            {
+                // même en cas d'erreur, la scène ajoutée à côté est refermée
+                if (scene.IsValid() && scene.isLoaded) EditorSceneManager.CloseScene(scene, true);
+            }
+            AssetDatabase.Refresh();
+            if (!enregistree)
+                Debug.LogError($"Vitrine des maisons : {CheminScene} n'a pas pu être enregistrée" +
+                               (vitrineOuverte.isLoaded ? " (elle est ouverte : Unity refuse d'écrire dessus ; ferme-la puis relance)." : "."));
+            else Debug.Log($"Vitrine des maisons : {poses} objets posés ({manquants} manquants) -> {CheminScene}");
+        }
 
+        // Tout ce que la vitrine contient, posé dans la scène ajoutée.
+        static void PoserLaVitrine(UnityEngine.SceneManagement.Scene scene, Liste liste, ref int poses, ref int manquants)
+        {
             var sol = GameObject.CreatePrimitive(PrimitiveType.Plane);
             sol.name = "Sol";
             SceneManager_Deplacer(sol, scene);
@@ -89,7 +120,6 @@ namespace Ranch.Editeur
             SceneManager_Deplacer(racine.gameObject, scene);
             var extras = new GameObject("Luminaires et meubles en plus").transform;
             extras.SetParent(racine, false);
-            int poses = 0, manquants = 0;
             // les maisons entières : un prefab par maison (pièces du kit en prefabs imbriqués), créé s'il manque, jamais écrasé
             foreach (var m in liste.maisons ?? new Maison[0])
             {
@@ -115,10 +145,6 @@ namespace Ranch.Editeur
             }
             foreach (var o in liste.objets.Where(o => string.IsNullOrEmpty(o.maison)))
                 if (Poser(o, scene, extras)) poses++; else manquants++;
-            EditorSceneManager.SaveScene(scene, CheminScene);
-            EditorSceneManager.CloseScene(scene, true);
-            AssetDatabase.Refresh();
-            Debug.Log($"Vitrine des maisons : {poses} objets posés ({manquants} manquants) -> {CheminScene}");
         }
 
         static bool Poser(Objet o, UnityEngine.SceneManagement.Scene scene, Transform parent)

@@ -46,6 +46,13 @@ for pb in rig.pose.bones:
     pb.scale = (1, 1, 1)
 
 pieces = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(PREFIXE) and (not demandees or o.name in demandees)]
+# une pièce demandée qui n'est pas exportée (absente du .blend, mal nommée, ou pas un maillage) : on le dit au lieu de l'ignorer
+trouvees = {o.name for o in pieces}
+for nom in demandees:
+    if nom not in trouvees:
+        o = bpy.data.objects.get(nom)
+        raison = "absente du .blend" if o is None else ("pas un maillage" if o.type != 'MESH' else "son nom ne commence pas par « " + PREFIXE + " »")
+        print(f"PIECES>> ATTENTION : « {nom} » demandée mais pas exportée ({raison})")
 if not pieces:
     print("PIECES>> aucune pièce : nommer les objets « Piece_<Type>_<Nom> » (ex. Piece_Criniere_Tressee)")
 

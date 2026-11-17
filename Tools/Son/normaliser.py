@@ -12,6 +12,10 @@ for chemin in sys.argv[3:]:
     assert larg == 2, chemin
     x = [e / 32768.0 for e in struct.unpack('<%dh' % (len(brut) // 2), brut)[::ch]]
     k = x[:int(sr * 0.15)]
+    # vide ou silencieux : rien à remonter (et pas de division par zéro), le fichier est sauté
+    if not k or max(abs(v) for v in x) == 0:
+        print(f"{os.path.basename(chemin):40s} sauté : fichier vide ou silencieux")
+        continue
     rms = 20 * math.log10(math.sqrt(sum(v * v for v in k) / len(k)) or 1e-9)
     crete = 20 * math.log10(max(abs(v) for v in x) or 1e-9)
     gain = min(vise - rms, -1.0 - crete)

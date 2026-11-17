@@ -1,5 +1,4 @@
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace Ranch.Editeur
@@ -10,8 +9,8 @@ namespace Ranch.Editeur
     //    le sien) : un PNJ simple (capsule à son collider, en tailleur sombre), VendeurMenu (« Parler ») + AccesAgenceFox (la carte de
     //    l'agence la plus proche). À habiller avec le créateur de personnages (« Pour : SecretaireFox ») ; son dialogue ouvre la carte par
     //    la carte Faire… « Ouvrir la carte de l'agence des Fox » (ou « Ouvrir sa boutique »).
-    //  - « Ranch > Migrations > Agence des Fox : retirer l'accès par la porte (carte ouverte) » : sur « Accueil de l'agence », le collider
-    //    et VendeurMenu sont retirés (on ne peut plus l'utiliser) ; MenuAgenceFox reste (la carte dessinée, les réglages). Ctrl+Z.
+    // Sorti de Migrations/ le 2026-11-17 (audit : un créateur de prefab n'est pas une migration) ; même menu. La migration qui retire
+    // l'accès par la porte de l'agence est restée dans Migrations/RetraitPorteAgenceFox.cs.
     public static partial class ConstructeurScene
     {
         const string NomSecretaireFox = "SecretaireFox";
@@ -43,24 +42,6 @@ namespace Ranch.Editeur
             so.FindProperty("invite").stringValue = "Parler";
             so.ApplyModifiedPropertiesWithoutUndo();
             return t;
-        }
-
-        [OutilRanch("Ranch/Migrations/Agence des Fox : retirer l'accès par la porte (carte ouverte)")]
-        public static void RetirerAccesPorteAgence()
-        {
-            int retires = 0;
-            foreach (var agence in Object.FindObjectsByType<MenuAgenceFox>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                var porte = agence.gameObject;
-                var vendeur = porte.GetComponent<VendeurMenu>();
-                if (vendeur) { Undo.DestroyObjectImmediate(vendeur); retires++; }
-                var collider = porte.GetComponent<Collider>();
-                if (collider) { Undo.DestroyObjectImmediate(collider); retires++; }
-            }
-            if (retires > 0) EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-            Debug.Log(retires > 0
-                ? "Ranch : la porte de l'agence n'ouvre plus la carte (son collider et son vendeur sont retirés ; la carte dessinée reste). Enregistre la scène."
-                : "Ranch : la porte de l'agence n'ouvrait déjà plus la carte, rien n'est touché.");
         }
     }
 }

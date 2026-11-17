@@ -1,19 +1,46 @@
 # Supprime les captures d'écran faites pour les tests, pour libérer de l'espace (voir « Façon de travailler » dans CLAUDE.md) :
-#   - Logs\Tests (projet d'origine et miroir du banc) ;
-#   - le dossier temporaire de Claude pour ce projet (rendus Blender, planches, captures), SAUF son dossier « images » (les images collées par Benjamin) ;
-#   - jamais les signalements de Benjamin (Logs\Retours, touche F11).
+#   - Logs (projet d'origine et miroir du banc), SAUF Logs\Retours (signalements [F11] de Benjamin), Logs\Vitrine et Logs\Verification ;
+#   - Captures\ : seulement les vues de « Captures des routes » (<endroit>-sud/nord/pres-sud/pres-nord.png), rien d'autre ;
+#   - le dossier temporaire de Claude pour ce projet (rendus Blender, planches, captures), SAUF son dossier « images » (les images collées par Benjamin).
 # Ne touche jamais aux références (Horses\Reference), aux textures ni à Assets.
+# Chemins : le projet est retrouvé depuis l'emplacement du script (Tools\Test\..\..) ; le miroir est « <projet>_Banc ».
 param(
-    [string]$Original = "C:\Users\benja\DontTouchMyRanch",
-    [string]$Miroir = "C:\Users\benja\DontTouchMyRanch_Banc",
+    [string]$Original = "",
+    [string]$Miroir = "",
     [string]$TempClaude = "C:\Users\benja\AppData\Local\Temp\claude\c--Users-benja-DontTouchMyRanch"
 )
+if (-not $Original) {
+    if (-not $PSScriptRoot) { Write-Error "Lance le script depuis son fichier (ou donne -Original <dossier du projet>) : rien n'est supprimé."; exit 1 }
+    $Original = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+}
+# garde-fou : ce doit être le projet Unity (sinon on pourrait balayer n'importe quel dossier)
+if (-not $Original -or -not (Test-Path (Join-Path $Original "Assets")) -or -not (Test-Path (Join-Path $Original "ProjectSettings"))) {
+    Write-Error "« $Original » n'est pas le projet Unity : rien n'est supprimé."; exit 1
+}
+if (-not $Miroir) { $Miroir = "${Original}_Banc" }
 $extensions = "*.png", "*.jpg", "*.jpeg", "*.gif"
-$racines = @("$Original\Logs", "$Miroir\Logs", $TempClaude) | Where-Object { Test-Path $_ }
 $total = 0; $nombre = 0
-foreach ($f in (Get-ChildItem $racines -Recurse -File -Include $extensions -ErrorAction SilentlyContinue)) {
-    # Les images collées par Benjamin, et ses signalements [F11] (Logs\Retours) : jamais.
-    if ($f.FullName -match '\\images\\|\\Retours\\') { continue }
-    try { $taille = $f.Length; Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $total += $taille; $nombre++ } catch { }
+
+function Supprimer($f) {
+    try { $taille = $f.Length; Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $script:total += $taille; $script:nombre++ } catch { }
+}
+
+# Logs et dossier temporaire de Claude : toutes les images, sauf les dossiers protégés
+$racines = @("$Original\Logs", "$Miroir\Logs", $TempClaude) | Where-Object { $_ -and (Test-Path $_) }
+if ($racines) {
+    foreach ($f in (Get-ChildItem -LiteralPath $racines -Recurse -File -ErrorAction SilentlyContinue)) {
+        if ($extensions -notcontains ("*" + $f.Extension.ToLowerInvariant())) { continue }
+        # Les images collées par Benjamin, ses signalements [F11] (Logs\Retours), la vitrine et la vérification du projet : jamais.
+        if ($f.FullName -match '\\images\\|\\Retours\\|\\Logs\\Vitrine\\|\\Logs\\Verification\\') { continue }
+        Supprimer $f
+    }
+}
+
+# Captures\ : seulement les vues de CapturesRoutes
+$captures = Join-Path $Original "Captures"
+if (Test-Path $captures) {
+    foreach ($f in (Get-ChildItem -LiteralPath $captures -File -Filter *.png -ErrorAction SilentlyContinue)) {
+        if ($f.Name -match '-(sud|nord|pres-sud|pres-nord)\.png$') { Supprimer $f }
+    }
 }
 "{0} captures supprimées, {1:N0} Mo libérés" -f $nombre, ($total / 1MB)

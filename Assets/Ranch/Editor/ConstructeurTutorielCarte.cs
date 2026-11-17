@@ -36,14 +36,62 @@ namespace Ranch.Editeur
             // Tutoriel.unity avant de le remplacer, puis remis dans le nouveau.
             var gardes = File.Exists(CheminTutoriel) ? ReleverReglagesTutoriel() : null;
 
+            // Copie de l'ancien Tutoriel.unity AVANT de l'écraser (les réglages relevés ne sont qu'en mémoire) : en cas
+            // d'erreur pendant la construction, il est remis tel quel. Pas de copie possible : on n'écrase rien.
+            string copie = null;
+            if (File.Exists(CheminTutoriel))
+            {
+                copie = SauvegardeAvant.Faire("tutoriel", CheminTutoriel);
+                if (copie == null)
+                {
+                    Debug.LogError($"Ranch : copie de sécurité de {CheminTutoriel} impossible : tutoriel NON reconstruit (rien n'a été écrasé).");
+                    return;
+                }
+            }
+
+            try
+            {
+                ConstruireTutorielSurLaCarte(gardes);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                if (copie == null)
+                {
+                    Debug.LogError($"Ranch : la construction du tutoriel a échoué (voir l'erreur au-dessus). Premier tutoriel : pas d'ancienne version à remettre.");
+                    return;
+                }
+                // L'ancien tutoriel revient (le .meta n'est pas touché : même identifiant, la liste du build ne bouge pas).
+                // 2026-11-17 (relecture) : Tutoriel.unity est peut-être la scène ouverte (à moitié construite) : on la ferme d'abord (scène vide),
+                // sinon Unity garde l'ancienne en mémoire par-dessus le fichier remis, et un « Enregistrer » la réécrirait.
+                try { EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); }
+                catch (System.Exception eScene) { Debug.LogException(eScene); }
+                try
+                {
+                    File.Copy(Path.Combine(copie, Path.GetFileName(CheminTutoriel)), CheminTutoriel, true);
+                }
+                catch (System.Exception eCopie)
+                {
+                    Debug.LogException(eCopie);
+                    Debug.LogError($"Ranch : la construction du tutoriel a échoué (voir la première erreur), et l'ancien {CheminTutoriel} n'a pas pu être remis " +
+                                   $"(erreur juste au-dessus). Il est dans la copie {copie} : le remettre à la main (Tutoriel.unity seulement, pas le .meta).");
+                    return;
+                }
+                AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
+                EditorSceneManager.OpenScene(CheminTutoriel, OpenSceneMode.Single);
+                Debug.LogError($"Ranch : la construction du tutoriel a échoué (voir l'erreur au-dessus). L'ancien {CheminTutoriel} " +
+                               $"a été REMIS depuis la copie {copie} et rouvert : rien n'est perdu.");
+            }
+        }
+
+        // La suite de ConstruireTutoriel, une fois l'ancien tutoriel copié : une erreur ici fait remettre la copie.
+        static void ConstruireTutorielSurLaCarte(ReglagesGardes gardes)
+        {
             // La carte principale, enregistrée sous le nom du tutoriel (le fichier Tutoriel.unity garde son identifiant :
             // la liste des scènes du build ne bouge pas). La carte principale elle-même n'est pas modifiée.
             var scene = EditorSceneManager.OpenScene(CheminCartePrincipale, OpenSceneMode.Single);
             if (!EditorSceneManager.SaveScene(scene, CheminTutoriel))
-            {
-                Debug.LogError($"Ranch : impossible d'enregistrer {CheminTutoriel}.");
-                return;
-            }
+                throw new IOException($"impossible d'enregistrer {CheminTutoriel}.");
             scene = EditorSceneManager.OpenScene(CheminTutoriel, OpenSceneMode.Single);
 
             // Ce qui n'appartient qu'au tutoriel, étape par étape.
@@ -63,7 +111,8 @@ namespace Ranch.Editeur
             if (arrivee) PoserTutorielChezStanley(tutoriel, arrivee);
             string remis = gardes != null ? RemettreReglagesTutoriel(tutoriel, gardes) : null;
 
-            EditorSceneManager.SaveScene(scene);
+            if (!EditorSceneManager.SaveScene(scene))
+                throw new IOException($"impossible d'enregistrer le tutoriel construit ({CheminTutoriel}).");
             AssetDatabase.SaveAssets();
             Debug.Log($"Ranch : tutoriel construit ({CheminTutoriel}) à partir de la carte principale. " +
                       (remis ?? "Premier tutoriel : réglages de départ.") + " Appuie sur Play : l'arrivée commence ([F9] passe).");

@@ -13,6 +13,9 @@ for motif in sys.argv[1:]:
     for f in sorted(glob.glob(motif)):
         x, sr = lire(f)
         k = x[:int(sr * 0.15)]
+        if not k:   # fichier vide : pas de division par zéro, il ne compte pas dans la moyenne
+            print(f"{f} : vide, ignoré")
+            continue
         rms.append(20 * math.log10(math.sqrt(sum(v * v for v in k) / len(k)) or 1e-9))
         cretes.append(20 * math.log10(max(abs(v) for v in x) or 1e-9))
     if rms:

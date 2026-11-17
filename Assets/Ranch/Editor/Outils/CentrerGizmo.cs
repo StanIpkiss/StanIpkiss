@@ -9,6 +9,8 @@ namespace Ranch.Editeur
     // « Casse auto » est à l'origine de la scène, ses pièces posées autour de leur vraie place ; déplacée, le gizmo restait loin d'elle).
     // Le pivot de l'objet sélectionné (sans sélection : « Casse auto ») va au centre de ce qu'il dessine, posé sur le sol ; ses enfants
     // sont décalés d'autant : RIEN ne bouge à l'écran. Ctrl+Z défait.
+    // Il MODIFIE la scène (ce n'est pas un outil pour regarder) : dans la fenêtre des outils, « Pivot au centre de l'objet (modifie
+    // la scène) », catégorie Carte principale, plus dans l'onglet Voir (2026-11-17).
     public static class CentrerGizmo
     {
         [OutilRanch("Ranch/Carte/Gizmo au centre (sélection, sinon la casse auto)")]

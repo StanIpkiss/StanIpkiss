@@ -274,7 +274,8 @@ namespace Ranch.Editeur
             }
         }
 
-        // Le matériau de l'herbe du terrain, qui suit la saison.
+        // Le matériau de l'herbe du terrain, qui suit la saison. Ses valeurs (saisons, vent commun) ne sont posées qu'à sa CRÉATION :
+        // ensuite elles sont à Benjamin (audit du 2026-11-17 : _VentCommun était remis à 1 à chaque import de FBX et passe de nature).
         public static Material MateriauHerbeSaisons()
         {
             string chemin = $"{DossierMateriaux}M_Herbe_Saisons.mat";
@@ -284,12 +285,8 @@ namespace Ranch.Editeur
                 CreerDossiers(DossierMateriaux.TrimEnd('/'));
                 m = new Material(AssetDatabase.LoadAssetAtPath<Material>(MateriauHerbe));
                 m.SetFloat("_AvecSaisons", 1f);
+                m.SetFloat("_VentCommun", 1f);    // le script Vent de la carte
                 AssetDatabase.CreateAsset(m, chemin);
-            }
-            if (m.GetFloat("_VentCommun") < 0.5f)    // matériau créé avant le script Vent
-            {
-                m.SetFloat("_VentCommun", 1f);
-                EditorUtility.SetDirty(m);
             }
             return m;
         }
@@ -396,10 +393,12 @@ namespace Ranch.Editeur
             return m;
         }
 
+        // La texture n'est posée que si l'emplacement est VIDE (matériau neuf, ou créé avant l'import des textures) : une texture choisie
+        // par Benjamin n'est plus remplacée à chaque import (audit du 2026-11-17).
         static void Lier(Material m, string propriete, string texture)
         {
             var t = Texture(texture);
-            if (!m || !t || m.GetTexture(propriete) == t) return;
+            if (!m || !t || m.GetTexture(propriete)) return;
             m.SetTexture(propriete, t);
             EditorUtility.SetDirty(m);
         }

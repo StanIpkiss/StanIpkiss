@@ -26,7 +26,7 @@ tenu cachés, `mains.MiniJeuEnCours` et `RegardBloque` vrais. [E] ou Échap : re
 
 - L'agence foncière vend le petit, le moyen et le grand poulailler (`ZoneRanch.PoulaillersEnAttente`, rangs 1 à 3). Ils apparaissent dans le stock du PC (`Entree.poulailler`, `poulaillerAPoser`) et s'installent comme un terrain (`Propriete.ModelePoulailler`, `Poulailler.MarquerAchete(rang)`, nommé `PoulaillerN`).
 - Les trois prefabs sont `Deplacable` : déplacer ou ranger (refus s'il y a des poules ou des œufs qui couvent ; rangé, il redevient un achat en attente) ; déplacé, ses poules le suivent (`Poulailler.SuivreDeplacement`, `Poule.Teleporter`).
-- Mise en place : `Editor/AjoutPoulaillersEnVente.cs` et `ConstruirePropriete`. Pas sauvegardés pour l'instant.
+- Mise en place : `ConstruirePropriete` (et `LierModelesPoulailler` dans `Editor/AjoutPoulaillersEnVente.cs` ; l'ancienne commande `AjouterPoulaillersEnVente` est retirée le 2026-11-17). Pas sauvegardés pour l'instant.
 
 ## ZoneRanch : une propriété
 

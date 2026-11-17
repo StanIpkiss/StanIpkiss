@@ -14,8 +14,8 @@ namespace Ranch.Editeur
     //   bureau du patron (z −10 → −16) : son bureau, sa place derrière (« PlacePatron ») ; BureauPatron (chemin, pièce).
     // « Ranch > Migrations > Agence des Fox : intérieur et bureau du patron (carte ouverte) » :
     //   1. retire l'intérieur posé par erreur dans FOX REALTY (Main Street) ;
-    //   2. refait le prefab InterieurAgenceFox s'il est l'ancien (sans « Vitre gauche ») ;
-    //   3. dans le prefab AgenceFox (copie avant dans Sauvegardes/AgenceFox-avant-interieur.prefab) : le bloc plein « Pavillon », la vitre
+    //   2. fait le prefab InterieurAgenceFox s'il manque ; s'il est l'ancien (sans « Vitre gauche ») : REFUS, rien n'est fait (2026-11-17) ;
+    //   3. dans le prefab AgenceFox (copie avant dans Sauvegardes/Avant-agence-fox_<date>/) : le bloc plein « Pavillon », la vitre
     //      « Facade » et le panneau noir « Porte » sont remplacés par l'intérieur. Relançable (ce qui est fait reste).
     public static partial class ConstructeurScene
     {
@@ -31,6 +31,19 @@ namespace Ranch.Editeur
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Ranch : sortir du mode Play d'abord."); return; }
             var bilan = new System.Text.StringBuilder();
 
+            // Un ancien prefab InterieurAgenceFox (sans « Vitre gauche ») n'est plus supprimé pour être refait (2026-11-17) : il a pu être
+            // retouché à la main. On s'arrête AVANT toute modification et Benjamin décide (le mettre de côté lui-même, puis relancer).
+            var interieur = TrouverPrefab(NomInterieurAgence);
+            if (interieur && !interieur.transform.Find("Vitre gauche"))
+            {
+                string cheminInterieur = AssetDatabase.GetAssetPath(interieur);
+                string refus = $"Le prefab {cheminInterieur} est l'ancien (sans « Vitre gauche ») : il n'est plus supprimé automatiquement " +
+                               "(il a pu être retouché). Pour le refaire : déplace-le hors du projet (ou supprime-le), puis relance cet outil. Rien n'a été fait.";
+                Debug.LogWarning("Ranch : " + refus);
+                if (!Application.isBatchMode) EditorUtility.DisplayDialog("Intérieur de l'agence", refus, "OK");
+                return;
+            }
+
             // 1. l'intérieur posé par erreur en ville
             var enVille = GameObject.Find("FOX REALTY");
             var errone = enVille ? enVille.transform.Find(NomInterieurAgence) : null;
@@ -41,13 +54,7 @@ namespace Ranch.Editeur
                 bilan.Append("intérieur retiré de FOX REALTY (Main Street) ; ");
             }
 
-            // 2. le prefab de l'intérieur, à jour
-            var interieur = TrouverPrefab(NomInterieurAgence);
-            if (interieur && !interieur.transform.Find("Vitre gauche"))
-            {
-                AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(interieur));
-                interieur = null;
-            }
+            // 2. le prefab de l'intérieur, fait s'il manque (jamais écrasé : voir plus haut)
             if (!interieur)
             {
                 interieur = PrefabModele(NomInterieurAgence, ConstruireInterieurAgence, DossierVille);
@@ -64,8 +71,13 @@ namespace Ranch.Editeur
                 if (contenu.transform.Find(NomInterieurAgence)) bilan.Append("l'agence a déjà son intérieur.");
                 else
                 {
-                    Directory.CreateDirectory("Sauvegardes");
-                    if (!File.Exists("Sauvegardes/AgenceFox-avant-interieur.prefab")) File.Copy(chemin, "Sauvegardes/AgenceFox-avant-interieur.prefab");
+                    // copie datée à chaque passage (avant : une seule copie, jamais refaite)
+                    string copie = SauvegardeAvant.Faire("agence-fox", chemin);
+                    if (copie == null)
+                    {
+                        Debug.LogError($"Ranch : copie de sécurité de {chemin} impossible : l'agence n'est pas touchée.");
+                        return;
+                    }
                     foreach (string nom in new[] { "Pavillon", "Facade", "Porte" })
                     {
                         var ancien = contenu.transform.Find(nom);
@@ -74,7 +86,7 @@ namespace Ranch.Editeur
                     var piece = (GameObject)PrefabUtility.InstantiatePrefab(interieur, contenu.transform);
                     piece.transform.SetLocalPositionAndRotation(PlaceInterieurDansAgence, Quaternion.identity);
                     PrefabUtility.SaveAsPrefabAsset(contenu, chemin);
-                    bilan.Append("pavillon de l'agence creusé, intérieur posé (copie d'avant : Sauvegardes/AgenceFox-avant-interieur.prefab).");
+                    bilan.Append($"pavillon de l'agence creusé, intérieur posé (copie d'avant : {copie}).");
                 }
             }
             finally { PrefabUtility.UnloadPrefabContents(contenu); }

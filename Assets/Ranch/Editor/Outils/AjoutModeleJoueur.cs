@@ -28,6 +28,7 @@ namespace Ranch.Editeur
         const string CheminMateriau = "Assets/Ranch/Genere/Materiaux/JoueurCouleurs.mat";
         const string CheminPrefab = "Assets/Ranch/Prefabs/Joueur/JoueurModele.prefab";
         const string MateriauDuFbx = "M_Main_colors";
+        const string CleAnimationsCompletees = "Ranch.AjoutModeleJoueur.AnimationsCompletees";
 
         static readonly string[] ClipsEnBoucle =
         {
@@ -81,7 +82,14 @@ namespace Ranch.Editeur
                 {
                     ReparerSiVide(controleur);
                     ReglerDeplacement(controleur);
-                    CompleterAnimations(controleur);
+                    // Les clips ajoutés aux mélanges (courses, accroupi) : UNE SEULE FOIS tout seul (audit du 2026-11-17, drapeau EditorPrefs) ;
+                    // un clip que Benjamin retire ensuite du contrôleur ne revient plus à chaque chargement. Le menu « importer le modèle
+                    // animé » (Lancer) et un contrôleur reconstruit les complètent toujours.
+                    if (!EditorPrefs.GetBool(CleAnimationsCompletees, false))
+                    {
+                        CompleterAnimations(controleur);
+                        EditorPrefs.SetBool(CleAnimationsCompletees, true);
+                    }
                     RebrancherPrefab(controleur);
                     OublierAnnulations(controleur);   // l'historique déjà accumulé (constructions d'avant)
                 }

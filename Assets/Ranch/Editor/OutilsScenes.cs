@@ -15,7 +15,9 @@ namespace Ranch.Editeur
     {
         // « modifier » reçoit le chemin de chaque scène générée (ouverte) et rend ce qu'il a fait (vide : rien,
         // la scène n'est pas enregistrée). Une erreur dans une scène est signalée, cette scène n'est pas
-        // enregistrée, et les suivantes sont traitées quand même.
+        // enregistrée, et les suivantes sont traitées quand même. Une copie de toutes les scènes est faite avant
+        // (Sauvegardes/Avant-scenes-generees_<date>/). Plus appelée dans le projet (2026-11-17) mais gardée : les migrations
+        // rangées dans Sauvegardes/Migrations-rangees/ l'appellent, et « Remettre » doit pouvoir les recompiler.
         static void ModifierScenesGenerees(string titre, Func<string, List<string>> modifier)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -26,7 +28,19 @@ namespace Ranch.Editeur
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             string sceneOuverte = SceneManager.GetActiveScene().path;
 
+            // Copie de toutes les scènes générées AVANT d'en enregistrer une (2026-11-17) : un seul dossier daté par passage.
+            var existantes = new List<string>();
+            foreach (var (chemin, _) in ScenesGenerees)
+                if (File.Exists(chemin)) existantes.Add(chemin);
+            string copie = SauvegardeAvant.Faire("scenes-generees", existantes.ToArray());
+            if (existantes.Count > 0 && copie == null)
+            {
+                Debug.LogError($"Ranch : copie de sécurité des scènes impossible : « {titre} » n'est pas lancé, rien n'est touché.");
+                return;
+            }
+
             var bilan = new List<string>();
+            if (copie != null) bilan.Add($"(copie d'avant : {copie})");
             try
             {
                 foreach (var (chemin, _) in ScenesGenerees)

@@ -7,8 +7,12 @@ def lire(chemin):
         brut = w.readframes(n)
     if larg == 2:
         ech = [e / 32768.0 for e in struct.unpack('<%dh' % (len(brut) // 2), brut)]
-    else:
+    elif larg == 3:
         ech = [int.from_bytes(brut[i:i + 3], 'little', signed=True) / 8388608.0 for i in range(0, len(brut), 3)]
+    elif larg == 4:   # 32 bits entiers (le module wave ne lit que le PCM entier)
+        ech = [e / 2147483648.0 for e in struct.unpack('<%di' % (len(brut) // 4), brut)]
+    else:
+        raise ValueError(f"{chemin} : {larg * 8} bits non pris en charge (16, 24 ou 32 bits)")
     return ech[::ch], sr
 
 def passe_bas(x, fc, sr, ordre=2):

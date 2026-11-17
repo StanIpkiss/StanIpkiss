@@ -9,21 +9,20 @@ namespace Ranch
     static class LancerTutoriel
     {
         const string SceneTutoriel = "Assets/Ranch/Tutoriel.unity";
-        const string SceneCarte = "Assets/Ranch/CartePrincipale.unity";
 
-        // Tout le tutoriel, depuis l'arrivée chez Stanley ; à la fin, la carte principale s'ouvre sur une partie neuve (la sauvegarde
-        // automatique n'est pas relue).
+        // Tout le tutoriel, depuis l'arrivée chez Stanley ; à la fin, sa partie est transmise à la carte principale (Sauvegarde.TransmettreA :
+        // l'ancienne partie de la carte est d'abord copiée à côté, voir Docs/Systeme.md).
         [OutilRanch("Ranch/Tutoriel : TOUT LANCER depuis le début (chez Stanley)")]
-        static void DepuisLeDebut() => Lancer(SceneTutoriel, false);
+        static void DepuisLeDebut() => Lancer(SceneTutoriel);
 
         // Le tutoriel repris quand Stanley donne Ton terrain (l'arrivée passée d'office) : le dialogue, puis le PC, les achats, les poules…
         // (2026-11-17 : tout le tutoriel se fait dans sa scène ; avant, ce bouton lançait la suite dans la carte principale.)
         [OutilRanch("Ranch/Tutoriel : TOUT LANCER la suite (arrivée sur Ton terrain)")]
         static void LaSuite()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode) { Lancer(SceneTutoriel, false); return; }
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Lancer(SceneTutoriel); return; }
             EditorPrefs.SetString(SauvegardeTutoriel.CleBoutonReprise, SauvegardeTutoriel.PrefixeMoment + "EtapeTerrain");
-            Lancer(SceneTutoriel, false);
+            Lancer(SceneTutoriel);
         }
 
         // Le tutoriel repris au moment où John monte dans la voiture des Hill (point de debug : la dernière fois qu'il y est monté, sinon le
@@ -31,12 +30,13 @@ namespace Ranch
         [OutilRanch("Ranch/Tutoriel : TOUT LANCER au départ avec les Hill")]
         static void DepartAvecLesHill()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode) { Lancer(SceneTutoriel, false); return; }
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Lancer(SceneTutoriel); return; }
             EditorPrefs.SetString(SauvegardeTutoriel.CleBoutonReprise, EtapeHillALaFerme.RepriseTrajet);
-            Lancer(SceneTutoriel, false);
+            Lancer(SceneTutoriel);
         }
 
-        static void Lancer(string scene, bool sansSauvegarde)
+        // (2026-11-17, relecture : le paramètre « sans sauvegarde » et sa clé d'EditorPrefs n'étaient plus jamais utilisés : retirés.)
+        static void Lancer(string scene)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
@@ -46,9 +46,7 @@ namespace Ranch
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             if (EditorSceneManager.GetActiveScene().path != scene) EditorSceneManager.OpenScene(scene, OpenSceneMode.Single);
-            if (sansSauvegarde) EditorPrefs.SetBool(Sauvegarde.CleSansSauvegardeAuProchainPlay, true);
-            Debug.Log($"Ranch : tutoriel : lancement de « {System.IO.Path.GetFileNameWithoutExtension(scene)} »" +
-                      (sansSauvegarde ? " (partie neuve : la sauvegarde automatique n'est pas relue)." : "."));
+            Debug.Log($"Ranch : tutoriel : lancement de « {System.IO.Path.GetFileNameWithoutExtension(scene)} ».");
             EditorApplication.EnterPlaymode();
         }
     }

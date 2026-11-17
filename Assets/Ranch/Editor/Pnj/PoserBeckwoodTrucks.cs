@@ -192,19 +192,24 @@ namespace Ranch.Editeur
         // joueur parle au vendeur ») : un choix « J'ai perdu un de mes véhicules. » (avant l'au revoir) sur ses répliques à choix, relié à une
         // carte Faire… « Ramener un de ses véhicules au magasin ». Ajouté une fois, tout seul après la compilation (rien si déjà là) ; il se
         // retouche ensuite dans Ranch > Dialogues comme le reste.
+        // UNE SEULE FOIS (audit du 2026-11-17) : le drapeau « fait » (EditorPrefs) est posé dès que le choix est là (ajouté ou déjà présent) ;
+        // si Benjamin retire ensuite la carte, elle ne revient plus à la compilation suivante.
+        const string CleRappelVehiculeFait = "Ranch.RappelVehiculeBeckwood.Fait";
+
         [InitializeOnLoadMethod]
         static void RappelDansLeDialogueDuVendeur() => EditorApplication.delayCall += () =>
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorPrefs.GetBool(CleRappelVehiculeFait, false)) return;
             var g = AssetDatabase.LoadAssetAtPath<GrapheDialogue>(GrapheConcessionnaire);
-            if (g) AjouterRappelVehicule(g);
+            if (g && AjouterRappelVehicule(g)) EditorPrefs.SetBool(CleRappelVehiculeFait, true);
         };
 
-        static void AjouterRappelVehicule(GrapheDialogue g)
+        // Vrai quand le choix est dans le dialogue (ajouté maintenant ou déjà là).
+        static bool AjouterRappelVehicule(GrapheDialogue g)
         {
-            if (g.cartes.Exists(c => c.type == GrapheDialogue.TypeCarte.Faire && c.lignes.Exists(l => l.fonction == "ramener_vehicule"))) return;
+            if (g.cartes.Exists(c => c.type == GrapheDialogue.TypeCarte.Faire && c.lignes.Exists(l => l.fonction == "ramener_vehicule"))) return true;
             var repliques = g.cartes.FindAll(c => c.type == GrapheDialogue.TypeCarte.Replique && c.choix.Count > 0 && GrapheDialogue.Dans(c, ""));
-            if (repliques.Count == 0) return;
+            if (repliques.Count == 0) return false;
             float x = 0f, y = float.MinValue;
             foreach (var r in repliques) { x = Mathf.Max(x, r.position.x); y = Mathf.Max(y, r.position.y); }
             var faire = g.Ajouter(GrapheDialogue.TypeCarte.Faire, new Vector2(x + 450f, y + 260f));
@@ -215,6 +220,7 @@ namespace Ranch.Editeur
             AssetDatabase.SaveAssetIfDirty(g);
             ExportYarn.Ecrire(g);
             Debug.Log($"Beckwood Trucks : « J'ai perdu un de mes véhicules. » ajouté au dialogue du vendeur ({repliques.Count} réplique(s)), relié à « Ramener un de ses véhicules au magasin ».", g);
+            return true;
         }
 
         static string NomPrefabVente(string nom) =>

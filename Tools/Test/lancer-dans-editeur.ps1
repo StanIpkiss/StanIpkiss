@@ -24,7 +24,10 @@ $dernier = ""
 while (((Get-Date) - $debut).TotalSeconds -lt $DelaiMax) {
     Start-Sleep -Seconds 2
     if (Test-Path $etat) {
-        $texte = (Get-Content $etat -Raw).Trim()
+        # Fichier vide (en cours d'écriture par l'éditeur) : Get-Content -Raw rend $null, on attend le tour suivant.
+        $brut = Get-Content $etat -Raw -ErrorAction SilentlyContinue
+        if ($null -eq $brut) { continue }
+        $texte = $brut.Trim()
         if ($texte -ne $dernier) { Write-Host "Éditeur : $texte"; $dernier = $texte }
         if ($texte.StartsWith("fini") -or $texte.StartsWith("refus")) { break }
     } elseif (Test-Path $demande) {

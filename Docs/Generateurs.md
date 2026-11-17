@@ -2,7 +2,7 @@
 
 Dossier : `Assets/Ranch/Editor/` (namespace `Ranch.Editeur`). Toutes les commandes sont dans le menu **Ranch** d'Unity.
 Le plugin de cartes : `Assets/Cartographe/` (lire `Assets/Cartographe/CARTOGRAPHE.md`).
-Relu le 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-11-17 (copies avant la reconstruction de la carte et avant les passes du relief).
 
 ## Principe
 
@@ -52,7 +52,11 @@ Relu le 2026-11-12 (fiche allégée : historique retiré).
 - Ordre de construction (fin) : lieux et bâtiments → `PlanterPaysage` → `PoserRoutes` → `PoserFleuve` → `PoserFaune` → poussière →
   `DegagerHerbe` → `PoserTonTerrainEtLaSuite` (chantier du tutoriel, `Editor/Tutoriel/`) → `PasserALaNature`.
 - **Le générateur n'applique pas les passes de relief** (sud, désert, vallée de l'ouest, montagnes, peuplements…) : **reconstruire la carte les
-  efface** ; il faut relancer « Tout refaire » ensuite (voir plus bas).
+  efface** ; il faut relancer « Tout refaire » ensuite (voir plus bas). Depuis le 2026-11-17, quand `Relief.asset` existe : un dialogue le dit
+  (à la place de `ConfirmerReconstruction`), puis copie de la scène, du relief et des `Fond<n>.asset` dans `Sauvegardes/Avant-reconstruction-carte_<date>/`
+  (rien n'est fait si elle échoue), sculptures gardées (`GarderRetouches`) et remises à la fin, fichiers d'état des passes (`FichiersEtatPasses`)
+  déplacés dans cette copie. Sol et herbe peints à la main : perdus (dans la copie). Une erreur pendant la construction : la console donne le
+  dossier de la copie et les sculptures sont remises si elles ne l'étaient pas. Sans relief mais avec une scène : la scène est copiée avant.
 - Pièces :
   - `ReliefCarte.cs` : le terrain Unity de 2 km (`Genere/Carte/Relief.asset`, recalculé à chaque construction, couches de sol gardées) ;
     replats sous les lieux, collines, massifs (`HauteurMassifs`, chaos de granit = grille `rocheMassifs`), pente du bord (`LargeurPenteBord`
@@ -101,7 +105,7 @@ Relu le 2026-11-12 (fiche allégée : historique retiré).
   Migrations > Routes : ajouter les collisions ». Les véhicules montent le trottoir de 21 cm (stepOffset 0,3 à 0,45). **Nouveau tracé ou nouvelles largeurs** : modifier `RoutesCarte` / `LargeurRouteKit`, puis « Ranch > Carte > Routes : refaire
   toutes les tuiles du pack » (`RefaireRoutesKit` ; relance aussi allées, piquets, terrain et herbe). Calcul « pur », essayable hors d'Unity
   (`ConstruireBaseKit`, `ProfilDeVoieKit`, `ConstruireRubanKit`, `ConstruireJonctionKit`, `AplanirKit`).
-- « Ranch > Débogage > Captures des routes » (`CapturesRoutes.cs`) : ~150 vues PNG dans `Captures/` (à supprimer ensuite).
+- « Ranch > Débogage > Captures des routes » (`CapturesRoutes.cs`) : ~150 vues PNG dans `Captures/` (à supprimer ensuite ; l'outil ne supprime que ses propres fichiers `{endroit}-{vue}.png`).
 
 ## Les passes de relief et de décor de la carte (`Editor/Carte/`)
 
@@ -136,7 +140,14 @@ Code dans `Carte/ValleeOuest.cs` (`RefaireGorgeEtMontagnes`, `ToutRefaireLaCarte
   → `PoserArbresAuSol` → `CarteFeuillesAutomne`.
 - **« Tout refaire »** : pareil, mais retire d'abord finition, tunnel **et désert**, puis `AppliquerReliefSud(2)` → `AppliquerDesert` →
   `AppliquerTunnel` → `AppliquerFinition` → (même suite).
-- **« Tout retirer »** : retire finition, tunnel, désert, puis relief du sud à 0 (la carte d'origine).
+- **« Tout retirer »** : retire finition, tunnel, désert, puis relief du sud à 0 (la carte d'origine) ; sculptures gardées et remises aussi.
+- Chaque bouton de la fenêtre demande confirmation (sauf en batch) et commence par `CopieAvantPasse` : `Relief.asset` (hauteurs, sol peint, herbe)
+  et la scène enregistrée dans `Sauvegardes/Avant-passe-relief_<date>/` (5 dernières) ; si la copie échoue, rien n'est fait. Les passes tournent
+  dans `AvecRetouches` (`RetouchesTerrain.cs`) : juste après `GarderRetouches`, **le terrain est remis à la référence** (sans sculptures, paysage
+  recalé), pour que les passes calculent et gardent leurs bases sans elles et qu'elles ne soient ajoutées qu'une fois (2026-11-17 : elles
+  doublaient après une reconstruction ou « Tout retirer ») ; sur une erreur, ce terrain « calculé jusqu'à l'erreur » devient la référence et les
+  retouches sont remises (sans référence : retour au terrain d'avant la passe). Scène pas enregistrée : `CopieAvantPasse` propose de l'enregistrer.
+  **La peinture du sol n'a pas de retouches remises** : cette copie est sa seule protection.
 
 **Sauvegardes et retour en arrière** (`Sauvegardes/`) :
 - Chaque passe repart de sa base : `Relief-sud-base2.bin` (+ copie entière `Relief-avant-sud.asset`), `Relief-desert-base.bin` / `-sol` /
@@ -144,7 +155,8 @@ Code dans `Carte/ValleeOuest.cs` (`RefaireGorgeEtMontagnes`, `ToutRefaireLaCarte
   `Herbe-sans-retouches.bin`. Une base absente = la passe n'est pas posée.
 - **Retouches à la main gardées** (`RetouchesTerrain.cs`) : au début, ce qui diffère du dernier terrain calculé (`Relief-sans-retouches.bin`)
   va dans `Relief-retouches.bin`, remis à la fin. Copie complète avant chaque passe (`Relief-avant-derniere-passe.bin`) : menu « Ranch > Outils >
-  Terrain : revenir au terrain d'avant la dernière passe » ; « Terrain : oublier mes retouches à la main ». Même chose pour l'herbe peinte
+  Terrain : revenir au terrain d'avant la dernière passe » ; « Terrain : oublier mes retouches à la main ». Ces trois fichiers sont copiés avant
+  d'être réécrits (`Sauvegardes/Avant-retouches-terrain_<date>/`, 2026-11-17). Même chose pour l'herbe peinte
   (« Ranch > Carte > Oublier mes retouches d'herbe » ; copies auto, voir `Outils.md`).
 - **Refus de Benjamin** : une commande « référence » qui a fait perdre ses sculptures a été retirée (2026-11-07). Toujours une copie complète
   et un retour possible avant d'écraser son travail.
@@ -180,15 +192,18 @@ musique du générique » (`Genere/Audio/Generique.wav`). « Outils > Refaire le
 **Règle :**
 - Une migration va dans `Editor/Migrations/` et se relance sans risque (ce qui est déjà fait est laissé tel quel).
 - Si elle concerne la carte, elle est branchée dans **« Ranch > Mettre à jour la carte ouverte »** (`Migrations/ToutMettreAJour.cs`,
-  `MettreCarteOuverteAJour` : chaque `Etape` est essayée, une erreur n'arrête pas les suivantes).
+  `MettreCarteOuverteAJour` : chaque `Etape` est essayée, une erreur n'arrête pas les suivantes ; `Etape` et `PoserTonTerrainEtLaSuite`
+  sont dans `Editor/Tutoriel/TonTerrainEtLaSuite.cs` depuis le 2026-11-17, le générateur de la carte en dépend).
 - Une nouveauté = l'ajouter au générateur (prochaines constructions) **et** écrire la migration (scènes et prefabs déjà là).
 - Une fois jouée partout, elle est **rangée** (« Ranch > Outils > Ranger les migrations jouées », voir `Outils.md` : sortie vers
   `Sauvegardes/Migrations-rangees/`, « Remettre » la ramène).
 - **Le code dont un générateur dépend n'a rien à faire dans `Migrations/`** : il va dans `Editor/Carte/`, `Editor/Tutoriel/`, `Editor/Pnj/`,
   `Editor/Outils/`… (sinon le ranger casse la compilation).
 
-**Outils communs** : `OutilsScenes.cs` : `ModifierScenesGenerees(titre, modifier)` (ouvre chaque scène générée, applique, enregistre si
-changé, bilan), `ModifierPrefab(chemin, modifier)`, `MettreDeCote(ancien)` (caché et renommé « (ancienne version) », pas détruit).
+**Outils communs** : `OutilsScenes.cs` : `ModifierScenesGenerees(titre, modifier)` (copie toutes les scènes générées, puis ouvre chacune,
+applique, enregistre si changé, bilan ; plus appelée que par des migrations rangées), `ModifierPrefab(chemin, modifier)`, `MettreDeCote(ancien)`
+(caché et renommé « (ancienne version) », pas détruit). `OutilsCommunsScenes.cs` : `TrouverLePlusProche(nom, près)`. `Editor/Carte/DesertReed.cs` :
+`NomZoneDesertReed`, `EstDuDesert`. `SauvegardeAvant.Faire(sujet, chemins…)` : copie datée avant d'écraser (voir `Outils.md`).
 `OutilsPnj.cs` : `RoleDuPnj<T>` (rôle ajouté au **prefab** du PNJ), `AjouterAuPrefab`, `EtalDuPnj`, `CopierValeursReglees`, `Rediriger`,
 `DonnerHorairesAuxCommercants`.
 
@@ -201,7 +216,8 @@ suite du tutoriel, maison du terrain : code dans `Editor/Tutoriel/`, aussi appel
 - `AjoutTerritoiresClans.cs` (+ « Retracer les territoires des Hill / Reed / Fox », « Retracer le désert des Reed »), `AjoutAgenceFoxTerrains.cs`,
   `AjoutReperesLieux.cs` : du jour, branchées dans la mise à jour.
 - `DeplacementRanchReed.cs` (déplacer le ranch des Reed / la casse auto au centre de la vue Scene ; « Reed : garder seulement le désert »),
-  `DeplacementSherif.cs`, `SecretaireFox.cs` (prefab SecretaireFox ; « Agence des Fox : retirer l'accès par la porte ») : menus « Ranch > Migrations ».
+  `DeplacementSherif.cs`, `RetraitPorteAgenceFox.cs` (« Agence des Fox : retirer l'accès par la porte ») : menus « Ranch > Migrations ».
+  Le créateur du prefab SecretaireFox est dans `Editor/Pnj/SecretaireFox.cs` (2026-11-17).
 - `AjoutChevauxMorphologies.cs` (« Chevaux : trois morphologies à essayer (bac à sable) »).
 - `LodPelageCheval.cs` (« Cheval : pelage non brossé (rendu et LOD) ») : jamais abouti.
 

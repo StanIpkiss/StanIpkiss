@@ -147,12 +147,11 @@ namespace Ranch.Editeur
                 }
             }
 
-            // Le tunnel et ses rails, retirés à la demande de Benjamin (2026-11-06).
+            // Le tunnel et ses rails, retirés à la demande de Benjamin (2026-11-06). (Leur prefab n'est plus supprimé à chaque passe depuis
+            // le 2026-11-17, audit : ce nettoyage effaçait tout prefab nommé TunnelTrain, même un nouveau.)
             var lieux = GameObject.Find("Lieux");
             var ancien = lieux ? lieux.transform.Find(NomGroupeTunnel) : null;
             if (ancien) Object.DestroyImmediate(ancien.gameObject);
-            var modele = TrouverPrefab("TunnelTrain");
-            if (modele) AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(modele));
 
             if (!poser) File.Delete(chemin);
             EditorUtility.SetDirty(donnees);

@@ -59,10 +59,48 @@ namespace Ranch.Editeur
                 Debug.LogWarning("Vitrine de l'extérieur : à construire hors du mode Play.");
                 return;
             }
+            // La vitrine ouverte avec des changements pas enregistrés : refus (elle serait écrasée puis rechargée, changements perdus).
+            var vitrineOuverte = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(CheminScene);
+            if (vitrineOuverte.isLoaded && vitrineOuverte.isDirty)
+            {
+                string refus = $"{CheminScene} est ouverte avec des changements pas enregistrés : enregistre-les ou annule-les, puis relance. Rien n'a été fait.";
+                Debug.LogWarning("Vitrine de l'extérieur : " + refus);
+                if (!Application.isBatchMode) EditorUtility.DisplayDialog("Vitrine de l'extérieur", refus, "OK");
+                return;
+            }
             manquants = 0;
             compte = 0;
             ImportAssetsExterieur.RefairePrefabs();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            // Unity refuse d'enregistrer sur une scène ouverte (et ne le dit pas) : on passe par une copie, et la vitrine ouverte est rechargée.
+            string temporaire = CheminScene.Replace(".unity", "_Tmp.unity");
+            bool enregistree;
+            try
+            {
+                PoserLaVitrine(scene);
+                enregistree = EditorSceneManager.SaveScene(scene, temporaire);
+            }
+            finally
+            {
+                // même en cas d'erreur, la scène ajoutée à côté est refermée (sinon elle reste ouverte, sans nom, avec la scène de Benjamin)
+                if (scene.IsValid() && scene.isLoaded) EditorSceneManager.CloseScene(scene, true);
+            }
+            if (!enregistree)
+            {
+                Debug.LogError("Vitrine de l'extérieur : la scène n'a pas pu être enregistrée.");
+                return;
+            }
+            bool ouverte = vitrineOuverte.isLoaded;
+            File.Copy(temporaire, CheminScene, true);
+            AssetDatabase.DeleteAsset(temporaire);
+            AssetDatabase.ImportAsset(CheminScene, ImportAssetOptions.ForceUpdate);
+            if (ouverte) EditorSceneManager.OpenScene(CheminScene);
+            Debug.Log($"Vitrine de l'extérieur : {compte} objets posés, {manquants} prefab(s) manquant(s) -> {CheminScene}" + (ouverte ? " (rechargée)" : ""));
+        }
+
+        // Tout ce que la vitrine contient, posé dans la scène ajoutée.
+        static void PoserLaVitrine(UnityEngine.SceneManagement.Scene scene)
+        {
             var aleatoire = new System.Random(7);
 
             AssetDatabase.Refresh();   // les textures des sols viennent d'être copiées
@@ -185,22 +223,6 @@ namespace Ranch.Editeur
             so.FindProperty("soleil").objectReferenceValue = soleil;
             so.FindProperty("lune").objectReferenceValue = lune;
             so.ApplyModifiedPropertiesWithoutUndo();
-
-            // Unity refuse d'enregistrer sur une scène ouverte (et ne le dit pas) : on passe par une copie, et la vitrine ouverte est rechargée.
-            string temporaire = CheminScene.Replace(".unity", "_Tmp.unity");
-            bool enregistree = EditorSceneManager.SaveScene(scene, temporaire);
-            EditorSceneManager.CloseScene(scene, true);
-            if (!enregistree)
-            {
-                Debug.LogError("Vitrine de l'extérieur : la scène n'a pas pu être enregistrée.");
-                return;
-            }
-            bool ouverte = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(CheminScene).isLoaded;
-            File.Copy(temporaire, CheminScene, true);
-            AssetDatabase.DeleteAsset(temporaire);
-            AssetDatabase.ImportAsset(CheminScene, ImportAssetOptions.ForceUpdate);
-            if (ouverte) EditorSceneManager.OpenScene(CheminScene);
-            Debug.Log($"Vitrine de l'extérieur : {compte} objets posés, {manquants} prefab(s) manquant(s) -> {CheminScene}" + (ouverte ? " (rechargée)" : ""));
         }
 
         static int compte;

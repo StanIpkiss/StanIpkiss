@@ -50,17 +50,55 @@ namespace Ranch.Editeur
                 Debug.LogWarning("Nature : à lancer hors du mode Play.");
                 return;
             }
-            AssetDatabase.Refresh();
-            ImportAssetsExterieur.RefairePrefabs();
+            if (!File.Exists(CheminCartePrincipale))
+            {
+                Debug.LogWarning($"Nature : {CheminCartePrincipale} n'existe pas.");
+                return;
+            }
             var scene = SceneManager.GetSceneByPath(CheminCartePrincipale);
             bool ajoutee = !scene.isLoaded;
-            if (ajoutee) scene = EditorSceneManager.OpenScene(CheminCartePrincipale, OpenSceneMode.Additive);   // à côté de la scène ouverte, refermée à la fin
-            string bilan = PasserALaNature(scene);
-            EditorSceneManager.MarkSceneDirty(scene);
-            bool sauvee = EditorSceneManager.SaveScene(scene);
-            if (ajoutee) EditorSceneManager.CloseScene(scene, true);
+            // La carte ouverte avec des changements pas enregistrés : on n'y touche pas (ils se mélangeraient à des centaines de remplacements).
+            if (!ajoutee && scene.isDirty)
+            {
+                string refus = "La carte principale est ouverte avec des changements pas encore enregistrés : enregistre-les (Ctrl+S) " +
+                               "ou annule-les, puis relance « Nature ». Rien n'a été fait.";
+                Debug.LogWarning("Nature : " + refus);
+                if (!Application.isBatchMode) EditorUtility.DisplayDialog("Nature : carte modifiée", refus, "OK");
+                return;
+            }
+            if (!Application.isBatchMode && !EditorUtility.DisplayDialog("Nature dans la carte principale ?",
+                    "Chaque sapin, rocher et cactus de l'ancien décor est remplacé par un nouvel asset (souvent des centaines d'objets, " +
+                    "sans Ctrl+Z). Une copie de CartePrincipale.unity est faite avant, dans Sauvegardes/Avant-nature-carte_<date>/." +
+                    (ajoutee ? "\n\nLa carte n'est pas ouverte : elle est ouverte à côté, enregistrée, puis refermée."
+                             : "\n\nLa carte est ouverte : elle est modifiée mais PAS enregistrée (Ctrl+S pour garder, fermer sans enregistrer pour annuler)."),
+                    "Remplacer", "Annuler"))
+                return;
+            string copie = SauvegardeAvant.Faire("nature-carte", CheminCartePrincipale);
+            if (copie == null)
+            {
+                Debug.LogError($"Nature : copie de sécurité de {CheminCartePrincipale} impossible : rien n'a été fait.");
+                return;
+            }
+            AssetDatabase.Refresh();
+            ImportAssetsExterieur.RefairePrefabs();
+            string bilan;
+            bool sauvee = false;
+            try
+            {
+                if (ajoutee) scene = EditorSceneManager.OpenScene(CheminCartePrincipale, OpenSceneMode.Additive);   // à côté de la scène ouverte, refermée à la fin
+                bilan = PasserALaNature(scene);
+                EditorSceneManager.MarkSceneDirty(scene);
+                // Enregistrée seulement si c'est nous qui l'avons ouverte : une carte que Benjamin a ouverte reste à lui (il enregistre ou non).
+                if (ajoutee) sauvee = EditorSceneManager.SaveScene(scene);
+            }
+            finally
+            {
+                if (ajoutee && scene.IsValid() && scene.isLoaded) EditorSceneManager.CloseScene(scene, true);
+            }
             AssetDatabase.SaveAssets();
-            Debug.Log($"Nature : {bilan} Scène {(sauvee ? "sauvée" : "NON SAUVÉE")}.");
+            string etat = ajoutee ? (sauvee ? "Carte enregistrée." : "Carte NON ENREGISTRÉE.")
+                                  : "Carte ouverte modifiée, PAS enregistrée : Ctrl+S pour garder, fermer sans enregistrer pour annuler.";
+            Debug.Log($"Nature : {bilan} {etat} Copie d'avant : {copie}.");
         }
 
         static GameObject PrefabExterieur(string relatif)
@@ -246,6 +284,7 @@ namespace Ranch.Editeur
     }
 
     // Lance la migration quand le fichier Logs/Vitrine/nature.txt existe (posé par Claude : l'éditeur de Benjamin reste ouvert).
+    // Depuis le 2026-11-17, MigrerNature demande d'abord à Benjamin (dialogue), refuse si la carte ouverte est modifiée, et copie la carte avant.
     [InitializeOnLoad]
     static class DemandeNatureCarte
     {

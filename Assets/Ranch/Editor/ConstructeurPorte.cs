@@ -55,14 +55,14 @@ namespace Ranch.Editeur
             try
             {
                 if (contenu.transform.Find("Porte du bureau")) { Debug.Log("Ranch : le bureau du patron a déjà sa porte."); return; }
-                Directory.CreateDirectory("Sauvegardes");
-                if (!File.Exists("Sauvegardes/InterieurAgenceFox-avant-porte.prefab")) File.Copy(chemin, "Sauvegardes/InterieurAgenceFox-avant-porte.prefab");
+                string copie = Ranch.Editeur.SauvegardeAvant.Faire("porte-agence", chemin);
+                if (copie == null) { Debug.LogError("Ranch : copie du prefab de l'agence impossible : la porte n'est pas posée."); return; }
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(porte, contenu.transform);
                 instance.name = "Porte du bureau";
                 // au sol (dessus du plancher à 0,1 m), au milieu de l'ouverture de la cloison
                 instance.transform.SetLocalPositionAndRotation(new Vector3(XBureauPatron, 0.1f, ZCloisonAgence), Quaternion.identity);
                 PrefabUtility.SaveAsPrefabAsset(contenu, chemin);
-                Debug.Log("Ranch : porte posée dans l'ouverture du bureau du patron (copie d'avant : Sauvegardes/InterieurAgenceFox-avant-porte.prefab).");
+                Debug.Log($"Ranch : porte posée dans l'ouverture du bureau du patron (copie d'avant : {copie}).");
             }
             finally { PrefabUtility.UnloadPrefabContents(contenu); }
         }

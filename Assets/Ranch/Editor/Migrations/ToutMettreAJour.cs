@@ -17,23 +17,7 @@ namespace Ranch.Editeur
             Etape("repères des lieux", AjouterReperesLieux);
             Etape("Ton terrain : départ de John, petite propriété et suite du tutoriel", PoserTonTerrainEtLaSuite);
         }
-
-        // Tout ce que la carte principale a de plus après le tutoriel, dans l'ordre (chaque étape laisse en l'état ce qui est déjà posé) :
-        // le repère de départ de John, la petite propriété (piquets, clôture, chemin), puis la suite du tutoriel avec les magasins de la ville,
-        // et la petite maison livrée avec le terrain (cachée jusqu'à l'achat). Code dans Editor/Tutoriel/.
-        // Appelée aussi par « Construire la carte principale » : reconstruire la carte ne fait plus perdre ce chantier.
-        public static void PoserTonTerrainEtLaSuite()
-        {
-            AjouterDepartApresTutoriel();
-            CompleterTonTerrain();
-            PoserSuiteTutoriel();
-            PoserMaisonDuTerrain();
-        }
-
-        static void Etape(string nom, System.Action action)
-        {
-            try { action(); }
-            catch (System.Exception erreur) { Debug.LogError($"Ranch : la mise à jour « {nom} » a échoué : {erreur.Message}"); }
-        }
+        // Etape et PoserTonTerrainEtLaSuite (aussi appelées par « Construire la carte principale ») sont dans
+        // Editor/Tutoriel/TonTerrainEtLaSuite.cs depuis le 2026-11-17 : un générateur ne dépend pas de Migrations/.
     }
 }

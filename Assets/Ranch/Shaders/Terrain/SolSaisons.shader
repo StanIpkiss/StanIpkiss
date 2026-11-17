@@ -315,7 +315,7 @@ Shader "Ranch/Terrain"
     }
     Dependency "AddPassShader" = "Hidden/Ranch/Terrain (Add Pass)"
     // (2026-11-08 : la copie « Base Pass » à nous, avec les saisons, rendait le lointain de la carte tout rose (« All subshaders removed », sans
-    // message d'erreur) ; au loin, le shader d'URP, sans saisons, en attendant de trouver la cause. SolSaisonsBase.shader reste dans le dossier.)
+    // message d'erreur) ; au loin, le shader d'URP, sans saisons, en attendant de trouver la cause. SolSaisonsBase.shader, plus référencé, est rangé dans Sauvegardes/Shaders-retires/ depuis le 2026-11-17.)
     Dependency "BaseMapShader" = "Hidden/Universal Render Pipeline/Terrain/Lit (Base Pass)"
     Dependency "BaseMapGenShader" = "Hidden/Universal Render Pipeline/Terrain/Lit (Basemap Gen)"
 

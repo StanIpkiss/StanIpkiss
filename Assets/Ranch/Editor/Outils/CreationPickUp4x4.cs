@@ -40,6 +40,9 @@ namespace Ranch
                 EditorUtility.DisplayDialog("Pick-up 4x4", "Il faut le modèle " + NomModele + ".fbx et le prefab " + CheminPrefab, "OK");
                 return;
             }
+            // Copie datée du prefab avant : la réparation écrase le rayon des roues, l'empattement, le siège et refait la caisse (2026-11-17).
+            string copie = Ranch.Editeur.SauvegardeAvant.Faire("pickup-reparer", CheminPrefab);
+            if (copie == null) { Debug.LogError($"[PickUp4x4] Copie de sécurité de {CheminPrefab} impossible : rien n'est touché."); return; }
             if (!ImportVehicules.AssurerPalette(chemin)) AssetDatabase.ImportAsset(chemin, ImportAssetOptions.ForceUpdate);
             var racine = PrefabUtility.LoadPrefabContents(CheminPrefab);
             try
@@ -90,7 +93,7 @@ namespace Ranch
 
                 AjouterPieces(m);
                 PrefabUtility.SaveAsPrefabAsset(racine, CheminPrefab);
-                Debug.Log($"[PickUp4x4] Réparé : modèle décalé de {ecart} ; taille {b.size.x:0.00} × {b.size.y:0.00} × {b.size.z:0.00} m.");
+                Debug.Log($"[PickUp4x4] Réparé : modèle décalé de {ecart} ; taille {b.size.x:0.00} × {b.size.y:0.00} × {b.size.z:0.00} m. Copie d'avant : {copie}.");
             }
             finally
             {
@@ -278,8 +281,9 @@ namespace Ranch
         static void CollisionsParMorceaux()
         {
             if (!AssetDatabase.LoadAssetAtPath<GameObject>(CheminPrefab)) { Debug.LogError("[PickUp4x4] Pas de prefab " + CheminPrefab); return; }
-            System.IO.Directory.CreateDirectory("Sauvegardes");
-            System.IO.File.Copy(CheminPrefab, "Sauvegardes/PickUp4x4-avant-collisions.prefab", true);
+            // copie datée (avant : une seule copie, écrasée à chaque passage)
+            string copie = Ranch.Editeur.SauvegardeAvant.Faire("pickup-collisions", CheminPrefab);
+            if (copie == null) { Debug.LogError($"[PickUp4x4] Copie de sécurité de {CheminPrefab} impossible : rien n'est touché."); return; }
             var racine = PrefabUtility.LoadPrefabContents(CheminPrefab);
             try
             {
@@ -289,7 +293,7 @@ namespace Ranch
                 if (caisse) Object.DestroyImmediate(caisse.gameObject);
                 AjouterCaisse(m);
                 PrefabUtility.SaveAsPrefabAsset(racine, CheminPrefab);
-                Debug.Log("[PickUp4x4] Prefab enregistré (copie d'avant : Sauvegardes/PickUp4x4-avant-collisions.prefab).");
+                Debug.Log($"[PickUp4x4] Prefab enregistré (copie d'avant : {copie}).");
             }
             finally { PrefabUtility.UnloadPrefabContents(racine); }
         }

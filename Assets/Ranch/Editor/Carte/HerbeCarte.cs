@@ -168,6 +168,14 @@ namespace Ranch.Editeur
             if (retouchesHerbeGardees != null) Debug.Log($"Ranch : retouches d'herbe à la main gardées ({casesHerbeGardees} cases).");
         }
 
+        // À la fin d'une chaîne de passes, réussie ou non (2026-11-17, relecture) : si elle s'est arrêtée avant SemerHerbeCarte, les retouches
+        // relevées restaient en mémoire, et le semis suivant (lancé seul, bien plus tard) les aurait remises à la place de celles du moment.
+        internal static void OublierRetouchesHerbeGardees()
+        {
+            retouchesHerbeGardees = null;
+            casesHerbeGardees = 0;
+        }
+
         [OutilRanch("Ranch/Carte/Oublier mes retouches d'herbe")]
         static void OublierRetouchesHerbe()
         {
@@ -194,7 +202,7 @@ namespace Ranch.Editeur
             // (relevées au début de la passe si elle les a gardées : ses étapes d'avant ont pu effacer de l'herbe peinte)
             int casesRetouchees = casesHerbeGardees;
             var retouches = retouchesHerbeGardees ?? LireRetouchesHerbe(donnees, n, nombre, out casesRetouchees);
-            retouchesHerbeGardees = null;
+            OublierRetouchesHerbeGardees();
 
             // Ce qui interdit l'herbe, marqué d'un coup sur la grille : chemins, routes, étangs, fleuve.
             var interdit = new bool[n, n];

@@ -1677,25 +1677,53 @@ namespace Ranch.Editeur
             Debug.Log($"Pick-up : {(deja ? "déplacé" : "posé")} à {ou:F0} ({(choisi ? "à l'objet sélectionné" : "à côté de John")}){(sauvegarde ? ", relié à la sauvegarde" : " (« Brancher la sauvegarde » le reliera)")}. Ajuster à la main si besoin, puis Ctrl+S.");
         }
 
-        // Repartir à zéro dans la carte principale : efface sa sauvegarde automatique (les parties nommées du menu [F10] restent).
+        // Repartir à zéro dans la carte principale : sa sauvegarde automatique est mise de côté (les parties nommées du menu [F10] restent).
+        // Depuis le 2026-11-17 : confirmation d'abord, et les fichiers sont DÉPLACÉS dans Sauvegardes/Avant-nouvelle-partie_<date>/
+        // (récupérables : les recopier à leur place), plus détruits.
         [OutilRanch("Ranch/Carte/Nouvelle partie (effacer la sauvegarde de la carte principale)")]
         public static void NouvellePartieCarte()
         {
             string chemin = Sauvegarde.Chemin("CartePrincipale");
-            int n = 0;
+            var fichiers = new System.Collections.Generic.List<string>();
             foreach (var f in new[] { chemin, chemin + ".bak", chemin + ".tmp" })
-                if (File.Exists(f)) { File.Delete(f); n++; }
-            Debug.Log(n > 0 ? "Sauvegarde : la carte principale repartira de zéro au prochain Play (les parties nommées du menu [F10] sont gardées)."
-                            : "Sauvegarde : pas de sauvegarde de la carte principale : le prochain Play part déjà de zéro.");
+                if (File.Exists(f)) fichiers.Add(f);
+            if (fichiers.Count == 0)
+            {
+                Debug.Log("Sauvegarde : pas de sauvegarde de la carte principale : le prochain Play part déjà de zéro.");
+                return;
+            }
+            if (!Application.isBatchMode && !EditorUtility.DisplayDialog("Nouvelle partie ?",
+                    "La partie en cours de la carte principale (sauvegarde automatique) est mise de côté : le prochain Play repart de zéro.\n\n" +
+                    "Elle est gardée dans Sauvegardes/Avant-nouvelle-partie_<date>/ (les 5 dernières). Les parties nommées du menu [F10] ne bougent pas.",
+                    "Nouvelle partie", "Annuler"))
+                return;
+            string copie = SauvegardeAvant.Faire("nouvelle-partie", fichiers.ToArray());
+            if (copie == null)
+            {
+                Debug.LogError("Sauvegarde : copie de la partie en cours impossible : rien n'a été effacé.");
+                return;
+            }
+            foreach (var f in fichiers) File.Delete(f);
+            Debug.Log($"Sauvegarde : la carte principale repartira de zéro au prochain Play (les parties nommées du menu [F10] sont gardées). " +
+                      $"L'ancienne partie est dans {copie} (la recopier à sa place pour la reprendre : {Path.GetDirectoryName(chemin)}).");
         }
 
         [OutilRanch("Ranch/Effacer les sauvegardes")]
         static void EffacerSauvegardes()
         {
-            var fichiers = Directory.GetFiles(Application.persistentDataPath, "sauvegarde_*");
+            // les copies mises de côté avant un tutoriel (« sauvegarde_<scène>.avant-tutoriel_<date>.json ») ne s'effacent jamais ici :
+            // elles sont le filet de sécurité de la partie de la carte (2026-11-17)
+            var fichiers = System.Array.FindAll(Directory.GetFiles(Application.persistentDataPath, "sauvegarde_*"),
+                f => !Path.GetFileName(f).Contains(".avant-tutoriel_"));
             if (fichiers.Length == 0)
             {
                 Debug.Log("Ranch : aucune sauvegarde à effacer.");
+                return;
+            }
+            // En batch (pas de dialogue possible) : rien n'est effacé, c'est irréversible (2026-11-17, relecture).
+            if (Application.isBatchMode)
+            {
+                Debug.LogWarning("Ranch : « Effacer les sauvegardes » demande une confirmation : en batch, rien n'est effacé.");
                 return;
             }
             if (!EditorUtility.DisplayDialog("Effacer les sauvegardes ?",

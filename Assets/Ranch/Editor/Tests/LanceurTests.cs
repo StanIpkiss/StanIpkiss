@@ -44,6 +44,13 @@ namespace Ranch.Editeur
         static void Lancer(string[] noms)
         {
             if (EditorApplication.isPlaying) return;
+            // Le banc ouvre une scène vide à la place de la scène ouverte : ses changements pas enregistrés seraient jetés.
+            // Hors batch, Unity propose de les enregistrer ; « Annuler » = pas de banc (2026-11-17).
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                Debug.Log("Banc : annulé (la scène ouverte a des changements que tu n'as pas voulu enregistrer ; rien n'est perdu).");
+                return;
+            }
             Directory.CreateDirectory(Path.GetDirectoryName(Banc.FichierDemande));
             File.WriteAllText(Banc.FichierDemande, string.Join(",", noms.Length == 0 ? new[] { "*" } : noms));
             // Les modèles que l'éditeur met en place seul au chargement (migrations « si incomplet ») : en batch, avant le mode Jeu.

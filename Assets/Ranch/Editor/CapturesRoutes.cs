@@ -20,6 +20,13 @@ namespace Ranch.Editeur
             ("tour-nord", 600, 58), ("route-stanley", 395, 272),
         };
 
+        // Les vues prises à chaque endroit : nom, azimut (°), distance (m), hauteur (m).
+        static readonly (string vue, float azimut, float distance, float hauteur)[] Vues =
+        {
+            ("sud", 200f, 55f, 40f), ("nord", 20f, 55f, 40f), ("pres-sud", 200f, 22f, 9f), ("pres-nord", 20f, 22f, 9f),
+            ("pres-est", 110f, 22f, 9f), ("pres-ouest", 290f, 22f, 9f),
+        };
+
         [OutilRanch("Ranch/Débogage/Captures des routes")]
         public static void Prendre()
         {
@@ -31,7 +38,13 @@ namespace Ranch.Editeur
             }
             string dossier = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Captures");
             Directory.CreateDirectory(dossier);
-            foreach (var ancien in Directory.GetFiles(dossier, "*.png")) File.Delete(ancien);
+            // seulement SES anciennes captures ({nom}-{vue}.png) : les autres images du dossier ne sont pas à cet outil (audit du 2026-11-17)
+            foreach (var (nom, _, _) in Endroits)
+                foreach (var (vue, _, _, _) in Vues)
+                {
+                    string ancien = Path.Combine(dossier, $"{nom}-{vue}.png");
+                    if (File.Exists(ancien)) File.Delete(ancien);
+                }
 
             var objet = new GameObject("CameraCaptures") { hideFlags = HideFlags.HideAndDontSave };
             var camera = objet.AddComponent<Camera>();
@@ -46,7 +59,7 @@ namespace Ranch.Editeur
             try
             {
                 foreach (var (nom, px, py) in Endroits)
-                    foreach (var (vue, azimut, distance, hauteur) in new[] { ("sud", 200f, 55f, 40f), ("nord", 20f, 55f, 40f), ("pres-sud", 200f, 22f, 9f), ("pres-nord", 20f, 22f, 9f), ("pres-est", 110f, 22f, 9f), ("pres-ouest", 290f, 22f, 9f) })
+                    foreach (var (vue, azimut, distance, hauteur) in Vues)
                     {
                         Vector3 cible = new Vector3(px - 400f, 0f, 400f - py);
                         cible.y = terrain.SampleHeight(cible) + terrain.transform.position.y;

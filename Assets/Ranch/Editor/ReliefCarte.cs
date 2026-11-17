@@ -9,8 +9,8 @@ namespace Ranch.Editeur
     // jouable. Dedans : un replat à hauteur fixe sous chaque lieu, des collines entre eux, des routes en pente douce.
     // Autour : une pente raide (le bord, infranchissable), puis des montagnes, enneigées en haut, pour la vue.
     // Les hauteurs sont en mètres au-dessus du fond de la vallée, qui est à y = 0 dans la scène.
-    // Le terrain (Genere/Carte/Relief.asset) est recalculé à chaque construction de la carte ; ses couches (herbe,
-    // roche…) sont créées une fois, puis gardées telles quelles.
+    // Le terrain (Genere/Carte/Relief.asset) est recalculé à chaque construction de la carte, après une copie (voir
+    // ConstruireCartePrincipale) ; ses couches (herbe, roche…) sont créées une fois, puis gardées telles quelles.
     public static partial class ConstructeurScene
     {
         const float TailleRelief = 2000f, HauteurMaxRelief = 320f, ProfondeurSousVallee = 20f;
@@ -71,7 +71,9 @@ namespace Ranch.Editeur
             var couches = CouchesRelief();
             var herbes = ModelesHerbe();
 
-            // Le terrain existant est réécrit (pas supprimé puis recréé au même endroit), puis enregistré tout de suite.
+            // Le terrain existant est réécrit (pas supprimé puis recréé au même endroit), puis enregistré tout de suite. Ses sculptures, passes,
+            // sol et herbe peints partent : ConstruireCartePrincipale le copie d'abord (Sauvegardes/Avant-reconstruction-carte_<date>/), garde les
+            // sculptures et les remet à la fin (2026-11-17, audit). Ne pas appeler ConstruireRelief d'ailleurs sans la même copie.
             const string chemin = DossierCarte + "/Relief.asset";
             var donnees = AssetDatabase.LoadAssetAtPath<TerrainData>(chemin);
             if (!donnees)

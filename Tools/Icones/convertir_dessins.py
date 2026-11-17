@@ -1,12 +1,23 @@
 # Convertit les dessins de Benjamin (traits noirs sur blanc) en images blanches sur fond transparent, teintables dans le jeu.
 #  - Vache_Decoupe.png : le contour de la vache, l'intérieur légèrement rempli, et les traits des morceaux (dans la bête seulement).
 #  - Hache.png : la hache pleine (silhouette remplie) ; Hache_Contour.png : ses traits seulement.
+#   python -I convertir_dessins.py <dossier des dessins> <dossier de sortie> [dessin de la vache = 11.png] [dessin de la hache = 12.png]
+import os
 import sys
 from collections import deque
 from PIL import Image, ImageDraw
 
+if len(sys.argv) < 3:
+    sys.exit("Usage : convertir_dessins.py <dossier des dessins> <dossier de sortie> [dessin de la vache = 11.png] [dessin de la hache = 12.png]")
 SOURCE = sys.argv[1]
 SORTIE = sys.argv[2]
+# les noms des dessins : ceux de Benjamin par défaut (11.png, 12.png), ou donnés en 3e et 4e arguments
+DESSIN_VACHE = sys.argv[3] if len(sys.argv) > 3 else "11.png"
+DESSIN_HACHE = sys.argv[4] if len(sys.argv) > 4 else "12.png"
+for _nom in (DESSIN_VACHE, DESSIN_HACHE):
+    if not os.path.isfile(os.path.join(SOURCE, _nom)):
+        sys.exit(f"Dessin introuvable : {os.path.join(SOURCE, _nom)}")
+os.makedirs(SORTIE, exist_ok=True)
 
 
 def masques(chemin):
@@ -53,7 +64,7 @@ def recadrer(im, marge=6):
 
 
 def vache():
-    l, h, trait, dedans = masques(SOURCE + "/11.png")
+    l, h, trait, dedans = masques(os.path.join(SOURCE, DESSIN_VACHE))
     # les traits des morceaux, à l'échelle de l'image (968 × 664) : collier, côtes, faux-filet, aloyau, cuisse ; poitrine et flanc
     lignes = Image.new("L", (l, h), 0)
     d = ImageDraw.Draw(lignes)
@@ -71,11 +82,11 @@ def vache():
                 a = max(a, 0.22)                                # l'intérieur, à peine teinté
                 a = max(a, lp[x, y] / 255.0 * 0.85)             # les morceaux, dans la bête seulement
             sp[x, y] = (255, 255, 255, int(a * 255))
-    recadrer(sortie).save(SORTIE + "/Vache_Decoupe.png")
+    recadrer(sortie).save(os.path.join(SORTIE, "Vache_Decoupe.png"))
 
 
 def hache():
-    l, h, trait, dedans = masques(SOURCE + "/12.png")
+    l, h, trait, dedans = masques(os.path.join(SOURCE, DESSIN_HACHE))
     pleine = Image.new("RGBA", (l, h), (255, 255, 255, 0))
     contour = Image.new("RGBA", (l, h), (255, 255, 255, 0))
     pp, cp = pleine.load(), contour.load()
@@ -85,10 +96,12 @@ def hache():
             cp[x, y] = (255, 255, 255, int(a * 255))
             pp[x, y] = (255, 255, 255, int((1.0 if dedans[y][x] else a) * 255))
     boite = pleine.getbbox()
+    if not boite:
+        sys.exit(f"{DESSIN_HACHE} : aucun trait trouvé (image blanche ?)")
     marge = 6
     boite = (max(0, boite[0] - marge), max(0, boite[1] - marge), min(l, boite[2] + marge), min(h, boite[3] + marge))
-    pleine.crop(boite).save(SORTIE + "/Hache.png")
-    contour.crop(boite).save(SORTIE + "/Hache_Contour.png")
+    pleine.crop(boite).save(os.path.join(SORTIE, "Hache.png"))
+    contour.crop(boite).save(os.path.join(SORTIE, "Hache_Contour.png"))
 
 
 vache()

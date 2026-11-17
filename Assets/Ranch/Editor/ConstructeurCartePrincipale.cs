@@ -1,3 +1,4 @@
+using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -333,9 +334,66 @@ namespace Ranch.Editeur
                 Debug.LogWarning("Ranch : quitte le mode Play avant de construire la carte principale.");
                 return;
             }
-            if (!ConfirmerReconstruction(CheminCartePrincipale)) return;
+            // Le relief existe déjà : il va être refait (2026-11-17, audit : sculptures, passes, sol et herbe peints partaient sans copie
+            // ni avertissement). Un seul dialogue, qui dit tout ; puis la copie, et rien n'est fait si elle échoue.
+            string cheminRelief = DossierCarte + "/Relief.asset";
+            bool reliefExiste = File.Exists(cheminRelief);
+            if (reliefExiste ? !ConfirmerReliefRefait() : !ConfirmerReconstruction(CheminCartePrincipale)) return;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            string copie = null;
+            if (reliefExiste)
+            {
+                copie = CopierAvantReconstruction(cheminRelief);
+                if (copie == null)
+                {
+                    if (!Application.isBatchMode)
+                        EditorUtility.DisplayDialog("Carte non reconstruite", "La copie de la scène et du relief n'a pas pu se faire (voir la console) : rien n'est fait.", "OK");
+                    return;
+                }
+            }
+            else if (File.Exists(CheminCartePrincipale))
+            {
+                // Pas de relief, mais une scène (2026-11-17, relecture) : elle est remplacée aussi, donc copiée avant ; rien n'est fait si la copie échoue.
+                string copieScene = null;
+                try { copieScene = SauvegardeAvant.Faire("reconstruction-carte", CheminCartePrincipale); }
+                catch (System.Exception e) { Debug.LogException(e); }
+                if (copieScene == null)
+                {
+                    Debug.LogError($"Ranch : la copie de {CheminCartePrincipale} avant la reconstruction n'a pas pu se faire : rien n'est fait.");
+                    if (!Application.isBatchMode)
+                        EditorUtility.DisplayDialog("Carte non reconstruite", "La copie de la scène n'a pas pu se faire (voir la console) : rien n'est fait.", "OK");
+                    return;
+                }
+            }
 
+            bool retouchesRemises = false;
+            try
+            {
+                ConstruireCartePrincipaleApresCopie(copie, ref retouchesRemises);
+            }
+            catch (System.Exception e)
+            {
+                // 2026-11-17 (relecture) : les fichiers d'état des passes sont déjà partis dans la copie ; on dit où, et on tente de remettre
+                // les sculptures sur le terrain tel qu'il est (sinon la référence manque et elles ne seraient plus gardées).
+                Debug.LogException(e);
+                if (copie == null)
+                {
+                    Debug.LogError("Ranch : la construction de la carte principale s'est arrêtée sur une erreur (voir au-dessus).");
+                    return;
+                }
+                Debug.LogError($"Ranch : la construction de la carte principale s'est arrêtée sur une erreur (voir au-dessus). Copie d'avant (scène, relief, " +
+                               $"terrains du fond, fichiers des passes) : {copie}. Pour revenir en arrière : remettre ces fichiers à leur place.");
+                // (Pas si l'erreur est venue pendant ou après RemettreRetouches : elles seraient ajoutées deux fois.)
+                if (!retouchesRemises)
+                    try { if (TerrainDeLaCarte()) RemettreRetouches(); }
+                    catch (System.Exception e2) { Debug.LogException(e2); }
+            }
+        }
+
+        // La construction elle-même, une fois la copie faite (« copie » : son dossier, ou null s'il n'y avait pas de relief à garder).
+        // « retouchesRemises » passe à vrai juste avant RemettreRetouches (lu par l'appelant si une erreur arrive).
+        static void ConstruireCartePrincipaleApresCopie(string copie, ref bool retouchesRemises)
+        {
             CreerDossier("Assets", "Ranch");
             CreerDossier(DossierRanch, "Genere");
             CreerDossier(DossierGenere, "Materiaux");
@@ -399,11 +457,96 @@ namespace Ranch.Editeur
             // Le chantier du tutoriel (départ de John, petite propriété, suite et magasins) : il se pose sur la carte construite.
             Etape("Ton terrain et la suite du tutoriel", PoserTonTerrainEtLaSuite);
             PasserALaNature(scene);
+            // Les sculptures gardées avant (CopierAvantReconstruction) : le terrain construit devient la référence, elles sont remises dessus.
+            if (copie != null)
+            {
+                retouchesRemises = true;   // dès ici : ne pas les remettre une deuxième fois si la suite échoue
+                RemettreRetouches();
+            }
 
             EditorSceneManager.SaveScene(scene, CheminCartePrincipale);
             AssetDatabase.SaveAssets();
             EditorPrefs.SetInt(CleVersionCartePrincipale, VersionGenerateur);
             Debug.Log($"Ranch : carte principale générée ({CheminCartePrincipale}). Appuie sur Play : John commence chez Stanley.");
+            if (copie != null)
+                Debug.Log($"Ranch : copie d'avant la reconstruction (scène, relief, fichiers des passes) : {copie}. Les passes du relief ne sont pas posées : " +
+                          "fenêtre « Relief de la carte » > « Tout refaire ».");
+        }
+
+        // Le dialogue de la reconstruction quand le relief existe déjà (il remplace ConfirmerReconstruction, qui ne parle que de la scène).
+        static bool ConfirmerReliefRefait()
+        {
+            if (Application.isBatchMode) return true;
+            return EditorUtility.DisplayDialog("Reconstruire la carte principale ?",
+                $"La scène {CheminCartePrincipale} est remplacée entièrement : ce que tu y as réglé à la main est perdu (les prefabs et ReglagesRanch " +
+                "ne sont pas touchés).\n\n" +
+                "Le relief (Genere/Carte/Relief.asset, partagé avec le tutoriel) est REFAIT depuis le générateur : la gorge, le désert agrandi, la vallée " +
+                "de l'ouest et les montagnes disparaissent (à reposer ensuite : fenêtre « Relief de la carte » > « Tout refaire »), ainsi que la peinture " +
+                "du sol et l'herbe peintes à la main.\n\n" +
+                "Tes sculptures du relief sont gardées et remises (celles faites depuis la dernière passe de la fenêtre).\n\n" +
+                "Avant tout : copie de la scène, du relief et des fichiers des passes dans Sauvegardes/Avant-reconstruction-carte_<date>/. " +
+                "Si la copie échoue, rien n'est fait.",
+                "Reconstruire", "Annuler");
+        }
+
+        // Les fichiers d'état des passes du relief (Sauvegardes/) : chacun décrit le relief d'AVANT une passe ; après une reconstruction ils
+        // décrivent l'ancien terrain, et « Refaire les montagnes » / « Tout refaire » remettraient cet ancien état. Ils partent dans la copie.
+        // (Gardés : Relief-retouches.bin et Relief-avant-derniere-passe.bin, réécrits juste avant ; Relief-avant-routes.asset ; Routes-surfaces.bin.)
+        static readonly string[] FichiersEtatPasses =
+        {
+            BaseReliefSud, AncienneBaseSud, CopieReliefSud,
+            BaseReliefDesert, BaseSolDesert, BaseSolEstDesert, BaseHerbeDesert,
+            BaseReliefTunnel,
+            BaseReliefFinition, BaseSolFinition, BaseSolMontagnes, BaseSolPrairie,
+            BaseSolAffleurements,
+            FichierSansRetouches, FichierHerbeSansRetouches,
+        };
+
+        // Avant d'écrire quoi que ce soit : la copie (scène, relief, terrains du fond), les sculptures gardées (GarderRetouches, sur le relief
+        // actuel), puis les fichiers d'état des passes déplacés dans la copie. Rend le dossier de la copie, ou null : la reconstruction ne se fait pas.
+        static string CopierAvantReconstruction(string cheminRelief)
+        {
+            var chemins = new System.Collections.Generic.List<string> { CheminCartePrincipale, cheminRelief };
+            for (int k = 0; k < 8; k++) chemins.Add($"{DossierCarte}/Fond{k}.asset");
+            string dossier;
+            try
+            {
+                dossier = SauvegardeAvant.Faire("reconstruction-carte", chemins.ToArray());
+                if (dossier == null || !File.Exists(Path.Combine(dossier, Path.GetFileName(cheminRelief))))
+                {
+                    Debug.LogError("Ranch : la copie du relief avant la reconstruction n'a pas pu se faire : rien n'est fait.");
+                    return null;
+                }
+                var donnees = AssetDatabase.LoadAssetAtPath<TerrainData>(cheminRelief);
+                if (donnees) GarderRetouches(donnees);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                Debug.LogError("Ranch : la copie avant la reconstruction a échoué : rien n'est fait.");
+                return null;
+            }
+            int deplaces = 0;
+            foreach (string fichier in FichiersEtatPasses)
+            {
+                string source = CheminSauvegardeSud(fichier);
+                if (!File.Exists(source)) continue;
+                try
+                {
+                    File.Move(source, Path.Combine(dossier, fichier));
+                    deplaces++;
+                }
+                catch (System.Exception e)
+                {
+                    // Un fichier qui ne part pas : on s'arrête avant de toucher au relief (ceux déjà déplacés sont dans la copie, à remettre à la main).
+                    Debug.LogException(e);
+                    Debug.LogError($"Ranch : {fichier} n'a pas pu être déplacé dans {dossier} : rien n'est reconstruit. Les {deplaces} fichiers déjà déplacés " +
+                                   "y sont : les remettre dans Sauvegardes/ pour revenir à l'état d'avant.");
+                    return null;
+                }
+            }
+            Debug.Log($"Ranch : {deplaces} fichiers d'état des passes du relief déplacés dans {dossier}.");
+            return dossier;
         }
 
         // Des murs invisibles un peu à l'intérieur de la pente du bord : on ne grimpe pas aux montagnes. Au sud, la vallée

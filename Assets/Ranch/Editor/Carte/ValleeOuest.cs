@@ -1129,24 +1129,81 @@ namespace Ranch.Editeur
             return bilan;
         }
 
+        // La copie complète avant chaque bouton de la fenêtre « Relief de la carte » (2026-11-17, audit : ils écrasaient le relief sans copie) :
+        // Relief.asset (hauteurs, peinture du sol, herbe peinte) et le fichier de la scène tel qu'il est enregistré, dans
+        // Sauvegardes/Avant-passe-relief_<date>/ (les 5 dernières gardées). La peinture du sol n'a pas de « retouches » remises comme le
+        // relief : cette copie est sa seule protection. Rend null (et le refus) si la copie n'a pas pu se faire : la passe ne se fait pas.
+        static string CopieAvantPasse(out string refus)
+        {
+            refus = null;
+            var terrain = TerrainDeLaCarte();
+            if (!terrain)
+            {
+                refus = "Pas de terrain « Relief » dans la scène ouverte : ouvre CartePrincipale. Rien n'est fait.";
+                return null;
+            }
+            // La copie prend le fichier de la scène tel qu'il est enregistré (2026-11-17, relecture) : des changements non enregistrés n'y
+            // seraient pas. On le dit, et on propose d'enregistrer d'abord (en batch : on continue, avec un avertissement).
+            var scene = terrain.gameObject.scene;
+            if (string.IsNullOrEmpty(scene.path) || scene.isDirty)
+            {
+                string message = string.IsNullOrEmpty(scene.path)
+                    ? "La scène n'a jamais été enregistrée : la copie ne la contiendra pas (seulement le relief)."
+                    : "La scène a des changements non enregistrés : la copie ne les contiendra pas.";
+                if (Application.isBatchMode) Debug.LogWarning("Ranch : " + message);
+                else
+                {
+                    int choix = EditorUtility.DisplayDialogComplex("Copie avant la passe", message + " Enregistrer d'abord ?",
+                                                                  "Enregistrer", "Annuler", "Continuer");
+                    if (choix == 1)
+                    {
+                        refus = "Annulé : rien n'est fait.";
+                        return null;
+                    }
+                    if (choix == 0 && !EditorSceneManager.SaveScene(scene))
+                    {
+                        refus = "La scène n'a pas été enregistrée : rien n'est fait.";
+                        return null;
+                    }
+                }
+            }
+            string relief = AssetDatabase.GetAssetPath(terrain.terrainData), dossier = null;
+            try { dossier = SauvegardeAvant.Faire("passe-relief", relief, scene.path); }
+            catch (System.Exception e) { Debug.LogException(e); }
+            if (dossier == null || !File.Exists(Path.Combine(dossier, Path.GetFileName(relief))))
+            {
+                refus = "La copie du relief n'a pas pu se faire (voir la console) : rien n'est fait.";
+                Debug.LogError("Ranch : " + refus);
+                return null;
+            }
+            return dossier;
+        }
+
         // Tout en un clic : retire ce qui est posé (vallée, puis gorge et tunnel), repose la gorge, puis la vallée et les montagnes.
         internal static string RefaireGorgeEtMontagnes()
         {
-            GarderRetouches();
-            GarderRetouchesHerbe();   // la peinture d'herbe à la main, avant que routes et désert ne touchent l'herbe (2026-11-09)
-            if (File.Exists(CheminSauvegardeSud(BaseReliefFinition))) AppliquerFinition(false);
-            if (File.Exists(CheminSauvegardeSud(BaseReliefTunnel))) AppliquerTunnel(false);
-            AppliquerTunnel(true);
-            string bilan = AppliquerFinition(true);
-            RemettreRetouches();
-            PasserALaNature(UnityEngine.SceneManagement.SceneManager.GetActiveScene());   // ces passes replantent de l'ancien décor
-            Debug.Log("Ranch : " + PoserAgenceFox(UnityEngine.SceneManagement.SceneManager.GetActiveScene()));
-            PeuplerArbres();           // les peuplements, sur le relief final (lot 3 du 2026-11-08)
-            PoserAffleurements();      // les pierres en relief et le sol des montagnes, après les arbres qu'elles évitent (2026-11-08)
-            SemerHerbeCarte();         // l'herbe 3D sur la zone jouable finale (2026-11-08)
-            PoserArbresAuSol(false);   // en dernier : le sol ne bouge plus (2026-11-08)
-            CarteFeuillesAutomne();     // les feuilles mortes autour des arbres, en automne (2026-11-08)
-            return bilan;
+            string copie = CopieAvantPasse(out string refus);
+            if (copie == null) return refus;
+            string bilan;
+            try
+            {
+                bilan = AvecRetouches(() =>
+                {
+                    if (File.Exists(CheminSauvegardeSud(BaseReliefFinition))) AppliquerFinition(false);
+                    if (File.Exists(CheminSauvegardeSud(BaseReliefTunnel))) AppliquerTunnel(false);
+                    AppliquerTunnel(true);
+                    return AppliquerFinition(true);
+                }, herbe: true);
+                PasserALaNature(UnityEngine.SceneManagement.SceneManager.GetActiveScene());   // ces passes replantent de l'ancien décor
+                Debug.Log("Ranch : " + PoserAgenceFox(UnityEngine.SceneManagement.SceneManager.GetActiveScene()));
+                PeuplerArbres();           // les peuplements, sur le relief final (lot 3 du 2026-11-08)
+                PoserAffleurements();      // les pierres en relief et le sol des montagnes, après les arbres qu'elles évitent (2026-11-08)
+                SemerHerbeCarte();         // l'herbe 3D sur la zone jouable finale (2026-11-08)
+                PoserArbresAuSol(false);   // en dernier : le sol ne bouge plus (2026-11-08)
+                CarteFeuillesAutomne();     // les feuilles mortes autour des arbres, en automne (2026-11-08)
+            }
+            finally { OublierRetouchesHerbeGardees(); }   // une erreur avant SemerHerbeCarte ne laisse pas d'herbe relevée en mémoire
+            return bilan + $"\nCopie d'avant : {copie}";
         }
 
         // La hauteur du relief du sud, retenue par Benjamin le 2026-11-06. Elle ne touche que le sud, pas les montagnes.
@@ -1162,29 +1219,43 @@ namespace Ranch.Editeur
 
         internal static string ToutRefaireLaCarte()
         {
-            GarderRetouches();
-            GarderRetouchesHerbe();   // la peinture d'herbe à la main, avant que routes et désert ne touchent l'herbe (2026-11-09)
-            RetirerEtapesCarte();
-            AppliquerReliefSud(HauteurReliefSud);
-            AppliquerDesert(true);
-            AppliquerTunnel(true);
-            string bilan = AppliquerFinition(true);
-            RemettreRetouches();
-            PasserALaNature(UnityEngine.SceneManagement.SceneManager.GetActiveScene());   // ces passes replantent de l'ancien décor
-            Debug.Log("Ranch : " + PoserAgenceFox(UnityEngine.SceneManagement.SceneManager.GetActiveScene()));
-            PeuplerArbres();           // les peuplements, sur le relief final (lot 3 du 2026-11-08)
-            PoserAffleurements();      // les pierres en relief et le sol des montagnes, après les arbres qu'elles évitent (2026-11-08)
-            SemerHerbeCarte();         // l'herbe 3D sur la zone jouable finale (2026-11-08)
-            PoserArbresAuSol(false);   // en dernier : le sol ne bouge plus (2026-11-08)
-            CarteFeuillesAutomne();     // les feuilles mortes autour des arbres, en automne (2026-11-08)
-            return bilan;
+            string copie = CopieAvantPasse(out string refus);
+            if (copie == null) return refus;
+            string bilan;
+            try
+            {
+                bilan = AvecRetouches(() =>
+                {
+                    RetirerEtapesCarte();
+                    AppliquerReliefSud(HauteurReliefSud);
+                    AppliquerDesert(true);
+                    AppliquerTunnel(true);
+                    return AppliquerFinition(true);
+                }, herbe: true);
+                PasserALaNature(UnityEngine.SceneManagement.SceneManager.GetActiveScene());   // ces passes replantent de l'ancien décor
+                Debug.Log("Ranch : " + PoserAgenceFox(UnityEngine.SceneManagement.SceneManager.GetActiveScene()));
+                PeuplerArbres();           // les peuplements, sur le relief final (lot 3 du 2026-11-08)
+                PoserAffleurements();      // les pierres en relief et le sol des montagnes, après les arbres qu'elles évitent (2026-11-08)
+                SemerHerbeCarte();         // l'herbe 3D sur la zone jouable finale (2026-11-08)
+                PoserArbresAuSol(false);   // en dernier : le sol ne bouge plus (2026-11-08)
+                CarteFeuillesAutomne();     // les feuilles mortes autour des arbres, en automne (2026-11-08)
+            }
+            finally { OublierRetouchesHerbeGardees(); }   // une erreur avant SemerHerbeCarte ne laisse pas d'herbe relevée en mémoire
+            return bilan + $"\nCopie d'avant : {copie}";
         }
 
-        // La carte d'origine : ni sud, ni désert agrandi, ni vallée de l'ouest.
+        // La carte d'origine : ni sud, ni désert agrandi, ni vallée de l'ouest. Les sculptures faites depuis la dernière passe sont gardées et
+        // remises sur la carte d'origine (2026-11-17, audit : elles étaient perdues), comme pour les autres boutons.
         internal static string ToutRetirerDeLaCarte()
         {
-            RetirerEtapesCarte();
-            return AppliquerReliefSud(0f);
+            string copie = CopieAvantPasse(out string refus);
+            if (copie == null) return refus;
+            string bilan = AvecRetouches(() =>
+            {
+                RetirerEtapesCarte();
+                return AppliquerReliefSud(0f);
+            }, herbe: false);
+            return bilan + $"\nCopie d'avant : {copie}";
         }
 
         // Le coin où le désert rejoint la vallée (2026-11-07, Benjamin : « répare cette colline ») : les cases du désert ne bougent pas pendant le rabotage

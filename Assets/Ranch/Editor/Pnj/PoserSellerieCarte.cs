@@ -15,13 +15,18 @@ namespace Ranch.Editeur
     //  - le pose derrière le comptoir de la boutique « BOOTS & SADDLES » (sinon sur le trottoir devant), sous « PNJ de Beckwood », avec
     //    ses horaires ; relançable (un sellier déjà près de l'enseigne n'est pas reposé).
     // Le prefab du sellier est créé TOUT SEUL après la compilation s'il manque (comme l'enclos de vente) : il n'y a plus qu'à le poser.
+    // Audit du 2026-11-17 : cherché PAR SON NOM dans tout Prefabs/ (rangé ailleurs que NPC/, il n'est plus recréé en double), et UNE SEULE
+    // FOIS (drapeau « fait » dans EditorPrefs, posé dès que le prefab existe) : supprimé ensuite par Benjamin, il ne revient pas tout seul
+    // (le menu « Poser la sellerie » le refait si besoin).
     [InitializeOnLoad]
     static class CreationSellier
     {
+        const string CleFait = "Ranch.CreationSellier.Fait";
+
         static CreationSellier() => EditorApplication.delayCall += () =>
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;
-            if (!AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Ranch/Prefabs/NPC/PnjSellier.prefab")) ConstructeurScene.PrefabDuSellier();
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorPrefs.GetBool(CleFait, false)) return;
+            if (ConstructeurScene.SellierExistant() || ConstructeurScene.PrefabDuSellier()) EditorPrefs.SetBool(CleFait, true);
         };
     }
 
@@ -119,10 +124,14 @@ namespace Ranch.Editeur
                       "Le déplacer si besoin, puis enregistrer la scène (Ctrl+S).", sellier);
         }
 
+        // Le prefab du sellier déjà fait, où qu'il soit rangé sous Prefabs/ (recherche par nom, comme TrouverPrefab) ; null s'il n'existe pas.
+        internal static GameObject SellierExistant() => TrouverPrefab("PnjSellier");
+
         // Le prefab du sellier : fait une fois à partir du marchand de la quincaillerie, jamais écrasé ensuite (c'est celui de Benjamin).
+        // Créé dans Prefabs/NPC ; s'il a été rangé ailleurs, c'est celui-là qui sert.
         internal static GameObject PrefabDuSellier()
         {
-            var deja = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabSellier);
+            var deja = SellierExistant();
             if (deja) return deja;
             // le modèle : le marchand de la quincaillerie (renommé par Benjamin : PnjMarchandQuincaillerie, avant PnjMarchandMateriel), sinon
             // n'importe quel marchand de Prefabs/NPC (un PNJ avec VendeurMenu)
