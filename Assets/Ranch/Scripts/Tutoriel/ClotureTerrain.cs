@@ -33,18 +33,73 @@ namespace Ranch
         [Tooltip("Pour vérifier : les piquets restent visibles quand la clôture se forme (les poteaux doivent être posés dessus).")]
         [SerializeField] bool garderLesPiquets;
 
+        [Tooltip("Le portail dans l'ouverture du chemin d'entrée (deux poteaux « PoteauPortail » et la barrière ; 2026-11-17, Benjamin : " +
+                 "« ajoute les clôtures du terrain avec une barrière ») : caché jusqu'à l'achat, ses poteaux reliés aux piquets voisins.")]
+        [SerializeField] GameObject portail;
+
         readonly List<Transform> sections = new List<Transform>();
 
         public bool Formee { get; private set; }
+
+        // Construite dans la carte (2026-11-17, Benjamin : « mets les clôtures du terrain ») : poteaux, lisses et portail sont dans la scène,
+        // les piquets cachés ; en jeu elle est déjà là (Former ne fait rien).
+        [SerializeField, HideInInspector] bool construiteDansLaCarte;
+        public bool ConstruiteDansLaCarte => construiteDansLaCarte;
 
         // Sans cela, une clôture formée en cours de jeu ne se cacherait pas dans la scène avant l'achat : les sections sont
         // cachées au lancement.
         void Awake()
         {
+            if (construiteDansLaCarte)
+            {
+                Formee = true;
+                return;
+            }
             foreach (Transform section in transform) section.gameObject.SetActive(false);
+            if (portail && !Formee) portail.SetActive(false);
         }
 
-        public void Former()
+        [Tooltip("Coché (2026-11-17, Benjamin : « mets les clôtures du terrain » ; « aucune barrière ») : la clôture et son portail sont posés dès " +
+                 "le lancement, dans la carte principale comme dans le tutoriel (Stanley donne le terrain dès le début). Décoché : elle se forme " +
+                 "quand le terrain est donné.")]
+        [SerializeField] bool poseeAuLancement = true;
+
+        void Start()
+        {
+            if (poseeAuLancement && !Formee) Former(immediat: true);
+        }
+
+#if UNITY_EDITOR
+        // Construit la clôture DANS LA SCÈNE (outil de l'éditeur) : sur les piquets tels qu'ils sont, avec le portail ; les piquets sont cachés.
+        // Relançable : l'ancienne construction est d'abord retirée. Rend les objets créés (pour l'annulation).
+        public List<GameObject> ConstruireDansLaCarte()
+        {
+            var crees = new List<GameObject>();
+            if (!piquets) piquets = GameObject.Find("Piquets Ton terrain");
+            if (!piquets) return crees;
+            foreach (var t in piquets.GetComponentsInChildren<Transform>(true))
+                if (t && t.name == "Section") DestroyImmediate(t.gameObject);
+            if (portail)
+                foreach (var t in portail.GetComponentsInChildren<Transform>(true))
+                    if (t && t.name == "SectionPortail") DestroyImmediate(t.gameObject);
+            sections.Clear();
+            ConstruireSurLesPiquets();
+            if (!garderLesPiquets) CacherLesPiquets();
+            if (portail) portail.SetActive(true);
+            foreach (var section in sections)
+            {
+                if (!section) continue;
+                section.localScale = Vector3.one;
+                section.gameObject.SetActive(true);
+                crees.Add(section.gameObject);
+            }
+            construiteDansLaCarte = true;
+            return crees;
+        }
+#endif
+
+        // « immediat » (le chargement d'une sauvegarde) : la clôture est là d'un coup, sans monter du sol.
+        public void Former(bool immediat = false)
         {
             if (Formee) return;
             Formee = true;
@@ -52,7 +107,18 @@ namespace Ranch
             if (piquets) ConstruireSurLesPiquets();
             else Debug.LogWarning("Ranch : la clôture n'a pas trouvé les piquets du terrain : elle se forme à l'ancien emplacement.", this);
             if (piquets && !garderLesPiquets) CacherLesPiquets();
-            StartCoroutine(Monter());
+            if (portail) portail.SetActive(true);
+            if (!immediat)
+            {
+                StartCoroutine(Monter());
+                return;
+            }
+            if (sections.Count == 0) foreach (Transform section in transform) sections.Add(section);
+            foreach (var section in sections)
+            {
+                section.localScale = Vector3.one;
+                section.gameObject.SetActive(true);
+            }
         }
 
         // Les poteaux sont posés SUR les piquets (enfants de chaque piquet) : on cache le bois et la tête des piquets, pas le piquet lui-même.
@@ -103,7 +169,8 @@ namespace Ranch
             {
                 var ancienne = transform.GetChild(i);
                 ancienne.SetParent(null);
-                Destroy(ancienne.gameObject);
+                if (Application.isPlaying) Destroy(ancienne.gameObject);
+                else DestroyImmediate(ancienne.gameObject);
             }
             sections.Clear();
 
@@ -123,6 +190,30 @@ namespace Ranch
                     Bloc("Lisse", section, vers / 2f + Vector3.up * hauteur, new Vector3(sectionLisse.x, sectionLisse.y, vers.magnitude),
                          Quaternion.LookRotation(vers.normalized), materielCloture);
             }
+            // Le portail : chaque poteau relié par deux lisses au piquet le plus proche (le trou entre le portail et la clôture se ferme).
+            if (portail)
+                foreach (Transform poteau in portail.transform)
+                {
+                    if (poteau.name != "PoteauPortail") continue;
+                    Vector3 pied = poteau.position - Vector3.up * (poteau.lossyScale.y * 0.5f);
+                    int proche = -1;
+                    float d = ecartMaxLisses;
+                    for (int k = 0; k < positions.Count; k++)
+                    {
+                        float e = Vector3.Distance(Vector3.ProjectOnPlane(positions[k] - pied, Vector3.up), Vector3.zero);
+                        if (e < d) { d = e; proche = k; }
+                    }
+                    if (proche < 0) continue;
+                    var lien = new GameObject("SectionPortail").transform;
+                    lien.SetParent(poteau.parent, false);
+                    lien.position = pied;
+                    sections.Add(lien);
+                    Vector3 vers = positions[proche] - pied;
+                    foreach (float hauteur in hauteursLisses)
+                        Bloc("Lisse", lien, vers / 2f + Vector3.up * hauteur, new Vector3(sectionLisse.x, sectionLisse.y, vers.magnitude),
+                             Quaternion.LookRotation(vers.normalized), materielCloture);
+                    lien.gameObject.SetActive(false);
+                }
             Debug.Log($"Ranch : clôture formée sur les {positions.Count} piquets de « {piquets.name} » (groupe en {piquets.transform.position}, " +
                       $"1er piquet en {positions[0]}, 1re section en {sections[0].position}).", this);
         }

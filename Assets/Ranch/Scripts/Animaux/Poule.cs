@@ -182,6 +182,50 @@ namespace Ranch
         // Appelé juste après Instantiate (avant Start) pour un poussin qui vient d'éclore.
         public void PreparerNaissance() => estNee = true;
 
+        // ───── Sauvegarde ─────
+
+        public static System.Collections.Generic.IReadOnlyList<Poule> Toutes => toutes;
+
+        // Recréée depuis une sauvegarde : Start ne remet pas l'âge, le poids ni la ponte de départ.
+        bool restauree;
+
+        // Son état à sauver. Dans les bras ou dans un véhicule : elle est sauvée dans son poulailler (au hasard dans l'enclos) ; sans
+        // poulailler (tout juste achetée), devant le joueur qui la tient.
+        public PouleSauvee Sauver()
+        {
+            Vector3 position = transform.position;
+            bool dehors = echappee;
+            if (activite == Activite.Tenue || activite == Activite.Transportee)
+            {
+                if (poulailler)
+                {
+                    position = poulailler.PointAleatoire();
+                    dehors = false;
+                }
+                else if (porteur) position = porteur.Joueur.transform.position + porteur.Joueur.transform.forward * 0.8f;
+            }
+            return new PouleSauvee
+            {
+                poulailler = poulailler ? poulailler.name : "", position = position, rotationY = transform.eulerAngles.y,
+                soif = soif, faim = faim, sante = sante, poids = poids, ageMinutes = ageMinutes, minutesAvantPonte = minutesAvantPonte,
+                echappee = dehors,
+            };
+        }
+
+        // Appelé juste après Instantiate (avant Start) pour une poule recréée depuis une sauvegarde.
+        public void PreparerRestauration(PouleSauvee sauvee, Poulailler sonPoulailler)
+        {
+            restauree = true;
+            poulailler = sonPoulailler;
+            echappee = sauvee.echappee && sonPoulailler;
+            soif = sauvee.soif;
+            faim = sauvee.faim;
+            sante = sauvee.sante;
+            poids = sauvee.poids;
+            ageMinutes = sauvee.ageMinutes;
+            minutesAvantPonte = sauvee.minutesAvantPonte;
+        }
+
         protected override void Awake()
         {
             base.Awake();
@@ -196,16 +240,20 @@ namespace Ranch
 
         void Start()
         {
-            poids = estNee ? poidsNaissance : poidsMaxAdulte;
-            ageMinutes = estNee ? 0f : minutesCroissance;
-            minutesAvantPonte = minutesEntrePontes;
+            if (!restauree)
+            {
+                poids = estNee ? poidsNaissance : poidsMaxAdulte;
+                ageMinutes = estNee ? 0f : minutesCroissance;
+                minutesAvantPonte = minutesEntrePontes;
+            }
             // Prise dans les bras dès sa création (achetée en boutique) : elle n'est dans aucun poulailler tant qu'on ne l'y a pas posée
             // (la pose s'en occupe), même si elle apparaît dans une zone de poulailler.
             if (activite != Activite.Tenue)
             {
                 if (!poulailler) poulailler = Poulailler.Contenant(transform.position);
                 // Poulailler plein : elle n'y est pas comptée (elle flâne là où elle est et ne pond pas).
-                if (poulailler && !poulailler.Accueillir(this))
+                // (échappée, recréée depuis une sauvegarde : elle garde son poulailler sans y tenir de place)
+                if (poulailler && !echappee && !poulailler.Accueillir(this))
                 {
                     Debug.LogWarning($"Ranch : {poulailler.name} est plein ({poulailler.MaxPoules} poules au plus) : cette poule n'y entre pas.", this);
                     poulailler = null;
@@ -230,8 +278,77 @@ namespace Ranch
         // Vrai si son poulailler était plein quand elle est arrivée.
         bool refusee;
 
+        // ───── Sur un pick-up (2026-11-17, Benjamin : « elle traverse le pick-up et elle tombe ») ─────
+        // Une poule LIBRE qui se trouve sur un véhicule à benne (posée, sautée, arrivée on ne sait comment) y passe d'office à sa place,
+        // figée : libre, elle flânait sur la tôle et le véhicule lui passait à travers en roulant.
+        float prochainControleBenne;
+
+        void MonterSiSurUnPickUp()
+        {
+            if (activite == Activite.Tenue || activite == Activite.Transportee || Time.time < prochainControleBenne) return;
+            prochainControleBenne = Time.time + 0.2f;
+            Vector3 haut = transform.position + Vector3.up * 0.4f;
+            if (!Physics.Raycast(haut, Vector3.down, out RaycastHit sous, 1.5f, ~0, QueryTriggerInteraction.Ignore)) return;
+            if (sous.collider == corps) return;
+            var benne = BennePoules.De(sous.collider);
+            if (!benne) return;
+            Noter($"libre sur le pick-up (sur « {sous.collider.name} », activité {activite}) : mise d'office dans la benne");
+            if (!benne.Accueillir(this, "libre sur le pick-up"))
+            {
+                // benne pleine : elle descend à côté
+                transform.position = sous.collider.bounds.ClosestPoint(transform.position + transform.forward * 3f) + transform.forward;
+            }
+        }
+
+        // Journal (éditeur) : Logs/Tests/poule.txt, ce que font les poules autour des véhicules.
+        static System.IO.StreamWriter journalPoule;
+        float prochainSuivi;
+
+        public static void Noter(string ligne)
+        {
+            Debug.Log($"Ranch : poule : {ligne}");
+#if UNITY_EDITOR
+            try
+            {
+                if (journalPoule == null)
+                {
+                    System.IO.Directory.CreateDirectory("Logs/Tests");
+                    journalPoule = new System.IO.StreamWriter("Logs/Tests/poule.txt", false) { AutoFlush = true };
+                    UnityEditor.EditorApplication.playModeStateChanged += e =>
+                    {
+                        if (e == UnityEditor.PlayModeStateChange.ExitingPlayMode) { journalPoule?.Dispose(); journalPoule = null; }
+                    };
+                }
+                journalPoule.WriteLine($"{Time.time,7:0.0}s {ligne}");
+            }
+            catch (System.Exception) { }
+#endif
+        }
+
+        void SuivreDansLeJournal()
+        {
+#if UNITY_EDITOR
+            if (Time.time < prochainSuivi) return;
+            prochainSuivi = Time.time + 1f;
+            if (activite == Activite.Transportee)
+            {
+                Noter($"{name} transportée : parent « {(transform.parent ? transform.parent.name : "aucun")} », locale {transform.localPosition:F2}, monde {transform.position:F2}");
+                return;
+            }
+            // libre près d'un véhicule : où elle est par rapport à lui
+            foreach (var v in FindObjectsByType<Vehicule>(FindObjectsSortMode.None))
+            {
+                if ((v.transform.position - transform.position).sqrMagnitude > 16f) continue;
+                Noter($"{name} libre ({activite}, tenue : {(porteur ? "oui" : "non")}) à {(v.transform.InverseTransformPoint(transform.position)):F2} dans le repère de « {v.name} »");
+                break;
+            }
+#endif
+        }
+
         void Update()
         {
+            MonterSiSurUnPickUp();
+            SuivreDansLeJournal();
             // Dans un véhicule, tout est figé (jauges, santé) : le trajet ne la pénalise pas.
             if (activite != Activite.Transportee) EvoluerAvecLeTemps(Temps.MinutesEcoulees);
             // Perchée sur un abreuvoir, une mangeoire, un coffre ou une autre bête : elle redescend d'abord.
@@ -494,16 +611,23 @@ namespace Ranch
             transform.SetParent(place, false);
             transform.localPosition = positionLocale;
             transform.localRotation = Quaternion.identity;
-            // Le corps reste actif (on peut la viser pour la reprendre), sans gêner le pick-up.
+            // Le corps reste actif (on peut la viser pour la reprendre), sans gêner le pick-up : aucun de ses morceaux ne la touche
+            // (avant : seulement le « Corps », et les ridelles la poussaient).
             corps.enabled = true;
-            Physics.IgnoreCollision(corps, transporteur.CorpsDuVehicule, true);
+            collidersIgnores = transporteur is BennePoules benne ? benne.CollidersDuVehicule
+                : transporteur.CorpsDuVehicule ? new[] { transporteur.CorpsDuVehicule } : new Collider[0];
+            foreach (var c in collidersIgnores) if (c) Physics.IgnoreCollision(corps, c, true);
         }
+
+        Collider[] collidersIgnores;
 
         public void Interagir(Mains mains)
         {
             if (vehicule != null)
             {
-                Physics.IgnoreCollision(corps, vehicule.CorpsDuVehicule, false);
+                if (collidersIgnores != null)
+                    foreach (var c in collidersIgnores) if (c) Physics.IgnoreCollision(corps, c, false);
+                collidersIgnores = null;
                 vehicule.RetirerPoule(this);
                 vehicule = null;
             }
@@ -526,6 +650,10 @@ namespace Ranch
             Vector3 devant = joueur.position + joueur.forward * 0.8f + Vector3.up;
             Vector3 sol = Physics.Raycast(devant, Vector3.down, out RaycastHit impact, 3f, ~0, QueryTriggerInteraction.Ignore)
                 ? impact.point : devant + Vector3.down;
+            // Lâchée sur un pick-up : à sa place dans la benne (posée libre, elle flânait et tombait en roulant).
+            var benne = impact.collider ? BennePoules.De(impact.collider) : null;
+            Noter($"posée par le joueur sur « {(impact.collider ? impact.collider.name : "rien")} » à {sol:F2}{(benne ? " → benne" : "")}");
+            if (benne) return benne.Recevoir(porteur) ? null : "La benne est pleine";
             var ici = Poulailler.Contenant(sol);
             if (ici && !ici.Accueillir(this)) return $"Ce poulailler est plein ({ici.MaxPoules} poules au plus)";
             if (ici && ici != poulailler)

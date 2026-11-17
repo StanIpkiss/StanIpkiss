@@ -313,6 +313,8 @@ namespace Ranch
         void OuvrirSceneSuivante()
         {
             Debug.Log($"Ranch : tutoriel : ouverture de « {sceneSuivante} ».", this);
+            // La partie du tutoriel continue dans la carte principale (argent, terrain, poules, objets…) : elle y est transmise et reprise.
+            Sauvegarde.TransmettreA(System.IO.Path.GetFileNameWithoutExtension(sceneSuivante));
             // John commencera devant « Ton terrain » dans la carte (ArriveeApresTutoriel).
             ArriveeApresTutoriel.EnAttente = true;
             ArriveeApresTutoriel.SuiteActive = true;

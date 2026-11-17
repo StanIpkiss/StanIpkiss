@@ -641,6 +641,10 @@ namespace Ranch
                 visible = !cache;
                 foreach (var r in rendus) if (r) r.enabled = visible;
             }
+            // Pendant un mini-jeu, il n'y a pas de bras à faire atteindre l'objet : le point de tenue revient à zéro, l'objet est exactement là
+            // où son script le met devant la caméra (2026-11-16 : le décalage gardé d'avant le mini-jeu sortait le panier de l'image au
+            // ramassage des œufs).
+            if (mains && mains.MiniJeuEnCours && mains.PointDeTenue && mains.PointDeTenue != cameraJoueur) mains.PointDeTenue.localPosition = Vector3.zero;
             if (cache || !controleurValide || !AnimatorPret())
             {
                 lacetCorps = transform.eulerAngles.y;

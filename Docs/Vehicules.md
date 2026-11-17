@@ -29,6 +29,19 @@ Sous-classe de `Vehicule` (monter, descendre, klaxon, garage inchangés) qui rem
 CharacterController (capsule : l'avant et l'arrière dépassent), siège derrière le volant. Boîte à gants, feux : pas
 encore branchés.
 
+**Collisions par morceaux** (2026-11-17, Benjamin : « collision d'un seul bloc : je ne peux pas mettre une poule ») : la « Caisse » n'est
+plus une boîte unique mais des boîtes calculées sur le modèle (`CreationPickUp4x4.AjouterCaisse`) : Chassis (sous le plancher), Cabine
+(portières → toit), Capot, BenneGauche / BenneDroite / BenneAvant (jusqu'au haut du hayon), la benne OUVERTE au-dessus de son plancher
+(bas du hayon) ; le hayon a sa BoxCollider (elle suit son ouverture). Outil « Véhicules › Pick-up 4x4 : collisions par morceaux » (le
+prefab, copie d'avant dans `Sauvegardes/` ; la console donne les cotes). Le dessous de la benne est sa propre boîte « Benne »
+avec **`BennePoules`** (`BennePoules.cs` : rangée d'abord dans `ITransportePoules.cs`, elle était un script manquant dans le prefab ;
+un MonoBehaviour doit être dans un fichier à son nom ; 2026-11-17 : « je ne peux pas mettre la poule dans le pick-up ») : poule dans les bras,
+viser la benne, [E] « Mettre la poule dans la benne » (pas pendant qu'on conduit ; `poulesMax` 4) ; elle suit le véhicule, on la
+reprend en la visant ; sans poule, la benne renvoie au véhicule (monter, ouvrir…). Viser n'importe quel morceau du pick-up, ou y
+LÂCHER la poule, la met aussi dans la benne (`BennePoules.De`) ; transportée, elle ignore tous les colliders du véhicule (2026-11-17 :
+lâchée, elle était posée libre, flânait et tombait en roulant). Toute poule LIBRE dont le sol est un pick-up à benne y passe
+d'office (`Poule.MonterSiSurUnPickUp`) ; journal `Logs/Tests/poule.txt` (posée sur quoi, mise dans la benne, position chaque seconde).
+
 **Colonne des actions** (2026-11-15) : `Vehicule` est un `IActionsColonne` et propose **ce qu'on vise** (`PieceVisee` : le
 regard contre la boîte de chaque `PieceOuvrante`, 4 m) : la pièce d'entrée (`entree`, portière conducteur) → « Monter » puis
 « Ouvrir / Fermer » ; une autre pièce → seulement elle ([E] tout de suite) ; la caisse → « Monter ». Grisée (« Trop loin »)

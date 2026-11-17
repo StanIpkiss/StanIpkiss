@@ -19,6 +19,17 @@ namespace Ranch
         public float cumulJauges, minutesSuivies, cumulNoteNourriture, unitesMangees;
     }
 
+    // Une poule (Poule.Sauver) : son poulailler (par son nom, vide : aucun), sa place et ses jauges.
+    [Serializable]
+    public class PouleSauvee
+    {
+        public string poulailler;
+        public Vector3 position;
+        public float rotationY;
+        public float soif, faim, sante, poids, ageMinutes, minutesAvantPonte;
+        public bool echappee;
+    }
+
     [Serializable]
     public class LotSauve
     {
@@ -56,6 +67,34 @@ namespace Ranch
             public int amelioration;
             // Relié à la source : le stock de sa citerne.
             public float stock;
+        }
+
+        // Un poulailler (2026-11-16) : acheté à l'agence (rang 1 à 3 : recréé à sa place) ou de la scène (rang 0), ses nids, ses
+        // mangeoires et ses abreuvoirs.
+        [Serializable]
+        class PoulaillerSauve
+        {
+            public string nom;
+            public int rang;
+            public Vector3 position;
+            public float rotationY;
+            // Par nid : le nombre d'œufs, et les minutes avant l'éclosion de l'œuf qui couve (-1 : aucun).
+            public int[] oeufsNids;
+            public float[] eclosions;
+            public List<EquipementSauve> mangeoires = new List<EquipementSauve>();
+            public List<EquipementSauve> abreuvoirs = new List<EquipementSauve>();
+        }
+
+        // Une mangeoire ou un abreuvoir d'un poulailler : « index » dans sa liste ; au-delà de ceux d'origine, posé par le joueur
+        // (rang du modèle dans les réglages, place dans le repère du poulailler).
+        [Serializable]
+        class EquipementSauve
+        {
+            public int index, rang;
+            public Vector3 position;
+            public float rotationY;
+            public LotSauve lot;
+            public float eau;
         }
 
         [Serializable]
@@ -129,6 +168,11 @@ namespace Ranch
             public float vehiculeJoueurRotationY;
             // Sauvé au volant de son pick-up : il y est remis au rechargement (2026-11-16, Benjamin : « il est à côté du véhicule »).
             public bool joueurAuVolant;
+            // La suite du tutoriel (carte principale, 2026-11-16) : le nom de l'étape en cours (« fin » : toutes faites) ; vide = pas de suite dans
+            // la scène, ou ancienne sauvegarde (rien n'est passé). Au chargement, les étapes d'avant sont passées d'office (comme [F9]).
+            public string etapeSuite;
+            // Les terrains achetés à leur pancarte (PanneauTerrain, « Ton terrain ») : par leur nom.
+            public List<string> terrainsAchetes = new List<string>();
             // Le jour (0 dans les anciennes sauvegardes : on garde alors l'heure de départ) et l'heure.
             public int jour;
             public float heure;
@@ -163,6 +207,11 @@ namespace Ranch
             public List<HerbeTerrain.CaseBroutee> herbeBroutee = new List<HerbeTerrain.CaseBroutee>();
             public List<TasSauve> tas = new List<TasSauve>();
             public List<BeteSauvee> betes = new List<BeteSauvee>();
+            // Les poules et les poulaillers (2026-11-16) ; poulesSauvees faux = ancienne sauvegarde (ceux de la scène restent tels quels).
+            public bool poulesSauvees;
+            public List<PoulaillerSauve> poulaillers = new List<PoulaillerSauve>();
+            public List<PouleSauvee> poules = new List<PouleSauvee>();
+            public List<Vector3> oeufsAuSol = new List<Vector3>();
             // Les terrains achetés qui attendent dans chaque propriété d'être installés.
             public List<ProprieteSauvee> proprietes = new List<ProprieteSauvee>();
             // Une partie sauvegardée à la main (menu de partie, [F10]) : son nom, sa date et les statistiques du playtest.
@@ -188,6 +237,8 @@ namespace Ranch
             public List<int> terrainsEnAttente = new List<int>();
             // Les éléments de départ rangés dans le stock (par leur nom).
             public List<string> elementsEnStock = new List<string>();
+            // Les poulaillers achetés pas encore posés (rangs).
+            public List<int> poulaillersEnAttente = new List<int>();
         }
 
         [SerializeField] ReglagesRanch reglages;
@@ -228,26 +279,169 @@ namespace Ranch
         static string chargementEnAttente;
         public static void DemanderChargement(string fichier) => chargementEnAttente = fichier;
 
+        // Vrai pendant le chargement d'une sauvegarde (étapes du tutoriel passées d'office, puis l'état remis) : un écran noir le
+        // cache, les annonces se taisent, la clôture et la maison du terrain se posent sans animation.
+        public static bool Reprise { get; private set; }
+
+        const string FinSuite = "fin";
+
         // Une frame après le lancement : tout le monde a fait son Start (stock de départ, etc.),
         // on peut alors remplacer l'état de départ par celui de la sauvegarde.
         IEnumerator Start()
         {
+            Reprise = false;
+            // Le tutoriel (copie de la carte principale, qui a sa sauvegarde) : il a ses propres sauvegardes (SauvegardeTutoriel) ; celle-ci
+            // ne lit ni n'écrit rien.
+            if (FindFirstObjectByType<CinematiqueArrivee>(FindObjectsInactive.Include))
+            {
+                enabled = false;
+                yield break;
+            }
             chemin = Chemin(SceneManager.GetActiveScene().name);
             temps = FindAnyObjectByType<Temps>();
+            // Liens perdus dans la scène (2026-11-17 : la carte principale n'avait plus de joueur relié : [F5] et le chargement plantaient) :
+            // retrouvés et signalés.
+            if (!joueur)
+            {
+                joueur = FindAnyObjectByType<Joueur>();
+                Debug.LogWarning($"Ranch : sauvegarde : le joueur n'était plus relié : {(joueur ? "retrouvé au lancement" : "AUCUN joueur dans la scène")}.", this);
+                if (!joueur) yield break;
+            }
+            if (!vehiculeJoueur)
+            {
+                var pickUp = GameObject.Find("Pick-up du joueur");
+                if (pickUp) vehiculeJoueur = pickUp.GetComponent<Vehicule>();
+            }
             if (!reglages.sauvegardeActive) yield break;
             yield return null;
+            string fichier = null;
+            Partie partie = null;
             if (chargementEnAttente != null)
             {
                 // Une partie choisie dans le menu : c'est elle qu'on charge, pas la dernière sauvegarde.
-                string choisie = chargementEnAttente;
+                fichier = chargementEnAttente;
                 chargementEnAttente = null;
-                Charger(choisie);
+                partie = Lire(fichier);
             }
-            // Le fichier, sinon sa copie précédente (.bak) s'il est illisible.
-            else if (chargerAuLancement && File.Exists(chemin) && !Charger(chemin) && File.Exists(chemin + ".bak"))
-                Charger(chemin + ".bak");
+            else if (chargerAuLancement && File.Exists(chemin) && !PartieNeuve())
+            {
+                // Le fichier, sinon sa copie précédente (.bak) s'il est illisible.
+                fichier = chemin;
+                partie = Lire(chemin);
+                if (partie == null && File.Exists(chemin + ".bak")) partie = Lire(fichier = chemin + ".bak");
+            }
+            if (partie != null)
+            {
+                Reprise = true;
+                // La suite du tutoriel d'abord : ses étapes passées d'office règlent le monde (terrain acheté, maison…), puis
+                // l'argent, les objets et la position de la sauvegarde remplacent ce qu'elles ont donné.
+                yield return AvancerSuite(partie.etapeSuite);
+                Appliquer(partie, fichier);
+                Reprise = false;
+            }
             // Même après un échec de chargement, on peut sauvegarder à nouveau.
             prete = true;
+        }
+
+        void OnDestroy() => Reprise = false;
+
+        // ───── Du tutoriel à la carte principale (2026-11-17, Benjamin : « on fait tout dans le tutoriel, et une fois fini, on continue dans
+        // la carte principale ») ─────
+        // Le tutoriel est une copie de la carte principale (mêmes objets, mêmes noms) : sa partie (argent, terrain, maison, poules, œufs,
+        // objets, heure, dette…) est écrite comme la sauvegarde de la scène « sceneCible », et sera relue à son ouverture
+        // (DemanderChargement). Faux : rien d'écrit (pas de Sauvegarde dans la scène, ou sauvegarde coupée dans les réglages).
+        public static bool TransmettreA(string sceneCible)
+        {
+            var s = FindFirstObjectByType<Sauvegarde>(FindObjectsInactive.Include);
+            if (!s || !s.reglages || !s.reglages.sauvegardeActive) return false;
+            if (!s.joueur) s.joueur = FindAnyObjectByType<Joueur>();
+            if (!s.joueur) return false;
+            if (!s.temps) s.temps = FindAnyObjectByType<Temps>();
+            if (!s.vehiculeJoueur)
+            {
+                var pickUp = GameObject.Find("Pick-up du joueur");
+                if (pickUp) s.vehiculeJoueur = pickUp.GetComponent<Vehicule>();
+            }
+            string fichier = Chemin(sceneCible);
+            if (!s.Ecrire(JsonUtility.ToJson(s.Construire(), true), fichier)) return false;
+            DemanderChargement(fichier);
+            Debug.Log($"Ranch : sauvegarde : la partie du tutoriel est transmise à « {sceneCible} » ({fichier}) : elle y sera reprise.");
+            return true;
+        }
+
+        // Clé d'EditorPrefs posée par le bouton « TOUT LANCER : la suite du tutoriel » : le prochain Play ne relit pas la sauvegarde
+        // automatique (sans l'effacer). Lue une fois.
+        public const string CleSansSauvegardeAuProchainPlay = "Ranch.SansSauvegardeAuProchainPlay";
+
+        // Une partie qui commence : la carte ouverte à la fin du tutoriel (une nouvelle partie, pas la reprise de l'ancienne), ou le
+        // bouton de la suite du tutoriel. La sauvegarde automatique n'est alors pas relue ([F5] l'écrasera).
+        static bool PartieNeuve()
+        {
+            bool neuve = ArriveeApresTutoriel.SuiteActive;
+#if UNITY_EDITOR
+            if (UnityEditor.EditorPrefs.GetBool(CleSansSauvegardeAuProchainPlay))
+            {
+                UnityEditor.EditorPrefs.DeleteKey(CleSansSauvegardeAuProchainPlay);
+                neuve = true;
+            }
+#endif
+            if (neuve) Debug.Log("Ranch : sauvegarde : nouvelle partie (la sauvegarde automatique n'est pas relue ; [F5] la remplacera).");
+            return neuve;
+        }
+
+        // Un écran noir pendant que les étapes d'avant sont passées (moins d'une seconde).
+        void OnGUI()
+        {
+            if (!Reprise) return;
+            GUI.depth = -1000;
+            GUI.color = Color.black;
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            GUI.Label(new Rect(20f, 20f, 400f, 30f), Langue.T("Chargement de la sauvegarde…"));
+        }
+
+        // L'étape de la suite du tutoriel en cours (« fin » : toutes faites ; null : pas de suite dans la scène).
+        static string EtapeSuiteEnCours()
+        {
+            var etapes = EtapeAvecStanley.SuiteDuTutoriel();
+            if (etapes.Count == 0) return null;
+            foreach (var etape in etapes)
+                if (!etape.Terminee) return etape.name;
+            return FinSuite;
+        }
+
+        // Passe d'office (comme [F9]) les étapes de la suite d'avant celle sauvegardée, puis laisse celle-ci commencer (depuis son début) :
+        // ce qu'elle donne en commençant (argent, inventaire vidé) passe AVANT que la sauvegarde ne remette l'argent et les objets.
+        IEnumerator AvancerSuite(string etapeSauvee)
+        {
+            if (string.IsNullOrEmpty(etapeSauvee)) yield break;
+            var etapes = EtapeAvecStanley.SuiteDuTutoriel();
+            if (etapes.Count == 0) yield break;
+            int cible = etapeSauvee == FinSuite ? etapes.Count : etapes.FindIndex(e => e.name == etapeSauvee);
+            if (cible < 0)
+            {
+                Debug.LogWarning($"Ranch : sauvegarde : l'étape du tutoriel « {etapeSauvee} » n'existe plus dans la scène : la suite repart de sa première étape.");
+                yield break;
+            }
+            for (int i = 0; i < cible; i++)
+            {
+                var etape = etapes[i];
+                float limite = Time.unscaledTime + 10f;
+                yield return new WaitUntil(() => etape.EnCours || etape.Terminee || Time.unscaledTime > limite);
+                if (!etape.Terminee) etape.PasserMaintenant();
+                if (!etape.Terminee)
+                {
+                    Debug.LogWarning($"Ranch : sauvegarde : l'étape du tutoriel « {etape.name} » n'a pas pu être passée : la suite reprend là.", etape);
+                    yield break;
+                }
+            }
+            if (cible < etapes.Count)
+            {
+                var visee = etapes[cible];
+                float limite = Time.unscaledTime + 10f;
+                yield return new WaitUntil(() => visee.EnCours || visee.Terminee || Time.unscaledTime > limite);
+            }
+            Debug.Log($"Ranch : sauvegarde : suite du tutoriel reprise à « {etapeSauvee} » ({cible} étape(s) passée(s)).");
         }
 
         void Update()
@@ -341,6 +535,7 @@ namespace Ranch
                 dette = Dette.Instantane(),
                 contratFox = ContratFox.Instantane(),
                 volReed = VolReed.Instantane(),
+                etapeSuite = EtapeSuiteEnCours(),
                 jour = temps ? temps.Jour : 0,
                 heure = temps ? temps.Heure : 0f,
                 joueur = PositionJoueurASauver(),
@@ -376,6 +571,9 @@ namespace Ranch
             // La disposition du ranch (organisée au PC) : les éléments déplaçables, et les terrains posés.
             foreach (var element in Deplacable.Tous)
             {
+                // (un poulailler acheté est sauvé avec les poulaillers : il est recréé)
+                var poulailler = element.GetComponent<Poulailler>();
+                if (poulailler && poulailler.Rang > 0) continue;
                 var paturage = element.GetComponent<Paturage>();
                 Vector3 position = element.transform.position;
                 float rotationY = element.transform.eulerAngles.y;
@@ -385,6 +583,9 @@ namespace Ranch
                     partie.elements.Add(new ElementSauve { nom = element.name, position = position, rotationY = rotationY });
             }
             SauverObjets(partie);
+            SauverPoules(partie);
+            foreach (var panneau in FindObjectsByType<PanneauTerrain>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (panneau.Achete) partie.terrainsAchetes.Add(panneau.name);
             // Tous les pâturages, même rangés au stock (inactifs) : le chargement les relit tous aussi.
             foreach (var paturage in FindObjectsByType<Paturage>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
@@ -414,7 +615,11 @@ namespace Ranch
                 partie.tas.Add(new TasSauve { nom = tas.name, quantite = tas.Quantite });
             foreach (var zone in ZoneRanch.Toutes)
             {
-                var sauvee = new ProprieteSauvee { nom = zone.name, terrainsEnAttente = new List<int>(zone.TerrainsEnAttente) };
+                var sauvee = new ProprieteSauvee
+                {
+                    nom = zone.name, terrainsEnAttente = new List<int>(zone.TerrainsEnAttente),
+                    poulaillersEnAttente = new List<int>(zone.PoulaillersEnAttente),
+                };
                 foreach (var element in zone.ElementsEnStock) sauvee.elementsEnStock.Add(element.name);
                 partie.proprietes.Add(sauvee);
             }
@@ -447,21 +652,25 @@ namespace Ranch
             }
         }
 
-        // Faux si le fichier est illisible : il est gardé à côté (.illisible) et rien n'est restauré.
-        bool Charger(string fichier)
+        // Null si le fichier est illisible : il est gardé à côté (.illisible) et rien n'est restauré.
+        static Partie Lire(string fichier)
         {
-            Partie partie;
             try
             {
-                partie = JsonUtility.FromJson<Partie>(File.ReadAllText(fichier));
+                var partie = JsonUtility.FromJson<Partie>(File.ReadAllText(fichier));
                 if (partie == null) throw new Exception("fichier vide");
+                return partie;
             }
             catch (Exception e)
             {
                 Debug.LogError($"Ranch : sauvegarde illisible ({fichier}) : {e.Message}. Elle est gardée en .illisible, la partie repart de la scène.");
                 try { File.Copy(fichier, fichier + ".illisible", true); } catch (Exception) { }
-                return false;
+                return null;
             }
+        }
+
+        void Appliquer(Partie partie, string fichier)
+        {
             try
             {
                 Restaurer(partie);
@@ -473,7 +682,6 @@ namespace Ranch
                                $"incomplète : {e}");
                 if (interfaceJeu) interfaceJeu.AfficherMessage("Sauvegarde chargée en partie (voir la console)");
             }
-            return true;
         }
 
         void Restaurer(Partie partie)
@@ -493,6 +701,12 @@ namespace Ranch
             Dette.Restaurer(partie.dette);
             ContratFox.Restaurer(partie.contratFox);
             VolReed.Restaurer(partie.volReed);
+
+            // Les terrains achetés à leur pancarte (d'ordinaire déjà achetés par les étapes du tutoriel passées) : clôture et maison
+            // posées, AVANT la disposition (la maison livrée peut avoir été déplacée au PC).
+            if (partie.terrainsAchetes != null)
+                foreach (var panneau in FindObjectsByType<PanneauTerrain>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (!panneau.Achete && partie.terrainsAchetes.Contains(panneau.name)) panneau.AcheterGratuitement();
 
             // La disposition d'abord (elle emmène ce qu'elle contient), puis le reste à sa place.
             foreach (var sauve in partie.elements)
@@ -514,6 +728,7 @@ namespace Ranch
                     if (zone.name == sauvee.nom)
                     {
                         zone.RestaurerTerrains(sauvee.terrainsEnAttente);
+                        if (partie.poulesSauvees) zone.RestaurerPoulaillers(sauvee.poulaillersEnAttente);
                         foreach (var element in FindObjectsByType<Deplacable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                             if (sauvee.elementsEnStock.Contains(element.name)) zone.Stocker(element);
                     }
@@ -574,6 +789,7 @@ namespace Ranch
                     RestaurerLot(paturage.Ratelier.Contenu, sauve.ratelier);
                 }
             }
+            RestaurerPoules(partie);
             HerbeTerrain.RestaurerBroutage(partie.herbeBroutee);
             foreach (var tas in FindObjectsByType<Fournisseur>(FindObjectsSortMode.None))
                 foreach (var sauve in partie.tas)
@@ -747,6 +963,139 @@ namespace Ranch
             inventaireJoueur.Restaurer(cases, partie.caseEnMain);
         }
 
+        // ───── Les poules et les poulaillers (2026-11-16) ─────
+
+        void SauverPoules(Partie partie)
+        {
+            partie.poulesSauvees = true;
+            foreach (var p in Poulailler.Tous)
+            {
+                var sauve = new PoulaillerSauve
+                {
+                    nom = p.name, rang = p.Rang, position = p.transform.position, rotationY = p.transform.eulerAngles.y,
+                    oeufsNids = new int[p.NombreDeNids], eclosions = new float[p.NombreDeNids],
+                };
+                for (int i = 0; i < p.NombreDeNids; i++)
+                {
+                    sauve.oeufsNids[i] = p.OeufsDans(i);
+                    sauve.eclosions[i] = p.MinutesAvantEclosion(i);
+                }
+                for (int i = 0; i < p.Mangeoires.Count; i++)
+                {
+                    var m = p.Mangeoires[i];
+                    if (!m) continue;
+                    var e = new EquipementSauve { index = i, lot = SauverLot(m.Contenu) };
+                    if (i >= p.MangeoiresDOrigine) PlaceDansLePoulailler(e, p, m.transform, RangDuModele(m.name, reglages.MangeoireDeRang));
+                    sauve.mangeoires.Add(e);
+                }
+                for (int i = 0; i < p.Abreuvoirs.Count; i++)
+                {
+                    var a = p.Abreuvoirs[i];
+                    if (!a) continue;
+                    var e = new EquipementSauve { index = i, eau = a.Eau };
+                    if (i >= p.AbreuvoirsDOrigine) PlaceDansLePoulailler(e, p, a.transform, RangDuModele(a.name, reglages.AbreuvoirPoule));
+                    sauve.abreuvoirs.Add(e);
+                }
+                partie.poulaillers.Add(sauve);
+            }
+            foreach (var poule in Poule.Toutes)
+                if (poule) partie.poules.Add(poule.Sauver());
+            foreach (var oeuf in FindObjectsByType<OeufAuSol>(FindObjectsSortMode.None))
+                if (!oeuf.Ramasse) partie.oeufsAuSol.Add(oeuf.transform.position);
+        }
+
+        static void PlaceDansLePoulailler(EquipementSauve e, Poulailler p, Transform objet, int rang)
+        {
+            e.rang = rang;
+            e.position = p.transform.InverseTransformPoint(objet.position);
+            e.rotationY = objet.eulerAngles.y - p.transform.eulerAngles.y;
+        }
+
+        // Le rang (0 à 2) du modèle des réglages qui porte ce nom (un objet posé prend le nom de son modèle) ; 0 par défaut.
+        static int RangDuModele<T>(string nom, Func<int, T> modele) where T : UnityEngine.Object
+        {
+            for (int rang = 0; rang < 3; rang++)
+                if (modele(rang) && modele(rang).name == nom) return rang;
+            return 0;
+        }
+
+        // Après les étapes du tutoriel passées : les poulaillers achetés sont recréés, puis chaque poulailler retrouve ses nids, ses
+        // mangeoires et abreuvoirs ; les œufs par terre et les poules de la scène sont remplacés par ceux de la sauvegarde.
+        void RestaurerPoules(Partie partie)
+        {
+            if (!partie.poulesSauvees) return;
+            var modeles = propriete ? propriete : FindAnyObjectByType<Propriete>();
+            foreach (var sauve in partie.poulaillers)
+            {
+                if (sauve.rang <= 0) continue;
+                var modele = modeles ? modeles.ModelePoulailler(sauve.rang) : null;
+                if (!modele)
+                {
+                    Debug.LogWarning($"Ranch : sauvegarde : pas de modèle pour recréer le poulailler acheté « {sauve.nom} » (Propriete absente de la scène).");
+                    continue;
+                }
+                var nouveau = Instantiate(modele, sauve.position, Quaternion.Euler(0f, sauve.rotationY, 0f));
+                nouveau.name = sauve.nom;
+                nouveau.MarquerAchete(sauve.rang);
+            }
+
+            var libres = new List<Poulailler>(Poulailler.Tous);
+            var parNom = new Dictionary<string, Poulailler>();
+            foreach (var sauve in partie.poulaillers)
+            {
+                var p = libres.Find(x => x.name == sauve.nom);
+                if (!p) continue;
+                libres.Remove(p);
+                parNom[sauve.nom] = p;
+                p.RestaurerNids(sauve.oeufsNids, sauve.eclosions);
+                foreach (var e in sauve.mangeoires)
+                {
+                    Mangeoire m = null;
+                    if (e.index < p.MangeoiresDOrigine) m = e.index < p.Mangeoires.Count ? p.Mangeoires[e.index] : null;
+                    else if (reglages.MangeoireDeRang(e.rang) is Mangeoire modele && modele)
+                        m = p.AjouterMangeoire(modele, p.transform.TransformPoint(e.position), Quaternion.Euler(0f, p.transform.eulerAngles.y + e.rotationY, 0f));
+                    if (m) RestaurerLot(m.Contenu, e.lot);
+                }
+                foreach (var e in sauve.abreuvoirs)
+                {
+                    Abreuvoir a = null;
+                    if (e.index < p.AbreuvoirsDOrigine) a = e.index < p.Abreuvoirs.Count ? p.Abreuvoirs[e.index] : null;
+                    else if (reglages.AbreuvoirPoule(e.rang) is Abreuvoir modele && modele)
+                        a = p.AjouterAbreuvoir(modele, p.transform.TransformPoint(e.position), Quaternion.Euler(0f, p.transform.eulerAngles.y + e.rotationY, 0f));
+                    if (a) a.Restaurer(e.eau);
+                }
+            }
+
+            // Les modèles d'œuf au sol et de poule : ceux d'un poulailler de la scène.
+            GameObject modeleOeuf = null;
+            Poule modelePoule = null;
+            foreach (var p in Poulailler.Tous)
+            {
+                if (!modeleOeuf) modeleOeuf = p.ModeleOeufAuSol;
+                if (!modelePoule) modelePoule = p.ModelePoule;
+            }
+            if (modeleOeuf)
+            {
+                foreach (var oeuf in FindObjectsByType<OeufAuSol>(FindObjectsSortMode.None)) Destroy(oeuf.gameObject);
+                foreach (var position in partie.oeufsAuSol)
+                    Instantiate(modeleOeuf, position, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
+            }
+            if (!modelePoule)
+            {
+                Debug.LogWarning("Ranch : sauvegarde : aucun poulailler n'a de modèle de poule : les poules de la scène restent telles quelles.");
+                return;
+            }
+            foreach (var poule in new List<Poule>(Poule.Toutes))
+                if (poule) Destroy(poule.gameObject);
+            foreach (var sauvee in partie.poules)
+            {
+                var poule = Instantiate(modelePoule, sauvee.position, Quaternion.Euler(0f, sauvee.rotationY, 0f));
+                poule.name = "Poule";
+                parNom.TryGetValue(sauvee.poulailler ?? "", out var sonPoulailler);
+                poule.PreparerRestauration(sauvee, sonPoulailler);
+            }
+        }
+
         static void EnvoyerTerrainAuRanch(int niveau)
         {
             if (ZoneRanch.Toutes.Count > 0) ZoneRanch.Toutes[0].RecevoirTerrain(niveau);
@@ -761,13 +1110,26 @@ namespace Ranch
             lot.quantite = 0f;
             lot.age = 0f;
             if (sauve == null || string.IsNullOrEmpty(sauve.nourriture)) return;
-            foreach (var nourriture in nourritures)
-                if (nourriture.name == sauve.nourriture)
-                {
-                    lot.nourriture = nourriture;
-                    lot.quantite = sauve.quantite;
-                    lot.age = sauve.age;
-                }
+            var trouvee = NourritureNommee(sauve.nourriture);
+            if (!trouvee)
+            {
+                Debug.LogWarning($"Ranch : sauvegarde : nourriture « {sauve.nourriture} » introuvable (à ajouter au champ « Nourritures » de la Sauvegarde).");
+                return;
+            }
+            lot.nourriture = trouvee;
+            lot.quantite = sauve.quantite;
+            lot.age = sauve.age;
+        }
+
+        // Dans la liste « nourritures », sinon parmi celles déjà chargées (les graines des sacs, par exemple).
+        Nourriture NourritureNommee(string nom)
+        {
+            if (nourritures != null)
+                foreach (var nourriture in nourritures)
+                    if (nourriture && nourriture.name == nom) return nourriture;
+            foreach (var nourriture in Resources.FindObjectsOfTypeAll<Nourriture>())
+                if (nourriture.name == nom) return nourriture;
+            return null;
         }
     }
 }

@@ -36,8 +36,27 @@ namespace Ranch
 
         protected bool Commencee { get; private set; }
 
-        // Étape de la suite du tutoriel (carte principale) : sert à la distinguer des étapes de la ferme de Stanley.
-        public bool SeulementApresLeTutoriel => seulementApresLeTutoriel;
+        // Étape de la suite du tutoriel (carte principale) : sert à la distinguer des étapes de la ferme de Stanley. Une étape peut l'être
+        // d'office (EtapeTerrain : la case était décochée dans la carte, 2026-11-17 ; dans la copie du tutoriel, elle serait partie en pleine
+        // ferme de Stanley).
+        public bool SeulementApresLeTutoriel => seulementApresLeTutoriel || PremiereDeLaSuite;
+        protected virtual bool PremiereDeLaSuite => false;
+
+        // Les étapes de la suite du tutoriel de la scène, dans l'ordre (la première est celle qui ne commence qu'après le tutoriel, puis
+        // chacune suit son « precedent ») ; vide sans suite. Pour la sauvegarde de la carte principale.
+        public static System.Collections.Generic.List<EtapeAvecStanley> SuiteDuTutoriel()
+        {
+            var toutes = FindObjectsByType<EtapeAvecStanley>(FindObjectsSortMode.None);
+            var liste = new System.Collections.Generic.List<EtapeAvecStanley>();
+            var courante = System.Array.Find(toutes, e => e.SeulementApresLeTutoriel);
+            while (courante && liste.Count < toutes.Length)
+            {
+                liste.Add(courante);
+                var avant = courante;
+                courante = System.Array.Find(toutes, e => e.precedent == avant);
+            }
+            return liste;
+        }
 
         // Au lancement (une image après : tout le monde a fait son Start) : ce que l'étape met en place d'avance.
         protected virtual void Preparer() { }
@@ -68,29 +87,45 @@ namespace Ranch
             Debloquer();
         }
 
+        // Stanley est assis (dans un véhicule) : il ne se tourne pas vers John.
+        protected virtual bool StanleyAssis => false;
+
         // La boussole montre le but (faux : rien, par exemple pendant un trajet imposé).
         protected virtual bool BoussoleVisible => true;
 
         // [F9] marche en ce moment (pas au milieu d'un geste : il serait laissé à moitié fait).
         protected virtual bool PeutPasser => !mains.Occupe;
 
+        // TOUT le tutoriel se fait dans la scène du tutoriel (2026-11-17, Benjamin : « on fait tout dans le tutoriel, et ensuite on continue
+        // dans la carte principale ») : les étapes de Ton terrain (« TutorielSuite ») ne tournent plus dans la carte principale, qui reprend
+        // la partie du tutoriel (Sauvegarde.TransmettreA). Le groupe s'y coupe tout seul.
+        public const string NomGroupeSuite = "TutorielSuite";
+
+        void Awake()
+        {
+            if (transform.root.name != NomGroupeSuite) return;
+            if (FindFirstObjectByType<CinematiqueArrivee>(FindObjectsInactive.Include)) return;
+            transform.root.gameObject.SetActive(false);
+        }
+
         IEnumerator Start()
         {
             yield return null;
+            RetrouverActeurs();
             Preparer();
-            // La suite commence quand la carte s'est ouverte à la fin du tutoriel, ou tout de suite dans une scène qui n'a pas le tutoriel de la
-            // ferme (la carte principale lancée seule) ; dans la scène du tutoriel (elle a la cinématique d'arrivée), elle attend.
-            if (seulementApresLeTutoriel)
+            // (ancien fonctionnement, sans étape d'avant reliée) la première étape de la suite attend l'ouverture de la carte à la fin du tutoriel.
+            // Depuis le 2026-11-17, dans le tutoriel elle suit l'arrivée (« precedent »).
+            if (SeulementApresLeTutoriel && !precedent)
             {
                 bool tutorielDeLaFerme = FindFirstObjectByType<CinematiqueArrivee>(FindObjectsInactive.Include) != null;
                 if (tutorielDeLaFerme) yield return new WaitUntil(() => ArriveeApresTutoriel.SuiteActive);
             }
             if (precedent) yield return new WaitUntil(() => precedent.Terminee);
-            Debug.Log($"Ranch : tutoriel : « {name} » commence.", this);
+            Noter($"« {name} » commence");
             Commencee = true;
             DebloquerUneFois();
             yield return Deroulement();
-            ui.Taire();
+            if (ui) ui.Taire();
             Finir();
         }
 
@@ -107,15 +142,41 @@ namespace Ranch
 
         protected virtual void Update()
         {
-            if (!Commencee || Terminee) return;
-            if (stanley && !stanleyMarche) RegarderJohn(120f);
-            // La boussole montre où aller, et la mission.
-            if (BoussoleVisible) Boussole.Viser(But, string.IsNullOrWhiteSpace(mission) ? Mission : mission);
+            if (!Commencee || Terminee || !joueur || !mains) return;
+            if (stanley && !stanleyMarche && !StanleyAssis) RegarderJohn(120f);
+            // La mission = un OBJECTIF (2026-11-17, Benjamin : « les missions avec le système de mission actuel, niveau UI ») : la phrase à
+            // gauche avec sa case (Objectifs), cochée quand l'étape est finie ; la boussole ne montre plus que la flèche.
+            string texte = string.IsNullOrWhiteSpace(mission) ? Mission : mission;
+            MontrerObjectif(texte);
+            if (BoussoleVisible) Boussole.Viser(But);
             else Boussole.Effacer();
             var clavier = Keyboard.current;
             if (clavier == null || !clavier[touchePasser].wasPressedThisFrame || !PeutPasser) return;
-            PasserMaintenant();
+            PasserParF9();
         }
+
+        // ───── L'objectif de l'étape ─────
+
+        string objectifMontre;
+
+        // Affiche (ou change) l'objectif de l'étape ; vide : rien. Un objectif ne dit jamais quelle touche : les « [E] » sont retirés.
+        void MontrerObjectif(string texte)
+        {
+            // (pendant le chargement d'une sauvegarde, les étapes passées d'office ne montrent rien)
+            if (Sauvegarde.Reprise) return;
+            texte = SansTouches(texte);
+            if (texte == objectifMontre) return;
+            objectifMontre = texte;
+            if (string.IsNullOrWhiteSpace(texte)) Objectifs.Retirer(CleObjectif);
+            else Objectifs.Ajouter(CleObjectif, texte);
+        }
+
+        public static string SansTouches(string texte) =>
+            string.IsNullOrEmpty(texte) ? texte : System.Text.RegularExpressions.Regex.Replace(texte, @"\s*\[[^\]]*\]", "").Trim();
+
+        // [F9] dans le jeu : passe l'étape ; une étape peut sauter à un moment précis à la place (les Hill : jusqu'au trajet). Le chargement
+        // d'une sauvegarde, lui, passe toujours l'étape entière (PasserMaintenant).
+        protected virtual void PasserParF9() => PasserMaintenant();
 
         public override MomentTutoriel Precedent => precedent;
         public override bool EnCours => Commencee && !Terminee;
@@ -128,13 +189,27 @@ namespace Ranch
             StopAllCoroutines();
             DebloquerUneFois();
             Passer();
-            ui.Taire();
+            if (ui) ui.Taire();
             Finir();
             return true;
         }
 
         protected override bool AuBut(Vector3 but) => DistanceAPlat(joueur.transform.position, but) < distanceBut;
         protected float DistanceBut => distanceBut;
+
+        // John repart de zéro : l'inventaire est vidé (les objets restent cachés dans la scène : ils servent de modèles aux achats).
+        protected void ViderLInventaire()
+        {
+            var inventaire = mains.Inventaire;
+            // L'objet en main : rangé d'abord (sinon il resterait visible dans la main, sans case).
+            if (inventaire.CaseEnMain >= 0) inventaire.Choisir(inventaire.CaseEnMain);
+            foreach (var objet in new System.Collections.Generic.List<IObjetInventaire>(inventaire.Cases))
+            {
+                if (objet == null) continue;
+                inventaire.Retirer(objet);
+                objet.Ranger();
+            }
+        }
 
         // L'objet de ce type dans l'inventaire (null : aucun).
         protected T DansLInventaire<T>() where T : class, IObjetInventaire

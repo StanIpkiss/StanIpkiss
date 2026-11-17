@@ -1,0 +1,48 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/StanleyTonTerrain.asset ».
+title: StanleyTonTerrain
+---
+<<oublier_cartes>>
+<<jump StanleyTonTerrain__normal>>
+===
+title: StanleyTonTerrain__normal
+---
+<<jump StanleyTonTerrain_c5>>
+===
+title: StanleyTonTerrain_c5
+---
+<<retenir_carte "StanleyTonTerrain_c5">>
+PNJ: Te voilà, fiston. Ils ne t'ont pas trop secoué, les Hill ?
+-> Ça va, papa. Ils voulaient juste me faire peur.
+    <<jump StanleyTonTerrain_c6>>
+===
+title: StanleyTonTerrain_c6
+---
+PNJ: Écoute-moi. Le terrain d'en face, de l'autre côté du chemin : il est à toi.
+<<jump StanleyTonTerrain_c7>>
+===
+title: StanleyTonTerrain_c7
+---
+<<retenir_carte "StanleyTonTerrain_c7">>
+PNJ: Ce n'est pas grand-chose. Une petite maison, de quoi élever quelques poules. Mais c'est un début.
+-> Merci, papa. Je vais en faire quelque chose.
+    <<jump StanleyTonTerrain_c8>>
+===
+title: StanleyTonTerrain_c8
+---
+<<donner_terrain>>
+<<jump StanleyTonTerrain_c9>>
+===
+title: StanleyTonTerrain_c9
+---
+PNJ: Va voir ta maison. Il y a un ordinateur pour gérer tout ça.
+<<jump StanleyTonTerrain_c10>>
+===
+title: StanleyTonTerrain_c10
+---
+<<stop>>
+===
+title: StanleyTonTerrain__fin
+---
+<<stop>>
+===

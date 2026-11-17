@@ -234,8 +234,20 @@ namespace Ranch
             if (suite.Length > 0) Array.Copy(conversation, 1, suite, 0, suite.Length);
             yield return Dire(suite, () => PresDeStanley(distanceEcoute), interruptions);
             ui.Taire();
-            yield return AllerAuPoulailler();
+            if (allerAuPoulailler)
+            {
+                yield return AllerAuPoulailler();
+                yield break;
+            }
+            // (2026-11-17, Benjamin : « il emmène le joueur dans son poulailler à lui » : plus rien chez Stanley) la conversation finie, l'arrivée
+            // est finie : Stanley se lève et reste là ; l'étape suivante (il donne Ton terrain) commence.
+            Lever();
+            Terminer();
         }
+
+        [Tooltip("Coché : à la fin de la conversation, Stanley emmène John devant SON poulailler (l'ancien tutoriel chez Stanley). Décoché " +
+                 "(2026-11-17 : tout l'apprentissage se fait sur le terrain de John) : l'arrivée finit avec la conversation.")]
+        [SerializeField] bool allerAuPoulailler;
 
         // Stanley va devant le poulailler ; c'est fini quand John l'y a rejoint (sinon, il l'appelle).
         IEnumerator AllerAuPoulailler()
@@ -265,16 +277,29 @@ namespace Ranch
             Finir();
         }
 
+        string objectifMontre;
+
+        void Objectif(string texte)
+        {
+            if (texte == objectifMontre || Terminee) return;
+            objectifMontre = texte;
+            Objectifs.Ajouter(CleObjectif, texte);
+        }
+
         void Update()
         {
             // Debout pendant la conversation, Stanley se tourne vers John.
             if (phase == Phase.Conversation && !stanleyMarche && !mains.MiniJeuEnCours && (!chaise || !chaise.OccupeeParUnPnj))
                 RegarderJohn(120f);
             // La boussole : la barrière de la cour en descendant de voiture, puis Stanley (qui va devant le poulailler).
-            if (phase == Phase.Libre) Boussole.Viser(barriere && !barriere.Ouverte ? barriere.Milieu : stanley.position, "Rejoindre Stanley");
-            else if (phase == Phase.Conversation) Boussole.Viser(stanley.position, "Parler à Stanley");
+            // (2026-11-17, Benjamin : les missions = les OBJECTIFS, à gauche avec leur case ; la boussole ne montre que la flèche)
+            if (phase == Phase.Libre) { Boussole.Viser(barriere && !barriere.Ouverte ? barriere.Milieu : stanley.position); Objectif("Rejoindre Stanley"); }
+            else if (phase == Phase.Conversation) { Boussole.Viser(stanley.position); Objectif("Parler à Stanley"); }
             else if (phase == Phase.Poulailler)
-                Boussole.Viser(devantPoulailler ? devantPoulailler.position : stanley.position, "Suivre Stanley au poulailler");
+            {
+                Boussole.Viser(devantPoulailler ? devantPoulailler.position : stanley.position);
+                Objectif("Suivre Stanley au poulailler");
+            }
             // Pendant le trajet, rien ; une fois l'arrivée finie, ce sont les étapes suivantes qui s'en servent.
             else if (phase == Phase.Trajet) Boussole.Effacer();
             var clavier = Keyboard.current;
@@ -316,7 +341,7 @@ namespace Ranch
                     if (voitureQuiRepart != null) voiture.gameObject.SetActive(false);
                     ui.Taire();
                     Lever();
-                    if (devantPoulailler) stanley.SetPositionAndRotation(devantPoulailler.position, devantPoulailler.rotation);
+                    if (allerAuPoulailler && devantPoulailler) stanley.SetPositionAndRotation(devantPoulailler.position, devantPoulailler.rotation);
                     // Passée : finie tout de suite (l'étape suivante commence, sans attendre que John le rejoigne).
                     Terminer();
                     break;

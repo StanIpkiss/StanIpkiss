@@ -2,7 +2,7 @@
 
 Dossier : `Assets/Ranch/Scripts/Systeme/` (`Temps`, `CycleJourNuit`, `Pause`, `Sauvegarde`).
 Générateur : `ConstructeurJourNuit` (soleil, lune, ciel procédural, lit, bilan, heure).
-Relu le 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-11-16 (sauvegarde de la carte principale, étape 2 : suite du tutoriel et « Ton terrain »).
 
 ## LatenceAudio (tampon audio)
 
@@ -45,6 +45,8 @@ Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDel
 
 ## Sauvegarde
 
+- Liens perdus (2026-11-17) : sans `joueur` relié, il est retrouvé au lancement (avertissement) ; sans `vehiculeJoueur`, l'objet
+  « Pick-up du joueur ». (La carte principale avait perdu les deux : [F5] et le chargement plantaient.)
 - Un fichier JSON par scène : `Application.persistentDataPath/sauvegarde_<scène>.json`. Écrit sur [F5]
   (`toucheSauvegarde`), relu une image après le lancement (quand tout le monde a fait son Start).
 - Le statut social du joueur (`Partie.statutSocial`, -1 = ancienne sauvegarde ; voir `StatutSocial.md`).
@@ -56,16 +58,28 @@ Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDel
   décoché : chaque Play repart à neuf, seule la partie choisie dans le menu [F10] est relue) et **CartePrincipale** (2026-11-16,
   pour la tranche jouable ; choix de Benjamin : le Play REPREND la dernière sauvegarde, [F5], [F10] parties nommées) : posée par
   « Carte › Brancher la sauvegarde (carte principale) » (`ConstructeurScene.BrancherSauvegardeCarte`, relançable : refait les liens) ;
-  « Nouvelle partie » efface la sauvegarde automatique. `MenuPartie` et `PlaytestTracker` se posent aussi dans la carte principale.
+  « Nouvelle partie » efface la sauvegarde automatique. Pas relue non plus (sans être effacée) : à l'arrivée depuis le tutoriel
+  (`ArriveeApresTutoriel.SuiteActive`) et après le bouton « TOUT LANCER : la suite » (EditorPrefs `Ranch.SansSauvegardeAuProchainPlay`,
+  lu une fois). `MenuPartie` et `PlaytestTracker` se posent aussi dans la carte principale.
   Elle n'a ni camionnette ni grange : la sauvegarde s'en passe (champs nuls). Le troupeau sauvé / remplacé = les bovins qui ont un
-  pâturage (les bêtes du marché restent). **Sans** : Tutoriel (qui a ses propres sauvegardes, voir Tutoriel.md).
+  pâturage (les bêtes du marché restent). **Sans** : Tutoriel (qui a ses propres sauvegardes, voir Tutoriel.md) : copie de la carte
+  principale, il en hérite le composant, qui se coupe tout seul dans une scène qui a la `CinematiqueArrivee`.
   **Le pick-up du joueur** (2026-11-16, Benjamin : « si au départ le joueur a un véhicule, mets le pick-up ») : « Carte › Poser le
   pick-up du joueur ici » pose le PickUp4x4 (« Pick-up du joueur ») à l'objet sélectionné ou au centre de la vue ; Benjamin le place ;
   la sauvegarde le garde (`vehiculeJoueur` : position, rotation ; `vehiculeJoueurSauve` faux dans une ancienne sauvegarde). Sauvé en
   conduisant son pick-up : John est remis au volant (`joueurAuVolant`, `Vehicule.MettreAuVolant`, sans la portière) ; dans un autre
   véhicule : à côté de la portière. Au volant, l'objet tenu est rangé (`InventaireJoueur.RangerPourMonter`) et repris en
   descendant ; la sauvegarde garde sa case (`CaseASauver`).
-  ⚠ Pas encore sauvés dans la carte : l'avancée de la suite du tutoriel, « Ton terrain » (à vérifier), les poules et poulaillers.
+  **La suite du tutoriel et « Ton terrain »** (étape 2, 2026-11-16) : la sauvegarde garde le nom de l'étape de la suite en cours
+  (`etapeSuite`, « fin » si tout est fait ; chaîne donnée par `EtapeAvecStanley.SuiteDuTutoriel()`) et les pancartes de terrain
+  achetées (`terrainsAchetes`). Au chargement, AVANT le reste : écran noir (`Sauvegarde.Reprise`), les étapes d'avant sont passées
+  d'office comme [F9] (terrain acheté, PC vu, objets offerts, poule posée, abreuvoir et mangeoire remplis…), l'étape sauvée recommence
+  depuis son début ; puis argent, heure, objets, position remplacent ce que les étapes ont donné (les 110 € ne sont plus redonnés).
+  Pendant la reprise : pas d'annonce (`InventaireJoueur.Annoncer` se tait), clôture et maison posées sans animation
+  (`ClotureTerrain.Former(true)`, `MaisonDuTerrain.Livrer(true)`). Une pancarte sauvée achetée mais pas encore achetée par les étapes
+  l'est ensuite (`AcheterGratuitement`), avant la disposition (la maison peut avoir été déplacée au PC).
+  **Les poules et poulaillers** (étape 3, 2026-11-16, toutes scènes à sauvegarde) : voir « Ce qui est sauvegardé ». Ils sont remis
+  APRÈS les étapes passées du tutoriel : la sauvegarde remplace ce qu'elles ont mis (poule offerte, eau, graines, œufs).
 
 - **La garde-robe du joueur** a sa propre sauvegarde, valable dans toutes les scènes : `persistentDataPath/garde_robe.json`
   (`GardeRobe`, Scripts/Joueur ; vêtements possédés et tenue portée), écrite à chaque achat ou changement de tenue, dans le jeu seulement : dans l'éditeur, rien sur le disque sauf « Sauver la garde-robe dans l'éditeur » coché (ReglagesRanch > Vêtements) (voir Pnj.md).
@@ -84,16 +98,28 @@ Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDel
   locale, eau, genre, stock de citerne), râtelier (grand ou non, contenu).
 - Les tas des fournisseurs ; le troupeau de bœufs (`BeteSauvee` : numéro, sexe, pâturage, position, jauges, poids,
   âge, gestation, repos, cumuls de qualité). Les bêtes sauvages ne le sont pas.
+- Les poulaillers (`PoulaillerSauve`, `poulesSauvees` faux = ancienne sauvegarde : ceux de la scène restent) : achetés à l'agence
+  (rang 1-3, recréés à leur place depuis `Propriete.ModelePoulailler`, Propriete cherchée dans la scène si le champ est vide) ou de la
+  scène (par leur nom) ; par nid le nombre d'œufs et l'œuf qui couve (minutes avant éclosion) ; mangeoires (graines) et abreuvoirs
+  (eau), ceux d'origine par leur rang dans la liste, ceux posés par le joueur recréés (modèle des réglages retrouvé par son nom, place
+  dans le repère du poulailler) ; les poulaillers achetés en attente dans chaque propriété.
+- Les poules (`PouleSauvee`, `Poule.Sauver` / `PreparerRestauration`) : poulailler, place, faim, soif, santé, poids, âge (poussin),
+  ponte, échappée. Dans les bras ou dans un véhicule : sauvée dans son poulailler ; tout juste achetée (sans poulailler) : devant John.
+  Les poules de la scène sont détruites et recréées du modèle d'un poulailler (`Poulailler.ModelePoule`). Les œufs par terre aussi.
+- Une nourriture introuvable dans le champ « Nourritures » est cherchée parmi celles chargées (les graines des sacs).
 
 ### Ce qui n'est PAS sauvegardé
-Les poules et l'état des poulaillers (œufs, mangeoires, abreuvoirs posés) ; le contenu des coffres et armoires ; les
-employés (embauche, paie, rôles, matériel) ; les chevaux ; la remorque à bétail ; l'état du tutoriel.
+Le contenu des coffres et armoires (dont ceux des poulaillers) ; les
+employés (embauche, paie, rôles, matériel) ; les chevaux ; la remorque à bétail ; l'état du tutoriel de la ferme de Stanley (il a
+ses propres sauvegardes ; la suite dans la carte principale, elle, est sauvée).
 
 ### Le chargement
-1. Argent, jour, heure. 2. La disposition d'abord (elle emmène ce qu'elle contient), terrains posés (`Instantiate` du
+0. (Carte principale) les étapes de la suite du tutoriel d'avant celle sauvée sont passées d'office, sous un écran noir.
+1. Argent, jour, heure ; terrains achetés à leur pancarte. 2. La disposition d'abord (elle emmène ce qu'elle contient), terrains posés (`Instantiate` du
 modèle de leur niveau, `MarquerAchete`), propriétés. 3. Joueur, pick-up, stock, benne. 4. Les objets : ceux de la
 scène sont d'abord rangés puis réutilisés un à un pour chaque objet sauvé de leur sorte ; s'il en manque, on en copie.
-5. Quad, citerne. 6. Pâturages (abreuvoirs posés recréés par `PoseObjets.AjouterAbreuvoir`). 7. Tas.
+5. Quad, citerne. 6. Pâturages (abreuvoirs posés recréés par `PoseObjets.AjouterAbreuvoir`). 6 bis. Poulaillers, œufs par terre,
+poules. 7. Tas.
 8. Le troupeau de départ est détruit et remplacé (`Instantiate(modele)` + `PreparerRestauration`), puis
 `Paturage.ReprendreNumeros`.
 

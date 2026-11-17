@@ -20,8 +20,16 @@ namespace Ranch
         public bool Livree { get; private set; }
         public GameObject Modele => modele;
 
+        // Déjà visible dans la carte (2026-11-17, Benjamin : « il manque la petite maison, mets-la sur la carte » ; Stanley donne le terrain
+        // dès le début) : elle est là, sans sortir du sol ; l'herbe est dégagée dessous au lancement.
+        void Start()
+        {
+            if (maison && maison.activeSelf) HerbeTerrain.DegagerSous(maison.transform);
+        }
+
         // Le terrain est acheté : la maison se construit, avec son lit et son PC.
-        public void Livrer()
+        // « immediat » (le chargement d'une sauvegarde) : la maison est là d'un coup, sans sortir du sol.
+        public void Livrer(bool immediat = false)
         {
             if (Livree) return;
             Livree = true;
@@ -30,7 +38,15 @@ namespace Ranch
                 Debug.LogWarning("Ranch : le terrain n'a pas de maison à livrer : lance « Ranch > Migrations > Ton terrain : la maison de départ ».", this);
                 return;
             }
-            StartCoroutine(Construire());
+            // déjà posée sur la carte : rien à construire
+            if (maison.activeSelf) return;
+            if (!immediat)
+            {
+                StartCoroutine(Construire());
+                return;
+            }
+            maison.SetActive(true);
+            HerbeTerrain.DegagerSous(maison.transform);
         }
 
         IEnumerator Construire()

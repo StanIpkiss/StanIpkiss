@@ -6,7 +6,7 @@ namespace Ranch
     // fait passer la nuit, et le matin les magasins sont ouverts (voir EtapeAchat et EtapeVendreOeufs).
     public static class HorairesTutoriel
     {
-        public const string ConsigneDormir = "Aller dormir [E]";
+        public const string ConsigneDormir = "Aller dormir";
 
         // Ce marchand est-il fermé à cette heure ?
         public static bool Ferme(Transform vendeur)

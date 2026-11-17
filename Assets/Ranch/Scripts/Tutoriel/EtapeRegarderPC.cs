@@ -15,8 +15,8 @@ namespace Ranch
         protected override bool Reussie() => poste && poste.AEteOuvert && !poste.Ouvert;
 
         protected override string Mission => poste && poste.Ouvert
-            ? "Fermer le PC [E]"
-            : "Regarder le PC [E]";
+            ? "Fermer le PC"
+            : "Regarder le PC";
 
         protected override Vector3 But => poste ? poste.transform.position : joueur.transform.position;
     }

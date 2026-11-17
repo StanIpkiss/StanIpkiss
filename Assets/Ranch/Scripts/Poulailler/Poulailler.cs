@@ -245,7 +245,39 @@ namespace Ranch
             minutesAvantEclosion = new float[nids.Length];
             mangeoires.AddRange(GetComponentsInChildren<Mangeoire>());
             abreuvoirs.AddRange(GetComponentsInChildren<Abreuvoir>());
+            MangeoiresDOrigine = mangeoires.Count;
+            AbreuvoirsDOrigine = abreuvoirs.Count;
             Barriere = GetComponentInChildren<Barriere>();
+        }
+
+        // ───── Pour la sauvegarde ─────
+
+        // Les mangeoires et abreuvoirs du prefab (en tête des listes) ; les suivants ont été posés par le joueur.
+        public int MangeoiresDOrigine { get; private set; }
+        public int AbreuvoirsDOrigine { get; private set; }
+        public Poule ModelePoule => modelePoule;
+        public GameObject ModeleOeufAuSol => modeleOeufAuSol;
+        // Minutes avant l'éclosion de l'œuf qui couve dans ce nid (-1 : aucun).
+        public float MinutesAvantEclosion(int i) => couves[i] ? minutesAvantEclosion[i] : -1f;
+
+        // Remet les nids comme sauvés : le nombre d'œufs de chaque nid, et l'œuf qui couve (minutes avant l'éclosion, -1 : aucun).
+        public void RestaurerNids(int[] oeufsSauves, float[] eclosions)
+        {
+            ViderLesNids();
+            for (int i = 0; i < nids.Length; i++)
+            {
+                if (couves[i]) Destroy(couves[i]);
+                couves[i] = null;
+                int n = oeufsSauves != null && i < oeufsSauves.Length ? oeufsSauves[i] : 0;
+                for (int k = 0; k < n && !NidPlein(i); k++) PoserOeuf(i);
+                float reste = eclosions != null && i < eclosions.Length ? eclosions[i] : -1f;
+                if (reste < 0f || !modeleOeuf || OeufsDans(i) > 0) continue;
+                var oeuf = Instantiate(modeleOeuf, nids[i]);
+                oeuf.transform.localPosition = Vector3.zero;
+                oeuf.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                couves[i] = oeuf;
+                minutesAvantEclosion[i] = reste;
+            }
         }
 
         void Start()

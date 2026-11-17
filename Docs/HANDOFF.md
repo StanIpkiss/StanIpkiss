@@ -20,9 +20,19 @@ sa place ; sauvé au volant → John est remis au volant ; au volant les mains s
 `PlaytestTracker` est aussi branché sur la carte principale.
 
 ## LA SUITE (dans l'ordre, une à la fois, commit à chaque validation)
-1. **Sauvegarde, étape 2** : l'avancée de la suite du tutoriel (étapes de `TutorielSuite` ; sinon les 110 € sont redonnés au
-   rechargement) et « Ton terrain » (achat, maison, lit, PC : vérifier ce qui est déjà sauvé par `ZoneRanch` / terrains posés).
-2. **Sauvegarde, étape 3** : poules et poulaillers (poules, œufs, mangeoires, abreuvoirs, couvaison).
+1. **Sauvegarde, étape 2** : CODÉE le 2026-11-16, compile, **à essayer par Benjamin** (détail dans `Systeme.md`) : étape de la suite
+   en cours + pancartes achetées sauvées ; au chargement, écran noir, étapes d'avant passées d'office, puis argent/objets/position.
+2. **Sauvegarde, étape 3** : CODÉE le 2026-11-16, compile, **à essayer** : poulaillers (achetés recréés), nids, couvaison, mangeoires,
+   abreuvoirs, œufs par terre, poules (détail dans `Systeme.md`).
+2 quater. **Tout le tutoriel dans sa scène** (2026-11-17, décidé) : arrivée chez Stanley → il donne Ton terrain → PC, achats, poules,
+   œufs, vente → les Hill à la fin → la carte principale reprend la partie (sauvegarde transmise). Plus d'étape de tutoriel dans la carte
+   principale. CODÉ (« Construire le tutoriel »), pas vu en jeu. Ensuite : collisions du pick-up par morceaux + poules dans sa benne ;
+   puis la boucle de gameplay et la dette, à décider ensemble.
+2 ter. **Arrivée chez Stanley** (2026-11-17) : CODÉE, à lancer « Carte › Ferme de Stanley : clôture, portail et arrivée de John » (carte
+   principale, Ctrl+S) puis « Construire le tutoriel » ; John arrive devant Stanley, dialogue (prototype), terrain d'en face donné.
+   Les Hill conduisent le pick-up avec le pilote des PNJ (`EtapeHillALaFerme`), à essayer.
+2 bis. **Ton terrain offert par Stanley** (décidé le 2026-11-16) : CODÉ, compile, à essayer : plus d'achat ni de pancarte, à l'arrivée
+   la clôture monte et la maison sort du sol ; les terrains suivants s'achètent chez les Fox (`TerrainAVendre`, pas encore sauvés).
 3. Puis la tranche : un départ de test « partir de l'arrivée sur ton terrain » (bouton dans « Tester en jeu »), le fil d'objectifs
    sans trou jusqu'au paiement de la première échéance des Hill, les prix réglés pour 30-45 min (tableau Google
    « equilibrage_ranch »), cacher ce qui n'est pas fini.

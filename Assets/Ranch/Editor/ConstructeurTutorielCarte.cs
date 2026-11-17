@@ -54,9 +54,13 @@ namespace Ranch.Editeur
             var boussole = Object.FindAnyObjectByType<Boussole>(FindObjectsInactive.Include);
             if (interfaceJeu && !boussole) ConstruireBoussole(interfaceJeu.GetComponentInParent<Canvas>(true).rootCanvas.transform);
             else if (boussole && !boussole.AUneMission) AjouterTexteMission(boussole);
+            // (Le dialogue « Stanley donne Ton terrain » reste sur Stanley : tout le tutoriel se fait ici depuis le 2026-11-17.)
+            // Le pick-up de John (carte principale) n'existe pas encore dans le tutoriel : John conduit celui de Stanley.
+            var pickUpJoueur = TrouverDansScene(t => t.name == "Pick-up du joueur");
+            if (pickUpJoueur) pickUpJoueur.gameObject.SetActive(false);
             var tutoriel = new GameObject("Tutoriel").transform;
             var arrivee = PoserCinematiqueArrivee(tutoriel);
-            if (arrivee) PoserEtapesPoulailler(tutoriel, arrivee);
+            if (arrivee) PoserTutorielChezStanley(tutoriel, arrivee);
             string remis = gardes != null ? RemettreReglagesTutoriel(tutoriel, gardes) : null;
 
             EditorSceneManager.SaveScene(scene);
@@ -332,7 +336,184 @@ namespace Ranch.Editeur
         // ───── L'étape du coffre ─────
         // Devant le poulailler, Stanley dit à John de prendre ce qu'il y a dans son coffre (panier, seau, sac de graines).
 
-        // Les étapes avec Stanley, l'une après l'autre : le coffre, la mangeoire, l'eau, les œufs.
+        // Le tutoriel chez Stanley RACCOURCI (2026-11-17, Benjamin : « le tutoriel fait la même chose deux fois ; les poules, à manger et
+        // tout, ça se fait chez le joueur, sur son nouveau terrain ») : l'arrivée (et sa conversation), puis directement les Hill (leur
+        // conversation sous le porche, l'enlèvement, la visite, le titre). Plus de coffre, mangeoire, eau, œufs ni marché chez Stanley :
+        // tout cela se fait une fois, dans la carte principale, sur Ton terrain. Le pick-up de Stanley reste garé dans sa cour (les Hill
+        // en prennent une copie).
+        // TOUT LE TUTORIEL DANS SA SCÈNE (2026-11-17, Benjamin : « on fait tout dans le tutoriel ; une fois fini, on continue dans la carte
+        // principale » ; les Hill « à la fin ») : l'arrivée → les étapes de Ton terrain (« TutorielSuite », copiées de la carte : Stanley
+        // donne le terrain, le PC, les achats, les poules, la vente des œufs ; activées ici, la 1re reliée à l'arrivée, sans le message de
+        // fin) → les Hill (conversation, enlèvement, visite, titre) → la carte principale reprend la partie (Sauvegarde.TransmettreA).
+        // L'ORDRE DU TUTORIEL (2026-11-17, Benjamin) : déposé devant chez Stanley → la conversation → « prends le pick-up, on va en ville »
+        // (110 €, John conduit, Stanley à côté) → les achats (seau, panier, sac, poule : la poule est livrée au poulailler de Ton terrain) →
+        // retour à la ferme → Stanley donne les clés de Ton terrain (son dialogue) → le PC → les poules (eau, mangeoire, œufs, couvaison, le
+        // reste des œufs) → les Hill (conversation, enlèvement, visite, titre) → la carte principale. Les étapes de Ton terrain viennent de
+        // « TutorielSuite » (copiée de la carte principale, activée ici) ; la vente des œufs et le message de fin sont retirés.
+        static void PoserTutorielChezStanley(Transform tutoriel, CinematiqueArrivee arrivee)
+        {
+            var camionnette = PoserCamionnetteStanley(tutoriel);
+            var groupe = TrouverDansScene(t => t.name == EtapeAvecStanley.NomGroupeSuite && !t.parent);
+            if (!groupe)
+            {
+                Debug.LogWarning("Ranch : tutoriel : pas de « TutorielSuite » dans la carte principale copiée : les Hill suivent l'arrivée.");
+                PoserEtapesHill(tutoriel, arrivee, arrivee);
+                return;
+            }
+            groupe.gameObject.SetActive(true);
+            T Etape<T>(string nom) where T : MomentTutoriel
+            {
+                var t = TrouverSous(groupe, nom);
+                var e = t ? t.GetComponent<T>() : null;
+                if (!e) Debug.LogWarning($"Ranch : tutoriel : pas d'étape « {nom} » dans « TutorielSuite ».");
+                return e;
+            }
+            var terrain = Etape<EtapeTerrain>("EtapeTerrain");
+            var pc = Etape<EtapeRegarderPC>("EtapeRegarderPC");
+            var seau = Etape<EtapeAchat>("EtapeAchatSeau");
+            var poule = Etape<EtapeAchat>("EtapeAchatPoule");
+            var eau = Etape<EtapeAvecStanley>("EtapeEau");
+            var reste = Etape<EtapeAvecStanley>("EtapeOeufsReste");
+
+            // En ville avec Stanley, pour les achats : le trajet finit devant le magasin du PREMIER achat (le seau, à la quincaillerie ;
+            // 2026-11-17, Benjamin : « il va d'abord chez les Reed au lieu d'acheter les objets »).
+            var premierAchat = seau ? seau : poule;
+            var boutiqueReed = premierAchat ? new SerializedObject(premierAchat).FindProperty("boutique").objectReferenceValue as MenuBoutiqueTutoriel : null;
+            VendeurMenu vendeurReed = null;
+            foreach (var v in Object.FindObjectsByType<VendeurMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (boutiqueReed && new SerializedObject(v).FindProperty("menu").objectReferenceValue == boutiqueReed) vendeurReed = v;
+            var enVille = PoserEnVille(tutoriel, arrivee, arrivee, camionnette, vendeurReed);
+            int argent = terrain ? new SerializedObject(terrain).FindProperty("argentRecu").intValue : 110;
+            Regler(enVille, "argentRecu", p => p.intValue = argent > 0 ? argent : 110);
+            if (terrain)
+            {
+                Regler(terrain, "argentRecu", p => p.intValue = 0);
+                Regler(terrain, "viderInventaire", p => p.boolValue = false);
+            }
+            if (seau) Lier(seau, "precedent", enVille);
+            // La poule en deux temps (2026-11-17, Benjamin : « quand je prends la poule, elle disparaît » : la livraison au poulailler
+            // est retirée) : en ville, ACHETER (elle arrive dans les bras : dans la benne du pick-up pour la ramener) ; après les clés,
+            // la mettre dans le POULAILLER de Ton terrain (une copie de l'étape, « EtapePoserPoule »).
+            EtapeAchat poserPoule = null;
+            if (poule)
+            {
+                Regler(poule, "livrerAuPoulailler", p => p.boolValue = false);
+                Regler(poule, "partie", p => p.enumValueIndex = (int)EtapeAchat.Partie.Acheter);
+                var copie = Object.Instantiate(poule.gameObject, poule.transform.parent);
+                copie.name = "EtapePoserPoule";
+                poserPoule = copie.GetComponent<EtapeAchat>();
+                Regler(poserPoule, "partie", p => p.enumValueIndex = (int)EtapeAchat.Partie.Poser);
+                Regler(poserPoule, "argentRecu", p => p.intValue = 0);
+            }
+
+            // Retour à la ferme avec Stanley (il est resté dans le pick-up), puis il donne les clés ; le PC ; la poule au poulailler ; les poules.
+            var retour = PoserEtapeRetour(tutoriel, arrivee, enVille);
+            if (poule) Lier(retour, "precedent", poule);
+            RetourVersTonTerrain(retour);
+            if (terrain) Lier(terrain, "precedent", retour);
+            if (poserPoule && pc) Lier(poserPoule, "precedent", pc);
+            if (eau) Lier(eau, "precedent", poserPoule ? poserPoule : (MomentTutoriel)pc);
+            foreach (var nom in new[] { "EtapeVendreOeufs", "EtapeFinSuite" })
+            {
+                var t = TrouverSous(groupe, nom);
+                if (t) Object.DestroyImmediate(t.gameObject);
+            }
+            MomentTutoriel avantLesHill = reste ? reste : (MomentTutoriel)retour;
+            PoserEtapesHill(tutoriel, arrivee, avantLesHill);
+            Debug.Log($"Ranch : tutoriel : arrivée → en ville avec Stanley ({(vendeurReed ? $"jusqu'à « {vendeurReed.name} »" : "PAS de marchand trouvé")}) → achats " +
+                      $"(Stanley attend dans le pick-up) → retour → Stanley donne le terrain → PC → la poule au poulailler → poules → « {avantLesHill.name} » → les Hill.");
+        }
+
+        // Le trajet en ville avec Stanley pour les achats (EtapeMarche, mode « achats ») : la zone de la route (suivie par le réseau routier)
+        // et la place de [F9] devant le magasin des Reed. Pas de marchand à part ni de vente : les achats sont les étapes d'après.
+        static EtapeMarche PoserEnVille(Transform tutoriel, CinematiqueArrivee arrivee, MomentTutoriel precedent, Vehicule camionnette, VendeurMenu marchand)
+        {
+            var magasin = TrouverDansScene(t => t.name == "REED FEED & SUPPLY");
+            Vector3 devant = marchand ? marchand.transform.position
+                : magasin ? magasin.TransformPoint(new Vector3(1.5f, 0f, ProfondeurCommerce / 2f + 1.3f)) : Plan(508, 468);
+            // la rue : devant le marchand, vers où il regarde (il fait face à la rue) ; sans marchand, devant le magasin des Reed
+            Vector3 rue = marchand ? devant + Horizontal(marchand.transform.forward).normalized * 5f
+                : magasin ? magasin.TransformPoint(new Vector3(1.5f, 0f, ProfondeurCommerce / 2f + 6f)) : devant + Vector3.forward * 5f;
+
+            var zone = new GameObject("ZoneMarche").AddComponent<ZoneTutoriel>();
+            zone.transform.SetParent(tutoriel, false);
+            zone.enabled = false;
+            var depuisArrivee = new SerializedObject(arrivee);
+            Lier(zone, "mains", depuisArrivee.FindProperty("mains").objectReferenceValue);
+            Lier(zone, "ui", depuisArrivee.FindProperty("ui").objectReferenceValue);
+            var cour = PointsDuPlan(zone.transform, "Cour", CourZone);
+            var fin = Point(zone.transform, "DevantLeMagasin", AuSol(devant));
+            Regler(zone, "troncons", p =>
+            {
+                p.arraySize = 2;
+                var a = p.GetArrayElementAtIndex(0);
+                a.FindPropertyRelative("a").objectReferenceValue = cour[0];
+                a.FindPropertyRelative("b").objectReferenceValue = cour[1];
+                a.FindPropertyRelative("rayon").floatValue = 20f;
+                var b = p.GetArrayElementAtIndex(1);
+                b.FindPropertyRelative("a").objectReferenceValue = fin;
+                b.FindPropertyRelative("b").objectReferenceValue = fin;
+                b.FindPropertyRelative("rayon").floatValue = 15f;
+            });
+
+            // (nouveau nom : les répliques de l'ancien marché, gardées sous « EtapeMarche », ne reviennent pas ici)
+            var etape = PoserEtape<EtapeMarche>(tutoriel, "EtapeEnVille", arrivee, precedent);
+            Lier(etape, "camionnette", camionnette);
+            if (marchand) Lier(etape, "marchand", marchand);
+            Lier(etape, "zone", zone);
+            Lier(etape, "reglagesPrix", ChargerOuCreerReglages());
+            Regler(etape, "achats", p => p.boolValue = true);
+            ReglerRepliques(etape, "explication", ("Stanley", "Prends le pick-up, on va en ville. Il te faut de quoi démarrer : un seau, un panier, des graines et une poule."));
+            ReglerRepliques(etape, "enRoute", ("Stanley", "Suis la route jusqu'en ville. Le magasin des Reed est sur 2nd Street, la quincaillerie juste à côté."));
+            ReglerRepliques(etape, "arrivee", ("Stanley", "On y est. Achète ce qu'il faut, je t'attends."));
+            ReglerRepliques(etape, "rappels", ("Stanley", "La ville, c'est par la route, fiston."));
+            ReglerRepliques(etape, "fin");
+            Vector3 versRue = Horizontal(rue - devant);
+            var parking = Point(zone.transform, "Parking", AuSol(rue + versRue.normalized * 1.5f));
+            parking.rotation = Quaternion.LookRotation(Vector3.Cross(Vector3.up, versRue.normalized));
+            Lier(etape, "parking", parking);
+            return etape;
+        }
+
+        // Le retour des courses finit DEVANT TON TERRAIN, pas dans la cour de Stanley (2026-11-17, Benjamin : il va au terrain, l'étape
+        // attendait la cour de Stanley et ne finissait jamais) : là, Stanley descend et donne les clés (EtapeTerrain), sans porche.
+        static void RetourVersTonTerrain(EtapeRetour retour)
+        {
+            var cloture = Object.FindAnyObjectByType<ClotureTerrain>(FindObjectsInactive.Include);
+            var maison = Object.FindAnyObjectByType<MaisonDuTerrain>(FindObjectsInactive.Include);
+            var portail = cloture ? new SerializedObject(cloture).FindProperty("portail").objectReferenceValue as GameObject : null;
+            if (!portail && !maison) { Debug.LogWarning("Ranch : tutoriel : ni portail ni maison de Ton terrain : le retour reste chez Stanley."); return; }
+            Vector3 entree = portail ? portail.transform.position : maison.transform.position;
+            Vector3 dedans = maison ? maison.transform.position : entree;
+            Vector3 dehors = Horizontal(entree - dedans);
+            if (dehors.sqrMagnitude < 0.01f) dehors = Vector3.forward;
+            dehors.Normalize();
+            var racine = retour.transform.Find("PointsRetour") ?? Vide("PointsRetour", retour.transform, Vector3.zero);
+            var cour = Point(racine, "DevantTonTerrain", AuSol(entree + dehors * 4f));
+            var parking = Point(racine, "ParkingTonTerrain", AuSol(entree + dehors * 7f));
+            parking.rotation = Quaternion.LookRotation(Vector3.Cross(Vector3.up, dehors));
+            Lier(retour, "cour", cour);
+            Lier(retour, "parking", parking);
+            Regler(retour, "piedDesMarches", p => p.objectReferenceValue = null);
+            Regler(retour, "devantLaPorte", p => p.objectReferenceValue = null);
+            Regler(retour, "destination", p => p.stringValue = "Aller à ton terrain");
+            ReglerRepliques(retour, "arrivee", ("Stanley", "Voilà, on y est. Gare-toi devant ton terrain."));
+            ReglerRepliques(retour, "rappels", ("Stanley", "Ton terrain, c'est par la route, John."), ("Stanley", "On va à ton terrain, fiston."));
+            ReglerRepliques(retour, "rappelsPorche", ("Stanley", "Viens par là, John."));
+            Debug.Log($"Ranch : tutoriel : le retour des courses finit devant Ton terrain ({cour.position:F0}).");
+        }
+
+        static void ReglerRepliques(Object cible, string champ, params (string qui, string texte)[] repliques) => Regler(cible, champ, p =>
+        {
+            p.arraySize = repliques.Length;
+            for (int i = 0; i < repliques.Length; i++)
+            {
+                p.GetArrayElementAtIndex(i).FindPropertyRelative("qui").stringValue = repliques[i].qui;
+                p.GetArrayElementAtIndex(i).FindPropertyRelative("texte").stringValue = repliques[i].texte;
+            }
+        });
+
+        // (L'ANCIEN tutoriel chez Stanley, plus appelé depuis le 2026-11-17 : le coffre, la mangeoire, l'eau, les œufs, le marché, le retour.)
         static void PoserEtapesPoulailler(Transform tutoriel, CinematiqueArrivee arrivee)
         {
             var poulailler = PoulaillerDeStanley();
@@ -383,18 +564,44 @@ namespace Ranch.Editeur
 
         static EtapeMarche PoserEtapeMarche(Transform tutoriel, CinematiqueArrivee arrivee, MomentTutoriel precedent)
         {
+            var m = CreerMateriaux();
+            var camionnette = PoserCamionnetteStanley(tutoriel);
+            return PoserEtapeMarcheAvec(tutoriel, arrivee, precedent, m, camionnette);
+        }
+
+        // Le véhicule de Stanley, dans la cour, le nez vers la barrière : le pick-up 4x4 (2026-11-16, Benjamin : « on a implémenté une
+        // nouvelle voiture » : portières, roues sur la route, caméra dans la cabine) ; sans son prefab, l'ancienne camionnette.
+        // Toujours nommé « CamionnetteStanley » : sa place réglée à la main est reprise à la reconstruction. Les Hill en prennent une copie.
+        static Vehicule PoserCamionnetteStanley(Transform tutoriel)
+        {
             var reglages = ChargerOuCreerReglages();
             var m = CreerMateriaux();
             Vector3 centre = FermeStanleyCarte.Centre;
-
-            // La camionnette de Stanley (prefab Camionnette), dans la cour, le nez vers la barrière.
             Vector3 place = AuSol(centre + CamionnetteDansFerme);
             Vector3 versBarriere = Horizontal(centre + new Vector3(0f, 0f, -ClotureFermeStanley.y / 2f) - place);
-            var camionnette = InstancierPrefab("Camionnette", () => ConstruireModeleCamionnette(m, reglages), place,
-                Quaternion.LookRotation(versBarriere), DossierVehicules).GetComponent<Camionnette>();
+            Vehicule camionnette;
+            var prefabPickUp = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Ranch/Prefabs/Vehicules/PickUp4x4.prefab");
+            if (prefabPickUp && prefabPickUp.GetComponent<Vehicule>())
+            {
+                var pickUp = (GameObject)PrefabUtility.InstantiatePrefab(prefabPickUp, tutoriel);
+                pickUp.transform.SetPositionAndRotation(place + Vector3.up * 0.05f, Quaternion.LookRotation(versBarriere));
+                camionnette = pickUp.GetComponent<Vehicule>();
+            }
+            else
+            {
+                Debug.LogWarning("Ranch : pas de prefab PickUp4x4 (Prefabs/Vehicules) : Stanley a l'ancienne camionnette.");
+                camionnette = InstancierPrefab("Camionnette", () => ConstruireModeleCamionnette(m, reglages), place,
+                    Quaternion.LookRotation(versBarriere), DossierVehicules).GetComponent<Camionnette>();
+                camionnette.transform.SetParent(tutoriel, true);
+            }
             camionnette.name = "CamionnetteStanley";
-            camionnette.transform.SetParent(tutoriel, true);
+            return camionnette;
+        }
 
+        static EtapeMarche PoserEtapeMarcheAvec(Transform tutoriel, CinematiqueArrivee arrivee, MomentTutoriel precedent, Materiaux m, Vehicule camionnette)
+        {
+            var reglages = ChargerOuCreerReglages();
+            Vector3 centre = FermeStanleyCarte.Centre;
             // Le marchand, devant le magasin des Reed (sa façade vers +Z), tourné vers la rue.
             var magasin = TrouverDansScene(t => t.name == "REED FEED & SUPPLY");
             Vector3 devant, rue;
@@ -425,6 +632,8 @@ namespace Ranch.Editeur
             var depuisArrivee = new SerializedObject(arrivee);
             Lier(zone, "mains", depuisArrivee.FindProperty("mains").objectReferenceValue);
             Lier(zone, "ui", depuisArrivee.FindProperty("ui").objectReferenceValue);
+            // la route suit le vrai réseau routier (les points du plan d'avant la refonte des routes ne collent plus à la chaussée)
+            Regler(zone, "suivreLesRoutes", p => p.boolValue = true);
             var cour = PointsDuPlan(zone.transform, "Cour", CourZone);
             var route = PointsDuPlan(zone.transform, "Route", RouteZone);
             var troncons = new System.Collections.Generic.List<(Transform a, Transform b, float rayon)> { (cour[0], cour[1], 20f) };

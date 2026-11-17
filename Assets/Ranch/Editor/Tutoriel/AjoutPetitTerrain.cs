@@ -216,6 +216,135 @@ namespace Ranch.Editeur
             return cloture;
         }
 
+        // Le PORTAIL de Ton terrain (2026-11-17, Benjamin : « ajoute les clôtures du terrain au joueur avec une barrière ») : dans l'ouverture
+        // du chemin d'entrée (milieu du côté route, repère des piquets), deux grands poteaux sombres et la barrière de pâturage (prefab
+        // Barriere, comme chez Stanley), caché jusqu'à ce que le terrain soit donné (ClotureTerrain le montre et relie ses poteaux aux
+        // piquets voisins). Remplacé s'il existe (rien d'autre ne bouge).
+        const string NomPortailTonTerrain = "Portail du terrain";
+
+        static GameObject PoserPortailTonTerrain(Transform racinePiquets, ClotureTerrain cloture)
+        {
+            var ancien = GameObject.Find(NomPortailTonTerrain);
+            if (ancien) Undo.DestroyObjectImmediate(ancien);
+            var portail = new GameObject(NomPortailTonTerrain).transform;
+            if (cloture && cloture.transform.parent) portail.SetParent(cloture.transform.parent, false);
+            // Dans l'OUVERTURE de la clôture, d'après les piquets tels qu'on les VOIT (2026-11-17, Benjamin, capture : le portail était au
+            // milieu du terrain : le bois des piquets est décalé de leur repère dans la scène) : le trou entre deux piquets voisins (dans
+            // l'ordre du tour) trop éloignés pour être reliés, le plus proche du chemin d'entrée ; le portail au milieu, dans l'alignement.
+            Vector3 milieu, sens;
+            if (!OuvertureDesPiquets(racinePiquets, out milieu, out sens))
+            {
+                milieu = racinePiquets.TransformPoint(new Vector3(0f, 0f, -ProfondeurPetiteProprio / 2f));
+                sens = racinePiquets.right;
+                Debug.LogWarning("Ranch : portail de Ton terrain : pas d'ouverture trouvée entre les piquets : posé au milieu du côté route du repère (à vérifier).");
+            }
+            milieu.y = TerrainJeu.Principal ? TerrainJeu.Principal.SampleHeight(milieu) + TerrainJeu.Principal.transform.position.y : milieu.y;
+            // l'axe X du portail le long de la clôture
+            portail.SetPositionAndRotation(milieu, Quaternion.LookRotation(Vector3.Cross(sens, Vector3.up)));
+            Undo.RegisterCreatedObjectUndo(portail.gameObject, "Ton terrain : portail");
+            var bois = MateriauExistant("BoisSombre", new Color(0.33f, 0.21f, 0.12f));
+            float demi = LargeurPortail / 2f;
+            foreach (float x in new[] { -demi, demi })
+                Bloc(PrimitiveType.Cube, "PoteauPortail", portail, new Vector3(x, 1.1f, 0f), new Vector3(0.25f, 2.2f, 0.25f), bois);
+            // gonds sur le poteau de droite, battant vers la gauche (comme le portail de Stanley)
+            AjouterBarriereOuverture(portail, new Vector3(demi, 0f, 0f), Vector3.right);
+            if (cloture) Lier(cloture, "portail", portail.gameObject);
+            return portail.gameObject;
+        }
+
+        // Le pied visible d'un piquet (son bois), comme ClotureTerrain.
+        static Vector3 PiedVisible(Transform piquet)
+        {
+            var bois = piquet.Find("Bois");
+            return bois ? bois.position - Vector3.up * (bois.lossyScale.y * 0.5f) : piquet.position;
+        }
+
+        // L'ouverture de la clôture : parmi les paires de piquets voisins (ordre du tour, comme la clôture) écartés de plus de 6 m (pas
+        // reliés), celle dont le milieu est le plus proche du chemin d'entrée (sinon la plus large). « sens » : de l'un à l'autre, à plat.
+        static bool OuvertureDesPiquets(Transform racinePiquets, out Vector3 milieu, out Vector3 sens)
+        {
+            milieu = Vector3.zero;
+            sens = Vector3.right;
+            var pieds = new System.Collections.Generic.List<Vector3>();
+            foreach (Transform p in racinePiquets)
+                if (p.name == "Piquet") pieds.Add(PiedVisible(p));
+            if (pieds.Count < 3) return false;
+            var chemin = GameObject.Find(NomCheminTonTerrain);
+            float meilleur = float.MaxValue;
+            bool trouve = false;
+            for (int k = 0; k < pieds.Count; k++)
+            {
+                Vector3 a = pieds[k], b = pieds[(k + 1) % pieds.Count];
+                Vector3 ab = Vector3.ProjectOnPlane(b - a, Vector3.up);
+                if (ab.magnitude <= 6f) continue;
+                Vector3 m = (a + b) / 2f;
+                float note = chemin ? Vector3.ProjectOnPlane(PlusProcheDuChemin(chemin.transform, m) - m, Vector3.up).magnitude : -ab.magnitude;
+                if (note < meilleur) { meilleur = note; milieu = m; sens = ab.normalized; trouve = true; }
+            }
+            return trouve;
+        }
+
+        // Le point du chemin d'entrée (ses tronçons) le plus proche de « point ».
+        static Vector3 PlusProcheDuChemin(Transform chemin, Vector3 point)
+        {
+            Vector3 meilleur = chemin.position;
+            float d = float.MaxValue;
+            foreach (var r in chemin.GetComponentsInChildren<Renderer>())
+            {
+                Vector3 q = r.bounds.ClosestPoint(point);
+                float e = Vector3.ProjectOnPlane(q - point, Vector3.up).sqrMagnitude;
+                if (e < d) { d = e; meilleur = q; }
+            }
+            return meilleur;
+        }
+
+        // Pose (ou refait) le portail de Ton terrain sur la carte ouverte, sans toucher au reste de la propriété.
+        [OutilRanch("Ranch/Carte/Ton terrain : portail de la clôture (carte ouverte)")]
+        static void PortailTonTerrain()
+        {
+            var piquets = GameObject.Find("Piquets " + TonTerrainCarte.nom);
+            var cloture = Object.FindAnyObjectByType<ClotureTerrain>(FindObjectsInactive.Include);
+            if (!piquets || !cloture)
+            {
+                Debug.LogWarning("Ranch : pas de « Piquets Ton terrain » ou de clôture du terrain dans la scène ouverte : rien n'est posé.");
+                return;
+            }
+            var portail = PoserPortailTonTerrain(piquets.transform, cloture);
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            Selection.activeGameObject = portail;
+            Debug.Log("Ranch : portail de Ton terrain posé dans l'ouverture du chemin (caché jusqu'à ce que Stanley donne le terrain ; déplaçable dans " +
+                      "la vue Scene). Enregistre la scène (Ctrl+S), puis « Construire le tutoriel ».", portail);
+        }
+
+        // La clôture de Ton terrain POSÉE SUR LA CARTE (2026-11-17, Benjamin : « mets les clôtures du terrain ») : poteaux et lisses sur les
+        // piquets tels qu'ils sont, le portail (posé s'il manque), les piquets cachés (terrain clôturé = plus de piquets). En jeu, elle est
+        // déjà là. Relançable (sur des piquets déplacés : elle suit). Ctrl+Z annule.
+        [OutilRanch("Ranch/Carte/Ton terrain : la clôture sur la carte (carte ouverte)")]
+        static void ClotureTonTerrainSurLaCarte()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogWarning("Ranch : quitte le Play d'abord."); return; }
+            var piquets = GameObject.Find("Piquets " + TonTerrainCarte.nom);
+            var cloture = Object.FindAnyObjectByType<ClotureTerrain>(FindObjectsInactive.Include);
+            if (!piquets || !cloture)
+            {
+                Debug.LogWarning("Ranch : pas de « Piquets Ton terrain » ou de clôture du terrain dans la scène ouverte : rien n'est posé.");
+                return;
+            }
+            // le portail est toujours reposé dans l'ouverture des piquets visibles (un ancien, mal placé, est remplacé)
+            PoserPortailTonTerrain(piquets.transform, cloture);
+            var portail = new SerializedObject(cloture).FindProperty("portail").objectReferenceValue as GameObject;
+            Undo.RegisterFullObjectHierarchyUndo(piquets, "Ton terrain : clôture sur la carte");
+            if (portail) Undo.RegisterFullObjectHierarchyUndo(portail, "Ton terrain : clôture sur la carte");
+            Undo.RecordObject(cloture, "Ton terrain : clôture sur la carte");
+            var crees = cloture.ConstruireDansLaCarte();
+            foreach (var objet in crees) Undo.RegisterCreatedObjectUndo(objet, "Ton terrain : clôture sur la carte");
+            EditorUtility.SetDirty(cloture);
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            Selection.activeGameObject = portail ? portail : cloture.gameObject;
+            Debug.Log($"Ranch : clôture de Ton terrain posée sur la carte ({crees.Count} sections, portail, piquets cachés). Enregistre la scène (Ctrl+S), " +
+                      "puis « Construire le tutoriel ».", cloture);
+        }
+
         // Menu « Ton terrain : clôture sur les piquets » : ne refait QUE la clôture, sur les piquets tels qu'ils sont maintenant (rien d'autre ne bouge).
         public static void CloturerSurLesPiquets()
         {
@@ -304,6 +433,9 @@ namespace Ranch.Editeur
 
             // La clôture, cachée : elle se forme quand le terrain est acheté (PanneauTerrain), à la place des piquets.
             var cloture = PoserClotureTonTerrain(racine, parent);
+            PoserPortailTonTerrain(racine, cloture);
+            // posée sur la carte (2026-11-17, Benjamin : « mets les clôtures du terrain ») : Stanley donne le terrain dès le début
+            foreach (var objet in cloture.ConstruireDansLaCarte()) Undo.RegisterCreatedObjectUndo(objet, "Ton terrain : clôture");
             var pancarteTerrain = Object.FindAnyObjectByType<PanneauTerrain>(FindObjectsInactive.Include);
             if (pancarteTerrain) Lier(pancarteTerrain, "cloture", cloture);
             string remis = ReplacerObjetsDeLaSuite(g);

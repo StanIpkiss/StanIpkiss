@@ -34,6 +34,11 @@ namespace Ranch
         public IReadOnlyList<int> PoulaillersEnAttente => poulaillersEnAttente;
         public void RecevoirPoulailler(int rang) => poulaillersEnAttente.Add(rang);
         public void RetirerPoulailler(int rang) => poulaillersEnAttente.Remove(rang);
+        public void RestaurerPoulaillers(IEnumerable<int> rangs)
+        {
+            poulaillersEnAttente.Clear();
+            poulaillersEnAttente.AddRange(rangs);
+        }
 
         // Les éléments de départ rangés dans le stock : cachés, jusqu'à ce qu'on les réinstalle.
         readonly List<Deplacable> elementsEnStock = new List<Deplacable>();

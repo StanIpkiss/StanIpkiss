@@ -89,6 +89,60 @@ namespace Ranch
             finRamassage = -1f;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            Noter($"début : nid {nid}, {OeufsDansLeNid} œuf(s), panier {(panier ? $"{panier.Oeufs}/{panier.Contenance}" : "AUCUN")}");
+        }
+
+        // ───── Journal de mesure (2026-11-16, Benjamin : « on ne voit pas le panier, et prendre les œufs bug ») ─────
+        // Dans la console et Logs/Tests/ramassage_oeufs.txt (éditeur) : à chaque clic, relâcher et toutes les 0,5 s, où est le panier par
+        // rapport à la caméra, s'il est dans l'image, le décalage du point de tenue, ce que le clic touche.
+        float prochaineMesure;
+        static System.IO.StreamWriter journal;
+
+        string EtatPanier()
+        {
+            if (!panier) return "panier : aucun";
+            var bornes = panier.Bornes;
+            Vector3 local = vue.transform.InverseTransformPoint(bornes.center);
+            Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = -min;
+            int derriere = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 coin = new Vector3((i & 1) == 0 ? bornes.min.x : bornes.max.x, (i & 2) == 0 ? bornes.min.y : bornes.max.y,
+                    (i & 4) == 0 ? bornes.min.z : bornes.max.z);
+                Vector3 ecran = vue.WorldToScreenPoint(coin);
+                if (ecran.z <= vue.nearClipPlane) derriere++;
+                min = Vector2.Min(min, ecran);
+                max = Vector2.Max(max, ecran);
+            }
+            bool dansImage = derriere == 0 && max.x > 0f && min.x < Screen.width && max.y > 0f && min.y < Screen.height;
+            var tenue = mains.PointDeTenue;
+            return $"panier : centre caméra {local:F2}, taille {bornes.size:F2}, actif {panier.gameObject.activeInHierarchy}, " +
+                   $"écran x {min.x:0}-{max.x:0} y {min.y:0}-{max.y:0} (écran {Screen.width}×{Screen.height}), coins devant le plan proche " +
+                   $"{8 - derriere}/8 (plan {vue.nearClipPlane:F2}), DANS L'IMAGE {(dansImage ? "oui" : "NON")} ; point de tenue " +
+                   $"{(tenue && tenue != vue.transform ? tenue.localPosition.ToString("F2") : "caméra")}, parent du panier " +
+                   $"{(panier.transform.parent ? panier.transform.parent.name : "aucun")}, local {panier.transform.localPosition:F2}";
+        }
+
+        void Noter(string ligne)
+        {
+            string texte = $"{Time.time,7:0.00}s {ligne} | {EtatPanier()} | curseur {Curseur:0}";
+            Debug.Log("Ranch : ramassage : " + texte, this);
+#if UNITY_EDITOR
+            try
+            {
+                if (journal == null)
+                {
+                    System.IO.Directory.CreateDirectory("Logs/Tests");
+                    journal = new System.IO.StreamWriter("Logs/Tests/ramassage_oeufs.txt", false) { AutoFlush = true };
+                    UnityEditor.EditorApplication.playModeStateChanged += e =>
+                    {
+                        if (e == UnityEditor.PlayModeStateChange.ExitingPlayMode) { journal?.Dispose(); journal = null; }
+                    };
+                }
+                journal.WriteLine(texte);
+            }
+            catch (System.Exception e) { Debug.LogWarning($"Ranch : journal du ramassage impossible ({e.Message})."); }
+#endif
         }
 
         // Rien à placer : on clique, on ne déplace pas d'outil.
@@ -116,6 +170,11 @@ namespace Ranch
             }
 
             if (oeufTenu) oeufTenu.transform.position = OeufSousLeCurseur();
+            if (Time.time >= prochaineMesure)
+            {
+                prochaineMesure = Time.time + 0.5f;
+                Noter(oeufTenu ? $"œuf tenu à {vue.transform.InverseTransformPoint(oeufTenu.transform.position):F2} (caméra)" : "en cours");
+            }
             var bouton = Mouse.current?.leftButton;
             if (bouton != null)
             {
@@ -132,13 +191,27 @@ namespace Ranch
             var morceau = MorceauSousLeCurseur();
             if (morceau)
             {
+                Noter($"clic : brin « {morceau.name} » écarté");
                 StartCoroutine(Ecarter(morceau));
                 return;
             }
             var oeuf = OeufDegageSousLeCurseur();
-            if (!oeuf) return;
-            if (PlaceDansPanier <= 0) mains.Inventaire.Annoncer("Panier plein");
-            else if (poulailler.PrendreOeuf(nid, oeuf)) oeufTenu = oeuf;
+            if (!oeuf)
+            {
+                // Rien sous le curseur : à quelle distance (pixels) sont les œufs et les brins, recouverts ou non.
+                var distances = new List<string>();
+                foreach (var o in poulailler.OeufsDuNid(nid))
+                {
+                    var couverture = Poulailler.CouvertureDe(o);
+                    distances.Add($"œuf {DistanceAuCurseur(o.transform.position + Vector3.up * 0.03f):0}px " +
+                                  $"({(Poulailler.Degage(o) ? "dégagé" : $"{couverture.childCount} brin(s)")})");
+                }
+                Noter($"clic dans le vide (rayon {RayonClicEcran:0}px) : {string.Join(", ", distances)}");
+                return;
+            }
+            if (PlaceDansPanier <= 0) { mains.Inventaire.Annoncer("Panier plein"); Noter("clic : panier plein"); }
+            else if (poulailler.PrendreOeuf(nid, oeuf)) { oeufTenu = oeuf; Noter("clic : œuf pris"); }
+            else Noter("clic : œuf refusé par le nid");
         }
 
         // Le bouton se relâche : l'œuf porté tombe dans le panier si on est dessus ; ailleurs, il retourne doucement
@@ -146,7 +219,9 @@ namespace Ranch
         void Relacher()
         {
             if (!oeufTenu) return;
-            if (!AuDessusDuPanier())
+            bool dessus = AuDessusDuPanier();
+            Noter($"relâché : {(dessus ? "sur le panier" : "À CÔTÉ du panier (retour au nid)")}, œuf à {vue.transform.InverseTransformPoint(oeufTenu.transform.position):F2} (caméra)");
+            if (!dessus)
             {
                 StartCoroutine(RevenirAuNid(oeufTenu));
                 oeufTenu = null;

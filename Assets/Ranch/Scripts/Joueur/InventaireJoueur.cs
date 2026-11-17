@@ -350,7 +350,11 @@ namespace Ranch
             if (caseEnMain == index) caseEnMain = -1;
         }
 
-        public void Annoncer(string message) => interfaceJeu.AfficherMessage(message);
+        // (rien pendant le chargement d'une sauvegarde : les étapes du tutoriel passées d'office ne s'annoncent pas)
+        public void Annoncer(string message)
+        {
+            if (!Sauvegarde.Reprise) interfaceJeu.AfficherMessage(message);
+        }
 
         // ───── Les objets achetés : un nouvel exemplaire, sur le modèle de départ ─────
 

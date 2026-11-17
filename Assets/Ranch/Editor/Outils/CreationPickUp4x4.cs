@@ -203,8 +203,10 @@ namespace Ranch
             AjouterCaisse(m);
         }
 
-        // La boîte de la caisse (enfant « Caisse » de la racine) : le regard tombe sur tout le véhicule (le hayon dépasse
-        // de la capsule du corps) et le joueur ne le traverse plus. Le véhicule l'ignore pour ses propres collisions.
+        // La caisse (enfant « Caisse » de la racine) : le regard tombe sur le véhicule et le joueur ne le traverse pas. Le véhicule
+        // l'ignore pour ses propres collisions. PAR MORCEAUX (2026-11-17, Benjamin : « la collision du véhicule ne va pas du tout : je ne
+        // peux pas mettre une poule, tu as fait une collision d'un seul bloc ») : châssis, cabine, capot, côtés et avant de la benne (la
+        // benne reste OUVERTE au-dessus de son plancher), et le hayon a sa boîte à lui (elle suit son ouverture).
         static void AjouterCaisse(Transform m)
         {
             var racine = m.parent;
@@ -212,9 +214,84 @@ namespace Ranch
             var b = Bornes(m);
             var caisse = new GameObject("Caisse").transform;
             caisse.SetParent(racine, false);
-            var boite = caisse.gameObject.AddComponent<BoxCollider>();
-            boite.center = racine.InverseTransformPoint(b.center);
-            boite.size = b.size;
+            var hayon = Chercher(m, "Tailgate");
+            var porteG = Chercher(m, "Door_L");
+            var porteD = Chercher(m, "Door_R");
+            if (!hayon || (!porteG && !porteD))
+            {
+                // sans les pièces pour repérer la benne : l'ancienne boîte unique
+                var boite = caisse.gameObject.AddComponent<BoxCollider>();
+                boite.center = racine.InverseTransformPoint(b.center);
+                boite.size = b.size;
+                Debug.LogWarning("[PickUp4x4] Pas de hayon ou de portières dans le modèle : une seule boîte de collision.");
+                return;
+            }
+            // Repères (dans le repère de la racine : l'avant vers +Z, posé au sol) : le hayon donne le plancher (son bas) et le haut des
+            // côtés de la benne (son haut) ; les portières donnent la cabine.
+            Bounds L(Bounds monde) { var c = racine.InverseTransformPoint(monde.center); return new Bounds(c, monde.size); }
+            var bb = L(b);
+            var bh = L(Bornes(hayon));
+            Bounds bp = porteG ? L(Bornes(porteG)) : L(Bornes(porteD));
+            if (porteG && porteD) bp.Encapsulate(L(Bornes(porteD)));
+            float plancher = bh.min.y + 0.05f, hautCotes = bh.max.y, dessous = 0.35f;
+            float arriereCabine = bp.min.z - 0.15f, avantPortieres = bp.max.z;
+            const float Epaisseur = 0.15f;
+            void Boite(string nom, float x0, float x1, float y0, float y1, float z0, float z1)
+            {
+                if (x1 - x0 < 0.02f || y1 - y0 < 0.02f || z1 - z0 < 0.02f) return;
+                var o = new GameObject(nom).transform;
+                o.SetParent(caisse, false);
+                var c = o.gameObject.AddComponent<BoxCollider>();
+                c.center = new Vector3((x0 + x1) / 2f, (y0 + y1) / 2f, (z0 + z1) / 2f);
+                c.size = new Vector3(x1 - x0, y1 - y0, z1 - z0);
+            }
+            float g = bb.min.x, d = bb.max.x;
+            // sous la cabine et le capot ; sous la benne : « Benne », sa boîte à elle, avec les poules (BennePoules)
+            Boite("Chassis", g, d, dessous, plancher, arriereCabine, bb.max.z);
+            Boite("Benne", g, d, dessous, plancher, bb.min.z, arriereCabine);
+            var benne = caisse.Find("Benne");
+            if (benne) benne.gameObject.AddComponent<BennePoules>();
+            Boite("Cabine", g, d, plancher, bb.max.y, arriereCabine, avantPortieres);
+            Boite("Capot", g, d, plancher, Mathf.Max(hautCotes + 0.1f, plancher + 0.4f), avantPortieres, bb.max.z);
+            Boite("BenneGauche", g, g + Epaisseur, plancher, hautCotes, bh.max.z, arriereCabine);
+            Boite("BenneDroite", d - Epaisseur, d, plancher, hautCotes, bh.max.z, arriereCabine);
+            Boite("BenneAvant", g, d, plancher, hautCotes, arriereCabine - Epaisseur, arriereCabine);
+            // le hayon : sa boîte sur lui (elle tourne avec lui quand il s'ouvre)
+            if (!hayon.GetComponent<BoxCollider>())
+            {
+                var filtre = hayon.GetComponent<MeshFilter>();
+                if (filtre && filtre.sharedMesh)
+                {
+                    var c = hayon.gameObject.AddComponent<BoxCollider>();
+                    c.center = filtre.sharedMesh.bounds.center;
+                    c.size = filtre.sharedMesh.bounds.size;
+                }
+            }
+            Debug.Log($"[PickUp4x4] Collisions par morceaux : plancher de la benne à {plancher:0.00} m, côtés jusqu'à {hautCotes:0.00} m, " +
+                      $"benne de z {bh.max.z:0.00} à {arriereCabine:0.00}, cabine de z {arriereCabine:0.00} à {avantPortieres:0.00} " +
+                      $"(véhicule {bb.size.x:0.00} × {bb.size.y:0.00} × {bb.size.z:0.00} m).");
+        }
+
+        // Refait les collisions du pick-up par morceaux dans le prefab (toutes ses copies dans les scènes suivent). Le reste du prefab n'est
+        // pas touché.
+        [OutilRanch("Ranch/Véhicules/Pick-up 4x4 : collisions par morceaux (benne ouverte)")]
+        static void CollisionsParMorceaux()
+        {
+            if (!AssetDatabase.LoadAssetAtPath<GameObject>(CheminPrefab)) { Debug.LogError("[PickUp4x4] Pas de prefab " + CheminPrefab); return; }
+            System.IO.Directory.CreateDirectory("Sauvegardes");
+            System.IO.File.Copy(CheminPrefab, "Sauvegardes/PickUp4x4-avant-collisions.prefab", true);
+            var racine = PrefabUtility.LoadPrefabContents(CheminPrefab);
+            try
+            {
+                var m = racine.transform.Find("Modele");
+                if (!m) { Debug.LogError("[PickUp4x4] Pas d'enfant « Modele » dans le prefab."); return; }
+                var caisse = racine.transform.Find("Caisse");
+                if (caisse) Object.DestroyImmediate(caisse.gameObject);
+                AjouterCaisse(m);
+                PrefabUtility.SaveAsPrefabAsset(racine, CheminPrefab);
+                Debug.Log("[PickUp4x4] Prefab enregistré (copie d'avant : Sauvegardes/PickUp4x4-avant-collisions.prefab).");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(racine); }
         }
 
         // Une pièce qui en a déjà une garde ses réglages ; seule « entrée » (on monte par la portière conducteur) est posée.

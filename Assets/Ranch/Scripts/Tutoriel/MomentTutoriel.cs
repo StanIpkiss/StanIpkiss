@@ -43,6 +43,19 @@ namespace Ranch
         [Tooltip("John ne se rapproche plus du but depuis ces secondes (il traîne) : Stanley le relance.")]
         [SerializeField, Min(1f)] protected float delaiRappel = 15f;
 
+        // Des liens perdus dans la scène (2026-11-17 : l'étape du terrain de la carte principale n'avait plus ni joueur ni mains : elle
+        // plantait avant de donner les 110 €) : retrouvés au lancement, et signalés.
+        protected void RetrouverActeurs()
+        {
+            var manquants = new System.Collections.Generic.List<string>();
+            if (!joueur) { joueur = FindAnyObjectByType<Joueur>(); manquants.Add("joueur"); }
+            if (!mains) { mains = joueur ? joueur.GetComponent<Mains>() : FindAnyObjectByType<Mains>(); manquants.Add("mains"); }
+            if (!ui) { ui = FindAnyObjectByType<InterfaceCinematique>(FindObjectsInactive.Include); manquants.Add("ui"); }
+            if (manquants.Count > 0)
+                Debug.LogWarning($"Ranch : tutoriel : « {name} » avait perdu ses liens ({string.Join(", ", manquants)}) : retrouvés au lancement " +
+                                 $"({(joueur ? "joueur trouvé" : "PAS de joueur")}, {(ui ? "affichage trouvé" : "PAS d'affichage des répliques")}).", this);
+        }
+
         // Le moment est fini : le suivant peut commencer.
         public bool Terminee { get; protected set; }
         public event Action Finie;
@@ -56,10 +69,42 @@ namespace Ranch
         // Le passe comme [F9] (le résultat est réglé d'office). Faux s'il ne peut pas l'être maintenant.
         public virtual bool PasserMaintenant() => false;
 
+        // ───── Journal du tutoriel (2026-11-17 : pour suivre ce qui se passe vraiment, au lieu de deviner) : Logs/Tests/tutoriel.txt, éditeur ─────
+        static System.IO.StreamWriter journal;
+
+        protected void Noter(string ligne)
+        {
+            string ou = $" | John {(joueur ? joueur.transform.position.ToString("F0") : "?")}, Stanley {(stanley ? (stanley.gameObject.activeInHierarchy ? stanley.position.ToString("F0") : "caché") : "-")}" +
+                        $"{(stanley && stanley.parent ? $" (dans « {stanley.parent.name} »)" : "")}, argent {Argent.Solde} €";
+            Debug.Log($"Ranch : tutoriel : {ligne}", this);
+#if UNITY_EDITOR
+            try
+            {
+                if (journal == null)
+                {
+                    System.IO.Directory.CreateDirectory("Logs/Tests");
+                    journal = new System.IO.StreamWriter("Logs/Tests/tutoriel.txt", false) { AutoFlush = true };
+                    UnityEditor.EditorApplication.playModeStateChanged += e =>
+                    {
+                        if (e == UnityEditor.PlayModeStateChange.ExitingPlayMode) { journal?.Dispose(); journal = null; }
+                    };
+                }
+                journal.WriteLine($"{Time.time,7:0.0}s {ligne}{ou}");
+            }
+            catch (Exception) { }
+#endif
+        }
+
+        // La clé de son objectif (Objectifs) : coché quand le moment est fini.
+        protected string CleObjectif => "tutoriel:" + GetInstanceID();
+
         protected void Finir()
         {
             if (Terminee) return;
             Terminee = true;
+            Noter($"« {name} » FINIE");
+            if (Sauvegarde.Reprise) Objectifs.Retirer(CleObjectif);
+            else Objectifs.Cocher(CleObjectif);
             Boussole.Effacer();
             Finie?.Invoke();
         }

@@ -41,6 +41,14 @@ namespace Ranch
         [SerializeField] Transform[] cheminArrivee;
         [Tooltip("Son chemin de la ferme au domaine des Hill (elle s'arrête au dernier point).")]
         [SerializeField] Transform[] cheminDomaine;
+        [Tooltip("La voiture passe la barrière (ouverte) et s'arrête dans la cour, à ces mètres de la place de Hill (2026-11-16, Benjamin : " +
+                 "« les Hill s'arrêtent très loin de la maison de Stanley » : 20 m, derrière la barrière). 0 : au bout de son chemin.")]
+        [SerializeField, Min(0f)] float arretDevantLePorche = 7f;
+        [Tooltip("La conversation finie, la voiture apparaît (lancée, sur son chemin) à ces mètres de son arrêt et Stanley l'annonce aussitôt. " +
+                 "Plus haut : on la voit arriver de plus loin (et elle met plus de temps).")]
+        [SerializeField, Min(5f)] float distanceAnnonce = 25f;
+        [Tooltip("Au plus ces secondes de route : bloquée, la voiture est posée à son arrêt.")]
+        [SerializeField, Min(5f)] float dureeMaxArrivee = 30f;
         [SerializeField, Min(0.5f)] float vitesseVoiture = 9f;
         [SerializeField, Min(1f)] float virageVoiture = 70f;
         [SerializeField, Min(0.1f)] float freinage = 3.5f;
@@ -158,7 +166,183 @@ namespace Ranch
 
         bool PresDe(Transform qui) => qui && DistanceAPlat(joueur.transform.position, qui.position) < distanceEcoute;
 
+        // Le point de debug « John monte avec les Hill » (SauvegardeTutoriel) : la reprise saute droit au trajet.
+        public const string RepriseTrajet = "trajet Hill";
+
         protected override IEnumerator Deroulement()
+        {
+            if (SauvegardeTutoriel.Reprendre(RepriseTrajet)) PoserPourLeTrajet();
+            else yield return AvantLeTrajet();
+            yield return Trajet();
+        }
+
+        // [F9] avant le trajet (2026-11-16, Benjamin : « quand je fais F9, je veux arriver au moment où le joueur monte dans la voiture des
+        // Hill, et après ils partent ») : la conversation, l'arrivée et la dispute sont sautées, John monte, le trajet se joue. Pendant le
+        // trajet : [F9] le dépose au domaine (l'étape passée, comme avant).
+        protected override void PasserParF9()
+        {
+            if (!EnCours || phase == Phase.Trajet || phase == Phase.Fini)
+            {
+                base.PasserParF9();
+                return;
+            }
+            Debug.Log("Ranch : tutoriel : [F9] : la scène des Hill est sautée jusqu'au départ dans leur voiture.", this);
+            StopAllCoroutines();
+            ui.Taire();
+            if (enveloppe) enveloppe.gameObject.SetActive(false);
+            stanleyMarche = false;
+            PoserPourLeTrajet();
+            StartCoroutine(TrajetPuisFin());
+        }
+
+        IEnumerator TrajetPuisFin()
+        {
+            yield return Trajet();
+            ui.Taire();
+            Finir();
+        }
+
+        IEnumerator Trajet()
+        {
+            // Le trajet : John est assis dans leur voiture ; Hill parle.
+            yield return ui.Fondu(1f, 0.6f);
+            MonterDansLaVoiture();
+            SauvegardeTutoriel.PointDeDebug(this, RepriseTrajet, "Départ avec les Hill (debug)");
+            yield return ui.Fondu(0f, 0.6f);
+            Coroutine route;
+            if (PreparerPickUp())
+            {
+                // le pick-up conduit par le pilote des PNJ jusqu'à l'arrêt du domaine (il sort de la cour en marche arrière s'il le faut)
+                int n = cheminDomaine != null ? cheminDomaine.Length : 0;
+                Vector3 arretDomaine = n > 0 ? cheminDomaine[n - 1].position : voiture.position;
+                Vector3 nez = n > 1 ? cheminDomaine[n - 1].position - cheminDomaine[n - 2].position : voiture.forward;
+                route = StartCoroutine(RoulerEnPickUp(arretDomaine, nez, "trajet vers le domaine", null));
+            }
+            else
+            {
+                var cheminRoute = Depuis(voiture, CheminVersLeDomaine());
+                route = StartCoroutine(Conduire(cheminRoute));
+                StartCoroutine(SuivreLeTrajet(cheminRoute));
+            }
+            yield return Dire(trajet, () => true);
+            ui.Taire();
+            yield return route;
+
+            // Au domaine : John descend, les Hill l'attendent.
+            yield return ui.Fondu(1f, 0.4f);
+            DeposerAuDomaine();
+            yield return ui.Fondu(0f, 0.6f);
+        }
+
+        // Reprise au point de debug : la voiture arrêtée devant la maison, Stanley au pied du porche (les Hill montent avec John).
+        void PoserPourLeTrajet()
+        {
+            phase = Phase.Hill;
+            var chemin = CheminDevantLaMaison();
+            if (chemin != null && chemin.Length >= 2)
+            {
+                Vector3 sens = chemin[1].position - chemin[0].position;
+                sens.y = 0f;
+                var rotation = sens.sqrMagnitude > 0.01f ? Quaternion.LookRotation(sens) : Quaternion.identity;
+                if (PreparerPickUp()) pickUpHill.Restaurer(chemin[1].position, rotation, -1);
+                else if (voiture)
+                {
+                    voiture.gameObject.SetActive(true);
+                    voiture.SetPositionAndRotation(chemin[1].position, rotation);
+                }
+            }
+            if (piedDesMarches) stanley.SetPositionAndRotation(piedDesMarches.position, piedDesMarches.rotation);
+        }
+
+        // ───── La voiture des Hill = le pick-up, conduit par le pilote des PNJ (2026-11-16, Benjamin : « reprends le système où les PNJ
+        // conduisent sur la route » ; « mets juste la même voiture, le pick-up ») ─────
+        // Une copie du pick-up de Stanley, avec PiloteVehicule (la conduite validée des PNJ : sa voie, les virages, les freins, les bandes
+        // d'arrêt). Elle remplace le modèle en blocs (champ « voiture ») : John y est assis côté passager. Sans pick-up dans la scène : l'ancien.
+
+        VehiculeAMoteur pickUpHill;
+        PiloteVehicule piloteHill;
+
+        bool PreparerPickUp()
+        {
+            if (pickUpHill) return true;
+            var retour = FindFirstObjectByType<EtapeRetour>(FindObjectsInactive.Include);
+            var modele = retour ? retour.Vehicule as VehiculeAMoteur : null;
+            // (le tutoriel raccourci n'a plus d'étape du retour : le pick-up garé dans la cour de Stanley)
+            if (!modele)
+            {
+                var garee = GameObject.Find("CamionnetteStanley");
+                modele = garee ? garee.GetComponent<VehiculeAMoteur>() : null;
+            }
+            if (!modele)
+            {
+                NoterHill("pas de pick-up de Stanley à copier : l'ancienne voiture en blocs");
+                return false;
+            }
+            pickUpHill = Instantiate(modele, modele.transform.position + Vector3.up * 50f, modele.transform.rotation);
+            pickUpHill.name = "PickUpHill";
+            piloteHill = pickUpHill.GetComponent<PiloteVehicule>() ? pickUpHill.GetComponent<PiloteVehicule>() : pickUpHill.gameObject.AddComponent<PiloteVehicule>();
+            // la place de John : celle du conducteur, en miroir (côté passager), accrochée à la carrosserie posée sur la route
+            var sol = pickUpHill.GetComponent<RouesAuSol>();
+            var parent = sol && sol.Modele ? sol.Modele : pickUpHill.transform;
+            Vector3 local = pickUpHill.transform.InverseTransformPoint(pickUpHill.YeuxConducteur);
+            local.x = -local.x;
+            var siege = new GameObject("SiegePassagerHill").transform;
+            siege.SetParent(parent, true);
+            siege.SetPositionAndRotation(pickUpHill.transform.TransformPoint(local), pickUpHill.transform.rotation);
+            // il remplace le modèle en blocs pour tout le reste de l'étape (descendre, monter, déposer)
+            if (voiture) voiture.gameObject.SetActive(false);
+            voiture = pickUpHill.transform;
+            siegePassager = siege;
+            NoterHill("voiture des Hill : copie du pick-up de Stanley, conduite par le pilote des PNJ");
+            return true;
+        }
+
+        // Une place (au sens du réseau) à cette position, le nez dans ce sens : le pilote y va par les routes, puis tout droit jusqu'à elle.
+        static ReseauRoutier.Place PlaceA(Vector3 position, Vector3 nez)
+        {
+            var reseau = ReseauRoutier.Charge;
+            nez.y = 0f;
+            if (!reseau || nez.sqrMagnitude < 0.01f) return null;
+            nez.Normalize();
+            if (!reseau.PlusProche(position - nez * 6f, out int t, out _, out float s, out Vector3 q)) return null;
+            reseau.SurAxe(t, s, out var direction);
+            return new ReseauRoutier.Place
+            {
+                genre = ReseauRoutier.GenrePlace.Rue, troncon = t, versB = Vector3.Dot(direction, nez) >= 0f, acces = q,
+                position = position, cap = Quaternion.LookRotation(nez).eulerAngles.y,
+            };
+        }
+
+        // Le pilote conduit le pick-up jusqu'à « arret » (le nez vers « nez ») ; journal chaque seconde ; bloqué plus de « dureeMaxArrivee »
+        // s (ou sans itinéraire) : posé à son arrêt.
+        IEnumerator RoulerEnPickUp(Vector3 arret, Vector3 nez, string quoi, System.Action fini)
+        {
+            var place = PlaceA(arret, nez);
+            bool parti = place != null && piloteHill.Aller(place);
+            NoterHill($"{quoi} : {(parti ? $"le pilote part ({piloteHill.Points.Count} points d'itinéraire)" : "PAS d'itinéraire")}, arrêt en {arret:F0}");
+            float debut = Time.time, prochaine = 0f;
+            while (parti && !piloteHill.Arrive && Time.time - debut < dureeMaxArrivee)
+            {
+                if (Time.time >= prochaine)
+                {
+                    prochaine = Time.time + 1f;
+                    NoterHill($"{quoi} : en {pickUpHill.transform.position:F0}, {pickUpHill.Vitesse * 3.6f:0} km/h, {piloteHill.Etat}" +
+                              $"{(string.IsNullOrEmpty(piloteHill.Obstacle) ? "" : $" (obstacle : {piloteHill.Obstacle})")}, à {DistanceAPlat(pickUpHill.transform.position, arret):0} m de l'arrêt");
+                }
+                yield return null;
+            }
+            if (!piloteHill.Arrive)
+            {
+                piloteHill.Arreter();
+                Vector3 sens = nez; sens.y = 0f;
+                pickUpHill.Restaurer(arret, sens.sqrMagnitude > 0.01f ? Quaternion.LookRotation(sens) : pickUpHill.transform.rotation, -1);
+                NoterHill($"{quoi} : PAS ARRIVÉ ({(parti ? $"{dureeMaxArrivee:0} s dépassées" : "pas d'itinéraire")}), posé à son arrêt");
+            }
+            else NoterHill($"{quoi} : arrivé en {Time.time - debut:0.0} s");
+            fini?.Invoke();
+        }
+
+        IEnumerator AvantLeTrajet()
         {
             // Sous le porche, Stanley parle à John.
             phase = Phase.Stanley;
@@ -168,10 +352,26 @@ namespace Ranch
             // La voiture des Hill arrive (Stanley la voit) ; ils en descendent et viennent au porche, Stanley descend.
             phase = Phase.Hill;
             if (barriere) barriere.Ouvrir();
-            var arrivee = StartCoroutine(Conduire(cheminArrivee));
+            // La voiture apparaît DÉJÀ EN VUE, lancée, à « distanceAnnonce » m de son arrêt (sur son chemin), au moment où la conversation finit,
+            // et Stanley l'annonce aussitôt (2026-11-16, Benjamin : « dès qu'il a fini sa conversation, hop, les Hill arrivent » ; avant, elle
+            // partait de Main Street : 5-6 s de silence au moins).
+            var chemin = CheminDevantLaMaison();
+            bool arrivee = false;
+            if (chemin != null && chemin.Length >= 2 && PreparerPickUp())
+            {
+                // le pick-up part de son point d'apparition, sur la route de la ferme, et le pilote l'amène devant la maison
+                Vector3 sens = chemin[1].position - chemin[0].position;
+                sens.y = 0f;
+                pickUpHill.Restaurer(chemin[0].position, Quaternion.LookRotation(sens), -1);
+                StartCoroutine(RoulerEnPickUp(chemin[1].position, sens, "arrivée à la ferme", () => arrivee = true));
+            }
+            else StartCoroutine(Arriver(chemin, () => arrivee = true));
+            var arret = chemin != null && chemin.Length > 0 ? chemin[chemin.Length - 1] : null;
+            Debug.Log($"Ranch : tutoriel : la voiture des Hill apparaît à {(voiture && arret ? DistanceAPlat(voiture.position, arret.position) : 0f):0} m de son arrêt" +
+                      (arret && placeChef ? $" (arrêt à {DistanceAPlat(arret.position, placeChef.position):0} m de la place de Hill)." : "."), this);
             yield return Dire(voitureArrive, () => PresDeStanley(distanceEcoute), interruptionsStanley);
             ui.Taire();
-            yield return arrivee;
+            yield return new WaitUntil(() => arrivee);
             Descendre(chef, new Vector3(1.6f, 0f, 0.4f));
             for (int i = 0; i < gardes.Length; i++) Descendre(gardes[i], new Vector3(i % 2 == 0 ? -1.6f : 1.6f, 0f, i % 2 == 0 ? 0.4f : -1.8f));
             var marches = new System.Collections.Generic.List<IEnumerator> { Marcher(chef, () => placeChef.position, vitesseHill) };
@@ -199,20 +399,85 @@ namespace Ranch
             // Les gardes viennent prendre John (au plus quelques secondes : s'il court, ils le rattrapent dans le noir).
             float limite = Time.time + 5f;
             yield return Ensemble(Encadrer(0, limite), Encadrer(1, limite));
+        }
 
-            // Le trajet : John est assis dans leur voiture ; Hill parle.
-            yield return ui.Fondu(1f, 0.6f);
-            MonterDansLaVoiture();
-            yield return ui.Fondu(0f, 0.6f);
-            var route = StartCoroutine(Conduire(Depuis(voiture, cheminDomaine)));
-            yield return Dire(trajet, () => true);
-            ui.Taire();
-            yield return route;
+        // La route jusqu'au domaine (2026-11-16, Benjamin : « le chef des Hill conduit n'importe comment » : il suivait les points du plan
+        // d'avant la refonte des routes) : il ressort par où il est arrivé, puis le RÉSEAU ROUTIER (sa voie de droite, virages arrondis,
+        // comme les PNJ conducteurs) jusqu'à la route la plus proche de l'entrée du domaine, puis l'entrée (devant l'arche, l'arche,
+        // l'arrêt : les trois derniers points de « cheminDomaine »). Sans réseau : l'ancien chemin.
+        Transform[] CheminVersLeDomaine()
+        {
+            var liste = new System.Collections.Generic.List<Transform>();
+            var depart = transform.Find("DepartEnVue");
+            var arretMaison = transform.Find("ArretDevantLaMaison");
+            if (depart) liste.Add(depart);
+            int n = cheminDomaine != null ? cheminDomaine.Length : 0;
+            var reseau = ReseauRoutier.Charge;
+            var points = n >= 3 && depart && arretMaison && reseau && reseau.troncons.Count > 0
+                ? ItineraireReseau(reseau, depart.position, depart.position - arretMaison.position, cheminDomaine[n - 3].position) : null;
+            if (points == null)
+            {
+                NoterHill("route vers le domaine : PAS d'itinéraire par le réseau routier, ancien chemin du plan");
+                if (cheminDomaine != null) liste.AddRange(cheminDomaine);
+                return liste.ToArray();
+            }
+            var groupe = transform.Find("RouteDomaine");
+            if (groupe) Destroy(groupe.gameObject);
+            groupe = new GameObject("RouteDomaine").transform;
+            groupe.SetParent(transform, false);
+            float longueur = 0f;
+            for (int i = 0; i < points.Count; i++)
+            {
+                var p = new GameObject($"R{i}").transform;
+                p.SetParent(groupe, false);
+                p.position = points[i];
+                liste.Add(p);
+                if (i > 0) longueur += Vector3.Distance(points[i - 1], points[i]);
+            }
+            for (int i = n - 3; i < n; i++) liste.Add(cheminDomaine[i]);
+            NoterHill($"route vers le domaine : {points.Count} points par le réseau routier ({longueur:0} m), puis l'entrée du domaine");
+            return liste.ToArray();
+        }
 
-            // Au domaine : John descend, les Hill l'attendent.
-            yield return ui.Fondu(1f, 0.4f);
-            DeposerAuDomaine();
-            yield return ui.Fondu(0f, 0.6f);
+        // Journal : chaque seconde du trajet, où est la voiture, sa vitesse, et son écart au tracé (le point du chemin le plus proche).
+        IEnumerator SuivreLeTrajet(Transform[] chemin)
+        {
+            Vector3 avant = voiture ? voiture.position : Vector3.zero;
+            while (phase == Phase.Trajet && voiture)
+            {
+                yield return new WaitForSeconds(1f);
+                float ecart = float.MaxValue;
+                foreach (var p in chemin) if (p && p != voiture) ecart = Mathf.Min(ecart, DistanceAPlat(voiture.position, p.position));
+                NoterHill($"trajet : voiture en {voiture.position:F0}, {DistanceAPlat(voiture.position, avant):0.0} m/s, à {ecart:0.0} m du point le plus proche");
+                avant = voiture.position;
+            }
+        }
+
+        // L'itinéraire du réseau (voie de droite) de « depart » (l'avant vers « avant ») jusqu'à la route la plus proche de « but » ; le plus
+        // court des deux sens d'arrivée. Null : pas de chemin.
+        static System.Collections.Generic.List<Vector3> ItineraireReseau(ReseauRoutier reseau, Vector3 depart, Vector3 avant, Vector3 but)
+        {
+            if (!reseau.PlusProche(but, out int td, out _, out float s, out Vector3 q)) return null;
+            System.Collections.Generic.List<Vector3> meilleur = null;
+            float plusCourt = float.MaxValue;
+            foreach (bool versB in new[] { true, false })
+            {
+                reseau.SurAxe(td, s, out var direction);
+                if (!versB) direction = -direction;
+                var place = new ReseauRoutier.Place
+                {
+                    genre = ReseauRoutier.GenrePlace.Rue, troncon = td, versB = versB, acces = q,
+                    position = reseau.SurVoie(td, versB, s), cap = Quaternion.LookRotation(direction).eulerAngles.y,
+                };
+                var points = new System.Collections.Generic.List<Vector3>();
+                if (!reseau.Itineraire(depart, avant, place, points, null) || points.Count < 3) continue;
+                // l'itinéraire finit par une entrée dans une « place » (un point en arrière, puis la place) : retirée
+                points.RemoveRange(points.Count - 2, 2);
+                float l = 0f;
+                for (int i = 1; i < points.Count; i++) l += Vector3.Distance(points[i - 1], points[i]);
+                if (l < plusCourt) { plusCourt = l; meilleur = points; }
+            }
+            return meilleur;
         }
 
         // ───── Les Hill ─────
@@ -224,6 +489,90 @@ namespace Ranch
             bool depuisLaVoiture = chemin[0] == voiture;
             if (!depuisLaVoiture) TrajetVoiture.PlacerAuDepart(voiture, chemin);
             yield return TrajetVoiture.Conduire(voiture, chemin, true, vitesseVoiture, virageVoiture, freinage, lancee: !depuisLaVoiture);
+        }
+
+        // La voiture roule jusqu'à son arrêt ; au plus « dureeMaxArrivee » s : bloquée en route, elle est posée à son arrêt (la scène continue).
+        // Journal : Logs/Tests/tutoriel_hill.txt (chaque seconde : où elle est, le point visé, la distance à l'arrêt).
+        IEnumerator Arriver(Transform[] chemin, System.Action fini)
+        {
+            bool finie = false;
+            IEnumerator Rouler() { yield return Conduire(chemin); finie = true; }
+            var trajet = StartCoroutine(Rouler());
+            var arret = chemin != null && chemin.Length > 0 ? chemin[chemin.Length - 1] : null;
+            float debut = Time.time, prochaine = 0f;
+            if (chemin != null)
+                for (int i = 0; i < chemin.Length; i++)
+                    if (chemin[i]) NoterHill($"point {i} « {chemin[i].name} » {chemin[i].position:F0}");
+            while (!finie && Time.time - debut < dureeMaxArrivee)
+            {
+                if (Time.time >= prochaine && voiture && arret)
+                {
+                    prochaine = Time.time + 1f;
+                    NoterHill($"voiture en {voiture.position:F0}, à {DistanceAPlat(voiture.position, arret.position):0} m de l'arrêt");
+                }
+                yield return null;
+            }
+            if (!finie)
+            {
+                StopCoroutine(trajet);
+                if (voiture && arret && chemin.Length > 1)
+                {
+                    Vector3 sens = arret.position - chemin[chemin.Length - 2].position;
+                    sens.y = 0f;
+                    voiture.SetPositionAndRotation(arret.position, sens.sqrMagnitude > 0.01f ? Quaternion.LookRotation(sens) : voiture.rotation);
+                }
+                NoterHill($"BLOQUÉE : pas arrivée en {dureeMaxArrivee:0} s, posée à son arrêt");
+            }
+            else NoterHill($"arrivée en {Time.time - debut:0.0} s");
+            fini();
+        }
+
+        static System.IO.StreamWriter journalHill;
+        void NoterHill(string ligne)
+        {
+            Debug.Log("Ranch : tutoriel : voiture des Hill : " + ligne, this);
+#if UNITY_EDITOR
+            try
+            {
+                if (journalHill == null)
+                {
+                    System.IO.Directory.CreateDirectory("Logs/Tests");
+                    journalHill = new System.IO.StreamWriter("Logs/Tests/tutoriel_hill.txt", false) { AutoFlush = true };
+                    UnityEditor.EditorApplication.playModeStateChanged += e =>
+                    {
+                        if (e == UnityEditor.PlayModeStateChange.ExitingPlayMode) { journalHill?.Dispose(); journalHill = null; }
+                    };
+                }
+                journalHill.WriteLine($"{Time.time,7:0.0}s {ligne}");
+            }
+            catch (System.Exception) { }
+#endif
+        }
+
+        // L'arrivée des Hill, EN LIGNE DROITE (2026-11-16, Benjamin : « il s'arrête tout simplement devant et ils descendent ; pas de
+        // demi-tour, pas gavé loin ») : l'axe va de la place de Hill (devant le porche) vers le bout du chemin du plan (devant la
+        // barrière, côté route) ; la voiture apparaît sur cet axe à « distanceAnnonce » m de son arrêt et roule tout droit vers la maison,
+        // jusqu'à « arretDevantLePorche » m de la place de Hill. Les points du plan ne servent plus qu'à donner la direction.
+        Transform[] CheminDevantLaMaison()
+        {
+            if (!placeChef || cheminArrivee == null || cheminArrivee.Length == 0 || !cheminArrivee[cheminArrivee.Length - 1]) return cheminArrivee;
+            Vector3 dehors = cheminArrivee[cheminArrivee.Length - 1].position - placeChef.position;
+            dehors.y = 0f;
+            if (dehors.sqrMagnitude < 1f) dehors = -placeChef.forward;
+            dehors.Normalize();
+            float hauteur = placeChef.position.y;
+            var arret = PointTemporaire("ArretDevantLaMaison", TrajetVoiture.AuSol(placeChef.position + dehors * arretDevantLePorche, hauteur));
+            var depart = PointTemporaire("DepartEnVue", TrajetVoiture.AuSol(arret.position + dehors * distanceAnnonce, hauteur));
+            return new[] { depart, arret };
+        }
+
+        Transform PointTemporaire(string nom, Vector3 position)
+        {
+            var deja = transform.Find(nom);
+            var t = deja ? deja : new GameObject(nom).transform;
+            t.SetParent(transform, true);
+            t.position = position;
+            return t;
         }
 
         // Le chemin qui part de là où est la voiture.
@@ -325,7 +674,14 @@ namespace Ranch
                 voiture.gameObject.SetActive(true);
                 // Posée sur le sol d'aujourd'hui (comme quand elle roule), pas à la hauteur gardée par la scène au moment où
                 // elle a été construite : le terrain a pu changer depuis (et [F9] passe directement ici).
-                voiture.SetPositionAndRotation(AuSol(arret.position), sens.sqrMagnitude > 0.01f ? Quaternion.LookRotation(sens) : voiture.rotation);
+                var rotation = sens.sqrMagnitude > 0.01f ? Quaternion.LookRotation(sens) : voiture.rotation;
+                if (pickUpHill)
+                {
+                    // le pick-up : arrêté par son pilote ; déjà à l'arrêt, il y reste ([F9] : il y est posé)
+                    piloteHill.Arreter();
+                    if (DistanceAPlat(pickUpHill.transform.position, arret.position) > 3f) pickUpHill.Restaurer(AuSol(arret.position), rotation, -1);
+                }
+                else voiture.SetPositionAndRotation(AuSol(arret.position), rotation);
             }
             if (descenteDomaine) LibererJoueur(AuSol(descenteDomaine.position), descenteDomaine.rotation, hauteurYeux);
             else LibererJoueur(joueur.transform.position, joueur.transform.rotation, hauteurYeux);
@@ -367,6 +723,8 @@ namespace Ranch
         // [F9] : John est déposé au domaine des Hill ; Stanley reste au pied de son porche.
         protected override void Passer()
         {
+            // le point de debug « départ avec les Hill » aussi quand l'étape est passée (sinon [F9] ne le laissait jamais)
+            SauvegardeTutoriel.PointDeDebug(this, RepriseTrajet, "Départ avec les Hill (debug)");
             stanleyMarche = false;
             ui.Noir(0f);
             if (enveloppe) enveloppe.gameObject.SetActive(false);

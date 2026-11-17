@@ -7,7 +7,7 @@ nids, une mangeoire, un abreuvoir, un coffre, une barrière, une pancarte), Oeuf
 Mangeoire, MangeoireMoyenne, MangeoireGrande, AbreuvoirPoule (+ Moyen, Grand), BarrierePoulailler.
 Générateurs : `ConstructeurPoules`, `ConstructeurGraines`, `ConstructeurAbreuvoirPoule`,
 `ConstructeurBarrierePoulailler`, `ConstructeurStockage` (coffre).
-Relu le 2026-10-16 (abreuvoir siphoïde, poules qui mangent plus).
+Relu le 2026-11-16 (sauvegarde des poulaillers et des poules).
 
 ## Poulailler
 
@@ -39,7 +39,7 @@ Relu le 2026-10-16 (abreuvoir siphoïde, poules qui mangent plus).
 - Une poule attrapée ou échappée ne tient plus de place (`Poule.Interagir`, `SortirParLaBarriere` : `Quitter`) ; reposée dans l'enclos, elle la reprend (`Accueillir`, refus si plein).
 - Place : `PlacePourCouver` = poules + œufs qui couvent < `MaxPoules` ; sinon « Poulailler plein ».
 - `modelePoule` est posé sur les trois prefabs par la migration « Mettre à jour les prefabs et les scènes » (étape
-  « couvaison des poulaillers ») et par le générateur. Pas encore sauvegardé (comme les poules).
+  « couvaison des poulaillers ») et par le générateur. Sauvegardé (voir plus bas).
 - Les poulaillers se vendent à l'agence foncière (170, 340, 510 : `prixPoulaillers`) : voir `Ferme.md`. Reste à faire : le poussin n'a pas de modèle propre (la poule en petit).
 
 ## RamassageOeufs — mini-jeu, sur chaque nid
@@ -49,6 +49,9 @@ Relu le 2026-10-16 (abreuvoir siphoïde, poules qui mangent plus).
 - Clic sur un brin ou une plume (distance à l'écran `rayonClic`, ramenée à 1080 p) : il saute et disparaît.
 - Un œuf dégagé : appuyer, le porter sans lâcher (il suit le curseur à la profondeur du panier), relâcher sur le
   panier → `Panier.Recevoir` ; ailleurs, il retourne doucement dans son nid (un œuf ne casse jamais).
+- Le panier est à `Panier.positionRamassage` devant la caméra : pendant un mini-jeu, le point de tenue revient à zéro
+  (`CorpsJoueur.Update`, 2026-11-16 : le décalage gardé d'avant sortait le panier de l'image). Journal de mesure :
+  `Logs/Tests/ramassage_oeufs.txt` (panier dans l'image ou non, point de tenue, ce que touche chaque clic, relâché sur le panier ou à côté).
 - Fin automatique quand le nid est vide ou le panier plein (après `delaiRetour`). [E] repart à tout moment ; un œuf
   encore tenu retourne au nid.
 
@@ -97,6 +100,8 @@ Sac de graines en main, [E] : la caméra se place de côté et le sac vient au-d
   sont transformés sur place par la migration « Ranch > Migrations > Abreuvoirs des poules : siphoïdes » (aussi dans
   « Mettre à jour les prefabs et les scènes »).
 
-## Pas encore fait
+## Sauvegarde (2026-11-16)
 
-L'état des poulaillers n'est pas sauvegardé (œufs, mangeoires, abreuvoirs posés, poules).
+Poulaillers (achetés recréés), nids (œufs, couvaison), mangeoires et abreuvoirs (posés aussi), œufs par terre et poules sont sauvés :
+voir `Systeme.md`. Pour la sauvegarde : `MangeoiresDOrigine`, `AbreuvoirsDOrigine`, `MinutesAvantEclosion(i)`, `RestaurerNids`,
+`ModelePoule`, `ModeleOeufAuSol`. Pas sauvé : le contenu du coffre du poulailler.

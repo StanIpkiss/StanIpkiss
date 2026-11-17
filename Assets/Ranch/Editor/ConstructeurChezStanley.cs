@@ -36,12 +36,15 @@ namespace Ranch.Editeur
         {
             // La maison de Stanley (prefab MaisonStanley : la maison du ranch en plus grand, avec un porche ; le PC,
             // l'armoire sur le porche, le lit), la porte vers la cour.
-            var maison = InstancierPrefab("MaisonStanley", () => ConstruireModeleMaison(m, reglages, "MaisonStanley",
-                    LargeurMaisonStanley, ProfondeurMaisonStanley, true), centre + MaisonDansFerme, Quaternion.LookRotation(Vector3.back), DossierFerme);
+            // Stanley n'a PAS de PC, et sa ferme n'est pas une propriété du joueur (2026-11-17, Benjamin : « Stan n'a pas de PC » ; le
+            // terrain du joueur, c'est « Ton terrain », en face) : ni poste de gestion, ni ZoneRanch.
+            var maison = InstancierPrefab("MaisonStanley", () =>
+            {
+                var modele = ConstruireModeleMaison(m, reglages, "MaisonStanley", LargeurMaisonStanley, ProfondeurMaisonStanley, true);
+                RetirerPC(modele);
+                return modele;
+            }, centre + MaisonDansFerme, Quaternion.LookRotation(Vector3.back), DossierFerme);
             maison.name = "MaisonStanley";
-            var poste = maison.GetComponentInChildren<PosteDeGestion>();
-            Lier(poste, "zone", ConstruireZoneRanch(m, centre, TailleFermeStanley));
-            ConstruireInventairePC(new Carte { canvas = canvas, poste = poste });
             ConstruireLit(temps, maison, LitDansMaisonStanley, Quaternion.identity);
             ConstruireClotureFerme(centre);
 
@@ -71,6 +74,242 @@ namespace Ranch.Editeur
                 Bloc(PrimitiveType.Cube, "PoteauBarriere", cloture, poteau + Vector3.up * 1.1f, new Vector3(0.25f, 2.2f, 0.25f), bois);
             AjouterBarriereOuverture(cloture, milieu + demi, b - a);
         }
+
+        // ───── La ferme de Stanley dans la carte ouverte (2026-11-17, Benjamin : « mets les barrières chez Stanley dans les deux maps » ;
+        // « dans la carte principale, le joueur spawn chez Stanley, un dialogue se lance, Stanley lui donne le terrain d'en face ») ─────
+        public const string NomDepartChezStanley = "DepartChezStanley";
+
+        // Remet la clôture blanche et son portail (« ClotureFerme », disparue des scènes) autour de la cour, calée sur la maison de Stanley
+        // telle qu'elle est posée ; pose le repère d'arrivée de John devant Stanley ; relie Stanley à la première étape de la suite du
+        // tutoriel (il y parle). Ne refait rien de ce qui existe. Puis Ctrl+S ; le tutoriel (copie de la carte) : « Construire le tutoriel ».
+        [OutilRanch("Ranch/Carte/Ferme de Stanley : clôture, portail et arrivée de John (carte ouverte)")]
+        static void FermeDeStanleyDansLaCarte()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogWarning("Ranch : quitte le Play d'abord."); return; }
+            var maison = TrouverDansScene(t => t.name == "MaisonStanley");
+            if (!maison) { Debug.LogError("Ranch : pas de « MaisonStanley » dans la scène ouverte : rien n'est posé."); return; }
+            // La ferme est posée autour de la maison (même plan que ConstruireFermeStanley).
+            Vector3 centre = maison.position - MaisonDansFerme;
+            var faits = new System.Collections.Generic.List<string>();
+
+            if (!TrouverDansScene(t => t.name == "ClotureFerme"))
+            {
+                ConstruireClotureFerme(AuSol(centre));
+                var cloture = TrouverDansScene(t => t.name == "ClotureFerme");
+                if (cloture) Undo.RegisterCreatedObjectUndo(cloture.gameObject, "Clôture de la ferme de Stanley");
+                faits.Add("clôture blanche et portail (au sud, face à la route)");
+            }
+            else faits.Add("clôture déjà là");
+
+            // Les piquets disent qu'un terrain est à vendre (Benjamin, 2026-11-17) : la ferme clôturée n'en a plus. Ceux de sa ZoneRanch
+            // (la limite de la propriété, autour de la cour) sont désactivés (Ctrl+Z les remet).
+            int caches = 0;
+            foreach (var zone in Object.FindObjectsByType<ZoneRanch>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (DistanceAPlatEditeur(zone.transform.position, centre) > 20f) continue;
+                foreach (var t in zone.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "Piquet" && t.gameObject.activeSelf)
+                    {
+                        Undo.RecordObject(t.gameObject, "Piquets de la ferme de Stanley");
+                        t.gameObject.SetActive(false);
+                        caches++;
+                    }
+            }
+            if (caches > 0) faits.Add($"{caches} piquet(s) de la ferme cachés (terrain clôturé)");
+
+            var stanley = TrouverDansScene(t => t.name == "Stanley" && t.GetComponentInParent<Rigidbody>() == null)
+                          ?? TrouverDansScene(t => t.name == "PnjStanley");
+            var depart = TrouverDansScene(t => t.name == NomDepartChezStanley);
+            if (!depart)
+            {
+                // Devant Stanley (4 m vers la route), tourné vers lui.
+                Vector3 devantStanley = stanley ? stanley.position : centre + StanleyDansFerme;
+                var p = new GameObject(NomDepartChezStanley).transform;
+                p.position = AuSol(devantStanley + Vector3.back * 4f);
+                p.rotation = Quaternion.LookRotation(Horizontal(devantStanley - p.position));
+                Undo.RegisterCreatedObjectUndo(p.gameObject, "Arrivée de John chez Stanley");
+                faits.Add($"repère « {NomDepartChezStanley} » (déplaçable)");
+            }
+
+            var etape = Object.FindAnyObjectByType<EtapeTerrain>(FindObjectsInactive.Include);
+            if (etape && stanley)
+            {
+                Lier(etape, "stanley", stanley);
+                faits.Add("Stanley relié à l'étape du terrain (il y parle)");
+            }
+            else if (!stanley) faits.Add("PAS de Stanley trouvé dans la scène (l'étape du terrain se fera sans dialogue)");
+            EditorSceneManagerMarquer();
+            Debug.Log($"Ranch : ferme de Stanley : {string.Join(" ; ", faits)}. Enregistre la scène (Ctrl+S) ; pour le tutoriel : « Construire le tutoriel ».");
+        }
+
+        // ───── Le dialogue de Stanley qui donne le terrain (2026-11-17, Benjamin : « tu peux créer un dialogue ? » ; « change le système
+        // de dialogue du tuto avec celui actuel » : d'abord celui-ci) ─────
+        const string CheminDialogueStanley = "Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/StanleyTonTerrain.asset";
+        const string CheminProjetDialogues = "Assets/_Sandbox/VieDesPnj/Dialogues/Dialogues.yarnproject";
+
+        // Crée le dialogue (s'il n'existe pas : tes textes ne sont jamais écrasés) et le pose sur Stanley dans la carte ouverte (DialoguePnj).
+        // Il s'ouvre dans « Ranch > Dialogues » par le champ du dialogue, en haut (Stanley n'a pas de fiche de personnage).
+        [OutilRanch("Ranch/Carte/Dialogue de Stanley : il donne Ton terrain (carte ouverte)")]
+        static void DialogueDeStanley()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogWarning("Ranch : quitte le Play d'abord."); return; }
+            var graphe = AssetDatabase.LoadAssetAtPath<GrapheDialogue>(CheminDialogueStanley);
+            bool cree = false;
+            if (!graphe)
+            {
+                graphe = NouveauDialogueStanley();
+                AssetDatabase.CreateAsset(graphe, CheminDialogueStanley);
+                cree = true;
+            }
+            else RetirerLaConditionTerrainDonne(graphe);
+            var projet = AssetDatabase.LoadAssetAtPath<Yarn.Unity.YarnProject>(CheminProjetDialogues);
+            if (projet && graphe.projet != projet) { graphe.projet = projet; EditorUtility.SetDirty(graphe); }
+            AssetDatabase.SaveAssets();
+            ExportYarn.Ecrire(graphe);
+
+            var stanley = TrouverDansScene(t => t.name == "Stanley" && t.GetComponentInParent<Rigidbody>() == null);
+            if (!stanley)
+            {
+                Debug.LogError($"Ranch : dialogue de Stanley {(cree ? "créé" : "déjà là")} ({CheminDialogueStanley}), mais pas de « Stanley » dans la scène ouverte.");
+                return;
+            }
+            var d = stanley.GetComponent<DialoguePnj>();
+            if (!d) d = Undo.AddComponent<DialoguePnj>(stanley.gameObject);
+            if (projet) Lier(d, "projet", projet);
+            Regler(d, "noeud", p => p.stringValue = graphe.Titre);
+            var etape = Object.FindAnyObjectByType<EtapeTerrain>(FindObjectsInactive.Include);
+            if (etape) Lier(etape, "stanley", stanley);
+            EditorSceneManagerMarquer();
+            Selection.activeObject = graphe;
+            Debug.Log($"Ranch : dialogue de Stanley {(cree ? "CRÉÉ" : "déjà là (gardé tel quel)")} : {CheminDialogueStanley} (nœud « {graphe.Titre} »), posé sur Stanley. " +
+                      "Pour le réécrire : Ranch > Dialogues, champ du dialogue en haut. Enregistre la scène (Ctrl+S).");
+        }
+
+        // La première version avait une carte Si… « Ton terrain est déjà au joueur » (2026-11-17, Benjamin : « non, il n'y a pas de si :
+        // c'est Stanley qui lui donne ») : retirée avec sa branche, le Début va droit à la première réplique.
+        static void RetirerLaConditionTerrainDonne(GrapheDialogue g)
+        {
+            var si = g.cartes.Find(c => c.type == GrapheDialogue.TypeCarte.Si && c.lignes.Exists(l => l.fonction == "terrain_donne"));
+            if (si == null) return;
+            Undo.RecordObject(g, "Retirer la condition du terrain");
+            var debut = g.Debut;
+            if (debut.suivante == si.id) debut.suivante = si.sinon;
+            var branche = g.Trouver(si.suivante);
+            if (branche != null)
+            {
+                var fin = g.Trouver(branche.suivante);
+                if (fin != null && fin.type == GrapheDialogue.TypeCarte.Fin) g.cartes.Remove(fin);
+                g.cartes.Remove(branche);
+            }
+            g.cartes.Remove(si);
+            EditorUtility.SetDirty(g);
+            Debug.Log("Ranch : dialogue de Stanley : la carte Si… (terrain déjà donné) et sa branche sont retirées ; le Début mène à « Te voilà, fiston ».");
+        }
+
+        // Le dialogue de départ (prototype) : Stanley parle, John répond (choix), Faire… « Donner Ton terrain », la dernière réplique, Fin.
+        static GrapheDialogue NouveauDialogueStanley()
+        {
+            var g = ScriptableObject.CreateInstance<GrapheDialogue>();
+            g.titre = "StanleyTonTerrain";
+            var debut = g.Debut;
+            debut.position = new Vector2(40f, 260f);
+            GrapheDialogue.Carte Replique(string texte, float x, float y)
+            {
+                var c = g.Ajouter(GrapheDialogue.TypeCarte.Replique, new Vector2(x, y));
+                c.texte = texte;
+                return c;
+            }
+            var r1 = Replique("Te voilà, fiston. Ils ne t'ont pas trop secoué, les Hill ?", 300f, 260f);
+            debut.suivante = r1.id;
+            var r2 = Replique("Écoute-moi. Le terrain d'en face, de l'autre côté du chemin : il est à toi.", 820f, 300f);
+            r1.choix.Add(new GrapheDialogue.Choix { texte = "Ça va, papa. Ils voulaient juste me faire peur.", suivante = r2.id });
+            var r3 = Replique("Ce n'est pas grand-chose. Une petite maison, de quoi élever quelques poules. Mais c'est un début.", 1120f, 300f);
+            r2.suivante = r3.id;
+            var faire = g.Ajouter(GrapheDialogue.TypeCarte.Faire, new Vector2(1420f, 300f));
+            faire.lignes.Add(new GrapheDialogue.Ligne { fonction = "donner_terrain" });
+            r3.choix.Add(new GrapheDialogue.Choix { texte = "Merci, papa. Je vais en faire quelque chose.", suivante = faire.id });
+            var r4 = Replique("Va voir ta maison. Il y a un ordinateur pour gérer tout ça.", 1700f, 300f);
+            faire.suivante = r4.id;
+            var fin2 = g.Ajouter(GrapheDialogue.TypeCarte.Fin, new Vector2(2000f, 300f));
+            r4.suivante = fin2.id;
+            return g;
+        }
+
+        // Retire le PC (poste de gestion) d'une maison : son objet, ou le composant s'il est sur la racine.
+        static int RetirerPC(Transform racine)
+        {
+            int n = 0;
+            foreach (var poste in racine.GetComponentsInChildren<PosteDeGestion>(true))
+            {
+                if (!poste) continue;
+                if (poste.gameObject == racine.gameObject) Object.DestroyImmediate(poste, true);
+                else Object.DestroyImmediate(poste.gameObject, true);
+                n++;
+            }
+            return n;
+        }
+
+        // Stanley n'a pas de PC et sa ferme n'est pas au joueur (2026-11-17, Benjamin) : le PC sort du prefab MaisonStanley (copie d'avant
+        // dans Sauvegardes/), la ZoneRanch de sa ferme est supprimée de la carte ouverte, et les « Zone de ton terrain » en double (une
+        // par passage d'un ancien outil) aussi : seule reste celle reliée au PC de Ton terrain. Ctrl+Z pour la scène.
+        [OutilRanch("Ranch/Carte/Ferme de Stanley : retirer son PC et sa propriété (carte ouverte)")]
+        static void RetirerPCDeStanley()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogWarning("Ranch : quitte le Play d'abord."); return; }
+            var faits = new System.Collections.Generic.List<string>();
+
+            // 1. le prefab de la maison
+            var prefab = TrouverPrefab("MaisonStanley");
+            string chemin = prefab ? AssetDatabase.GetAssetPath(prefab) : null;
+            if (!string.IsNullOrEmpty(chemin))
+            {
+                var contenu = PrefabUtility.LoadPrefabContents(chemin);
+                bool aUnPC = contenu.GetComponentInChildren<PosteDeGestion>(true);
+                if (aUnPC)
+                {
+                    System.IO.Directory.CreateDirectory("Sauvegardes");
+                    System.IO.File.Copy(chemin, "Sauvegardes/MaisonStanley-avant-retrait-PC.prefab", true);
+                    int n = RetirerPC(contenu.transform);
+                    PrefabUtility.SaveAsPrefabAsset(contenu, chemin);
+                    faits.Add($"PC retiré du prefab MaisonStanley ({n}) ; copie d'avant : Sauvegardes/MaisonStanley-avant-retrait-PC.prefab");
+                }
+                else faits.Add("le prefab MaisonStanley n'a déjà plus de PC");
+                PrefabUtility.UnloadPrefabContents(contenu);
+            }
+            else faits.Add("PAS de prefab MaisonStanley trouvé");
+
+            // 2. la propriété de la ferme (sa ZoneRanch, autour de la maison)
+            var maison = TrouverDansScene(t => t.name == "MaisonStanley");
+            Vector3 centre = maison ? maison.position - MaisonDansFerme : FermeStanleyCarte.Centre;
+            var postes = Object.FindObjectsByType<PosteDeGestion>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var reliees = new System.Collections.Generic.HashSet<Object>();
+            foreach (var p in postes)
+            {
+                var z = new SerializedObject(p).FindProperty("zone").objectReferenceValue;
+                if (z) reliees.Add(z);
+            }
+            int fermes = 0, doubles = 0;
+            var toutes = Object.FindObjectsByType<ZoneRanch>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID);
+            // aucune « Zone de ton terrain » reliée à un PC (lien perdu) : la première est gardée, jamais toutes supprimées
+            ZoneRanch gardee = System.Array.Find(toutes, z => z && z.name == "Zone de ton terrain" && reliees.Contains(z))
+                               ?? System.Array.Find(toutes, z => z && z.name == "Zone de ton terrain");
+            foreach (var zone in toutes)
+            {
+                if (!zone) continue;
+                bool deStanley = DistanceAPlatEditeur(zone.transform.position, centre) < 20f;
+                bool enDouble = !deStanley && zone.name == "Zone de ton terrain" && zone != gardee && !reliees.Contains(zone);
+                if (!deStanley && !enDouble) continue;
+                Undo.DestroyObjectImmediate(zone.gameObject);
+                if (deStanley) fermes++; else doubles++;
+            }
+            faits.Add(fermes > 0 ? "propriété de la ferme de Stanley supprimée" : "pas de propriété sur la ferme de Stanley");
+            if (doubles > 0) faits.Add($"{doubles} « Zone de ton terrain » en double supprimée(s) (reste celle du PC de Ton terrain)");
+            EditorSceneManagerMarquer();
+            Debug.Log($"Ranch : ferme de Stanley : {string.Join(" ; ", faits)}. Enregistre la scène (Ctrl+S), puis « Construire le tutoriel ».");
+        }
+
+        static void EditorSceneManagerMarquer() =>
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene());
 
         // Les champs de Stanley (ChampsStanleyCarte), juste au nord de sa cour, en décor (plan de Benjamin, 2026-10-16) : un
         // enclos de clôture blanche avec deux entrées au sud (les chemins de PistesCarte y arrivent), un champ labouré à

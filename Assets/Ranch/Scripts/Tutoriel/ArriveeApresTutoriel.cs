@@ -10,6 +10,7 @@ namespace Ranch
     public class ArriveeApresTutoriel : MonoBehaviour
     {
         public const string NomRepere = "DepartApresTutoriel";
+        public const string NomRepereStanley = "DepartChezStanley";
 
         // Vrai quand la scène qui va s'ouvrir vient du tutoriel (survit au rechargement de la scène).
         public static bool EnAttente;
@@ -25,11 +26,9 @@ namespace Ranch
             SuiteActive = false;
             PoseAutomatique.Abonner<ArriveeApresTutoriel>("ArriveeApresTutoriel", scene =>
             {
-                // Arrivée depuis le tutoriel, ou carte lancée seule avec la suite du tutoriel (étape du terrain, sans le tutoriel de la ferme) :
-                // dans les deux cas John commence devant le terrain.
-                bool carteAvecLaSuite = FindFirstObjectByType<EtapeTerrain>(FindObjectsInactive.Include) != null
-                                        && FindFirstObjectByType<CinematiqueArrivee>(FindObjectsInactive.Include) == null;
-                bool poser = EnAttente || carteAvecLaSuite;
+                // Seulement à l'arrivée depuis le tutoriel (2026-11-17 : tout le tutoriel se fait dans sa scène ; avant, la carte lancée seule
+                // posait aussi John devant le terrain, même par-dessus une sauvegarde rechargée).
+                bool poser = EnAttente;
                 EnAttente = false;
                 return poser;
             });
@@ -40,7 +39,8 @@ namespace Ranch
             // Tout le monde a fait son Start (le joueur et son inventaire se règlent à ce moment-là).
             yield return null;
             yield return null;
-            var repere = GameObject.Find(NomRepere);
+            // Devant Ton terrain : le tutoriel fini, John est chez lui (2026-11-17 : tout le tutoriel, Stanley compris, se fait dans sa scène).
+            var repere = GameObject.Find(NomRepere) ?? GameObject.Find(NomRepereStanley);
             var joueur = FindAnyObjectByType<Joueur>();
             if (!repere || !joueur)
             {

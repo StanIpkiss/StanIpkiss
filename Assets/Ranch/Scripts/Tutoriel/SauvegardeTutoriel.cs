@@ -29,6 +29,47 @@ namespace Ranch
             public int argent;
             public int jour;
             public float heure;
+            // Un point de reprise DANS le moment (vide : depuis son début), lu par le moment (Reprendre) : ex. « trajet Hill ».
+            public string reprise;
+        }
+
+        // ───── Points de reprise de debug (2026-11-16, Benjamin : « mets un point de save en debug quand je monte avec les Hill ») ─────
+
+        // Le point de reprise demandé au moment qui va commencer (consommé par Reprendre).
+        static string repriseDemandee;
+
+        // Le moment demande s'il doit reprendre à ce point (une seule fois).
+        public static bool Reprendre(string cle)
+        {
+            if (string.IsNullOrEmpty(cle) || repriseDemandee != cle) return false;
+            repriseDemandee = null;
+            Debug.Log($"Ranch : tutoriel : reprise au point de debug « {cle} ».");
+            return true;
+        }
+
+        public const string CleBoutonReprise = "Ranch.TutorielReprise";
+        public const string PrefixeMoment = "moment:";
+        static string FichierDebug(string reprise) => Path.Combine(Dossier, "debug_" + reprise.Replace(' ', '_') + ".json");
+
+        // Écrit (et remplace) la sauvegarde de debug de ce point : elle apparaît dans la liste [F10] et sert au bouton « TOUT LANCER ».
+        public static void PointDeDebug(MomentTutoriel moment, string reprise, string nom)
+        {
+            var moments = Moments();
+            int index = moments.IndexOf(moment);
+            if (index < 0) return;
+            var temps = FindAnyObjectByType<Temps>();
+            var sauve = new Sauve
+            {
+                nom = nom, date = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), moment = moment.name, indexMoment = index,
+                argent = Argent.Solde, jour = temps ? temps.Jour : 0, heure = temps ? temps.Heure : 0f, reprise = reprise,
+            };
+            try
+            {
+                Directory.CreateDirectory(Dossier);
+                File.WriteAllText(FichierDebug(reprise), JsonUtility.ToJson(sauve, true));
+                Debug.Log($"Ranch : tutoriel : point de debug « {nom} » sauvegardé (menu [F10], ou Tester › TOUT LANCER).");
+            }
+            catch (Exception erreur) { Debug.LogWarning($"Ranch : point de debug non sauvegardé : {erreur.Message}"); }
         }
 
         enum Ecran { Menu, Nommer, Liste }
@@ -53,9 +94,43 @@ namespace Ranch
 
         IEnumerator Start()
         {
-            if (chargementEnAttente == null) yield break;
-            var sauve = Lire(chargementEnAttente);
-            chargementEnAttente = null;
+            repriseDemandee = null;
+            Sauve sauve = null;
+#if UNITY_EDITOR
+            // Le bouton « TOUT LANCER : le tutoriel au départ avec les Hill » : son point de debug (le fichier s'il existe, sinon le début du
+            // moment des Hill avec cette reprise).
+            string bouton = UnityEditor.EditorPrefs.GetString(CleBoutonReprise, "");
+            // « moment:<nom> » : commencer directement à ce moment (passés d'office ceux d'avant), sans point de reprise dedans.
+            if (bouton.StartsWith(PrefixeMoment) && chargementEnAttente == null)
+            {
+                UnityEditor.EditorPrefs.DeleteKey(CleBoutonReprise);
+                yield return null;
+                string nom = bouton.Substring(PrefixeMoment.Length);
+                var moments = Moments();
+                int index = moments.FindIndex(m => m.name == nom);
+                var reglages = ReglagesRanch.Charges;
+                if (index >= 0) sauve = new Sauve { nom = nom, moment = nom, indexMoment = index, argent = reglages ? reglages.argentDepart : 0 };
+                else Debug.LogWarning($"Ranch : tutoriel : pas de moment « {nom} » dans la chaîne (reconstruis le tutoriel) : il commence au début.");
+            }
+            else if (bouton.Length > 0 && chargementEnAttente == null)
+            {
+                UnityEditor.EditorPrefs.DeleteKey(CleBoutonReprise);
+                sauve = File.Exists(FichierDebug(bouton)) ? Lire(FichierDebug(bouton)) : null;
+                if (sauve == null)
+                {
+                    yield return null;
+                    var moments = Moments();
+                    int index = moments.FindIndex(m => m is EtapeHillALaFerme);
+                    var reglages = ReglagesRanch.Charges;
+                    if (index >= 0) sauve = new Sauve { nom = bouton, moment = moments[index].name, indexMoment = index, argent = reglages ? reglages.argentDepart : 0, reprise = bouton };
+                }
+            }
+#endif
+            if (sauve == null && chargementEnAttente != null)
+            {
+                sauve = Lire(chargementEnAttente);
+                chargementEnAttente = null;
+            }
             if (sauve == null) yield break;
             yield return Avancer(sauve);
         }
@@ -111,8 +186,13 @@ namespace Ranch
             if (reglages) Argent.Restaurer(reglages.argentDepart);
 
             var moments = Moments();
+            // le moment visé reprendra à ce point (s'il y en a un)
+            repriseDemandee = string.IsNullOrEmpty(sauve.reprise) ? null : sauve.reprise;
             // Le dernier moment (le générique) n'est jamais passé : on s'arrête avant lui.
-            int cible = Mathf.Clamp(sauve.indexMoment, 0, Mathf.Max(0, moments.Count - 1));
+            // Par son NOM d'abord (2026-11-17 : le tutoriel raccourci a changé la place des moments ; l'index d'une ancienne sauvegarde
+            // tombait sur un autre moment), sinon par sa place.
+            int parNom = string.IsNullOrEmpty(sauve.moment) ? -1 : moments.FindIndex(m => m.name == sauve.moment);
+            int cible = Mathf.Clamp(parNom >= 0 ? parNom : sauve.indexMoment, 0, Mathf.Max(0, moments.Count - 1));
             for (int i = 0; i < cible; i++)
             {
                 var moment = moments[i];

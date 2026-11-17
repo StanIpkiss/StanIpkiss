@@ -44,6 +44,8 @@ namespace Ranch
         public string Nom => nom;
         public Collider Corps => corps;
         public bool EstConduite => conducteur;
+        // La place du conducteur (ses yeux : siège + décalage) : un passager se place en miroir (tutoriel, les Hill).
+        public Vector3 YeuxConducteur => siege ? siege.position + transform.rotation * decalageYeux : transform.position;
         // Quelqu'un au volant, et rien ne le retient : les pédales et le volant répondent.
         protected bool AuVolant => conducteur && !Immobilise;
         // Le tutoriel l'immobilise (il attend un passager) : les touches ne le font plus avancer.

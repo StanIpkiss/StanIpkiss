@@ -7,6 +7,8 @@ namespace Ranch
     public class OeufAuSol : MonoBehaviour, IInteractif
     {
         bool ramasse;
+        // Déjà en route vers le panier (la sauvegarde ne le garde pas par terre).
+        public bool Ramasse => ramasse;
 
         public string Decrire(Mains mains, out bool peutAgir)
         {

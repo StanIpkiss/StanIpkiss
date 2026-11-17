@@ -38,10 +38,22 @@ namespace Ranch
             }
         }
 
+        // (ANCIEN, plus utilisé : la « livraison » de la poule au poulailler supprimait toute poule prise dans les bras : « quand je prends la
+        // poule, elle disparaît », Benjamin, 2026-11-17.)
+        [SerializeField, HideInInspector] bool livrerAuPoulailler;
+
+        // La poule en DEUX étapes (2026-11-17, le tutoriel achète en ville avant d'avoir le terrain) : « Acheter » finit quand elle est achetée
+        // (dans les bras, ou déjà dans la benne du pick-up) ; « Poser » (une autre étape, après le terrain) finit quand elle est dans le
+        // poulailler. « Tout » : les deux dans la même étape (l'ancien fonctionnement).
+        public enum Partie { Tout, Acheter, Poser }
+        [Tooltip("Pour la poule : Tout (acheter et la poser au poulailler), Acheter (finie une fois achetée), Poser (la mettre au poulailler).")]
+        [SerializeField] Partie partie;
+
         protected override void Update()
         {
             base.Update();
-            if (Commencee && !Terminee && achat == MenuBoutiqueTutoriel.Objet.Poule && !pouleSuivie && mains.PouleTenue) pouleSuivie = mains.PouleTenue;
+            if (!Commencee || Terminee || achat != MenuBoutiqueTutoriel.Objet.Poule || !mains) return;
+            if (!pouleSuivie && mains.PouleTenue) pouleSuivie = mains.PouleTenue;
         }
 
         // Les étapes d'achat de la scène : la boutique du tutoriel ne vend que ce que l'étape en cours demande.
@@ -83,6 +95,7 @@ namespace Ranch
             switch (achat)
             {
                 case MenuBoutiqueTutoriel.Objet.Poule:
+                    if (partie == Partie.Acheter) return pouleSuivie || mains.PouleTenue;
                     return poulailler && poulailler.NombreDePoules > 0 && !mains.PouleTenue;
                 case MenuBoutiqueTutoriel.Objet.Sac:
                     return DansLInventaire<SacGraines>() != null;
@@ -94,7 +107,8 @@ namespace Ranch
         }
 
         // Il reste à aller au magasin (la poule déjà achetée n'en a plus besoin) et il est fermé : la consigne devient « Aller dormir ».
-        bool BoutiqueFermee => !(achat == MenuBoutiqueTutoriel.Objet.Poule && (mains.PouleTenue || pouleSuivie)) && HorairesTutoriel.Ferme(vendeur);
+        bool BoutiqueFermee => partie != Partie.Poser && !(achat == MenuBoutiqueTutoriel.Objet.Poule && (mains.PouleTenue || pouleSuivie))
+                               && HorairesTutoriel.Ferme(vendeur);
 
         protected override string Mission
         {
@@ -104,7 +118,9 @@ namespace Ranch
                 switch (achat)
                 {
                     case MenuBoutiqueTutoriel.Objet.Poule:
-                        return mains.PouleTenue ? "Mettre la poule dans le poulailler [G]"
+                        if (partie == Partie.Acheter) return $"Acheter une poule : {lieu}";
+                        if (partie == Partie.Poser) return mains.PouleTenue ? "Mettre la poule dans le poulailler" : "Ramener la poule au poulailler";
+                    return mains.PouleTenue ? "Mettre la poule dans le poulailler"
                             : pouleSuivie ? "Mettre la poule dans le poulailler" : $"Acheter une poule : {lieu}";
                     case MenuBoutiqueTutoriel.Objet.Sac: return $"Acheter un sac de graines de 5 kg : {lieu}";
                     case MenuBoutiqueTutoriel.Objet.Panier: return $"Acheter un panier : {lieu}";
@@ -119,7 +135,8 @@ namespace Ranch
             get
             {
                 if (BoutiqueFermee && HorairesTutoriel.PositionDuLit() is Vector3 lit) return lit;
-                if (achat == MenuBoutiqueTutoriel.Objet.Poule && (mains.PouleTenue || pouleSuivie) && poulailler) return poulailler.transform.position;
+                if (achat == MenuBoutiqueTutoriel.Objet.Poule && partie == Partie.Poser && poulailler) return poulailler.transform.position;
+                if (achat == MenuBoutiqueTutoriel.Objet.Poule && partie != Partie.Acheter && (mains.PouleTenue || pouleSuivie) && poulailler) return poulailler.transform.position;
                 return vendeur ? vendeur.position : joueur.transform.position;
             }
         }

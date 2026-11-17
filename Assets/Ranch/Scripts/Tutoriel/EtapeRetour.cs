@@ -54,7 +54,11 @@ namespace Ranch
         protected override void Debloquer()
         {
             if (camionnette) ActionsJoueur.Permettre(camionnette);
-            if (zone) zone.enabled = true;
+            if (zone)
+            {
+                zone.SuivreLesRoutes = true;   // par les vraies routes (pas les points du plan d'avant la refonte)
+                zone.enabled = true;
+            }
         }
 
         protected override bool Arrives => arrives;
@@ -62,10 +66,16 @@ namespace Ranch
         protected override bool Reussie() => auPorche && PresDeStanley(DistanceBut);
 
         protected override string Mission =>
-            !arrives && !EnRouteEnsemble ? "Reprendre la camionnette avec Stanley"
-            : !arrives ? "Rentrer à la ferme"
-            : AuVolant ? "Descendre de la camionnette"
-            : "Rejoindre Stanley sous le porche";
+            // la poule achetée dans les bras AVANT de partir : on ne peut pas conduire avec, elle va dans la benne (une fois arrivés,
+            // John peut la reprendre : 2026-11-17, Benjamin bloqué au terrain par ce rappel)
+            mains.PouleTenue && !arrives && !EnRouteEnsemble ? "Mettre la poule dans la benne du pick-up"
+            : !arrives && !EnRouteEnsemble ? "Reprendre le pick-up avec Stanley"
+            : !arrives ? (string.IsNullOrWhiteSpace(destination) ? "Rentrer à la ferme" : destination)
+            : AuVolant ? "Descendre du pick-up"
+            : devantLaPorte ? "Rejoindre Stanley sous le porche" : "Rejoindre Stanley";
+
+        [Tooltip("La mission pendant le trajet (vide : « Rentrer à la ferme »).")]
+        [SerializeField] string destination;
 
         protected override Vector3 But =>
             !arrives && !EnRouteEnsemble && camionnette ? camionnette.transform.position

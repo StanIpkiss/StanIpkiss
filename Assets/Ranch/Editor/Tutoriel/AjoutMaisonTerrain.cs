@@ -102,6 +102,27 @@ namespace Ranch.Editeur
             maison.SetActive(etaitActive);
         }
 
+        // Montre la petite maison de Ton terrain (avec son lit et son PC) sur la carte ouverte : elle était posée cachée jusqu'à l'achat.
+        [OutilRanch("Ranch/Carte/Ton terrain : la petite maison sur la carte (carte ouverte)")]
+        static void MontrerMaisonDuTerrain()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogWarning("Ranch : quitte le Play d'abord."); return; }
+            var emplacement = Object.FindAnyObjectByType<MaisonDuTerrain>(FindObjectsInactive.Include);
+            var maison = emplacement ? new SerializedObject(emplacement).FindProperty("maison").objectReferenceValue as GameObject : null;
+            if (!maison)
+            {
+                Debug.Log("Ranch : pas de maison du terrain dans la scène ouverte : elle est posée maintenant.");
+                PoserMaisonDuTerrain();
+                return;
+            }
+            if (maison.activeSelf) { Debug.Log("Ranch : la petite maison du terrain est déjà visible.", maison); return; }
+            Undo.RecordObject(maison, "Ton terrain : la maison sur la carte");
+            maison.SetActive(true);
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            Selection.activeGameObject = maison;
+            Debug.Log("Ranch : la petite maison de Ton terrain (lit, PC) est visible sur la carte. Enregistre la scène (Ctrl+S), puis « Construire le tutoriel ».", maison);
+        }
+
         public static void PoserMaisonDuTerrain()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -223,7 +244,7 @@ namespace Ranch.Editeur
             if (sourceDuTerrain) RendreDeplacableSiBesoin(sourceDuTerrain, "la source", "L'eau du terrain : remplis-y tes seaux.");
             // L'herbe ne doit traverser ni le plancher de la maison, ni la source, ni le poulailler (même dégagement que la construction de la carte).
             DegagerHerbeDeLaPropriete(maisonObjet, centre, droite, avant, demi);
-            if (nouvelle) maisonObjet.SetActive(false);
+            // (2026-11-17, Benjamin : « mets la petite maison sur la carte ») : elle reste visible ; avant, posée cachée jusqu'à l'achat.
             Lier(panneauTerrain, "maison", emplacement);
             // L'étape « regarder le PC » du tutoriel : le PC de cette maison.
             var etapePC = Object.FindAnyObjectByType<EtapeRegarderPC>(FindObjectsInactive.Include);

@@ -46,8 +46,11 @@ namespace Ranch
         }
 #endif
 
-        // Le terrain a été acheté (ou passé avec [F9]).
-        public bool TerrainAchete => terrain && terrain.Achete;
+        // Le terrain est à John : acheté à sa pancarte, ou DONNÉ par Stanley (2026-11-17 : la pancarte n'existe plus dans la carte, la
+        // boutique répondait « Achète d'abord ton terrain » pour toujours). Sans étape du terrain dans la scène : pas de restriction.
+        // (2026-11-17) Plus de condition : dans le tutoriel, John achète en ville AVANT que Stanley lui donne le terrain ; dans la carte
+        // principale, le terrain est déjà à lui.
+        public bool TerrainAchete => true;
 
         protected override string Titre => titreMagasin;
 

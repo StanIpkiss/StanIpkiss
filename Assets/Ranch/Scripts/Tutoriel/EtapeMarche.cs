@@ -38,6 +38,13 @@ namespace Ranch
 
         bool arrives;
 
+        [Header("En ville pour les ACHATS (2026-11-17)")]
+        [Tooltip("Coché (Benjamin : « Stanley dit : prends le pick-up, on va en ville acheter les trucs ») : le trajet ne sert plus à vendre des " +
+                 "œufs ; l'étape finit quand ils sont arrivés et descendus, les achats suivent (EtapeAchat). Décoché : l'ancien marché (vendre les œufs).")]
+        [SerializeField] bool achats;
+        [Tooltip("Achats : euros donnés à John au départ (110 : seau, panier, sac, poule) ; l'inventaire est vidé d'abord.")]
+        [SerializeField, Min(0)] int argentRecu;
+
         void Reset()
         {
             explication = new[]
@@ -56,7 +63,22 @@ namespace Ranch
         protected override void Debloquer()
         {
             if (camionnette) ActionsJoueur.Permettre(camionnette);
-            if (zone) zone.enabled = true;
+            if (achats)
+            {
+                // tout est permis (les boutiques, les objets achetés) ; John part de zéro avec l'argent des achats
+                ActionsJoueur.ToutPermettre();
+                ViderLInventaire();
+                if (argentRecu > 0)
+                {
+                    Argent.Preter(argentRecu);
+                    mains.Inventaire.Annoncer($"Tu reçois {argentRecu} €");
+                }
+            }
+            if (zone)
+            {
+                zone.SuivreLesRoutes = true;   // par les vraies routes (pas les points du plan d'avant la refonte)
+                zone.enabled = true;
+            }
         }
 
         protected override bool Arrives => arrives;
@@ -73,10 +95,14 @@ namespace Ranch
             }
         }
 
-        protected override bool Reussie() => OeufsAuPanier == 0 && !mains.Occupe;
+        // Achats : arrivés, John est descendu ; Stanley l'attend dans le pick-up (2026-11-17, Benjamin : « Stanley sort et reste là-bas, il
+        // ne bouge plus » : il suit maintenant le pick-up d'un magasin à l'autre, et le retour le trouve à bord).
+        protected override bool Reussie() => achats ? arrives && !AuVolant : OeufsAuPanier == 0 && !mains.Occupe;
+        protected override bool StanleyDescendALArrivee => !achats;
         protected override string Mission =>
             !arrives && !EnRouteEnsemble ? "Prendre la camionnette avec Stanley"
-            : !arrives ? "Aller chez Reed Feed & Supply, en ville"
+            : !arrives ? (achats ? "Aller en ville avec Stanley" : "Aller chez Reed Feed & Supply, en ville")
+            : achats ? "Descendre du pick-up"
             : $"Vendre les œufs à Reed ({OeufsAuPanier} œuf{(OeufsAuPanier > 1 ? "s" : "")})";
 
         // D'abord la camionnette (tant que John n'est pas au volant avec Stanley), puis le marchand.
@@ -96,6 +122,16 @@ namespace Ranch
             arrives = true;
             ui.Taire();
 
+            // Les achats : Stanley le dit, ils descendent (il descend avec John), les étapes d'achat suivent.
+            if (achats)
+            {
+                yield return Dire(arrivee, () => true, stopSi: Reussie);
+                ui.Taire();
+                yield return new WaitUntil(Reussie);
+                if (zone) zone.enabled = false;
+                yield break;
+            }
+
             // Au magasin : le marchand se débloque, John va lui vendre les œufs.
             if (marchand) ActionsJoueur.Permettre(marchand);
             yield return Dire(arrivee, () => true, stopSi: Reussie);
@@ -110,8 +146,13 @@ namespace Ranch
         // conducteur), Stanley descendu à sa portière, et les œufs sont vendus (au prix du marchand, comme au magasin).
         protected override void Passer()
         {
-            GarerEtDescendre(parking);
+            GarerEtDescendre(parking, descendreStanley: !achats);
             arrives = true;
+            if (achats)
+            {
+                if (zone) zone.enabled = false;
+                return;
+            }
 
             int vendus = 0;
             foreach (var objet in mains.Inventaire.Cases)

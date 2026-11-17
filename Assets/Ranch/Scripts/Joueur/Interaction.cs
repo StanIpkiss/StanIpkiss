@@ -121,7 +121,14 @@ namespace Ranch
             // (Pas encore expliqué dans le tutoriel : voir ActionsJoueur.)
             if (clavier != null && !mains.Occupe && ActionsJoueur.Poser && clavier[reglages.toucheLacherSeau].wasPressedThisFrame)
             {
-                if (mains.PouleTenue)
+                // Lâchée en visant le pick-up : dans sa benne.
+                var benneLachee = mains.PouleTenue && RayonVisee(new Ray(cameraJoueur.transform.position, cameraJoueur.transform.forward),
+                    porteeInteraction, out RaycastHit viseeBenne) ? BennePoules.De(viseeBenne.collider) : null;
+                if (benneLachee)
+                {
+                    if (!benneLachee.Recevoir(mains)) interfaceJeu.AfficherMessage("La benne est pleine");
+                }
+                else if (mains.PouleTenue)
                 {
                     string refus = mains.PouleTenue.Poser(joueur.transform);
                     if (refus != null) interfaceJeu.AfficherMessage(refus);
@@ -162,6 +169,9 @@ namespace Ranch
             if (mains.PouleTenue)
             {
                 interfaceJeu.AfficherConsigne(null);
+                // Le pick-up visé n'importe où (ridelle, cabine…) : c'est sa benne qu'on vise.
+                var benneVisee = vise ? BennePoules.De(impact.collider) : null;
+                if (benneVisee) cible = benneVisee;
                 // Sauf un véhicule qui transporte des poules (la benne du pick-up, la remorque) : on y met la poule ([E]).
                 if (cible is ITransportePoules)
                 {
