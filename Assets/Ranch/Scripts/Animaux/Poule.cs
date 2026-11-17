@@ -272,7 +272,8 @@ namespace Ranch
             toutes.Remove(this);
             if (poulailler) poulailler.Quitter(this);
             if (porteur) porteur.PouleTenue = null;
-            vehicule?.RetirerPoule(this);
+            // (« ?. » ne voit pas un véhicule détruit : c'est un MonoBehaviour, on le teste comme objet Unity.)
+            if (vehicule is UnityEngine.Object v && v) vehicule.RetirerPoule(this);
         }
 
         // Vrai si son poulailler était plein quand elle est arrivée.
@@ -644,7 +645,8 @@ namespace Ranch
                 if (collidersIgnores != null)
                     foreach (var c in collidersIgnores) if (c) Physics.IgnoreCollision(corps, c, false);
                 collidersIgnores = null;
-                vehicule.RetirerPoule(this);
+                // (Le véhicule a pu être détruit : un MonoBehaviour détruit n'est pas null pour l'interface.)
+                if (vehicule is UnityEngine.Object v && v) vehicule.RetirerPoule(this);
                 vehicule = null;
             }
             // Attrapée : elle ne tient plus de place dans son poulailler (elle la reprend en y étant reposée).

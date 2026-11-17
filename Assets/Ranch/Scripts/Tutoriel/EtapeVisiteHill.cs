@@ -314,7 +314,12 @@ namespace Ranch
         {
             Debug.Log($"Ranch : tutoriel : ouverture de « {sceneSuivante} ».", this);
             // La partie du tutoriel continue dans la carte principale (argent, terrain, poules, objets…) : elle y est transmise et reprise.
-            Sauvegarde.TransmettreA(System.IO.Path.GetFileNameWithoutExtension(sceneSuivante));
+            // (Attention : elle remplace la sauvegarde automatique de la carte.) Échec : la carte s'ouvre quand même, sur une partie neuve.
+            string cible = System.IO.Path.GetFileNameWithoutExtension(sceneSuivante);
+            if (!Sauvegarde.TransmettreA(cible))
+                Debug.LogError($"Ranch : tutoriel : la partie du tutoriel n'a PAS été transmise à « {cible} » (pas de Sauvegarde dans la scène du " +
+                               "tutoriel, sauvegarde coupée dans les réglages, ou fichier impossible à écrire : voir la console). " +
+                               "La carte s'ouvre sur une partie neuve : argent, terrain, poules et objets du tutoriel sont perdus.", this);
             // John commencera devant « Ton terrain » dans la carte (ArriveeApresTutoriel).
             ArriveeApresTutoriel.EnAttente = true;
             ArriveeApresTutoriel.SuiteActive = true;

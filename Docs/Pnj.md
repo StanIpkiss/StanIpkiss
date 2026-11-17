@@ -4,8 +4,13 @@
 > À lire **avant chaque étape** de développement de ce système.
 > Il décrit la cible finale. Chaque étape n'en construit qu'une partie, mais aucune étape ne doit bloquer les suivantes.
 
-Relu le 2026-11-16 (étape 2 : cerveau des habitants). Les sections 1 à 6 sont la vision (inchangée) ; « Décisions de Benjamin »
+Relu le 2026-11-17 (le commerçant et le promeneur deviennent des habitants, plus personne ne disparaît ; corrections de l'audit : nuit
+sautée, places prises, voiture bloquée, prises du corps ; relecture : horaire commencé après la fermeture, « dedans » trop large,
+ouverture du matin après une nuit, corps rendu par un témoin/combattant désactivé). Les sections 1 à 6 sont la vision (inchangée) ; « Décisions de Benjamin »
 la corrige là où elle a changé ; « État du prototype » dit ce qui existe.
+
+**Le prototype `_Sandbox/VieDesPnj` est déjà utilisé par le jeu (tutoriel, combat, loi, vols : 21 fichiers) ; à déplacer dans
+`Assets/Ranch/Scripts/Pnj` quand le système sera validé (décision du 2026-11-17).**
 
 ---
 
@@ -202,13 +207,16 @@ Tirage au hasard pour le prototype ; plus tard un style par région (= un catalo
 
 ### Étape 1 — Commerçant du General Store et sa routine fixe : codée, pas vue en jeu
 Choix de Benjamin : dans CartePrincipale, **un seul** commerçant (GENERAL STORE, Main Street), routine **fixe**, il **habite à l'étage**
-(pas de trajet ; 1 h de jeu = 37 s), pas de pause de midi.
+(pas de trajet ; 1 h de jeu = 37 s), pas de pause de midi. ⚠ **Remplacé le 2026-11-17** (il « montait » invisible et réapparaissait au
+comptoir) : il est devenu un habitant, voir « Le commerçant et le promeneur deviennent des habitants » plus bas. Ce qui suit décrit
+l'ancienne routine ; ce qu'elle fait DANS la boutique est gardé.
 - Commerces ouverts (`Editor/Carte/CommercesOuverts.cs`, appelé par le générateur `ConstruireModeleCommerce`) : porte 1,40 × 2,50 m (le
   A* y passe : grille 0,5 m, corps 0,35 m), pièce au rez-de-chaussée (comptoir 1 m à 3,5 m du fond), repères `PieceRdc/PorteDehors`,
   `PorteDedans`, `PlaceCommercant`. Station de lavage non touchée.
 - **`RoutineCommercant`** : 6 h 30 apparaît au comptoir ; 7 h ouvre la porte ; ouvert : toutes les 30-50 min de jeu, 10-20 min dans un
-  coin de la boutique ; 19 h ferme ; 19 h 30 monte (invisible). Heure lue dans `Temps` ; un saut d'heure (> 30 min ou retour) le remet à
-  sa place du moment. `Chemin` à 1,4 m/s. `Parler` : se tourne vers le joueur, prochaine occupation repoussée de `pauseConversation`
+  coin de la boutique ; 19 h ferme ; 19 h 30 monte (invisible). Heure lue dans `Temps` ; après une **nuit sautée** (`Temps.NuitSautee`, seulement
+  `Temps.Dormir`) il est remis à sa place du moment ; un autre saut d'heure (`Temps.Restaurer` : partie chargée, dette, essai ;
+  2026-11-17, audit) ne recale que sa journée (ouvert, fermé, prochaine occupation), sans le téléporter. `Chemin` à 1,4 m/s. `Parler` : se tourne vers le joueur, prochaine occupation repoussée de `pauseConversation`
   (15 min). Champ « Activite » (lecture).
 - Visé par une **capsule non trigger** sur son modèle (le rayon d'`Interaction` ignore les triggers) ; son chemin l'ignore.
 - Pose : « Ranch > PNJ > Poser le commerçant du General Store (carte principale) » (`PoserCommercant`) : racine « PNJ de Beckwood »,
@@ -222,7 +230,7 @@ Code : `Scripts/Cerveau/` (`LieuActif.cs`, `CerveauPnj.cs`), `Editor/PoserHabita
 - **`Besoin`** (enum : Faim, Repos, Compagnie ; 0 = urgent, 100 = comblé). Un besoin de plus = une valeur de plus.
 - **`OffreAction`** (réglée dans l'inspecteur du lieu) : nom, ce qu'elle rend par heure du jeu à chaque besoin, durée (min du jeu),
   **créneaux** (heures, peuvent passer minuit) avec `bonusCreneau` (score × 1 + bonus) et `horsCreneau` (score × ça hors créneau :
-  l'horaire est un BIAIS), `dedans` (il disparaît : chez lui).
+  l'horaire est un BIAIS), `obligatoire` (un horaire à tenir, 2026-11-17 : voir plus bas). (`dedans`, qui le cachait : retiré le 2026-11-17.)
 - **`LieuActif`** : nom, actions, places (une par PNJ, réservée dès qu'il choisit d'y aller), `prive` (seul celui dont c'est la
   `Maison`). Registre `LieuActif.Tous` : un nouveau lieu = ce composant posé, sans code.
 - **`CerveauPnj`** : besoins de départ (± `ecartDepart` 15), baisse par heure du jeu (faim 6, repos 4, compagnie 3). Libre : toutes
@@ -233,12 +241,23 @@ Code : `Scripts/Cerveau/` (`LieuActif.cs`, `CerveauPnj.cs`), `Editor/PoserHabita
   d'une maison à `rayonFlaner` 45 m de chez lui, arrêt `arretFlaner` 25-45 min). (2026-11-16, Benjamin : « ils ne font que marcher » :
   l'ancien coût, 0,01 par MINUTE, retirait 1,7 point pour aller au diner ; seule la promenade, gratuite, gagnait, et elle était surtout
   de la marche. Champs renommés pour repartir des nouvelles valeurs.) **Journal** (`journal`, éditeur) : chaque choix (besoins, 4
-  meilleurs scores), départ (longueur du chemin), arrivée (temps de marche), fin, dans `Logs/Tests/cerveau_pnj.txt`. Il ne fait que donner des ordres à `CorpsPnj`. Arrivé : l'action dure (ses besoins remontent) ; `dedans` (plus utilisé) : caché (rendus,
-  colliders, témoin coupés, comme `FlanerPnj`). Pas de chemin : lieu oublié `oubliSansChemin` (60 min du jeu). Coincé en route (2,5 ×
+  meilleurs scores), départ (longueur du chemin), arrivée (temps de marche), fin, dans `Logs/Tests/cerveau_pnj.txt`. Il ne fait que donner des ordres à `CorpsPnj`. Arrivé : l'action dure (ses besoins remontent) ; il n'est jamais
+  caché (l'ancien `dedans` / `Montrer(false)` est supprimé le 2026-11-17). Pas de chemin : lieu oublié `oubliSansChemin` (60 min du jeu). Coincé en route (2,5 ×
   la marche estimée, 20 s au moins) : il abandonne. Témoin, combat, geste, conversation : il attend (parler au joueur : compagnie
-  +30/h). **Nuit sautée** (l'heure recule ou saute de plus de 30 min) : il a dormi chez lui (repos ≥ 90, faim et compagnie baissent de la
-  moitié des heures passées), il se réveille dedans.
+  +30/h). **Nuit sautée** (`Temps.NuitSautee`, levé seulement par `Temps.Dormir` : le joueur a dormi) : il a dormi chez lui (repos ≥ 90,
+  faim et compagnie baissent de la moitié des heures passées), il se réveille dedans ; lieux oubliés remis.
+  **Corrections de l'audit (2026-11-17)** :
+  - un autre saut d'horloge (`Temps.Restaurer` : partie chargée, dette, essai des témoins) n'est plus pris pour une nuit (avant : tous
+    téléportés au lit, voitures dans l'allée) : il reste où il est, son action garde le temps qui lui restait, les lieux oubliés reviennent ;
+  - un trajet abandonné (coincé, voiture qui n'a pas pu le mener) remet `dansLieu` à rien, et « dedans » se déduit aussi de sa position
+    (`LieuActif.Dedans`) ; si le chemin « depuis dedans » échoue, il essaie depuis dehors (avant : un trajet abandonné dehors laissait
+    `dansLieu` = sa maison : « PAS DE CHEMIN » partout jusqu'à la nuit).
+  - (relecture) « dedans » = à moins de `rayonPointDedans` (2 m) du point « dedans » du passage (Entree3_Dedans, PorteDedans), OU au-dessus
+    du sol de la pièce (« Plancher » / « Sol » à côté de ce point, dans son repère) ; une place (lit, comptoir) ne compte que si elle
+    est elle-même dedans. Avant : 10 m autour du point ou d'une place → les habitants posés sur le trottoir (7,5 m) démarraient
+    « dedans ». Champ renommé (`rayonDedans` → `rayonPointDedans`) pour repartir de 2 m (à 4 m, le pied du porche à 3,6 m comptait).
   ⚠ L'horloge s'arrête à minuit jusqu'à ce que le joueur dorme : rien ne bouge chez les PNJ pendant ce temps.
+  Journal : un seul abonnement de fermeture par session (avant : un de plus à chaque Play rapide).
 - **Pose** : « Ranch > PNJ > Poser les habitants et leurs lieux de vie (carte principale) » (`PoserHabitants`) : groupe « Vie des PNJ »
   (Lieux, Habitants), rien d'autre touché ; copie `Sauvegardes/CartePrincipale-avant-habitants.unity` ; déjà là : rien (le supprimer
   pour refaire). Diner : 3 places dans la salle, face au comptoir (« Manger au diner » : faim 80/h, compagnie 20/h, 30-50 min, repas
@@ -264,8 +283,8 @@ Code : `Scripts/Cerveau/` (`LieuActif.cs`, `CerveauPnj.cs`), `Editor/PoserHabita
   A* jusqu'au passage du lieu visé, le passage, A* jusqu'à la place ; le corps monte les marches seul.
   **Diner** (2026-11-16 : trois habitants « mangeaient » debout au milieu de la rue) : la pose ne prend qu'un « STOCKMAN DINER » ACTIF
   dont la salle est visible, écrit chaque candidat dans la console, et écarte une place hors du sol de la salle ; « Ranch > PNJ >
-  Refaire le lieu du diner » refait seulement ce lieu. `dedans` reste possible mais n'est plus
-  utilisé. Debout partout (se coucher, s'asseoir : animation procédurale plus tard).
+  Refaire le lieu du diner » refait seulement ce lieu. Debout partout (se coucher, s'asseoir : animation procédurale plus tard).
+  (2026-11-17) L'ouverture d'une maison passe par Undo (Ctrl+Z la défait).
 - **Panneau « Cerveau des PNJ » RETIRÉ** (2026-11-16, Benjamin : « je ne m'en sers pas ») ; le journal (`Logs/Tests/cerveau_pnj.txt`)
   reste, les candidats aussi (`CerveauPnj.Candidats`).
 - **Les trottoirs d'abord** (2026-11-16, Benjamin : « ils peuvent marcher sur l'herbe, mais en priorité les trottoirs ») : `Chemin.Trouver`
@@ -274,8 +293,59 @@ Code : `Scripts/Cerveau/` (`LieuActif.cs`, `CerveauPnj.cs`), `Editor/PoserHabita
   par cases de 20 m) : trottoir (de la demi-chaussée à + `largeurTrottoir` 1,6 m) 1, chaussée `coutChaussee` 5 (on la traverse),
   ailleurs `coutAilleurs` 2,5. Réglages sur l'asset `Resources/ReseauRoutier`, gardés quand on régénère le réseau. ⚠ A* plus coûteux avec les coûts : un trajet long peut tomber en « pas de chemin » (limite d'exploration).
 - **À venir (Benjamin, 2026-11-16)** : pour l'instant ils n'ont presque rien à faire ; on ajoutera le saloon, etc. (boire, manger…).
-- Pas encore : horaires d'ouverture (étape 3), traits (étape 5), la compagnie selon les gens présents, s'asseoir, le commerçant reste
-  en routine fixe (« travailler » deviendra une action), simulation hors champ (étape 11).
+- Pas encore : horaires d'ouverture (étape 3), traits (étape 5), la compagnie selon les gens présents, s'asseoir, simulation hors champ
+  (étape 11). (« Travailler » est devenu une action le 2026-11-17, ci-dessous.)
+
+### Le commerçant et le promeneur deviennent des habitants (2026-11-17) : codé, pas vu en jeu
+Benjamin : « le commerçant et le promeneur ne doivent plus disparaître » (avant : le commerçant `SetActive(false)` à 19 h 30 et
+téléporté au comptoir à 6 h 30 ; le promeneur caché de 20 h 30 à 7 h). Ils vivent comme les habitants (`CerveauPnj`).
+- **Un horaire à tenir** (`OffreAction.obligatoire`) : dans ses créneaux, l'action passe avant tout (score + 100, `PrioriteObligation`) ;
+  il part à temps (dû quand le créneau commence avant la fin de sa marche estimée + `avanceObligation` 10 min) ; elle dure jusqu'à la
+  fin du créneau (`FinCreneau`, `duree` ne sert pas) ; hors créneau : refus « pas l'heure ». Pendant une autre action (ou en route), un
+  coup d'œil par `intervalle` (`HeureDeSonTravail`) : l'heure venue, il l'arrête et y va. Heure réglée (`Temps.Restaurer`) pendant
+  l'horaire : il finit avec le créneau (hors créneau : tout de suite).
+  **Arriver après la fermeture** (relecture, 2026-11-17 ; avant : arrivé hors créneau, `FinCreneau` prenait le créneau du LENDEMAIN,
+  fin à 43,5 h, l'horloge s'arrête à 24 : il « travaillait » toute la nuit) : il ne part que s'il arriverait avant la fin du créneau
+  visé (`ArriveAvantLaFin`, trajet estimé à pied ou en voiture ; sinon refus « arriverait après la fin ») ; au départ il retient cette
+  fin (`finVisee`, au plus 24) ; arrivé à cette heure ou après : il ne commence pas (journal « TROP TARD »). Heure réglée en route : même
+  règle avec le trajet restant ; plus tenable → à pied il laisse tomber, au volant il finit le trajet sans commencer. Fin d'un créneau
+  qui passe minuit : 24. `obligatoire` sans aucun créneau : ignoré (action ordinaire, `OffreAction.Horaire`).
+- **Son travail** : `CerveauPnj.travail` (un `LieuActif` privé : `Permis` = sa maison OU son travail). `AuTravail` : arrivé, il fait
+  son horaire. Le lieu sait s'il y est (`LieuActif.Dedans` : près du point « dedans » de son passage OU dans sa pièce ; le comptoir,
+  à 11 m de la porte, est dans la pièce) ; posé dans un lieu au Play, il y est déjà (pas de sortie-entrée par la porte).
+- **`RoutineCommercant`** ne fait plus que **ce qu'il fait dans la boutique** pendant `AuTravail` : sa journée commence quand il arrive
+  au comptoir (au début du Play ou après une heure réglée : l'ouverture et la fermeture déjà passées sont faites ; le matin : tout est à
+  faire, même en retard ; relecture 2026-11-17 : la nuit dormie, `Temps.NuitSautee`, finit sa journée et rend le matin « à faire » —
+  avant, ce saut était pris pour une heure réglée et il n'ouvrait jamais après une nuit), ouvre à `heureOuverture`, s'occupe dans les coins, ferme à `heureFermeture` ; à la fin du créneau, il ne
+  donne plus d'ordre : le cerveau le mène (manger, rentrer, dormir). Plus de `Monter` / `Descendre` / `Recaler` / modèle désactivé. Sans
+  cerveau : il reste dans sa boutique (au comptoir hors de ses heures), jamais caché. Toujours lue par `DialoguePnj` (commerçant, sa
+  boutique pour la cabine, `Parler`) : gardée.
+- **`FlanerPnj`** : plus de soir caché (`Cacher`, `Rentrer`, `chanceDehorsLeSoir` retirés) ; figurant qui se promène à toute heure ;
+  un PNJ qui a un cerveau le coupe tout seul. `heureRentree` / `heureSortie` gardés pour l'outil ci-dessous.
+- **L'outil** « Commerçant et promeneur : en faire des habitants » (`Editor/CommercantPromeneurHabitants.cs`, fenêtre des outils : PNJ
+  et onglet Préparer ; fenêtre Debug PNJ, partie 4), hors Play, scène ouverte (carte principale ; le tutoriel en est une copie) : copie
+  `SauvegardeAvant` (« pnj-habitants ») sinon refus ; question si la scène a des changements pas enregistrés ; Undo (Ctrl+Z défait tout) ;
+  scène marquée modifiée, pas enregistrée. Ne fait qu'AJOUTER (apparence, fiche, dialogue, témoin, horaires gardés) ; relançable (un PNJ
+  complet n'est pas touché, un lieu de travail existant est repris).
+  - Commerçant : `CerveauPnj` ; lieu « Travail : GENERAL STORE » (dans « Vie des PNJ/Lieux », sinon un groupe à part « Vie des PNJ
+    (commerçant et promeneur) » pour ne pas bloquer « Poser les habitants ») : place = PlaceCommercant, passage PorteDehors → PorteDedans,
+    « Travailler » (compagnie 4/h, créneau = `heureDescente` → `heureCoucher` de SA routine, obligatoire). Maison : **les boutiques n'ont
+    pas d'étage aménagé** (étages pleins) → la maison LIBRE du quartier résidentiel la plus proche de sa porte, ouverte et meublée
+    (`OuvrirMaison`) ; la console dit la distance et le temps de marche en heures du jeu (avertissement au-delà d'1 h).
+  - Promeneur : `CerveauPnj` (`rayonFlaner` = son `rayonPromenade`), maison libre la plus proche de lui, « Dormir » de sa maison =
+    ses `heureRentree` → `heureSortie` ; `FlanerPnj` désactivé (pas retiré : ses réglages restent).
+- **Essai** : « TOUT LANCER : le commerçant ferme et rentre dormir » (Tester ; fenêtre Debug PNJ, partie 2) : hors Play, lance le Play
+  (`EssaiCommercantHabitant.DemanderAuProchainPlay` : la demande ne vaut que 2 min et s'efface au premier Play, quel qu'il soit ; avant,
+  un Play qui ne démarrait pas la laissait posée) ; attend 1,5 s (la sauvegarde règle l'heure après le chargement) ; heure = `heureFermeture` −
+  10 min (`Temps.Restaurer`) ; besoins posés faim 85, repos 10, compagnie 85 (il ira se coucher) ; John devant le comptoir ; caméra qui
+  le suit. Étape en clair (console à chaque changement, fenêtre : étape, action @ lieu, distances au comptoir et au lit, vitesse, rendus
+  visibles) ; journal chaque seconde dans `Logs/Tests/commercant_habitant.txt` ; « A DISPARU » en erreur si plus aucun rendu ne se
+  voit ; « RÉUSSI » quand il dort chez lui.
+- ⚠ **L'échelle du temps** : 1 h du jeu = 30 s (12 min par jour) ; à 1,4 m/s, 150 m de marche ≈ 4 h du jeu. Une maison loin de la
+  boutique = il ouvre en retard le matin (réveil à 6 h après la nuit sautée, puis il marche) et rentre tard. Une voiture (« Donner une
+  voiture à chaque habitant ») raccourcit le trajet.
+- Les autres commerçants (sellerie, matériel agricole, Beckwood Trucks, marché aux bêtes, boucher, abattoir) n'utilisent ni
+  `RoutineCommercant` ni `FlanerPnj` (`VendeurMenu` / `Acheteur` + `HorairesOuverture`) : pas touchés.
 
 ### Circulation : les PNJ en voiture (lancé le 2026-11-16)
 Benjamin : « la plupart des PNJ auront des véhicules (le pick-up en exemple) ; ils cherchent une place de parking, se garent, puis vont
@@ -322,8 +392,8 @@ table, fauteuil) ; 4. le cerveau choisit à pied ou en voiture.
   au lieu d'une boîte tout droit devant le capot (elle touchait le coin de la rue en virage) ; (2) plus d'arrêt automatique aux
   carrefours (`marquerArret` décoché) ; (3) aux carrefours, chaque voie s'arrête au bord du carrefour (`Retrait` : moitié de la plus
   large route + 1 m ; un coude : 1 m) et un VIRAGE de Bézier (tiré vers le croisement des deux voies) relie la fin de sa voie au
-  début de la suivante ; visée plus proche (3,5 m + 0,35 m par m/s, max 8). **Mesure** toutes les 2 s (console « Circulation
-  (conduite) : … » et `Logs/Tests/conduite_pnj.txt`) : vitesse / voulue, état, virage, obstacle et son nom, écart à l'itinéraire, côté
+  début de la suivante ; visée plus proche (3,5 m + 0,35 m par m/s, max 8). **Mesure** toutes les 2 s (`Logs/Tests/conduite_pnj.txt` ;
+  la console « Circulation (conduite) : … » seulement si `journalConsole` est coché sur le `PiloteVehicule`, 2026-11-17) : vitesse / voulue, état, virage, obstacle et son nom, écart à l'itinéraire, côté
   de la route (DROIT = bon), voie attendue.
   Pas de feux, pas de priorité entre voitures (seulement s'arrêter derrière). L'essai « de place en place » est RETIRÉ (Benjamin : « il
   tourne en rond dans la ville »).
@@ -357,7 +427,8 @@ table, fauteuil) ; 4. le cerveau choisit à pied ou en voiture.
 Benjamin a validé le tracé (« niquel, on va rester sur ça ») puis choisi : « le cerveau prend sa voiture ».
 - **Sa voiture** : « PNJ › Donner une voiture à chaque habitant » pose un PickUp4x4 dans l'allée de chacun (place Allée du réseau, nez
   vers le garage ; « Vie des PNJ/Voitures » ; `CerveauPnj.voiture`). Places prises en jeu : `ReseauRoutier.occupees`
-  (`PlaceLibreLaPlusProche`, `AlleeLaPlusProche`).
+  (`PlaceLibreLaPlusProche`, `AlleeLaPlusProche`) ; **vidées au début de chaque Play** (2026-11-17, audit : un champ d'asset, que Play
+  rapide ne remet pas : les places restaient prises d'un Play à l'autre).
 - **Le choix** (`CerveauPnj.Decider`) : au-delà de `distanceVoitureMin` (120 m), temps en voiture = marcher jusqu'à elle + rouler
   (×1,4 / `vitesseVoitureEstimee` 7 m/s) + finir à pied depuis la place (chez lui : son allée ; sinon la place libre à moins de
   `parkingMax` 150 m, ou là où est déjà sa voiture) + `tempsVoitureFixe` 20 s ; il la prend si c'est moins de `gainVoiture` (0,75) du
@@ -366,6 +437,11 @@ Benjamin a validé le tracé (« niquel, on va rester sur ça ») puis choisi : 
   `EnVoiture` (`ConducteurPnj.Conduire(voiture, place, suite)` : ouvre, monte, sort de sa place, roule, se gare, descend, referme) →
   `Aller` à pied jusqu'à sa place. La voiture reste là (`placeVoiture`) ; il revient la chercher. Nuit sautée : il sort de la voiture,
   elle est remise dans son allée.
+  **Voiture bloquée ou sans itinéraire** (2026-11-17, audit : avant, assis au volant pour toujours) : arrêté plus de `abandonBloque`
+  (20 s, `ConducteurPnj`) derrière un obstacle ou à un carrefour (`PiloteVehicule.AttenteDevant`), ou sans itinéraire au départ : frein à
+  main, il descend, la voiture reste là (`ConducteurPnj.Gare` faux) et il finit à pied ; sa voiture est oubliée `oubliSansChemin`
+  (60 min du jeu) pour ses choix. `Conduire` refusé : place visée rendue, sa place à lui reprise. La place visée est aussi rendue si le
+  cerveau est coupé avant de monter. Garde-fou : un trajet en voiture arrêté sans lui rendre la main (annulé, échec) → il finit à pied.
 - **Sortir en marche arrière** (`PiloteVehicule`) : si le début du trajet est derrière lui (garé nez au garage ou au fond d'une place),
   il recule en braquant (nez vers le sens de la route qui mène le plus court à sa destination) jusqu'à 25° de ce sens, `reculMax` 11 m ou
   un obstacle derrière, à `vitesseReculKmh` 6 km/h, puis repart en marche avant.
@@ -398,7 +474,8 @@ Benjamin : « une vraie circulation avec priorité à droite ; ajoute d'autres a
   laisse passer … », « attend : … est dans le carrefour »).
 - **Devant lui** (piéton, John, autre voiture) : il s'arrête (boîtes le long de son trajet), comme avant.
 - **Automobilistes** : `ConducteurPnj.enBoucle` : assis au volant dès le départ, il roule de destination en destination (un point d'une
-  voie à 80-350 m, `distanceDestination`) sans fin ; une première destination peut être donnée.
+  voie à 80-350 m, `distanceDestination`) sans fin ; une première destination peut être donnée. Sans itinéraire, il réessaie toutes les
+  `reessaiItineraire` (5 s) au lieu d'échouer pour toujours (2026-11-17).
 - **Essais** (« Tester en jeu », et boutons de la fenêtre de debug PNJ) : **TOUT LANCER : 8 automobilistes** (40 à 250 m de John, à
   15 m les uns des autres ; la caméra suit le premier) ; **TOUT LANCER : le carrefour** (le plus proche de John qui a ses bandes et des
   branches de plus de 45 m : une voiture par branche à 25 m de sa bande, tout droit, caméra fixe au-dessus : `CameraSuiviPnj.Regarder`).
@@ -467,13 +544,16 @@ anciens menus « Circulation ». Quatre parties repliables, chacune avec une phr
     geste ou un témoin a la main (la routine attend). Témoins, téléphone (`GestePnj.Telephoner`) et promeneur (`FlanerPnj`) : `Loi.md` ;
   - en marchant, sa **tête regarde où il va** (le point visé, plus loin ; ±`angleTeteMarche` 35°, selon la vitesse) ;
   - une chose **fermée devant lui** (`OuvrablesPnj.Devant`, 1,4 m, ±53° : une porte) : le **geste** d'ouvrir (`GestePnj`) prend la main
-    (`Suspendre` / `Reprendre` : son ordre est gardé, puis repris) ;
+    (`Suspendre` / `Reprendre` : son ordre est gardé, puis repris) ; **les prises sont comptées** (2026-11-17, audit : geste, témoin,
+    combat ; chaque `Suspendre()` a son `Reprendre()`, seule la dernière relance l'ordre gardé ; avant, le geste fini relançait l'ancien
+    chemin sous le témoin) ; `Teleporter` oublie l'ordre gardé ; un geste coupé en pleine ouverture rend sa prise ;
+    (2026-11-17, relecture) un témoin ou un combattant désactivé/détruit en tenant le corps le rend aussi et n'est plus occupé
+    (`OnDisable`) ; une porte détruite pendant le geste : le geste finit proprement (une seule reprise) ;
   - en **conversation, debout** : il s'arrête ; le joueur au-delà de `seuilFaceJoueur` (60°) : il se tourne vers lui (pas de rotation), la
     tête et le buste finissent (`RegardConversation`) ; Assis / Occupé : il ne s'arrête pas et ne se tourne pas ;
   - chaque PNJ a sa **variation** (±`variation` 8 % de vitesse et de vivacité, tirée une fois) ;
   - il ne touche à l'animation que d'un PNJ à qui on a donné un ordre (`actif`) : un PNJ animé autrement n'est pas dérangé.
-  Utilisé par `RoutineCommercant` (Aller → `SuivreChemin` avec la face de la place ; Recaler / Descendre → `Teleporter` ; Monter →
-  `Arreter`) et `BureauPatron` (la visite : aller, attendre le joueur, revenir). **À faire pour tout nouveau PNJ qui bouge : passer par
+  Utilisé par `RoutineCommercant` (Aller → `SuivreChemin` avec la face de la place ; depuis le 2026-11-17 plus aucun `Teleporter`), `CerveauPnj` et `BureauPatron` (la visite : aller, attendre le joueur, revenir). **À faire pour tout nouveau PNJ qui bouge : passer par
   le corps**, jamais de déplacement écrit à la main.
 - **La marche** (`MarchePnj.Regler(animator, vitesse)`, dans `OrientationPnj.cs`) : le SEUL endroit qui règle l'animation de marche
   (`Avant` = 1,53, la vitesse du clip ; vitesse de lecture = vitesse réelle / 1,53, bornée 0,5-1,6 ; 0 : arrêt) : le pas joué colle à la
@@ -602,6 +682,10 @@ anciens menus « Circulation ». Quatre parties repliables, chacune avec une phr
 - Pas encore : choix réservé (cadenas), carte Au hasard, **traductions des répliques écrites dans l'éditeur** (à ajouter à anglais.txt).
 
 ### Cabine d'essayage, garde-robe et armoire : codées, pas vues en jeu
+- **Essayage seulement en service** (2026-11-17, décision de Benjamin) : le commerçant étant un habitant visible partout, on peut lui
+  parler n'importe où, mais l'action `essayage` a la condition `commercant_en_service` (`PontYarn.CommercantEnService` :
+  `RoutineCommercant.EnService` et une boutique) : hors service, le choix est grisé ; l'action elle-même refuse aussi (vieux .yarn).
+  `ExportYarn.Version` 4 réécrit tous les dialogues une fois pour y mettre la condition.
 - **`CabineEssayage`** (ouverte par l'action `essayage` du dialogue) : dialogue fermé, personnage du joueur (`prefabPersonnage` du
   catalogue) dans la pièce face à la porte, caméra 3e personne (`CameraCreateur.Viser`, décalage 1,5), caméra du joueur éteinte, HUD caché
   (`InterfaceJeu.Masquer`), joueur bloqué. `MenuCreationPersonnage` en mode `essayage` (onglets Lunettes, Chapeau, Haut, Pantalon,

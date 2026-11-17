@@ -7,7 +7,9 @@ namespace Ranch
     // CarteAgenceFox), pas à la pancarte (2026-11-12, Benjamin : « pour avoir des terres, il faut passer par eux »). Posé sur la pancarte par la migration « Agence des
     // Fox : terrains à vendre (carte ouverte) ».
     // PREMIÈRE VERSION (choix de Benjamin) : à l'achat, la pancarte disparaît et le terrain est au joueur. Pas encore : la clôture, la
-    // petite maison (lit + PC), le PC qui gère ce terrain, la sauvegarde.
+    // petite maison (lit + PC), le PC qui gère ce terrain.
+    // Sauvegardé (2026-11-17, audit) : la Sauvegarde garde le nom (GameObject) des terrains achetés et les remet achetés au chargement
+    // (Acheter, qui ne débite rien : le prix est payé par MenuAgenceFox.Acheter) ; ProprietesJoueur les retrouve alors comme lieu de livraison.
     public class TerrainAVendre : MonoBehaviour
     {
         [Tooltip("Le nom du terrain (dans le menu de l'agence).")]
@@ -38,6 +40,7 @@ namespace Ranch
         public int PrixDeBase(ReglagesRanch r) =>
             prixDeBase > 0 ? prixDeBase : Mathf.Max(100, Mathf.RoundToInt(taille.x * taille.y * (r ? r.prixTerrainFoxParM2 : 1f) / 100f) * 100);
 
+        // Le terrain passe au joueur (sans rien débiter : l'agence paie avant, la sauvegarde le remet tel quel au chargement).
         public void Acheter()
         {
             if (Achete) return;

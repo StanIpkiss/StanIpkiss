@@ -82,7 +82,7 @@ namespace Ranch
                     prix = reglages.PrixSac(sac),
                     details = $"{sac.Contenance:0} kg de graines",
                     caracteristiques = Boutique.Caracteristiques(TypeObjet.SacGraines5, null, reglages),
-                    description = "Pour nourrir les poules : sac en main, vise la mangeoire et verse-le.",
+                    description = "Pour nourrir les poules.",   // sans mode d'emploi (règle « aucun texte d'aide », audit 2026-11-17)
                     versInventaire = true,
                     limite = limite,
                     refus = RefusDe(Objet.Sac),
@@ -99,7 +99,7 @@ namespace Ranch
                 "Même geste que le seau, avec plus d'eau à chaque aller-retour.", RefusDe(Objet.Bonbonne), limite,
                 Joueur ? Joueur.Inventaire.ImageDe(TypeObjet.Bonbonne) : null));
             if (Vendu(Objet.Brouette)) liste.Add(ProduitObjet("Utilitaire", ObjetAPoser.Nom(TypeObjet.Brouette), Objet.Brouette, reglages.prixBrouette,
-                "Charge-la à la fourche, puis vide-la dans un râtelier.", RefusDe(Objet.Brouette), limite,
+                "Pour porter le foin jusqu'aux râteliers.", RefusDe(Objet.Brouette), limite,
                 Joueur ? Joueur.Inventaire.ImageDe(TypeObjet.Brouette) : null));
             // Le rachat des œufs des paniers (chez Reed) : pendant le tutoriel, seulement à l'étape de la vente.
             if (Vendu(Objet.Oeuf) && Joueur)
@@ -164,8 +164,7 @@ namespace Ranch
             prix = modelePoule.PrixAchat,
             limite = 1,
             details = "Adulte · pond des œufs, mange des graines",
-            description = "Une poule adulte : elle pond dans un poulailler, à condition d'avoir à manger et à boire. " +
-                          "Achetée, elle arrive dans tes bras : pose-la dans le poulailler [G].",
+            description = "Une poule adulte : elle pond dans un poulailler, à condition d'avoir à manger et à boire.",
             refus = refusTerrain ?? RefusPoule(),
             donnerOuEchoue = () =>
             {

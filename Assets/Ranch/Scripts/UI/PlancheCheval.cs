@@ -190,6 +190,7 @@ namespace Ranch
             box = boite;
             rond = leRond;
             fiche = pancarte;
+            texteSource = texte;   // à remontrer si la fiche doit se fermer seule (FermerSansPancarte)
             if (!mains) mains = FindAnyObjectByType<Mains>();
             camera = mains && mains.CameraJoueur ? mains.CameraJoueur.GetComponent<Camera>() : Camera.main;
             message.text = "";
@@ -261,6 +262,17 @@ namespace Ranch
             aChoisir.Clear();
             if (racine && racine.gameObject.activeSelf && !vol.Rentre) vol.Rentrer(fini);
             else fini?.Invoke();
+        }
+
+        // Sans pancarte (détruite pendant la lecture) : la fiche se cache d'elle-même comme si on la raccrochait (FichePancarte.Cacher : la
+        // planche baissée, l'interface rendue), la souris est reverrouillée et le regard rendu (c'est d'habitude FicheCheval qui le rend, une
+        // fois la caméra revenue ; elle n'est plus là). Audit 2026-11-17.
+        void FermerSansPancarte()
+        {
+            var tenue = GetComponentInParent<FichePancarte>(true);
+            if (tenue) tenue.Cacher();
+            else Cacher(texteSource);
+            if (mains) mains.Joueur.RegardBloque = false;
         }
 
         // La souris libre pendant qu'on lit (le regard est figé) ; à la fin, elle est reverrouillée (FicheCheval la reverrouille encore quelques images).
@@ -570,9 +582,15 @@ namespace Ranch
         {
             if (!EstOuverte) return;
             var clavier = Keyboard.current;
+            // la pancarte détruite pendant la lecture (bâtiment supprimé…) : plus personne pour la raccrocher, la fiche se ferme seule
+            if (!fiche)
+            {
+                FermerSansPancarte();
+                return;
+            }
             if (Time.frameCount != frameOuverture && clavier != null && (clavier.eKey.wasPressedThisFrame || clavier.escapeKey.wasPressedThisFrame))
             {
-                if (fiche) fiche.Remettre();
+                fiche.Remettre();
                 return;
             }
             if (ChoixOuvert)
@@ -583,7 +601,7 @@ namespace Ranch
             // Le cheval est parti du box ou du rond (ou monté) : la fiche se raccroche.
             if (!cheval || cheval.EnSelle || (box && !box.Contient(cheval.transform.position)) || (rond != null && !rond.Contient(cheval.transform.position)))
             {
-                if (fiche) fiche.Remettre();
+                fiche.Remettre();
                 return;
             }
             Rafraichir();

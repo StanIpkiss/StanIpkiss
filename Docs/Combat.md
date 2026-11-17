@@ -1,6 +1,6 @@
 # Le combat à mains nues
 
-Relu le 2026-11-14 (création). Codé, compile ; pas vu en jeu. Benjamin : « le PNJ doit vraiment se battre, donc il faut un système de
+Relu le 2026-11-17 (audit : `PoingsJoueur` reposé à chaque scène chargée) ; avant : 2026-11-14 (création). Codé, compile ; pas vu en jeu. Benjamin : « le PNJ doit vraiment se battre, donc il faut un système de
 combat ; le joueur peut attaquer aussi avec ses poings ». **Validé** : clic gauche les mains vides pour frapper ; clic droit tenu = garde ;
 K.O. sans mort aux poings (la mort viendra avec les armes).
 
@@ -14,7 +14,8 @@ alternance), `Hit` (coup reçu), `Dying_1` (au sol, K.O.). Plus de coup de poing
 - **`Vie`** (`Scripts/Combat`) : sur le joueur et chaque PNJ qui se bat (posée toute seule : `Vie.De`). `maximum` 100 ;
   `Encaisser(dégâts, frappeur)` : garde levée → `reductionGarde` (70 %) en moins ; à 0 : **K.O.** `dureeKO` (6 s), puis debout avec 35 %
   de sa vie ; elle remonte (`regenVie` 5/s) après `delaiRegenVie` (8 s) sans coup. Événements `Touche`, `KoDebut`, `KoFin`.
-- **`PoingsJoueur`** (`Scripts/Combat`, posé tout seul sur le joueur) : **clic gauche** (rien en main, ni menu, ni dialogue, ni véhicule,
+- **`PoingsJoueur`** (`Scripts/Combat`, posé tout seul sur le joueur **à chaque scène chargée** — fin du tutoriel, [F10] > Charger ;
+  avant le 2026-11-17, une seule fois par Play : le joueur de la scène suivante n'avait ni poings ni K.O.) : **clic gauche** (rien en main, ni menu, ni dialogue, ni véhicule,
   ni cheval, ni mini-jeu, curseur pris) : un coup (`CorpsJoueur.JouerGeste`), toutes les `cadencePoing` (0,55 s) ; 0,22 s après, ce qui
   est devant à `porteePoing` (1,8 m, une sphère de 0,35 m) : un PNJ prend `degatsPoingJoueur` (15). **Clic droit tenu** : la garde
   (`CorpsJoueur.Garde` → Fight_idle_1). Coup reçu : `Hit`, recul `reculBagarre` (0,6 m, `Bousculade`), l'écran rougit. K.O. : `Dying_1`,

@@ -190,6 +190,7 @@ namespace Ranch
             vue.offsetMax = new Vector2(-LargeurBarre - 4f, 0f);
             vue.gameObject.AddComponent<RectMask2D>();
             vue.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
+            vueProduits = vue;
             listeProduits = FabriqueUI.Rect("Contenu", vue);
             listeProduits.anchorMin = new Vector2(0f, 1f); listeProduits.anchorMax = new Vector2(1f, 1f); listeProduits.pivot = new Vector2(0.5f, 1f);
             listeProduits.anchoredPosition = Vector2.zero;
@@ -499,7 +500,7 @@ namespace Ranch
             {
                 var l = lignes[i];
                 var p = l.produit;
-                bool estChoisi = p.nom == choisi, dessus = !question && !estChoisi && SousLaSouris(l.rect), grise = p.refus != null;
+                bool estChoisi = p.nom == choisi, dessus = !question && !estChoisi && SurProduit(l.rect), grise = p.refus != null;
                 if (estChoisi) fiche = p;
                 if (dessus) survolImage = 200 + i;
                 StyleRanch.Approcher(l.fond, estChoisi ? CarteChoisie : dessus ? CarteSurvol : CarteRepos);
@@ -625,7 +626,7 @@ namespace Ranch
             }
             foreach (var l in lignes)
             {
-                if (!SousLaSouris(l.rect) || l.produit.nom == choisi) continue;
+                if (!SurProduit(l.rect) || l.produit.nom == choisi) continue;
                 SonsInterface.Sons.commun.clic.Jouer();
                 choisi = l.produit.nom;
                 quantite = 1;
@@ -1168,6 +1169,11 @@ namespace Ranch
             var cam = racine && racine.renderMode != RenderMode.ScreenSpaceOverlay ? racine.worldCamera : null;
             return RectTransformUtility.RectangleContainsScreenPoint(rect, souris.position.ReadValue(), cam);
         }
+
+        // La fenêtre de la liste des produits qui défile (son RectMask2D) : une ligne défilée hors du cadre n'est ni survolée ni cliquable.
+        RectTransform vueProduits;
+
+        bool SurProduit(RectTransform ligne) => SousLaSouris(vueProduits) && SousLaSouris(ligne);
 
         void Apparaitre()
         {

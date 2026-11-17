@@ -346,14 +346,9 @@ namespace Ranch
             Destroy(o.GetComponent<Collider>());
             o.transform.SetParent(transform, false);
             o.transform.localScale = Vector3.one * objet.LargeurSangle * 1.3f;
-            var rendu = o.GetComponent<Renderer>();
-            var lit = Shader.Find("Universal Render Pipeline/Lit");
-            if (lit)
-            {
-                rendu.material = new Material(lit) { color = new Color(0.62f, 0.62f, 0.6f) };
-                rendu.material.SetFloat("_Metallic", 0.8f);
-                rendu.material.SetFloat("_Smoothness", 0.6f);
-            }
+            // Un seul matériau de métal pour tous les mousquetons (MateriauxPartages), posé en sharedMaterial : aucune copie créée par mini-jeu.
+            var metal = MateriauxPartages.LitMetal(new Color(0.62f, 0.62f, 0.6f), 0.8f, 0.6f);
+            if (metal) o.GetComponent<Renderer>().sharedMaterial = metal;
             return o.transform;
         }
 
@@ -368,8 +363,8 @@ namespace Ranch
             ligne.useWorldSpace = true;
             ligne.alignment = LineAlignment.View;
             ligne.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var shader = Shader.Find("Sprites/Default");
-            if (shader) ligne.material = new Material(shader);
+            // Le matériau commun des traits (blanc, la couleur vient du LineRenderer) : aucune copie par cerne.
+            ligne.sharedMaterial = MateriauxPartages.Trait();
             return ligne;
         }
 

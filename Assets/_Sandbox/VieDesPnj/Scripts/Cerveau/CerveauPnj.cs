@@ -13,7 +13,12 @@ namespace Ranch
     //  - Un témoin, un combat, une conversation, un geste ont la main : il attend (ses besoins continuent de vivre ; parler au joueur lui
     //    rend de la compagnie).
     //  - La nuit sautée (le joueur dort : l'heure revient au matin) : il a dormi chez lui ; il se réveille dedans, reposé, avec faim.
-    // Le pourquoi de chaque choix se lit dans « Ranch > PNJ > Cerveau des PNJ » (Candidats, Besoins, Activite).
+    //  - SON TRAVAIL (2026-11-17, Benjamin : « le commerçant et le promeneur ne doivent plus disparaître ») : un lieu privé à lui
+    //    (`travail`, sa boutique) dont l'action est un HORAIRE À TENIR (OffreAction.obligatoire) : à l'heure, il y va (il part à temps),
+    //    il y reste jusqu'à la fin du créneau ; pendant ce temps, ce qu'il fait dans la boutique (ouvrir, s'occuper, fermer) est à
+    //    RoutineCommercant. Le reste du temps, c'est un habitant comme les autres (manger, dormir chez lui, flâner).
+    //  - PERSONNE NE DISPARAÎT : rien n'est jamais caché (l'ancienne action « dedans » est retirée le 2026-11-17).
+    // Le pourquoi de chaque choix se lit dans le journal (Logs/Tests/cerveau_pnj.txt) et la fenêtre « Debug PNJ et circulation ».
     public class CerveauPnj : MonoBehaviour
     {
         [Header("Besoins (0 = urgent, 100 = comblé) : valeurs de départ")]
@@ -31,6 +36,12 @@ namespace Ranch
         [Header("Chez lui")]
         [Tooltip("Sa maison (un LieuActif privé) : il y dort, y mange, y rentre après une nuit sautée.")]
         [SerializeField] LieuActif maison;
+
+        [Header("Son travail")]
+        [Tooltip("Là où il travaille (un LieuActif privé : sa boutique, avec l'action « Travailler », un horaire à tenir). Vide : il ne travaille pas.")]
+        [SerializeField] LieuActif travail;
+        [Tooltip("Pour un horaire à tenir, il part ce nombre de minutes du jeu de plus que le temps de marche estimé (une marge).")]
+        [SerializeField] float avanceObligation = 10f;
 
         [Header("Décision")]
         [Tooltip("Secondes réelles entre deux choix quand il n'a rien à faire (pas à chaque image).")]
@@ -70,6 +81,13 @@ namespace Ranch
         [SerializeField] float rayon = 0.3f;
         [Tooltip("Vitesse de marche supposée pour estimer le temps d'un trajet (m/s ; la vraie marche est celle de CorpsPnj).")]
         [SerializeField] float vitesseEstimee = 1.4f;
+        // (2026-11-17, relecture : 10 m comptait le trottoir devant chez lui comme « dedans ». Champ renommé pour repartir de la nouvelle
+        // valeur ; 2 m et pas 4 : à 4 m, le pied du porche d'une maison (3,6 m) et le trottoir devant la porte d'une boutique (2,4 m)
+        // comptaient encore.)
+        [Tooltip("Il est DEDANS un lieu à passage d'entrée s'il est à moins de ça (m, à plat) de son point « dedans » (Entree3_Dedans, "
+                 + "PorteDedans), ou dans sa pièce (au-dessus de son sol : Plancher, Sol). Une place (lit, comptoir…) ne compte que si elle "
+                 + "est elle-même dedans. Sinon il est dehors : il en sort sans repasser par la porte.")]
+        [SerializeField] float rayonPointDedans = 2f;
 
         [Header("Sa voiture (étape 4 de la circulation)")]
         [Tooltip("Sa voiture, garée dans son allée au départ (« Donner une voiture à chaque habitant »). Vide : toujours à pied.")]
@@ -102,21 +120,37 @@ namespace Ranch
         public string LieuEnCours => lieuEnCours ? lieuEnCours.Nom : (enCours == offreFlaner ? "dehors" : "—");
         public float Niveau(Besoin b) => b == Ranch.Besoin.Faim ? faim : b == Ranch.Besoin.Repos ? repos : compagnie;
         public LieuActif Maison => maison;
-        public bool Dedans => cache;
+        public LieuActif Travail => travail;
         public float FinAction => etat == Etat.Faire ? finAction : -1f;
         public float HeureDuJeu => temps ? temps.Heure : 0f;
         public Transform Place => placeEnCours;
+        // Arrivé à son travail, il y fait son horaire (RoutineCommercant prend alors la main sur ce qu'il fait dans la boutique).
+        public bool AuTravail => etat == Etat.Faire && enCours != null && enCours.Horaire && lieuEnCours && lieuEnCours == travail;
+        // En route (à pied ou en voiture) ou déjà sur place pour une action.
+        public bool EnRoute => etat == Etat.Aller || etat == Etat.VersVoiture || etat == Etat.EnVoiture;
+
+        // Pour un essai seulement (EssaiCommercantHabitant) : ses besoins posés à ces valeurs.
+        public void ImposerBesoins(float nouvelleFaim, float nouveauRepos, float nouvelleCompagnie)
+        {
+            faim = Mathf.Clamp(nouvelleFaim, 0f, 100f);
+            repos = Mathf.Clamp(nouveauRepos, 0f, 100f);
+            compagnie = Mathf.Clamp(nouvelleCompagnie, 0f, 100f);
+            Ecrire($"BESOINS POSÉS (essai) : faim {faim:0} repos {repos:0} comp {compagnie:0}");
+        }
 
         enum Etat { Libre, Aller, Faire, VersVoiture, EnVoiture }
         Etat etat = Etat.Libre;
         OffreAction enCours;
         LieuActif lieuEnCours;
         Transform placeEnCours;
-        float finAction;            // heure du jeu (0-24+) où l'action finit
+        float finAction;            // heure du jeu (0-24+) où l'action finit (un horaire à tenir : au plus 24)
+        float finVisee = -1f;       // un horaire à tenir en route : la fin du créneau visé (au plus 24) ; arrivé à cette heure ou après : trop tard
         float prochaineDecision;
         float limiteAller;          // Time.time après lequel un trajet est abandonné (coincé)
         float heurePrecedente = -1f;
-        bool cache;
+        bool nuitEnAttente;         // le joueur a dormi (Temps.NuitSautee) : traité à la prochaine image
+        float voitureOublieeJusqua = -1f;   // heure du jeu : sa voiture n'a pas pu le mener (bloquée, sans itinéraire) : à pied jusque-là
+        float prochainCoupDOeil;            // Time.time du prochain regard sur l'heure de son travail (pendant une autre action)
         Temps temps;
         Transform[] ignores;
         readonly List<Vector3> chemin = new List<Vector3>();
@@ -147,6 +181,10 @@ namespace Ranch
             heurePrecedente = temps.Heure;
             prochaineDecision = Time.time + Random.Range(0.3f, intervalle);
             activite = "se demande quoi faire";
+            // posé dans un lieu à passage d'entrée (le commerçant derrière son comptoir, un habitant chez lui) : il y est déjà (sinon son
+            // premier trajet sortirait par la porte pour rentrer aussitôt) ; posé sur le trottoir devant : dehors (LieuActif.Dedans)
+            foreach (var lieu in new[] { travail, maison })
+                if (lieu && lieu.Dedans(transform.position, rayonPointDedans)) { dansLieu = lieu; break; }
             // sa voiture : garée dans son allée (cette place est prise)
             var reseau = ReseauRoutier.Charge;
             if (voiture && reseau)
@@ -200,6 +238,9 @@ namespace Ranch
                 var parking = ParkingPour(reseau, lieu, place.position);
                 if (parking == null) return false;
                 if (conducteur.EtapeEnCours != ConducteurPnj.Etape.Attend) conducteur.Annuler();
+                // un trajet en cours est oublié : sa place visée rendue, sa place à lui seulement si la voiture y est encore
+                RendreParkingVise();
+                ReprendrePlaceVoiture();
                 PartirEnVoiture(offre, lieu, parking);
                 return etat == Etat.VersVoiture || etat == Etat.EnVoiture;
             }
@@ -212,13 +253,13 @@ namespace Ranch
             if (!lieu.PlaceLibre(this, transform.position, offre, out var place)) return;
             Vector3 portiere = ConducteurPnj.PointPortiere(voiture);
             if (!Construire(portiere, null, chemin) || chemin.Count == 0) { Ecrire($"PAS DE CHEMIN jusqu'à sa voiture : {dernierEchec} ; il y va à pied"); PartirVers(offre, lieu, null); return; }
-            Montrer(true);
             Prendre(offre, lieu, place);
             parkingVise = parking;
             if (parking != placeVoiture) reseau.occupees.Add(parking);
             Corps.SuivreChemin(chemin, voiture.transform.right);   // face à la portière
             LimiterTrajet();
             etat = Etat.VersVoiture;
+            ViserHoraire();
             activite = $"va à sa voiture : {offre.nom} ({lieu.Nom}) en voiture";
             Ecrire($"PART EN VOITURE vers {lieu.Nom} : voiture à {Plat(voiture.transform.position - transform.position):0} m, se garera à {Plat(parking.position - place.position):0} m du but ({parking.genre})");
         }
@@ -231,21 +272,61 @@ namespace Ranch
             dansLieu = null;
             if (!conducteur.Conduire(voiture, parkingVise, ApresConduite))
             {
+                // (2026-11-17, audit) il ne part pas : la place visée est rendue, sa voiture est toujours sur la sienne (avant : les deux
+                // restaient fausses pour toujours)
+                RendreParkingVise();
+                if (reseau && placeVoiture != null) reseau.occupees.Add(placeVoiture);
+                voitureOublieeJusqua = temps.Heure + oubliSansChemin / 60f;
                 Ecrire("ne peut pas conduire : il y va à pied");
-                PartirVers(enCours, lieuEnCours, null);
+                var offre = enCours;
+                var lieu = lieuEnCours;
+                etat = Etat.Libre;
+                if (offre != null && lieu) PartirVers(offre, lieu, null);
+                if (etat == Etat.Libre) Abandonner();   // pas de chemin à pied non plus : il choisira autre chose
                 return;
             }
             etat = Etat.EnVoiture;
             activite = $"conduit : {enCours?.nom} ({LieuEnCours})";
         }
 
-        // Garé et descendu : il finit à pied jusqu'à sa place.
+        // La place où il allait se garer n'est plus la sienne (réservée pour rien).
+        void RendreParkingVise()
+        {
+            var reseau = ReseauRoutier.Charge;
+            if (reseau && parkingVise != null && parkingVise != placeVoiture) reseau.occupees.Remove(parkingVise);
+            parkingVise = null;
+        }
+
+        // Sa voiture est-elle encore sur sa place ? Oui : la place reste prise ; non (laissée ailleurs) : il n'a plus de place.
+        void ReprendrePlaceVoiture()
+        {
+            var reseau = ReseauRoutier.Charge;
+            if (placeVoiture != null && voiture && Plat(placeVoiture.position - voiture.transform.position) < 3f) { if (reseau) reseau.occupees.Add(placeVoiture); }
+            else placeVoiture = null;
+        }
+
+        // Descendu de sa voiture : il finit à pied jusqu'à sa place.
         void ApresConduite()
         {
-            placeVoiture = parkingVise;
-            parkingVise = null;
-            Ecrire($"GARÉ ({placeVoiture.genre}) ; finit à pied vers {LieuEnCours}");
-            if (!placeEnCours || !lieuEnCours || !Construire(placeEnCours.position, lieuEnCours, chemin) || chemin.Count == 0) { Finir(); return; }
+            var reseau = ReseauRoutier.Charge;
+            if (conducteur && conducteur.Gare)
+            {
+                placeVoiture = parkingVise;
+                parkingVise = null;
+                Ecrire($"GARÉ ({placeVoiture.genre}) ; finit à pied vers {LieuEnCours}");
+            }
+            else
+            {
+                // (2026-11-17, audit) pas garé (bloqué, sans itinéraire) : la voiture reste où elle est ; sa place d'avant n'est la sienne
+                // que si elle y est encore
+                if (reseau && parkingVise != null) reseau.occupees.Remove(parkingVise);
+                parkingVise = null;
+                ReprendrePlaceVoiture();
+                voitureOublieeJusqua = temps.Heure + oubliSansChemin / 60f;
+                Ecrire($"PAS GARÉ (voiture laissée {(placeVoiture != null ? "sur sa place" : "là où elle était")}) ; finit à pied vers {LieuEnCours}");
+            }
+            dansLieu = null;   // il est dehors, à côté de sa voiture
+            if (!placeEnCours || !lieuEnCours || !Construire(placeEnCours.position, lieuEnCours, chemin) || chemin.Count == 0) { Abandonner(); return; }
             Corps.SuivreChemin(chemin, placeEnCours.forward);
             LimiterTrajet();
             etat = Etat.Aller;
@@ -257,8 +338,8 @@ namespace Ranch
         {
             var reseau = ReseauRoutier.Charge;
             if (conducteur && conducteur.EtapeEnCours != ConducteurPnj.Etape.Attend) conducteur.Annuler();
+            RendreParkingVise();   // (même sans allée où la remettre : la place visée n'est plus à lui)
             if (!voiture || !reseau || placeMaison == null) return;
-            if (parkingVise != null) reseau.occupees.Remove(parkingVise);
             if (placeVoiture != null) reseau.occupees.Remove(placeVoiture);
             var cc = voiture.GetComponent<CharacterController>();
             if (cc) cc.enabled = false;
@@ -269,18 +350,41 @@ namespace Ranch
             reseau.occupees.Add(placeMaison);
         }
 
+        void OnEnable() => Temps.NuitSautee += QuandNuitSautee;
+
         void OnDisable()
         {
+            Temps.NuitSautee -= QuandNuitSautee;
             if (lieuEnCours) lieuEnCours.Liberer(this);
+            // (2026-11-17, audit) la place visée par un trajet pas encore commencé est rendue (en voiture, elle reste : la voiture y va)
+            if (etat == Etat.VersVoiture)
+            {
+                RendreParkingVise();
+                etat = Etat.Libre;
+                enCours = null;
+                lieuEnCours = null;
+                placeEnCours = null;
+            }
         }
+
+        void QuandNuitSautee() => nuitEnAttente = true;
 
         void Update()
         {
             float h = temps.Heure;
-            // la nuit sautée (le joueur a dormi) ou l'heure réglée en avant : il a dormi chez lui
+            // la NUIT SAUTÉE (le joueur a dormi : Temps.Dormir) : il a dormi chez lui
+            if (nuitEnAttente)
+            {
+                nuitEnAttente = false;
+                ApresNuit(h < heurePrecedente ? (24f - heurePrecedente) + h : h - heurePrecedente);
+                heurePrecedente = h;
+                return;
+            }
+            // (2026-11-17, audit) un autre saut d'horloge (une partie chargée, la dette, un essai : Temps.Restaurer) n'est PAS une nuit :
+            // avant, il était téléporté au lit et sa voiture dans son allée. Il reste où il est ; seules ses échéances suivent l'heure.
             if (h < heurePrecedente - 0.01f || h - heurePrecedente > 0.5f)
             {
-                ApresNuit(h < heurePrecedente ? (24f - heurePrecedente) + h : h - heurePrecedente);
+                Recaler(h, h - heurePrecedente);
                 heurePrecedente = h;
                 return;
             }
@@ -308,11 +412,23 @@ namespace Ranch
                         // garde-fou : coincé en route, il abandonne et choisit autre chose
                         Debug.Log($"PNJ {name} : bloqué en allant à « {LieuEnCours} » : il abandonne.", this);
                         Corps.Arreter();
-                        Finir();
+                        Abandonner();
+                    }
+                    else if (HeureDeSonTravail(h))
+                    {
+                        // en route pour autre chose, et c'est l'heure de son travail : il y va (choisi au prochain coup)
+                        Ecrire($"L'HEURE DE SON TRAVAIL : il laisse « {enCours?.nom} » en route");
+                        Corps.Arreter();
+                        Abandonner();
                     }
                     break;
                 case Etat.Faire:
                     if (h >= finAction) Finir();
+                    else if (HeureDeSonTravail(h))
+                    {
+                        Ecrire($"L'HEURE DE SON TRAVAIL : il arrête « {enCours?.nom} »");
+                        Finir();
+                    }
                     break;
                 case Etat.VersVoiture:
                     if (Corps.Arrive) MonterEnVoiture();
@@ -324,7 +440,15 @@ namespace Ranch
                     }
                     break;
                 case Etat.EnVoiture:
-                    break;   // ConducteurPnj a la main (ApresConduite la rend)
+                    // ConducteurPnj a la main (ApresConduite la rend ; bloqué trop longtemps, il descend tout seul : abandonBloque).
+                    // Garde-fou (2026-11-17, audit) : le conducteur a lâché sans la rendre (annulé, échec) : il finit à pied.
+                    if (!conducteur || conducteur.EtapeEnCours == ConducteurPnj.Etape.Echec || conducteur.EtapeEnCours == ConducteurPnj.Etape.Attend)
+                    {
+                        Ecrire("le trajet en voiture s'est arrêté sans lui rendre la main : il finit à pied");
+                        if (conducteur && conducteur.EtapeEnCours == ConducteurPnj.Etape.Echec) conducteur.Annuler();
+                        ApresConduite();
+                    }
+                    break;
             }
         }
 
@@ -374,17 +498,26 @@ namespace Ranch
                     if (sansCheminIci) refus = "pas de chemin";
                     else if (!lieu.PlaceLibre(this, transform.position, offre, out place)) refus = "plus de place";
                     Vector3 but = place ? place.position : lieu.Position;
-                    float distance = cache && lieu == maison ? 0f : Plat(but - transform.position) * 1.3f;
+                    float distance = Plat(but - transform.position) * 1.3f;
                     float secondes = distance / Mathf.Max(0.1f, vitesseEstimee);
+                    float minutesAPied = secondes * minutesParSeconde;   // (l'heure de partir à son travail se compte à pied : HeureDeSonTravail)
                     // loin : en voiture, si c'est nettement plus rapide
                     ReseauRoutier.Place parking = null;
-                    if (voiture && conducteur && reseauIci && refus == null && distance > distanceVoitureMin)
+                    if (voiture && conducteur && reseauIci && refus == null && distance > distanceVoitureMin && h >= voitureOublieeJusqua)
                     {
                         var p = ParkingPour(reseauIci, lieu, but);
                         float enVoiture = TempsEnVoiture(but, p);
                         if (enVoiture < secondes * gainVoiture) { parking = p; secondes = enVoiture; }
                     }
-                    var c = Noter(offre, lieu.Nom, h, secondes * minutesParSeconde);
+                    float marche = secondes * minutesParSeconde;
+                    // un horaire à tenir (son travail) : pas encore l'heure de partir → impossible ; il arriverait après la fin du
+                    // créneau (parti trop tard, trajet trop long) → impossible aussi (avant : le créneau du lendemain, toute la nuit) ;
+                    // l'heure → avant tout le reste
+                    bool obligation = offre.Horaire && refus == null;
+                    if (obligation && !offre.HeureDePartir(h, minutesAPied, avanceObligation)) { refus = "pas l'heure"; obligation = false; }
+                    else if (obligation && !offre.ArriveAvantLaFin(h, marche)) { refus = "arriverait après la fin"; obligation = false; }
+                    var c = Noter(offre, lieu.Nom, h, marche);
+                    if (obligation) { c.horaire = 1f; c.score = c.valeur - coutMarcheParHeure * marche / 60f + PrioriteObligation; }
                     c.refus = refus;
                     c.enVoiture = parking != null;
                     candidats.Add(c);
@@ -432,14 +565,53 @@ namespace Ranch
                 }
                 catch (System.Exception e) { Debug.LogWarning($"PNJ : journal du cerveau impossible ({e.Message})."); journal = false; return; }
                 debutJournal = Time.time;
-                Application.quitting += () => { fichierJournal?.Dispose(); fichierJournal = null; };
-                UnityEditor.EditorApplication.playModeStateChanged += e =>
-                {
-                    if (e == UnityEditor.PlayModeStateChange.ExitingPlayMode) { fichierJournal?.Dispose(); fichierJournal = null; }
-                };
+                // un seul abonnement (2026-11-17, audit : avant, un de plus à chaque Play, sans rechargement des scripts)
+                Application.quitting -= FermerJournal;
+                Application.quitting += FermerJournal;
+                UnityEditor.EditorApplication.playModeStateChanged -= FermerJournalEnSortant;
+                UnityEditor.EditorApplication.playModeStateChanged += FermerJournalEnSortant;
             }
             fichierJournal.WriteLine($"{Time.time - debutJournal,7:0.0}s {Temps.FormatHeure(temps ? temps.Heure : 0f)} {name} : {ligne}");
 #endif
+        }
+
+#if UNITY_EDITOR
+        static void FermerJournal()
+        {
+            fichierJournal?.Dispose();
+            fichierJournal = null;
+        }
+
+        static void FermerJournalEnSortant(UnityEditor.PlayModeStateChange e)
+        {
+            if (e == UnityEditor.PlayModeStateChange.ExitingPlayMode) FermerJournal();
+        }
+#endif
+
+        // Ajouté au score d'un horaire à tenir quand c'est l'heure : plus haut que tout ce que les besoins peuvent donner.
+        const float PrioriteObligation = 100f;
+
+        // Pendant une autre action (ou en route pour elle) : est-ce l'heure de partir à son travail ? (un coup d'œil par « intervalle »)
+        bool HeureDeSonTravail(float h)
+        {
+            if (enCours != null && enCours.Horaire) return false;
+            if (Time.time < prochainCoupDOeil) return false;
+            prochainCoupDOeil = Time.time + intervalle;
+            float minutesParSeconde = MinutesDuJeuParSeconde();
+            foreach (var lieu in LieuActif.Tous)
+            {
+                if (!lieu || !lieu.isActiveAndEnabled || !lieu.Permis(this)) continue;
+                if (sansChemin.TryGetValue(lieu, out float jusqua) && h < jusqua) continue;
+                foreach (var offre in lieu.Actions)
+                {
+                    if (!offre.Horaire || !lieu.PlaceLibre(this, transform.position, offre, out _)) continue;
+                    Vector3 but = offre.place ? offre.place.position : lieu.Position;
+                    float marche = Plat(but - transform.position) * 1.3f / Mathf.Max(0.1f, vitesseEstimee) * minutesParSeconde;
+                    // (à pied : s'il n'arriverait qu'après la fin, il ne laisse pas ce qu'il fait pour rien)
+                    if (offre.HeureDePartir(h, marche, avanceObligation) && offre.ArriveAvantLaFin(h, marche)) return true;
+                }
+            }
+            return false;
         }
 
         Candidat Noter(OffreAction offre, string lieu, float h, float marche)
@@ -473,13 +645,6 @@ namespace Ranch
         {
             if (parking != null && voiture && conducteur) { PartirEnVoiture(offre, lieu, parking); return; }
             if (!lieu.PlaceLibre(this, transform.position, offre, out var place)) return;
-            // déjà dedans, chez lui, pour une action de la maison : pas besoin de marcher
-            if (cache && lieu == maison && offre.dedans)
-            {
-                Prendre(offre, lieu, place);
-                Commencer();
-                return;
-            }
             if (!Construire(place.position, lieu, chemin) || chemin.Count == 0)
             {
                 sansChemin[lieu] = temps.Heure + oubliSansChemin / 60f;
@@ -488,12 +653,30 @@ namespace Ranch
                 Ecrire($"PAS DE CHEMIN vers {lieu.Nom} : {detail}");
                 return;
             }
-            Montrer(true);
             Prendre(offre, lieu, place);
             Corps.SuivreChemin(chemin, place.forward);
             LimiterTrajet();
             etat = Etat.Aller;
+            ViserHoraire();
             activite = $"va : {offre.nom} ({lieu.Nom})";
+        }
+
+        // Un horaire à tenir : au départ, la fin du créneau qu'il vise (celui en cours, sinon celui qui va commencer ; au plus 24).
+        void ViserHoraire() => finVisee = enCours != null && enCours.Horaire ? enCours.FinVisee(temps.Heure) : -1f;
+
+        // Ce qui lui reste de trajet, en minutes du jeu, estimé comme au choix (à pied : distance × 1,3 ; en voiture : jusqu'à sa place
+        // de parking, puis à pied).
+        float MinutesRestantes()
+        {
+            if (!placeEnCours) return 0f;
+            Vector3 but = placeEnCours.position;
+            float secondes;
+            if (etat == Etat.VersVoiture && parkingVise != null) secondes = TempsEnVoiture(but, parkingVise);
+            else if (etat == Etat.EnVoiture && parkingVise != null && voiture)
+                secondes = Plat(parkingVise.position - voiture.transform.position) * 1.4f / Mathf.Max(0.1f, vitesseVoitureEstimee)
+                           + Plat(but - parkingVise.position) * 1.3f / Mathf.Max(0.1f, vitesseEstimee) + tempsVoitureFixe * 0.5f;
+            else secondes = Plat(but - transform.position) * 1.3f / Mathf.Max(0.1f, vitesseEstimee);
+            return secondes * MinutesDuJeuParSeconde();
         }
 
         void Prendre(OffreAction offre, LieuActif lieu, Transform place)
@@ -509,7 +692,6 @@ namespace Ranch
         {
             if (!ButDePromenade(out var but)) { prochaineDecision = Time.time + 2f; return; }
             if (lieuEnCours) lieuEnCours.Liberer(this);
-            Montrer(true);
             enCours = offreFlaner;
             lieuEnCours = null;
             placeEnCours = null;
@@ -528,7 +710,13 @@ namespace Ranch
 
         bool Construire(Vector3 but, LieuActif versLieu, List<Vector3> sortie)
         {
+            // (2026-11-17, audit) « dedans » se déduit aussi de sa position : loin du point « dedans » de ce lieu, il n'y est plus (avant :
+            // un trajet abandonné dehors laissait dansLieu = sa maison, et plus aucun chemin ne se trouvait jusqu'à la nuit). Dedans = près
+            // du point « dedans » ou dans la pièce (le comptoir du commerçant, à 11 m de sa porte, est dans sa pièce) : LieuActif.Dedans.
+            if (dansLieu && !dansLieu.Dedans(transform.position, rayonPointDedans)) dansLieu = null;
             if (Assembler(but, versLieu, sortie, dansLieu)) return true;
+            // il se croyait dedans : il est peut-être dehors
+            if (dansLieu && Assembler(but, versLieu, sortie, null)) return true;
             // il est peut-être chez lui sans le savoir (un trajet abandonné) : on essaie en sortant de chez lui
             return dansLieu != maison && maison && maison.AUneEntree && Assembler(but, versLieu, sortie, maison);
         }
@@ -589,20 +777,35 @@ namespace Ranch
         void Commencer()
         {
             if (enCours == null) { etat = Etat.Libre; return; }
-            float minutes = enCours == offreFlaner ? Random.Range(arretFlaner.x, arretFlaner.y) : Random.Range(enCours.duree.x, enCours.duree.y);
-            finAction = temps.Heure + minutes / 60f;
-            etat = Etat.Faire;
+            float h = temps.Heure;
             dansLieu = lieuEnCours && lieuEnCours.AUneEntree ? lieuEnCours : null;   // arrivé : il est dedans (ou dehors)
-            if (enCours.dedans) { Corps.Arreter(); Montrer(false); }
+            float minutes = enCours == offreFlaner ? Random.Range(arretFlaner.x, arretFlaner.y) : Random.Range(enCours.duree.x, enCours.duree.y);
+            if (enCours.Horaire)
+            {
+                // un horaire à tenir : jusqu'à la fin du créneau qu'il visait en partant (arrivé en avance : il attend qu'il commence).
+                // (2026-11-17, relecture) Arrivé à cette fin ou après (trajet plus long que prévu, heure réglée en route) : trop tard, il
+                // ne commence pas (avant : FinCreneau prenait le créneau du LENDEMAIN, il « travaillait » toute la nuit).
+                if (finVisee < 0f || h >= finVisee)
+                {
+                    Ecrire($"ARRIVE {enCours.nom} TROP TARD ({Temps.FormatHeure(Mathf.Min(h, 24f))}, le créneau finissait à "
+                           + $"{(finVisee < 0f ? "?" : Temps.FormatHeure(finVisee % 24f))}) : il ne commence pas");
+                    finVisee = -1f;
+                    Finir();
+                    return;
+                }
+                minutes = (finVisee - h) * 60f;
+            }
+            finAction = h + minutes / 60f;
+            etat = Etat.Faire;
             activite = enCours == offreFlaner ? "flâne" : $"{enCours.nom} ({lieuEnCours.Nom})";
-            Ecrire($"ARRIVE {enCours.nom} après {Time.time - debutTrajet:0.0}s de marche ; reste {minutes:0} min du jeu ({minutes / MinutesDuJeuParSeconde():0.0}s){(enCours.dedans ? " dedans" : "")}");
+            Ecrire($"ARRIVE {enCours.nom} après {Time.time - debutTrajet:0.0}s de marche ; reste {minutes:0} min du jeu ({minutes / MinutesDuJeuParSeconde():0.0}s)"
+                   + (enCours.Horaire ? $", jusqu'à {Temps.FormatHeure(finAction % 24f)} (horaire à tenir)" : ""));
         }
 
         void Finir()
         {
-            // il sort de chez lui devant sa porte ; ailleurs, il reste là jusqu'au prochain choix
+            // il reste là où il est jusqu'au prochain choix (chez lui comme ailleurs : toujours visible)
             Ecrire($"FINI {(enCours != null ? enCours.nom : "?")}");
-            if (cache) Montrer(true);
             if (lieuEnCours) lieuEnCours.Liberer(this);
             enCours = null;
             lieuEnCours = null;
@@ -612,10 +815,56 @@ namespace Ranch
             activite = "se demande quoi faire";
         }
 
+        // Un trajet abandonné en route (coincé, voiture qui n'a pas pu le mener) : il n'est plus dans le lieu d'où il partait (avant :
+        // dansLieu restait sa maison, et chaque chemin suivant partait de sa porte : « PAS DE CHEMIN » partout jusqu'à la nuit). S'il est
+        // vraiment encore dedans, Construire le rattrape (essai en sortant de chez lui).
+        void Abandonner()
+        {
+            dansLieu = null;
+            Finir();
+        }
+
+        // L'horloge a sauté sans nuit (Temps.Restaurer : une partie chargée, la dette, un essai) : il ne bouge pas ; l'action en cours
+        // garde le temps qu'il lui restait, les lieux oubliés et la voiture oubliée reviennent. Un horaire à tenir suit l'heure : il finit
+        // avec son créneau (hors créneau : tout de suite). En route pour un horaire à tenir (2026-11-17, relecture) : la même règle qu'au
+        // départ (HeureDePartir, ArriveAvantLaFin) avec ce qui lui reste de trajet ; plus tenable : à pied ou vers sa voiture, il laisse
+        // tomber tout de suite ; au volant, il finit son trajet et ne commence pas en arrivant (Commencer : trop tard).
+        void Recaler(float h, float ecartHeures)
+        {
+            bool horaire = enCours != null && enCours.Horaire;
+            if (etat == Etat.Faire)
+            {
+                if (horaire) finAction = enCours.DansCreneau(h) ? enCours.FinVisee(h) : h;
+                else finAction += ecartHeures;
+            }
+            else if (horaire && EnRoute)
+            {
+                float restant = MinutesRestantes();
+                if (enCours.HeureDePartir(h, restant, avanceObligation) && enCours.ArriveAvantLaFin(h, restant)) finVisee = enCours.FinVisee(h);
+                else if (etat == Etat.EnVoiture)
+                {
+                    finVisee = -1f;
+                    Ecrire($"HEURE RÉGLÉE en route (au volant) : « {enCours.nom} » plus tenable ; il ne le commencera pas en arrivant");
+                }
+                else
+                {
+                    Ecrire($"HEURE RÉGLÉE en route : « {enCours.nom} » plus tenable (pas l'heure, ou il arriverait après la fin) : il laisse tomber");
+                    Corps.Arreter();
+                    if (etat == Etat.VersVoiture) RendreParkingVise();   // (sa voiture n'a pas bougé : sa place reste prise)
+                    Abandonner();
+                }
+            }
+            sansChemin.Clear();
+            voitureOublieeJusqua = -1f;
+            Ecrire($"HEURE RÉGLÉE ({ecartHeures:+0.0;-0.0} h) : pas une nuit, il reste où il est");
+        }
+
         // La nuit sautée : il a dormi chez lui ; il se réveille dedans, reposé, avec plus faim (la nuit a passé).
         void ApresNuit(float heuresPassees)
         {
             heuresPassees = Mathf.Clamp(heuresPassees, 0f, 24f);
+            sansChemin.Clear();   // (les heures d'oubli d'hier ne veulent plus rien dire)
+            voitureOublieeJusqua = -1f;
             VoitureRentree();
             if (lieuEnCours) lieuEnCours.Liberer(this);
             enCours = null;
@@ -632,7 +881,6 @@ namespace Ranch
                 if (lit) Corps.Teleporter(lit.position, lit.forward);
                 else Corps.Teleporter(maison.Position, maison.transform.forward);
                 dansLieu = maison.AUneEntree ? maison : null;
-                Montrer(true);
                 activite = "se réveille chez lui";
             }
             prochaineDecision = Time.time + Random.Range(0.5f, 3f);
@@ -663,16 +911,6 @@ namespace Ranch
             }
             but = transform.position;
             return false;
-        }
-
-        // Dedans : ni vu (rendus), ni touché (colliders), ni témoin (comme le promeneur, FlanerPnj).
-        void Montrer(bool visible)
-        {
-            if (cache == !visible) return;
-            cache = !visible;
-            foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = visible;
-            foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = visible;
-            foreach (var t in GetComponentsInChildren<TemoinPnj>(true)) t.enabled = visible;
         }
 
         static float Plat(Vector3 v) => Vector3.ProjectOnPlane(v, Vector3.up).magnitude;

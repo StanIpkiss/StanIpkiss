@@ -481,9 +481,23 @@ namespace Ranch
             public Bounds[] etendues;
             public readonly System.Collections.Generic.List<Vector3> sommets = new System.Collections.Generic.List<Vector3>();
             public int imageSommets = -1;
+            // Le matériau de la boue, créé pour ce cheval (détruit avec lui, OnDestroy).
+            public Material materiau;
         }
         PeauSale peau;
         float prochaineMorpho;
+
+        // Ce que la salissure a créé pour ce cheval meurt avec lui : la copie du maillage de la peau, son matériau, les peintures des coques (motif de Pelage).
+        void OnDestroy()
+        {
+            if (peau != null)
+            {
+                if (peau.mesh) Destroy(peau.mesh);
+                if (peau.materiau) Destroy(peau.materiau);
+            }
+            foreach (var coque in coques)
+                if (coque.peinture) Destroy(coque.peinture);
+        }
 
         [Header("La boue sur la peau")]
         [Tooltip("Sous cette part de sa hauteur (tête comprise), un sommet est sur une patte ; au-dessus, sur le corps : sous le ventre.")]
@@ -574,7 +588,7 @@ namespace Ranch
             rendu.receiveShadows = false;
 
             int n = mesh.vertexCount;
-            peau = new PeauSale { source = source, rendu = rendu, mesh = mesh, zones = new byte[n], salis = new bool[n], laves = new float[n], cotes = new float[n],
+            peau = new PeauSale { source = source, rendu = rendu, mesh = mesh, materiau = materiau, zones = new byte[n], salis = new bool[n], laves = new float[n], cotes = new float[n],
                                   couleurs = new Color[n], triangles = mesh.triangles, etendues = new Bounds[ZoneEntiere + 1] };
             PeauAnimee.Sommets(source, peau.sommets, null);
             float bas = float.MaxValue, haut = float.MinValue;

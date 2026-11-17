@@ -10,6 +10,8 @@ namespace Ranch
     // un personnage, affiche un objectif avec un marqueur sur la cible, puis attend que le joueur
     // l'ait atteint. [F9] passe l'étape en cours (elle règle d'abord ce que la suite attend).
     // Pendant le tutoriel, pas de reproduction naturelle et les bêtes ne peuvent pas mourir.
+    // (passe après les autres scripts : son Start règle le départ une fois leurs Start faits)
+    [DefaultExecutionOrder(1000)]
     public class Tutoriel : MonoBehaviour
     {
         // Les étapes, dans l'ordre : pour réordonner, ajouter ou retirer une étape, c'est ici.
@@ -86,8 +88,12 @@ namespace Ranch
             // L'heure ne tourne pas pendant le tutoriel : il ne peut pas être bloqué par un commerce fermé ou par minuit.
             if (!temps) temps = FindAnyObjectByType<Temps>();
             if (temps) temps.HeureFigee = true;
-            // Une frame : tout le monde a fait son Start (argent et stock de départ…), on règle le départ du tutoriel.
-            yield return null;
+            // Le départ du tutoriel est réglé DANS ce Start, pas une image plus tard (2026-11-17, audit : réglé une image après, il tombait
+            // en même temps que la reprise d'une sauvegarde (Sauvegarde.Start) et pouvait écraser l'argent, la grange et la vache qu'elle
+            // venait de remettre). Les autres Start (stock de départ de la grange…) sont déjà passés : ce script est réglé pour passer
+            // après eux (DefaultExecutionOrder). La sauvegarde, elle, relit son fichier une image plus tard : elle passe donc toujours
+            // après, et c'est elle qui gagne. (Sauvegarde.Reprise ne suffit pas : il n'est vrai que pendant la reprise, qui peut tenir
+            // dans une seule image.)
             Argent.Restaurer(reglages.argentDepartTutoriel);
             // Un peu de foin dans la grange pour le premier repas (étape « nourrir »).
             grange.Contenu.quantite = 0f;
@@ -99,6 +105,8 @@ namespace Ranch
             pickUpBeck.gameObject.SetActive(false);
             beck.SetActive(false);
 
+            // Une image : tout le monde a fini de se mettre en place avant la première étape (comme avant).
+            yield return null;
             etapes = Etapes();
             EtapeSuivante();
         }

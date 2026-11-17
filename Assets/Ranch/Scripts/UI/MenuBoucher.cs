@@ -241,7 +241,7 @@ namespace Ranch
             aVendre = bete;
             questionVente.text = string.Format(Langue.T("Vendre {0} ?"), NomDe(bete));
             int j = PalierDeVente(bete);
-            string palier = boucher.PrixEstImpose(bete) || j < 0 ? Verdict(bete).texte : boucher.LesPaliers[j].nom;
+            string palier = boucher.PrixEstImpose(bete) || j < 0 ? Verdict(bete).texte : Langue.T(boucher.LesPaliers[j].nom);
             detailVente.text = string.Format(Langue.T(boucher.PhraseDonne), Prix(PrixDeVente(bete))) + "  ·  " + palier;
             confirmation.gameObject.SetActive(true);
             confirmation.SetAsLastSibling();
@@ -499,6 +499,7 @@ namespace Ranch
             vue.offsetMax = new Vector2(-LargeurBarre - 4f, 0f);   // la place de la barre, à droite
             vue.gameObject.AddComponent<RectMask2D>();
             vue.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
+            vueBetes = vue;
             liste = FabriqueUI.Rect("Contenu", vue);
             liste.anchorMin = new Vector2(0f, 1f); liste.anchorMax = new Vector2(1f, 1f); liste.pivot = new Vector2(0.5f, 1f);
             liste.anchoredPosition = Vector2.zero;
@@ -537,6 +538,11 @@ namespace Ranch
         const float LargeurBarre = 8f;
 
         const float HauteurLigne = 48f;
+
+        // La fenêtre de la liste qui défile (son RectMask2D) : une ligne défilée hors du cadre n'est ni survolée ni cliquable.
+        RectTransform vueBetes;
+
+        bool SurLigne(RectTransform ligne) => SousLaSouris(vueBetes) && SousLaSouris(ligne);
 
         // Vrai si la liste a été refaite (ses textes sont alors à réécrire).
         bool RemplirListe(List<Bovin> betes)
@@ -722,7 +728,7 @@ namespace Ranch
                     l.verdict.text = texteVerdict;
                     l.pastille.color = couleur;
                 }
-                bool estChoisie = l.bete == choisie, dessus = !estChoisie && SousLaSouris(l.rect);
+                bool estChoisie = l.bete == choisie, dessus = !estChoisie && SurLigne(l.rect);
                 if (dessus) survolImage = i;
                 StyleRanch.Approcher(l.fond, new Color(Brun.r, Brun.g, Brun.b, estChoisie ? 0.11f : dessus ? 0.055f : 0f));
                 StyleRanch.Grossir(l.rect, dessus, GrossiLigne);
@@ -850,7 +856,7 @@ namespace Ranch
             if (souris == null || !souris.leftButton.wasPressedThisFrame || Time.unscaledTime - apparition < 0.1f) return false;
             foreach (var l in lignes)
             {
-                if (!l.bete || !SousLaSouris(l.rect)) continue;
+                if (!l.bete || !SurLigne(l.rect)) continue;
                 if (l.bete == choisie) return false;
                 SonsInterface.Sons.commun.clic.Jouer();
                 choisie = l.bete;
@@ -908,7 +914,7 @@ namespace Ranch
             int atteint = -1;
             for (int j = 0; j < paliers.Length; j++) if (boucher.PalierAtteint(bete, paliers[j])) atteint = j;
             if (atteint < 0) return (Langue.T("Refusée"), Gris, 0);
-            return (paliers[atteint].nom, atteint == paliers.Length - 1 ? OrPalier : VertOk, boucher.Prix(bete));
+            return (Langue.T(paliers[atteint].nom), atteint == paliers.Length - 1 ? OrPalier : VertOk, boucher.Prix(bete));
         }
 
         static string NomDe(Bovin bete) => string.IsNullOrEmpty(bete.Nom) ? TypeDe(bete) : bete.Nom;
@@ -968,6 +974,9 @@ namespace Ranch
             }
             base.Fermer();
         }
+
+        // Le menu détruit (scène changée, fin du Play) : la photo rend sa texture de prise, sa caméra et ses photos.
+        void OnDestroy() => portrait?.Detruire();
 
         // ───── placement ─────
 

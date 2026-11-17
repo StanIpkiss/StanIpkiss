@@ -97,6 +97,29 @@ namespace Ranch
             public float eau;
         }
 
+        // Un véhicule acheté en boutique (2026-11-17, audit) : le nom du modèle exposé (le véhicule en vitrine, copié à l'achat), son nom
+        // dans la liste du joueur (« Voiture citerne 2 »), sa place ; l'eau de sa cuve, le foin de sa remorque.
+        [Serializable]
+        class VehiculeSauve
+        {
+            public string modele, nom;
+            public Vector3 position;
+            public float rotationY;
+            public float eau;
+            public LotSauve chargement;
+        }
+
+        // Un coffre acheté et posé (CoffrePose, 2026-11-17, audit) : sa taille (rang 0-2), sa place, le poulailler contre lequel il est
+        // (vide : aucun), la propriété dont il est rangé dans le stock (vide : il est posé). Son contenu n'est pas sauvé.
+        [Serializable]
+        class CoffreSauve
+        {
+            public int rang;
+            public Vector3 position;
+            public float rotationY;
+            public string poulailler, zoneStock;
+        }
+
         [Serializable]
         class TasSauve
         {
@@ -147,6 +170,8 @@ namespace Ranch
             public int argent;
             // Argent gagné (moins dépensé) depuis le début de la journée en cours.
             public int bilanJournee;
+            // Ce qui reste de l'argent prêté (Argent.Preter : Walt, dans le tutoriel) ; 0 dans une ancienne sauvegarde.
+            public int pretRestant;
             // L'ancien statut social unique (0 à 100, avant le 2026-11-12) : plus relu (c'était la notoriété seule).
             public float statutSocial = -1f;
             // Le statut social PAR CLAN (-100 à 100) ; statutParClan faux = ancienne sauvegarde (on garde les valeurs de départ).
@@ -173,6 +198,18 @@ namespace Ranch
             public string etapeSuite;
             // Les terrains achetés à leur pancarte (PanneauTerrain, « Ton terrain ») : par leur nom.
             public List<string> terrainsAchetes = new List<string>();
+            // Les terrains achetés à l'agence des Fox (TerrainAVendre, par le nom de leur objet) ; vide dans une ancienne sauvegarde.
+            public List<string> terrainsFox = new List<string>();
+            // Les véhicules achetés en boutique (2026-11-17) ; vehiculesAchetesSauves faux = ancienne sauvegarde (rien n'est recréé).
+            public bool vehiculesAchetesSauves;
+            public List<VehiculeSauve> vehiculesAchetes = new List<VehiculeSauve>();
+            // Les coffres achetés et posés (2026-11-17) ; coffresSauves faux = ancienne sauvegarde (rien n'est recréé).
+            public bool coffresSauves;
+            public List<CoffreSauve> coffres = new List<CoffreSauve>();
+            // La garde-robe du joueur (vêtements possédés et tenue, 2026-11-17) ; gardeRobeSauvee faux = ancienne sauvegarde : l'ancien
+            // fichier global garde_robe.json est relu à la place.
+            public bool gardeRobeSauvee;
+            public GardeRobe.Donnees gardeRobe;
             // Le jour (0 dans les anciennes sauvegardes : on garde alors l'heure de départ) et l'heure.
             public int jour;
             public float heure;
@@ -201,6 +238,10 @@ namespace Ranch
             public bool cigarettesSauvees;
             // Même chose pour les lassos.
             public bool lassosSauves;
+            // Vrai depuis le 2026-11-17 : selles, brosses, licols et longes ACHETÉS sont dans « objets » (ceux de la scène n'y sont jamais :
+            // ils restent à leur place). Faux (ancienne sauvegarde) : une brosse, un licol ou une longe de « objets » est ignoré (c'était
+            // celui de la scène, resté à sa place).
+            public bool equipementsSauves;
             public int caseEnMain = -1;
             public List<PaturageSauve> paturages = new List<PaturageSauve>();
             // L'herbe de la carte broutée (cases du terrain et âge de leur repousse) ; vide dans les anciennes sauvegardes : toute l'herbe est entière.
@@ -290,6 +331,8 @@ namespace Ranch
         IEnumerator Start()
         {
             Reprise = false;
+            // Les selles, brosses, licols et longes de la scène (avant tout achat) : jamais sauvés, ils restent à leur place.
+            NoterEquipementsDeDepart();
             // Le tutoriel (copie de la carte principale, qui a sa sauvegarde) : il a ses propres sauvegardes (SauvegardeTutoriel) ; celle-ci
             // ne lit ni n'écrit rien.
             if (FindFirstObjectByType<CinematiqueArrivee>(FindObjectsInactive.Include))
@@ -312,6 +355,13 @@ namespace Ranch
                 var pickUp = GameObject.Find("Pick-up du joueur");
                 if (pickUp) vehiculeJoueur = pickUp.GetComponent<Vehicule>();
             }
+            // Réglages non reliés (2026-11-17, audit) : ceux déjà chargés par le jeu.
+            if (!reglages) reglages = ReglagesRanch.Charges;
+            if (!reglages)
+            {
+                Debug.LogError("Ranch : sauvegarde : aucun ReglagesRanch (ni relié, ni chargé) : rien n'est lu ni écrit dans cette scène.", this);
+                yield break;
+            }
             if (!reglages.sauvegardeActive) yield break;
             yield return null;
             string fichier = null;
@@ -333,27 +383,47 @@ namespace Ranch
             if (partie != null)
             {
                 FixerReprise(true);
-                // La suite du tutoriel d'abord : ses étapes passées d'office règlent le monde (terrain acheté, maison…), puis
-                // l'argent, les objets et la position de la sauvegarde remplacent ce qu'elles ont donné.
-                yield return AvancerSuite(partie.etapeSuite);
-                Appliquer(partie, fichier);
-                FixerReprise(false);
+                // (try/finally : une erreur pendant la reprise ne laisse jamais l'écran noir ni Reprise vrai)
+                try
+                {
+                    // La suite du tutoriel d'abord : ses étapes passées d'office règlent le monde (terrain acheté, maison…), puis
+                    // l'argent, les objets et la position de la sauvegarde remplacent ce qu'elles ont donné.
+                    yield return AvancerSuiteSansErreur(partie.etapeSuite);
+                    Appliquer(partie, fichier);
+                }
+                finally { FixerReprise(false); }
             }
+            else
+                // Une nouvelle partie : la garde-robe de départ (pas celle d'une partie jouée plus tôt dans ce Play).
+                GardeRobe.RepartirDeZero();
             // Même après un échec de chargement, on peut sauvegarder à nouveau.
             prete = true;
         }
 
         void OnDestroy() => Reprise = false;
 
+        // Le GameObject désactivé en pleine reprise (2026-11-17, relecture) : la coroutine de Start s'arrête SANS passer par son finally :
+        // Reprise et l'écran noir sont remis ici. (Seul le composant désactivé : la coroutine continue, et son finally les remet.)
+        void OnDisable()
+        {
+            if (repriseEnCours && !gameObject.activeInHierarchy) FixerReprise(false);
+        }
+
         // ───── Du tutoriel à la carte principale (2026-11-17, Benjamin : « on fait tout dans le tutoriel, et une fois fini, on continue dans
         // la carte principale ») ─────
         // Le tutoriel est une copie de la carte principale (mêmes objets, mêmes noms) : sa partie (argent, terrain, maison, poules, œufs,
         // objets, heure, dette…) est écrite comme la sauvegarde de la scène « sceneCible », et sera relue à son ouverture
-        // (DemanderChargement). Faux : rien d'écrit (pas de Sauvegarde dans la scène, ou sauvegarde coupée dans les réglages).
+        // (DemanderChargement). Faux : rien d'écrit (pas de Sauvegarde dans la scène, ou sauvegarde coupée dans les réglages) : l'appelant
+        // le signale (EtapeVisiteHill). ATTENTION : le fichier écrit EST la sauvegarde automatique de la scène cible (Chemin) : il remplace
+        // la partie de la carte qui s'y trouvait. Celle-ci est d'abord COPIÉE à côté (CopierAvantTutoriel, les 10 dernières gardées) :
+        // le .bak seul ne suffisait pas (2026-11-17, relecture : rejouer le tutoriel puis un [F5] la perdait). Copie impossible : rien n'est
+        // transmis (faux).
         public static bool TransmettreA(string sceneCible)
         {
             var s = FindFirstObjectByType<Sauvegarde>(FindObjectsInactive.Include);
-            if (!s || !s.reglages || !s.reglages.sauvegardeActive) return false;
+            if (!s) return false;
+            if (!s.reglages) s.reglages = ReglagesRanch.Charges;
+            if (!s.reglages || !s.reglages.sauvegardeActive) return false;
             if (!s.joueur) s.joueur = FindAnyObjectByType<Joueur>();
             if (!s.joueur) return false;
             if (!s.temps) s.temps = FindAnyObjectByType<Temps>();
@@ -363,28 +433,69 @@ namespace Ranch
                 if (pickUp) s.vehiculeJoueur = pickUp.GetComponent<Vehicule>();
             }
             string fichier = Chemin(sceneCible);
-            if (!s.Ecrire(JsonUtility.ToJson(s.Construire(), true), fichier)) return false;
+            Partie partie;
+            try { partie = s.Construire(); }
+            catch (Exception e)
+            {
+                Debug.LogError($"Ranch : sauvegarde : la partie du tutoriel n'a pas pu être construite pour « {sceneCible} » : {e}");
+                return false;
+            }
+            if (!CopierAvantTutoriel(sceneCible, fichier)) return false;
+            if (!s.Ecrire(JsonUtility.ToJson(partie, true), fichier)) return false;
             DemanderChargement(fichier);
             Debug.Log($"Ranch : sauvegarde : la partie du tutoriel est transmise à « {sceneCible} » ({fichier}) : elle y sera reprise.");
             return true;
         }
 
-        // Clé d'EditorPrefs posée par le bouton « TOUT LANCER : la suite du tutoriel » : le prochain Play ne relit pas la sauvegarde
-        // automatique (sans l'effacer). Lue une fois.
-        public const string CleSansSauvegardeAuProchainPlay = "Ranch.SansSauvegardeAuProchainPlay";
+        // Les copies de la partie de la carte mises de côté avant qu'une partie du tutoriel ne la remplace : à côté de la sauvegarde
+        // (persistentDataPath), « sauvegarde_<scène>.avant-tutoriel_<date>.json ». Pour en reprendre une : la renommer en
+        // « sauvegarde_<scène>.json » (Play fermé).
+        const int CopiesAvantTutorielGardees = 10;
 
-        // Une partie qui commence : la carte ouverte à la fin du tutoriel (une nouvelle partie, pas la reprise de l'ancienne), ou le
-        // bouton de la suite du tutoriel. La sauvegarde automatique n'est alors pas relue ([F5] l'écrasera).
+        // Copie (jamais d'écrasement) de la sauvegarde de la carte avant de la remplacer ; puis seules les 10 dernières copies sont
+        // gardées. Vrai s'il n'y a rien à copier ou si la copie est faite ; faux si elle a échoué (rien ne doit alors être écrit).
+        static bool CopierAvantTutoriel(string scene, string fichier)
+        {
+            if (!File.Exists(fichier)) return true;
+            string dossier = Path.GetDirectoryName(fichier);
+            string copie;
+            try
+            {
+                string date = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+                copie = Path.Combine(dossier, $"sauvegarde_{scene}.avant-tutoriel_{date}.json");
+                // (deux passages dans la même seconde : un numéro de plus, jamais une copie écrasée)
+                for (int n = 2; File.Exists(copie); n++)
+                    copie = Path.Combine(dossier, $"sauvegarde_{scene}.avant-tutoriel_{date}_{n}.json");
+                File.Copy(fichier, copie, false);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"Ranch : sauvegarde : la partie de « {scene} » n'a pas pu être mise de côté avant d'être remplacée par celle du " +
+                               $"tutoriel ({fichier}) : {e.Message}. Rien n'est transmis, l'ancienne partie reste intacte.");
+                return false;
+            }
+            Debug.Log($"Ranch : sauvegarde : l'ancienne partie de « {scene} » est mise de côté : {copie} (la renommer en " +
+                      $"{Path.GetFileName(fichier)} pour la reprendre).");
+            // Au-delà de 10 copies, les plus anciennes sont supprimées (le nom contient la date : le tri par nom suit leur ordre).
+            try
+            {
+                var copies = Directory.GetFiles(dossier, $"sauvegarde_{scene}.avant-tutoriel_*.json");
+                Array.Sort(copies, string.CompareOrdinal);
+                for (int i = 0; i < copies.Length - CopiesAvantTutorielGardees; i++) File.Delete(copies[i]);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"Ranch : sauvegarde : anciennes copies d'avant le tutoriel non supprimées ({dossier}) : {e.Message}");
+            }
+            return true;
+        }
+
+        // Une partie qui commence : la carte ouverte à la fin du tutoriel (une nouvelle partie, pas la reprise de l'ancienne) quand la
+        // partie du tutoriel n'a pas pu être transmise. La sauvegarde automatique n'est alors pas relue ([F5] l'écrasera).
+        // (2026-11-17, relecture : la clé d'EditorPrefs « Ranch.SansSauvegardeAuProchainPlay » n'était plus jamais posée : retirée.)
         static bool PartieNeuve()
         {
             bool neuve = ArriveeApresTutoriel.SuiteActive;
-#if UNITY_EDITOR
-            if (UnityEditor.EditorPrefs.GetBool(CleSansSauvegardeAuProchainPlay))
-            {
-                UnityEditor.EditorPrefs.DeleteKey(CleSansSauvegardeAuProchainPlay);
-                neuve = true;
-            }
-#endif
             if (neuve) Debug.Log("Ranch : sauvegarde : nouvelle partie (la sauvegarde automatique n'est pas relue ; [F5] la remplacera).");
             return neuve;
         }
@@ -392,10 +503,13 @@ namespace Ranch
         // Un écran noir pendant que les étapes d'avant sont passées (moins d'une seconde). Son OnGUI est porté par un petit composant, actif
         // seulement pendant la reprise : un OnGUI permanent est appelé plusieurs fois par image, même quand il ne dessine rien.
         DessinIMGUI ecranNoir;
+        // Cette sauvegarde a lancé la reprise (OnDisable la termine si la coroutine est coupée).
+        bool repriseEnCours;
 
         void FixerReprise(bool valeur)
         {
             Reprise = valeur;
+            repriseEnCours = valeur;
             if (valeur && !ecranNoir) ecranNoir = DessinIMGUI.Poser(gameObject, DessinerEcranNoir);
             if (ecranNoir) ecranNoir.enabled = valeur;
         }
@@ -454,12 +568,43 @@ namespace Ranch
             Debug.Log($"Ranch : sauvegarde : suite du tutoriel reprise à « {etapeSauvee} » ({cible} étape(s) passée(s)).");
         }
 
+        // AvancerSuite, mais une erreur dans une étape passée d'office est signalée et arrête seulement l'avance (2026-11-17, audit : elle
+        // arrêtait toute la reprise, écran noir compris) ; le reste de la sauvegarde est ensuite remis.
+        IEnumerator AvancerSuiteSansErreur(string etapeSauvee)
+        {
+            var avance = AvancerSuite(etapeSauvee);
+            while (true)
+            {
+                object attente;
+                try
+                {
+                    if (!avance.MoveNext()) yield break;
+                    attente = avance.Current;
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"Ranch : sauvegarde : erreur en passant les étapes du tutoriel jusqu'à « {etapeSauvee} » : la suite reprend où elle " +
+                                   $"en est, le reste de la sauvegarde est remis quand même. {e}", this);
+                    yield break;
+                }
+                yield return attente;
+            }
+        }
+
         void Update()
         {
             var clavier = Keyboard.current;
             if (!prete || clavier == null || !clavier[reglages.toucheSauvegarde].wasPressedThisFrame) return;
-            Ecrire(JsonUtility.ToJson(Construire(), true), chemin);
-            if (interfaceJeu) interfaceJeu.AfficherMessage("Partie sauvegardée");
+            // Une erreur en rassemblant la partie (2026-11-17, audit) : signalée, rien n'est écrit (l'ancienne sauvegarde reste).
+            string json;
+            try { json = JsonUtility.ToJson(Construire(), true); }
+            catch (Exception e)
+            {
+                Debug.LogError($"Ranch : la partie n'a pas pu être sauvegardée (erreur en la rassemblant ; l'ancienne sauvegarde reste) : {e}", this);
+                if (interfaceJeu) interfaceJeu.AfficherMessage("Échec de la sauvegarde (voir la console)");
+                return;
+            }
+            if (Ecrire(json, chemin) && interfaceJeu) interfaceJeu.AfficherMessage("Partie sauvegardée");
         }
 
         // Sauvé en conduisant : John est remis à côté de la portière (pas assis dans le vide au rechargement).
@@ -477,7 +622,13 @@ namespace Ranch
         // « fichierAEcraser » : le fichier d'une sauvegarde existante, remplacée par la partie en cours (l'ancienne reste en .bak).
         public string SauverSous(string nomDeLaPartie, string fichierAEcraser = null)
         {
-            var partie = Construire();
+            Partie partie;
+            try { partie = Construire(); }
+            catch (Exception e)
+            {
+                Debug.LogError($"Ranch : la partie « {nomDeLaPartie} » n'a pas pu être sauvegardée (erreur en la rassemblant) : {e}", this);
+                return null;
+            }
             partie.nom = string.IsNullOrWhiteSpace(nomDeLaPartie) ? "Partie" : nomDeLaPartie.Trim();
             partie.dateSauvegarde = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             var tracker = PlaytestTracker.Instance;
@@ -536,6 +687,9 @@ namespace Ranch
             {
                 argent = Argent.Solde,
                 bilanJournee = Argent.BilanJournee,
+                pretRestant = Argent.PretRestant,
+                gardeRobeSauvee = true,
+                gardeRobe = GardeRobe.Instantane(),
                 statutParClan = true,
                 statutHill = StatutSocial.ValeurDe(joueur, Clan.Hill),
                 statutReed = StatutSocial.ValeurDe(joueur, Clan.Reed),
@@ -578,12 +732,14 @@ namespace Ranch
                 partie.rotationCiterneY = voiture.eulerAngles.y;
                 partie.eauCiterne = citerne.Eau;
             }
+            SauverVehiculesAchetes(partie);
             // La disposition du ranch (organisée au PC) : les éléments déplaçables, et les terrains posés.
             foreach (var element in Deplacable.Tous)
             {
-                // (un poulailler acheté est sauvé avec les poulaillers : il est recréé)
+                // (un poulailler acheté est sauvé avec les poulaillers : il est recréé ; un coffre posé, avec les coffres)
                 var poulailler = element.GetComponent<Poulailler>();
                 if (poulailler && poulailler.Rang > 0) continue;
+                if (element.GetComponent<CoffrePose>()) continue;
                 var paturage = element.GetComponent<Paturage>();
                 Vector3 position = element.transform.position;
                 float rotationY = element.transform.eulerAngles.y;
@@ -596,6 +752,9 @@ namespace Ranch
             SauverPoules(partie);
             foreach (var panneau in FindObjectsByType<PanneauTerrain>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (panneau.Achete) partie.terrainsAchetes.Add(panneau.name);
+            // (achetés : leur pancarte est cachée, d'où « Include »)
+            foreach (var terrain in FindObjectsByType<TerrainAVendre>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (terrain.Achete) partie.terrainsFox.Add(terrain.name);
             // Tous les pâturages, même rangés au stock (inactifs) : le chargement les relit tous aussi.
             foreach (var paturage in FindObjectsByType<Paturage>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
@@ -623,6 +782,10 @@ namespace Ranch
             partie.herbeBroutee = HerbeTerrain.Sauver();
             foreach (var tas in FindObjectsByType<Fournisseur>(FindObjectsSortMode.None))
                 partie.tas.Add(new TasSauve { nom = tas.name, quantite = tas.Quantite });
+            // Les coffres posés (ceux rangés au stock d'une propriété sont ajoutés juste après, avec elle).
+            partie.coffresSauves = true;
+            foreach (var coffre in CoffrePose.Tous)
+                if (coffre) partie.coffres.Add(SauverCoffre(coffre, null));
             foreach (var zone in ZoneRanch.Toutes)
             {
                 var sauvee = new ProprieteSauvee
@@ -630,7 +793,14 @@ namespace Ranch
                     nom = zone.name, terrainsEnAttente = new List<int>(zone.TerrainsEnAttente),
                     poulaillersEnAttente = new List<int>(zone.PoulaillersEnAttente),
                 };
-                foreach (var element in zone.ElementsEnStock) sauvee.elementsEnStock.Add(element.name);
+                foreach (var element in zone.ElementsEnStock)
+                {
+                    if (!element) continue;
+                    // un coffre posé rangé au stock : recréé puis rangé (plusieurs coffres portent le même nom)
+                    var coffre = element.GetComponent<CoffrePose>();
+                    if (coffre) partie.coffres.Add(SauverCoffre(coffre, zone.name));
+                    else sauvee.elementsEnStock.Add(element.name);
+                }
                 partie.proprietes.Add(sauvee);
             }
             // Pas les bêtes sauvages : elles ne sont pas au joueur (elles reviennent sur leur territoire au rechargement).
@@ -696,7 +866,10 @@ namespace Ranch
 
         void Restaurer(Partie partie)
         {
-            Argent.Restaurer(partie.argent, partie.bilanJournee);
+            Argent.Restaurer(partie.argent, partie.bilanJournee, partie.pretRestant);
+            // La garde-robe de la partie ; une ancienne sauvegarde n'en a pas : l'ancien fichier global, s'il existe.
+            if (partie.gardeRobeSauvee) GardeRobe.Restaurer(partie.gardeRobe);
+            else GardeRobe.RestaurerAncienFichier();
             var statut = partie.statutParClan ? StatutSocial.De(joueur) : null;
             if (statut)
             {
@@ -717,6 +890,10 @@ namespace Ranch
             if (partie.terrainsAchetes != null)
                 foreach (var panneau in FindObjectsByType<PanneauTerrain>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                     if (!panneau.Achete && partie.terrainsAchetes.Contains(panneau.name)) panneau.AcheterGratuitement();
+            // Les terrains achetés à l'agence des Fox : remis achetés, sans payer (ProprietesJoueur les retrouve comme lieux de livraison).
+            if (partie.terrainsFox != null && partie.terrainsFox.Count > 0)
+                foreach (var terrain in FindObjectsByType<TerrainAVendre>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (!terrain.Achete && partie.terrainsFox.Contains(terrain.name)) terrain.Acheter();
 
             // La disposition d'abord (elle emmène ce qu'elle contient), puis le reste à sa place.
             foreach (var sauve in partie.elements)
@@ -726,10 +903,14 @@ namespace Ranch
                         element.Poser(sauve.position, sauve.rotationY);
                         break;
                     }
-            if (propriete)
+            // (Propriete non reliée : cherchée dans la scène, comme pour les poulaillers)
+            var proprieteModeles = propriete ? propriete : FindAnyObjectByType<Propriete>();
+            if (!proprieteModeles && partie.terrainsPoses.Count > 0)
+                Debug.LogWarning($"Ranch : sauvegarde : pas de Propriete dans la scène : {partie.terrainsPoses.Count} terrain(s) posé(s) non recréé(s).", this);
+            if (proprieteModeles)
                 foreach (var sauve in partie.terrainsPoses)
                 {
-                    var terrain = Instantiate(propriete.ModeleTerrain(sauve.niveau), sauve.position, Quaternion.Euler(0f, sauve.rotationY, 0f));
+                    var terrain = Instantiate(proprieteModeles.ModeleTerrain(sauve.niveau), sauve.position, Quaternion.Euler(0f, sauve.rotationY, 0f));
                     terrain.name = sauve.nom;
                     terrain.MarquerAchete();
                 }
@@ -743,10 +924,18 @@ namespace Ranch
                             if (sauvee.elementsEnStock.Contains(element.name)) zone.Stocker(element);
                     }
 
-            var corpsJoueur = joueur.GetComponent<CharacterController>();
-            corpsJoueur.enabled = false;
-            joueur.transform.SetPositionAndRotation(partie.joueur, Quaternion.Euler(0f, partie.joueurRotationY, 0f));
-            corpsJoueur.enabled = true;
+            // À l'arrivée depuis le tutoriel, c'est ArriveeApresTutoriel qui place John (devant son terrain), après ce chargement ; s'il l'a
+            // déjà placé (reprise plus longue que son attente : 2026-11-17, relecture), on n'y touche pas non plus.
+            bool arriveePlaceJohn = ArriveeApresTutoriel.VaPlacerJohn || ArriveeApresTutoriel.JohnPlace;
+            if (arriveePlaceJohn)
+                Debug.Log("Ranch : sauvegarde : arrivée depuis le tutoriel : John n'est pas replacé ici (ArriveeApresTutoriel le pose devant son terrain).", this);
+            else
+            {
+                var corpsJoueur = joueur.GetComponent<CharacterController>();
+                if (corpsJoueur) corpsJoueur.enabled = false;
+                joueur.transform.SetPositionAndRotation(partie.joueur, Quaternion.Euler(0f, partie.joueurRotationY, 0f));
+                if (corpsJoueur) corpsJoueur.enabled = true;
+            }
             if (camionnette)
             {
                 camionnette.Restaurer(partie.camionnette, Quaternion.Euler(0f, partie.camionnetteRotationY, 0f), partie.camionnettePlace);
@@ -758,7 +947,7 @@ namespace Ranch
             if (vehiculeJoueur && partie.vehiculeJoueurSauve)
             {
                 vehiculeJoueur.Restaurer(partie.vehiculeJoueur, Quaternion.Euler(0f, partie.vehiculeJoueurRotationY, 0f), -1);
-                if (partie.joueurAuVolant && joueur.GetComponent<Mains>()) vehiculeJoueur.MettreAuVolant(joueur.GetComponent<Mains>());
+                if (partie.joueurAuVolant && !arriveePlaceJohn && joueur.GetComponent<Mains>()) vehiculeJoueur.MettreAuVolant(joueur.GetComponent<Mains>());
             }
             if (quad && partie.quad)
             {
@@ -774,6 +963,7 @@ namespace Ranch
                 voiture.Restaurer(partie.positionCiterne, Quaternion.Euler(0f, partie.rotationCiterneY, 0f), -1);
                 citerne.Restaurer(partie.eauCiterne);
             }
+            RestaurerVehiculesAchetes(partie);
 
             var pose = FindAnyObjectByType<PoseObjets>();
             var paturages = new Dictionary<string, Paturage>();
@@ -800,6 +990,8 @@ namespace Ranch
                 }
             }
             RestaurerPoules(partie);
+            // (après les poulaillers : un coffre se recale contre le grillage du sien, même acheté)
+            RestaurerCoffres(partie);
             HerbeTerrain.RestaurerBroutage(partie.herbeBroutee);
             foreach (var tas in FindObjectsByType<Fournisseur>(FindObjectsSortMode.None))
                 foreach (var sauve in partie.tas)
@@ -845,9 +1037,17 @@ namespace Ranch
             for (int i = 0; i < InventaireJoueur.NombreCases; i++)
             {
                 var objet = inventaireJoueur.Cases[i];
-                // La selle et le tuyau d'arrosage ne sont pas sauvegardés (ni les chevaux) : ils reviendront à leur place.
-                if (objet != null && !(objet is Selle) && !(objet is TuyauArrosage)) partie.objets.Add(SauverObjet(objet, i));
+                // Le tuyau d'arrosage n'est pas sauvegardé (ni les chevaux) : il reviendra à son poste. La selle, la brosse, le licol et la
+                // longe de la scène non plus (ils reviendront à leur place) ; ceux achetés, si (recréés au chargement).
+                if (objet == null || objet is TuyauArrosage || EstEquipementDeDepart(objet)) continue;
+                partie.objets.Add(SauverObjet(objet, i));
             }
+            // Les selles, brosses, licols et longes ACHETÉS, posés dans le monde (pas sur un cheval : les chevaux ne sont pas sauvés).
+            foreach (var o in FindObjectsByType<ObjetTenu>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (o && EstEquipementCheval(o.Type) && !equipementsDeDepart.ContainsKey(o) && o.EstPose && !inventaireJoueur.Contient(o)
+                    && !(o is Selle selle && selle.Porteur) && !(o is Longe longe && longe.Cheval))
+                    partie.objets.Add(SauverObjet(o, -1));
+            partie.equipementsSauves = true;
             foreach (var r in Recipient.Tous)
                 if (r.EstPose) partie.objets.Add(SauverObjet(r, -1));
             foreach (var b in Brouette.Toutes)
@@ -879,6 +1079,134 @@ namespace Ranch
             return sauve;
         }
 
+        // ───── Selles, brosses, licols, longes (2026-11-17, audit : ils revenaient en « objets à poser » fantômes) ─────
+        // CHOIX : comme la selle et le tuyau avant, l'exemplaire de la SCÈNE n'est jamais sauvé : il reste (ou retourne) à sa place de
+        // départ, et ne peut donc jamais être en double. Un exemplaire ACHETÉ (absent de la scène au lancement) est sauvé comme les autres
+        // objets (case ou place au sol) et recréé par InventaireJoueur.Nouveau, le même chemin que la boutique (Boutique.Donner).
+        // Sur un cheval (selle portée, longe attachée) : pas sauvé (les chevaux ne le sont pas).
+
+        // Les exemplaires de la scène et leur place de départ (parent, position et rotation locales), notés en tête de Start.
+        readonly Dictionary<ObjetTenu, (Transform parent, Vector3 position, Quaternion rotation)> equipementsDeDepart =
+            new Dictionary<ObjetTenu, (Transform, Vector3, Quaternion)>();
+
+        static bool EstEquipementCheval(TypeObjet type) =>
+            type == TypeObjet.Selle || type == TypeObjet.Brosse || type == TypeObjet.Licol || type == TypeObjet.Longe;
+
+        bool EstEquipementDeDepart(IObjetInventaire objet) => objet is ObjetTenu tenu && tenu && equipementsDeDepart.ContainsKey(tenu);
+
+        void NoterEquipementsDeDepart()
+        {
+            equipementsDeDepart.Clear();
+            foreach (var o in FindObjectsByType<ObjetTenu>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (o && EstEquipementCheval(o.Type))
+                    equipementsDeDepart[o] = (o.transform.parent, o.transform.localPosition, o.transform.localRotation);
+        }
+
+        // Un exemplaire de la scène retourne à sa place de départ (la selle : sur son support).
+        void RemettreALaPlaceDeDepart(ObjetTenu objet)
+        {
+            if (objet is Selle selle)
+            {
+                selle.RemettreAuBox();
+                return;
+            }
+            var (parent, position, rotation) = equipementsDeDepart[objet];
+            objet.Ranger();
+            Vector3 monde = parent ? parent.TransformPoint(position) : position;
+            Quaternion tour = parent ? parent.rotation * rotation : rotation;
+            objet.PoserA(monde, tour.eulerAngles.y);
+            objet.transform.SetParent(parent, true);
+            objet.transform.SetLocalPositionAndRotation(position, rotation);
+        }
+
+        // ───── Véhicules achetés en boutique (2026-11-17, audit) ─────
+
+        // Chaque véhicule acheté (VehiculesDuJoueur), sauf ceux que la sauvegarde garde déjà à part (quad, voiture citerne, pick-up du joueur).
+        void SauverVehiculesAchetes(Partie partie)
+        {
+            partie.vehiculesAchetesSauves = true;
+            foreach (var (vehicule, nom) in VehiculesDuJoueur.Achetes())
+            {
+                if (!vehicule || DejaSauveAPart(vehicule)) continue;
+                var sauve = new VehiculeSauve
+                {
+                    modele = vehicule.name, nom = nom,
+                    position = vehicule.transform.position, rotationY = vehicule.transform.eulerAngles.y,
+                };
+                var cuve = vehicule.GetComponentInChildren<Citerne>(true);
+                if (cuve) sauve.eau = cuve.Eau;
+                var remorque = vehicule.GetComponentInChildren<QuadFoin>(true);
+                if (remorque) sauve.chargement = SauverLot(remorque.Chargement);
+                partie.vehiculesAchetes.Add(sauve);
+            }
+        }
+
+        bool DejaSauveAPart(GameObject vehicule) =>
+            (quad && quad.transform.IsChildOf(vehicule.transform)) || (citerne && citerne.transform.IsChildOf(vehicule.transform))
+            || (vehiculeJoueur && vehiculeJoueur.transform.IsChildOf(vehicule.transform));
+
+        // Les véhicules achetés sont recréés par le chemin de l'achat (Boutique.RecreerVehicule), sans payer ; ceux déjà là (achetés avant
+        // le chargement, dans ce Play) sont d'abord retirés : pas de doublon.
+        void RestaurerVehiculesAchetes(Partie partie)
+        {
+            if (!partie.vehiculesAchetesSauves) return;
+            foreach (var (vehicule, _) in VehiculesDuJoueur.Achetes())
+                if (vehicule && !DejaSauveAPart(vehicule))
+                {
+                    VehiculesDuJoueur.Retirer(vehicule);
+                    Destroy(vehicule);
+                }
+            foreach (var sauve in partie.vehiculesAchetes)
+            {
+                var neuf = Boutique.RecreerVehicule(sauve.modele, sauve.nom, sauve.position, Quaternion.Euler(0f, sauve.rotationY, 0f));
+                if (!neuf)
+                {
+                    Debug.LogWarning($"Ranch : sauvegarde : le véhicule acheté « {sauve.nom} » (modèle « {sauve.modele} ») n'est exposé dans aucun magasin de " +
+                                     "cette scène : il n'est pas recréé.", this);
+                    continue;
+                }
+                var cuve = neuf.GetComponentInChildren<Citerne>(true);
+                if (cuve) cuve.Restaurer(sauve.eau);
+                var remorque = neuf.GetComponentInChildren<QuadFoin>(true);
+                if (remorque) RestaurerLot(remorque.Chargement, sauve.chargement);
+            }
+        }
+
+        // ───── Coffres achetés et posés (2026-11-17, audit) ─────
+
+        static CoffreSauve SauverCoffre(CoffrePose coffre, string zoneStock) => new CoffreSauve
+        {
+            rang = coffre.Rang, position = coffre.transform.position, rotationY = coffre.transform.eulerAngles.y,
+            poulailler = coffre.Poulailler ? coffre.Poulailler.name : "", zoneStock = zoneStock ?? "",
+        };
+
+        // Ceux de la scène (posés pendant les étapes du tutoriel passées d'office) sont remplacés par ceux de la sauvegarde : recréés à leur
+        // place (CoffrePose.Recreer), recalés contre le grillage de leur poulailler, ou rangés au stock de leur propriété. Vides.
+        void RestaurerCoffres(Partie partie)
+        {
+            if (!partie.coffresSauves) return;
+            foreach (var ancien in FindObjectsByType<CoffrePose>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (ancien) ancien.Ramasser();
+            foreach (var sauve in partie.coffres)
+            {
+                var coffre = CoffrePose.Recreer(reglages, sauve.rang, sauve.position, sauve.rotationY);
+                if (!coffre)
+                {
+                    Debug.LogWarning($"Ranch : sauvegarde : pas de coffre de rang {sauve.rang} dans les réglages : un coffre posé n'est pas recréé.", this);
+                    continue;
+                }
+                if (!string.IsNullOrEmpty(sauve.zoneStock))
+                {
+                    foreach (var zone in ZoneRanch.Toutes)
+                        if (zone.name == sauve.zoneStock && coffre.TryGetComponent(out Deplacable element)) { zone.Stocker(element); break; }
+                    continue;
+                }
+                if (!string.IsNullOrEmpty(sauve.poulailler))
+                    foreach (var p in Poulailler.Tous)
+                        if (p && p.name == sauve.poulailler) { coffre.AccrocherAuPoulailler(p); break; }
+            }
+        }
+
         // Les seaux, bonbonnes et brouettes de la scène servent d'abord (cachés, puis repris un à un, chacun pour
         // un objet de sa sorte) ; il en manque : on en copie.
         void RestaurerObjets(Partie partie)
@@ -889,8 +1217,22 @@ namespace Ranch
             var paniers = new List<Panier>(Panier.Tous);
             foreach (var tuyau in TuyauArrosage.Tous)
                 if (inventaireJoueur.Contient(tuyau)) { inventaireJoueur.Retirer(tuyau); tuyau.RemettreAuPoste(); }
-            foreach (var selle in Selle.Toutes)
-                if (inventaireJoueur.Contient(selle)) { inventaireJoueur.Retirer(selle); selle.RemettreAuBox(); }
+            // Selles, brosses, licols, longes dans l'inventaire (donnés par les étapes du tutoriel passées d'office) : ceux de la scène
+            // retournent à leur place ; les autres (des copies) sont détruits, la sauvegarde recrée ceux qu'avait le joueur.
+            for (int i = 0; i < InventaireJoueur.NombreCases; i++)
+            {
+                if (!(inventaireJoueur.Cases[i] is ObjetTenu tenu) || !tenu || !EstEquipementCheval(tenu.Type)) continue;
+                inventaireJoueur.Retirer(tenu);
+                if (equipementsDeDepart.ContainsKey(tenu)) RemettreALaPlaceDeDepart(tenu);
+                else if (partie.equipementsSauves) Destroy(tenu.gameObject);
+                else tenu.Ranger();
+            }
+            // (les copies posées par terre par ces étapes aussi : la sauvegarde a les siennes)
+            if (partie.equipementsSauves)
+                foreach (var o in FindObjectsByType<ObjetTenu>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                    if (o && EstEquipementCheval(o.Type) && !equipementsDeDepart.ContainsKey(o) && o.EstPose
+                        && !(o is Selle selle && selle.Porteur) && !(o is Longe longe && longe.Cheval))
+                        Destroy(o.gameObject);
             inventaireJoueur.Restaurer(new IObjetInventaire[0], -1);
             foreach (var r in recipients) r.Ranger();
             foreach (var b in brouettes) b.Ranger();
@@ -966,6 +1308,16 @@ namespace Ranch
                     // Ancienne sauvegarde : un terrain dans l'inventaire attend désormais dans la propriété.
                     EnvoyerTerrainAuRanch(sauve.niveau);
                     continue;
+                }
+                else if (EstEquipementCheval(type))
+                {
+                    // Une selle, une brosse, un licol ou une longe ACHETÉ : un vrai exemplaire neuf (avant le 2026-11-17, un « objet à poser »
+                    // fantôme). Ancienne sauvegarde : c'était celui de la scène, resté à sa place : rien à recréer.
+                    if (!partie.equipementsSauves) continue;
+                    var o = inventaireJoueur.Nouveau(type) as ObjetTenu;
+                    if (!o) continue; // aucun modèle (signalé par l'inventaire)
+                    if (sauve.caseInventaire < 0) o.PoserA(sauve.position, sauve.rotationY);
+                    objet = o;
                 }
                 else objet = new ObjetAPoser(type, sauve.niveau);
                 if (sauve.caseInventaire >= 0 && sauve.caseInventaire < cases.Length) cases[sauve.caseInventaire] = objet;

@@ -68,6 +68,25 @@ namespace Ranch
 
         void Awake() => animator = GetComponent<Animator>();
 
+        // (2026-11-17, audit) Coupé en pleine ouverture : il rend sa prise sur le corps (les prises sont comptées : sans ça, le corps
+        // resterait suspendu pour toujours).
+        void OnDisable() => ArreterOuverture();
+
+        bool Ouvre => phase == Phase.SePlacer || phase == Phase.Lever || phase == Phase.Accompagner || phase == Phase.Relacher;
+
+        // L'objet ouvert a disparu (détruit pendant le geste) ? Une interface ne voit pas un objet Unity détruit : comparaison Unity.
+        bool ObjetPerdu => objet == null || (objet is Object u && !u);
+
+        // Le geste d'ouverture s'arrête net : la main redescend, la prise sur le corps est rendue UNE fois (phase remise à Aucune).
+        void ArreterOuverture()
+        {
+            if (!Ouvre) return;
+            poids = 0f;
+            objet = null;
+            phase = Phase.Aucune;
+            if (corps) corps.Reprendre();
+        }
+
         // Ouvre cet objet (il est devant). Sans effet si un geste est déjà en cours. « pnj » : ce qui le porte.
         public void Ouvrir(IOuvrablePnj o, Transform pnj)
         {
@@ -147,6 +166,9 @@ namespace Ranch
 
         void Update()
         {
+            // (2026-11-17, relecture) la porte détruite pendant le geste (OuvrirPar, PointDeMain sur un objet mort) : le geste finit
+            // proprement, le corps repart
+            if (Ouvre && ObjetPerdu) { ArreterOuverture(); return; }
             switch (phase)
             {
                 case Phase.SePlacer:
@@ -251,7 +273,7 @@ namespace Ranch
         void LateUpdate()
         {
             if (Appel) { if (main && tete) PoserAppel(); }
-            else if (poids > 0.001f && objet != null && main) PoserOuvrir();
+            else if (poids > 0.001f && !ObjetPerdu && main) PoserOuvrir();
         }
 
         void PoserOuvrir()

@@ -1,7 +1,7 @@
 # Interface : HUD, menus, fiches, boussole
 
 Dossier : `Assets/Ranch/Scripts/UI/`. Textes en TextMeshPro, tous passés par `Langue.T` (voir `Langue.md`).
-Relu le 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-11-17 (audit : sons manquants, textes d'aide retirés, canvas des menus) ; avant : 2026-11-12.
 
 ## Règles de Benjamin (toujours valables)
 
@@ -22,6 +22,7 @@ Relu le 2026-11-12 (fiche allégée : historique retiré).
 
 - `ReglagesRanch` > section **Son** > **Sons Interface**, par catégories : `commun` (survol, clic, onglet, refus), `pancartes` (prise, raccrochage), **Commerces** (`vente` ; vide = son fabriqué par le menu du boucher). Chaque son : clip, volume, `variation` de hauteur ; sans clip, le silence. `onglet` vide : le son du clic.
 - Un menu joue `SonsInterface.Sons.commun.clic.Jouer()`. Une catégorie de plus s'ajoute dans `SonsDeLInterface`.
+- Ouverture / fermeture d'un menu : `SonsInterface.Ouverture()` / `Fermeture()` (sons de pancarte, comme les commerces) ; `MenuPnj` les joue seul quand son panneau s'affiche, `MenuStockage` et `MenuDialogue` aussi ; un bouton Unity : `SonsInterface.Brancher(bouton, clic)` (survol, clic, refus s'il est grisé ; composant `SonsBouton`, appelé avant ses autres `AddListener`). Vente ou achat : `MenuBoucher.JouerSonVente()` (aussi `MenuVente`, ancien panneau de `MenuMagasin`).
 - Le début d'un clip est sauté jusqu'au vrai coup, à 10 % du pic (`SonInterface.Debut`, Load Type Decompress On Load ; la console dit où chacun démarre). Clips préchargés au chargement de la scène (`Precharger`).
 - Fichiers : `Assets/Ranch/Sons/UI/` (`UIInterface`, `Essais`). Import : Decompress On Load, Vorbis, < 300 Ko (le mono changerait l'image stéréo : pas fait).
 - Survol (`commun.survol`, « Very_soft_short_wind_#1 ») : fichier remonté de +15 dB (original dans `Sauvegardes/Sons-avant-gain/`) ; plus fort ou plus doux : son volume dans ReglagesRanch.
@@ -50,10 +51,10 @@ Une **photo fixe** (Benjamin : pas une vidéo), tête et encolure de trois quart
 
 | | `MenuPnj` | `MenuFlottant` |
 |---|---|---|
-| Panneau | existe dans la scène (construit par le générateur, `ConstructeurMagasin`…) | créé par code à la 1re ouverture (`Obtenir(ref instance)`), sur le Canvas de l'InterfaceJeu |
+| Panneau | existe dans la scène (construit par le générateur, `ConstructeurMagasin`…) | créé par code à la 1re ouverture (`Obtenir(ref instance)`), dans « Menus (canvas) » : un canvas à eux, tri du HUD + 5, mise à l'échelle du HUD (2026-11-17 : `InterfaceJeu.Masquer` ne les rend plus invisibles) |
 | Dérivés | MenuMagasin (MenuMateriel, MenuMarche, MenuTerrains, MarchandFoin), MenuVente, MenuBilanJournee | MenuStockage, MenuDialogue, MenuBoucher |
 | Ouverture | `Ouvrir(mains, horaires)` | `OuvrirPour(mains)` (flou derrière sauf `Flouter` faux) |
-| Fermeture | [E] ou Échap (sauf `FermeAuClavier` faux), commerce qui ferme, `Rafraichir()` faux | [E] ou Échap, `Rafraichir()` faux ; curseur reverrouillé 3 images après |
+| Fermeture | [E] ou Échap (sauf `FermeAuClavier` faux), commerce qui ferme, `Rafraichir()` faux ; curseur reverrouillé 3 images après | [E] ou Échap, `Rafraichir()` faux ; curseur reverrouillé 3 images après |
 
 - Les deux : `[DefaultExecutionOrder(10)]` (après Interaction : la touche qui ouvre ne referme pas dans la même image), `mains.MiniJeuEnCours`, `mains.MenuOuvert`, `Joueur.RegardBloque`, curseur libre ; `Rafraichir()` chaque image.
 - `FabriqueUI.AssurerClics(canvas)` ajoute un GraphicRaycaster et un EventSystem (nouvel Input System) s'ils manquent.
@@ -130,9 +131,9 @@ d'essai pour voir le rendu, puis le cheval ; validé, elle a remplacé la roue p
 
 - **FabriqueUI** (statique) : `Rect`, `Placer`, `Etirer`, `Texte`, `Contourer`, `Panneau`, `Bouton`, `Alignement`, `AssurerClics`.
 - **CouleursTexte** : couleurs des textes enrichis (Ok vert, Manque rouge clair, Danger, Attention orange, Libelle beige, Or).
-- **Pancartes** : toute pancarte tenue se lit pareil (caméra en plongée, interface cachée, planche qui flotte) : voir `Pancartes.md`. **FichePancarte** : pâturage (nom, niveau, occupants/max, bêtes ; `betesVisibles` à la fois, molette pour défiler) ; poulailler (poules/max, œufs, niveau des mangeoires et abreuvoirs, poules).
+- **Pancartes** : toute pancarte tenue se lit pareil (caméra en plongée, interface cachée, planche qui flotte) : voir `Pancartes.md`. **FichePancarte** : pâturage (nom, niveau, occupants/max, bêtes ; `betesVisibles` à la fois, la molette fait défiler : seuls « 1–4 sur 9 » et les flèches ▲ ▼ l'écrivent, plus « molette pour défiler ») ; poulailler (poules/max, œufs, niveau des mangeoires et abreuvoirs, poules).
 - **MenuStockage** + **CaseGlissable** : voir `Stockage.md`.
-- **MenuBoucher** (+ `IconesBoucher`, `PortraitBete`), **MenuVente**, **MenuMagasin** et dérivés : voir `Commerces.md`.
+- **MenuBoucher** (+ `IconesBoucher`, `PortraitBete`), **MenuVente**, **MenuMagasin** et dérivés : voir `Commerces.md`. Listes qui défilent (bêtes du boucher, produits de `MenuCommerce`) : une ligne n'est survolée ou cliquée que si la souris est aussi dans la fenêtre de la liste (`SurLigne`, `SurProduit`). `PortraitBete.Detruire()` rend sa texture et sa caméra quand le menu du boucher est détruit.
 - **MenuBilanJournee** (MenuPnj, ouvert par le lit) : écran noir, « N jours au ranch », gain ou perte du jour ; jeu en pause (`Pause.Demander`) jusqu'à « Continuer » ; [E] et Échap ne ferment pas.
 - **Boussole** (en haut) : points cardinaux qui défilent avec le cap (nord = +Z), icône orange de l'objectif (au bord si derrière), distance sous 50 m, ligne de mission dessous. `Boussole.Viser(point, mission)` / `Effacer()` (statiques, remis à zéro à chaque Play). Utilisée par le tutoriel de Stanley.
 - **FlouDeFond** : Volume global de profondeur de champ créé à la demande, en fondu ; allume le post-traitement de la caméra le temps du flou.

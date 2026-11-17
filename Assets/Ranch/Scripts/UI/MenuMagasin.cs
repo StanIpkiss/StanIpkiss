@@ -184,6 +184,10 @@ namespace Ranch
             if (!modeleLigne) return;   // pas d'ancien panneau (Boutique) : seulement l'interface des commerces
             modeleLigne.gameObject.SetActive(false);
             modeleGroupe.gameObject.SetActive(false);
+            // les sons de l'ancien panneau (survol, clic, refus grisé ; l'achat : le son de la vente, joué par Acheter)
+            SonsInterface.Brancher(boutonAcheter, clic: false);
+            SonsInterface.Brancher(boutonMoins);
+            SonsInterface.Brancher(boutonPlus);
             boutonAcheter.onClick.AddListener(Acheter);
             boutonMoins.onClick.AddListener(() => quantite--);
             boutonPlus.onClick.AddListener(() => quantite++);
@@ -195,18 +199,20 @@ namespace Ranch
             {
                 // Le bouton valide alors la destination sélectionnée.
                 if (destinationChoisie >= 0) EnvoyerVers(destinationChoisie);
+                else SonsInterface.Sons.commun.refus.Jouer();
                 return;
             }
             if (choisi >= produits.Count) return;
             var produit = produits[choisi];
-            if (produit.refus != null) return;
+            if (produit.refus != null) { SonsInterface.Sons.commun.refus.Jouer(); return; }
             if (produit.destinations != null)
             {
+                SonsInterface.Sons.commun.clic.Jouer();   // d'abord « Où l'envoyer ? »
                 choixDestination = true;
                 destinationChoisie = -1;
                 return;
             }
-            if (produit.donner == null && produit.donnerOuEchoue == null) return;
+            if (produit.donner == null && produit.donnerOuEchoue == null) { SonsInterface.Sons.commun.refus.Jouer(); return; }
             if (produit.vente)
             {
                 int vendus = Mathf.Clamp(quantite, 1, produit.max);
@@ -215,6 +221,7 @@ namespace Ranch
                     produit.donner();
                     Argent.Ajouter(produit.prix);
                 }
+                MenuBoucher.JouerSonVente();
                 PlaytestTracker.NoterGain(vendus * produit.prix, produit.nom);
                 mains.Inventaire.Annoncer($"{(vendus > 1 ? $"{vendus} × " : "")}{produit.nom} vendu{(vendus > 1 ? "s" : "")} : +{vendus * produit.prix} €");
                 quantite = 1;
@@ -234,6 +241,8 @@ namespace Ranch
                 achetes++;
             }
             PlaytestTracker.NoterAchat(produit.nom, achetes, produit.prix);
+            if (achetes > 0) MenuBoucher.JouerSonVente();   // le son de la transaction, comme MenuCommerce
+            else SonsInterface.Sons.commun.refus.Jouer();
             if (achetes > 0 && produit.versInventaire)
                 mains.Inventaire.Annoncer($"{(achetes > 1 ? $"{achetes} × " : "")}{produit.nom} : dans ton inventaire");
             else if (achetes > 0 && produit.annonce != null)
@@ -258,6 +267,8 @@ namespace Ranch
                 achetes++;
             }
             PlaytestTracker.NoterAchat(produit.nom, achetes, produit.prix);
+            if (achetes > 0) MenuBoucher.JouerSonVente();
+            else SonsInterface.Sons.commun.refus.Jouer();
             if (achetes > 0)
                 mains.Inventaire.Annoncer($"{(achetes > 1 ? $"{achetes} × " : "")}{produit.nom} : {produit.destinations[destination].annonce}");
             quantite = 1;
@@ -384,16 +395,17 @@ namespace Ranch
             textePrix.text = quantite > 1 ? $"{quantite} × {produit.prix} €" : $"{produit.prix} €";
             texteDetails.text = Langue.T(produit.details);
             bool choisie = destinationChoisie >= 0;
+            // pas de mode d'emploi (règle « aucun texte d'aide », audit 2026-11-17) : où il ira, ou sa description
             texteDescription.text = Langue.T(choisie
-                ? $"Il sera envoyé à {destinations[destinationChoisie].nom}. Valide pour l'acheter."
-                : "Sélectionne dans la liste la propriété où l'envoyer, puis valide.");
+                ? $"Il sera envoyé à {destinations[destinationChoisie].nom}."
+                : produit.description ?? "");
             texteQuantite.text = "";
             boutonMoins.gameObject.SetActive(false);
             boutonPlus.gameObject.SetActive(false);
             boutonAcheter.interactable = choisie;
             boutonAcheter.GetComponentInChildren<TMP_Text>().text = Langue.T(choisie
                 ? $"Valider · {Mathf.Max(1, quantite) * produit.prix} €"
-                : "Choisis une propriété");
+                : "Aucune propriété choisie");
             return true;
         }
 
@@ -416,6 +428,7 @@ namespace Ranch
         {
             var bouton = Instantiate(modeleLigne, liste);
             bouton.gameObject.SetActive(true);
+            SonsInterface.Brancher(bouton);   // survol et clic de la ligne
             bouton.onClick.AddListener(clic);
             objetsListe.Add(bouton.gameObject);
             var t = bouton.transform;

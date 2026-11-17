@@ -16,7 +16,8 @@ namespace Ranch.Editeur
         const string NoeudFin = "__fin";
         // À augmenter quand les règles d'écriture changent : tous les dialogues sont réécrits (ExportAutomatique).
         // 3 (2026-11-14) : retour aux règles d'avant l'essai d'écran en jeu (retiré à la demande de Benjamin).
-        public const int Version = 3;
+        // 4 (2026-11-17) : l'essayage a sa condition (commercant_en_service) : le choix est grisé quand il ne tient pas sa boutique.
+        public const int Version = 4;
 
         public static string Chemin(GrapheDialogue g) => $"{PreparerDialogues.Dossier}/{NomFichier(g.titre)}.yarn";
 

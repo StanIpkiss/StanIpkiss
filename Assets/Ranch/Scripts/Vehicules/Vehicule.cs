@@ -131,7 +131,7 @@ namespace Ranch
         protected virtual string Refus(Mains mains)
         {
             if (mains.Brouette) return mains.LibererBrouette;
-            if (mains.BeteMenee) return $"Lâche d'abord {mains.BeteMenee.Nom}";
+            if (mains.BeteMenee) return $"Tu mènes déjà {mains.BeteMenee.Nom}";   // l'état, pas le conseil (audit 2026-11-17)
             return null;
         }
 

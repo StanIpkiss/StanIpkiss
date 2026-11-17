@@ -78,12 +78,17 @@ namespace Ranch
             Heure = Mathf.Min(Heure + DeltaMinutes * 24f / reglages.minutesParJour, 24f);
         }
 
+        // La NUIT SAUTÉE (le joueur a dormi) : seulement Dormir(), jamais Restaurer (une partie chargée, un essai qui règle l'heure).
+        // Les PNJ s'en servent pour se réveiller chez eux (2026-11-17, audit : ils prenaient tout saut d'horloge pour une nuit).
+        public static event System.Action NuitSautee;
+
         // On dort jusqu'au matin du jour suivant.
         // Seule l'horloge saute : les bêtes, l'herbe, l'eau n'avancent pas pendant la nuit sautée.
         public void Dormir()
         {
             Jour++;
             Heure = reglages.heureReveil;
+            NuitSautee?.Invoke();
         }
 
         public void Restaurer(int jour, float heure)

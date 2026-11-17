@@ -1,6 +1,7 @@
 # Le contrat des Fox (rachat de la dette)
 
-Relu le 2026-11-13 (création, demande de Benjamin ; puis le service de l'habitant). Codé, compile ; le rachat vu en jeu. Restent les
+Relu le 2026-11-17 (audit : objectif de la secrétaire raté à l'échéance ; retour du bureau limité à `retourMax` ; puis l'aller à `allerMax`) ; avant : 2026-11-13
+(création, demande de Benjamin ; puis le service de l'habitant). Codé, compile ; le rachat vu en jeu. Restent les
 livraisons (œufs, bête).
 
 ## L'idée (validée, `ClansMecaniques.md` bloc ★)
@@ -23,6 +24,7 @@ chez eux (agence, `Clans.md`). Chaque service fait : **Fox +3, Hill −1, Reed �
   - `ServiceReussi(genre?)` : le premier service pas fait (de cette sorte) est fait, son objectif se coche ; statuts (gain Fox, pertes
     Hill et Reed, réglables) ; tous faits = `Rempli`.
   - Le jour de jeu dépasse `jourLimite` : `Rate`, croix rouge sur chaque service pas fait, Fox −`perteFoxParServiceManque` × manquants.
+    Services jamais donnés : c'est « Parler à la secrétaire des Fox » qui prend la croix (avant le 2026-11-17, il restait affiché).
 - **`ServiceFox`** = une MISSION (nom = l'objectif, `GenreServiceFox` : Habitant, Oeufs, Bete ; `nombre` de fois ; `quantite` à chaque
   fois) : la liste `ReglagesRanch.servicesFox`. Une mission à faire plusieurs fois = **un seul objectif « nom · 0 / 2 »** (Benjamin,
   2026-11-13 : « deux missions pareilles, raccourcis-les ») ; le « · » laisse le nom se traduire seul. Par défaut (noms provisoires,
@@ -69,7 +71,9 @@ l'instant.
 - **`BureauPatron`** (`Scripts/Clans`, sur l'intérieur) : `chemin` (4 points), la pièce (`centreBureau`, `tailleBureau`, en gizmo
   orange). `Accompagner(pnj, joueur)` : le PNJ marche (glisse) jusqu'au bureau ; le joueur DANS la pièce → le PNJ refait le chemin
   jusqu'à son poste, 0,4 s après le dialogue du patron (le `VendeurMenu` posé DANS la pièce) démarre. Le joueur à plus de
-  `distanceAbandon` (25 m) : le PNJ revient. **Plus de porte invisible** (retirée le 2026-11-13, Benjamin : « elle sert à rien » ; copie
+  `distanceAbandon` (25 m) : le PNJ revient. Coincé au retour : la visite finit quand même après `retourMax` (20 s, message dans la
+  Console), une autre visite est alors possible. L'aller et l'attente que le joueur entre : `allerMax` (60 s) au plus, puis le PNJ
+  revient (message) ; intérieur désactivé en pleine visite : visite arrêtée et finie. **Plus de porte invisible** (retirée le 2026-11-13, Benjamin : « elle sert à rien » ; copie
   du prefab d'avant : `Sauvegardes/InterieurAgenceFox-avant-retrait-porte.prefab`). Le patron doit être DANS la pièce (sinon : « aucun
   PNJ qui parle dans le bureau » dans la Console ; arrivé le 2026-11-13, il était posé devant la façade).
 - **Cartes** : Si… « **Le patron des Fox accepte de le recevoir** » (`patron_fox_recoit` : le tableau validé, seuils

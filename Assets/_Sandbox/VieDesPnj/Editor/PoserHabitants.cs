@@ -11,7 +11,8 @@ namespace Ranch.Editeur
     //  - seulement sur CartePrincipale ouverte, hors Play ; copie du fichier de la scène avant (Sauvegardes/CartePrincipale-avant-habitants.unity) ;
     //  - ajoute UN groupe « Vie des PNJ » (rien d'autre n'est touché) :
     //      Lieux : le Stockman Diner (3 places dans la salle, face au comptoir), les 4 bancs du parc (debout devant), et la maison de chaque
-    //              habitant (devant sa porte ; il disparaît dedans) — chacun avec ses actions, réglables ensuite dans l'inspecteur ;
+    //              habitant (maison ouverte et meublée : MaisonsHabitants ; personne ne disparaît) — chacun avec ses actions, réglables
+    //              ensuite dans l'inspecteur ;
     //      Habitants : 4 PnjModulaire (graines fixes) avec leur CerveauPnj, sur le trottoir de chez eux ; les maisons choisies sont les plus
     //              proches du diner et du parc (la marche est longue : 1 h du jeu = 37 s).
     //  - déjà posé : rien (supprimer le groupe pour le refaire). La scène est marquée modifiée : Benjamin l'enregistre (Ctrl+S).
@@ -300,7 +301,7 @@ namespace Ranch.Editeur
             return go.AddComponent<LieuActif>();
         }
 
-        // Une capsule sur le modèle pour être visé (comme le commerçant ; elle disparaît avec lui quand il est chez lui).
+        // Une capsule sur le modèle pour être visé (comme le commerçant).
         static void Capsule(GameObject pnj)
         {
             var animator = pnj.GetComponentInChildren<Animator>(true);

@@ -59,8 +59,20 @@ namespace Ranch
         Etat etat;
         Vector3 but;
         float finPause, vitesse, phaseBond;
+        // Le joueur actuel (Joueur.Actuel), relu à chaque image : un joueur recréé (chargement, nouvelle partie) ou arrivé après le Start est suivi.
+        // Ses mains ne sont recherchées que quand il change.
+        Joueur joueurConnu;
         Transform joueur;
         Mains mains;
+
+        void SuivreJoueurActuel()
+        {
+            var actuel = Joueur.Actuel;
+            if (ReferenceEquals(actuel, joueurConnu)) return;
+            joueurConnu = actuel;
+            joueur = actuel ? actuel.transform : null;
+            mains = actuel ? actuel.GetComponent<Mains>() : null;
+        }
         Terrain terrain;
         Quaternion teteDroite;
 
@@ -70,12 +82,6 @@ namespace Ranch
         void Start()
         {
             if (centre == Vector3.zero) centre = transform.position;
-            var leJoueur = FindAnyObjectByType<Joueur>();
-            if (leJoueur)
-            {
-                joueur = leJoueur.transform;
-                mains = leJoueur.GetComponent<Mains>();
-            }
             terrain = TerrainJeu.Principal;
             if (tete) teteDroite = tete.localRotation;
             finPause = Time.time + Random.Range(0f, pauseBroute.y);
@@ -84,6 +90,7 @@ namespace Ranch
 
         void Update()
         {
+            SuivreJoueurActuel();
             // Distance au carré (simples comparaisons : pas de racine carrée chaque image).
             float distance2 = joueur ? APlat(transform.position - joueur.position).sqrMagnitude : float.MaxValue;
             if (distance2 > DistanceActive * DistanceActive) return;

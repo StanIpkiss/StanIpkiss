@@ -92,7 +92,7 @@ namespace Ranch
             GUI.matrix = Matrix4x4.Scale(Vector3.one * 1.4f);
             float largeur = Screen.width / 1.4f, hauteur = Screen.height / 1.4f;
             GUILayout.BeginArea(new Rect(largeur * 0.1f, hauteur * 0.06f, largeur * 0.8f, hauteur * 0.88f), GUI.skin.box);
-            GUILayout.Label(Langue.T("PARTIE   ([F10] pour fermer)"));
+            GUILayout.Label(Langue.T("PARTIE"));   // sans « ([F10] pour fermer) » : règle « aucun texte d'aide » (audit 2026-11-17)
             ChoixLangue.Dessiner();
             var nouvel = (Onglet)GUILayout.Toolbar((int)onglet, new[] { Langue.T("Cette partie"), Langue.T("Sauvegarder"), Langue.T("Charger") }, GUILayout.Height(30f));
             if (nouvel != onglet)

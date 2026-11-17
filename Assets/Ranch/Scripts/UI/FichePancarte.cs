@@ -222,7 +222,8 @@ namespace Ranch
             if (betes.Count == 0) lignes.Append("\n<i>Aucune bête.</i>");
             int fin = Mathf.Min(betes.Count, premiere + betesVisibles);
             if (betes.Count > betesVisibles)
-                lignes.Append($"<size=13>{(premiere > 0 ? "▲ " : "")}{premiere + 1}–{fin} sur {betes.Count} · molette pour défiler{(fin < betes.Count ? " ▼" : "")}</size>\n");
+                // les flèches disent qu'il y en a d'autres ; pas de « molette pour défiler » (règle « aucun texte d'aide », audit 2026-11-17)
+                lignes.Append($"<size=13>{(premiere > 0 ? "▲ " : "")}{premiere + 1}–{fin} sur {betes.Count}{(fin < betes.Count ? " ▼" : "")}</size>\n");
             for (int i = premiere; i < fin; i++)
             {
                 var bete = betes[i];
@@ -254,7 +255,7 @@ namespace Ranch
             if (poules.Count == 0) lignes.Append("\n<i>Aucune poule.</i>");
             int fin = Mathf.Min(poules.Count, premiere + betesVisibles);
             if (poules.Count > betesVisibles)
-                lignes.Append($"<size=13>{(premiere > 0 ? "▲ " : "")}{premiere + 1}–{fin} sur {poules.Count} · molette pour défiler{(fin < poules.Count ? " ▼" : "")}</size>\n");
+                lignes.Append($"<size=13>{(premiere > 0 ? "▲ " : "")}{premiere + 1}–{fin} sur {poules.Count}{(fin < poules.Count ? " ▼" : "")}</size>\n");
             for (int i = premiere; i < fin; i++)
             {
                 var poule = poules[i];

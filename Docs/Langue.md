@@ -1,7 +1,7 @@
 # Langue : français et anglais
 
 Dossier : `Assets/Ranch/Scripts/Commun/Langue.cs`, table `Assets/Ranch/Resources/Traductions/anglais.txt`.
-Relu le 2026-11-05 (vérification complète des oublis) ; avant : 2026-11-04.
+Relu le 2026-11-17 (audit : textes d'aide retirés de la table, doublons « Clan des … » enlevés, « Caractéristiques » → Features) ; avant : 2026-11-05.
 
 ## Le principe
 
@@ -29,6 +29,8 @@ Une ligne par texte : `français => anglais`. Elle se modifie sans toucher au co
 
 **Texte oublié** : il reste en français et, dans l'éditeur, s'ajoute à `Logs/Verification/traductions_manquantes.txt`. Il suffit d'ajouter ces lignes à la table.
 Ce journal ne voit que les écrans ouverts en jeu. Une vérification complète compare aussi la table aux chaînes du code et aux textes des scènes, prefabs et assets, **surcharges de prefab comprises** (`propertyPath`).
+
+**Doublons** : une clé écrite deux fois, c'est la dernière qui gagne (« Clan des Hill » l'était, avec deux traductions) : une seule ligne par clé.
 
 **Mots identiques** : un mot qui s'écrit pareil dans les deux langues se lit comme un oubli (« Fatigue » est devenu « Tiredness » pour ça). Restent identiques, exprès : Trot, Sprint, Lasso, Cigarette, Excellent.
 

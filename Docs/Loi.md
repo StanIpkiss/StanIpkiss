@@ -1,6 +1,6 @@
 # La loi : délits et témoins
 
-Relu le 2026-11-14 (création, demande de Benjamin : « un système de témoin, qui va servir pour un meurtre, etc. » ; « un PNJ qui fait sa
+Relu le 2026-11-17 (audit : `Delits.EnCours` vidé à chaque scène chargée ; le promeneur ne disparaît plus le soir) ; avant : 2026-11-14 (création, demande de Benjamin : « un système de témoin, qui va servir pour un meurtre, etc. » ; « un PNJ qui fait sa
 vie, et s'il voit le joueur il passe un coup de fil »). Codé, compile ; pas vu en jeu. Premier délit branché : le vol de voiture des Reed
 (`VolReed.md`). Le shérif (qui arrive après l'appel) : plus tard.
 
@@ -15,7 +15,8 @@ La SOURCE déclare le délit sans savoir qui est là ; chaque PNJ décide seul s
   retourne, même dos à l'auteur ; 2026-11-14, mesure : sur 4 habitants, 3 tournaient le dos au vol, à 143°, 123° et 169°).
 - **`Delits`** (statique) : `Commencer(delit, auteur, objet)` → un `ActeDelit` en cours jusqu'à `Finir()` (forcer une portière, s'enfuir) ;
   `Ponctuel(delit, auteur, durée)` (un coup de feu, plus tard) ; `EnCours` ; `Denoncer(acte, témoin)` (une fois par acte : le statut du
-  clan victime baisse, `Denonces` compte, l'événement **`Denonce`** prévient le reste du jeu : le shérif, plus tard).
+  clan victime baisse, `Denonces` compte, l'événement **`Denonce`** prévient le reste du jeu : le shérif, plus tard). Une scène qui en
+  remplace une autre (fin du tutoriel, [F10] > Charger) vide `EnCours` (sans `Fini`) ; `Denonces` et les affaires connues restent.
 - **`TemoinPnj`** : posé tout seul sur chaque PNJ habillé au chargement d'une scène (comme `RegardConversation`) et sur les promeneurs.
   Toutes les 0,2 s, il regarde les délits en cours :
   - il **voit** l'auteur à moins de `distanceVueJour` (35 m) / `distanceVueNuit` (12 m ; la nuit de 20 h 30 à 6 h), dans son
@@ -34,10 +35,14 @@ La SOURCE déclare le délit sans savoir qui est là ; chaque PNJ décide seul s
 
 Un PNJ qui fait sa vie dehors : il va d'un trottoir de maison à un autre (quartier résidentiel, `QuartierResidentiel.Trottoir`) dans
 `rayonPromenade` (45 m) de son départ, ailleurs vers un point libre au hasard ; s'arrête `pause` (4 à 12 s) ; chemin par `Chemin` (A*) ;
-ordres à `CorpsPnj`. Attend pendant un appel, un geste, une conversation. **Le soir** (2026-11-14, Benjamin : « les habitants sont chez
-eux le soir, pas tous ») : de `heureRentree` (20 h 30) à `heureSortie` (7 h), il rentre (la porte de la maison la plus proche de son
-départ) et n'est plus là (rendus, colliders, témoin coupés) ; chaque soir, `chanceDehorsLeSoir` (30 %) de rester dehors. Prefab : **Ranch > PNJ > Créer le prefab
+ordres à `CorpsPnj`. Attend pendant un appel, un geste, une conversation. Prefab : **Ranch > PNJ > Créer le prefab
 PromeneurResidences** (capsule, « Parler », `FlanerPnj`, `TemoinPnj` ; jamais écrasé) : à habiller et poser sur un trottoir.
+- **Il ne disparaît plus** (2026-11-17, Benjamin : « le promeneur ne doit plus disparaître ») : avant, de `heureRentree` (20 h 30) à
+  `heureSortie` (7 h), il rentrait à sa porte et n'était plus là (rendus, colliders, témoin coupés). C'est retiré : `FlanerPnj` seul est un
+  FIGURANT qui se promène à toute heure (le témoin posé par le vol des Reed, ceux de la scène d'essai). Le promeneur posé dans la carte
+  devient un HABITANT (`CerveauPnj`, une vraie maison ouverte) par « Commerçant et promeneur : en faire des habitants » (`Pnj.md`) : son
+  `FlanerPnj` est désactivé (flâner est une action de son cerveau, même rayon), ses heures du soir deviennent le créneau « Dormir » de sa
+  maison. Un `FlanerPnj` sur un PNJ qui a un cerveau se coupe tout seul.
 
 ## Ajouts à la base des PNJ (`Pnj.md`)
 

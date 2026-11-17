@@ -1,6 +1,7 @@
 # Tutoriel : John chez son père Stanley, puis la suite dans la carte principale
 
-Relu le 2026-11-17 (journal de la zone derrière `journalDebug`) ; avant : 2026-11-12.
+Relu le 2026-11-17 (audit : Stanley assis remis à zéro à chaque scène, [F9] mangeoire sans sac, départ de Walt avant la sauvegarde ;
+puis journal de la zone derrière `journalDebug`) ; avant : 2026-11-12.
 
 - Scripts du jeu : `Assets/Ranch/Scripts/Tutoriel/`. Histoire : mémoire « Histoire et tutoriel ».
 - Scène du tutoriel de la ferme : `Assets/Ranch/Tutoriel.unity` (copie de la carte principale + racine « Tutoriel »).
@@ -89,7 +90,8 @@ La boussole montre où aller et la mission.
   `Deroulement()` (défaut : explication → attente avec rappels → fin). `DansLInventaire<T>()`.
 - Marche **sans Stanley** (`stanley` vide) : c'est ce qui permet de réutiliser eau, mangeoire et œufs dans la suite.
 - `Debloquer()` ne passe qu'une fois par étape (`DebloquerUneFois`) : [F9] ou un chargement ne redonnent pas les 110 € ni ne revident l'inventaire.
-- Sans poulailler lié, `But` renvoie la position de John (pas de plantage) ; `EtapeMangeoire.Reussie` est faux.
+- Sans poulailler lié, `But` renvoie la position de John (pas de plantage) ; `EtapeMangeoire.Reussie` est faux. [F9] sur la mangeoire :
+  versée depuis le sac en main, le reste (ou tout, sans sac) d'office avec les graines d'un sac de la scène (2026-11-17).
 
 ### EtapeEnCamionnette (base de EtapeMarche, EtapeRetour)
 Le véhicule (`camionnette`, type `Vehicule`) : depuis le 2026-11-16 le **pick-up 4x4** (portières, roues sur la route, caméra dans
@@ -100,6 +102,8 @@ Stanley monte côté passager : il ouvre la portière passager (pièce ouvrante 
 elle. Stanley actuel = capsule (`PnjStanley`, sans squelette) : posé debout enfoncé de `bassinDebout` (0,9 m) sous le siège, la tête
 à hauteur d'un passager. Sans volant (ancienne camionnette) : caché comme avant (la console le dit) ; la camionnette est `Immobilise` tant qu'il n'est pas monté (au plus tard après `attenteMax`
 ou s'il est coincé). Arrivés (`Arrives`), il descend avec John. `GarerEtDescendre(place)` pour [F9].
+« Stanley assis / à bord » est commun aux étapes en pick-up (statique) : remis à zéro à chaque Play et à chaque scène chargée (fin du
+tutoriel, [F10] > Charger ; 2026-11-17).
 
 ### ActionsJoueur (statique)
 `Interagir` ([E]), `Inventaire` (1–6), `Poser` ([G]). `ToutBloquer()`, `Permettre(objet)` (débloque [E] pour un objet précis),
@@ -256,7 +260,7 @@ Ordre (boucle « gérer / acheter / entretenir / vendre », fixé par `OrdonnerS
 
 ## Comment la suite est posée
 
-- `ConstructeurScene.PoserTonTerrainEtLaSuite()` (`Editor/Migrations/ToutMettreAJour.cs`) : `AjouterDepartApresTutoriel` →
+- `ConstructeurScene.PoserTonTerrainEtLaSuite()` (`Editor/Tutoriel/TonTerrainEtLaSuite.cs`) : `AjouterDepartApresTutoriel` →
   `CompleterTonTerrain` → `PoserSuiteTutoriel` → `PoserMaisonDuTerrain`. Appelée par « Ranch > Mettre à jour la carte ouverte » et par
   « Construire la carte principale ». Chaque étape laisse en l'état ce qui est déjà posé.
 - `PoserSuiteTutoriel` (`AjoutSuiteTutoriel.cs`) : poulailler, source, pancarte, `TutorielSuite` et ses étapes.
@@ -269,5 +273,7 @@ Ordre (boucle « gérer / acheter / entretenir / vendre », fixé par `OrdonnerS
 `Tutoriel` joue des `EtapeTutoriel` (classes simples dans `EtapesTutoriel.cs`) : eau, nourrir, foin, vêlage, vente du veau, parcelle,
 achat d'un veau, troupeau et chien, arrivée de Beck. Il fige l'heure, coupe reproduction et évasions, rend les bêtes immortelles
 (drapeaux statiques de `Bovin`), impose les prix (`MarchandFoin.ImposerPrix`, `VenteParcelle.ImposerPrix`, `MenuMarche.ImposerPrixVeaux`,
-`Acheteur.ImposerPrix`). [F9] (`touchePasserEtape`) ; Walt avance l'argent qui manque (`Argent.Preter`). Réglages encore dans
+`Acheteur.ImposerPrix`). [F9] (`touchePasserEtape`) ; Walt avance l'argent qui manque (`Argent.Preter`). Le départ (argent, grange,
+vache) est réglé dans son `Start` (`DefaultExecutionOrder(1000)` : après les autres Start), une image AVANT que `Sauvegarde` relise son
+fichier : une partie reprise gagne toujours (2026-11-17 ; avant, les deux tombaient dans la même image). Réglages encore dans
 ReglagesRanch (section Tutoriel).

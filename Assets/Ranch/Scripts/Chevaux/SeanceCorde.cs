@@ -36,6 +36,8 @@ namespace Ranch
         public Vector3 vitessesRail = new Vector3(2f, 3f, 4f);
 
         const string ObjLieu = "seance.corde.lieu", ObjSeance = "seance.corde";
+        // Le but de toute la séance (traduit par Objectifs.Ajouter, qui passe par Langue.T).
+        const string TexteObjectif = "Immobiliser le faux taureau";
         const int NombreZones = 3;
         const float HauteurTrait = 0.04f;
         static readonly Color Jaune = new Color(1f, 0.85f, 0.1f), Vert = new Color(0.3f, 0.95f, 0.35f);
@@ -70,8 +72,8 @@ namespace Ranch
         int rang, prises, erreurs;
         float restant, dureeTenue;
         string dernierObjectif;
-        // Ce dont le texte de l'objectif dépend (phase, en selle, dans la zone, prises, erreurs, prises à faire) : tant que rien ne change, il n'est pas reconstruit.
-        (Phase, bool, bool, int, int, int) cleObjectif;
+        // Ce dont le texte de l'objectif dépend (prises, erreurs, prises à faire) : tant que rien ne change, il n'est pas reconstruit.
+        (int, int, int) cleObjectif;
         bool cleObjectifEcrite;
         // Le cheval est dans la zone (relevé à chaque image, et quand la zone change d'endroit) ; la couleur du trait n'est écrite que quand ça change.
         bool dansLaZone, zoneVerte, couleurEcrite;
@@ -245,23 +247,16 @@ namespace Ranch
             faux.SurRail = true;
         }
 
-        string TexteObjectif()
-        {
-            if (phase == Phase.Poser) return "Poser la corde sur la selle";
-            if (phase == Phase.Immobiliser) return cheval.EnSelle ? "Descendre du cheval" : "Immobiliser le faux taureau";
-            if (!cheval.EnSelle) return "Remonter à cheval";
-            return dansLaZone ? "Attraper le faux taureau au lasso" : "Aller dans la zone";
-        }
-
-        // L'objectif du moment, avec un point par prise (vert faite, blanc en cours, gris à faire), puis un point rouge par erreur.
+        // L'objectif de la séance, un seul vrai but (Benjamin, 2026-11-17 : plus d'étapes écrites ; la zone jaune/verte, le viseur sur la selle, l'anneau du temps et [E] sur le faux taureau les montrent), avec un point
+        // par prise (vert faite, blanc en cours, gris à faire), puis un point rouge par erreur.
         void EcrireObjectif()
         {
-            // Appelée chaque image : le texte n'est reconstruit que si ce dont il dépend a changé (la zone ne compte qu'en visant le faux taureau, en selle).
-            var cle = (phase, cheval.EnSelle, phase == Phase.Attraper && cheval.EnSelle && dansLaZone, prises, erreurs, prisesAFaire);
+            // Appelée chaque image : le texte n'est reconstruit que si un de ces nombres a changé.
+            var cle = (prises, erreurs, prisesAFaire);
             if (cleObjectifEcrite && cle == cleObjectif) return;
             cleObjectif = cle;
             cleObjectifEcrite = true;
-            var texte = new System.Text.StringBuilder(TexteObjectif());
+            var texte = new System.Text.StringBuilder(TexteObjectif);
             for (int i = 0; i < prisesAFaire; i++)
                 texte.Append($" <color={(i < prises ? "#5DF05D" : i == prises ? "#FFFFFF" : "#FFFFFF55")}><size=180%><voffset=-0.12em>•</voffset></size></color>");
             for (int i = 0; i < erreurs; i++)

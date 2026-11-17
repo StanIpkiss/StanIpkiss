@@ -77,7 +77,11 @@ namespace Ranch
         readonly List<Vector3> cheminGarde = new List<Vector3>();
         int indexGarde;
         Vector3? faceGardee;
-        bool suspendu;
+        // (2026-11-17, audit) les PRISES sont comptées : un geste, un témoin, un combat peuvent tenir le corps en même temps ; seule la
+        // dernière à rendre la main relance l'ordre gardé (avant : le geste finissait, relançait l'ancien chemin, et le témoin qui le
+        // croyait immobile le voyait repartir).
+        int prises;
+        bool suspendu => prises > 0;
 
         float vitesse;
         bool pasDeRotation, enVirage, faceJoueur;
@@ -151,10 +155,14 @@ namespace Ranch
         Vector3 reculVitesse;
         float reculFin = -1f;
 
-        // Le poser d'un coup, face à cette direction (le PNJ apparaît, l'heure a sauté).
+        // Le poser d'un coup, face à cette direction (le PNJ apparaît, l'heure a sauté). L'ordre gardé pendant une prise est oublié : il
+        // n'a plus de sens d'ici (sinon, à la fin de la prise, il repartirait sur un chemin de l'autre bout de la ville).
         public void Teleporter(Vector3 position, Vector3 face)
         {
             Arreter();
+            cheminGarde.Clear();
+            indexGarde = 0;
+            faceGardee = null;
             ArreterVirage();
             vitesse = 0f;
             transform.position = position;
@@ -162,11 +170,12 @@ namespace Ranch
             MarchePnj.Regler(Anim, 0f);
         }
 
-        // Un geste prend la main sur le corps (il garde l'ordre en cours), puis la rend.
+        // Un geste (ou un témoin, un combat) prend la main sur le corps, puis la rend : chaque Suspendre() doit avoir SON Reprendre().
+        // La première prise garde l'ordre en cours ; les suivantes ne font que compter.
         public void Suspendre()
         {
-            if (suspendu) return;
-            suspendu = true;
+            prises++;
+            if (prises > 1) return;
             cheminGarde.Clear();
             cheminGarde.AddRange(chemin);
             indexGarde = index;
@@ -181,10 +190,12 @@ namespace Ranch
         public bool Court { get; private set; }
         public void Courir(bool oui) => Court = oui;
 
+        // Une prise rend la main ; seule la dernière relance l'ordre gardé (les autres prises commandent encore).
         public void Reprendre()
         {
-            if (!suspendu) return;
-            suspendu = false;
+            if (prises <= 0) return;
+            prises--;
+            if (prises > 0) return;
             pivotVif = false;
             chemin.Clear();
             chemin.AddRange(cheminGarde);
@@ -198,7 +209,7 @@ namespace Ranch
         {
             get
             {
-                if (!animator) animator = GetComponentInChildren<Animator>(true);   // (true : le commerçant caché à l'étage aussi)
+                if (!animator) animator = GetComponentInChildren<Animator>(true);   // (true : même un modèle encore inactif, en train de s'habiller)
                 return animator;
             }
         }
@@ -209,8 +220,8 @@ namespace Ranch
             facteur = 1f + variation * (float)(hasard.NextDouble() * 2.0 - 1.0);
         }
 
-        // Le squelette (tête, cou) et les pas de rotation : préparés à la première image où son corps est visible (un commerçant encore
-        // caché à l'étage au lancement n'a pas d'Animator prêt).
+        // Le squelette (tête, cou) et les pas de rotation : préparés à la première image où son Animator est actif (un modèle encore
+        // inactif au lancement, un PnjModulaire qui s'habille en Play, n'a pas d'Animator prêt).
         bool pret;
 
         void Preparer()

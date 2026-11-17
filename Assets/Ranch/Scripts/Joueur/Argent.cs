@@ -37,14 +37,18 @@ namespace Ranch
 
         public static int Solde { get { Preparer(); return solde; } }
         public static int BilanJournee { get { Preparer(); return bilanJournee; } }
+        // Ce qui reste de l'argent prêté (gardé par la sauvegarde : 2026-11-17, audit — le prêt de Walt dans le tutoriel était oublié
+        // au passage dans la carte, et sa dépense pesait alors sur le bilan).
+        public static int PretRestant { get { Preparer(); return pretRestant; } }
 
-        // Sauvegarde rechargée, début du tutoriel : le solde est remplacé.
-        public static void Restaurer(int montant, int bilan = 0)
+        // Sauvegarde rechargée, début du tutoriel : le solde est remplacé. « resteDuPret » : ce qui reste du prêt (0 : aucun, comme
+        // dans une sauvegarde d'avant le 2026-11-17).
+        public static void Restaurer(int montant, int bilan = 0, int resteDuPret = 0)
         {
             pret = true;
             solde = montant;
             bilanJournee = bilan;
-            pretRestant = 0;
+            pretRestant = Mathf.Max(0, resteDuPret);
         }
 
         public static void Ajouter(int montant)

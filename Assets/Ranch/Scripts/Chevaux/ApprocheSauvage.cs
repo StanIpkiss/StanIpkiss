@@ -264,7 +264,8 @@ namespace Ranch
             if (!anneau)
             {
                 anneau = new GameObject("Zone d'approche (débogage)").AddComponent<LineRenderer>();
-                anneau.material = new Material(Shader.Find("Sprites/Default"));
+                // Le matériau commun des traits (blanc, Sprites/Default ; la couleur vient du LineRenderer) : rien à détruire avec l'anneau.
+                anneau.sharedMaterial = MateriauxPartages.Trait();
                 anneau.loop = true;
                 anneau.useWorldSpace = false;
                 anneau.widthMultiplier = 0.08f;

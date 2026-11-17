@@ -132,8 +132,15 @@ namespace Ranch
         {
             // Un doublon (détruit dans Awake) ne fait rien : sans cela il écrirait dans une session vide.
             if (Instance != this) yield break;
-            // L'argent de départ est lu une image plus tard : c'est le moment où le solde de la partie est prêt.
+            // L'argent de départ est lu APRÈS la reprise d'une sauvegarde (2026-11-17, audit : lu une image plus tard, en même temps que
+            // Sauvegarde.Start relit son fichier, il notait parfois l'argent de départ au lieu de celui de la partie reprise). La
+            // sauvegarde décide une image après son Start (Sauvegarde.Reprise passe à vrai à ce moment-là) : deux images plus tard, elle a
+            // fini ou elle est en cours ; on attend alors qu'elle ait fini.
             yield return null;
+            yield return null;
+            // (30 s réelles au plus : une reprise coupée sans remettre Reprise ne bloque pas le suivi pour tout le Play)
+            float limite = Time.realtimeSinceStartup + 30f;
+            while (Sauvegarde.Reprise && Time.realtimeSinceStartup < limite) yield return null;
             if (!argentDepartNote) RegisterStartMoney(Argent.Solde);
             // Sauvegarde régulière, en temps réel (elle continue même si Time.timeScale est à 0).
             var attente = new WaitForSecondsRealtime(SecondesEntreSauvegardes);

@@ -98,7 +98,8 @@ namespace Ranch
             var ligne = new GameObject(nom).AddComponent<LineRenderer>();
             ligne.transform.SetParent(transform, false);
             ligne.transform.SetLocalPositionAndRotation(Vector3.up * HauteurSol, Quaternion.Euler(90f, 0f, 0f));
-            ligne.material = new Material(Shader.Find("Sprites/Default"));
+            // Le matériau commun des traits (blanc, Sprites/Default ; la couleur vient du LineRenderer) : aucun matériau créé par carrière.
+            ligne.sharedMaterial = MateriauxPartages.Trait();
             ligne.startColor = ligne.endColor = CouleurMarquage;
             ligne.alignment = LineAlignment.TransformZ;
             ligne.useWorldSpace = false;

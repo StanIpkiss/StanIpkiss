@@ -172,6 +172,8 @@ namespace Ranch
         {
             get
             {
+                // Sans porte (pas encore posée, ou retirée) : pas de barrière de porte. Les appelants testent null.
+                if (!porte || barrieres == null) return null;
                 Barriere meilleure = null;
                 float meilleure2 = float.MaxValue;
                 foreach (var b in barrieres)
@@ -215,6 +217,8 @@ namespace Ranch
         {
             foreach (var r in rateliers)
                 if (r) r.FoinDepose -= SignalerFoin;
+            // La copie du matériau du sol (sol.material, Awake : sa couleur suit l'herbe) est à ce pâturage seul : elle part avec lui.
+            if (materiauSol) Destroy(materiauSol);
         }
 
         // Remis à zéro à chaque lancement (sinon les noms continueraient d'une partie à l'autre).

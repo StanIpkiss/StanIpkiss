@@ -37,12 +37,21 @@ namespace Ranch
         [Tooltip("Debout à côté de la portière : à gauche du véhicule (m depuis son axe), et en avant de son centre (m).")]
         [SerializeField] Vector2 aCotePortiere = new Vector2(1.7f, 0.4f);
 
+        [Header("Bloqué (2026-11-17, audit : une voiture bloquée laissait son PNJ assis pour toujours)")]
+        [Tooltip("Arrêté depuis ce temps (s) derrière un obstacle ou à un carrefour : il laisse la voiture là, descend et finit à pied "
+                 + "(pas pour un automobiliste en boucle).")]
+        [SerializeField] float abandonBloque = 20f;
+        [Tooltip("Automobiliste en boucle sans itinéraire : il réessaie après ce temps (s) au lieu d'abandonner pour toujours.")]
+        [SerializeField] float reessaiItineraire = 5f;
+
         [Header("Lecture (en Play)")]
         [SerializeField] Etape etape;
         [SerializeField] string detail;
 
         public Etape EtapeEnCours => etape;
         public string Detail => detail;
+        // Le dernier trajet s'est fini garé sur sa place (faux : bloqué ou sans itinéraire, la voiture est restée où elle était).
+        public bool Gare { get; private set; }
 
         CorpsPnj corps;
         PoseAssisePnj pose;
@@ -107,6 +116,7 @@ namespace Ranch
             enBoucle = false;
             boutique = null;
             apresDescente = descendu;
+            Gare = false;
             if (Vector3.ProjectOnPlane(APortiere - transform.position, Vector3.up).magnitude < 2.5f)
             {
                 corps.Arreter();
@@ -189,6 +199,10 @@ namespace Ranch
                         // en boucle : une autre destination tant qu'il n'y a pas d'itinéraire (quelques essais)
                         for (int essai = 0; enBoucle && essai < 5 && (place == null || !pilote.Aller(place)); essai++) place = NouvelleDestination();
                         if (place != null && (pilote.Actif || pilote.Aller(place))) Passer(Etape.Roule, $"roule vers {(enBoucle ? "une destination" : $"une place « {place.genre} »")} ({pilote.Points.Count} points)", 0f);
+                        // (2026-11-17, audit) automobiliste : il réessaie plus tard (avant : échec pour toujours après 5 essais)
+                        else if (enBoucle) { place = null; Passer(Etape.Monte, $"pas d'itinéraire : réessaie dans {reessaiItineraire:0} s", reessaiItineraire); }
+                        // un trajet du cerveau : il redescend et lui rend la main (avant : assis au volant pour toujours)
+                        else if (apresDescente != null) DescendreSansSeGarer("pas d'itinéraire jusqu'à la place");
                         else Echouer("pas d'itinéraire jusqu'à la place");
                     }
                     break;
@@ -200,7 +214,10 @@ namespace Ranch
                         if (place != null && pilote.Aller(place)) Passer(Etape.Roule, "repart vers une autre destination", 0f);
                         break;
                     }
-                    if (pilote.Arrive) { if (portiere && !portiere.Ouverte) portiere.Basculer(); Passer(Etape.Descend, "garé, ouvre la portière", 0.7f); }
+                    if (pilote.Arrive) { Gare = true; if (portiere && !portiere.Ouverte) portiere.Basculer(); Passer(Etape.Descend, "garé, ouvre la portière", 0.7f); break; }
+                    // bloqué trop longtemps (un obstacle devant, un carrefour qui ne se libère pas) : il laisse la voiture là
+                    if (!enBoucle && pilote.AttenteDevant > abandonBloque)
+                        DescendreSansSeGarer($"bloqué depuis {pilote.AttenteDevant:0} s ({pilote.Etat}{(pilote.Obstacle != null ? $", « {pilote.Obstacle} »" : "")})");
                     break;
                 case Etape.Descend:
                     if (Time.time >= finEtape) Descendre();
@@ -240,6 +257,17 @@ namespace Ranch
             detail = quoi;
             finEtape = Time.time + duree;
             Debug.Log($"Circulation (PNJ en voiture) : {name} — {quoi}.", this);
+        }
+
+        // Il ne se gare pas (bloqué, pas d'itinéraire) : frein à main là où il est, il ouvre, descend (Descendre : le cerveau reprend la
+        // main et le mène à pied ; l'essai : la boutique). La voiture reste là ; Gare reste faux.
+        void DescendreSansSeGarer(string pourquoi)
+        {
+            Debug.LogWarning($"Circulation (PNJ en voiture) : {name} — {pourquoi} : il laisse la voiture là et finit à pied.", this);
+            if (pilote) pilote.Arreter();
+            Gare = false;
+            if (portiere && !portiere.Ouverte) portiere.Basculer();
+            Passer(Etape.Descend, $"{pourquoi} : descend", 0.7f);
         }
 
         void Echouer(string pourquoi)

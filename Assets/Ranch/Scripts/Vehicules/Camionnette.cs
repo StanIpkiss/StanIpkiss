@@ -102,8 +102,9 @@ namespace Ranch
 
         protected override string Refus(Mains mains)
         {
-            if (mains.PouleTenue) return "Mets d'abord la poule dans la benne";
-            if (mains.BeteMenee) return $"Fais monter {mains.BeteMenee.Nom} dans la remorque";
+            // l'état, pas le conseil (règle « aucun texte d'aide », audit 2026-11-17)
+            if (mains.PouleTenue) return "Les mains sont prises par la poule";
+            if (mains.BeteMenee) return $"Tu mènes déjà {mains.BeteMenee.Nom}";
             return base.Refus(mains);
         }
 
@@ -133,7 +134,7 @@ namespace Ranch
                     ? $"Monter dans {nom} (le stock est plein, il reste {benneLot.quantite:0} de {benneLot.Nom})"
                     : $"Monter dans {nom} (le stock contient du {stock.Contenu.Nom}, impossible de verser)";
             if (RemorqueAccrochee && !benneLot.Vide && PresDe(placeStock))
-                return $"Monter dans {nom} (décroche la remorque pour te garer au stock et verser)";
+                return $"Monter dans {nom} (remorque attachée)";
             return !benneLot.Vide ? $"Monter dans {nom} ({benneLot.Nom} : {benneLot.quantite:0})" : texte;
         }
 

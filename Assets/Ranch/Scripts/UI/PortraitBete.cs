@@ -169,7 +169,27 @@ namespace Ranch
             foreach (var p in photos.Values) if (p) Object.Destroy(p);
             photos.Clear();
             montree = null;
-            image.enabled = false;
+            if (image) image.enabled = false;   // déjà détruite avec le menu (Detruire depuis OnDestroy)
+        }
+
+        // Le menu détruit (changement de scène, fin du Play) : tout ce que la photo a créé est rendu (sinon la mémoire de la carte graphique reste prise).
+        public void Detruire()
+        {
+            Oublier();
+            if (filmeur)
+            {
+                filmeur.targetTexture = null;
+                Object.Destroy(filmeur.gameObject);
+            }
+            filmeur = null;
+            if (cible)
+            {
+                cible.Release();
+                Object.Destroy(cible);
+            }
+            cible = null;
+            if (brute) Object.Destroy(brute);
+            brute = null;
         }
 
         // ───── le décor de la photo : un ciel, des collines, un pré (dessiné une fois) ─────

@@ -325,6 +325,9 @@ namespace Ranch
             int manquants = ServicesRestants;
             for (int m = 0; donnes && m < Liste.Length; m++)
                 if (FaitsDe(m) < NombreDe(m)) Objectifs.Echouer(PrefixeObjectif + m, Texte(m));
+            // jamais allé voir la secrétaire : son objectif ne peut plus se faire, il prend une croix lui aussi (2026-11-17, audit : il
+            // restait affiché pour toujours ; rechargé en « raté », il n'est plus remis)
+            if (!donnes) Objectifs.Echouer(CleSecretaire, TexteSecretaire);
             if (paiementsPortes > 0) Objectifs.Echouer(CleArgent, TexteArgent);   // trop tard : l'argent n'est plus attendu
             paiementsPortes = 0;
             argentPorte = 0;

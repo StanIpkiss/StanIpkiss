@@ -41,6 +41,8 @@ namespace Ranch
         [SerializeField] int maison = -1;
 
         VoitureVolee voiture;
+        // L'habitant posé près de la voiture (PoserTemoin) : suivi pour n'en poser qu'un, et le retirer si la mission recommence.
+        GameObject temoin;
         Transform chef;
         AnneauSol anneau;
         Vector3 place;
@@ -139,8 +141,17 @@ namespace Ranch
             var ou = QuartierResidentiel.Trottoir(voisin ? voisin : lot);
             var modele = modeles[Random.Range(0, modeles.Length)];
             if (!modele) return;
-            var habitant = Instantiate(modele, ou, Quaternion.LookRotation(-(voisin ? voisin : lot).forward, Vector3.up));
-            habitant.name = modele.name + " (vol des Reed)";
+            RetirerTemoin();   // jamais deux (une mission confiée de nouveau)
+            temoin = Instantiate(modele, ou, Quaternion.LookRotation(-(voisin ? voisin : lot).forward, Vector3.up));
+            temoin.name = modele.name + " (vol des Reed)";
+        }
+
+        // Retire l'habitant posé pour le vol (la mission recommence). Mission finie (réussie, annulée) : il reste, il fait sa vie dans le
+        // quartier (un PNJ ne disparaît pas sous les yeux du joueur) ; il n'est pas sauvé, il ne revient donc pas au chargement.
+        void RetirerTemoin()
+        {
+            if (temoin) Destroy(temoin);
+            temoin = null;
         }
 
         // ───── Chaque image ─────
@@ -428,6 +439,7 @@ namespace Ranch
             Objectifs.Retirer(CleVoler);
             Objectifs.Retirer(CleRamener);
             RendreVoitureALaMaison();
+            RetirerTemoin();
             etat = Etat.Aucun;
             maison = -1;
             aborde = false;
@@ -446,9 +458,15 @@ namespace Ranch
             instance.maison = valeurs[1];
             if (instance.etat == Etat.AVoler || instance.etat == Etat.ARamener || instance.etat == Etat.Livree)
             {
-                // la voiture revient devant sa maison, fermée : il faut la voler de nouveau
+                // la voiture revient devant sa maison, fermée : il faut la voler de nouveau ; l'habitant témoin revient aussi, près d'elle
+                // (comme quand le chef confie le vol ; 2026-11-17, audit : il n'était pas reposé)
                 instance.etat = Etat.AVoler;
-                if (instance.PoserVoiture(instance.maison)) Objectifs.Ajouter(CleVoler, TexteVoler);
+                if (instance.PoserVoiture(instance.maison))
+                {
+                    Objectifs.Ajouter(CleVoler, TexteVoler);
+                    var lots = QuartierResidentiel.Lots();
+                    if (instance.maison >= 0 && instance.maison < lots.Count) instance.PoserTemoin(lots, instance.maison);
+                }
                 else instance.etat = Etat.Aucun;
             }
             else if (instance.etat == Etat.Reussi)

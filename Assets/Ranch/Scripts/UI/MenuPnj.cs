@@ -72,7 +72,13 @@ namespace Ranch
             mains.Joueur.RegardBloque = true;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            imagesAReverrouiller = 0;
+            SonsInterface.Ouverture();   // le son d'ouverture des menus (pancarte prise) ; ouvert ailleurs, c'est l'autre interface qui le joue
         }
+
+        // Après la fermeture : dans l'éditeur, Échap libère le curseur juste après qu'on l'a verrouillé (souris invisible, caméra figée) ;
+        // on le reverrouille encore quelques images (comme MenuFlottant).
+        int imagesAReverrouiller;
 
         protected void Fermer()
         {
@@ -83,6 +89,7 @@ namespace Ranch
                 FermerAilleurs();
                 return;
             }
+            if (panneau && panneau.activeSelf) SonsInterface.Fermeture();   // seulement s'il était ouvert : pas de son pour un menu déjà fermé
             if (panneau) panneau.SetActive(false);
             if (!mains) return;
             mains.MiniJeuEnCours = false;
@@ -90,12 +97,22 @@ namespace Ranch
             mains.Joueur.RegardBloque = false;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+            imagesAReverrouiller = 3;
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
         }
 
         void Update()
         {
-            if (!panneau || !panneau.activeSelf) return;
+            if (!panneau || !panneau.activeSelf)
+            {
+                if (imagesAReverrouiller > 0 && mains && !mains.MenuOuvert)
+                {
+                    imagesAReverrouiller--;
+                    Cursor.lockState = CursorLockMode.Locked;
+                    Cursor.visible = false;
+                }
+                return;
+            }
             var clavier = Keyboard.current;
             bool fermer = FermeAuClavier && Time.frameCount != frameOuverture && clavier != null
                 && (clavier[toucheFermer].wasPressedThisFrame || clavier.escapeKey.wasPressedThisFrame);

@@ -92,6 +92,15 @@ namespace Ranch
         static ReseauRoutier charge;
         public static ReseauRoutier Charge => charge ? charge : charge = Resources.Load<ReseauRoutier>(NomRessource);
 
+        // (2026-11-17, audit) En Play rapide, l'asset chargé reste en mémoire d'un Play à l'autre, et avec lui « occupees » (un champ
+        // d'instance de ScriptableObject : PlayRapide ne le remet pas) : les places prises au Play d'avant restaient prises pour toujours.
+        // Au début de chaque Play, avant la scène, on vide les places prises de tout réseau déjà chargé.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ViderPlacesPrises()
+        {
+            foreach (var r in Resources.FindObjectsOfTypeAll<ReseauRoutier>()) r.occupees.Clear();
+        }
+
         // ───── Les VOIES, telles qu'elles sont PEINTES (2026-11-16, Benjamin : « il prend la mauvaise voie ; regarde les flèches gauche et
         // droite, elles disent quelle voie prendre ; la voie de droite permet de tourner à droite ou d'aller en face ») ─────
         // Le ruban de route (ConstructeurRoutesKitRuban) répète la chaussée du modèle « copies » fois de chaque côté de l'axe, de 0,3 m

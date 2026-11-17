@@ -197,7 +197,7 @@ palier de `ReglagesRanch.paliersBoucher` (médaille pour le premier, couronne en
 **Barre de défilement de « Tes bêtes »** (2026-11-10) : rail fin brun pâle à droite de la liste, poignée brune (plus foncée au survol,
 attrapable), qui n'apparaît que s'il y a plus de bêtes que de place (`ScrollbarVisibility.AutoHide`) ; la molette marche aussi. La
 scène d'essai pose cinq bêtes (deux excellentes, une supérieure, deux refusées dont une trop vieille).
-**Les dessins de Benjamin** (2026-11-10 : une vache et une hache, traits noirs sur blanc) : convertis par `Tools/Icones/convertir_dessins.py`
+**Les dessins de Benjamin** (2026-11-10 : une vache et une hache, traits noirs sur blanc) : convertis par `Tools/Icones/convertir_dessins.py <dessins> <sortie> [vache.png] [hache.png]`
 (Python + PIL : traits → blanc opaque, fond → transparent, intérieur trouvé par remplissage depuis le bord ; la vache reçoit l'intérieur
 à peine teinté et les traits des morceaux dans la bête seulement ; la hache sort pleine et en contour) dans `Resources/Commerces/`
 (`Vache_Decoupe`, `Hache`, `Hache_Contour`). `IconesBoucher.DeBenjamin(nom)` les charge ; `Decoupe()` = la vache, `Couperets()` = la
@@ -230,8 +230,8 @@ plus gros et plus gras (titre 46, critères 24 gras, valeurs 25, exigences 21 me
 **Scène d'essai** (2026-11-10, Benjamin : « c'est long de lancer le jeu pour tester l'interface ») : « Ranch > Essais > Scène d'essai du
 menu du boucher » ouvre `Assets/Ranch/Essais/MenuBoucher.unity` (créée la 1re fois ; « Refaire… » la reconstruit) : sol, lumière,
 caméra, le boucher (PnjBoucher), `ApercuMenuBoucher`. Play : trois bêtes d'essai réglées d'après ses paliers, puis
-`MenuBoucher.OuvrirApercu` (sans joueur : `MenuFlottant.OuvrirSansJoueur`, et `Obtenir` crée son propre canvas s'il n'y a pas
-d'InterfaceJeu) ; [Espace] ou R le rouvre avec des bêtes neuves. Le menu montre le TYPE de la bête (Vache, Taureau, Veau…) au lieu de
+`MenuBoucher.OuvrirApercu` (sans joueur : `MenuFlottant.OuvrirSansJoueur`, et `Obtenir` met les menus sur leur propre canvas « Menus (canvas) »,
+toujours depuis le 2026-11-17, au-dessus du HUD et visible même HUD masqué) ; [Espace] ou R le rouvre avec des bêtes neuves. Le menu montre le TYPE de la bête (Vache, Taureau, Veau…) au lieu de
 sa description de fiche.
 **Textures et bouton doré** (2026-11-10, Benjamin : « le fond est bien, il manque un peu de texture » ; « Vendre » pas assez lisible →
 doré + pièce « € ») : `TexturesCommerce` (dessinées par code, 1 px par unité) : `Papier` (grain, fibres, variations douces, bords un peu

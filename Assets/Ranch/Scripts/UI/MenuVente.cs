@@ -23,6 +23,7 @@ namespace Ranch
         protected override void Awake()
         {
             base.Awake();
+            SonsInterface.Brancher(boutonVendre, clic: false);   // survol, refus s'il est grisé ; la vente joue son propre son
             boutonVendre.onClick.AddListener(Vendre);
             if (!texteTitre)
             {
@@ -41,7 +42,10 @@ namespace Ranch
 
         void Vendre()
         {
-            acheteur.Vendre(acheteur.BeteApportee(mains));
+            var bete = acheteur.BeteApportee(mains);
+            if (!bete || acheteur.RefusPour(bete) != null) { SonsInterface.Sons.commun.refus.Jouer(); return; }
+            MenuBoucher.JouerSonVente();   // le son de la transaction, comme le boucher et les commerces
+            acheteur.Vendre(bete);
             Fermer();
         }
 

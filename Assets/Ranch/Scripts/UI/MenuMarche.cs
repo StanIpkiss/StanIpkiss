@@ -105,8 +105,8 @@ namespace Ranch
             refus = RefusPoule(),
             limite = 1,
             details = "Adulte · pond des œufs, mange des graines",
-            description = "Une poule adulte : elle pond des œufs dans un poulailler, à condition d'avoir à manger et à boire. " +
-                          "Achetée, elle arrive dans tes bras : pose-la dans un poulailler [G].",
+            // ce qu'elle est, sans mode d'emploi ni touche (règle « aucun texte d'aide », audit 2026-11-17)
+            description = "Une poule adulte : elle pond des œufs dans un poulailler, à condition d'avoir à manger et à boire.",
             donner = () =>
             {
                 var poule = Instantiate(modelePoule, pointArrivee.position, pointArrivee.rotation);

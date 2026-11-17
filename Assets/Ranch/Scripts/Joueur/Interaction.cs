@@ -119,7 +119,6 @@ namespace Ranch
             }
 
             // Un cheval sellé, visé, les mains vides : la touche de dépose reprend la selle.
-            Cheval.ToucheDesseller = texteToucheLacher;
             if (clavier != null && !mains.Occupe && mains.Inventaire.EnMain == null && clavier[reglages.toucheLacherSeau].wasPressedThisFrame && cameraJoueur
                 && Physics.Raycast(new Ray(cameraJoueur.transform.position, cameraJoueur.transform.forward), out RaycastHit viseeCheval, porteeInteraction, ~0, QueryTriggerInteraction.Ignore))
             {

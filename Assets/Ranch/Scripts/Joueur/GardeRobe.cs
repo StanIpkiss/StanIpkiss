@@ -10,9 +10,11 @@ namespace Ranch
     //  - les vêtements qu'il POSSÈDE (chapeaux, hauts, pantalons, chaussures, lunettes ; reconnus par leur emplacement et leur nom dans le
     //    catalogue des pièces) ;
     //  - la TENUE qu'il porte (ces cinq emplacements et leurs couleurs ; la tête, les cheveux, la peau… restent ceux de sa fiche de base).
-    // Écrite tout de suite à chaque changement dans Application.persistentDataPath/garde_robe.json (la carte principale n'a pas encore
-    // de sauvegarde de partie : celle-ci marche partout) ; relue au premier besoin de chaque Play. DANS L'ÉDITEUR : rien sur le disque
-    // (essais) sauf si ReglagesRanch.sauverGardeRobeDansEditeur est coché ; sauvegardeActive décoché : rien n'est lu ni écrit. Au tout début : il possède ce que porte sa fiche de base (catalogue.ficheJoueur).
+    // DANS LA PARTIE (2026-11-17, audit : le fichier global garde_robe.json suivait le joueur d'une partie à l'autre) : la garde-robe est
+    // gardée en mémoire pendant le Play et sauvée AVEC LA PARTIE (Sauvegarde : Instantane / Restaurer, [F5], parties [F10], passage du
+    // tutoriel à la carte). Une nouvelle partie repart de la garde-robe de départ (RepartirDeZero). L'ancien fichier global
+    // (persistentDataPath/garde_robe.json, écrit avant le 2026-11-17) n'est plus écrit : il n'est relu que pour une ancienne sauvegarde
+    // qui n'avait pas la garde-robe (RestaurerAncienFichier). Au tout début : il possède ce que porte sa fiche de base (catalogue.ficheJoueur).
     // Pour plus tard : un vêtement gagné ou récupéré → GardeRobe.Donner(piece).
     public static class GardeRobe
     {
@@ -22,15 +24,16 @@ namespace Ranch
             CataloguePiecesPnj.Emplacement.Chaussures, CataloguePiecesPnj.Emplacement.Lunettes,
         };
 
+        // (publics : la sauvegarde de la partie les contient ; mêmes champs que l'ancien fichier global, qui se relit donc tel quel)
         [Serializable]
-        class Porte
+        public class Porte
         {
             public string emplacement, piece;   // piece vide : rien à cet emplacement
             public Color couleur;
         }
 
         [Serializable]
-        class Donnees
+        public class Donnees
         {
             public int version = 2;   // 2 : chaque vêtement possédé avec sa couleur
             public List<string> possedes = new List<string>();   // « Emplacement/nom »
@@ -44,18 +47,53 @@ namespace Ranch
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Oublier() { donnees = null; tenue = null; }
 
+        // L'ancien fichier global (avant le 2026-11-17) : seulement relu, pour une ancienne sauvegarde.
         static string Fichier => Path.Combine(Application.persistentDataPath, "garde_robe.json");
-        // Sur le disque : dans le jeu (build) ; dans l'éditeur, seulement si « Sauver la garde-robe dans l'éditeur » est coché (2026-11-11,
-        // Benjamin : « je suis en mode debug, je teste, j'achète : il ne faut pas que ça me fasse des fichiers ») ; jamais si la
-        // sauvegarde est coupée (sauvegardeActive).
-        static bool Active
+
+        // Une copie indépendante (la partie sauvée ne partage rien avec la garde-robe en cours).
+        static Donnees Copie(Donnees d) => d == null ? new Donnees() : JsonUtility.FromJson<Donnees>(JsonUtility.ToJson(d)) ?? new Donnees();
+
+        // ───── Avec la partie (Sauvegarde) ─────
+
+        // Ce qu'il possède et porte, à mettre dans la partie sauvée.
+        public static Donnees Instantane() => Copie(Lire());
+
+        // La garde-robe d'une partie rechargée (la tenue sera refaite au prochain besoin).
+        public static void Restaurer(Donnees sauvee)
         {
-            get
+            donnees = Copie(sauvee);
+            OublierTenue();
+        }
+
+        // La tenue faite pour ce Play (copie de la fiche par Instantiate) est détruite avant d'être oubliée (2026-11-17, relecture : remise
+        // à null seulement, la copie restait en mémoire) ; elle sera refaite au prochain besoin.
+        static void OublierTenue()
+        {
+            if (tenue) UnityEngine.Object.Destroy(tenue);
+            tenue = null;
+        }
+
+        // Une partie sauvée avant le 2026-11-17 (sans garde-robe) : l'ancien fichier global, s'il existe (sauvegarde coupée dans les
+        // réglages : non) ; sinon la garde-robe de départ.
+        public static void RestaurerAncienFichier()
+        {
+            OublierTenue();
+            donnees = new Donnees();
+            var r = ReglagesRanch.Charges;
+            if ((r && !r.sauvegardeActive) || !File.Exists(Fichier)) return;
+            try { donnees = JsonUtility.FromJson<Donnees>(File.ReadAllText(Fichier)) ?? new Donnees(); }
+            catch (Exception e)
             {
-                var r = ReglagesRanch.Charges;
-                if (r && !r.sauvegardeActive) return false;
-                return !Application.isEditor || (r && r.sauverGardeRobeDansEditeur);
+                Debug.LogError($"Ranch : ancienne garde-robe illisible ({Fichier}) : {e.Message}. La garde-robe repart de celle de départ.");
+                donnees = new Donnees();
             }
+        }
+
+        // Une nouvelle partie : la garde-robe de départ (ce que porte sa fiche de base, ajouté au prochain besoin).
+        public static void RepartirDeZero()
+        {
+            donnees = null;
+            OublierTenue();
         }
 
         // Un vêtement possédé = une pièce DANS UNE COULEUR (2026-11-11, Benjamin : « il peut acheter un haut vert, et le même haut d'une autre
@@ -67,33 +105,8 @@ namespace Ranch
         public static string Teinte(CataloguePiecesPnj cat, CataloguePiecesPnj.Emplacement e, GameObject piece, Color couleur) =>
             couleur.a <= 0f || e == CataloguePiecesPnj.Emplacement.Lunettes ? "origine" : ColorUtility.ToHtmlStringRGB(couleur);   // (cowboy : par couleur aussi, 2026-11-12)
 
-        static Donnees Lire()
-        {
-            if (donnees != null) return donnees;
-            donnees = new Donnees();
-            if (!Active || !File.Exists(Fichier)) return donnees;
-            try { donnees = JsonUtility.FromJson<Donnees>(File.ReadAllText(Fichier)) ?? new Donnees(); }
-            catch (Exception e)
-            {
-                Debug.LogError($"Ranch : garde-robe illisible ({Fichier}) : {e.Message}. Gardée en .illisible, la garde-robe repart de zéro.");
-                try { File.Copy(Fichier, Fichier + ".illisible", true); } catch (Exception) { }
-                donnees = new Donnees();
-            }
-            return donnees;
-        }
-
-        static void Ecrire()
-        {
-            if (!Active || donnees == null) return;
-            try
-            {
-                string temporaire = Fichier + ".tmp";
-                File.WriteAllText(temporaire, JsonUtility.ToJson(donnees, true));
-                if (File.Exists(Fichier)) File.Replace(temporaire, Fichier, Fichier + ".bak");
-                else File.Move(temporaire, Fichier);
-            }
-            catch (Exception e) { Debug.LogError($"Ranch : la garde-robe n'a pas pu être sauvegardée ({Fichier}) : {e.Message}"); }
-        }
+        // La garde-robe en cours (vide au premier besoin d'une partie neuve : Tenue y ajoute ce que porte sa fiche de base).
+        static Donnees Lire() => donnees ??= new Donnees();
 
         // L'emplacement d'une pièce dans le catalogue (Aucun : ce n'est pas un vêtement vendu).
         public static CataloguePiecesPnj.Emplacement EmplacementDe(CataloguePiecesPnj cat, GameObject piece)
@@ -143,7 +156,7 @@ namespace Ranch
             return liste;
         }
 
-        // Un vêtement de plus, dans cette couleur (acheté, gagné, récupéré) : sauvegardé tout de suite.
+        // Un vêtement de plus, dans cette couleur (acheté, gagné, récupéré) : sauvé avec la partie.
         public static void Donner(CataloguePiecesPnj cat, GameObject piece, Color couleur)
         {
             var e = EmplacementDe(cat, piece);
@@ -152,7 +165,6 @@ namespace Ranch
             string cle = Cle(e, piece, Teinte(cat, e, piece, couleur));
             if (d.possedes.Contains(cle)) return;
             d.possedes.Add(cle);
-            Ecrire();
         }
 
         // Les vêtements qu'il possède à cet emplacement, dans au moins une couleur (dans l'ordre du catalogue) : ce que montre l'armoire.
@@ -191,21 +203,19 @@ namespace Ranch
             else
             {
                 // tout début : ce que porte sa fiche de base est à lui, dans ses couleurs
-                bool change = false;
                 foreach (var e in Vetements)
                 {
                     var piece = tenue.PieceDe(e);
                     if (!piece) continue;
                     var couleur = e == CataloguePiecesPnj.Emplacement.Lunettes ? Color.clear : tenue.CouleurVetement(e);
                     string cle = Cle(e, piece, Teinte(cat, e, piece, couleur));
-                    if (!d.possedes.Contains(cle)) { d.possedes.Add(cle); change = true; }
+                    if (!d.possedes.Contains(cle)) d.possedes.Add(cle);
                 }
-                if (change) Ecrire();
             }
             return tenue;
         }
 
-        // Il garde cette tenue (achat, armoire) : sauvegardée tout de suite.
+        // Il garde cette tenue (achat, armoire) : sauvée avec la partie.
         public static void Porter(ProfilPnj nouvelle)
         {
             if (!nouvelle) return;
@@ -224,18 +234,9 @@ namespace Ranch
                 });
             }
             d.tenueSauvee = true;
-            Ecrire();
         }
 
-#if UNITY_EDITOR
-        [UnityEditor.MenuItem("Ranch/Effacer la garde-robe du joueur (vêtements possédés et tenue)")]
-        static void Effacer()
-        {
-            if (File.Exists(Fichier)) File.Delete(Fichier);
-            donnees = null;
-            tenue = null;
-            Debug.Log($"Ranch : garde-robe effacée ({Fichier}).");
-        }
-#endif
+        // (2026-11-17 : le menu « Ranch/Effacer la garde-robe du joueur » est retiré : la garde-robe va avec la partie, « Nouvelle partie »
+        // ou l'effacement des sauvegardes la remettent à celle de départ.)
     }
 }

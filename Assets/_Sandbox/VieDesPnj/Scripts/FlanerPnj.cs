@@ -4,16 +4,17 @@ using UnityEngine;
 namespace Ranch
 {
     // Un PNJ qui FAIT SA VIE dehors (2026-11-14, Benjamin : « ajoute un PNJ qui fait sa vie, et s'il voit le joueur il passe un coup de
-    // fil ») : il se promène autour de chez lui, s'arrête un moment, repart. Dans le quartier résidentiel, il va d'un trottoir de maison à
-    // un autre ; ailleurs, vers un point libre au hasard autour de son départ. Il ne fait que donner des ordres à son corps (CorpsPnj : la
-    // marche, les virages, le sol) ; le chemin passe par Chemin (A*, comme les employés et les commerçants). Témoin (TemoinPnj) : posé avec
-    // lui ; pendant un appel ou une conversation, sa promenade attend.
-    // LE SOIR (2026-11-14, Benjamin : « les habitants sont chez eux le soir, pas tous ») : à `heureRentree`, il rentre chez lui (la maison
-    // la plus proche de son départ), passe la porte et n'est plus là (ni vu, ni témoin) jusqu'à `heureSortie` ; chaque soir, il a
-    // `chanceDehorsLeSoir` de rester dehors.
+    // fil ») : il se promène autour de son point de départ, s'arrête un moment, repart. Dans le quartier résidentiel, il va d'un trottoir
+    // de maison à un autre ; ailleurs, vers un point libre au hasard autour de son départ. Il ne fait que donner des ordres à son corps
+    // (CorpsPnj : la marche, les virages, le sol) ; le chemin passe par Chemin (A*, comme les employés et les commerçants). Témoin
+    // (TemoinPnj) : posé avec lui ; pendant un appel ou une conversation, sa promenade attend.
+    // C'est un FIGURANT sans maison : celui posé par le vol des Reed près de la voiture, ceux de la scène d'essai des témoins.
+    // (2026-11-17, Benjamin : « le promeneur ne doit plus disparaître ») : il ne rentre plus « chez lui » le soir pour y devenir
+    // invisible. Un promeneur qui doit avoir une maison devient un habitant (CerveauPnj : « Commerçant et promeneur : en faire des
+    // habitants ») : s'il a un cerveau, cette promenade se coupe (le cerveau décide, flâner compris).
     public class FlanerPnj : MonoBehaviour
     {
-        [Tooltip("Il se promène jusqu'à cette distance (m) de son point de départ.")]
+        [Tooltip("Il se promène jusqu'à cette distance (m) de son point de départ. (Devenu habitant : recopié dans « Rayon Flaner » de son cerveau.)")]
         [SerializeField] float rayonPromenade = 45f;
         [Tooltip("Il ne va pas plus près que ça (m) : une vraie promenade, pas trois pas.")]
         [SerializeField] float distanceMin = 8f;
@@ -22,69 +23,42 @@ namespace Ranch
         [Tooltip("Rayon de son corps pour le calcul du chemin (A*).")]
         [SerializeField] float rayon = 0.3f;
 
-        [Header("Le soir, chez lui")]
-        [Tooltip("Heure du jeu où il rentre chez lui.")]
+        // (Ses heures du soir ne servent plus au figurant, qui ne rentre plus se cacher : elles sont gardées pour l'outil qui en fait
+        // un habitant, qui les recopie dans le créneau « Dormir » de sa maison : ce sont les réglages de Benjamin.)
+        [Header("Le soir (seulement quand il devient habitant)")]
+        [Tooltip("Heure du jeu où il rentre chez lui : recopiée par « Commerçant et promeneur : en faire des habitants » comme début du créneau « Dormir » de sa maison.")]
         [SerializeField] float heureRentree = 20.5f;
-        [Tooltip("Heure du jeu où il ressort.")]
+        [Tooltip("Heure du jeu où il ressort : fin du créneau « Dormir » de sa maison (même outil).")]
         [SerializeField] float heureSortie = 7f;
-        [Tooltip("Chance (0 à 1), chaque soir, qu'il reste dehors quand même.")]
-        [SerializeField, Range(0f, 1f)] float chanceDehorsLeSoir = 0.3f;
 
         [Header("Lecture (en Play)")]
         [SerializeField] string activite;
 
-        Vector3 depart, porte;
+        Vector3 depart;
         float finPause;
-        bool enRoute, rentre, cache, dehorsCeSoir;
-        int soirTire = -1;
+        bool enRoute;
         Transform[] ignores;
-        Temps temps;
         readonly List<Vector3> chemin = new List<Vector3>();
         CorpsPnj corps;
         CorpsPnj Corps => corps ? corps : corps = CorpsPnj.De(transform);
 
+        public float RayonPromenade => rayonPromenade;
+        public float HeureRentree => heureRentree;
+        public float HeureSortie => heureSortie;
+
         void Start()
         {
+            // un habitant (cerveau) : c'est lui qui décide, la promenade est l'une de ses actions (flâner)
+            if (GetComponent<CerveauPnj>()) { enabled = false; return; }
             depart = transform.position;
             ignores = new[] { transform };
-            temps = FindAnyObjectByType<Temps>();
             if (!GetComponentInChildren<TemoinPnj>()) gameObject.AddComponent<TemoinPnj>();
             finPause = Time.time + Random.Range(0.5f, 3f);
-            // chez lui : la maison du quartier la plus proche de son départ (sinon : son départ)
-            porte = depart;
-            float meilleur = float.MaxValue;
-            foreach (var lot in QuartierResidentiel.Lots())
-            {
-                float d = (lot.position - depart).sqrMagnitude;
-                if (d < meilleur) { meilleur = d; porte = QuartierResidentiel.DevantPorte(lot); }
-            }
-        }
-
-        // Le soir (de heureRentree à heureSortie) ; le soir tiré (dedans ou dehors) change chaque jour.
-        bool Soir(out bool dedans)
-        {
-            dedans = false;
-            if (!temps) return false;
-            float h = temps.Heure % 24f;
-            bool soir = h >= heureRentree || h < heureSortie;
-            if (!soir) return false;
-            int numero = h >= heureRentree ? temps.Jour : temps.Jour - 1;   // après minuit : toujours le soir d'avant
-            if (numero != soirTire)
-            {
-                soirTire = numero;
-                dehorsCeSoir = Random.value < chanceDehorsLeSoir;
-            }
-            dedans = !dehorsCeSoir;
-            return true;
         }
 
         void Update()
         {
             if (Corps.Suspendu || TemoinPnj.OccupeDe(transform) || DialoguePnj.Parle(transform)) return;
-
-            Soir(out bool dedans);
-            if (dedans) { Rentrer(); return; }
-            if (cache) Sortir();
 
             if (enRoute)
             {
@@ -102,43 +76,6 @@ namespace Ranch
                 activite = "se promène";
             }
             else finPause = Time.time + 2f;   // rien de libre : il réessaie un peu plus tard
-        }
-
-        // Il marche jusqu'à sa porte, puis n'est plus là.
-        void Rentrer()
-        {
-            if (cache) return;
-            if (!rentre)
-            {
-                rentre = true;
-                enRoute = false;
-                chemin.Clear();
-                if (!Chemin.Trouver(transform.position, porte, rayon, ignores, chemin)) { chemin.Clear(); chemin.Add(porte); }
-                Corps.SuivreChemin(chemin);
-                activite = "rentre chez lui";
-                return;
-            }
-            if (!Corps.Arrive) return;
-            Cacher(true);
-            activite = "chez lui";
-        }
-
-        // Le matin (ou un soir où il ressort) : il sort de chez lui, devant sa porte.
-        void Sortir()
-        {
-            Cacher(false);
-            rentre = false;
-            finPause = Time.time + Random.Range(1f, 4f);
-            activite = "sort de chez lui";
-        }
-
-        // Dedans : ni vu (rendus), ni touché (colliders), ni témoin.
-        void Cacher(bool oui)
-        {
-            cache = oui;
-            foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = !oui;
-            foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = !oui;
-            foreach (var t in GetComponentsInChildren<TemoinPnj>(true)) t.enabled = !oui;
         }
 
         // Un but : le trottoir d'une maison du quartier (s'il y en a autour), sinon un point libre au hasard ; et un chemin pour y aller.

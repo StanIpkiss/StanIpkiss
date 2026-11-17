@@ -81,6 +81,20 @@ namespace Ranch
         // Sans réglages chargés (scène de test), des sons vides : le silence.
         public static SonsDeLInterface Sons => ReglagesRanch.Charges ? ReglagesRanch.Charges.sonsInterface : Vides;
 
+        // L'ouverture et la fermeture d'un menu : les sons de pancarte, comme les commerces (MenuCommerce, MenuBoucher, MenuRappelVehicule).
+        public static void Ouverture() => Sons.pancartes.prise.Jouer();
+        public static void Fermeture() => Sons.pancartes.raccrochage.Jouer();
+
+        // Les sons d'un bouton Unity (anciens panneaux de magasin, vente, bilan) : survol s'il répond, clic (si « clic »), refus s'il est
+        // grisé. clic faux : le menu joue lui-même le son de son action (la vente, l'achat). Appelé une fois par bouton, AVANT ses autres
+        // AddListener : le clic sonne même si l'action ferme le menu. Le rappeler ne double rien.
+        public static void Brancher(UnityEngine.UI.Button bouton, bool clic = true)
+        {
+            if (!bouton || bouton.GetComponent<SonsBouton>()) return;
+            bouton.gameObject.AddComponent<SonsBouton>().bouton = bouton;
+            if (clic) bouton.onClick.AddListener(() => Sons.commun.clic.Jouer());
+        }
+
         // Une source en 2D, qui survit aux scènes et joue même en pause : une libre, sinon la plus ancienne.
         public static AudioSource Source
         {
@@ -104,6 +118,30 @@ namespace Ranch
                 suivante = (suivante + 1) % NombreSources;
                 return sources[suivante];
             }
+        }
+    }
+
+    // Le survol et le refus d'un bouton Unity, posé par SonsInterface.Brancher (jamais dans une scène). Seulement l'entrée, l'appui et le
+    // clic : pas d'EventTrigger, qui prendrait aussi la molette et empêcherait la liste autour de défiler.
+    public class SonsBouton : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerDownHandler,
+        UnityEngine.EventSystems.IPointerClickHandler
+    {
+        [System.NonSerialized] public UnityEngine.UI.Button bouton;
+        // L'état du bouton à l'appui : un clic qui le grise (achat du dernier exemplaire) ne joue pas en plus le refus.
+        bool actifAAppui;
+
+        public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData _)
+        {
+            if (bouton && bouton.IsInteractable()) SonsInterface.Sons.commun.survol.Jouer();
+        }
+
+        public void OnPointerDown(UnityEngine.EventSystems.PointerEventData _) => actifAAppui = bouton && bouton.IsInteractable();
+
+        // Grisé : le bouton ne fait rien, on entend le refus (le clic, lui, est joué par son onClick).
+        public void OnPointerClick(UnityEngine.EventSystems.PointerEventData evenement)
+        {
+            if (!bouton || evenement.button != UnityEngine.EventSystems.PointerEventData.InputButton.Left) return;
+            if (!actifAAppui && !bouton.IsInteractable()) SonsInterface.Sons.commun.refus.Jouer();
         }
     }
 }

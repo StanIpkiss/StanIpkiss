@@ -70,8 +70,8 @@ namespace Ranch
             porteur.Pancarte = null;
             porteur = null;
             FinLecture();
-            panneau.gameObject.SetActive(true);
-            fiche.Cacher();
+            if (panneau) panneau.gameObject.SetActive(true);
+            if (fiche) fiche.Cacher();
         }
 
         // ───── La lecture (la même pour toutes les pancartes) ─────
@@ -92,7 +92,71 @@ namespace Ranch
         {
             lue = false;
             SonsInterface.Sons.pancartes.raccrochage.Jouer();
-            if (SourisLibre) StartCoroutine(ReverrouillerLeCurseur());
+            if (!SourisLibre) return;
+            // (Désactivée, elle ne peut plus lancer de coroutine : le curseur est reverrouillé tout de suite.)
+            if (isActiveAndEnabled) StartCoroutine(ReverrouillerLeCurseur());
+            else
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+        }
+
+        // Désactivée (ou détruite) pendant la lecture : son LateUpdate ne ramènerait plus la caméra, qui restait en plongée avec le regard bloqué.
+        // La pancarte est raccrochée, et la caméra revient tout de suite à sa place, le regard libre.
+        // Sortie du Play, jeu quitté ou scène déchargée : pas de son de raccrochage ni de panneau réactivé (tout disparaît), seulement le regard et la caméra rendus.
+        void OnDisable()
+        {
+            if (!lue && !appliquee) return;
+            if (applicationQuittee || !gameObject.scene.isLoaded)
+            {
+                if (porteur && porteur.Pancarte == this) porteur.Pancarte = null;
+                porteur = null;
+                lue = false;
+                RendreLaCamera();
+                return;
+            }
+            if (porteur && fiche) Remettre();
+            else if (porteur)
+            {
+                porteur.Pancarte = null;
+                porteur = null;
+                FinLecture();
+            }
+            lue = false;
+            RendreLaCamera();
+        }
+
+        // Le jeu se ferme (ou le Play s'arrête dans l'éditeur) : Application.quitting arrive avant les OnDisable. Play rapide remet ce drapeau à faux.
+        static bool applicationQuittee;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void EcouterLaFermeture()
+        {
+            applicationQuittee = false;
+            Application.quitting -= QuandLeJeuSeFerme;
+            Application.quitting += QuandLeJeuSeFerme;
+        }
+
+        static void QuandLeJeuSeFerme() => applicationQuittee = true;
+
+        // La caméra à sa place d'avant la lecture, et le regard libéré.
+        void RendreLaCamera()
+        {
+            poids = 0f;
+            if (!camera)
+            {
+                appliquee = false;
+                return;
+            }
+            if (appliquee)
+            {
+                camera.localPosition = positionBase;
+                camera.localRotation = rotationBase;
+                appliquee = false;
+            }
+            var joueur = camera.GetComponentInParent<Joueur>();
+            if (joueur) joueur.RegardBloque = false;
         }
 
         // La caméra : en plongée pendant la lecture. Le regard reste bloqué tant qu'elle n'est pas revenue (le joueur ne la voit pas sursauter).
@@ -102,14 +166,7 @@ namespace Ranch
             poids = Mathf.MoveTowards(poids, lue ? 1f : 0f, Time.deltaTime / DureeCamera);
             if (poids <= 0f && !lue)
             {
-                if (appliquee)
-                {
-                    camera.localPosition = positionBase;
-                    camera.localRotation = rotationBase;
-                    var joueur = camera.GetComponentInParent<Joueur>();
-                    if (joueur) joueur.RegardBloque = false;
-                    appliquee = false;
-                }
+                if (appliquee) RendreLaCamera();
                 return;
             }
             appliquee = true;

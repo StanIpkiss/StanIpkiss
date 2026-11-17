@@ -1,6 +1,6 @@
 # Élevage du cheval : du sauvage au cheval monté
 
-Relu le 2026-11-12 (fiche allégée : historique retiré)
+Relu le 2026-11-17 (`PeauAnimee` prend les morphologies) ; avant : 2026-11-12 (fiche allégée : historique retiré)
 
 Voir aussi : `Education.md` (compétences de compétition et de particulier, fiche du box, stats), `Peur.md` (peur, désensibilisation), `Chevaux.md` (le cheval, l'écurie), `Animaux.md` (`BeteSauvage`, lasso), `Lavage.md` (lavage et brossage), `UI.md` (choix des actions).
 
@@ -67,7 +67,7 @@ Base commune `Chevaux/MiniJeuMousqueton.cs` (coque de la tête par `PeauAnimee`,
 ## Autour du cheval
 
 - **Le rond** (`Chevaux/RondDebourrage.cs`, `IEnclos`, prefab `Chevaux/RondDebourrage`) : enclos de douze côtés (rayon 7,7 m), sol de sable, barrière de pâturage. Gardé comme enclos ; le générateur y pose un cheval sauvage. Sa pancarte : `PancarteRond` (générique `IEnclos`, aussi sur la carrière).
-- **La caresse ordinaire** : `Cheval.PoserMainQuiCaresse` pose la main du joueur sur la peau visée (`PeauTouchee`, va-et-vient `amplitudeCaresse`, `frequenceCaresse`). **Provisoire** : Benjamin fera une vraie animation de caresse dans Blender. Douteux : `PeauTouchee` suppose `BakeMesh(false)` sans échelle, ce qui n'était plus vrai le 2026-10-29 ; à passer sur `PeauAnimee`.
+- **La caresse ordinaire** : `Cheval.PoserMainQuiCaresse` pose la main du joueur sur la peau visée (`PeauTouchee`, va-et-vient `amplitudeCaresse`, `frequenceCaresse`). **Provisoire** : Benjamin fera une vraie animation de caresse dans Blender. Depuis le 2026-11-17, `PeauTouchee` passe par `PeauAnimee` (plus de `BakeMesh`) ; `PeauAnimee` ajoute les blend shapes avant les os (morphologies Athlétique, Robuste comprises), comme le rendu.
 - **Viser le cheval en entier** : `Cheval.RayonTouche` / `Regarde` testent la boîte de son modèle (tête, queue, pattes), à `porteeInteraction` 3 m (`Interaction`), pas seulement la capsule.
 - **Ses actions en colonne** ([E] ouvre, molette, [E] fait ; `UI.md`, `ChoixActions`, `IActionsColonne`) : l'habituelle (monter, seller, laver…) puis Caresser, Brosser (brosse en main), licol et longe. Plus de roue ni d'« État » (2026-11-14 ; ses points se voient quand on le monte).
 - **Brossage et pelage** (`Pelage`, `Brosse`, `LavageCheval` en mode brosse) : entretien, voir `Lavage.md`. Un cheval sale ne se brosse pas (`saleteMaxPourBrosser` 0,5).

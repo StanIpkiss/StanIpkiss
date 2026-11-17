@@ -4,7 +4,7 @@
 cherche une voiture garée dans une allée (`QuartierResidentiel.VoitureGaree`) et n'en trouve plus. Il reviendra avec les voitures des
 habitants (vrais véhicules, circulation des PNJ, `Pnj.md`) : la voiture volée sera celle d'un habitant.
 
-Relu le 2026-11-14 (création). Codé, compile ; pas vu en jeu. Validé avec Benjamin le 2026-11-14 (`ClansMecaniques.md` bloc ★) :
+Relu le 2026-11-17 (audit : le témoin reposé au chargement) ; avant : 2026-11-14 (création). Codé, compile ; pas vu en jeu. Validé avec Benjamin le 2026-11-14 (`ClansMecaniques.md` bloc ★) :
 « les Reed peuvent demander au joueur de voler une voiture pour eux à un résident dans la ville, et ils effacent la dette du joueur ».
 
 ## Le déroulé
@@ -65,7 +65,8 @@ maison, objectifs retirés, dette de départ : `Dette.EssaiRemettre`).
 ## Sauvegarde
 
 `Sauvegarde.Partie.volReed` (état, maison ; `VolReed.Etat` : Aucun, AVoler, Reussi, Annule, ARamener, Livree — ajouter à la fin) ; en
-cours : la voiture revient, fermée, devant sa maison (à revoler) ; réussi : la voiture de décor de cette maison est cachée. `Dette.Instantane` : 7e valeur = effacée par les Reed.
+cours : la voiture revient, fermée, devant sa maison (à revoler), avec un habitant témoin près d'elle (le même tirage que `Confier` ; un
+seul à la fois, retiré par « tout recommencer » ; mission finie, il reste et fait sa vie) ; réussi : la voiture de décor de cette maison est cachée. `Dette.Instantane` : 7e valeur = effacée par les Reed.
 
 ## Pas encore
 

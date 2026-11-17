@@ -3,7 +3,7 @@
 Dossier : `Assets/Ranch/Scripts/Paturage/` (`Paturage`, `Barriere`, `Pancarte`, `Ratelier`).
 Prefabs : `Prefabs/Paturage/` (TerrainNiveau1…5, AbreuvoirSimple/Double/Source, Ratelier, Barriere). Les pâturages de
 départ sont construits dans chaque scène par le générateur.
-Relu le 2026-10-16.
+Relu le 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
 
 ## Paturage
 
@@ -14,7 +14,7 @@ Relu le 2026-10-16.
 - **Herbe** : une réserve commune `Herbe` (0 à `herbeMax`). Chaque image :
   − Occupants × `ConsommationHerbeParBeteParMinute` × minutes, et + `RepousseHerbeParMinute` s'il n'y a pas de bêtes
   (ou toujours, si `repousseSeulementSansBetes` est décoché). Plus il y a de bêtes, plus elle s'épuise vite : il faut
-  alterner. Le sol se colore : vert au-dessus de 50 %, abîmé entre 15 et 50 %, terre nue en dessous. `RestaurerHerbe`.
+  alterner. Le sol se colore : vert au-dessus de 50 %, abîmé entre 15 et 50 %, terre nue en dessous (sa copie du matériau, `sol.material`, est détruite avec le pâturage). `RestaurerHerbe`.
   `Brouter()` (2026-10-28) : une bête qui n'habite pas le pâturage (un cheval qui broute) use l'herbe cette image comme un occupant de plus.
 - **Horloge** : `temps` (Temps) → `DeltaMinutes`, lu par l'herbe et par les bœufs qui y vivent. Sans horloge : erreur,
   tout reste figé.
@@ -25,7 +25,7 @@ Relu le 2026-10-16.
 - **Râteliers** : `Ratelier` (d'origine), `Rateliers` (liste ; `AjouterRatelier`), `RatelierPour(position)`,
   `FoinDisponible`, événement `FoinDepose` (relayé depuis chaque râtelier).
 - **Barrières** : toutes les `Barriere` enfants. `BarriereOuverte()` (une ouverte au hasard, ou null),
-  `BarriereDeLaPorte` (la plus proche de `porte`), `DevantLaBarriere(b, recul)`, `DerriereLaBarriere(b, recul)`.
+  `BarriereDeLaPorte` (la plus proche de `porte` ; null sans `porte`), `DevantLaBarriere(b, recul)`, `DerriereLaBarriere(b, recul)`.
 - **Chemins** (pour la conduite du tutoriel) : `porte` (Transform, Z local vers l'intérieur). `CheminVers(autre)` : devant notre
   porte → notre porte → leur porte → devant, dedans → un point au hasard (suppose des pâturages convexes dont les
   portes se font face). `CheminDepuisDehors()` : pour une bête échappée.

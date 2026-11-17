@@ -1,6 +1,6 @@
 # Animaux : bœufs, poules, cervidés, bêtes sauvages
 
-Relu le 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
 
 - Code : `Assets/Ranch/Scripts/Animaux/` (`Animal`, `Bovin`, `Veau`, `Poule`, `PouleAnimation`, `BeteSauvage`, `IApprivoisable`, `Detresse`, `SonsBetes`, `Cervide` ; `Bruits` : voir `Docs/Peur.md`).
 - Prefabs : `Prefabs/Animaux/` (Bovin, Vache, Taureau, Veau, Poule, TaureauNoir, Cerf, Biche, Wapiti). Ceux de `Prefabs/Decor` (VacheDecor, PouleDecor…) sont des maquettes sans script.
@@ -108,6 +108,7 @@ Tous ses réglages sont sur le prefab (sauf la note des nourritures et `secondes
 - Harde (`harde`) autour de sa clairière (`centre`, `rayon`) : broute (`pauseBroute`, « Tete » baissée de `angleBroute`), marche (`vitesseMarche`).
 - Fuite : joueur à moins de `distanceFuite` (à pied) ou `distanceFuiteMonte` (cheval, véhicule) → `Alerter` : la harde proche (`alerte`) galope (`vitesseFuite`) à l'opposé, revient en arc vers la clairière ; calme au-delà de `distanceCalme`. Biche plus craintive, wapiti plus lent.
 - Inactif à plus de 400 m. Ne s'attrape pas.
+- Le joueur suivi est `Joueur.Actuel`, relu à chaque image (comme `BeteSauvage`, 2026-11-17) : un joueur recréé au chargement est suivi ; avant, il était cherché une seule fois au `Start`.
 
 ## BeteSauvage + IApprivoisable
 

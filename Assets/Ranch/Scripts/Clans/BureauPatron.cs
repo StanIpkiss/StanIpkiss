@@ -24,12 +24,25 @@ namespace Ranch
         [SerializeField] Vector3 tailleBureau = new Vector3(11.6f, 2.4f, 3.3f);
         [Tooltip("Le joueur ne suit pas : plus loin que ça (m) du PNJ, la visite est abandonnée.")]
         [SerializeField] float distanceAbandon = 25f;
+        [Tooltip("Le PNJ rentre à son poste : au plus tard après ces secondes, la visite est finie (coincé en route), on peut en refaire une.")]
+        [SerializeField, Min(1f)] float retourMax = 20f;
+        [Tooltip("L'aller : au plus tard après ces secondes (PNJ coincé en route, ou joueur qui n'entre pas dans le bureau), la visite est " +
+                 "abandonnée et le PNJ rentre à son poste.")]
+        [SerializeField, Min(1f)] float allerMax = 60f;
 
         public Clan Clan => clan;
         bool visite;
 
         void OnEnable() => Tous.Add(this);
-        void OnDisable() => Tous.Remove(this);
+
+        // L'intérieur désactivé en pleine visite (2026-11-17, relecture) : la visite est arrêtée et finie (sinon `visite` restait vrai et
+        // plus personne ne pouvait accompagner le joueur).
+        void OnDisable()
+        {
+            Tous.Remove(this);
+            StopAllCoroutines();
+            visite = false;
+        }
 
         public static BureauPatron PlusProche(Vector3 position, Clan clan)
         {
@@ -61,26 +74,35 @@ namespace Ranch
         // La visite ne donne que des ORDRES au corps (CorpsPnj, la base des déplacements : marche, virages, portes, conversation…).
         IEnumerator Visite(Transform pnj, Mains mains)
         {
-            visite = true;
             var corps = CorpsPnj.De(pnj);
+            if (!corps)
+            {
+                Debug.LogWarning($"Ranch : {pnj.name} n'a pas de corps (CorpsPnj) : il ne peut pas accompagner le joueur chez le patron.", this);
+                yield break;
+            }
+            visite = true;
             Vector3 poste = pnj.position;
             Vector3 faceAuPoste = corps.Avant;
 
-            // 1. elle y va (le joueur suit)
+            // 1. elle y va (le joueur suit) ; 2. elle attend qu'il entre. Les deux ensemble : `allerMax` secondes au plus (2026-11-17,
+            // relecture : sans délai, un PNJ coincé ou un joueur resté à la porte gardaient la visite ouverte pour toujours). Le PNJ ou le
+            // joueur disparus : abandon aussi.
             var aller = new List<Vector3>();
             foreach (var point in chemin) if (point) aller.Add(point.position);
             corps.SuivreChemin(aller);
-            bool abandon = false;
-            while (!corps.Arrive && !abandon)
+            float limiteAller = Time.time + allerMax;
+            bool Abandonner() => !pnj || !corps || !mains || Time.time > limiteAller
+                                 || Vector3.Distance(PositionJoueur(mains), pnj.position) > distanceAbandon;
+            bool abandon;
+            while (!(abandon = Abandonner()) && !corps.Arrive) yield return null;
+            if (!abandon)
+                while (!(abandon = Abandonner()) && !Dedans(PositionJoueur(mains))) yield return null;
+            if (abandon && Time.time > limiteAller)
+                Debug.LogWarning($"Ranch : visite chez le patron abandonnée après {allerMax:0} s (PNJ pas arrivé, ou joueur pas entré dans le bureau).", this);
+            if (!pnj || !corps)
             {
-                abandon = Vector3.Distance(PositionJoueur(mains), pnj.position) > distanceAbandon;
-                yield return null;
-            }
-            // 2. elle attend qu'il entre
-            while (!abandon && !Dedans(PositionJoueur(mains)))
-            {
-                abandon = Vector3.Distance(PositionJoueur(mains), pnj.position) > distanceAbandon;
-                yield return null;
+                visite = false;
+                yield break;
             }
             // 3. elle retourne à son poste (par le chemin à l'envers) ; le patron parle
             var retour = new List<Vector3>();
@@ -94,7 +116,12 @@ namespace Ranch
                 if (patron && !MenuDialogue.Ouverte) patron.Aborder(mains);   // c'est lui qui parle le premier (sans « être tout près »)
                 else if (!patron) Debug.LogWarning("Ranch : aucun PNJ qui parle dans le bureau du patron (poser le PatronFox dans la pièce).", this);
             }
-            while (!corps.Arrive) yield return null;
+            // elle rentre à son poste ; coincée en route (porte, obstacle) ou disparue, la visite se termine quand même au bout de
+            // `retourMax` secondes (2026-11-17, audit : sans délai, `visite` restait vrai et plus personne ne pouvait accompagner le joueur)
+            float limite = Time.time + retourMax;
+            while (pnj && corps && !corps.Arrive && Time.time < limite) yield return null;
+            if (pnj && corps && !corps.Arrive)
+                Debug.LogWarning($"Ranch : {pnj.name} n'est pas revenu(e) à son poste en {retourMax:0} s : visite terminée quand même.", this);
             visite = false;
         }
 

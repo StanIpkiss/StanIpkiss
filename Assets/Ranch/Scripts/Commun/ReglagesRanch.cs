@@ -471,8 +471,10 @@ namespace Ranch
         public Vector2Int prixHauts = new Vector2Int(70, 80);
         [Tooltip("Prix des chaussures (pas encore décidé : 50 à 60 € en attendant).")]
         public Vector2Int prixChaussures = new Vector2Int(50, 60);
-        [Tooltip("Décoché (par défaut) : dans l'éditeur, la garde-robe (vêtements achetés, tenue) n'est ni lue ni écrite sur le disque : elle " +
-                 "vit le temps du Play (essais, débogage) et repart de la tenue de base au Play suivant. Dans le jeu (build), elle est toujours sauvegardée.")]
+        // (gardé pour ne pas perdre la valeur sérialisée ; caché : il ne sert plus)
+        [HideInInspector]
+        [Tooltip("Ne sert plus depuis le 2026-11-17 : la garde-robe (vêtements achetés, tenue) suit la partie (sauvée avec elle par [F5], " +
+                 "les parties [F10] et le passage du tutoriel à la carte).")]
         public bool sauverGardeRobeDansEditeur;
 
         // La fourchette d'une sorte de vêtement (rang : 0 lunettes, 1 chapeau, 2 pantalon, 3 haut, 4 chaussures).

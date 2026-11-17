@@ -1,6 +1,6 @@
 # Éducation des chevaux : compétences de compétition et de particulier
 
-Relu le 2026-11-12 (fiche allégée : historique retiré)
+Relu le 2026-11-17 (objectif unique de la séance de la corde) ; avant : 2026-11-12
 
 Voir aussi : `Elevage.md` (du sauvage au cheval monté : approche, rodéo, licol, longe, races), `Peur.md` (désensibilisation, peur en jeu), `Chevaux.md` (le cheval, l'écurie, les soins), `MiniJeux.md`.
 
@@ -107,6 +107,7 @@ Codée, pas essayée : voir `Peur.md` (`SeanceDesensibilisation`, `ObjetEffrayan
 - **Séance** : faux taureau sur son rail (`courseRail` 4 m, `vitessesRail` 2/3/4 m/s), lasso prêté puis repris.
 - **Une seule zone de lancer** (trois ne se comprenaient pas) : rectangle de traits jaunes (`tailleZone` 7 × 3 m, `traitZone`), qui **change d'endroit à chaque manche** (`limiteZoneX/Z`, `ecartZones` 4 m, `distancesZone` 6-9 / 9-12 / 12-14,5 m ; le lasso porte à 16 m). Verte quand le cheval y est. **Le lancer se juge quand il part** (`Lasso.EnVol`) : tiré hors zone, il ne compte pas.
 - Dès la prise, temps compté (`dureesTenue` 8/7/6 s, anneau `RepereCalme`) : poser la corde sur la selle, descendre, [E] sur lui = une prise. `prisesAFaire` 3, `erreursPourPerdre` 2 ; un lancer raté ne compte pas. 3 séances = 100 %.
+- Objectif : un seul but pour toute la séance, « Immobiliser le faux taureau » (un point par prise, un rouge par erreur), coché quand la séance est réussie ; plus d'étapes écrites (Benjamin, 2026-11-17) : la zone jaune/verte, le viseur sur la selle, l'anneau du temps et [E] sur le faux taureau les montrent. À surveiller : rien ne dit de descendre après la prise ; si un joueur bloque là, proposer un repère visuel à Benjamin.
 - Refusé : « le prendre en mouvement dès la 2e séance » (refus muet incompréhensible).
 - **Pas fait** : bêtes sauvages (`BeteSauvage` n'est pas `ITenuParCheval`), limite de temps hors séance. **Pas essayé.**
 

@@ -44,8 +44,9 @@ namespace Ranch
             {
                 groupe = groupe, nom = nom, image = image, prix = prix, details = details, limite = 1,
                 description = description + " Acheté, il t'attend garé juste devant le magasin.",
-                refus = vehicule.activeSelf ? "Possédé" : !mains.Inventaire.Possede(requis) ? manque : null,
-                donner = () => vehicule.SetActive(true),
+                // pas de véhicule garé dans la scène (champ vide) : pas encore en vente, au lieu d'une erreur
+                refus = !vehicule ? "Pas encore disponible" : vehicule.activeSelf ? "Possédé" : !mains.Inventaire.Possede(requis) ? manque : null,
+                donner = () => { if (vehicule) vehicule.SetActive(true); },
                 annonce = $"{nom} : garé devant le magasin",
             };
 
@@ -71,15 +72,15 @@ namespace Ranch
             return new List<Produit>
             {
                 Objet(eau, TypeObjet.Seau, imageSeau, r.prixSeau, Contenance(seau ? seau.Capacite : 0f),
-                    "Remplis-le à la source, puis vide-le dans un abreuvoir. Avec plusieurs seaux, tu portes plus d'eau à chaque voyage."),
+                    "Pour apporter l'eau de la source à l'abreuvoir."),
                 Objet(eau, TypeObjet.Bonbonne, imageBonbonne, r.prixBonbonne,
                     bonbonne && seau ? $"Contenance : {bonbonne.Capacite:0} (seau : {seau.Capacite:0})" : "",
                     "Même geste que le seau, avec plus d'eau à chaque aller-retour à pied."),
                 Vehicule(eau, "Voiture citerne", voitureCiterne, imageCiterne, r.prixCiterne, Contenance(cuve ? cuve.Capacite : 0f),
-                    "Une voiture avec une grosse cuve. Remplis-la à la source avec son tuyau et sa pompe, puis vide-la dans les abreuvoirs.",
+                    "Une voiture avec une grosse cuve, un tuyau et une pompe.",
                     TypeObjet.Bonbonne, "Achète d'abord une bonbonne"),
                 Objet(foin, TypeObjet.Brouette, imageBrouette, r.prixBrouette, Contenance(brouette ? brouette.ContenanceSimple : 0f),
-                    "Charge-la à la fourche au stock de la grange, puis vide-la dans un râtelier."),
+                    "Pour porter le foin jusqu'aux râteliers."),
                 Objet(foin, TypeObjet.BrouetteMoyenne, imageBrouette, r.prixBrouetteMoyenne,
                     brouette ? $"Contenance : {brouette.ContenanceMoyenne:0} (brouette simple : {brouette.ContenanceSimple:0})" : "",
                     "Une caisse plus grande : moins d'allers-retours entre la grange et les râteliers."),
@@ -93,7 +94,7 @@ namespace Ranch
                     "Un bac plus grand : plus d'eau entre deux passages, et plus de bêtes boivent en même temps."),
                 Objet(paturages, TypeObjet.AbreuvoirSource, imageAbreuvoirSource, r.prixAbreuvoirSource,
                     source ? $"Citerne : {source.CapaciteCiterne:0} · bac : {source.Capacite:0}" : "",
-                    "Un bac relié à sa propre citerne, qui le remplit toute seule. Remplis la citerne à la voiture citerne : elle tient très longtemps entre deux passages."),
+                    "Un bac relié à sa propre citerne, qui le remplit toute seule : elle tient très longtemps entre deux passages."),
                 Objet(paturages, TypeObjet.GrandRatelier, imageRatelier, r.prixGrandRatelier,
                     ratelier ? $"Contenance : {ratelier.ContenanceGrand:0} (petit : {ratelier.ContenancePetit:0})" : "",
                     "Remplace le petit râtelier d'un pâturage : plus de foin entre deux passages."),

@@ -341,26 +341,24 @@ namespace Ranch
             }
             ActualiserTextes();
             if (!EstSelle && SelleEnMain(mains) && !ADebourrer) return texteSeller;
-            // Les mains vides : la touche de dépose reprend la selle (voir Interaction).
-            bool peutDesseller = EstSelle && !cavalier && mains.Inventaire && mains.Inventaire.EnMain == null;
-            return peutDesseller ? texteMonterDesseller : texteMonter;
+            // Sellé, mains vides : la touche de dépose reprend toujours la selle (voir Interaction), et « Reprendre la selle » est dans la colonne
+            // des actions ; aucune touche écrite à l'écran (règle du 2026-10-28).
+            return texteMonter;
         }
 
-        // Les phrases de Decrire (appelé à chaque image quand on vise le cheval) : refaites seulement si son nom ou la touche de dépose change.
-        string textesNom, textesTouche, textePropre, texteLaver, texteSeller, texteMonter, texteMonterDesseller;
+        // Les phrases de Decrire (appelé à chaque image quand on vise le cheval) : refaites seulement si son nom change.
+        string textesNom, textePropre, texteLaver, texteSeller, texteMonter;
         bool textesPrets;
 
         void ActualiserTextes()
         {
-            if (textesPrets && textesNom == nom && textesTouche == ToucheDesseller) return;
+            if (textesPrets && textesNom == nom) return;
             textesPrets = true;
             textesNom = nom;
-            textesTouche = ToucheDesseller;
             textePropre = $"{nom} est propre";
             texteLaver = $"Laver {nom}";
             texteSeller = $"Seller {nom}";
             texteMonter = $"Monter sur {nom}";
-            texteMonterDesseller = $"Monter sur {nom}    [{ToucheDesseller}] Desseller";
         }
 
         // ───── Viser le cheval en entier ─────
@@ -571,10 +569,10 @@ namespace Ranch
         // crinière (« Criniere ») ;
         // recalculés dans leur pose de l'image (une fois par image au plus, seulement quand on caresse). Le point est le premier touché (moins de « portee » m) ;
         // la normale est celle de la peau (les mèches sont des cartes qui partent dans tous les sens), tournée vers le joueur.
+        // Les sommets viennent de PeauAnimee (calculés depuis les os, dans le monde), jamais de BakeMesh (son échelle dépend des parents) : aucun maillage créé.
         class MaillageCuit
         {
             public SkinnedMeshRenderer rendu;
-            public Mesh mesh;
             public readonly System.Collections.Generic.List<Vector3> sommets = new System.Collections.Generic.List<Vector3>();
             public int[] triangles;
             public int image = -1;
@@ -590,7 +588,7 @@ namespace Ranch
                 var liste = new System.Collections.Generic.List<MaillageCuit>();
                 foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>(true))
                     if (r.sharedMesh && (r.name == "Corps" || r.name.StartsWith("Pelage") || r.name == "Criniere"))
-                        liste.Add(new MaillageCuit { rendu = r, mesh = new Mesh(), triangles = r.sharedMesh.triangles });
+                        liste.Add(new MaillageCuit { rendu = r, triangles = r.sharedMesh.triangles });
                 // La peau d'abord : c'est elle qui donne la normale.
                 liste.Sort((a, b) => (b.rendu.name == "Corps").CompareTo(a.rendu.name == "Corps"));
                 surfaces = liste.ToArray();
@@ -610,7 +608,7 @@ namespace Ranch
             return true;
         }
 
-        // Le rayon et ce maillage (cuit dans sa pose de l'image) : la distance du premier triangle touché et sa normale (monde, vers le joueur).
+        // Le rayon et ce maillage (dans sa pose de l'image) : la distance du premier triangle touché et sa normale (monde, vers le joueur).
         static bool Toucher(MaillageCuit s, Ray rayon, float portee, out float distance, out Vector3 normale)
         {
             distance = portee;
@@ -618,14 +616,12 @@ namespace Ranch
             if (s.image != Time.frameCount)
             {
                 s.image = Time.frameCount;
-                // Sans l'échelle : le maillage cuit est dans le repère local du rendu, que sa matrice (échelle 2,8 du prefab comprise) ramène au monde. (Avec
-                // l'échelle « du rendu », celle de ses parents manquait : un cheval 2,8 fois trop petit, banc JoueurCaresse.)
-                s.rendu.BakeMesh(s.mesh, false);
-                s.mesh.GetVertices(s.sommets);
+                // Les sommets déjà dans le monde (os × pose de liaison × poids, échelles des parents comprises) : PeauAnimee, comme Salissure.
+                PeauAnimee.Sommets(s.rendu, s.sommets, null);
             }
-            // Le rayon dans le repère local (échelle comprise) : o + d·s correspond à origine + direction·s, « s » reste une distance du monde.
-            var t = s.rendu.transform;
-            Vector3 o = t.InverseTransformPoint(rayon.origin), d = t.InverseTransformVector(rayon.direction);
+            if (s.sommets.Count == 0) return false;
+            // Tout est dans le monde : la direction du rayon est unitaire, « s » est une distance du monde.
+            Vector3 o = rayon.origin, d = rayon.direction;
             var v_ = s.sommets;
             var tri = s.triangles;
             int trouve = -1;
@@ -651,7 +647,7 @@ namespace Ranch
             if (trouve < 0) return false;
             Vector3 n = Vector3.Cross(v_[tri[trouve + 1]] - v_[tri[trouve]], v_[tri[trouve + 2]] - v_[tri[trouve]]).normalized;
             if (Vector3.Dot(n, d) > 0f) n = -n;
-            normale = t.TransformDirection(n).normalized;
+            normale = n;
             return true;
         }
 
@@ -827,9 +823,6 @@ namespace Ranch
         [SerializeField] Transform dosSelle;
         [Tooltip("Place de la selle sur le dos, par rapport à ce qui la porte (le haut du corps du cheval).")]
         [SerializeField] Vector3 positionSelle = new Vector3(0f, 0.37f, -0.1f);
-
-        // La touche qui reprend la selle (posée par Interaction, comme celle du coffre).
-        public static string ToucheDesseller = "G";
 
         public Selle SelleSurLeDos { get; private set; }
         public bool EstSelle => SelleSurLeDos;

@@ -581,6 +581,23 @@ namespace Ranch
             motifActe = motif;
         }
 
+        // (2026-11-17, relecture) Désactivé ou détruit en tenant le corps (appel, fuite, venir parler) : le corps est rendu (les prises
+        // sont comptées : sans ça, il restait suspendu pour toujours), son icône d'appel part, et il n'est plus occupé (son cerveau
+        // attendait la fin de son occupation).
+        void OnDisable()
+        {
+            if (etatActuel != Etat.Rien) Passer(Etat.Rien);
+            if (icone) Destroy(icone.gameObject);
+            icone = null;
+            if (!corpsPris) return;
+            corpsPris = false;
+            // le corps qui existe (jamais en ajouter un pendant une destruction : CorpsPnj.De en poserait un)
+            var c = racine ? DialoguePnj.RacineDe(racine).GetComponent<CorpsPnj>() : null;
+            if (!c) return;
+            c.Courir(false);
+            c.Reprendre();
+        }
+
         void OnDestroy()
         {
             if (icone) Destroy(icone.gameObject);

@@ -108,7 +108,8 @@ namespace Ranch
         [SerializeField, Min(0f)] float bassinDebout = 0.9f;
 
         // COMMUN à toutes les étapes en pick-up (2026-11-17 : Stanley reste dans le pick-up pendant les courses ; l'étape du retour, une
-        // autre, doit savoir qu'il est déjà assis, sinon elle le faisait marcher depuis l'intérieur) : remis à zéro à chaque Play.
+        // autre, doit savoir qu'il est déjà assis, sinon elle le faisait marcher depuis l'intérieur) : remis à zéro à chaque Play ET à chaque
+        // scène chargée (2026-11-17, audit : après la fin du tutoriel ou un [F10] > Charger, le jeu croyait Stanley encore assis).
         static bool assis, stanleyABord;
         static PoseAssisePnj pose;
         static Transform parentStanley;
@@ -116,6 +117,20 @@ namespace Ranch
         static readonly System.Collections.Generic.List<Collider> collidersCoupes = new System.Collections.Generic.List<Collider>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Brancher()
+        {
+            RemettreAZero();
+            // un seul abonnement (retiré puis remis : Play rapide, sans rechargement du code)
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= SceneChargee;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += SceneChargee;
+        }
+
+        // Une scène qui en REMPLACE une autre (pas une scène ajoutée) : le Stanley d'avant n'existe plus.
+        static void SceneChargee(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            if (mode == UnityEngine.SceneManagement.LoadSceneMode.Single) RemettreAZero();
+        }
+
         static void RemettreAZero()
         {
             assis = stanleyABord = false;

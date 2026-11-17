@@ -309,6 +309,23 @@ namespace Ranch
             Corps.Reprendre();
         }
 
+        // (2026-11-17, relecture) Désactivé ou détruit en tenant le corps (combat, fuite, K.O.) : le corps est rendu (les prises sont
+        // comptées : sans ça, il restait suspendu pour toujours) et il n'est plus occupé (son cerveau attendait la fin du combat).
+        void OnDisable()
+        {
+            etatActuel = Etat.Rien;
+            etat = "calme";
+            enGarde = false;
+            impactA = -1f;
+            if (!corpsPris) return;
+            corpsPris = false;
+            // le corps déjà connu, sinon celui qui existe (jamais en ajouter un pendant une destruction)
+            var c = corps ? corps : DialoguePnj.RacineDe(transform).GetComponent<CorpsPnj>();
+            if (!c) return;
+            c.Courir(false);
+            c.Reprendre();
+        }
+
         // Essai : calme, vie pleine.
         public void Remettre()
         {

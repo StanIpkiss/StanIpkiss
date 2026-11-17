@@ -21,6 +21,7 @@ namespace Ranch
         protected override void Awake()
         {
             base.Awake();
+            SonsInterface.Brancher(boutonContinuer);   // survol et clic (avant Continuer : le clic sonne même si le menu se ferme) ; ouverture et fermeture : MenuPnj
             boutonContinuer.onClick.AddListener(Continuer);
         }
 

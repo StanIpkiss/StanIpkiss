@@ -56,6 +56,7 @@ Le joueur a un corps visible (modèle animé, voir `Docs/Joueur.md` « Corps du 
 
 - **Ne jamais ajouter de phrase pour expliquer une interaction ou des touches** : pas d'invite « [E] Descendre », pas de ligne de commandes (« [Z] pas · [Z] ×2 trot… »), pas d'indice « maintiens [E] : actions », pas d'aide de mini-jeu, pas de conseil. Ça vaut pour tout nouveau système.
 - L'information passe par des **images** (icônes, anneaux, la colonne des actions à côté de [E]) et par le **comportement du monde**, pas par du texte. Si une info paraît vraiment nécessaire, la proposer à Benjamin au lieu de la coder.
+- **Exception : le repère « Calmer le cheval » (`RepereApaiser`, accordée le 2026-11-04, confirmée le 2026-11-17)** : sa phrase courte et sa touche dans un carré restent. Aucune autre exception sans demander.
 - **Exception : les objectifs (règle du 2026-10-30).** Quand le joueur a un objectif, il est écrit en **phrase courte** à **gauche, au milieu de l'écran**, avec une **case** ; objectif fait : la case se **coche**, le texte passe en **vert**, puis disparaît (`Objectifs`, `Docs/UI.md`). Un objectif dit **quoi faire**, jamais quelle touche, et c'est un **vrai but** que le joueur doit accomplir et finir : pas chaque action pour y arriver (pas « poser la couverture »), et jamais un constat ou une explication (pas « il refuse la selle : pas assez d'Obéissance »).
 
 ## Les bruits font peur aux bêtes (règle du 2026-11-05, voir `Docs/Peur.md`)

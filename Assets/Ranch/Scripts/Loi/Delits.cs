@@ -65,6 +65,24 @@ namespace Ranch
             Denonces = 0;
         }
 
+        // Une scène qui en remplace une autre (fin du tutoriel, [F10] > Charger) : les actes de l'ancienne n'ont plus d'auteur ni de témoin,
+        // et le petit objet qui finissait les délits ponctuels est parti avec elle (2026-11-17, audit : un délit ponctuel restait « en
+        // cours » pour toujours). Ils sont oubliés, sans prévenir `Fini` (ses abonnés étaient dans l'ancienne scène). Les dénonciations et
+        // les affaires connues restent (la partie).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Brancher()
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= SceneChargee;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += SceneChargee;
+        }
+
+        static void SceneChargee(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            if (mode != UnityEngine.SceneManagement.LoadSceneMode.Single) return;
+            foreach (var acte in enCours) acte.fini = true;
+            enCours.Clear();
+        }
+
         // Un délit commence (il dure jusqu'à Finir).
         public static ActeDelit Commencer(Delit delit, Transform auteur, Transform objet = null)
         {

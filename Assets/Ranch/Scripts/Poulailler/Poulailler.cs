@@ -125,9 +125,10 @@ namespace Ranch
         public int MaxPoules => maxPoules > 0 ? maxPoules : nids.Length;
         public int NombreDePoules => poules.Count;
         public IReadOnlyList<Poule> Poules => poules;
-        public bool Plein => poules.Count >= MaxPoules;
+        // Les œufs qui couvent comptent : chacun garde la place de son poussin (sinon une poule posée la lui prenait, et il était refusé à l'éclosion).
+        public bool Plein => poules.Count + NombreDeCouvaisons >= MaxPoules;
 
-        // Une poule s'y installe (faux s'il est plein : elle reste dehors).
+        // Une poule s'y installe (faux s'il est plein : elle reste dehors). Le poussin qui éclot est déjà compté (Eclore lui donne la place de son œuf).
         public bool Accueillir(Poule poule)
         {
             if (poules.Contains(poule)) return true;
@@ -178,6 +179,8 @@ namespace Ranch
         {
             get
             {
+                // (Poulailler désactivé, sans Awake : pas encore de tableau.)
+                if (couves == null) return 0;
                 int n = 0;
                 for (int i = 0; i < couves.Length; i++) if (couves[i]) n++;
                 return n;
@@ -216,8 +219,26 @@ namespace Ranch
             Vector3 position = nids[i].position + Vector3.up * 0.05f;
             Destroy(couves[i]);
             couves[i] = null;
+            if (!ModelePouleRenseigne()) return;
             var poussin = Instantiate(modelePoule, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
             poussin.PreparerNaissance();
+            // Il prend tout de suite la place que son œuf gardait (avant son Start, où il demande à entrer : Accueillir le trouve déjà là),
+            // pour qu'aucune autre poule ne la prenne entre-temps. Seulement si son nid est dans l'enclos (sinon son Start ne le chercherait pas ici).
+            if (Contient(position) && !poules.Contains(poussin)) poules.Add(poussin);
+        }
+
+        // Le prefab de la poule manque : pas de poussin (un seul avertissement, au lieu d'un Instantiate(null) à chaque œuf).
+        bool modelePouleSignale;
+
+        bool ModelePouleRenseigne()
+        {
+            if (modelePoule) return true;
+            if (!modelePouleSignale)
+            {
+                modelePouleSignale = true;
+                Debug.LogWarning($"Ranch : {name} n'a pas de prefab de poule (champ « Modele Poule » vide) : les œufs qui couvent n'éclosent pas.", this);
+            }
+            return false;
         }
 
         bool NidPlein(int i) => !System.Array.Exists(oeufs[i], o => !o);
@@ -271,7 +292,7 @@ namespace Ranch
                 int n = oeufsSauves != null && i < oeufsSauves.Length ? oeufsSauves[i] : 0;
                 for (int k = 0; k < n && !NidPlein(i); k++) PoserOeuf(i);
                 float reste = eclosions != null && i < eclosions.Length ? eclosions[i] : -1f;
-                if (reste < 0f || !modeleOeuf || OeufsDans(i) > 0) continue;
+                if (reste < 0f || !modeleOeuf || OeufsDans(i) > 0 || !ModelePouleRenseigne()) continue;
                 var oeuf = Instantiate(modeleOeuf, nids[i]);
                 oeuf.transform.localPosition = Vector3.zero;
                 oeuf.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);

@@ -114,6 +114,17 @@ namespace Ranch
         bool actif;
 
         public bool Actif => actif;
+
+        // (2026-11-17, audit : une voiture bloquée devant laissait son PNJ assis pour toujours) Depuis combien de secondes il est ARRÊTÉ
+        // et attend : quelque chose devant lui, ou son tour au carrefour (après avoir marqué l'arrêt). 0 : il roule. ConducteurPnj
+        // abandonne la voiture au-delà de son seuil. Valable seulement si ses commandes sont lues (pas quand le joueur a le volant).
+        public float AttenteDevant => actif && debutAttente >= 0f && Time.time - derniereCommande < 0.5f ? Time.time - debutAttente : 0f;
+        float debutAttente = -1f, derniereCommande = -1f;
+
+        [Header("Mesure")]
+        [Tooltip("Écrit aussi la mesure de conduite dans la Console toutes les 2 s (elle va toujours dans Logs/Tests/conduite_pnj.txt dans l'éditeur).")]
+        [SerializeField] bool journalConsole;
+
         public bool Arrive { get; private set; }
         public IReadOnlyList<Vector3> Points => points;
         public Vector3 Vise { get; private set; }
@@ -140,6 +151,7 @@ namespace Ranch
             Arrive = false;
             actif = false;
             recule = false;
+            debutAttente = -1f;
             // garé nez dans une place ou une allée, la route derrière lui : il sort d'abord en MARCHE ARRIÈRE (étape 4, 2026-11-16)
             if (reseau && DoitReculer(reseau, place, out var sens))
             {
@@ -252,20 +264,23 @@ namespace Ranch
             index = 0;
             prochainArret = 0;
             arreteDepuis = -1f;
+            debutAttente = -1f;
             Destination = place;
             actif = true;
             etat = "roule";
             return true;
         }
 
-        public void Arreter() { actif = false; etat = "arrêté"; }
+        public void Arreter() { actif = false; etat = "arrêté"; debutAttente = -1f; }
 
         public bool Commandes(VehiculeAMoteur v, out float gaz, out float frein, out float tourner)
         {
             gaz = 0f; frein = 0f; tourner = 0f;
-            if (actif && recule) { Reculer(v, out gaz, out frein, out tourner); return true; }
+            derniereCommande = Time.time;
+            if (actif && recule) { debutAttente = -1f; Reculer(v, out gaz, out frein, out tourner); return true; }
             if (!actif || points.Count < 2)
             {
+                debutAttente = -1f;
                 frein = 1f;   // garé : frein à main
                 return true;
             }
@@ -349,6 +364,11 @@ namespace Ranch
                 voulue = Mathf.Min(voulue, Mathf.Sqrt(2f * freinConfort * Mathf.Max(0f, libre - distanceSecurite)));
                 if (libre < distanceSecurite + 0.5f) { voulue = 0f; etat = "attend (devant)"; }
             }
+            // arrêté à attendre (devant lui, ou son tour au carrefour après l'arrêt marqué) : depuis quand
+            bool attend = Mathf.Abs(vitesse) < 0.5f
+                          && (libre < distanceSecurite + 0.5f || (AttendALaBande && arreteDepuis >= 0f && Time.time - arreteDepuis >= tempsArret));
+            if (!attend) debutAttente = -1f;
+            else if (debutAttente < 0f) debutAttente = Time.time;
             vitesseVoulueKmh = voulue * 3.6f;
             if (Time.time >= prochaineMesure) Mesurer(vitesse, voulue, virage, libre);
 
@@ -471,8 +491,10 @@ namespace Ranch
                 route = $" | route : {Mathf.Abs(cote):0.0} m de l'axe côté {(cote >= 0f ? "DROIT" : "GAUCHE")}, voie attendue {reseau.Decalage(reseau.troncons[t]):0.0} m (demi-chaussée {reseau.troncons[t].demiChaussee:0.0})";
             }
             string ligne = $"{name} : {vitesse * 3.6f:0} km/h (voulue {voulue * 3.6f:0}) {etat} | virage {virage:0}° | "
-                           + $"{(libre < float.MaxValue ? $"obstacle « {Obstacle} » à {libre:0.0} m" : "rien devant")} | écart à l'itinéraire {EcartVoie:+0.0;-0.0} m{route}";
-            Debug.Log("Circulation (conduite) : " + ligne, this);
+                           + $"{(libre < float.MaxValue ? $"obstacle « {Obstacle} » à {libre:0.0} m" : "rien devant")} | écart à l'itinéraire {EcartVoie:+0.0;-0.0} m{route}"
+                           + $"{(AttenteDevant > 0f ? $" | arrêté depuis {AttenteDevant:0} s" : "")}";
+            // (2026-11-17, audit) la Console seulement si on la demande (avant : une ligne toutes les 2 s par voiture, même hors éditeur)
+            if (journalConsole) Debug.Log("Circulation (conduite) : " + ligne, this);
 #if UNITY_EDITOR
             try
             {
@@ -480,13 +502,24 @@ namespace Ranch
                 {
                     System.IO.Directory.CreateDirectory("Logs/Tests");
                     journal = new System.IO.StreamWriter("Logs/Tests/conduite_pnj.txt", false) { AutoFlush = true };
-                    UnityEditor.EditorApplication.playModeStateChanged += e => { if (e == UnityEditor.PlayModeStateChange.ExitingPlayMode) { journal?.Dispose(); journal = null; } };
+                    // un seul abonnement (avant : un de plus à chaque Play, sans rechargement des scripts)
+                    UnityEditor.EditorApplication.playModeStateChanged -= FermerJournal;
+                    UnityEditor.EditorApplication.playModeStateChanged += FermerJournal;
                 }
                 journal.WriteLine($"{Time.time,7:0.0}s {ligne}");
             }
             catch (System.Exception) { }
 #endif
         }
+
+#if UNITY_EDITOR
+        static void FermerJournal(UnityEditor.PlayModeStateChange e)
+        {
+            if (e != UnityEditor.PlayModeStateChange.ExitingPlayMode) return;
+            journal?.Dispose();
+            journal = null;
+        }
+#endif
 
         static float Plat(Vector3 v) => Vector3.ProjectOnPlane(v, Vector3.up).magnitude;
     }

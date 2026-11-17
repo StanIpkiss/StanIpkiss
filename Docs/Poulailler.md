@@ -7,7 +7,7 @@ nids, une mangeoire, un abreuvoir, un coffre, une barrière, une pancarte), Oeuf
 Mangeoire, MangeoireMoyenne, MangeoireGrande, AbreuvoirPoule (+ Moyen, Grand), BarrierePoulailler.
 Générateurs : `ConstructeurPoules`, `ConstructeurGraines`, `ConstructeurAbreuvoirPoule`,
 `ConstructeurBarrierePoulailler`, `ConstructeurStockage` (coffre).
-Relu le 2026-11-17 (journal du ramassage derrière `journalDebug`) ; avant : 2026-11-16.
+Relu le 2026-11-17 (journal du ramassage derrière `journalDebug` ; `Plein` compte les œufs qui couvent, poussin à sa place) ; avant : 2026-11-16.
 
 ## Poulailler
 
@@ -37,7 +37,7 @@ Relu le 2026-11-17 (journal du ramassage derrière `journalDebug`) ; avant : 202
   il grandit en `minutesCroissance`, ne pond pas avant). Il entre dans ce poulailler (`Poule.Start`).
 - Un nid qui couve ne sert plus à pondre (`ReserverNid` le saute) ; sa fiche dit « Un œuf couve : éclosion dans… ».
 - Une poule attrapée ou échappée ne tient plus de place (`Poule.Interagir`, `SortirParLaBarriere` : `Quitter`) ; reposée dans l'enclos, elle la reprend (`Accueillir`, refus si plein).
-- Place : `PlacePourCouver` = poules + œufs qui couvent < `MaxPoules` ; sinon « Poulailler plein ».
+- Place : `PlacePourCouver` = poules + œufs qui couvent < `MaxPoules` ; sinon « Poulailler plein ». Depuis le 2026-11-17, `Plein` (donc `Accueillir`) compte aussi les œufs qui couvent : une poule posée ne prend plus la place d'un poussin ; à l'éclosion, `Eclore` met le poussin tout de suite dans la liste (place de son œuf). Sans `modelePoule` : un avertissement, pas d'éclosion (ni de couvaison restaurée).
 - `modelePoule` est posé sur les trois prefabs par la migration « Mettre à jour les prefabs et les scènes » (étape
   « couvaison des poulaillers ») et par le générateur. Sauvegardé (voir plus bas).
 - Les poulaillers se vendent à l'agence foncière (170, 340, 510 : `prixPoulaillers`) : voir `Ferme.md`. Reste à faire : le poussin n'a pas de modèle propre (la poule en petit).

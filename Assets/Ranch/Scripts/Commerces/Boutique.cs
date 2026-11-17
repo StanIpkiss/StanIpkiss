@@ -121,15 +121,58 @@ namespace Ranch
         static void Donner(VehiculeEnVente vente, ProprietesJoueur.Propriete? livraison, Transform placeRetrait)
         {
             var modele = vente.vehicule;
+            var neuf = CopierVehicule(vente);
+            if (livraison.HasValue) ProprietesJoueur.Livrer(neuf, livraison.Value);
+            else if (placeRetrait) ProprietesJoueur.GarerSurPlace(neuf, placeRetrait);
+            else ProprietesJoueur.GarerSurPlace(neuf, modele.transform);
+            VehiculesDuJoueur.Ajouter(neuf, vente.nom);
+        }
+
+        // Un exemplaire neuf du véhicule exposé (qui reste en vitrine), garé provisoirement au-dessus de lui ; même nom que lui (c'est par
+        // ce nom que la sauvegarde retrouve son modèle).
+        static GameObject CopierVehicule(VehiculeEnVente vente)
+        {
+            var modele = vente.vehicule;
             var neuf = Instantiate(modele, modele.transform.position + Vector3.up * 50f, modele.transform.rotation);
             neuf.name = modele.name;
             var enVitrine = neuf.GetComponent<VehiculeEnVitrine>();
             if (enVitrine) DestroyImmediate(enVitrine);
             neuf.SetActive(true);
-            if (livraison.HasValue) ProprietesJoueur.Livrer(neuf, livraison.Value);
-            else if (placeRetrait) ProprietesJoueur.GarerSurPlace(neuf, placeRetrait);
-            else ProprietesJoueur.GarerSurPlace(neuf, modele.transform);
-            VehiculesDuJoueur.Ajouter(neuf, vente.nom);
+            return neuf;
+        }
+
+        // SAUVEGARDE (2026-11-17, audit : les véhicules achetés n'étaient pas sauvés) : recrée un véhicule acheté, par le même chemin que
+        // l'achat (copie du modèle exposé dont le nom est « modele »), à sa place sauvée, SANS payer, et le remet dans la liste des véhicules
+        // du joueur sous son nom (« nom »). Null : aucun magasin de la scène n'expose ce modèle.
+        public static GameObject RecreerVehicule(string modele, string nom, Vector3 position, Quaternion rotation)
+        {
+            if (string.IsNullOrEmpty(modele)) return null;
+            foreach (var boutique in FindObjectsByType<Boutique>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (var vente in boutique.vehicules)
+                {
+                    if (vente == null || !vente.vehicule || vente.vehicule.name != modele) continue;
+                    var neuf = CopierVehicule(vente);
+                    PlacerVehicule(neuf, position, rotation);
+                    VehiculesDuJoueur.Ajouter(neuf, string.IsNullOrEmpty(nom) ? vente.nom : nom);
+                    return neuf;
+                }
+            return null;
+        }
+
+        // Le véhicule posé exactement à cette place (comme ProprietesJoueur le gare : contrôleur coupé, corps physique arrêté).
+        static void PlacerVehicule(GameObject vehicule, Vector3 position, Quaternion rotation)
+        {
+            var controleur = vehicule.GetComponent<CharacterController>();
+            if (controleur) controleur.enabled = false;
+            vehicule.transform.SetPositionAndRotation(position, rotation);
+            if (controleur) controleur.enabled = true;
+            if (vehicule.TryGetComponent(out Rigidbody corps))
+            {
+                corps.position = position;
+                corps.rotation = rotation;
+                if (!corps.isKinematic) { corps.linearVelocity = Vector3.zero; corps.angularVelocity = Vector3.zero; }
+            }
+            Physics.SyncTransforms();
         }
 
         // La place de retrait de ce magasin (où ramener un véhicule perdu), sinon null.
@@ -303,7 +346,7 @@ namespace Ranch
             TypeObjet.Seau => "Pour apporter l'eau de la source à l'abreuvoir.",
             TypeObjet.Bonbonne => "Même geste que le seau, avec plus d'eau à chaque aller-retour.",
             TypeObjet.Panier => "Pour ramasser les œufs des nids.",
-            TypeObjet.Brouette or TypeObjet.BrouetteMoyenne => "Charge-la à la fourche, puis vide-la dans un râtelier.",
+            TypeObjet.Brouette or TypeObjet.BrouetteMoyenne => "Pour porter le foin jusqu'aux râteliers.",
             TypeObjet.Lasso => "Pour attraper les bêtes.",
             TypeObjet.Selle => "Pour monter le cheval.",
             TypeObjet.Licol => "Pour tenir et mener le cheval.",
@@ -312,7 +355,7 @@ namespace Ranch
             TypeObjet.TuyauArrosage => "Pour laver le cheval.",
             TypeObjet.AbreuvoirSimple => "Le même bac que celui offert avec chaque pâturage : un abreuvoir de plus, moins d'attente au bac.",
             TypeObjet.AbreuvoirDouble => "Un bac plus grand : plus d'eau entre deux passages, et plus de bêtes boivent en même temps.",
-            TypeObjet.AbreuvoirSource => "Un bac relié à sa propre citerne, qui le remplit toute seule. Remplis la citerne à la voiture citerne : elle tient très longtemps entre deux passages.",
+            TypeObjet.AbreuvoirSource => "Un bac relié à sa propre citerne, qui le remplit toute seule : elle tient très longtemps entre deux passages.",
             TypeObjet.GrandRatelier => "Remplace le petit râtelier d'un pâturage : plus de foin entre deux passages.",
             TypeObjet.AbreuvoirPouleSimple or TypeObjet.AbreuvoirPouleMoyen or TypeObjet.AbreuvoirPouleGrand =>
                 "Un abreuvoir de plus dans un poulailler : plus d'eau entre deux passages au seau, et plus de poules boivent en même temps.",

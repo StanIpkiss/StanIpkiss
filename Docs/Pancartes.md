@@ -1,7 +1,7 @@
 # Les pancartes : lire une planche tenue en main (la même logique pour toutes)
 
 Dossier : `Assets/Ranch/Scripts/` : `Paturage/Pancarte.cs` (la base), `UI/FichePancarte.cs` (la planche en main), `UI/PlancheCheval.cs` (la fiche d'un cheval, cliquable),
-`Chevaux/FicheCheval.cs` (la pancarte d'un box), `Joueur/Interaction.cs` (la touche qui raccroche). Relu le 2026-11-05 (panneaux de fiche horizontaux, vol de la fiche, préparation au chargement) ; avant : 2026-11-02.
+`Chevaux/FicheCheval.cs` (la pancarte d'un box), `Joueur/Interaction.cs` (la touche qui raccroche). Relu le 2026-11-17 (pancarte désactivée en pleine lecture : `OnDisable` la raccroche et rend la caméra tout de suite) ; avant : 2026-11-05 (panneaux de fiche horizontaux, vol de la fiche, préparation au chargement).
 
 Règle de Benjamin : **toutes les pancartes se lisent de la même façon**. Une nouvelle pancarte hérite de `Pancarte` et reçoit gratuitement tout ce qui suit ; elle ne réécrit rien de la lecture.
 
@@ -32,6 +32,7 @@ Pancarte du rond : prefab `Chevaux/PancarteRond`, posé dans le prefab du rond p
    Échap le libère). Les autres pancartes gardent le curseur verrouillé (la molette suffit pour faire défiler).
 6. **Raccrocher** : [E] ou Échap (`Interaction`, branche « mains.Pancarte » ; la fiche d'un cheval les gère elle-même dans `PlancheCheval` pour ne pas raccrocher dans la même image que celle qui l'ouvre), ou la pancarte
    se raccroche toute seule (le cheval de la fiche part du box, on le monte). `Pancarte.Remettre()` : la caméra revient, le panneau se réaffiche, la planche se cache.
+   Pancarte désactivée ou détruite en pleine lecture (2026-11-17) : `OnDisable` la raccroche (`Remettre`), remet la caméra à sa pose d'avant **sans transition** et libère le regard (sinon caméra bloquée en plongée) ; le curseur d'une fiche cliquable est reverrouillé tout de suite.
 
 ## La fiche du cheval vient au joueur (2026-11-05)
 

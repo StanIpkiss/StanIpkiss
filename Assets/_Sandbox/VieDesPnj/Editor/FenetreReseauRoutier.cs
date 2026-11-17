@@ -67,6 +67,22 @@ namespace Ranch.Editeur
         [OutilRanch("Ranch/Circulation : TOUT LANCER l'essai du carrefour (priorité à droite)")]
         static void LancerCarrefour() => LancerMode("carrefour", Ranch.EssaiConduite.LancerCarrefour);
 
+        // L'essai « le commerçant ferme et rentre dormir » (2026-11-17, Benjamin : « le commerçant et le promeneur ne doivent plus
+        // disparaître ») : hors Play, le Play démarre et le jeu lance l'essai (EssaiCommercantHabitant.CleUneFois) ; en Play, tout de suite.
+        // L'heure est mise 10 min avant sa fermeture, John devant le comptoir, la caméra le suit ; il ferme, part à pied et se couche chez lui.
+        [OutilRanch("Ranch/PNJ/TOUT LANCER : le commerçant ferme et rentre dormir")]
+        static void LancerCommercant()
+        {
+            if (!Application.isPlaying)
+            {
+                Ranch.EssaiCommercantHabitant.DemanderAuProchainPlay();   // (la demande ne vaut que 2 minutes)
+                Debug.Log("Essai commerçant : Play lancé ; l'essai « le commerçant ferme et rentre dormir » démarre avec la partie.");
+                EditorApplication.EnterPlaymode();
+                return;
+            }
+            Ranch.EssaiCommercantHabitant.Lancer();
+        }
+
         static void LancerMode(string mode, System.Action enPlay)
         {
             if (!Application.isPlaying)
@@ -173,6 +189,30 @@ namespace Ranch.Editeur
             if (ouvertHabitants)
             {
                 Explique("Ce que fait chaque habitant et pourquoi : son action, où, jusqu'à quelle heure, et ses besoins (0 = urgent, 100 = comblé). Le détail de chaque choix est dans le journal (partie 4).");
+                // l'essai du commerçant : il ferme sa boutique, rentre à pied chez lui et s'y couche, sans jamais disparaître
+                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                {
+                    Explique("<b>Essai : le commerçant ferme et rentre dormir.</b> L'heure est mise 10 min avant sa fermeture, John devant le comptoir, la caméra le suit. Journal : Logs/Tests/commercant_habitant.txt.");
+                    var grosEssai = new GUIStyle(GUI.skin.button) { fontSize = 13, fontStyle = FontStyle.Bold };
+                    if (GUILayout.Button(Application.isPlaying ? "TOUT LANCER : le commerçant (relancer remplace l'essai)" : "TOUT LANCER : le commerçant (démarre le Play)", grosEssai, GUILayout.Height(32f)))
+                        LancerCommercant();
+                    var essai = Application.isPlaying ? Ranch.EssaiCommercantHabitant.EnCours : null;
+                    if (essai)
+                    {
+                        var style = new GUIStyle(EditorStyles.boldLabel) { wordWrap = true };
+                        if (essai.Disparu) style.normal.textColor = new Color(1f, 0.45f, 0.4f);
+                        else if (essai.Reussi) style.normal.textColor = new Color(0.45f, 0.85f, 0.45f);
+                        EditorGUILayout.LabelField($"Étape : {essai.Etape}", style);
+                        EditorGUILayout.LabelField(essai.Detail, EditorStyles.wordWrappedMiniLabel);
+                        if (essai.Cerveau)
+                            using (new EditorGUILayout.HorizontalScope())
+                            {
+                                if (GUILayout.Button("Voir")) { AmenerJohn(essai.Cerveau.transform); Selectionner(essai.Cerveau.gameObject); }
+                                if (GUILayout.Button("Suivre")) CameraSuiviPnj.Suivre(essai.Cerveau.transform);
+                                if (GUILayout.Button("Journal")) Ouvrir("Logs/Tests/commercant_habitant.txt");
+                            }
+                    }
+                }
                 if (!Application.isPlaying) Explique("<i>En Play seulement.</i>");
                 else
                 {
@@ -184,8 +224,11 @@ namespace Ranch.Editeur
                             using (new EditorGUILayout.VerticalScope())
                             {
                                 EditorGUILayout.LabelField($"{c.name} : {c.Activite}", EditorStyles.boldLabel);
-                                string fin = c.FinAction >= 0f ? $" jusqu'à {Temps.FormatHeure(c.FinAction)}" : "";
-                                EditorGUILayout.LabelField($"{c.ActionEnCours} @ {c.LieuEnCours}{fin}", EditorStyles.miniLabel);
+                                string fin = c.FinAction >= 0f ? $" jusqu'à {Temps.FormatHeure(c.FinAction % 24f)}" : "";
+                                // un commerçant au travail : ce qu'il fait dans sa boutique (sa routine)
+                                var routine = c.GetComponent<RoutineCommercant>();
+                                string boutique = routine && routine.EnService ? $" — dans la boutique : {routine.Activite}" : "";
+                                EditorGUILayout.LabelField($"{c.ActionEnCours} @ {c.LieuEnCours}{fin}{boutique}", EditorStyles.wordWrappedMiniLabel);
                                 using (new EditorGUILayout.HorizontalScope())
                                     foreach (Besoin b in System.Enum.GetValues(typeof(Besoin)))
                                         EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(false, 16f), c.Niveau(b) / 100f, $"{b} {c.Niveau(b):0}");
@@ -233,6 +276,7 @@ namespace Ranch.Editeur
                     Bouton("Routes : ajouter les collisions", "les pieds et les roues se posent sur la route et le trottoir", ConstructeurScene.AjouterCollisionsRoutes);
                     Bouton("Poser les habitants et leurs lieux", "4 habitants, leurs maisons, le diner, les bancs (une fois)", PoserHabitants.Poser);
                     Bouton("Ouvrir les maisons des habitants", "porte, pièce, lit, table, fauteuil, passage d'entrée", ConstructeurScene.OuvrirMaisonsHabitants);
+                    Bouton("Commerçant et promeneur : habitants", "un cerveau, une vraie maison ouverte, le travail au comptoir aux mêmes heures : ils ne disparaissent plus (une fois)", ConstructeurScene.CommercantEtPromeneurHabitants);
                     Bouton("Refaire le lieu du diner", "ses places dans la salle", PoserHabitants.RefaireDiner);
                     Bouton("Donner un personnage aux habitants sans fiche", "une fiche tirée au hasard pour chacun", PoserHabitants.DonnerDesPersonnages);
                 }
@@ -369,7 +413,7 @@ namespace Ranch.Editeur
             // les habitants : leur activité au-dessus de la tête
             if (activites && Application.isPlaying)
                 foreach (var c in Object.FindObjectsByType<CerveauPnj>(FindObjectsSortMode.None))
-                    if (!c.Dedans && Pres(c.transform.position))
+                    if (Pres(c.transform.position))
                         Handles.Label(c.transform.position + Vector3.up * 2.2f, $"{c.name} : {c.Activite}", EditorStyles.whiteBoldLabel);
 
             // les voitures conduites par un PNJ : leur itinéraire (violet) et le point visé

@@ -46,9 +46,27 @@ namespace Ranch
         }
 
         // Ferme la conversation tout de suite (une réponse qui ouvre autre chose : un menu, un essayage…).
+        // Le son de fermeture attend l'image suivante : si un autre menu s'est ouvert à la place (le commerce joue « prise » dans la même image),
+        // il ne sonne pas, les deux se couvraient ; sinon (fin de conversation, joueur parti) il sonne comme d'habitude.
         public static void FermerMaintenant()
         {
-            if (instance && instance.EstOuvert) instance.Fermer();
+            if (!instance || !instance.EstOuvert) return;
+            instance.sansSonDeFermeture = true;
+            instance.Fermer();
+            instance.sansSonDeFermeture = false;
+            instance.sonFermetureApres = Time.frameCount;
+        }
+
+        bool sansSonDeFermeture;
+        int sonFermetureApres = -1;
+
+        protected override void Update()
+        {
+            base.Update();
+            if (sonFermetureApres < 0 || Time.frameCount <= sonFermetureApres) return;
+            sonFermetureApres = -1;
+            bool autreMenu = Mains && (Mains.MenuOuvert || Mains.MiniJeuEnCours);
+            if (!EstOuvert && !autreMenu) SonsInterface.Fermeture();
         }
 
         float fermetureDans = -1f;
@@ -159,6 +177,8 @@ namespace Ranch
 
         protected override void Fermer()
         {
+            if (EstOuvert && !sansSonDeFermeture) SonsInterface.Fermeture();
+            if (signe) signe.enabled = false;   // le signe de la suite ne doit pas revenir à la prochaine conversation
             base.Fermer();
             CacherInterface(false);
         }
@@ -256,7 +276,9 @@ namespace Ranch
             choisiAilleurs = null;   // un dialogue ordinaire (Ouvrir) ; Afficher le remet juste après
             choix.Clear();
             choix.AddRange(liste);
+            if (signe) signe.enabled = false;   // une conversation neuve : le pilote rallume le signe quand la phrase est finie
             RefaireReponses();
+            if (!EstOuvert) SonsInterface.Ouverture();
             OuvrirPour(mains);
             CacherInterface(true);
         }

@@ -107,7 +107,8 @@ namespace Ranch
         readonly RaycastHit[] impacts = new RaycastHit[16];
         Mains meneur;
         Lasso lasso;
-        Transform joueur;
+        // Le joueur actuel, lu à chaque usage (Joueur.Actuel) : un joueur recréé (chargement, nouvelle partie) ou arrivé après le Start est suivi.
+        static Transform joueur => Joueur.Actuel ? Joueur.Actuel.transform : null;
 
         void Awake()
         {
@@ -115,12 +116,6 @@ namespace Ranch
             cheval = GetComponent<Cheval>();
             etaitSauvage = sauvage;
             CommencerLiberte();
-        }
-
-        void Start()
-        {
-            var j = FindAnyObjectByType<Joueur>();
-            joueur = j ? j.transform : null;
         }
 
         void OnDisable()

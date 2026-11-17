@@ -32,20 +32,71 @@ namespace Ranch
         [Tooltip("Où la faire dans ce lieu (le lit pour dormir, la table pour manger…). Vide : une des places du lieu.")]
         public Transform place;
 
-        [Tooltip("Il n'est plus là pendant l'action (caché). À éviter (Benjamin, 2026-11-16 : « je ne t'ai jamais dit qu'ils doivent disparaître ») : gardé pour un cas sans intérieur.")]
-        public bool dedans;
+        // (2026-11-17 : l'ancienne case « dedans », qui cachait le PNJ pendant l'action, est retirée : personne ne disparaît.)
+
+        // UN HORAIRE À TENIR (2026-11-17, le travail du commerçant : mêmes heures que sa routine d'avant). Ici l'horaire n'est plus un
+        // biais : dans ses créneaux, l'action passe avant tout le reste ; il part à temps pour y être au début (le temps de marche) ; elle
+        // dure jusqu'à la fin du créneau (« duree » ne sert pas) ; hors créneau, elle est impossible. Il ne la commence jamais s'il
+        // arriverait après la fin du créneau (2026-11-17, relecture : avant, arrivé trop tard, il prenait le créneau du lendemain et
+        // « travaillait » toute la nuit). Sans aucun créneau, la case ne compte pas (une action comme les autres : `Horaire`).
+        [Tooltip("Un horaire à tenir (le travail) : dans ses créneaux, elle passe avant tout le reste, il part à temps pour y être au début, "
+                 + "et elle dure jusqu'à la fin du créneau (la durée ne sert pas) ; hors créneau, impossible ; il n'y va pas s'il arriverait "
+                 + "après la fin. Sans créneau, cette case ne compte pas.")]
+        public bool obligatoire;
+
+        // Un vrai horaire à tenir : obligatoire ET au moins un créneau.
+        public bool Horaire => obligatoire && creneaux != null && creneaux.Length > 0;
 
         public float Gain(Besoin b) => b == Besoin.Faim ? faim : b == Besoin.Repos ? repos : compagnie;
         public float DureeMoyenne => (duree.x + duree.y) / 2f;
+
+        // Minutes du jeu avant le début du prochain créneau (0 : on est dedans ; pas de créneau : 0).
+        public float MinutesAvantDebut(float heure)
+        {
+            if (creneaux == null || creneaux.Length == 0) return 0f;
+            float attente = float.MaxValue;
+            foreach (var c in creneaux)
+            {
+                if (DansUn(c, heure)) return 0f;
+                attente = Mathf.Min(attente, Mathf.Repeat(c.x - heure, 24f));
+            }
+            return attente * 60f;
+        }
+
+        // L'heure (peut passer 24) où finit le créneau en cours, sinon le prochain ; pas de créneau : maintenant + la durée moyenne.
+        public float FinCreneau(float heure)
+        {
+            if (creneaux == null || creneaux.Length == 0) return heure + DureeMoyenne / 60f;
+            float fin = float.MaxValue;
+            foreach (var c in creneaux)
+            {
+                float longueur = Mathf.Repeat(c.y - c.x, 24f);
+                if (longueur <= 0f) longueur = 24f;
+                if (DansUn(c, heure)) return heure + longueur - Mathf.Repeat(heure - c.x, 24f);
+                fin = Mathf.Min(fin, heure + Mathf.Repeat(c.x - heure, 24f) + longueur);
+            }
+            return fin;
+        }
+
+        // La fin du créneau visé depuis « heure » (celui en cours, sinon le prochain), au plus 24 : l'horloge s'arrête à minuit jusqu'à ce
+        // que le joueur dorme, un créneau qui passe minuit finit donc à 24 (avant : 43,5 h, jamais atteint).
+        public float FinVisee(float heure) => Mathf.Min(FinCreneau(heure), 24f);
+
+        // Un horaire à tenir : est-il temps de partir ? (dans le créneau, ou il commence avant la fin de sa marche à pied + la marge)
+        public bool HeureDePartir(float heure, float minutesAPied, float marge) =>
+            Horaire && (DansCreneau(heure) || MinutesAvantDebut(heure) <= minutesAPied + marge);
+
+        // Parti à « heure » pour « minutesTrajet » minutes : arrive-t-il avant la fin du créneau visé ? (une arrivée en avance est bornée
+        // par HeureDePartir : au plus la marge avant le début, à l'estimation près.)
+        public bool ArriveAvantLaFin(float heure, float minutesTrajet) => Horaire && heure + minutesTrajet / 60f < FinVisee(heure);
+
+        static bool DansUn(Vector2 c, float heure) => c.x <= c.y ? heure >= c.x && heure < c.y : heure >= c.x || heure < c.y;
 
         public bool DansCreneau(float heure)
         {
             if (creneaux == null) return false;
             foreach (var c in creneaux)
-            {
-                bool dedansCreneau = c.x <= c.y ? heure >= c.x && heure < c.y : heure >= c.x || heure < c.y;
-                if (dedansCreneau) return true;
-            }
+                if (DansUn(c, heure)) return true;
             return false;
         }
 
@@ -56,7 +107,8 @@ namespace Ranch
         }
     }
 
-    // Un LIEU qui propose des actions aux PNJ (`SmartLocation` de Docs/Pnj.md 3.4) : le diner, un banc du parc, la maison d'un habitant.
+    // Un LIEU qui propose des actions aux PNJ (`SmartLocation` de Docs/Pnj.md 3.4) : le diner, un banc du parc, la maison d'un habitant,
+    // la boutique où travaille un commerçant (privé : seulement à lui, CerveauPnj.Travail).
     // Les PNJ ne savent rien des lieux à l'avance : leur cerveau (CerveauPnj) regarde tous les lieux de la scène (`Tous`) et note ce
     // qu'ils proposent. Un nouveau lieu = ce composant posé quelque part, avec ses actions réglées dans l'inspecteur ; pas de code.
     // Chaque place ne prend qu'un PNJ à la fois (réservée dès qu'il choisit d'y aller).
@@ -70,7 +122,7 @@ namespace Ranch
         [SerializeField] List<OffreAction> actions = new List<OffreAction>();
         [Tooltip("Où se tenir (position et sens). Vide : sur ce lieu lui-même.")]
         [SerializeField] List<Transform> places = new List<Transform>();
-        [Tooltip("Seul celui qui y habite peut s'en servir (une maison : CerveauPnj.Maison).")]
+        [Tooltip("Seul celui qui y habite ou y travaille peut s'en servir (sa maison : CerveauPnj.Maison ; sa boutique : CerveauPnj.Travail).")]
         [SerializeField] bool prive;
         [Tooltip("Le passage pour entrer, du dehors vers le dedans (pied du porche, seuil, dedans) : suivi tel quel à l'entrée, à "
                  + "l'envers à la sortie. Vide : on y va tout droit (le chemin A* suffit).")]
@@ -99,8 +151,61 @@ namespace Ranch
             actions = new List<OffreAction>(lesActions);
         }
 
-        // Ce PNJ peut-il s'en servir ? (une maison : seulement la sienne)
-        public bool Permis(CerveauPnj qui) => !prive || (qui && qui.Maison == this);
+        // Ce PNJ peut-il s'en servir ? (une maison : seulement la sienne ; une boutique : seulement celui qui y travaille)
+        public bool Permis(CerveauPnj qui) => !prive || (qui && (qui.Maison == this || qui.Travail == this));
+
+        // Est-il DEDANS (seulement un lieu à passage d'entrée) ? (2026-11-17, relecture : avant, 10 m autour du point « dedans » ou d'une
+        // place : les habitants posés sur le trottoir, à 7,5 m du point « dedans » de leur maison, démarraient « dedans ».) Dedans =
+        //  - à moins de « rayon » m (à plat) du point « dedans » (le dernier point du passage : Entree3_Dedans, PorteDedans), OU
+        //  - dans la pièce : au-dessus de son sol (« Plancher » d'une maison ouverte, « Sol » de la pièce d'une boutique, à côté du point
+        //    « dedans »), quand il existe ; le comptoir du commerçant, à 11 m de sa porte, est dans sa pièce ;
+        //  - près (« rayon ») d'une place (lit, table, comptoir…) seulement si cette place est elle-même dedans (même critère).
+        public bool Dedans(Vector3 p, float rayon)
+        {
+            if (!AUneEntree) return false;
+            if (PresDuPointDedans(p, rayon) || DansLaPiece(p)) return true;
+            if (ConnaitLaPiece) return false;   // la pièce connue suffit : une place n'agrandit pas les murs
+            foreach (var t in places) if (t && PlatDe(t.position - p) <= rayon && PresDuPointDedans(t.position, rayon)) return true;
+            foreach (var a in actions) if (a.place && PlatDe(a.place.position - p) <= rayon && PresDuPointDedans(a.place.position, rayon)) return true;
+            return false;
+        }
+
+        bool PresDuPointDedans(Vector3 p, float rayon) => PlatDe(entree[entree.Count - 1].position - p) <= rayon;
+
+        // Le sol de la pièce, trouvé une fois : un frère du point « dedans » nommé « Sol » ou « Plancher », avec son maillage (un bloc).
+        bool solCherche;
+        MeshFilter solPiece;
+        bool ConnaitLaPiece => SolPiece;
+
+        MeshFilter SolPiece
+        {
+            get
+            {
+                if (solCherche) return solPiece;
+                solCherche = true;
+                var piece = AUneEntree ? entree[entree.Count - 1].parent : null;
+                var sol = piece ? (piece.Find("Sol") ? piece.Find("Sol") : piece.Find("Plancher")) : null;
+                solPiece = sol ? sol.GetComponent<MeshFilter>() : null;
+                if (solPiece && !solPiece.sharedMesh) solPiece = null;
+                return solPiece;
+            }
+        }
+
+        // Au-dessus du sol de la pièce (dans son contour, dans son repère : une maison tournée reste juste), entre 50 cm sous son dessus
+        // et 3 m au-dessus.
+        bool DansLaPiece(Vector3 p)
+        {
+            var sol = SolPiece;
+            if (!sol) return false;
+            var t = sol.transform;
+            var b = sol.sharedMesh.bounds;
+            var local = t.InverseTransformPoint(p);
+            if (local.x < b.min.x || local.x > b.max.x || local.z < b.min.z || local.z > b.max.z) return false;
+            float dessus = t.TransformPoint(new Vector3(b.center.x, b.max.y, b.center.z)).y;
+            return p.y >= dessus - 0.5f && p.y <= dessus + 3f;
+        }
+
+        static float PlatDe(Vector3 v) => Vector3.ProjectOnPlane(v, Vector3.up).magnitude;
 
         // Une place libre pour lui et cette action (sa place à elle si elle en a une ; sinon celle qu'il a déjà réservée d'abord, puis la
         // plus proche de `depuis`).

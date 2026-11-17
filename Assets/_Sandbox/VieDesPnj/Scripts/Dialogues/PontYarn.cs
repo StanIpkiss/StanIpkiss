@@ -387,9 +387,19 @@ namespace Ranch
         [YarnCommand("prendre_argent"), ActionDialogue("Prendre … $ au joueur", "$", Categorie = "Le joueur", Possible = "argent_min")]
         public static void PrendreArgent(float montant) => Argent.Depenser(Mathf.RoundToInt(montant));
 
-        [YarnCommand("essayage"), ActionDialogue("Ouvrir la cabine d'essayage", Termine = true, Categorie = "Commerce")]
+        // Le commerçant est un habitant (2026-11-17) : on peut lui parler partout, mais l'essayage n'est possible que s'il tient sa
+        // boutique (à son comptoir, pendant ses heures) ; sinon le choix est grisé (règle « choix impossibles grisés »).
+        [YarnFunction("commercant_en_service"), ConditionDialogue("Il tient sa boutique (au comptoir, pendant ses heures)", Categorie = "Commerce")]
+        public static bool CommercantEnService()
+        {
+            var routine = PnjObjetEnCours ? PnjObjetEnCours.GetComponentInParent<RoutineCommercant>() : null;
+            return routine && routine.EnService && CommerceEnCours;
+        }
+
+        [YarnCommand("essayage"), ActionDialogue("Ouvrir la cabine d'essayage", Termine = true, Categorie = "Commerce", Possible = "commercant_en_service")]
         public static void Essayage()
         {
+            if (!CommercantEnService()) return;   // garde-fou : un vieux dialogue exporté sans la condition ne l'ouvre pas à distance
             MenuDialogue.FermerMaintenant();
             CabineEssayage.Ouvrir(MainsEnCours, CommerceEnCours, CatalogueEnCours);
         }

@@ -34,12 +34,11 @@ namespace Ranch
             anneau.ligne.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             anneau.ligne.receiveShadows = false;
             anneau.ligne.material = anneau.materiel = new Material(Shader.Find("Sprites/Default"));
-            int auSol = 0;
             for (int i = 0; i < Points; i++)
             {
                 float a = i * Mathf.PI * 2f / Points;
                 var p = centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * rayon;
-                if (SolPres(ref p, centre.y)) auSol++;
+                SolPres(ref p, centre.y);   // posé sur le sol trouvé (sinon le point garde sa hauteur)
                 anneau.ligne.SetPosition(i, p + Vector3.up * 0.1f);
             }
 
@@ -49,7 +48,6 @@ namespace Ranch
             f.color = couleur;
             f.sortingOrder = 10;
             anneau.fleche = f.transform;
-            Debug.Log($"[Livraison] anneau posé en {centre} (rayon {rayon} m) ; {auSol}/{Points} points sur un sol trouvé près de la hauteur du centre.");   // MESURE
             return anneau;
         }
 

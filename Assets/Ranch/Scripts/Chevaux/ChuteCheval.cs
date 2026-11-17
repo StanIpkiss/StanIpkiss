@@ -137,7 +137,33 @@ namespace Ranch
             impactNormale = normaleChoc;
             impactNormale.y = 0f;
             impactNormale = impactNormale.sqrMagnitude > 0.01f ? impactNormale.normalized : -transform.forward;
+            enChute = true;
             StartCoroutine(Sequence(cavalier, vitesse));
+        }
+
+        // Une chute en cours (de Lancer jusqu'à FinDeChute) : si le cheval est désactivé ou détruit en pleine chute, OnDisable la finit tout de suite.
+        bool enChute;
+        // La matière des capsules du ragdoll : une seule pour ce cheval (refaite si besoin), détruite avec lui.
+        PhysicsMaterial matiere;
+
+        // Désactivé en pleine chute (la coroutine s'arrête) : le ragdoll est défait, le cheval remis debout dans sa pose de repos, l'Animator reprend, et
+        // Cheval.FinDeChute rend le corps (sinon EnChute restait vrai et le CharacterController coupé pour toujours).
+        void OnDisable()
+        {
+            if (!enChute) return;
+            enChute = false;
+            StopAllCoroutines();
+            if (pret)
+            {
+                RetirerPhysique();
+                RendreLaMain();
+            }
+            if (cheval && cheval.EnChute) cheval.FinDeChute();
+        }
+
+        void OnDestroy()
+        {
+            if (matiere) Destroy(matiere);
         }
 
         // Le corps qui touche le sol, `delaiSonChute` après le choc, là où est le cheval.
@@ -165,6 +191,7 @@ namespace Ranch
             if (sonsChute != null && sonsChute.Length > 0) StartCoroutine(SonDeChute());
             if (pret) yield return RagdollEtRelevage(vitesse, joueur);
             else yield return new WaitForSeconds(auSolMin + relevage);
+            enChute = false;
             cheval.FinDeChute();
         }
 
@@ -253,7 +280,8 @@ namespace Ranch
             var pilotage = GetComponent<ChevalAnimation>();
             if (pilotage) pilotage.enabled = false;
 
-            var matiere = new PhysicsMaterial("Ragdoll cheval") { dynamicFriction = 0.7f, staticFriction = 0.8f, bounciness = 0f };
+            // Une seule matière par cheval, gardée d'une chute à l'autre (avant : une nouvelle à chaque chute, jamais détruite).
+            if (!matiere) matiere = new PhysicsMaterial("Ragdoll cheval") { dynamicFriction = 0.7f, staticFriction = 0.8f, bounciness = 0f };
             float facteurMasse = masseCheval / Segments.Sum(d => d.masse);
             Vector3 lateral = racineModele.right;
             foreach (var c in corps)
@@ -343,14 +371,7 @@ namespace Ranch
             // Les poses couchées (monde), avant de défaire la physique.
             var positions = tous.Select(t => t.position).ToArray();
             var rotations = tous.Select(t => t.rotation).ToArray();
-            foreach (var c in corps)
-            {
-                foreach (var j in c.os.GetComponents<ConfigurableJoint>()) Destroy(j);
-            }
-            foreach (var c in corps) if (c.rb) Destroy(c.rb);
-            foreach (var col in collidersRagdoll) if (col) Destroy(col.gameObject);
-            collidersRagdoll.Clear();
-            if (paroi) Destroy(paroi);
+            RetirerPhysique();
             yield return null;   // les destructions sont faites en fin d'image
             point = PlaceLibre(point);
 
@@ -372,11 +393,36 @@ namespace Ranch
                 }
                 yield return null;
             }
-            for (int i = 0; i < tous.Length; i++) tous[i].SetLocalPositionAndRotation(reposPosition[i], reposRotation[i]);
-            foreach (var r in rendus) r.updateWhenOffscreen = false;
+            RendreLaMain();
+        }
+
+        // Le ragdoll défait : articulations, corps physiques, capsules et paroi détruits (en fin d'image).
+        void RetirerPhysique()
+        {
+            foreach (var c in corps)
+            {
+                if (!c.os) continue;
+                foreach (var j in c.os.GetComponents<ConfigurableJoint>()) Destroy(j);
+            }
+            foreach (var c in corps) if (c.rb) Destroy(c.rb);
+            foreach (var col in collidersRagdoll) if (col) Destroy(col.gameObject);
+            collidersRagdoll.Clear();
+            if (paroi) Destroy(paroi);
+        }
+
+        // Debout : chaque os à sa pose de repos, l'Animator, le regard et le pilotage des animations reprennent.
+        void RendreLaMain()
+        {
+            for (int i = 0; i < tous.Length; i++) if (tous[i]) tous[i].SetLocalPositionAndRotation(reposPosition[i], reposRotation[i]);
+            foreach (var r in rendus) if (r) r.updateWhenOffscreen = false;
+            if (!animator) return;
             animator.enabled = true;
-            animator.Rebind();
-            animator.Update(0f);
+            // (Désactivé en pleine chute, le cheval peut être inactif : l'Animator se recale de lui-même à sa réactivation.)
+            if (animator.isActiveAndEnabled)
+            {
+                animator.Rebind();
+                animator.Update(0f);
+            }
             var regard = GetComponentInChildren<RegardCheval>(true);
             if (regard) regard.enabled = true;
             var pilotage = GetComponent<ChevalAnimation>();

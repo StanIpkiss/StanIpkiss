@@ -29,11 +29,25 @@ namespace Ranch
 
         static ReglagesRanch R => ReglagesRanch.Charges;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Poser()
+        // Posé sur le joueur à CHAQUE chargement de scène (2026-11-17, audit : posé une seule fois par Play, le joueur de la carte principale
+        // après le tutoriel, ou celui d'une partie chargée [F10], n'avait ni poings ni écran K.O.). Comme TemoinPnj : un seul abonnement
+        // (retiré puis remis : Play rapide, sans rechargement du code), jamais deux PoingsJoueur sur le même joueur.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Brancher()
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= Poser;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += Poser;
+        }
+
+        static void Poser(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
         {
             var j = Object.FindAnyObjectByType<Joueur>();
             if (j && !j.GetComponent<PoingsJoueur>()) j.gameObject.AddComponent<PoingsJoueur>();
+        }
+
+        void OnDestroy()
+        {
+            if (actuel == this) actuel = null;
         }
 
         void Awake()

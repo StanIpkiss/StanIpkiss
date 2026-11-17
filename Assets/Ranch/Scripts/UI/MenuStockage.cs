@@ -103,6 +103,7 @@ namespace Ranch
 
         void Montrer(Stockage aOuvrir, Mains mains)
         {
+            if (!EstOuvert) SonsInterface.Ouverture();
             stockage = aOuvrir;
             OuvrirPour(mains);
             PreparerCases(stockage.NombreCases, stockage.CasesParLigne);
@@ -124,6 +125,7 @@ namespace Ranch
 
         protected override void Fermer()
         {
+            if (EstOuvert) SonsInterface.Fermeture();
             Finir();
             for (int i = 0; i < InventaireJoueur.NombreCases; i++) Inventaire.FondDeCase(i).raycastTarget = false;
             if (stockage) stockage.Ouvert = false;
@@ -157,6 +159,7 @@ namespace Ranch
             var objet = Objet(c);
             if (objet == null) return;
             depart = c;
+            SonsInterface.Sons.commun.clic.Jouer();   // l'objet pris
             glisse.sprite = Inventaire.Image(objet);
             glisse.gameObject.SetActive(true);
             glisse.transform.position = evenement.position;
@@ -176,6 +179,7 @@ namespace Ranch
             if (objet == null) return;
             var deplace = Remplacer(arrivee, objet);
             Remplacer(depart, deplace);
+            SonsInterface.Sons.commun.clic.Jouer();   // l'objet posé
         }
 
         // Un clic sur un objet du rangement : il va dans la première case libre de l'inventaire (la plus à gauche).
@@ -186,9 +190,11 @@ namespace Ranch
             if (objet == null) return;
             if (!Inventaire.APlace)
             {
+                SonsInterface.Sons.commun.refus.Jouer();
                 Inventaire.Annoncer("Inventaire plein");
                 return;
             }
+            SonsInterface.Sons.commun.clic.Jouer();
             stockage.Remplacer(c.index, null);
             Inventaire.Ajouter(objet, eclairer: false);
         }

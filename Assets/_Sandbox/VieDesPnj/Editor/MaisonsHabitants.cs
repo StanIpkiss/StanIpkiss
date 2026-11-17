@@ -77,9 +77,11 @@ namespace Ranch.Editeur
             var interieur = maison.Find("Interieur");
             if (!interieur)
             {
+                // (2026-11-17) tout passe par Undo : Ctrl+Z défait aussi l'ouverture de la maison
                 var racinePrefab = PrefabUtility.GetOutermostPrefabInstanceRoot(maison.gameObject);
-                if (racinePrefab) PrefabUtility.UnpackPrefabInstance(racinePrefab, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                if (racinePrefab) PrefabUtility.UnpackPrefabInstance(racinePrefab, PrefabUnpackMode.Completely, InteractionMode.UserAction);
                 interieur = Amenager(maison);
+                Undo.RegisterCreatedObjectUndo(interieur.gameObject, "Intérieur de la maison");
                 faite = true;
             }
 
@@ -99,9 +101,12 @@ namespace Ranch.Editeur
                     t.SetParent(interieur, false);
                     t.localPosition = local;
                     if (hauteur < 0f) t.position = QuartierResidentiel.AuSol(t.position, maison.position.y);   // le sol du jardin
+                    Undo.RegisterCreatedObjectUndo(t.gameObject, "Passage d'entrée");
                 }
                 entree.Add(t);
             }
+            Undo.RecordObject(lieu, "Lieu « Chez lui »");
+            Undo.RecordObject(lieu.transform, "Lieu « Chez lui »");
             lieu.DefinirEntree(entree);
 
             var lit = interieur.Find("PlaceLit");
@@ -132,7 +137,7 @@ namespace Ranch.Editeur
             var aRetirer = new List<GameObject>();
             foreach (Transform t in maison)
                 if (t.name == "Murs" || t.name == "Porte" || t.name == "Fenetre" || t.name == "Encadrement") aRetirer.Add(t.gameObject);
-            foreach (var g in aRetirer) Object.DestroyImmediate(g);
+            foreach (var g in aRetirer) Undo.DestroyObjectImmediate(g);
 
             var interieur = new GameObject("Interieur").transform;
             interieur.SetParent(maison, false);

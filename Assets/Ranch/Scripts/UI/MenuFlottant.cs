@@ -22,26 +22,14 @@ namespace Ranch
         // invisible, caméra figée) ; on le reverrouille encore quelques images.
         int imagesAReverrouiller;
 
-        // Le menu de ce type (créé à la première demande sur l'interface du jeu ; null s'il n'y en a pas).
+        // Le menu de ce type (créé à la première demande, dans le canvas des menus ; null s'il n'y en a pas).
         protected static T Obtenir<T>(ref T instance) where T : MenuFlottant
         {
             if (instance) return instance;
-            var interfaceJeu = FindAnyObjectByType<InterfaceJeu>();
-            var canvas = interfaceJeu ? interfaceJeu.GetComponentInParent<Canvas>() : null;
-            if (!canvas)
-            {
-                // une scène d'essai sans interface de jeu (l'aperçu d'un menu, 2026-11-10) : un canvas à lui
-                var objet = new GameObject("Interface d'essai", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler));
-                canvas = objet.GetComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                var mise = objet.GetComponent<UnityEngine.UI.CanvasScaler>();
-                mise.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                mise.referenceResolution = new Vector2(1920f, 1080f);
-                mise.matchWidthOrHeight = 0.5f;
-            }
+            var canvas = CanvasDesMenus();
             // Une scène sans EventSystem (la carte principale…) : les clics n'arriveraient pas au menu.
-            FabriqueUI.AssurerClics(canvas.rootCanvas);
-            var racine = FabriqueUI.Rect(typeof(T).Name, canvas.rootCanvas.transform);
+            FabriqueUI.AssurerClics(canvas);
+            var racine = FabriqueUI.Rect(typeof(T).Name, canvas.transform);
             FabriqueUI.Etirer(racine);
             instance = racine.gameObject.AddComponent<T>();
             var fond = FabriqueUI.Panneau(racine, "Panneau", FondPanneau);
@@ -50,6 +38,41 @@ namespace Ranch
             instance.Construire(racine);
             instance.Panneau.gameObject.SetActive(false);
             return instance;
+        }
+
+        // Les menus ont leur canvas à eux, juste au-dessus de celui du HUD (2026-11-17, audit) : quand le jeu cache l'interface
+        // (InterfaceJeu.Masquer, [F1]), il coupe tout le canvas du HUD ; un menu ouvert dedans restait actif mais invisible. Un seul
+        // canvas pour tous les menus de la scène (même mise à l'échelle que le HUD) ; MenuDialogue repasse encore au-dessus (le sien).
+        static Canvas canvasMenus;
+
+        static Canvas CanvasDesMenus()
+        {
+            if (canvasMenus) return canvasMenus;
+            var interfaceJeu = FindAnyObjectByType<InterfaceJeu>();
+            var hud = interfaceJeu ? interfaceJeu.GetComponentInParent<Canvas>() : null;
+            if (hud) hud = hud.rootCanvas;
+            var objet = new GameObject(hud ? "Menus (canvas)" : "Interface d'essai", typeof(RectTransform), typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler));
+            canvasMenus = objet.GetComponent<Canvas>();
+            canvasMenus.renderMode = RenderMode.ScreenSpaceOverlay;
+            var mise = objet.GetComponent<UnityEngine.UI.CanvasScaler>();
+            var miseHud = hud ? hud.GetComponent<UnityEngine.UI.CanvasScaler>() : null;
+            if (miseHud)
+            {
+                mise.uiScaleMode = miseHud.uiScaleMode;
+                mise.referenceResolution = miseHud.referenceResolution;
+                mise.screenMatchMode = miseHud.screenMatchMode;
+                mise.matchWidthOrHeight = miseHud.matchWidthOrHeight;
+                mise.scaleFactor = miseHud.scaleFactor;
+            }
+            else
+            {
+                // une scène d'essai sans interface de jeu (l'aperçu d'un menu, 2026-11-10)
+                mise.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                mise.referenceResolution = new Vector2(1920f, 1080f);
+                mise.matchWidthOrHeight = 0.5f;
+            }
+            canvasMenus.sortingOrder = hud ? hud.sortingOrder + 5 : 0;
+            return canvasMenus;
         }
 
         // Crée le contenu du menu (dans Panneau, ou dans « racine » pour ce qui doit passer par-dessus).

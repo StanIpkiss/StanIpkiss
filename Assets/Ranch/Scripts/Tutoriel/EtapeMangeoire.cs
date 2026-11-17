@@ -78,18 +78,40 @@ namespace Ranch
             }
         }
 
-        // La mangeoire reçoit les graines du sac (ou d'office, sans sac).
+        // La mangeoire reçoit les graines du sac ; sans sac (ou pas assez dedans), le reste d'office (2026-11-17, audit : le commentaire
+        // le promettait, rien n'était versé sans sac et l'étape suivante partait mangeoire vide). Les graines d'office : celles d'un sac de
+        // la scène, sinon une fiche « Graines » déjà chargée.
         protected override void Passer()
         {
             if (!poulailler) return;
             var sac = DansLInventaire<SacGraines>();
+            var graines = sac && sac.Graines ? sac.Graines : GrainesDOffice();
+            if (!graines)
+            {
+                Debug.LogWarning("Ranch : tutoriel : [F9] mangeoire : aucune fiche de graines trouvée (ni sac en main, ni sac dans la scène) : mangeoire laissée vide.", this);
+                return;
+            }
             foreach (var mangeoire in poulailler.Mangeoires)
             {
-                if (!mangeoire || !sac || !sac.Graines) continue;
-                float verse = mangeoire.Ajouter(sac.Graines, Mathf.Min(sac.Quantite, grainesVoulues));
-                sac.RestaurerQuantite(sac.Quantite - verse);
+                if (!mangeoire || !mangeoire.Accepte(graines)) continue;
+                float verse = 0f;
+                if (sac && sac.Graines == graines)
+                {
+                    verse = mangeoire.Ajouter(graines, Mathf.Min(sac.Quantite, grainesVoulues));
+                    sac.RestaurerQuantite(sac.Quantite - verse);
+                }
+                if (verse < grainesVoulues) mangeoire.Ajouter(graines, grainesVoulues - verse);   // le reste, d'office
                 break;
             }
+        }
+
+        static Nourriture GrainesDOffice()
+        {
+            var sac = FindAnyObjectByType<SacGraines>(FindObjectsInactive.Include);
+            if (sac && sac.Graines) return sac.Graines;
+            foreach (var n in Resources.FindObjectsOfTypeAll<Nourriture>())
+                if (n && n.type == TypeNourriture.Graines) return n;
+            return null;
         }
     }
 }

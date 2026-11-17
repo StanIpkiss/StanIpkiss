@@ -41,14 +41,42 @@ namespace Ranch
             Texture = null;
             Prete = false;
             EnCours = false;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= ApresChargement;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += ApresChargement;
+        }
+
+        // Le dessin en route : sa coroutine vit sur un menu de la scène. Une scène chargée (une partie, le retour au menu) détruit ce menu et
+        // arrête la coroutine sans la finir : EnCours restait vrai pour toujours, et la carte ne se dessinait plus (audit 2026-11-17).
+        static int dessin;
+
+        static void ApresChargement(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            if (mode != UnityEngine.SceneManagement.LoadSceneMode.Single || !EnCours) return;
+            dessin++;   // l'ancien dessin, s'il revenait, ne touche plus à EnCours
+            EnCours = false;
         }
 
         // Dessine la carte de cette zone (carrée), en « taille » pixels de côté (0 : la taille du jeu). À lancer en coroutine (en jeu), ou à
         // dérouler d'un coup (l'éditeur : « Ranch > Carte > Dessiner la carte de l'agence ») ; Texture se remplit au fur et à mesure.
+        // EnCours redevient faux quoi qu'il arrive : fin du dessin, coroutine arrêtée (finally), scène changée (ApresChargement).
         public static IEnumerator Dessiner(Rect zone, int cotePixels = 0)
         {
             if (EnCours) yield break;
             EnCours = true;
+            int mien = ++dessin;
+            try
+            {
+                var etapes = Etapes(zone, cotePixels);
+                while (etapes.MoveNext()) yield return etapes.Current;
+            }
+            finally
+            {
+                if (mien == dessin) EnCours = false;
+            }
+        }
+
+        static IEnumerator Etapes(Rect zone, int cotePixels)
+        {
             Prete = false;
             Zone = zone;
             int n = cotePixels > 0 ? cotePixels : Taille;
@@ -258,7 +286,6 @@ namespace Ranch
             Texture.SetPixels32(px);
             Texture.Apply(false);
             Prete = true;
-            EnCours = false;
         }
 
         // Ce qu'est ce collider sur la carte : 1 route, 2 béton, 3 terre, 5 bâtiment, 0 rien (bêtes, véhicules, personnages, arbres, décor).

@@ -8,7 +8,8 @@ namespace Ranch
     //     1. Oui, je veux tester  → la cabine d'essayage (CabineEssayage) : le joueur essaie les habits de la boutique
     //     2. Retour               → « Au revoir ! », qui reste 2 s puis la conversation se ferme seule (le joueur reprend la main)
     // Pendant la conversation il se tourne vers le joueur et ne part pas s'occuper dans sa boutique (RoutineCommercant.Parler).
-    // Il faut un collider (non trigger) sous lui pour être visé : posé sur son modèle par la commande de pose (il disparaît avec lui la nuit).
+    // Il faut un collider (non trigger) sous lui pour être visé : posé sur son modèle par la commande de pose (il le suit partout :
+    // depuis le 2026-11-17, le commerçant ne disparaît plus la nuit, il rentre chez lui à pied).
     public class DialogueCommercant : MonoBehaviour, IInteractif
     {
         [Tooltip("Son nom dans le rectangle (vide : le nom de sa fiche de personnage).")]

@@ -12,6 +12,8 @@ namespace Ranch.Editeur
     //  - toujours le même homme (graine fixe) ; rien d'autre n'est touché ; relançable (déjà posé : rien) ; la scène est marquée modifiée,
     //    Benjamin l'enregistre.
     // Il faut que les commerces aient leur pièce (« Ranch > Migrations > Commerces : porte et pièce au rez-de-chaussée »).
+    // (2026-11-17) Il ne disparaît plus : ensuite, « Commerçant et promeneur : en faire des habitants » lui donne un cerveau, son travail
+    // au comptoir et une vraie maison (CommercantPromeneurHabitants.cs) ; sans cerveau, il reste dans sa boutique.
     public static class PoserCommercant
     {
         const string Boutique = "GENERAL STORE";
@@ -80,11 +82,12 @@ namespace Ranch.Editeur
 
             EditorSceneManager.MarkSceneDirty(scene);
             Selection.activeGameObject = pnj;
-            Debug.Log($"PNJ : « {nom} » posé derrière le comptoir (graine {Graine}). Copie de la scène d'avant : {Sauvegarde}. Enregistrer la scène (Ctrl+S).");
+            Debug.Log($"PNJ : « {nom} » posé derrière le comptoir (graine {Graine}). Copie de la scène d'avant : {Sauvegarde}. Enregistrer la scène (Ctrl+S), "
+                      + "puis « Commerçant et promeneur : en faire des habitants » (son cerveau, son travail, sa maison).");
         }
 
         // Le personnage choisi par Benjamin (sa fiche « Commercant1 », 2026-11-09), le dialogue, et une capsule pour être visé (sur le
-        // modèle : elle disparaît avec lui quand il monte chez lui).
+        // modèle).
         const string NomFiche = "Commercant1";
 
         static void Completer(GameObject pnj)

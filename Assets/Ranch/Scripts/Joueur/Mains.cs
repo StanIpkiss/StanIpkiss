@@ -77,9 +77,8 @@ namespace Ranch
         // Un menu de PNJ (magasin) est ouvert : la barre d'inventaire reste visible.
         public bool MenuOuvert { get; set; }
 
-        // Comment se libérer les mains (pour les messages) : ranger l'objet (touche de sa case) ou le poser.
-        public string LibererRecipient =>
-            $"Range {Recipient.Nom} [{inventaire.Touche(Recipient)}] ou {(Recipient.Feminin ? "pose-la" : "pose-le")} [{reglages.toucheLacherSeau}]";
-        public string LibererBrouette => $"Range la brouette [{inventaire.Touche(Brouette)}] ou lâche-la [{reglages.toucheLacherSeau}]";
+        // Pourquoi on ne peut pas (pour les refus) : ce qui occupe les mains, sans dire quelle touche (règle « aucun texte d'aide », audit 2026-11-17).
+        public string LibererRecipient => $"Les mains sont prises par {Recipient.Nom}";
+        public string LibererBrouette => "Les mains sont prises par la brouette";
     }
 }
