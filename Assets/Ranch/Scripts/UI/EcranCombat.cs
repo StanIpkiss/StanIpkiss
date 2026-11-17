@@ -32,6 +32,10 @@ namespace Ranch
             if (!vie) return;
             var e = Instance;
             float part = Mathf.Clamp01(vie.Part);
+            // Tout est fini et invisible (vie pleine, barre à 0, ni voile noir ni bord rouge, valeurs finales déjà écrites) : rien à réécrire.
+            // Un coup, un K.O. ou une perte de vie relancent tout au prochain appel.
+            if (part >= 0.999f && e.alphaBarre <= 0f && e.groupeBarre.alpha <= 0f && !vie.EstKO
+                && e.noir.color.a <= 0f && e.rouge.color.a <= 0f && Time.unscaledTime >= e.finRouge) return;
             e.remplissage.sizeDelta = new Vector2(LargeurBarre * part, 0f);
             bool montrer = part < 0.999f;
             e.alphaBarre = Mathf.MoveTowards(e.alphaBarre, montrer ? 1f : 0f, Time.unscaledDeltaTime / 0.4f);

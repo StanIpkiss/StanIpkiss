@@ -1,6 +1,6 @@
 # Tutoriel : John chez son père Stanley, puis la suite dans la carte principale
 
-Relu le 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-11-17 (journal de la zone derrière `journalDebug`) ; avant : 2026-11-12.
 
 - Scripts du jeu : `Assets/Ranch/Scripts/Tutoriel/`. Histoire : mémoire « Histoire et tutoriel ».
 - Scène du tutoriel de la ferme : `Assets/Ranch/Tutoriel.unity` (copie de la carte principale + racine « Tutoriel »).
@@ -112,7 +112,7 @@ domaine des Hill. Avec les routes : TOUTES les routes du réseau (au retour, il 
 par la reconstruction, qui recopie les anciens réglages) : en plus,
 le plus court chemin du **réseau routier** (`ReseauRoutier`, les vraies routes) du début du 1er tronçon à la fin du dernier, sur la
 demi-chaussée + `margeRoute` (8 m) — les points du plan d'avant la refonte des routes ne collaient plus. Journal :
-`Logs/Tests/tutoriel_zone.txt` (chemin trouvé, chaque sortie : où, de combien). Sorti (à pied ou en camionnette), il est ramené et Stanley fait une `remarque`.
+`Logs/Tests/tutoriel_zone.txt` (chemin trouvé, chaque sortie : où, de combien ; seulement si `journalDebug` est coché sur `ZoneTutoriel`, coupé par défaut depuis le 2026-11-17). Sorti (à pied ou en camionnette), il est ramené et Stanley fait une `remarque`.
 Chaque étape l'active et la désactive. `[DefaultExecutionOrder(-50)]`.
 
 ### TrajetVoiture (statique)

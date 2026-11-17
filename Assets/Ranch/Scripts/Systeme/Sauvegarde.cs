@@ -332,12 +332,12 @@ namespace Ranch
             }
             if (partie != null)
             {
-                Reprise = true;
+                FixerReprise(true);
                 // La suite du tutoriel d'abord : ses étapes passées d'office règlent le monde (terrain acheté, maison…), puis
                 // l'argent, les objets et la position de la sauvegarde remplacent ce qu'elles ont donné.
                 yield return AvancerSuite(partie.etapeSuite);
                 Appliquer(partie, fichier);
-                Reprise = false;
+                FixerReprise(false);
             }
             // Même après un échec de chargement, on peut sauvegarder à nouveau.
             prete = true;
@@ -389,8 +389,18 @@ namespace Ranch
             return neuve;
         }
 
-        // Un écran noir pendant que les étapes d'avant sont passées (moins d'une seconde).
-        void OnGUI()
+        // Un écran noir pendant que les étapes d'avant sont passées (moins d'une seconde). Son OnGUI est porté par un petit composant, actif
+        // seulement pendant la reprise : un OnGUI permanent est appelé plusieurs fois par image, même quand il ne dessine rien.
+        DessinIMGUI ecranNoir;
+
+        void FixerReprise(bool valeur)
+        {
+            Reprise = valeur;
+            if (valeur && !ecranNoir) ecranNoir = DessinIMGUI.Poser(gameObject, DessinerEcranNoir);
+            if (ecranNoir) ecranNoir.enabled = valeur;
+        }
+
+        void DessinerEcranNoir()
         {
             if (!Reprise) return;
             GUI.depth = -1000;

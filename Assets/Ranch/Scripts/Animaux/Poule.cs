@@ -301,11 +301,23 @@ namespace Ranch
         }
 
         // Journal (éditeur) : Logs/Tests/poule.txt, ce que font les poules autour des véhicules.
+        [Header("Debug")]
+        [Tooltip("Coché : le journal des poules (console + Logs/Tests/poule.txt) est écrit, avec le suivi chaque seconde près des " +
+                 "véhicules. Décoché : aucun journal, aucun travail.")]
+        [SerializeField] bool journalDebug = false;
         static System.IO.StreamWriter journalPoule;
+        // Vrai dès qu'une poule a le journal coché : Noter (statique, appelée aussi par la benne) ne fait rien sinon.
+        static bool journalActif;
         float prochainSuivi;
+
+        void OnEnable()
+        {
+            if (journalDebug) journalActif = true;
+        }
 
         public static void Noter(string ligne)
         {
+            if (!journalActif) return;
             Debug.Log($"Ranch : poule : {ligne}");
 #if UNITY_EDITOR
             try
@@ -328,6 +340,8 @@ namespace Ranch
         void SuivreDansLeJournal()
         {
 #if UNITY_EDITOR
+            if (!journalDebug) return;
+            journalActif = true;
             if (Time.time < prochainSuivi) return;
             prochainSuivi = Time.time + 1f;
             if (activite == Activite.Transportee)
@@ -352,6 +366,8 @@ namespace Ranch
             // Dans un véhicule, tout est figé (jauges, santé) : le trajet ne la pénalise pas.
             if (activite != Activite.Transportee) EvoluerAvecLeTemps(Temps.MinutesEcoulees);
             // Perchée sur un abreuvoir, une mangeoire, un coffre ou une autre bête : elle redescend d'abord.
+            // Tenue ou transportée : le test est remis à zéro, il se refait dès l'image où on la pose (comme avant).
+            if (activite == Activite.Tenue || activite == Activite.Transportee) prochainControleSupport = 0f;
             if (activite != Activite.Tenue && activite != Activite.Transportee && Redescendre())
             {
                 AnimerTete();
@@ -845,13 +861,16 @@ namespace Ranch
 
         float RayonCorps => corps.radius * transform.lossyScale.x;
 
+        // Tampon commun de PlaceLibre : pas de tableau alloué à chaque test de place.
+        static readonly Collider[] touchesPlace = new Collider[256];
+
         // Rien de solide à cet endroit, à hauteur de poule (le sol, les nids et les autres bêtes ne comptent pas).
         bool PlaceLibre(Vector3 place)
         {
             float rayon = RayonCorps + 0.03f;
-            var touches = Physics.OverlapCapsule(place + Vector3.up * (0.1f + rayon), place + Vector3.up * 0.45f, rayon, ~0, QueryTriggerInteraction.Ignore);
-            foreach (var touche in touches)
-                if (EstUnObstacle(touche)) return false;
+            int nombre = Physics.OverlapCapsuleNonAlloc(place + Vector3.up * (0.1f + rayon), place + Vector3.up * 0.45f, rayon, touchesPlace, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < nombre; i++)
+                if (EstUnObstacle(touchesPlace[i])) return false;
             return true;
         }
 
@@ -868,9 +887,16 @@ namespace Ranch
 
         // Perchée sur un objet (abreuvoir, mangeoire, coffre, une autre bête) : elle marche vers le bord le plus
         // proche et se laisse tomber. Vrai tant qu'elle redescend.
+        // Le test se fait toutes les 0,1 s ; tant qu'elle redescend, il se fait chaque image (comme avant).
+        float prochainControleSupport;
+        bool redescend;
+
         bool Redescendre()
         {
-            if (!corps.enabled) return false;
+            if (!corps.enabled) { redescend = false; return false; }
+            if (!redescend && Time.time < prochainControleSupport) return false;
+            prochainControleSupport = Time.time + 0.1f;
+            redescend = false;
             Vector3 depart = transform.position + Vector3.up * 0.1f;
             if (!Physics.Raycast(depart, Vector3.down, out RaycastHit dessous, 0.3f, ~0, QueryTriggerInteraction.Ignore)) return false;
             var support = dessous.collider;
@@ -878,6 +904,7 @@ namespace Ranch
             bool surUneBete = support.GetComponentInParent<Animal>();
             bool surUnObjet = support.GetComponentInParent<Abreuvoir>() || support.GetComponentInParent<Mangeoire>() || support.GetComponentInParent<Stockage>();
             if (!surUneBete && !surUnObjet) return false;
+            redescend = true;
 
             var emprise = support.bounds;
             Vector3 dehors = transform.position - emprise.center;
@@ -968,7 +995,11 @@ namespace Ranch
         void AjusterTaille()
         {
             float croissance = Mathf.Clamp01(ageMinutes / Mathf.Max(0.001f, minutesCroissance));
-            transform.localScale = Vector3.one * Mathf.Lerp(tailleNaissance, 1f, croissance);
+            Vector3 taille = Vector3.one * Mathf.Lerp(tailleNaissance, 1f, croissance);
+            // Rien à réécrire si la taille n'a pas changé (évite de prévenir le Transform et ses enfants pour rien) ; on compare à la
+            // taille réelle, donc une échelle changée ailleurs (changement de parent) est quand même remise.
+            if (transform.localScale == taille) return;
+            transform.localScale = taille;
         }
     }
 }

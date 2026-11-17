@@ -24,6 +24,8 @@ namespace Ranch
         Color cielJour, horizonJour, solJour;
         float lacet, tangage;
         bool nuit;
+        Material matSol;            // l'instance du matériau du sol (créée une fois par .material)
+        Color derniereCouleurSol;
 
         void Start()
         {
@@ -66,7 +68,10 @@ namespace Ranch
             if (solSaison)
             {
                 Vector4 p = Saison.Poids;
-                solSaison.material.color = couleursSol[0] * p.x + couleursSol[1] * p.y + couleursSol[2] * p.z + couleursSol[3] * p.w;
+                var voulue = couleursSol[0] * p.x + couleursSol[1] * p.y + couleursSol[2] * p.z + couleursSol[3] * p.w;
+                // une seule instance du matériau (gardée), et on n'écrit que si la couleur change
+                if (!matSol) { matSol = solSaison.material; derniereCouleurSol = voulue; matSol.color = voulue; }
+                else if (voulue != derniereCouleurSol) { derniereCouleurSol = voulue; matSol.color = voulue; }
             }
 
             if (Cursor.lockState == CursorLockMode.Locked)

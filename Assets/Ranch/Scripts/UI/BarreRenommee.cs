@@ -161,6 +161,8 @@ namespace Ranch
         void Update()
         {
             float t = Time.unscaledTime;
+            // Affichage fini et invisible (l'alpha 0 a déjà été écrit) : rien à mettre à jour ; Montrer() relance tout (fin repart dans le futur).
+            if (t >= fin && groupe.alpha <= 0f) return;
             float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - debutGlisse) / TempsGlisse));
             affichee = Mathf.Lerp(depart, arrivee, k);
             float x = X(affichee);

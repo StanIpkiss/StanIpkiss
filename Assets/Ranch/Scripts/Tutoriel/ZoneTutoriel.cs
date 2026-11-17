@@ -47,6 +47,10 @@ namespace Ranch
         [Tooltip("Marge (m) de part et d'autre de la chaussée : trottoirs, bas-côtés, un écart de conduite.")]
         [SerializeField, Min(0f)] float margeRoute = 8f;
 
+        [Header("Debug")]
+        [Tooltip("Coché : la zone écrit son journal (console et Logs/Tests/tutoriel_zone.txt) : routes calculées, sorties de zone. Décoché, elle ne fait aucun travail de journal.")]
+        [SerializeField] bool journalDebug = false;
+
         Vector3 dernierePlace;
         bool placeConnue;
         float derniereRemarque = float.NegativeInfinity, finRemarque = -1f;
@@ -81,8 +85,32 @@ namespace Ranch
         public bool Contient(Vector3 point)
         {
             if ((troncons == null || troncons.Length == 0) && routes.Count == 0) return true;
-            return DistanceHors(point) <= 0f;
+            // Dedans dès qu'un tronçon ou une route le contient : on s'arrête au premier (même résultat que le minimum de DistanceHors <= 0).
+            if (troncons != null)
+                for (int i = 0; i < troncons.Length; i++)
+                {
+                    var t = troncons[i];
+                    if (t.a && t.b && DistanceAuSegment(point, t.a.position, t.b.position) - t.rayon <= 0f) return true;
+                }
+            // La route qui contenait John la dernière fois est la plus probable : on la teste d'abord.
+            if (derniereRoute < routes.Count)
+            {
+                var r = routes[derniereRoute];
+                if (DistanceAuSegment(point, r.a, r.b) - r.rayon <= 0f) return true;
+            }
+            for (int i = 0; i < routes.Count; i++)
+            {
+                var r = routes[i];
+                if (DistanceAuSegment(point, r.a, r.b) - r.rayon <= 0f)
+                {
+                    derniereRoute = i;
+                    return true;
+                }
+            }
+            return false;
         }
+
+        int derniereRoute;
 
         // De combien (m) le point est hors de la zone (0 ou moins : dedans).
         float DistanceHors(Vector3 point)
@@ -122,6 +150,7 @@ namespace Ranch
         static System.IO.StreamWriter journal;
         void Noter(string ligne)
         {
+            if (!journalDebug) return;
             Debug.Log("Ranch : tutoriel : " + ligne, this);
 #if UNITY_EDITOR
             try
@@ -166,7 +195,7 @@ namespace Ranch
             }
             if (!placeConnue) return;
             // Sorti : RIEN ne le retient (2026-11-16, Benjamin : « enlève la mécanique qui bloque ») ; Stanley lui dit de revenir.
-            if (Time.time - derniereRemarque >= delaiRemarque)
+            if (journalDebug && Time.time - derniereRemarque >= delaiRemarque)
                 Noter($"s'écarte de {DistanceHors(corps.position):0.0} m en {corps.position:F0} ({(mains.Vehicule ? "en voiture" : "à pied")}) : Stanley lui dit de revenir");
             Remarquer();
         }

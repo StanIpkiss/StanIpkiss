@@ -42,9 +42,11 @@ namespace Ranch
             foreach (var t in Terrain.activeTerrains)
             {
                 var d = t ? t.terrainData : null;
-                if (!d || d.detailPrototypes.Length == 0 || d.detailWidth == 0) continue;
+                if (!d || d.detailWidth == 0) continue;
                 Vector3 o = t.transform.position;
                 if (p.x < o.x || p.x > o.x + d.size.x || p.z < o.z || p.z > o.z + d.size.z) continue;
+                // (en dernier : detailPrototypes recopie tout le tableau à chaque lecture)
+                if (d.detailPrototypes.Length == 0) continue;
                 float e = Mathf.Abs(t.SampleHeight(p) + o.y - p.y);
                 if (e < ecart)
                 {
@@ -185,7 +187,9 @@ namespace Ranch
         {
             var d = t.terrainData;
             var parts = new float[zone.height, zone.width];
-            for (int l = 0; l < d.detailPrototypes.Length; l++)
+            // (lu une fois : detailPrototypes recopie tout le tableau à chaque lecture)
+            int nombreCouches = d.detailPrototypes.Length;
+            for (int l = 0; l < nombreCouches; l++)
             {
                 var couche = d.GetDetailLayer(zone.xMin, zone.yMin, zone.width, zone.height, l);
                 for (int j = 0; j < zone.height; j++)

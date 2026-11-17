@@ -90,6 +90,7 @@ namespace Ranch
         readonly Vector3[] pointsCorde = new Vector3[PointsCorde];
         readonly RaycastHit[] impacts = new RaycastHit[16];
         bool simulee;
+        Material matCorde, matMousqueton;   // créés ici (pas détruits : voir OnDestroy)
         Vector3 positionJoueurAvant, deplacementJoueur;
         float vitesseJoueur;
 
@@ -105,7 +106,7 @@ namespace Ranch
             ligne.numCapVertices = 2;
             ligne.generateLightingData = true;
             var lit = Shader.Find("Universal Render Pipeline/Lit");
-            if (lit) ligne.material = new Material(lit) { color = couleurCorde };
+            if (lit) ligne.material = matCorde = new Material(lit) { color = couleurCorde };
             ligne.enabled = false;
             var boule = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             boule.name = "Mousqueton";
@@ -113,7 +114,7 @@ namespace Ranch
             mousqueton = boule.transform;
             mousqueton.SetParent(transform, false);
             mousqueton.localScale = Vector3.one * tailleMousqueton;
-            if (lit) boule.GetComponent<Renderer>().material = new Material(lit) { color = new Color(0.62f, 0.62f, 0.6f) };
+            if (lit) boule.GetComponent<Renderer>().material = matMousqueton = new Material(lit) { color = new Color(0.62f, 0.62f, 0.6f) };
             boule.SetActive(false);
             var objetSonde = new GameObject("SondeLonge") { layer = 2 };
             objetSonde.transform.SetParent(transform, false);
@@ -232,6 +233,8 @@ namespace Ranch
         {
             Detacher();
             if (miniJeu) Destroy(miniJeu.gameObject);
+            // matCorde / matMousqueton ne sont PAS détruits ici : une longe copiée d'un exemplaire de la scène (InventaireJoueur) hérite de
+            // ses enfants Corde/Mousqueton, qui pointent vers ces matériaux ; les détruire avec l'original les ferait disparaître sur la copie.
         }
 
         // ───── Le cheval mené (avant Cheval : il lui dit où aller) ─────

@@ -179,6 +179,7 @@ namespace Ranch
         IEnumerator Avancer(Sauve sauve)
         {
             avance = true;
+            ActualiserDessin();
             // Tout le monde a fait son Start ; l'argent d'une partie précédente est remis au départ du tutoriel.
             yield return null;
             yield return null;
@@ -210,6 +211,7 @@ namespace Ranch
             var temps = FindAnyObjectByType<Temps>();
             if (temps && sauve.jour > 0) temps.Restaurer(sauve.jour, sauve.heure);
             avance = false;
+            ActualiserDessin();
             Debug.Log($"Ranch : sauvegarde du tutoriel « {sauve.nom} » chargée : moment « {sauve.moment} ».");
         }
 
@@ -277,6 +279,7 @@ namespace Ranch
         void Ouvrir()
         {
             ouvert = true;
+            ActualiserDessin();
             momentsOuverture = null;
             ecran = Ecran.Menu;
             message = "";
@@ -287,6 +290,7 @@ namespace Ranch
         {
             if (!ouvert) return;
             ouvert = false;
+            ActualiserDessin();
             joueurFige.Rendre(this);
         }
 
@@ -305,7 +309,15 @@ namespace Ranch
             if (ouvert) Fermer(); else Ouvrir();
         }
 
-        void OnGUI()
+        // Le dessin (IMGUI) est porté par un petit composant, actif seulement quand le menu est ouvert ou l'écran noir affiché : un OnGUI
+        // permanent est appelé plusieurs fois par image même quand il ne dessine rien.
+        DessinIMGUI dessin;
+
+        void Awake() => dessin = DessinIMGUI.Poser(gameObject, DessinerMenu);
+
+        void ActualiserDessin() => dessin.enabled = ouvert || avance;
+
+        void DessinerMenu()
         {
             // Un écran noir pendant que les moments d'avant sont passés.
             if (avance)

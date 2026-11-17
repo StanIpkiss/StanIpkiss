@@ -27,6 +27,7 @@ namespace Ranch
         public static void Masquer(bool masque) => masquages = Mathf.Max(0, masquages + (masque ? 1 : -1));
         public static bool EstMasquee => masquages > 0;
         float finMessage;
+        int soldeAffiche = int.MinValue;
 
         public void AfficherMessage(string message)
         {
@@ -44,7 +45,13 @@ namespace Ranch
             if (!canvas) canvas = GetComponentInParent<Canvas>();
             if (canvas) canvas.enabled = (!(reglages && reglages.masquerInterface) ^ basculee) && masquages == 0;
 
-            texteArgent.text = $"{Argent.Solde} €";
+            // Le texte n'est réécrit que si le solde change (écrire chaque image reconstruit le canvas pour rien).
+            int solde = Argent.Solde;
+            if (solde != soldeAffiche)
+            {
+                soldeAffiche = solde;
+                texteArgent.text = $"{solde} €";
+            }
             if (texteMessage.gameObject.activeSelf && Time.unscaledTime > finMessage) texteMessage.gameObject.SetActive(false);
         }
 

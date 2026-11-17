@@ -60,9 +60,13 @@ namespace Ranch
         FogMode modeAvant;
         float densiteAvant, debutAvant, finAvant;
         Color couleurAvant;
+        // Dernier instant où l'effet était actif, et durée de vie (s) la plus longue d'une particule : au-delà, plus rien à régler.
+        float finActive, vieMax;
 
         void Start()
         {
+            finActive = Time.time;
+            vieMax = Mathf.Max(VieMax(grains), VieMax(nappes)) + 1f;
             if (!terrain) terrain = TerrainJeu.Principal;
             var mains = FindAnyObjectByType<Mains>();
             cameraJoueur = mains ? mains.CameraJoueur : Camera.main ? Camera.main.transform : null;
@@ -99,7 +103,16 @@ namespace Ranch
             }
             intensite = Mathf.MoveTowards(intensite, cible, Time.deltaTime / dureeTransition);
 
+            // Plus de sable depuis plus longtemps que la vie d'un grain : plus aucune particule en vol, il n'y a plus rien à régler.
+            // (Les rafales continuent de tourner pour garder le même rythme ; le brouillard d'avant est remis comme toujours.)
+            bool eteint = intensite <= 0f && cible <= 0f;
+            if (!eteint) finActive = Time.time;
             float rafale = Rafale();
+            if (eteint && Time.time - finActive > vieMax)
+            {
+                RemettreBrouillard();
+                return;
+            }
             float lumiere = Mathf.Clamp01(RenderSettings.ambientEquatorColor.grayscale / lumiereJour);
             float angle = directionVent * Mathf.Deg2Rad;
             // Le vent vient de « directionVent » : il pousse vers l'opposé.
@@ -182,8 +195,26 @@ namespace Ranch
             RenderSettings.fogColor = Color.Lerp(couleurAvant, couleurBrume * lumiere, intensite);
         }
 
+        // La durée de vie la plus longue (s, en temps réel) d'une particule du système ; large si elle varie par courbe.
+        static float VieMax(ParticleSystem systeme)
+        {
+            if (!systeme) return 0f;
+            var principal = systeme.main;
+            var vie = principal.startLifetime;
+            float v = vie.mode == ParticleSystemCurveMode.Constant || vie.mode == ParticleSystemCurveMode.TwoConstants
+                ? vie.constantMax
+                : vie.curveMultiplier;
+            return v / Mathf.Max(0.01f, principal.simulationSpeed);
+        }
+
+        static bool Egal(Color a, Color b) => a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+
         void RemettreBrouillard()
         {
+            // Déjà exactement dans l'état voulu : rien à écrire (même résultat, sans toucher aux réglages de rendu).
+            if (RenderSettings.fog == brouillardAvant && RenderSettings.fogMode == modeAvant
+                && RenderSettings.fogDensity == densiteAvant && RenderSettings.fogStartDistance == debutAvant
+                && RenderSettings.fogEndDistance == finAvant && Egal(RenderSettings.fogColor, couleurAvant)) return;
             RenderSettings.fog = brouillardAvant;
             RenderSettings.fogMode = modeAvant;
             RenderSettings.fogDensity = densiteAvant;

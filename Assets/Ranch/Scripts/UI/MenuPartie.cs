@@ -44,6 +44,7 @@ namespace Ranch
         void Ouvrir()
         {
             ouvert = true;
+            dessin.enabled = true;
             onglet = Onglet.Partie;
             message = "";
             nomSaisi = Langue.T("Partie") + " " + DateTime.Now.ToString("HH:mm");
@@ -57,6 +58,7 @@ namespace Ranch
         {
             if (!ouvert) return;
             ouvert = false;
+            dessin.enabled = false;
             joueurFige.Rendre(this);
         }
 
@@ -77,7 +79,13 @@ namespace Ranch
 
         // ───── Le dessin ─────
 
-        void OnGUI()
+        // Le dessin (IMGUI) est porté par un petit composant, actif seulement quand le menu est ouvert : un OnGUI permanent est appelé
+        // plusieurs fois par image même quand il ne dessine rien.
+        DessinIMGUI dessin;
+
+        void Awake() => dessin = DessinIMGUI.Poser(gameObject, DessinerMenu);
+
+        void DessinerMenu()
         {
             if (!ouvert) return;
             // Tout est agrandi : les petits textes d'IMGUI sont difficiles à lire.

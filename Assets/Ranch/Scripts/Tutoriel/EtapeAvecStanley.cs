@@ -158,12 +158,16 @@ namespace Ranch
         // ───── L'objectif de l'étape ─────
 
         string objectifMontre;
+        // Le texte brut vu au dernier passage : la regex de SansTouches ne tourne que s'il change (appelé chaque image).
+        string objectifBrut;
 
         // Affiche (ou change) l'objectif de l'étape ; vide : rien. Un objectif ne dit jamais quelle touche : les « [E] » sont retirés.
         void MontrerObjectif(string texte)
         {
             // (pendant le chargement d'une sauvegarde, les étapes passées d'office ne montrent rien)
             if (Sauvegarde.Reprise) return;
+            if (texte == objectifBrut) return;
+            objectifBrut = texte;
             texte = SansTouches(texte);
             if (texte == objectifMontre) return;
             objectifMontre = texte;

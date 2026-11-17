@@ -37,6 +37,8 @@ namespace Ranch
         // Toutes les bêtes actives du ranch (remplie par OnEnable/OnDisable) : sert à trouver un taureau dans le même pâturage, et évite
         // de fouiller la scène (FindObjectsByType) pour les compter. Ne pas détruire ni créer de bête en la parcourant.
         static readonly List<Bovin> toutes = new List<Bovin>();
+        // Tampon commun des balayages d'obstacles (fuite, errance) : pas de tableau alloué à chaque balayage.
+        static readonly RaycastHit[] impactsBalayage = new RaycastHit[256];
         public static IReadOnlyList<Bovin> Toutes => toutes;
 
         static readonly Color[] Robes =
@@ -423,6 +425,9 @@ namespace Ranch
         bool rabattue;
         float prochainControleDePaturage, debutDeZone = -1f, reactivite = -1f, vitesseDeFuite;
         Vector3 directionDeFuite;
+        // Contrôleur du joueur mémorisé (et le joueur à qui il appartient).
+        Joueur controleurJoueurDe;
+        CharacterController controleurJoueur;
 
         // Vrai : la bête fuit ou finit de s'arrêter cette image (elle ne fait rien d'autre).
         bool Rabattre()
@@ -435,8 +440,14 @@ namespace Ranch
             if (!mainsDuJoueur) mainsDuJoueur = joueur.GetComponent<Mains>();
             bool aCheval = mainsDuJoueur && mainsDuJoueur.Monture && mainsDuJoueur.Monture.EnSelle;
             bool pousse = !(mainsDuJoueur && mainsDuJoueur.BeteMenee);
+            // Le contrôleur du joueur est cherché une seule fois (et de nouveau si le joueur change).
+            if (controleurJoueurDe != joueur)
+            {
+                controleurJoueurDe = joueur;
+                controleurJoueur = joueur.GetComponent<CharacterController>();
+            }
             float allure = aCheval ? Mathf.Abs(mainsDuJoueur.Monture.Vitesse)
-                : (joueur.GetComponent<CharacterController>() is { } cc ? new Vector3(cc.velocity.x, 0f, cc.velocity.z).magnitude : 0f);
+                : (controleurJoueur ? new Vector3(controleurJoueur.velocity.x, 0f, controleurJoueur.velocity.z).magnitude : 0f);
             // Un cheval qui sait diriger un troupeau pousse les bêtes de plus loin.
             float rayon = (aCheval ? reglages.rayonFuiteCheval * mainsDuJoueur.Monture.BonusRabattage : reglages.rayonFuitePied) * reactivite;
             Vector3 ecart = transform.position - joueur.transform.position;
@@ -645,8 +656,10 @@ namespace Ranch
         float DistanceLibre(Vector3 origine, Vector3 direction, float rayon)
         {
             float libre = DistanceDeVueObstacle;
-            foreach (var impact in Physics.SphereCastAll(origine, rayon, direction, DistanceDeVueObstacle, ~0, QueryTriggerInteraction.Ignore))
+            int nombre = Physics.SphereCastNonAlloc(origine, rayon, direction, impactsBalayage, DistanceDeVueObstacle, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < nombre; i++)
             {
+                var impact = impactsBalayage[i];
                 var c = impact.collider;
                 if (c == corps || c is TerrainCollider || c is CharacterController || c.CompareTag("Player")) continue;
                 if (c.GetComponentInParent<Animal>() || c.GetComponentInParent<Employe>()) continue;
@@ -1359,8 +1372,10 @@ namespace Ranch
             float distance = ecart.magnitude;
             if (distance < 0.1f) return true;
             float rayon = corps.radius * 0.9f;
-            foreach (var impact in Physics.SphereCastAll(origine, rayon, ecart / distance, distance, ~0, QueryTriggerInteraction.Ignore))
+            int nombre = Physics.SphereCastNonAlloc(origine, rayon, ecart / distance, impactsBalayage, distance, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < nombre; i++)
             {
+                var impact = impactsBalayage[i];
                 var c = impact.collider;
                 // Ce qui bouge (bêtes, joueur, employés) ne compte pas, ni le sol, ni ce qui la touche déjà.
                 if (c == corps || c is TerrainCollider || c is CharacterController || c.CompareTag("Player")) continue;
@@ -1417,7 +1432,11 @@ namespace Ranch
         void AjusterTaille()
         {
             float reference = Mathf.Max(1f, PoidsDepart);
-            transform.localScale = Vector3.one * Mathf.Sqrt(Mathf.Max(poids, 1f) / reference);
+            Vector3 taille = Vector3.one * Mathf.Sqrt(Mathf.Max(poids, 1f) / reference);
+            // Rien à réécrire si la taille n'a pas changé (évite de prévenir le Transform et ses enfants pour rien) ; on compare à la
+            // taille réelle, donc une échelle changée ailleurs (changement de parent) est quand même remise.
+            if (transform.localScale == taille) return;
+            transform.localScale = taille;
         }
     }
 }

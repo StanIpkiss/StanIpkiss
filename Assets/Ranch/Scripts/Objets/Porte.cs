@@ -73,6 +73,8 @@ namespace Ranch
 
         float angle, angleVoulu, libreDepuis;
         bool parPnj;
+        bool poseFaite;     // la pose du battant a été posée au moins une fois
+        Mains mainsCache;   // les mains du joueur, cherchées une seule fois (re-cherchées si détruites)
 
         public Vector3 Position => transform.position + Vector3.up * 1f;
         // ouverte, ou en train de s'ouvrir (un PNJ ne refait pas son geste pendant qu'elle bouge)
@@ -112,10 +114,12 @@ namespace Ranch
 
         void Update()
         {
-            if (battant)
+            // immobile (angle atteint) : la pose est déjà posée, on ne la réécrit pas ; la toute première image la pose quand même
+            if (battant && (!poseFaite || angle != angleVoulu))
             {
                 angle = Mathf.MoveTowards(angle, angleVoulu, angleOuvert / Mathf.Max(0.05f, duree) * Time.deltaTime);
                 battant.localRotation = Quaternion.Euler(0f, angle, 0f);
+                poseFaite = true;
             }
             // ouverte par un PNJ : se referme quand plus personne n'est à côté
             if (!parPnj || angleVoulu == 0f) return;
@@ -126,7 +130,8 @@ namespace Ranch
         bool QuelquUnPres()
         {
             float d2 = distanceLibre * distanceLibre;
-            var joueur = FindAnyObjectByType<Mains>();
+            if (!mainsCache) mainsCache = FindAnyObjectByType<Mains>();
+            var joueur = mainsCache;
             if (joueur)
             {
                 var p = joueur.Joueur ? joueur.Joueur.transform.position : joueur.transform.position;

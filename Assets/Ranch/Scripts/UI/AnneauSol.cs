@@ -15,6 +15,7 @@ namespace Ranch
         Color couleur;
         Transform fleche, cameraJoueur;
         Vector3 centre;
+        Material materiel;   // créé ici : détruit avec l'anneau
 
         public static AnneauSol Creer(Vector3 centre, float rayon, Color couleur)
         {
@@ -32,7 +33,7 @@ namespace Ranch
             o.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             anneau.ligne.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             anneau.ligne.receiveShadows = false;
-            anneau.ligne.material = new Material(Shader.Find("Sprites/Default"));
+            anneau.ligne.material = anneau.materiel = new Material(Shader.Find("Sprites/Default"));
             int auSol = 0;
             for (int i = 0; i < Points; i++)
             {
@@ -95,6 +96,7 @@ namespace Ranch
         void OnDestroy()
         {
             if (fleche) Destroy(fleche.gameObject);
+            if (materiel) Destroy(materiel);
         }
     }
 }

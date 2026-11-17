@@ -10,7 +10,13 @@ namespace Ranch
         Longe longe;
         Transform anneau;
         LineRenderer ligne;
+        Material matCorde;   // créé ici : détruit avec le mini-jeu
         const int PointsCorde = 16;
+
+        void OnDestroy()
+        {
+            if (matCorde) Destroy(matCorde);
+        }
         readonly Vector3[] pointsCorde = new Vector3[PointsCorde];
 
         public override Vector3 Anneau(int i) => anneau.position;
@@ -56,7 +62,7 @@ namespace Ranch
                 ligne.numCapVertices = 2;
                 ligne.generateLightingData = true;
                 var lit = Shader.Find("Universal Render Pipeline/Lit");
-                if (lit) ligne.material = new Material(lit) { color = new Color(0.55f, 0.46f, 0.3f) };
+                if (lit) ligne.material = matCorde = new Material(lit) { color = new Color(0.55f, 0.46f, 0.3f) };
             }
             ligne.enabled = true;
         }

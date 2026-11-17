@@ -89,12 +89,16 @@ namespace Ranch
             finRamassage = -1f;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            Noter($"début : nid {nid}, {OeufsDansLeNid} œuf(s), panier {(panier ? $"{panier.Oeufs}/{panier.Contenance}" : "AUCUN")}");
+            if (journalDebug) Noter($"début : nid {nid}, {OeufsDansLeNid} œuf(s), panier {(panier ? $"{panier.Oeufs}/{panier.Contenance}" : "AUCUN")}");
         }
 
         // ───── Journal de mesure (2026-11-16, Benjamin : « on ne voit pas le panier, et prendre les œufs bug ») ─────
         // Dans la console et Logs/Tests/ramassage_oeufs.txt (éditeur) : à chaque clic, relâcher et toutes les 0,5 s, où est le panier par
         // rapport à la caméra, s'il est dans l'image, le décalage du point de tenue, ce que le clic touche.
+        [Header("Debug")]
+        [Tooltip("Coché : le journal du ramassage (console + Logs/Tests/ramassage_oeufs.txt) est écrit à chaque clic et toutes les 0,5 s. " +
+                 "Décoché : aucun journal, aucun travail.")]
+        [SerializeField] bool journalDebug = false;
         float prochaineMesure;
         static System.IO.StreamWriter journal;
 
@@ -125,6 +129,7 @@ namespace Ranch
 
         void Noter(string ligne)
         {
+            if (!journalDebug) return;
             string texte = $"{Time.time,7:0.00}s {ligne} | {EtatPanier()} | curseur {Curseur:0}";
             Debug.Log("Ranch : ramassage : " + texte, this);
 #if UNITY_EDITOR
@@ -170,7 +175,7 @@ namespace Ranch
             }
 
             if (oeufTenu) oeufTenu.transform.position = OeufSousLeCurseur();
-            if (Time.time >= prochaineMesure)
+            if (journalDebug && Time.time >= prochaineMesure)
             {
                 prochaineMesure = Time.time + 0.5f;
                 Noter(oeufTenu ? $"œuf tenu à {vue.transform.InverseTransformPoint(oeufTenu.transform.position):F2} (caméra)" : "en cours");
@@ -191,13 +196,14 @@ namespace Ranch
             var morceau = MorceauSousLeCurseur();
             if (morceau)
             {
-                Noter($"clic : brin « {morceau.name} » écarté");
+                if (journalDebug) Noter($"clic : brin « {morceau.name} » écarté");
                 StartCoroutine(Ecarter(morceau));
                 return;
             }
             var oeuf = OeufDegageSousLeCurseur();
             if (!oeuf)
             {
+                if (!journalDebug) return;
                 // Rien sous le curseur : à quelle distance (pixels) sont les œufs et les brins, recouverts ou non.
                 var distances = new List<string>();
                 foreach (var o in poulailler.OeufsDuNid(nid))
@@ -220,7 +226,7 @@ namespace Ranch
         {
             if (!oeufTenu) return;
             bool dessus = AuDessusDuPanier();
-            Noter($"relâché : {(dessus ? "sur le panier" : "À CÔTÉ du panier (retour au nid)")}, œuf à {vue.transform.InverseTransformPoint(oeufTenu.transform.position):F2} (caméra)");
+            if (journalDebug) Noter($"relâché : {(dessus ? "sur le panier" : "À CÔTÉ du panier (retour au nid)")}, œuf à {vue.transform.InverseTransformPoint(oeufTenu.transform.position):F2} (caméra)");
             if (!dessus)
             {
                 StartCoroutine(RevenirAuNid(oeufTenu));

@@ -161,6 +161,8 @@ namespace Ranch
         void Update()
         {
             float t = Time.unscaledTime;
+            // Affichage fini, invisible (l'alpha 0 a déjà été écrit) et personne n'attend : rien à mettre à jour ; Montrer()/Rappeler() relancent tout.
+            if (t >= fin && attente.Count == 0 && groupe.alpha <= 0f) return;
             // le suivant qui attendait (un autre clan) : dès que celle-ci a fini
             if (t >= fin && attente.Count > 0)
             {

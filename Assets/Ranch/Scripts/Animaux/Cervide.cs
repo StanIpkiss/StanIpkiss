@@ -84,11 +84,13 @@ namespace Ranch
 
         void Update()
         {
-            float distance = joueur ? APlat(transform.position - joueur.position).magnitude : float.MaxValue;
-            if (distance > DistanceActive) return;
+            // Distance au carré (simples comparaisons : pas de racine carrée chaque image).
+            float distance2 = joueur ? APlat(transform.position - joueur.position).sqrMagnitude : float.MaxValue;
+            if (distance2 > DistanceActive * DistanceActive) return;
             float dt = Time.deltaTime;
             bool monte = mains && (mains.Monture || mains.Vehicule);
-            if (etat != Etat.Fuit && distance < (monte ? distanceFuiteMonte : distanceFuite)) Alerter();
+            float seuilFuite = monte ? distanceFuiteMonte : distanceFuite;
+            if (etat != Etat.Fuit && distance2 < seuilFuite * seuilFuite) Alerter();
 
             float voulue = 0f;
             switch (etat)
@@ -115,7 +117,7 @@ namespace Ranch
                     Vector3 versCentre = APlat(centre - transform.position);
                     float eloignement = Mathf.Clamp01(versCentre.magnitude / (rayon * 4f) - 0.5f);
                     Avancer(fuite + versCentre.normalized * eloignement, dt);
-                    if (distance > distanceCalme)
+                    if (distance2 > distanceCalme * distanceCalme)
                     {
                         etat = Etat.Marche;
                         but = PointDeLaClairiere();

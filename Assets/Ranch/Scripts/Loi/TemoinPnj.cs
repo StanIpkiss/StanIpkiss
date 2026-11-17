@@ -173,9 +173,10 @@ namespace Ranch
                 if (pardonnes.Contains(Cle(acte)) || appelesPour.Contains(Cle(acte))) continue;
                 if (acte.victime && (acte.victime == racine || acte.victime.IsChildOf(racine))) continue;   // la victime se défend (CombattantPnj)
                 if (reagis.Contains(acte) && !confrontes.Contains(Cle(acte))) continue;
-                var raison = Pourquoi(acte);
-                if (raison == null) { voit = acte; Mesurer(acte, $"le voit ({vu + Intervalle:0.0} s)"); break; }
-                Mesurer(acte, raison);
+                var motif = Pourquoi(acte);
+                mVu = vu + Intervalle;
+                Mesurer(acte, motif);   // (la phrase n'est fabriquée que si on la lit : BilanDe)
+                if (motif == Motif.Voit) { voit = acte; break; }
             }
 
             if (voit == null)
@@ -380,6 +381,8 @@ namespace Ranch
 
         // ───── CONFRONTER : se battre (sanguin) ou parler ─────
 
+        Mains mainsCache;   // les mains du joueur (re-cherchées si détruites)
+
         void CommencerBagarre(ActeDelit acte)
         {
             if (acte != null) confrontes.Add(Cle(acte));   // après la bagarre, s'il le revoit recommencer : il appelle
@@ -407,7 +410,8 @@ namespace Ranch
         void AllerVoir()
         {
             var acte = acteEnCours;
-            var mains = FindAnyObjectByType<Mains>();
+            if (!mainsCache) mainsCache = FindAnyObjectByType<Mains>();   // cherché une fois, pas à chaque image
+            var mains = mainsCache;
             var joueur = acte?.auteur;
             // il ne l'atteint pas (en voiture, trop loin, trop long) : il appelle
             if (!joueur || !mains || mains.Vehicule || Time.time - debutEtat > 12f) { RendreLeCorps(); Appeler(acte); return; }
@@ -487,26 +491,39 @@ namespace Ranch
 
         // ───── voir ─────
 
-        bool Voit(ActeDelit acte) => Pourquoi(acte) == null;
+        bool Voit(ActeDelit acte) => Pourquoi(acte) == Motif.Voit;
 
-        // MESURE (2026-11-14, Benjamin : « il n'y a qu'un PNJ qui me voit ») : ce qui l'empêche de voir l'auteur (null : il le voit).
-        string Pourquoi(ActeDelit acte)
+        // Ce qui empêche (ou non) de voir l'auteur ; Texte : une phrase déjà écrite (raisonActe).
+        enum Motif { Texte, Voit, SansAuteur, TropLoin, PasDeCeCote, Cache }
+
+        // Les chiffres du dernier motif, pour fabriquer la phrase seulement à la lecture (BilanDe).
+        float mDistance, mPortee, mAngle, mEntend, mVu;
+        bool mNuit;
+        string mObstacle;
+
+        // MESURE (2026-11-14, Benjamin : « il n'y a qu'un PNJ qui me voit ») : ce qui l'empêche de voir l'auteur (Voit : il le voit).
+        // Aucune chaîne fabriquée ici (appelé toutes les 0,2 s par PNJ et par délit) : on garde les chiffres.
+        Motif Pourquoi(ActeDelit acte)
         {
-            if (!acte.auteur) return "pas d'auteur";
+            if (!acte.auteur) return Motif.SansAuteur;
             var yeux = Yeux;
             var cible = acte.auteur.position + Vector3.up * 1.2f;
             var vers = cible - yeux;
             float distance = vers.magnitude;
-            float portee = Nuit ? distanceVueNuit : distanceVueJour;
-            if (distance > portee) return $"trop loin ({distance:0} m > {portee:0} m{(Nuit ? ", nuit" : "")})";
+            bool nuit = Nuit;
+            float portee = nuit ? distanceVueNuit : distanceVueJour;
+            mDistance = distance; mPortee = portee; mNuit = nuit;
+            if (distance > portee) return Motif.TropLoin;
             var plat = Vector3.ProjectOnPlane(vers, Vector3.up);
             var avant = OrientationPnj.Avant(animator, racine);
             float angle = Vector3.Angle(avant, plat);
             // il l'ENTEND (tout près, ou le bruit du délit : forcer une portière) : il se retourne, l'angle ne compte plus
             float entend = Mathf.Max(distanceRemarque, acte.delit != null ? acte.delit.bruit : 0f);
-            if (distance > entend && angle > champ) return $"ne regarde pas par là ({angle:0}° > {champ:0}°, à {distance:0} m ; entend à {entend:0} m)";
+            mAngle = angle; mEntend = entend;
+            if (distance > entend && angle > champ) return Motif.PasDeCeCote;
             var obstacle = Obstacle(yeux, cible, acte);
-            return obstacle ? $"caché par « {obstacle.name} » (à {distance:0} m)" : null;
+            mObstacle = obstacle ? obstacle.name : null;   // le nom figé : un obstacle détruit ensuite garde son nom dans le bilan
+            return obstacle ? Motif.Cache : Motif.Voit;
         }
 
         // Ce qui cache l'auteur : le premier obstacle touché, s'il n'est ni lui ni ce qu'il vole (null : rien ne le cache).
@@ -532,18 +549,36 @@ namespace Ranch
 
         // Ce que la mesure a vu pendant ce délit : sa réaction, sinon la dernière raison de ne pas voir.
         string raisonActe;
+        Motif motifActe;
         ActeDelit acteMesure;
         public string BilanDe(ActeDelit acte)
         {
             if (!isActiveAndEnabled) return "pas là (chez lui, ou désactivé)";
-            if (acteMesure != acte || string.IsNullOrEmpty(raisonActe)) return "rien regardé (sa routine, ou déjà occupé)";
+            if (acteMesure != acte) return "rien regardé (sa routine, ou déjà occupé)";
+            switch (motifActe)
+            {
+                case Motif.SansAuteur: return "pas d'auteur";
+                case Motif.Voit: return $"le voit ({mVu:0.0} s)";
+                case Motif.TropLoin: return $"trop loin ({mDistance:0} m > {mPortee:0} m{(mNuit ? ", nuit" : "")})";
+                case Motif.PasDeCeCote: return $"ne regarde pas par là ({mAngle:0}° > {champ:0}°, à {mDistance:0} m ; entend à {mEntend:0} m)";
+                case Motif.Cache: return $"caché par « {mObstacle ?? "?"} » (à {mDistance:0} m)";
+            }
+            if (string.IsNullOrEmpty(raisonActe)) return "rien regardé (sa routine, ou déjà occupé)";
             return raisonActe;
         }
 
         void Mesurer(ActeDelit acte, string raison)
         {
             acteMesure = acte;
+            motifActe = Motif.Texte;
             raisonActe = raison;
+        }
+
+        // Même chose avec un motif de vue : sa phrase n'est écrite qu'à la lecture.
+        void Mesurer(ActeDelit acte, Motif motif)
+        {
+            acteMesure = acte;
+            motifActe = motif;
         }
 
         void OnDestroy()

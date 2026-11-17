@@ -7,7 +7,7 @@ nids, une mangeoire, un abreuvoir, un coffre, une barrière, une pancarte), Oeuf
 Mangeoire, MangeoireMoyenne, MangeoireGrande, AbreuvoirPoule (+ Moyen, Grand), BarrierePoulailler.
 Générateurs : `ConstructeurPoules`, `ConstructeurGraines`, `ConstructeurAbreuvoirPoule`,
 `ConstructeurBarrierePoulailler`, `ConstructeurStockage` (coffre).
-Relu le 2026-11-16 (sauvegarde des poulaillers et des poules).
+Relu le 2026-11-17 (journal du ramassage derrière `journalDebug`) ; avant : 2026-11-16.
 
 ## Poulailler
 
@@ -51,7 +51,8 @@ Relu le 2026-11-16 (sauvegarde des poulaillers et des poules).
   panier → `Panier.Recevoir` ; ailleurs, il retourne doucement dans son nid (un œuf ne casse jamais).
 - Le panier est à `Panier.positionRamassage` devant la caméra : pendant un mini-jeu, le point de tenue revient à zéro
   (`CorpsJoueur.Update`, 2026-11-16 : le décalage gardé d'avant sortait le panier de l'image). Journal de mesure :
-  `Logs/Tests/ramassage_oeufs.txt` (panier dans l'image ou non, point de tenue, ce que touche chaque clic, relâché sur le panier ou à côté).
+  `Logs/Tests/ramassage_oeufs.txt` (panier dans l'image ou non, point de tenue, ce que touche chaque clic, relâché sur le panier ou à côté ;
+  seulement si `journalDebug` est coché sur `RamassageOeufs`, coupé par défaut depuis le 2026-11-17).
 - Fin automatique quand le nid est vide ou le panier plein (après `delaiRetour`). [E] repart à tout moment ; un œuf
   encore tenu retourne au nid.
 

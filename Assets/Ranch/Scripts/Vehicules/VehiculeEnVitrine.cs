@@ -8,8 +8,22 @@ namespace Ranch
     [DisallowMultipleComponent]
     public class VehiculeEnVitrine : MonoBehaviour
     {
+        // La dernière cible interrogée et sa réponse (Bloque est appelée chaque image sur la même cible visée). Un composant de vitrine
+        // n'est jamais ajouté en jeu (seulement retiré à l'achat) : « pas en vitrine » reste vrai ; « en vitrine » est revérifié dès que
+        // le composant a disparu.
+        static Component derniereCible;
+        static VehiculeEnVitrine derniereVitrine;
+        static bool derniereSansVitrine;
+
         // La cible visée appartient-elle à un véhicule encore en vitrine ?
-        public static bool Bloque(IInteractif cible) =>
-            cible is Component c && c && c.GetComponentInParent<VehiculeEnVitrine>(true);
+        public static bool Bloque(IInteractif cible)
+        {
+            if (!(cible is Component c) || !c) return false;
+            if (derniereCible == c && (derniereSansVitrine || derniereVitrine)) return !derniereSansVitrine;
+            derniereCible = c;
+            derniereVitrine = c.GetComponentInParent<VehiculeEnVitrine>(true);
+            derniereSansVitrine = !derniereVitrine;
+            return derniereVitrine;
+        }
     }
 }
