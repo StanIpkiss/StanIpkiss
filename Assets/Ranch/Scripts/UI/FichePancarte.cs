@@ -111,6 +111,7 @@ namespace Ranch
             paturage = source;
             poulailler = null;
             premiere = 0;
+            sourceEcrite = null;   // le texte est à écrire tout de suite
             pancarteEnMain.SetActive(true);
         }
 
@@ -121,6 +122,7 @@ namespace Ranch
             poulailler = source;
             paturage = null;
             premiere = 0;
+            sourceEcrite = null;   // le texte est à écrire tout de suite
             pancarteEnMain.SetActive(true);
         }
 
@@ -172,6 +174,25 @@ namespace Ranch
             premiere = Mathf.Clamp(premiere, 0, Mathf.Max(0, total - betesVisibles));
         }
 
+        // Le texte de la planche (pâturage, poulailler) n'est refait qu'au plus 4 fois par seconde, ou tout de suite si la molette change la
+        // page, si la planche change de sujet ou si la langue change : la lecture reste la même, sans réécrire tout le texte à chaque image.
+        const float IntervalleEcriture = 0.25f;
+        float prochaineEcriture;
+        int premiereEcrite = -1;
+        Object sourceEcrite;
+        CodeLangue langueEcrite;
+
+        bool EcritureDue(Object source)
+        {
+            var langue = Langue.Actuelle;
+            if (Time.unscaledTime < prochaineEcriture && premiere == premiereEcrite && source == sourceEcrite && langue == langueEcrite) return false;
+            prochaineEcriture = Time.unscaledTime + IntervalleEcriture;
+            premiereEcrite = premiere;
+            sourceEcrite = source;
+            langueEcrite = langue;
+            return true;
+        }
+
         // Toujours dans le même ordre à l'écran (celui de leur création).
         static readonly System.Comparison<Bovin> ParInstance = (a, b) => a.GetInstanceID().CompareTo(b.GetInstanceID());
 
@@ -193,6 +214,7 @@ namespace Ranch
             betes.Sort(ParInstance);
 
             Defiler(betes.Count);
+            if (!EcritureDue(paturage)) return;
 
             string nom = paturage.NomAffiche;
             var lignes = new StringBuilder();
@@ -220,6 +242,7 @@ namespace Ranch
         {
             var poules = poulailler.Poules;
             Defiler(poules.Count);
+            if (!EcritureDue(poulailler)) return;
             var lignes = new StringBuilder();
             lignes.Append($"<b>Poulailler « {poulailler.name} »</b>\n{poulailler.NombreDePoules} / {poulailler.MaxPoules} poules · {poulailler.Oeufs} œufs dans les nids\n");
             var niveaux = new List<string>();

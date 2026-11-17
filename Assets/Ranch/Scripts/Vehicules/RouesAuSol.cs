@@ -31,9 +31,15 @@ namespace Ranch
         Quaternion rotationBase;
         float decalage, tangageLisse, roulisLisse;
         readonly RaycastHit[] impacts = new RaycastHit[12];
+        // Veille quand garé : pose déjà au point, véhicule immobile depuis la dernière mesure
+        bool stable;
+        Vector3 dernierePosition;
+        Quaternion derniereRotation;
+        float prochaineMesure;
 
         public void Regler(Transform[] lesRoues, float rayonRoue)
         {
+            stable = false;
             roues = lesRoues;
             rayon = rayonRoue;
             modele = null;
@@ -47,9 +53,19 @@ namespace Ranch
             rotationBase = modele.localRotation;
         }
 
+        void OnEnable() => stable = false;
+
         void LateUpdate()
         {
             if (!modele || roues == null) return;
+            // Garé : le véhicule n'a pas bougé et le lissage a fini de converger → la pose est déjà la bonne, on ne la refait pas
+            // (ni le rayon par roue). Une mesure de contrôle 4 fois par seconde, au cas où le sol bougerait (bête sous une roue…).
+            if (stable && Time.time < prochaineMesure
+                && transform.position.Equals(dernierePosition) && transform.rotation.Equals(derniereRotation)) return;
+            dernierePosition = transform.position;
+            derniereRotation = transform.rotation;
+            prochaineMesure = Time.time + 0.25f;
+            stable = false;
             // la pose d'origine, puis la mesure (sans jamais mesurer une pose déjà corrigée)
             modele.localPosition = positionBase;
             modele.localRotation = rotationBase;
@@ -82,6 +98,8 @@ namespace Ranch
             decalage = Mathf.Lerp(decalage, voulu, k);
             tangageLisse = Mathf.Lerp(tangageLisse, pente, k);
             roulisLisse = Mathf.Lerp(roulisLisse, travers, k);
+            // convergé : plus d'écart visible (0,1 mm, 0,001°) entre la pose lissée et la pose voulue
+            stable = Mathf.Abs(decalage - voulu) < 0.0001f && Mathf.Abs(tangageLisse - pente) < 0.001f && Mathf.Abs(roulisLisse - travers) < 0.001f;
             ecartMoyen = moyen; tangage = tangageLisse; roulis = roulisLisse;
             // l'avant plus haut : le nez se lève (rotation négative autour de la droite) ; la droite plus haute : rotation autour de l'avant
             var inclinaison = Quaternion.AngleAxis(-tangageLisse, Vector3.right) * Quaternion.AngleAxis(roulisLisse, Vector3.forward);

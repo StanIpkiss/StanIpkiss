@@ -198,15 +198,36 @@ namespace Ranch
             return null;
         }
 
+        // Les exemplaires de la scène déjà trouvés (et le moment où chercher de nouveau quand il n'y en avait pas).
+        static readonly Dictionary<(System.Type, int), (Component trouve, float prochaine)> exemplaires = new Dictionary<(System.Type, int), (Component, float)>();
+        const float RechercheExemplaire = 5f;
+
         // Les CARACTÉRISTIQUES d'un objet (2026-11-11, Benjamin : « les détails du produit, le stock max », puis « plus lisible, avec des
         // icônes ; pas « contenance » mais 65 L », puis « une icône générale, comme le stock », pas l'objet : Stock, Règle, Poids, Cases) : une icône et une valeur courte, lues sur un exemplaire de la scène, sinon sur son
         // modèle (prefab). Pour toutes les boutiques.
         public static List<Caracteristique> Caracteristiques(TypeObjet type, GameObject modele, ReglagesRanch r)
         {
+            // L'exemplaire trouvé dans la scène est mémorisé (par type, et par TypeObjet pour les récipients) : le menu ouvert redemande les
+            // caractéristiques plusieurs fois par seconde. Un exemplaire détruit est cherché de nouveau ; « aucun dans la scène » n'est
+            // revérifié qu'après quelques secondes.
             T Exemplaire<T>(System.Func<T, bool> bon = null) where T : Component
             {
+                var cle = (typeof(T), bon == null ? -1 : (int)type);
+                float maintenant = Time.unscaledTime;
+                if (exemplaires.TryGetValue(cle, out var memo))
+                {
+                    if (memo.trouve) return (T)memo.trouve;
+                    // pas d'exemplaire à la dernière recherche, et elle est récente : le modèle (prefab), comme avant
+                    if (!memo.trouve && maintenant < memo.prochaine && memo.prochaine < maintenant + RechercheExemplaire * 2f)
+                        return modele ? modele.GetComponent<T>() : null;
+                }
                 foreach (var x in FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                    if (x && (bon == null || bon(x))) return x;
+                    if (x && (bon == null || bon(x)))
+                    {
+                        exemplaires[cle] = (x, 0f);
+                        return x;
+                    }
+                exemplaires[cle] = (null, maintenant + RechercheExemplaire);
                 return modele ? modele.GetComponent<T>() : null;
             }
             var liste = new List<Caracteristique>();

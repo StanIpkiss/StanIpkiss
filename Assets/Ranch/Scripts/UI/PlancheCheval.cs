@@ -211,6 +211,7 @@ namespace Ranch
                 float rapport = (vuePortrait.rectTransform.sizeDelta.x / hauteurPanneau) / (vuePortrait.texture.width / (float)vuePortrait.texture.height);
                 vuePortrait.uvRect = rapport < 1f ? new Rect((1f - rapport) / 2f, 0f, rapport, 1f) : new Rect(0f, 0f, 1f, 1f);
             }
+            OublierAffichage();
             Rafraichir();
             if (chrono.ElapsedMilliseconds > 8) Debug.Log($"Ranch : fiche du cheval ouverte en {chrono.ElapsedMilliseconds} ms.");
         }
@@ -591,14 +592,52 @@ namespace Ranch
             SignalerSurvol(survolImage);
         }
 
+        // Ce que la fiche montre déjà : un texte ou une barre n'est réécrit que si sa valeur (ou la langue) change ; la souris, elle, se suit à chaque image.
+        readonly float[] soins = new float[5];
+        readonly float[] soinsAffiches = new float[5];
+        readonly float[] niveauxAffiches = new float[NombreLignes];
+        readonly bool[] enSeanceAffichee = new bool[NombreLignes];
+        readonly string[] texteSeanceAffiche = new string[NombreLignes];
+        CodeLangue langueAffichee;
+        bool langueNeuve;
+        string titreAffiche;
+
+        // À l'ouverture : rien n'est encore écrit, tout est à écrire à la première image.
+        void OublierAffichage()
+        {
+            for (int i = 0; i < soinsAffiches.Length; i++) soinsAffiches[i] = float.NaN;
+            for (int i = 0; i < NombreLignes; i++)
+            {
+                niveauxAffiches[i] = float.NaN;
+                enSeanceAffichee[i] = false;
+                texteSeanceAffiche[i] = null;
+            }
+            langueAffichee = (CodeLangue)(-1);
+            titreAffiche = null;
+        }
+
         void Rafraichir()
         {
             survolImage = -1;
+            var langue = Langue.Actuelle;
+            langueNeuve = langue != langueAffichee;
+            langueAffichee = langue;
             var education = cheval.GetComponent<EducationCheval>();
-            titre.text = Langue.T(education && education.EstDeCompetition ? "Cheval de compétition" : "Cheval");
-            float[] soins = { cheval.Soif, cheval.Faim, cheval.Sante, cheval.Proprete, education ? education.Fatigue : 0f };
+            string leTitre = education && education.EstDeCompetition ? "Cheval de compétition" : "Cheval";
+            if (langueNeuve || leTitre != titreAffiche)
+            {
+                titreAffiche = leTitre;
+                titre.text = Langue.T(leTitre);
+            }
+            soins[0] = cheval.Soif;
+            soins[1] = cheval.Faim;
+            soins[2] = cheval.Sante;
+            soins[3] = cheval.Proprete;
+            soins[4] = education ? education.Fatigue : 0f;
             for (int i = 0; i < soins.Length; i++)
             {
+                if (soins[i] == soinsAffiches[i]) continue;
+                soinsAffiches[i] = soins[i];
                 // La fatigue se lit à l'envers : pleine, c'est mauvais.
                 Remplir(remplissages[i], soins[i] / 100f, CouleurJauge(i == JaugeFatigue ? 100f - soins[i] : soins[i]), "Barre_Creme");
                 valeurs[i].text = soins[i].ToString("0");
@@ -625,11 +664,14 @@ namespace Ranch
                 bool enSeance = education && education.EnSeancePour(c);
                 AfficherLigne(i, EducationCheval.Nom(c), education ? education.Niveau(c) : 0f, education && education.Acquise(c), enSeance,
                               enSeance ? $"Séance en cours : manche {education.Essais + 1}/{education.EssaisParSeance}" : null);
-                descriptions[i].text = Langue.T(EducationCheval.Description(c));
+                if (langueNeuve) descriptions[i].text = Langue.T(EducationCheval.Description(c));
             }
-            descriptions[LigneDesensibilisation].text = Langue.T(EducationCheval.DescriptionDesensibilisation);
-            descriptions[LigneCorde].text = Langue.T(EducationCheval.DescriptionCorde);
-            descriptions[LigneTroupeau].text = Langue.T(EducationCheval.DescriptionTroupeau);
+            if (langueNeuve)
+            {
+                descriptions[LigneDesensibilisation].text = Langue.T(EducationCheval.DescriptionDesensibilisation);
+                descriptions[LigneCorde].text = Langue.T(EducationCheval.DescriptionCorde);
+                descriptions[LigneTroupeau].text = Langue.T(EducationCheval.DescriptionTroupeau);
+            }
             bool desensibilisation = education && education.EnDesensibilisation;
             AfficherLigne(LigneDesensibilisation, EducationCheval.NomDesensibilisation, education ? education.NiveauDesensibilisation : 0f,
                           education && education.DesensibilisationAcquise, desensibilisation, desensibilisation ? "Séance en cours" : null);
@@ -648,17 +690,27 @@ namespace Ranch
 
         void AfficherLigne(int i, string nom, float niveau, bool acquise, bool enSeance, string texteSeance)
         {
-            noms[i].text = Langue.T(nom);
+            if (langueNeuve) noms[i].text = Langue.T(nom);
             noms[i].color = Encre;
             pourcents[i].color = Encre;
-            pourcents[i].text = $"{niveau:0} %";
             var etiquette = (RectTransform)degres[i].transform.parent;
             etiquette.gameObject.SetActive(enSeance);
-            if (enSeance) degres[i].text = Langue.T(texteSeance);
-            etiquette.sizeDelta = new Vector2(degres[i].preferredWidth + 34f, etiquette.sizeDelta.y);
+            // l'étiquette de séance : son texte et sa largeur seulement quand elle apparaît, ou que son texte (ou la langue) change
+            if (enSeance && (!enSeanceAffichee[i] || texteSeance != texteSeanceAffiche[i] || langueNeuve))
+            {
+                degres[i].text = Langue.T(texteSeance);
+                etiquette.sizeDelta = new Vector2(degres[i].preferredWidth + 34f, etiquette.sizeDelta.y);
+            }
+            enSeanceAffichee[i] = enSeance;
+            texteSeanceAffiche[i] = texteSeance;
             // Le texte d'une séance en cours est long : il prend la place de la description.
             descriptions[i].enabled = !enSeance;
-            Remplir(niveaux[i], niveau / 100f, StyleRanch.Vert);
+            if (niveau != niveauxAffiches[i])
+            {
+                niveauxAffiches[i] = niveau;
+                pourcents[i].text = $"{niveau:0} %";
+                Remplir(niveaux[i], niveau / 100f, StyleRanch.Vert);
+            }
             // Maîtrisée, elle est finie : une coche, une teinte verte, plus de survol ni de clic (une séance lancée quand même, par le débogage, reste à abandonner).
             bool finie = acquise && !enSeance;
             finies[i] = finie;

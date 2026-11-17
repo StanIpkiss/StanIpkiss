@@ -334,14 +334,33 @@ namespace Ranch
             {
                 peutAgir = false;
                 if (cavalier) return null;
-                if (Propre) return $"{nom} est propre";
+                ActualiserTextes();
+                if (Propre) return textePropre;
                 peutAgir = true;
-                return $"Laver {nom}";
+                return texteLaver;
             }
-            if (!EstSelle && SelleEnMain(mains) && !ADebourrer) return $"Seller {nom}";
+            ActualiserTextes();
+            if (!EstSelle && SelleEnMain(mains) && !ADebourrer) return texteSeller;
             // Les mains vides : la touche de dépose reprend la selle (voir Interaction).
             bool peutDesseller = EstSelle && !cavalier && mains.Inventaire && mains.Inventaire.EnMain == null;
-            return peutDesseller ? $"Monter sur {nom}    [{ToucheDesseller}] Desseller" : $"Monter sur {nom}";
+            return peutDesseller ? texteMonterDesseller : texteMonter;
+        }
+
+        // Les phrases de Decrire (appelé à chaque image quand on vise le cheval) : refaites seulement si son nom ou la touche de dépose change.
+        string textesNom, textesTouche, textePropre, texteLaver, texteSeller, texteMonter, texteMonterDesseller;
+        bool textesPrets;
+
+        void ActualiserTextes()
+        {
+            if (textesPrets && textesNom == nom && textesTouche == ToucheDesseller) return;
+            textesPrets = true;
+            textesNom = nom;
+            textesTouche = ToucheDesseller;
+            textePropre = $"{nom} est propre";
+            texteLaver = $"Laver {nom}";
+            texteSeller = $"Seller {nom}";
+            texteMonter = $"Monter sur {nom}";
+            texteMonterDesseller = $"Monter sur {nom}    [{ToucheDesseller}] Desseller";
         }
 
         // ───── Viser le cheval en entier ─────
@@ -1735,7 +1754,9 @@ namespace Ranch
             SuivreGlisse(retient);
             // Devant un obstacle, il ne va pas plus vite que ce qui lui permet de s'arrêter avant.
             float sens = Mathf.Abs(cible) > 0.01f ? Mathf.Sign(cible) : Mathf.Sign(vitesse);
-            float libre = DistanceLibre(sens, Mathf.Max(Mathf.Abs(vitesse), Mathf.Abs(cible)));
+            // À l'arrêt et sans rien demander (cible et vitesse nulles), le résultat n'a aucun effet (permise ≥ 0 : ni la cible ni la vitesse ne la dépassent) :
+            // on saute le BoxCast. La valeur de repli est la portée maximale de DistanceLibre pour v = 0.
+            float libre = cible != 0f || vitesse != 0f ? DistanceLibre(sens, Mathf.Max(Mathf.Abs(vitesse), Mathf.Abs(cible))) : margeObstacle + 2f;
             float permise = Mathf.Sqrt(2f * freinage * Mathf.Max(0f, libre - margeObstacle));
             // Au galop, en selle, il fonce : plus de freinage automatique (il percute, voir Chuter). Au pas et au trot, il freine toujours.
             // (Pas pendant un écart : une peur ne doit pas l'envoyer dans une clôture, c'est le joueur qui fonce, pas lui.)
@@ -2040,6 +2061,11 @@ namespace Ranch
 
         // Ce qui l'arrête devant lui est la barre d'un obstacle qu'il ne peut pas sauter (DistanceLibre).
 
+        // Le dernier collider touché et son obstacle (OnControllerColliderHit).
+        Collider contactObstacle;
+        ObstacleSaut contactObstacleSaut;
+        float contactObstacleJusque;
+
         void OnControllerColliderHit(ControllerColliderHit impact)
         {
             if (impact.normal.y > 0.5f) Sol = impact.collider;
@@ -2050,7 +2076,14 @@ namespace Ranch
                 chuteNormale = impact.normal;
             }
             // La barre d'un obstacle prise au lieu d'être sautée : elle tombe.
-            var obstacle = impact.collider.GetComponentInParent<ObstacleSaut>();
+            // (Le sol touché à chaque image : l'obstacle de ce collider est retenu, et rechargé s'il change ou au bout d'une seconde.)
+            if (impact.collider != contactObstacle || Time.time >= contactObstacleJusque)
+            {
+                contactObstacle = impact.collider;
+                contactObstacleSaut = impact.collider.GetComponentInParent<ObstacleSaut>();
+                contactObstacleJusque = Time.time + 1f;
+            }
+            var obstacle = contactObstacleSaut;
             if (obstacle && obstacle.EstBarre(impact.collider))
             {
                 if (!obstacle.Tombee && (obstacle == obstacleVise || obstacle == obstaclePasse)) barreToucheeAuSaut = true;

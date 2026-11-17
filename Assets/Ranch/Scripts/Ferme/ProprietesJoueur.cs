@@ -20,14 +20,29 @@ namespace Ranch
 
         // Ses HABITATIONS seulement (une maison et son PC) : où livrer un véhicule (Benjamin, 2026-11-14 : « la carte avec seulement les
         // habitations du joueur »).
+        // Mémorisées quelques secondes (les menus des commerces la demandent plusieurs fois par seconde, une fois par véhicule en vente) : une
+        // liste jamais modifiée une fois rendue, remplacée par une neuve à l'échéance. Un terrain acheté ou construit apparaît au plus
+        // DureeMemoire plus tard, ou tout de suite à l'ouverture d'un commerce (Invalider).
+        const float DureeMemoire = 3f;
+        static List<Propriete> habitationsMemorisees;
+        static float habitationsJusqua;
+
+        // Oublie la liste mémorisée (à l'ouverture d'un commerce, ou si les habitations viennent de changer).
+        public static void Invalider() => habitationsMemorisees = null;
+
         public static List<Propriete> Habitations()
         {
+            float maintenant = Time.unscaledTime;
+            // (une échéance très lointaine : un reste d'un Play précédent)
+            if (habitationsMemorisees != null && maintenant < habitationsJusqua && habitationsJusqua < maintenant + DureeMemoire * 2f) return habitationsMemorisees;
             var liste = new List<Propriete>();
             foreach (var poste in Object.FindObjectsByType<PosteDeGestion>(FindObjectsSortMode.None))
             {
                 var zone = poste ? poste.Zone : null;
                 if (zone) Ajouter(liste, zone.Nom, zone.transform.position, zone.transform.rotation, zone.Taille);
             }
+            habitationsMemorisees = liste;
+            habitationsJusqua = maintenant + DureeMemoire;
             return liste;
         }
 

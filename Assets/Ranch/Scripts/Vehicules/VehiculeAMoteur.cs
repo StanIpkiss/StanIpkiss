@@ -51,6 +51,7 @@ namespace Ranch
         [SerializeField] bool inverserVolant;
 
         float braquage, verticale, tourRoues;
+        bool piecesAuRepos;   // la dernière pose des pièces a été faite à l'arrêt complet
         Quaternion[] departPivots, departRoues;
         Vector3[] axesPivots, axesRoues;
         Quaternion departVolant;
@@ -123,6 +124,10 @@ namespace Ranch
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
+            // Garé et au repos : rien ne bouge, personne aux commandes, collé au sol, pièces déjà posées dans cet état → rien à refaire
+            // (la première image au repos passe quand même par tout le calcul : dernière pose, verticale remise à −2).
+            if (piecesAuRepos && vitesse == 0f && braquage == 0f && !EstConduite && Pilote == null && corps.isGrounded && verticale == -2f) return;
+
             bool gaz = false, frein = false, recul = false;
             float tourner = 0f;
             float partGaz = 1f, partFrein = 1f;   // le clavier : tout ou rien ; un pilote dose
@@ -190,6 +195,8 @@ namespace Ranch
 
         void AnimerPieces(float dt)
         {
+            // à l'arrêt (vitesse et braquage nuls), cette pose est celle qui restera tant que rien ne bouge
+            piecesAuRepos = vitesse == 0f && braquage == 0f;
             for (int i = 0; i < pivotsBraquage.Length; i++)
                 if (pivotsBraquage[i])
                     pivotsBraquage[i].localRotation = Quaternion.AngleAxis(braquage, axesPivots[i]) * departPivots[i];

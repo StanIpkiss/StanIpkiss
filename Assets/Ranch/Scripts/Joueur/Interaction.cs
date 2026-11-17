@@ -18,6 +18,21 @@ namespace Ranch
         [Tooltip("Distance max pour utiliser un objet avec [E].")]
         [SerializeField] float porteeInteraction = 3f;
 
+        // Le nom de la touche de dépose, en texte : refait seulement si le réglage change (pas une chaîne neuve à chaque image).
+        Key toucheLacherVue;
+        string texteToucheLacherVu;
+
+        string TexteToucheLacher()
+        {
+            var touche = reglages.toucheLacherSeau;
+            if (texteToucheLacherVu == null || touche != toucheLacherVue)
+            {
+                toucheLacherVue = touche;
+                texteToucheLacherVu = touche.ToString();
+            }
+            return texteToucheLacherVu;
+        }
+
         // L'interface perdue (objet Interface supprimé puis remis, lien cassé) : on reprend celle de la scène.
         void Start()
         {
@@ -82,7 +97,8 @@ namespace Ranch
                 return;
             }
 
-            CoffrePose.ToucheRamasser = reglages.toucheLacherSeau.ToString();
+            string texteToucheLacher = TexteToucheLacher();
+            CoffrePose.ToucheRamasser = texteToucheLacher;
             // Un coffre vide posé par le joueur, visé : la touche de dépose le ramasse (il retourne dans l'inventaire).
             if (clavier != null && !mains.Occupe && clavier[reglages.toucheLacherSeau].wasPressedThisFrame && cameraJoueur
                 && Physics.Raycast(new Ray(cameraJoueur.transform.position, cameraJoueur.transform.forward), out RaycastHit visee, porteeInteraction, ~0, QueryTriggerInteraction.Ignore))
@@ -103,7 +119,7 @@ namespace Ranch
             }
 
             // Un cheval sellé, visé, les mains vides : la touche de dépose reprend la selle.
-            Cheval.ToucheDesseller = reglages.toucheLacherSeau.ToString();
+            Cheval.ToucheDesseller = texteToucheLacher;
             if (clavier != null && !mains.Occupe && mains.Inventaire.EnMain == null && clavier[reglages.toucheLacherSeau].wasPressedThisFrame && cameraJoueur
                 && Physics.Raycast(new Ray(cameraJoueur.transform.position, cameraJoueur.transform.forward), out RaycastHit viseeCheval, porteeInteraction, ~0, QueryTriggerInteraction.Ignore))
             {
@@ -151,7 +167,7 @@ namespace Ranch
             // Rayon droit devant la caméra, c'est-à-dire au centre de l'écran.
             var rayon = new Ray(cameraJoueur.transform.position, cameraJoueur.transform.forward);
             bool vise = RayonVisee(rayon, porteeInteraction, out RaycastHit impact);
-            if (vise) cible = impact.collider.GetComponentInParent<IInteractif>();
+            if (vise) cible = InteractifDe(impact.collider);
             // Le cheval se vise en entier : il suffit de le regarder (la boîte de son modèle, pas seulement la capsule de son corps), sauf si quelque chose d'autre est devant.
             if (cible is not Cheval)
             {
@@ -234,25 +250,52 @@ namespace Ranch
         // Ses actions : l'habituelle d'abord (monter, mener…), puis les autres qui font quelque chose (pas son état : les jauges).
         // [E] ouvre la colonne ; molette ; [E] fait l'action ; « Retour » ou regarder ailleurs referme.
         // Une seule action : [E] la fait tout de suite, comme avant.
+        //
+        // Les listes ne sont refaites (elles allouent : liste, lambdas, phrases) que si la cible change, si son texte ou son « possible » change,
+        // si l'image d'avant n'a pas passé par ici (regard ailleurs, mains prises, monture…), toutes les 0,1 s, et SURTOUT à l'image d'un appui
+        // sur [E] : l'action lancée vient toujours d'une liste fraîche.
+        IActionsColonne sourceColonne;
+        string texteColonne;
+        bool peutAgirColonne;
+        object enMainColonne;
+        int imageColonne = -10;
+        float prochaineColonne;
+        const float IntervalleColonne = 0.1f;
+
         void GererColonne(IActionsColonne source, IInteractif cible, string texte, bool peutAgir, Keyboard clavier)
         {
             interfaceJeu.Viser(true);
-            actionsColonne.Clear();
-            nomsColonne.Clear();
-            possiblesColonne.Clear();
-            if (!string.IsNullOrEmpty(texte))
+            bool appui = clavier[toucheInteraction].wasPressedThisFrame;
+            // l'objet en main change les actions (brosse → licol…) sans changer la cible : il fait refaire la liste tout de suite
+            object enMain = mains && mains.Inventaire ? mains.Inventaire.EnMain : null;
+            bool refaire = appui || !ReferenceEquals(source, sourceColonne) || imageColonne != Time.frameCount - 1
+                || Time.unscaledTime >= prochaineColonne || peutAgir != peutAgirColonne || texte != texteColonne
+                || !ReferenceEquals(enMain, enMainColonne);
+            imageColonne = Time.frameCount;
+            if (refaire)
             {
-                nomsColonne.Add(texte);
-                possiblesColonne.Add(peutAgir);
-                actionsColonne.Add(() => cible.Interagir(mains));
-            }
-            // son état (les jauges) n'y est pas : Benjamin, 2026-11-14 : « le joueur voit les points du cheval quand il monte, ça suffit »
-            foreach (var a in source.ActionsColonne(mains))
-            {
-                if (a == null || a.agir == null || string.IsNullOrEmpty(a.nom)) continue;
-                nomsColonne.Add(a.nom);
-                possiblesColonne.Add(a.possible);
-                actionsColonne.Add(a.agir);
+                sourceColonne = source;
+                enMainColonne = enMain;
+                texteColonne = texte;
+                peutAgirColonne = peutAgir;
+                prochaineColonne = Time.unscaledTime + IntervalleColonne;
+                actionsColonne.Clear();
+                nomsColonne.Clear();
+                possiblesColonne.Clear();
+                if (!string.IsNullOrEmpty(texte))
+                {
+                    nomsColonne.Add(texte);
+                    possiblesColonne.Add(peutAgir);
+                    actionsColonne.Add(() => cible.Interagir(mains));
+                }
+                // son état (les jauges) n'y est pas : Benjamin, 2026-11-14 : « le joueur voit les points du cheval quand il monte, ça suffit »
+                foreach (var a in source.ActionsColonne(mains))
+                {
+                    if (a == null || a.agir == null || string.IsNullOrEmpty(a.nom)) continue;
+                    nomsColonne.Add(a.nom);
+                    possiblesColonne.Add(a.possible);
+                    actionsColonne.Add(a.agir);
+                }
             }
             ChoixActions.Montrer(nomsColonne, possiblesColonne, source.ColonneMemeSeule ? 1 : 2);
 
@@ -263,7 +306,7 @@ namespace Ranch
                 if (molette > 0.01f) ChoixActions.Defiler(-1);
                 else if (molette < -0.01f) ChoixActions.Defiler(1);
             }
-            if (!clavier[toucheInteraction].wasPressedThisFrame) return;
+            if (!appui) return;
             if (!ChoixActions.Visible)
             {
                 if (ChoixActions.Ouvrir()) return;
@@ -296,6 +339,24 @@ namespace Ranch
             interfaceJeu.AfficherConsigne(null);
             interfaceJeu.Viser(false);
             if (clavier != null && clavier[toucheInteraction].wasPressedThisFrame) agir();
+        }
+
+        // L'objet interactif du collider visé : cherché une fois par collider (rechargé s'il change, si l'objet a disparu, ou toutes les 0,5 s
+        // pour un composant ajouté après coup), au lieu d'un GetComponentInParent à chaque image.
+        Collider colliderVise;
+        IInteractif interactifVise;
+        float interactifViseJusque;
+
+        IInteractif InteractifDe(Collider collider)
+        {
+            bool disparu = interactifVise is UnityEngine.Object objet && !objet;
+            if (collider != colliderVise || disparu || Time.unscaledTime >= interactifViseJusque)
+            {
+                colliderVise = collider;
+                interactifVise = collider.GetComponentInParent<IInteractif>();
+                interactifViseJusque = Time.unscaledTime + 0.5f;
+            }
+            return interactifVise;
         }
 
         // Les horaires de la cible visée (null si ce n'est pas un commerce), cherchés une fois par cible.

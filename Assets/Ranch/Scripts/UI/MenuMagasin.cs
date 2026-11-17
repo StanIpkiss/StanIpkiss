@@ -42,6 +42,7 @@ namespace Ranch
         // (destinations : les bêtes du marché) garde son panneau, tant que MenuCommerce ne sait pas faire ce choix.
         protected override bool OuvrirAilleurs(HorairesOuverture horairesDuCommerce)
         {
+            ProprietesJoueur.Invalider();   // les habitations mémorisées sont relues à chaque ouverture d'un commerce
             if (Produits().Exists(p => p.destinations != null)) return false;
             MenuCommerce.Ouvrir(this, mains, horairesDuCommerce);
             return true;

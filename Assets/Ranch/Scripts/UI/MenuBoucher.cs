@@ -538,11 +538,12 @@ namespace Ranch
 
         const float HauteurLigne = 48f;
 
-        void RemplirListe(List<Bovin> betes)
+        // Vrai si la liste a été refaite (ses textes sont alors à réécrire).
+        bool RemplirListe(List<Bovin> betes)
         {
             bool memes = betes.Count == lignes.Count;
             for (int i = 0; memes && i < betes.Count; i++) memes = lignes[i].bete == betes[i];
-            if (memes) return;
+            if (memes) return false;
             foreach (var l in lignes) if (l.rect) Destroy(l.rect.gameObject);
             lignes.Clear();
             float largeur = LargeurGauche - 24f - LargeurBarre - 4f;   // la barre de défilement à côté
@@ -566,6 +567,7 @@ namespace Ranch
                 lignes.Add(l);
             }
             liste.sizeDelta = new Vector2(0f, betes.Count * (HauteurLigne + 4f));
+            return true;
         }
 
         // ───── à droite : le tableau, « Vendre » ─────
@@ -595,6 +597,7 @@ namespace Ranch
         // critère | Ta bête | palier 1 | palier 2…  (4 lignes de critères, puis le prix) ; refait à chaque ouverture.
         void ConstruireTableau()
         {
+            prochainTexte = 0f;   // le tableau neuf est vide : ses textes sont à écrire tout de suite
             foreach (Transform t in tableau) Destroy(t.gameObject);
             valeursBete.Clear();
             cases.Clear();
@@ -663,6 +666,15 @@ namespace Ranch
 
         // ───── chaque image ─────
 
+        // Les textes dérivés de la bête sont réécrits au plus tous les IntervalleTextes (ou plus tôt si ce qu'ils disent change).
+        const float IntervalleTextes = 0.25f;
+        float prochainTexte;
+        Bovin choisieAffichee;
+        int palierAffiche = -2;
+        CodeLangue langueAffichee;
+        bool prendAffiche;
+        int venduAffiche = -2, atteintsAffiches = -1;
+
         protected override bool Rafraichir()
         {
             if (!boucher || (!Mains && !apercu) || (essai == null && horaires && !horaires.Ouvert)) return false;
@@ -671,18 +683,45 @@ namespace Ranch
             if (betes.Count == 0) return fermerA > 0f && Time.unscaledTime < fermerA;   // la dernière vendue : l'animation finit, puis il se ferme
             Apparaitre();
             if (!choisie || !betes.Contains(choisie)) choisie = betes[0];
-            RemplirListe(betes);
+            bool listeRefaite = RemplirListe(betes);
             survolImage = -1;
             var reglages = boucher.Reglages;
+            var bete = choisie;
+            bool prend = boucher.RefusPour(bete) == null;
+
+            // Les textes tirés de la bête (verdicts, exigences, prix) se réécrivent au plus 4 fois par seconde, et tout de suite quand la
+            // bête choisie, le palier choisi, la langue, la liste ou « il en veut / n'en veut pas » changent ; le survol reste à chaque image.
+            // Un seuil franchi (palier de vente, paliers atteints) réécrit aussi tout de suite : les coches suivent le prix sans décalage.
+            var paliers = boucher.LesPaliers;
+            int vendu = PalierDeVente(bete);
+            int atteints = 0;
+            for (int j = 0; j < paliers.Length && j < 31; j++)
+                if (boucher.PalierAtteint(bete, paliers[j])) atteints |= 1 << j;
+            var langue = Langue.Actuelle;
+            bool texteSale = listeRefaite || Time.unscaledTime >= prochainTexte || bete != choisieAffichee || palierChoisi != palierAffiche
+                || langue != langueAffichee || prend != prendAffiche || vendu != venduAffiche || atteints != atteintsAffiches;
+            if (texteSale)
+            {
+                prochainTexte = Time.unscaledTime + IntervalleTextes;
+                choisieAffichee = bete;
+                palierAffiche = palierChoisi;
+                langueAffichee = langue;
+                prendAffiche = prend;
+                venduAffiche = vendu;
+                atteintsAffiches = atteints;
+            }
 
             for (int i = 0; i < lignes.Count; i++)
             {
                 var l = lignes[i];
                 if (!l.bete) continue;
-                var (texteVerdict, couleur, _) = Verdict(l.bete);
-                l.nom.text = NomDe(l.bete);
-                l.verdict.text = texteVerdict;
-                l.pastille.color = couleur;
+                if (texteSale)
+                {
+                    var (texteVerdict, couleur, _) = Verdict(l.bete);
+                    l.nom.text = NomDe(l.bete);
+                    l.verdict.text = texteVerdict;
+                    l.pastille.color = couleur;
+                }
                 bool estChoisie = l.bete == choisie, dessus = !estChoisie && SousLaSouris(l.rect);
                 if (dessus) survolImage = i;
                 StyleRanch.Approcher(l.fond, new Color(Brun.r, Brun.g, Brun.b, estChoisie ? 0.11f : dessus ? 0.055f : 0f));
@@ -691,27 +730,33 @@ namespace Ranch
                 l.nom.color = Encre;
             }
 
-            var bete = choisie;
-            boutique.text = Langue.T(boucher.Titre).ToUpperInvariant();
-            titreBoutique.text = Langue.T(boucher.NomBoutique);
+            if (texteSale)
+            {
+                boutique.text = Langue.T(boucher.Titre).ToUpperInvariant();
+                titreBoutique.text = Langue.T(boucher.NomBoutique);
+            }
             Tamponner(bete);
-            nom.text = NomDe(bete);
-            description.text = string.IsNullOrEmpty(bete.Nom) ? "" : TypeDe(bete);
-            valeursBete[0].text = $"{bete.Sante:0} / 100";
-            valeursBete[1].text = $"{bete.Poids:0} kg";
-            valeursBete[2].text = $"{bete.AgeMois:0} {Langue.T("mois")}";
-            valeursBete[3].text = reglages ? Majuscule(Langue.T(reglages.QualiteElevage(bete))) : $"{bete.Qualite:0}";
+            if (texteSale)
+            {
+                nom.text = NomDe(bete);
+                description.text = string.IsNullOrEmpty(bete.Nom) ? "" : TypeDe(bete);
+                valeursBete[0].text = $"{bete.Sante:0} / 100";
+                valeursBete[1].text = $"{bete.Poids:0} kg";
+                valeursBete[2].text = $"{bete.AgeMois:0} {Langue.T("mois")}";
+                valeursBete[3].text = reglages ? Majuscule(Langue.T(reglages.QualiteElevage(bete))) : $"{bete.Qualite:0}";
+            }
 
-            var paliers = boucher.LesPaliers;
-            int vendu = PalierDeVente(bete);
             for (int j = 0; j < paliers.Length && j < prixPaliers.Count; j++)
             {
                 var p = paliers[j];
-                // ce qu'il demande (le boucher : ses seuils ; l'abattoir : « Tout poids »…), dit par l'acheteur
-                Remplir(cases[0][j], Langue.T(boucher.TexteExigence(0, p)), boucher.SanteRemplie(bete, p));
-                Remplir(cases[1][j], Langue.T(boucher.TexteExigence(1, p)), boucher.PoidsRempli(bete, p));
-                Remplir(cases[2][j], Langue.T(boucher.TexteExigence(2, p)), boucher.AgeRempli(bete, p));
-                Remplir(cases[3][j], Majuscule(Langue.T(boucher.TexteExigence(3, p))), boucher.QualiteRemplie(bete, p));
+                if (texteSale)
+                {
+                    // ce qu'il demande (le boucher : ses seuils ; l'abattoir : « Tout poids »…), dit par l'acheteur
+                    Remplir(cases[0][j], Langue.T(boucher.TexteExigence(0, p)), boucher.SanteRemplie(bete, p));
+                    Remplir(cases[1][j], Langue.T(boucher.TexteExigence(1, p)), boucher.PoidsRempli(bete, p));
+                    Remplir(cases[2][j], Langue.T(boucher.TexteExigence(2, p)), boucher.AgeRempli(bete, p));
+                    Remplir(cases[3][j], Majuscule(Langue.T(boucher.TexteExigence(3, p))), boucher.QualiteRemplie(bete, p));
+                }
                 // le palier de la vente : plein ; un autre palier atteint : clair, cliquable ; pas atteint : juste un filet
                 var (fond, bord, texte) = prixPaliers[j];
                 Color sienne = j == paliers.Length - 1 ? OrPalier : VertOk;
@@ -723,10 +768,10 @@ namespace Ranch
                 bord.enabled = !cePalier;
                 bord.color = possible ? new Color(sienne.r, sienne.g, sienne.b, 0.7f) : Trait;
                 texte.color = cePalier ? Color.white : possible ? Color.Lerp(sienne, Encre, 0.35f) : new Color(Brun.r, Brun.g, Brun.b, 0.6f);
-                texte.text = Prix(boucher.PrixAuPalier(bete, p));
+                if (texteSale) texte.text = Prix(boucher.PrixAuPalier(bete, p));
             }
 
-            bool prend = boucher.RefusPour(bete) == null, surVendre = SousLaSouris(zoneVendre);
+            bool surVendre = SousLaSouris(zoneVendre);
             if (surVendre && prend) survolImage = SurvolVendre;
             // doré, un peu plus vif sous la souris ; grisé (et sans sa pièce) s'il n'en veut pas
             StyleRanch.Approcher(fondVendre, !prend ? new Color(0.6f, 0.58f, 0.55f, 0.7f) : surVendre ? Color.white : new Color(0.92f, 0.92f, 0.92f));
@@ -735,8 +780,11 @@ namespace Ranch
             euroVendre.enabled = prend;
             libelleVendre.color = prend ? Color.white : new Color(1f, 1f, 1f, 0.75f);
             prixVendre.color = libelleVendre.color;
-            libelleVendre.text = Langue.T(prend ? boucher.BoutonVendre : "Il n'en veut pas");
-            prixVendre.text = prend ? Prix(PrixDeVente(bete)) : "—";
+            if (texteSale)
+            {
+                libelleVendre.text = Langue.T(prend ? boucher.BoutonVendre : "Il n'en veut pas");
+                prixVendre.text = prend ? Prix(PrixDeVente(bete)) : "—";
+            }
 
             if (ConfirmationOuverte)
             {

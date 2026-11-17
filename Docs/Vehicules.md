@@ -10,7 +10,7 @@ supermarché, agence Fox, domaines des clans, épaves de la casse, Beckwood Truc
 1. les retirer de la scène ouverte » (CartePrincipale, Tutoriel, Essais/Temoins ; copie d'avant) puis « 2. supprimer leurs prefabs
 du projet » (refusé tant qu'une scène s'en sert ; copies dans `Sauvegardes/Voitures-decor/`). Les voitures viendront des PNJ, en vrais
 véhicules (`Pnj.md`, circulation). La voiture à voler de la scène des témoins : le modèle du pick-up 4x4.
-Relu le 2026-11-15 (VehiculeAMoteur, pick-up 4x4) ; avant : 2026-11-05.
+Relu le 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
 
 ## VehiculeAMoteur — un vrai moteur (2026-11-15)
 
@@ -40,7 +40,7 @@ viser la benne, [E] « Mettre la poule dans la benne » (pas pendant qu'on condu
 reprend en la visant ; sans poule, la benne renvoie au véhicule (monter, ouvrir…). Viser n'importe quel morceau du pick-up, ou y
 LÂCHER la poule, la met aussi dans la benne (`BennePoules.De`) ; transportée, elle ignore tous les colliders du véhicule (2026-11-17 :
 lâchée, elle était posée libre, flânait et tombait en roulant). Toute poule LIBRE dont le sol est un pick-up à benne y passe
-d'office (`Poule.MonterSiSurUnPickUp`) ; journal `Logs/Tests/poule.txt` (posée sur quoi, mise dans la benne, position chaque seconde).
+d'office (`Poule.MonterSiSurUnPickUp`) ; journal `Logs/Tests/poule.txt` (posée sur quoi, mise dans la benne, position chaque seconde ; seulement si `journalDebug` est coché sur une poule, coupé par défaut depuis le 2026-11-17).
 
 **Colonne des actions** (2026-11-15) : `Vehicule` est un `IActionsColonne` et propose **ce qu'on vise** (`PieceVisee` : le
 regard contre la boîte de chaque `PieceOuvrante`, 4 m) : la pièce d'entrée (`entree`, portière conducteur) → « Monter » puis
@@ -65,7 +65,9 @@ ne s'incline jamais (pente, bombé, bord de trottoir). Il n'est pas touché (il 
 `VehiculeAMoteur` sur ses `roues`, pose le MODÈLE visible (l'enfant direct qui porte les roues) chaque image, après l'animation : un
 rayon sous chaque roue (le plus haut sol trouvé, sauf le véhicule et les CharacterController), puis le modèle descend / monte de l'écart
 moyen (`decalageMax` 0,5 m) et s'incline (tangage avant / arrière, roulis gauche / droite, `inclinaisonMax` 12°), en douceur
-(`douceur` 14). Lecture en Play : `ecartMoyen`, `tangage`, `roulis`. **La place du joueur suit la carrosserie** (2026-11-16,
+(`douceur` 14). Lecture en Play : `ecartMoyen`, `tangage`, `roulis`. **Garé, il dort** (optimisation du 2026-11-17) : véhicule
+immobile et pose convergée → ni rayon ni écriture, sauf une mesure de contrôle toutes les 0,25 s ; et `VehiculeAMoteur.Conduire` sort
+tôt à l'arrêt sans conducteur ni pilote (pièces déjà posées). Un réglage changé en Play sur un véhicule garé s'applique donc au plus 0,25 s après. **La place du joueur suit la carrosserie** (2026-11-16,
 « caméra mal placée dans la cabine ») : `Vehicule.LateUpdate` pose le joueur sur `RouesAuSol.Corriger(siege + decalageYeux)` (même
 descente et inclinaison que le modèle) ; **`decalageYeux`** (sur le véhicule, repère du véhicule) monte / descend / avance la caméra,
 réglable en Play. Les repères du PNJ conducteur (assise, mains) sont accrochés au modèle posé : il descend et penche avec lui.

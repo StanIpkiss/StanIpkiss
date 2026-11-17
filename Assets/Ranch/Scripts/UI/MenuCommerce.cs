@@ -25,6 +25,7 @@ namespace Ranch
         {
             var menu = Obtenir(ref instance);
             if (!menu || !magasin || !mains) return;
+            ProprietesJoueur.Invalider();   // les habitations mémorisées sont relues à chaque ouverture, quel que soit l'appelant
             menu.magasin = magasin;
             menu.horaires = horaires;
             menu.rayon = null;
@@ -102,6 +103,14 @@ namespace Ranch
 
         readonly List<Rayon> rayons = new List<Rayon>();
         readonly List<Ligne> lignes = new List<Ligne>();
+        // Les listes dérivées des produits (groupes, produits du rayon) ne sont refaites que quand les produits sont recalculés ou que le
+        // rayon change ; les textes ne sont réécrits que si ce qu'ils disent change (le survol, lui, reste suivi à chaque image).
+        readonly List<string> groupes = new List<string>();
+        readonly List<MenuMagasin.Produit> duRayon = new List<MenuMagasin.Produit>();
+        string rayonAffiche, choisiAffiche;
+        int quantiteAffichee = -1;
+        bool limiteAffichee;
+        CodeLangue langueAffichee;
 
         protected override void Construire(RectTransform racine)
         {
@@ -340,11 +349,11 @@ namespace Ranch
 
         // ───── les rayons (un par groupe, dans l'ordre du magasin) et les lignes de produits ─────
 
-        List<string> Groupes()
+        // Refait la liste des groupes (rangée dans « groupes ») ; appelée seulement quand les produits sont recalculés.
+        void ActualiserGroupes()
         {
-            var groupes = new List<string>();
+            groupes.Clear();
             foreach (var p in produits) if (!groupes.Contains(p.groupe ?? "")) groupes.Add(p.groupe ?? "");
-            return groupes;
         }
 
         void RemplirRayons(List<string> groupes)
@@ -431,25 +440,41 @@ namespace Ranch
         {
             if (!magasin || !Mains || (horaires && !horaires.Ouvert)) return false;
             Animer();
+            bool recalcule = false;
             if (Time.unscaledTime >= prochainCalcul)
             {
                 produits = magasin.Catalogue();
                 prochainCalcul = Time.unscaledTime + IntervalleCalcul;
+                recalcule = true;
             }
             if (produits.Count == 0) return false;
             Apparaitre();
 
-            string titre = Langue.T(magasin.TitreAffiche);
-            titreBoutique.text = titre;
-            monogramme.text = string.IsNullOrEmpty(titre) ? "" : titre.Substring(0, 1).ToUpperInvariant();
-            boutique.text = Langue.T("Magasin").ToUpperInvariant();
-
-            var groupes = Groupes();
+            // Les listes dérivées (groupes, produits du rayon) ne changent que si les produits sont recalculés ou si le rayon change.
+            if (recalcule || groupes.Count == 0) ActualiserGroupes();
             if (rayon == null || !groupes.Contains(rayon)) rayon = groupes[0];
-            RemplirRayons(groupes);
-            var duRayon = produits.FindAll(p => (p.groupe ?? "") == rayon);
-            if (choisi == null || !duRayon.Exists(p => p.nom == choisi)) { choisi = duRayon.Count > 0 ? duRayon[0].nom : null; quantite = 1; }
-            RemplirProduits(duRayon);
+            var langue = Langue.Actuelle;
+            bool listeSale = recalcule || rayon != rayonAffiche;
+            if (listeSale)
+            {
+                RemplirRayons(groupes);
+                duRayon.Clear();
+                foreach (var p in produits) if ((p.groupe ?? "") == rayon) duRayon.Add(p);
+                if (choisi == null || !duRayon.Exists(p => p.nom == choisi)) { choisi = duRayon.Count > 0 ? duRayon[0].nom : null; quantite = 1; }
+                RemplirProduits(duRayon);
+            }
+            // Les textes ne sont réécrits que si les produits, le rayon, le produit choisi ou la langue ont changé.
+            bool sale = listeSale || choisi != choisiAffiche || langue != langueAffichee;
+            rayonAffiche = rayon;
+            choisiAffiche = choisi;
+            langueAffichee = langue;
+            if (sale)
+            {
+                string titre = Langue.T(magasin.TitreAffiche);
+                titreBoutique.text = titre;
+                monogramme.text = string.IsNullOrEmpty(titre) ? "" : titre.Substring(0, 1).ToUpperInvariant();
+                boutique.text = Langue.T("Magasin").ToUpperInvariant();
+            }
             survolImage = -1;
             bool question = ConfirmationOuverte;
 
@@ -461,9 +486,12 @@ namespace Ranch
                 StyleRanch.Approcher(r.fond, estChoisi ? CarteChoisie : dessus ? CarteSurvol : CarteRepos);
                 StyleRanch.Approcher(r.bord, estChoisi ? OrPalier : dessus ? BordSurvol : Trait);
                 StyleRanch.Grossir(r.rect, dessus, GrossiLigne);
+                if (!sale) continue;
                 r.accent.enabled = estChoisi;
                 r.nom.text = Langue.T(string.IsNullOrEmpty(r.groupe) ? "Divers" : r.groupe);
-                r.nombre.text = produits.FindAll(p => (p.groupe ?? "") == r.groupe).Count.ToString();
+                int nombre = 0;
+                foreach (var p in produits) if ((p.groupe ?? "") == r.groupe) nombre++;
+                r.nombre.text = nombre.ToString();
             }
 
             MenuMagasin.Produit fiche = null;
@@ -477,6 +505,7 @@ namespace Ranch
                 StyleRanch.Approcher(l.fond, estChoisi ? CarteChoisie : dessus ? CarteSurvol : CarteRepos);
                 StyleRanch.Approcher(l.bord, estChoisi ? OrPalier : dessus ? BordSurvol : Trait);
                 StyleRanch.Grossir(l.rect, dessus, GrossiLigne);
+                if (!sale) continue;
                 l.accent.enabled = estChoisi;
                 l.image.sprite = SansFond(p.image);
                 l.image.enabled = p.image;
@@ -501,15 +530,21 @@ namespace Ranch
             bool possible = fiche != null && fiche.refus == null && fiche.destinations == null;
             if (fiche != null)
             {
-                grandeImage.sprite = SansFond(fiche.image);
-                grandeImage.enabled = fiche.image;
-                nomFiche.text = Langue.T(fiche.nom);
-                detailsFiche.text = Langue.T(fiche.details ?? "");
-                Pastilles(fiche);
-                descriptionFiche.text = Langue.T(fiche.description ?? "");
+                if (sale)
+                {
+                    grandeImage.sprite = SansFond(fiche.image);
+                    grandeImage.enabled = fiche.image;
+                    nomFiche.text = Langue.T(fiche.nom);
+                    detailsFiche.text = Langue.T(fiche.details ?? "");
+                    Pastilles(fiche);
+                    descriptionFiche.text = Langue.T(fiche.description ?? "");
+                }
                 quantite = Mathf.Clamp(quantite, 1, Mathf.Max(1, fiche.max));
             }
-            quantiteFiche.text = possible ? quantite.ToString() : "";
+            // la quantité, le bouton « Acheter » et son total : seulement si les produits ou la quantité ont changé
+            bool ficheSale = sale || quantite != quantiteAffichee;
+            quantiteAffichee = quantite;
+            if (ficheSale) quantiteFiche.text = possible ? quantite.ToString() : "";
             bool moins = possible && quantite > 1, plus = possible && fiche.max > quantite;
             zoneMoins.gameObject.SetActive(possible);
             zonePlus.gameObject.SetActive(possible);
@@ -532,25 +567,32 @@ namespace Ranch
             StyleRanch.Grossir(zoneAcheter, surAcheter && possible, GrossiBouton);
             libelleAcheter.color = possible ? Color.white : new Color(1f, 1f, 1f, 0.75f);
             prixAcheter.color = libelleAcheter.color;
-            string verbe = fiche != null && fiche.vente ? "Vendre" : "Acheter";
-            libelleAcheter.text = fiche == null ? "" : !possible ? Langue.T(fiche.refus ?? "Plus disponible") : Langue.T(verbe);
-            // pas possible : ni pièce, ni trait, ni prix ; la raison au milieu du bouton (Benjamin, 2026-11-11 : « il y a un trait »)
-            if (separationAcheter) separationAcheter.enabled = possible;
-            prixAcheter.enabled = possible;
-            float la = zoneAcheter.sizeDelta.x;
-            libelleAcheter.alignment = possible ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Center;
-            float ha = zoneAcheter.sizeDelta.y;
-            Case(libelleAcheter.rectTransform, possible ? 20f : 12f, 0f, possible ? la - 20f - 128f : la - 24f, ha);
+            if (ficheSale)
+            {
+                string verbe = fiche != null && fiche.vente ? "Vendre" : "Acheter";
+                libelleAcheter.text = fiche == null ? "" : !possible ? Langue.T(fiche.refus ?? "Plus disponible") : Langue.T(verbe);
+                // pas possible : ni pièce, ni trait, ni prix ; la raison au milieu du bouton (Benjamin, 2026-11-11 : « il y a un trait »)
+                if (separationAcheter) separationAcheter.enabled = possible;
+                prixAcheter.enabled = possible;
+                float la = zoneAcheter.sizeDelta.x;
+                libelleAcheter.alignment = possible ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Center;
+                float ha = zoneAcheter.sizeDelta.y;
+                Case(libelleAcheter.rectTransform, possible ? 20f : 12f, 0f, possible ? la - 20f - 128f : la - 24f, ha);
+                prixAcheter.text = possible ? (fiche.vente ? "+" : "") + Prix(fiche.prix * quantite) : "—";
+            }
             // au maximum à cause de l'inventaire : « Inventaire plein » à côté de la quantité ; il clignote quand on appuie sur +
             bool inventaireMax = possible && fiche.versInventaire && !fiche.vente && quantite >= fiche.max && Mains && fiche.max >= Mains.Inventaire.CasesLibres;
             if (limiteQuantite)
             {
-                limiteQuantite.text = inventaireMax ? Langue.T("Inventaire plein") : "";
+                if (inventaireMax != limiteAffichee || sale)
+                {
+                    limiteAffichee = inventaireMax;
+                    limiteQuantite.text = inventaireMax ? Langue.T("Inventaire plein") : "";
+                }
                 float eclat = Mathf.Clamp01(1f - (Time.unscaledTime - eclatLimite) / 0.5f);
                 limiteQuantite.rectTransform.localScale = Vector3.one * (1f + 0.15f * eclat);
                 limiteQuantite.color = Color.Lerp(RougeLimite, new Color(0.9f, 0.2f, 0.1f), eclat);
             }
-            prixAcheter.text = possible ? (fiche.vente ? "+" : "") + Prix(fiche.prix * quantite) : "—";
 
             if (question)
             {

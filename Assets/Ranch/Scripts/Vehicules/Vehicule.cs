@@ -94,11 +94,15 @@ namespace Ranch
 
         public virtual System.Collections.Generic.List<ActionColonne> ActionsColonne(Mains mains)
         {
-            var actions = new System.Collections.Generic.List<ActionColonne>();
             var piece = PieceVisee(mains);
-            if (piece && piece.Entree) actions.Add(piece.Action(mains));
+            // Rien à proposer : une liste vide partagée (lue seulement par Interaction.GererColonne), sans allocation.
+            if (!piece || !piece.Entree) return aucuneActionColonne;
+            var actions = new System.Collections.Generic.List<ActionColonne>();
+            actions.Add(piece.Action(mains));
             return actions;
         }
+
+        static readonly System.Collections.Generic.List<ActionColonne> aucuneActionColonne = new System.Collections.Generic.List<ActionColonne>();
 
         // Un véhicule fait EN JEU (une voiture garée du quartier qu'on vole : VoitureVolee) : son siège, son nom, les réglages.
         protected void Equiper(Transform siegeConducteur, string nomVehicule)

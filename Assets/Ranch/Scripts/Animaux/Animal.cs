@@ -40,7 +40,9 @@ namespace Ranch
         // ───── La colonne des actions ([E], ChoixActions) ─────
         // Une bête ordinaire n'a que son action habituelle ; le cheval y ajoute ses soins (Cheval.ActionsColonne). Son état ne se lit plus en
         // la visant (la roue d'actions et sa part « État » sont supprimées le 2026-11-14 ; Benjamin : « on peut le voir via la pancarte »).
-        public virtual List<ActionColonne> ActionsColonne(Mains mains) => new List<ActionColonne>();
+        // Une liste vide partagée (lue seulement : Interaction.GererColonne la parcourt, ne la modifie jamais) : rien à allouer à chaque appel.
+        static readonly List<ActionColonne> aucuneActionColonne = new List<ActionColonne>();
+        public virtual List<ActionColonne> ActionsColonne(Mains mains) => aucuneActionColonne;
 
         // Le seuil « bien nourri » sous lequel une jauge passe à l'orange.
         protected abstract float SeuilEtat { get; }
