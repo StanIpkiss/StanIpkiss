@@ -147874,6 +147874,7 @@ MonoBehaviour:
   ageMinutes: 0
   minutesAvantPonte: 0
   activite: 0
+  journalDebug: 0
 --- !u!143 &290996912
 CharacterController:
   m_ObjectHideFlags: 0
@@ -816443,6 +816444,7 @@ MonoBehaviour:
     texte: "Fiston, on n'a rien \xE0 faire par ici. Reprends la route."
   suivreLesRoutes: 0
   margeRoute: 8
+  journalDebug: 0
 --- !u!4 &1605116904
 Transform:
   m_ObjectHideFlags: 0
@@ -842894,6 +842896,7 @@ MonoBehaviour:
     texte: Viens sous le porche, John.
   - qui: Stanley
     texte: Allez, viens t'asseoir un peu.
+  destination: 
 --- !u!4 &1656234855
 Transform:
   m_ObjectHideFlags: 0
@@ -864349,6 +864352,7 @@ MonoBehaviour:
     texte: "Fiston, on n'a rien \xE0 faire par ici. Reprends la route."
   suivreLesRoutes: 0
   margeRoute: 8
+  journalDebug: 0
 --- !u!1 &1702977149
 GameObject:
   m_ObjectHideFlags: 0

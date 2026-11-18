@@ -20106,6 +20106,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 1e0dd2de7bb070c4087d9610f6d528db, type: 2}
   citerne: {fileID: 2118387498}
   quad: {fileID: 661025103}
+  vehiculeJoueur: {fileID: 0}
   interfaceJeu: {fileID: 956404422}
   chargerAuLancement: 0
 --- !u!4 &1822059078
@@ -23633,7 +23634,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 351401024295991823, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -28.01
+      value: 23.66
       objectReference: {fileID: 0}
     - target: {fileID: 351401024295991823, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: m_LocalPosition.y
@@ -23641,7 +23642,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 351401024295991823, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 15.06
+      value: 19.67
       objectReference: {fileID: 0}
     - target: {fileID: 351401024295991823, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: m_LocalRotation.w
