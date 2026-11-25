@@ -528,6 +528,8 @@ anciens menus « Circulation ». Quatre parties repliables, chacune avec une phr
   dialogue relié à la fiche (`Noeud` ; champ `noeud` seulement sans fiche) ; champ « Ce qu'il sait » (lecture en Play). Retient tout seul
   `rencontre_joueur` (0,6) au début ; `connait()` regarde s'il le savait AVANT la conversation (`ConnaissaitAuDebut`).
   `DialogueCommercant` (l'ancienne version sans Yarn) est remplacé ; son fichier existe encore dans `Scripts/`.
+- **On ne monte pas sur les objets** (2026-11-25) : en suivant le sol, `CorpsPnj` ignore bacs, râteliers, brouettes, rangements, seaux, bêtes… (`EstUnObjet`) ;
+  `Precis` : il suit son chemin de près sans couper les virages (les employés ; les autres PNJ gardent leurs virages arrondis).
 - **LE CORPS D'UN PNJ : la base de tous ses déplacements** (`CorpsPnj`, `Scripts/CorpsPnj.cs` ; 2026-11-13, Benjamin : « ça fait très
   robotique » ; « il faut une BASE SOLIDE, PROCÉDURALE, pour qu'ensuite toutes les animations soient bien, pas régler chaque animation ») :
   posé tout seul sur son porteur (`CorpsPnj.De`). Ceux qui font bouger un PNJ ne donnent que des **ordres** — `SuivreChemin(points, face)`,
@@ -597,6 +599,8 @@ anciens menus « Circulation ». Quatre parties repliables, chacune avec une phr
   - **Durée réglée dans la carte** (`#duree:<s>`) : passe avant tout, pour tous. « 2 s puis la suite » (`#auto`) est RETIRÉ (2026-11-13,
     Benjamin) : les cartes cochées deviennent une durée de 2 s (`ConvertirAnciennesCartes`) ; un vieux `.yarn` avec `#auto` vaut 2 s
     jusqu'à sa réécriture.
+  - **Choix tout de suite** (2026-11-25, case sur la carte Réplique, `Carte.choixDirects`, `#direct`) : la phrase et ses choix
+    ensemble, sans attente ni clic, pour tous ; passe avant la durée. Sans texte (`#sans_texte`) : les choix seuls. Décochée au départ.
   - [E]/Échap ferment ; fin du dialogue → rectangle fermé (`FermerDans`, `FermerMaintenant`).
 - **Ce que le PNJ sait du joueur** : `rencontre_joueur` (« **L'a déjà rencontré aujourd'hui** » : une RENCONTRE, pas une connaissance —
   vrai s'il lui a déjà parlé CE jour de jeu, le lendemain non ; Benjamin, 2026-11-13 ; `MemoirePnj.JoursDepuis(...) == 0`) ; `nom_joueur` (« Connaît le nom du joueur »), seulement
@@ -669,7 +673,16 @@ anciens menus « Circulation ». Quatre parties repliables, chacune avec une phr
   n'est jamais détruite (une fiche relue change de Version : la liste l'affichait encore, elle disparaissait au clic, corrigé le
   2026-11-13) ; la liste des personnages reprend la photo à jour à chaque sélection (`MarquerListe`).
 - **Navigation** : un personnage = sa fiche = son dialogue (`ProfilPnj.dialogue`). Colonne de gauche : personnages (photo, nom, « sans
-  dialogue »), recherche, « Créer le dialogue de X » ; sélectionner un PNJ dans la scène ouvre son dialogue.
+  dialogue »), recherche, « Créer le dialogue de X » ; sélectionner un PNJ dans la scène ouvre son dialogue. Dans son onglet, la catégorie
+  **« Systèmes »** (2026-11-23, Benjamin : les dialogues « qui ne sont pas forcément pour un PNJ, par exemple pour recruter ») : tous les
+  dialogues qui ne sont celui d'aucun personnage (sans « Qui parle » et reliés à aucune fiche : `CandidatEmploye`, les messages de Stanley
+  au téléphone…), par nom, filtrés par la recherche ; un clic l'ouvre.
+   **La colonne de gauche** (2026-11-25, Benjamin : « illisible » ; `PanneauSystemes.cs`) : deux onglets, **Personnages** et **Systèmes** ; un système = une carte
+   (nom en clair, à quoi il sert, nombre de répliques), par rubrique de couleur ; son nom, sa phrase et sa rubrique se règlent à son accueil (« Dans la
+   liste ») ; le titre que le jeu lance ne change pas. Un nouveau système : une ligne dans `FichesSystemes`.
+- **Rangement des cartes** (`RangementCartes`, Editor/Dialogues) : l'algorithme du bouton « Ranger les cartes » (colonnes depuis le Début,
+  sans chevauchement), partagé depuis le 2026-11-23 : la fenêtre l'appelle avec la taille réelle des cartes ; **un outil qui ajoute des cartes
+  à un dialogue l'appelle ensuite** avec `TailleEstimee` (par excès) — les cartes de la négociation s'étaient posées les unes sur les autres.
 - **Onglet Carte** (simplifié à sa demande : « juste les noms des espaces et les routes, lisible ») : plan dessiné `CarteDesPnj.DessinerPlan`
   (fond + routes élargies ; PNG 2048² `Dialogues/PlanDeLaCarte.png` de toute la carte, bouton « Redessiner le plan »), espaces = zones du
   générateur (`ConstructeurScene.ZonesDeLaCarte`) en teinte légère avec le nom en gros, PNJ de la scène (photo + prénom, gardés dans

@@ -15,7 +15,7 @@ namespace Ranch.Tests
 
         public override IEnumerator Jouer(Banc banc)
         {
-            yield return banc.ChargerScene("Assets/Ranch/VitrineMaisons.unity");
+            yield return banc.ChargerScene("Assets/Ranch/Scenes/Vitrines/VitrineMaisons.unity");
             foreach (var nom in new[] { "Lit_Simple", "Lit_Double" })
             {
                 var lit = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).FirstOrDefault(t => t.name == nom && t.GetComponent<CouleursPersonnalisables>());

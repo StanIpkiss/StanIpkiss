@@ -61,7 +61,7 @@ MonoBehaviour:
   prixParcelleTutoriel: 400
   prixJeuneVeauTutoriel: 150
   touchePasserEtape: 102
-  minutesParJour: 12
+  minutesParJour: 15
   heureDepart: 11.3
   heureReveil: 6
   heureLeverSoleil: 6
@@ -73,8 +73,16 @@ MonoBehaviour:
   ventDeDepart: 2
   sauvegardeActive: 1
   toucheSauvegarde: 98
+  prefabVehiculeJoueur: {fileID: 8668884006443791718, guid: ef6643e47daca66499c4f82aa669f305, type: 3}
   masquerInterface: 0
   toucheMasquerInterface: 94
+  toucheTelephone: 3
+  prefabTelephone: {fileID: 5972090369352826059, guid: 10c5e452353e02e44a5538e921447738, type: 3}
+  sonMessage: {fileID: 0}
+  volumeMessage: 0.5
+  messageStanley: {fileID: 11400000, guid: 157187155238ca943800d91d01b825fb, type: 2}
+  messageRecrutement: {fileID: 0}
+  poulaillersPourRecrutement: 2
   toucheTerritoires: 99
   tamponAudio: 512
   sonsInterface:
@@ -112,8 +120,8 @@ MonoBehaviour:
   argentDepart: 0
   argentDepartTutoriel: 0
   argentDepartBacASable: 60
-  detteDepart: 4800
-  echeanceParSemaine: 1600
+  detteDepart: 3000
+  echeanceParSemaine: 1000
   joursParSemaine: 7
   penaliteRetard: 10
   scenesAvecDette:
@@ -189,21 +197,17 @@ MonoBehaviour:
     maxBetes: 3
     prix: 300
   - nom: Niveau 2
-    taille: {x: 18, y: 14}
-    maxBetes: 6
-    prix: 570
-  - nom: Niveau 3
     taille: {x: 20, y: 16}
     maxBetes: 8
-    prix: 720
-  - nom: Niveau 4
+    prix: 1200
+  - nom: Niveau 3
     taille: {x: 26, y: 20}
     maxBetes: 12
-    prix: 1020
-  - nom: Niveau 5
+    prix: 2000
+  - nom: Niveau 4
     taille: {x: 32, y: 24}
     maxBetes: 18
-    prix: 1440
+    prix: 2600
   prixSeau: 10
   prixBonbonne: 600
   prixCiterne: 10000
@@ -234,6 +238,10 @@ MonoBehaviour:
   - {fileID: 2182086211338852181, guid: 43fdf33d123d6b546a2ce54675990847, type: 3}
   prixSacsGraines: 0a000000120000001e000000
   prixPoulaillers: aa00000054010000fe010000
+  modelesPoulailler:
+  - {fileID: 1150508143874688050, guid: bbe340c55960dfb44a2913c78377cdbe, type: 3}
+  - {fileID: 9041312197240831915, guid: 950d3235292a4784a8f44d2785670491, type: 3}
+  - {fileID: 32030475362085305, guid: b58a17c99d91c4941b68c4376007f1c8, type: 3}
   coffresAchetes:
   - {fileID: 2261386426554508273, guid: ab454fea1e608c14789b988428958181, type: 3}
   - {fileID: 8070957436933293520, guid: 35a2e4fa3ba14984b87ecc071d91a3d8, type: 3}
@@ -262,11 +270,49 @@ MonoBehaviour:
   - {fileID: 21300000, guid: c35ae6dc96451854191b9c182f90c772, type: 3}
   prixMangeoires: 96000000fa0000005e010000
   salaireEmploye: 50
+  loyauteDepartBase: 40
+  loyauteDepartCaractere: 20
+  loyauteDepartRenommee: 10
+  loyauteDepartMax: 60
+  seuilVerrouLoyaute: 80
+  seuilRaleLoyaute: 50
+  chanceRaleAuSeuil: 0.15
+  chanceRaleAZero: 0.75
+  seuilDemissionPossible: 25
+  chanceDemissionAuSeuil: 0.1
+  chanceDemissionAZero: 0.5
+  perteLoyauteJourNonPaye: 10
+  primeEmploye: 20
+  gainLoyautePrime: 5
+  joursEntrePrimes: 2
+  renommeePalierBas: 30
+  renommeePalierHaut: 70
+  majorationStatutBas: 0.3
+  remiseStatutHaut: 0.2
+  chanceNegociationBas: {x: 0.5, y: 0.15}
+  chanceNegociationMoyen: {x: 0.8, y: 0.45}
+  chanceNegociationHaut: {x: 0.95, y: 0.75}
+  perteLoyauteNegociationBas: {x: 15, y: 30}
+  perteLoyauteNegociationMoyen: {x: 8, y: 20}
+  perteLoyauteNegociationHaut: {x: 3, y: 8}
+  joursApresRefusEmbauche: 1
+  betesMinVol: 4
+  uneBeteSur: 4
+  betesMaxVol: 3
+  renommeeSansVol: 40
+  prixParBeteVoulue: 300
+  prefabVolDesHill: {fileID: 5342711754225337792, guid: bd0e3e72d1f5b814c83a998f92367cff, type: 3}
+  renommeeRisqueFort: 20
+  chanceVolFort: 0.35
+  chanceVolFaible: 0.12
+  joursEntreVols: 4
+  heuresVol: {x: 20.5, y: 22.5}
   heureDebutTravail: 7
-  heureFinTravail: 19
+  heureFinTravail: 21
   vitesseEmploye: 2.5
   stocksMaxSoigneur: 2
   poulaillersMaxRamasseur: 2
+  tachesMaxEmploye: 2
   seuilAbreuvoirEmploye: 0.6
   seuilRatelierEmploye: 0.5
   seuilMangeoireEmploye: 0.4

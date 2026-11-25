@@ -98,7 +98,7 @@ namespace Ranch
             instance.faits = new List<bool>(new bool[Mathf.Max(1, total)]);
             int jours = (r ? Mathf.Max(1, r.semainesContratFox) : 8) * (r ? Mathf.Max(1, r.joursParSemaine) : 7);
             instance.jourLimite = instance.Jour + jours - 1;
-            Objectifs.Ajouter(CleSecretaire, TexteSecretaire);
+            AjouterAuBureau(CleSecretaire, TexteSecretaire);
             return true;
         }
 
@@ -242,7 +242,7 @@ namespace Ranch
             instance.maisonsPayees[k] = true;
             instance.argentPorte += Mathf.Max(0, habitant.Somme);
             instance.paiementsPortes++;
-            Objectifs.Ajouter(CleArgent, TexteArgent);
+            AjouterAuBureau(CleArgent, TexteArgent);
             return true;
         }
 
@@ -259,6 +259,22 @@ namespace Ranch
         }
 
         const string CleArgent = "contrat_fox_argent", TexteArgent = "Rapporter l'argent au patron des Fox";
+
+        // Les tâches qui se font au bureau des Fox (la secrétaire, le patron) : leur lieu sur la boussole est l'agence, le bâtiment
+        // « FOX REALTY » de Beckwood (2026-11-18 : les tâches suivies ont leur repère). Les services eux-mêmes n'ont pas encore de lieu.
+        public const string NomAgence = "FOX REALTY";
+        static Transform agence;
+
+        static void AjouterAuBureau(string cle, string texte)
+        {
+            Objectifs.Ajouter(cle, texte);
+            if (!agence)
+            {
+                var a = GameObject.Find(NomAgence);
+                agence = a ? a.transform : null;
+            }
+            if (agence) Objectifs.Placer(cle, agence);
+        }
 
         // ───── La sauvegarde ─────
 
@@ -296,8 +312,8 @@ namespace Ranch
                 instance.maisonsPayees.Add(valeurs[i + 1] == 1);
             }
             if (instance.etat == Etat.EnCours && instance.donnes) { instance.Afficher(); instance.PoserDebiteurs(); }
-            else if (instance.etat == Etat.EnCours) Objectifs.Ajouter(CleSecretaire, TexteSecretaire);
-            if (instance.etat == Etat.EnCours && instance.paiementsPortes > 0) Objectifs.Ajouter(CleArgent, TexteArgent);
+            else if (instance.etat == Etat.EnCours) AjouterAuBureau(CleSecretaire, TexteSecretaire);
+            if (instance.etat == Etat.EnCours && instance.paiementsPortes > 0) AjouterAuBureau(CleArgent, TexteArgent);
         }
 
         // ───── Le temps qui passe ─────

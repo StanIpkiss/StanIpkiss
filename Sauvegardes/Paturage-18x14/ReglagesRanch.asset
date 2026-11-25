@@ -1,0 +1,318 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2045730cf6a0b24eb54da0bdf5489e6, type: 3}
+  m_Name: ReglagesRanch
+  m_EditorClassIdentifier: 
+  multiplicateurPrisePoids: 2.5
+  perteSante: 5
+  secondesPerteUneJaugeVide: 60
+  secondesPerteDeuxJaugesVides: 30
+  gainSanteParMinute: 0.5
+  seuilBienNourri: 50
+  soifDepart: 80
+  faimDepart: 80
+  santeDepart: 100
+  multiplicateurCroissanceVeau: 3
+  secondesParMois: 60
+  seuilSoif: 60
+  seuilAppelEau: 85
+  seuilFaim: 60
+  vitesseErrance: 0.8
+  vitesseVersAbreuvoir: 1.6
+  pauseErrance: {x: 2, y: 6}
+  vitesseBeteMenee: 4
+  soifRegagneeParSeconde: 15
+  faimRegagneeParSeconde: 8
+  chanceEvasion: 0.15
+  rayonEchappee: 6
+  eauParPointDeSoif: 0.2
+  seauPleinAuDepart: 0
+  toucheLacherSeau: 21
+  sensibiliteDeplacement: 1
+  modeInclinaison: 1
+  sensibiliteInclinaison: 1
+  sensibiliteMolette: 0.05
+  toucheInclinaison: 32
+  rayonFuitePied: 7
+  rayonFuiteCheval: 13
+  vitesseTrotPied: 2.8
+  vitesseTrotCheval: 4.8
+  toucheSifflet: 35
+  porteeSifflet: 60
+  dureeSifflet: 15
+  delaiReaction: 0.5
+  vitesseConduite: 2.2
+  capaciteFourche: 50
+  seuilAppelNourriture: 85
+  stockDepart: 300
+  stockDepartTutoriel: 60
+  prixFoinTutoriel: 20
+  prixVeauVenteMaintenant: 450
+  prixVeauVenteApres: 650
+  prixParcelleTutoriel: 400
+  prixJeuneVeauTutoriel: 150
+  touchePasserEtape: 102
+  minutesParJour: 15
+  heureDepart: 11.3
+  heureReveil: 6
+  heureLeverSoleil: 6
+  heureCoucherSoleil: 20
+  joursParSaison: 7
+  saisonDeDepart: 0
+  dureeTransitionSaison: 4
+  saisonDansEditeur: 0
+  ventDeDepart: 2
+  sauvegardeActive: 1
+  toucheSauvegarde: 98
+  prefabVehiculeJoueur: {fileID: 8668884006443791718, guid: ef6643e47daca66499c4f82aa669f305, type: 3}
+  masquerInterface: 0
+  toucheMasquerInterface: 94
+  toucheTelephone: 3
+  prefabTelephone: {fileID: 5972090369352826059, guid: 10c5e452353e02e44a5538e921447738, type: 3}
+  sonMessage: {fileID: 0}
+  volumeMessage: 0.5
+  messageStanley: {fileID: 11400000, guid: 157187155238ca943800d91d01b825fb, type: 2}
+  toucheTerritoires: 99
+  tamponAudio: 512
+  sonsInterface:
+    commun:
+      survol:
+        clip: {fileID: 8300000, guid: 98170ec3ebcf4ec4688881d267538227, type: 3}
+        volume: 0.48
+        variation: 0.009
+      clic:
+        clip: {fileID: 8300000, guid: eab9637d5005f7942a3a87423c98313b, type: 3}
+        volume: 0.592
+        variation: 0.015
+      onglet:
+        clip: {fileID: 0}
+        volume: 0.7
+        variation: 0.03
+      refus:
+        clip: {fileID: 0}
+        volume: 0.7
+        variation: 0.03
+    pancartes:
+      prise:
+        clip: {fileID: 0}
+        volume: 0.7
+        variation: 0.03
+      raccrochage:
+        clip: {fileID: 0}
+        volume: 0.7
+        variation: 0.03
+    commerces:
+      vente:
+        clip: {fileID: 8300000, guid: b46e6ae6e534e6244a14a03bbf2bbf99, type: 3}
+        volume: 0.385
+        variation: 0
+  argentDepart: 0
+  argentDepartTutoriel: 0
+  argentDepartBacASable: 60
+  detteDepart: 3000
+  echeanceParSemaine: 1000
+  joursParSemaine: 7
+  penaliteRetard: 10
+  scenesAvecDette:
+  - CartePrincipale
+  servicesFox:
+  - nom: "Faire payer des habitants des r\xE9sidences"
+    genre: 0
+    nombre: 2
+    quantite: 1
+  - nom: "Livrer 6 \u0153ufs aux r\xE9sidences"
+    genre: 1
+    nombre: 2
+    quantite: 6
+  - nom: "Livrer des b\xEAtes aux Fox"
+    genre: 2
+    nombre: 2
+    quantite: 1
+  semainesContratFox: 8
+  perteFoxParServiceManque: 10
+  gainFoxParService: 3
+  perteHillParServiceFox: 1
+  perteReedParServiceFox: 1
+  statutRendezVousToujours: 20
+  statutRendezVousRefuse: -20
+  habitantsDebiteursFox: []
+  gainReedVolVoiture: 5
+  perteFoxVolVoitureVu: 10
+  tempsForcerJour: 8
+  tempsForcerNuit: 4
+  dialogueChefReed: ChefDesReed
+  distancePlaceChefReed: 7
+  rayonPlaceChefReed: 3.5
+  temoinsVolReed:
+  - {fileID: 833124561650866404, guid: 787deac6cccab6f47946b817c9620036, type: 3}
+  prixTerrainFoxParM2: 1
+  hausseFoxEnnemi: 100
+  hausseFoxMalVu: 50
+  remiseFoxApprecie: 25
+  remiseFoxAllie: 40
+  barreStatutEnEntrant: 0
+  dureeBarreStatut: 3.5
+  dureeAppelTemoin: 5
+  porteePrendreTelephone: 2.5
+  reculBagarre: 0.6
+  confiancePerdueTemoin: 10
+  peurGagneeTemoin: 10
+  peurFrappe: 15
+  confianceFrappe: 20
+  renommeeDelitDenonce: 1
+  renommeeBagarreGagnee: 1
+  degatsPoingJoueur: 15
+  degatsPoingPnj: 12
+  reductionGarde: 0.7
+  cadencePoing: 0.55
+  porteePoing: 1.8
+  dureeKO: 6
+  delaiRegenVie: 8
+  regenVie: 5
+  seuilsRenommee:
+  - 20
+  - 40
+  - 60
+  - 80
+  lectureMinDialogue: 2.5
+  lectureMaxDialogue: 4
+  lettresParSecondeDialogue: 25
+  distanceConversation: 2.5
+  distanceFinConversation: 6
+  terrainsMaxNiveau1: 2
+  niveauxTerrain:
+  - nom: Niveau 1
+    taille: {x: 12, y: 10}
+    maxBetes: 3
+    prix: 300
+  - nom: Niveau 2
+    taille: {x: 18, y: 14}
+    maxBetes: 6
+    prix: 570
+  - nom: Niveau 3
+    taille: {x: 20, y: 16}
+    maxBetes: 8
+    prix: 720
+  - nom: Niveau 4
+    taille: {x: 26, y: 20}
+    maxBetes: 12
+    prix: 1020
+  - nom: Niveau 5
+    taille: {x: 32, y: 24}
+    maxBetes: 18
+    prix: 1440
+  prixSeau: 10
+  prixBonbonne: 600
+  prixCiterne: 10000
+  prixAbreuvoirSimple: 300
+  prixAbreuvoirDouble: 550
+  prixAbreuvoirSource: 3000
+  prixBrouette: 50
+  prixBrouetteMoyenne: 150
+  prixQuad: 3500
+  prixGrandRatelier: 250
+  prixRemorqueBetail: 2500
+  prixLasso: 120
+  prixPanier: 10
+  prixSelle: 800
+  prixLicol: 40
+  prixLonge: 30
+  prixBrosse: 15
+  prixTuyauArrosage: 60
+  prixLunettes: {x: 15, y: 20}
+  prixChapeaux: {x: 40, y: 50}
+  prixPantalons: {x: 60, y: 70}
+  prixHauts: {x: 70, y: 80}
+  prixChaussures: {x: 50, y: 60}
+  sauverGardeRobeDansEditeur: 0
+  sacsGraines:
+  - {fileID: 6320886381384880402, guid: 5071047b9d2ba684681be27eacd63118, type: 3}
+  - {fileID: 6249393777651553561, guid: dce528aac28f9454da45d8be242eb1c6, type: 3}
+  - {fileID: 2182086211338852181, guid: 43fdf33d123d6b546a2ce54675990847, type: 3}
+  prixSacsGraines: 0a000000120000001e000000
+  prixPoulaillers: aa00000054010000fe010000
+  modelesPoulailler:
+  - {fileID: 1150508143874688050, guid: bbe340c55960dfb44a2913c78377cdbe, type: 3}
+  - {fileID: 9041312197240831915, guid: 950d3235292a4784a8f44d2785670491, type: 3}
+  - {fileID: 32030475362085305, guid: b58a17c99d91c4941b68c4376007f1c8, type: 3}
+  coffresAchetes:
+  - {fileID: 2261386426554508273, guid: ab454fea1e608c14789b988428958181, type: 3}
+  - {fileID: 8070957436933293520, guid: 35a2e4fa3ba14984b87ecc071d91a3d8, type: 3}
+  - {fileID: 2347104375123152000, guid: 4d9be9299de00a04a9a1fd7470b27b0b, type: 3}
+  imagesCoffres:
+  - {fileID: 21300000, guid: bf60e253f9744a94a9000b0e2ddfa22b, type: 3}
+  - {fileID: 21300000, guid: d18b46edbbbc8294aad2e62e444373c4, type: 3}
+  - {fileID: 21300000, guid: 8d60e8afed6bece43813361c728bedef, type: 3}
+  prixOeuf: 6
+  abreuvoirsPoules:
+  - {fileID: 7760023021842252559, guid: 66d5a17050a0d5a42b480def86038227, type: 3}
+  - {fileID: 392408673805183348, guid: af2951dce80cb314fa12a9a19a1348ae, type: 3}
+  - {fileID: 4289232602397070631, guid: a3433ef5cd6d60447be96dffb61d4793, type: 3}
+  imagesAbreuvoirsPoules:
+  - {fileID: 21300000, guid: 50843cb035af59642ae0d440fd9fb41a, type: 3}
+  - {fileID: 21300000, guid: 0742ac3fdbca30c408183f969f69153a, type: 3}
+  - {fileID: 21300000, guid: e7d54ada3d156bf48920e5ea7719f157, type: 3}
+  prixAbreuvoirsPoules: 96000000fa0000005e010000
+  mangeoires:
+  - {fileID: 7670620318819112508, guid: 4d44472be443ed34e8f1540f089c812a, type: 3}
+  - {fileID: 1618458098844059271, guid: febb6c84a65115643852ff9abd30af8d, type: 3}
+  - {fileID: 1871033981761444739, guid: 2d9b1f0867d0b5145a0805a26c78491b, type: 3}
+  imagesMangeoires:
+  - {fileID: 21300000, guid: 44e2ea4337b04fe48a670b68a1af8755, type: 3}
+  - {fileID: 21300000, guid: bb938b7c127a04f4aa699718f4df6adb, type: 3}
+  - {fileID: 21300000, guid: c35ae6dc96451854191b9c182f90c772, type: 3}
+  prixMangeoires: 96000000fa0000005e010000
+  salaireEmploye: 50
+  heureDebutTravail: 7
+  heureFinTravail: 19
+  vitesseEmploye: 2.5
+  stocksMaxSoigneur: 2
+  poulaillersMaxRamasseur: 2
+  seuilAbreuvoirEmploye: 0.6
+  seuilRatelierEmploye: 0.5
+  seuilMangeoireEmploye: 0.4
+  grainesParSecondeEmploye: 2
+  secondesParOeufEmploye: 2.2
+  prixStockFoin: 10
+  foinParAchat: 300
+  vitesseCamionnette: 12
+  vitesseRotationCamionnette: 70
+  paliersBoucher:
+  - nom: "Sup\xE9rieur"
+    santeMin: 80
+    poidsMin: 500
+    ageMois: {x: 18, y: 24}
+    qualiteMin: 2
+    multiplicateur: 1
+  - nom: Excellent
+    santeMin: 90
+    poidsMin: 560
+    ageMois: {x: 20, y: 22}
+    qualiteMin: 3
+    multiplicateur: 1.2
+  noteNourritureFaible: 40
+  noteNourritureMoyenne: 70
+  noteNourritureElevee: 100
+  qualiteElevageExcellent: 90
+  qualiteElevageBon: 70
+  qualiteElevageMoyen: 50
+  rayonVente: 100
+  repousseSeulementSansBetes: 1
+  herbeMax: 100
+  herbeDepart: 100
+  minutesEpuisementHerbe: 3
+  betesReference: 3
+  minutesRepousseHerbe: 2.2
+  joursRepousseHerbeCarte: 1
+  couleurHerbeRiche: {r: 0.25, g: 0.6, b: 0.2, a: 1}
+  couleurHerbeAbimee: {r: 0.7, g: 0.45, b: 0.18, a: 1}
+  couleurSolNu: {r: 0.42, g: 0.35, b: 0.25, a: 1}

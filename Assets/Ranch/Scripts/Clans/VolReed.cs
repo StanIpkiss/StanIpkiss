@@ -11,7 +11,7 @@ namespace Ranch
     //  - 2e objectif « Ramener la voiture au chef des Reed » : un ANNEAU JAUNE au sol devant le chef montre où la garer ; garée dedans (il en
     //    est descendu) : elle est LIVRÉE ; le chef le dit dans son dialogue (« Selon le vol… » : Voiture livrée) et la prend (« Les Reed
     //    prennent la voiture ») : TOUTE la dette est effacée (Dette.EffacerParReed), Reed + `gainReedVolVoiture`, l'objectif se coche ;
-    //  - la boussole montre la voiture, puis la place devant le chef, puis le chef ;
+    //  - chaque tâche a son lieu sur la boussole (Objectifs.Placer) : la voiture, puis la place devant le chef ;
     //  - un TÉMOIN qui le voit voler appelle (TemoinPnj, Delits) : Fox − `perteFoxVolVoitureVu`. Pas d'échec pour autant ;
     //  - la dette payée ou rachetée autrement avant : le vol est annulé.
     // Posé tout seul dans les scènes de la dette.
@@ -46,7 +46,6 @@ namespace Ranch
         Transform chef;
         AnneauSol anneau;
         Vector3 place;
-        bool boussole;
 
         static ReglagesRanch Reglages => ReglagesRanch.Charges;
 
@@ -203,7 +202,7 @@ namespace Ranch
             }
             else
             {
-                Viser(chef.position);
+                // (livrée : la tâche est cochée, le chef vient vers le joueur ; plus de repère sur la boussole)
                 if (!garee)
                 {
                     // il est reparti avec : de nouveau à ramener
@@ -282,16 +281,12 @@ namespace Ranch
             return true;
         }
 
-        void Viser(Vector3 point)
-        {
-            Boussole.Viser(point);
-            boussole = true;
-        }
+        // Le lieu de la tâche en cours, sur la boussole (2026-11-18 : les tâches suivies ont chacune leur repère, Objectifs.Placer ; avant :
+        // la flèche unique Boussole.Viser) : la voiture à voler, puis la place devant le chef (la voiture, s'il en est descendu ailleurs).
+        void Viser(Vector3 point) => Objectifs.Placer(etat == Etat.AVoler ? CleVoler : CleRamener, point);
 
         void Finir()
         {
-            if (boussole) Boussole.Effacer();
-            boussole = false;
             if (anneau) Destroy(anneau.gameObject);
             anneau = null;
         }

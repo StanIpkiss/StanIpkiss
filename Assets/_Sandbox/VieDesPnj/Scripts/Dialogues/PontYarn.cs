@@ -502,15 +502,21 @@ namespace Ranch
             if (fonctionsSansParametre == null)
             {
                 fonctionsSansParametre = new System.Collections.Generic.Dictionary<string, System.Reflection.MethodInfo>();
-                foreach (var m in typeof(PontYarn).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+                // PontYarn, et les autres classes du jeu qui donnent des fonctions aux dialogues (DialoguesEmploye… ; 2026-11-23 : « peut_embaucher »
+                // n'était pas trouvée, le choix restait montré)
+                foreach (var type in typeof(PontYarn).Assembly.GetTypes())
                 {
-                    var a = (YarnFunctionAttribute)System.Attribute.GetCustomAttribute(m, typeof(YarnFunctionAttribute));
-                    if (a != null && m.ReturnType == typeof(bool) && m.GetParameters().Length == 0) fonctionsSansParametre[a.Name ?? m.Name] = m;
+                    if (!type.IsAbstract || !type.IsSealed) { if (type != typeof(PontYarn)) continue; }   // les classes statiques (et PontYarn)
+                    foreach (var m in type.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+                    {
+                        var a = (YarnFunctionAttribute)System.Attribute.GetCustomAttribute(m, typeof(YarnFunctionAttribute));
+                        if (a != null && m.ReturnType == typeof(bool) && m.GetParameters().Length == 0) fonctionsSansParametre.TryAdd(a.Name ?? m.Name, m);
+                    }
                 }
             }
             if (!fonctionsSansParametre.TryGetValue(nom, out var methode))
             {
-                Debug.LogWarning($"Dialogues : « {nom} » (#visible) n'est pas une fonction sans paramètre de PontYarn : le choix reste montré.");
+                Debug.LogWarning($"Dialogues : « {nom} » (#visible) n'est pas une fonction de dialogue sans paramètre : le choix reste montré.");
                 return true;
             }
             return (bool)methode.Invoke(null, null);

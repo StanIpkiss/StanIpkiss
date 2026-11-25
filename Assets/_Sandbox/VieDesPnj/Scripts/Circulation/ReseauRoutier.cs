@@ -90,6 +90,8 @@ namespace Ranch
         }
 
         static ReseauRoutier charge;
+        // Une scène d'essai a sa propre route (EssaiVolComplet) ; null : de nouveau celle de la carte.
+        public static void Remplacer(ReseauRoutier r) => charge = r;
         public static ReseauRoutier Charge => charge ? charge : charge = Resources.Load<ReseauRoutier>(NomRessource);
 
         // (2026-11-17, audit) En Play rapide, l'asset chargé reste en mémoire d'un Play à l'autre, et avec lui « occupees » (un champ

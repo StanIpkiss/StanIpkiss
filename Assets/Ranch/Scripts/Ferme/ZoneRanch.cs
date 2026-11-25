@@ -18,6 +18,38 @@ namespace Ranch
         static readonly List<ZoneRanch> toutes = new List<ZoneRanch>();
         public static IReadOnlyList<ZoneRanch> Toutes => toutes;
 
+        // La VRAIE zone de ce nom (2026-11-18 : la carte principale avait 14 « Zone de ton terrain » en double ; un poulailler acheté chez
+        // Reed allait dans la première, que le PC ne lit pas) : celle qu'un PC (PosteDeGestion) utilise, sinon la première. Null : aucune.
+        public static ZoneRanch Principale(string nomObjet)
+        {
+            ZoneRanch premiere = null;
+            foreach (var z in toutes)
+            {
+                if (!z || z.name != nomObjet) continue;
+                if (!premiere) premiere = z;
+                if (EstDunPC(z)) return z;
+            }
+            return premiere;
+        }
+
+        // La propriété du joueur où livrer un achat (poulailler…) : la zone du PC de Ton terrain, sinon celle d'un PC, sinon la première.
+        public static ZoneRanch DuJoueur()
+        {
+            var tonTerrain = Principale("Zone de ton terrain");
+            if (tonTerrain && EstDunPC(tonTerrain)) return tonTerrain;
+            foreach (var poste in FindObjectsByType<PosteDeGestion>(FindObjectsSortMode.None))
+                if (poste && poste.Zone) return poste.Zone;
+            return tonTerrain ? tonTerrain : toutes.Count > 0 ? toutes[0] : null;
+        }
+
+        // (les PC ACTIFS seulement : la carte a 13 copies cachées de la maison de Ton terrain, chacune avec son PC et sa zone)
+        static bool EstDunPC(ZoneRanch z)
+        {
+            foreach (var poste in FindObjectsByType<PosteDeGestion>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (poste && poste.Zone == z) return true;
+            return false;
+        }
+
         // Niveaux des terrains achetés pour cette propriété, pas encore installés.
         readonly List<int> terrainsEnAttente = new List<int>();
         public IReadOnlyList<int> TerrainsEnAttente => terrainsEnAttente;

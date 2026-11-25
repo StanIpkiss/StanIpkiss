@@ -29,8 +29,48 @@ namespace Ranch
         public int PlacesBetes => placesBetes != null ? placesBetes.Length : 0;
         // Les bêtes dans la remorque (cases vides : null).
         public Bovin[] Betes => betes;
-        public Collider CorpsPickUp => pickUp.Corps;
-        public Collider CorpsDuVehicule => pickUp.Corps;
+        public Collider CorpsPickUp => pickUp ? pickUp.Corps : corpsTracteur;
+        public Collider CorpsDuVehicule => CorpsPickUp;
+
+        // Attelée pour de bon au véhicule de quelqu'un d'autre (les hommes des Hill : VolDeBetes) : elle en est l'enfant, le joueur ne la
+        // décroche pas.
+        Collider corpsTracteur;
+        public void Atteler(Vehicule tracteur)
+        {
+            corpsTracteur = tracteur.Corps;
+            transform.SetParent(tracteur.transform, true);
+            if (!corpsTracteur) return;
+            foreach (var c in GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(c, corpsTracteur, true);
+        }
+
+        public bool APlace => PlaceLibre() >= 0;
+        public int NombreBetes
+        {
+            get { int n = 0; foreach (var b in betes) if (b) n++; return n; }
+        }
+
+        // Toutes les bêtes descendent, libres, derrière elle.
+        public void ToutDecharger()
+        {
+            for (int i = 0; i < betes.Length; i++)
+            {
+                if (!betes[i]) continue;
+                Vector3 sol = transform.TransformPoint(new Vector3(i % 2 == 0 ? -0.8f : 0.8f, 0f, -3.5f - 1.6f * (i / 2)));
+                sol.y = transform.position.y;
+                betes[i].DescendreLibre(sol);
+                betes[i] = null;
+            }
+        }
+
+        // Un PNJ y fait monter la bête qu'il mène (faux : pleine).
+        public bool ChargerParPnj(Bovin bete)
+        {
+            int place = PlaceLibre();
+            if (place < 0 || !bete) return false;
+            betes[place] = bete;
+            bete.MonterDans(this, placesBetes[place]);
+            return true;
+        }
 
         void Awake()
         {
@@ -43,6 +83,7 @@ namespace Ranch
         // 2026-11-14) prend celui de la scène.
         void Start()
         {
+            if (corpsTracteur) return;
             if (!pickUp) pickUp = FindAnyObjectByType<Camionnette>();
             if (!pickUp) { Debug.LogWarning($"Ranch : la remorque {name} n'a aucun pick-up à qui s'accrocher.", this); return; }
             foreach (var c in colliders) Physics.IgnoreCollision(c, pickUp.Corps, true);

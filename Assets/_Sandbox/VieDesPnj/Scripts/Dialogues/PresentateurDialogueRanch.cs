@@ -28,9 +28,14 @@ namespace Ranch
         public const string EtiquetteQui = "qui:";
         // La durée choisie dans la carte (« #duree:2.5 », secondes) : la réplique reste seule ce temps, puis les choix ou la suite.
         public const string EtiquetteDuree = "duree:";
+        // « Choix tout de suite » sur la carte (2026-11-25) : les choix arrivent avec la phrase, sans attendre ; sans texte : les choix seuls.
+        public const string EtiquetteDirect = "direct", EtiquetteSansTexte = "sans_texte";
         // Sur un choix : « #visible:f,g » = il n'est montré que si toutes ces fonctions sont vraies (sinon il n'a plus de sens : caché).
         public const string EtiquetteVisible = "visible:";
         string nom = "", replique = "";
+        // La dernière réplique montrée (et qui la disait) : une action qui propose ses propres choix (« Lui dire sur quel terrain travailler »)
+        // les affiche sous elle (2026-11-18).
+        public static string DernierNom = "", DerniereReplique = "";
         readonly System.Collections.Generic.Dictionary<string, ProfilPnj> fiches = new System.Collections.Generic.Dictionary<string, ProfilPnj>();
 
         public override YarnTask OnDialogueStartedAsync()
@@ -71,6 +76,15 @@ namespace Ranch
             var tags = line.Metadata ?? Array.Empty<string>();
             nom = NomDe(line, tags);
             replique = line.TextWithoutCharacterName.Text;
+            DernierNom = nom;
+            DerniereReplique = replique;
+
+            // CHOIX TOUT DE SUITE : rien ici, RunOptionsAsync montre la phrase et les choix ensemble (passe avant la durée et le commerçant)
+            if (tags.Contains(EtiquetteDirect))
+            {
+                if (tags.Contains(EtiquetteSansTexte)) DerniereReplique = replique = "";
+                return;
+            }
 
             // UNE DURÉE CHOISIE dans la carte (2026-11-13, Benjamin) : pour tout PNJ, commerçant compris, elle passe avant le reste.
             float duree = DureeDe(tags);

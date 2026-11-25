@@ -23,6 +23,8 @@ namespace Ranch
         public float Valeur => valeur < 0f ? maximum : valeur;
         public float Part => Valeur / maximum;
         public bool EstKO => ko;
+        // Tombé, il ne se relève plus (les hommes des Hill : HommeDeMain ; 2026-11-25). Faux : K.O. `dureeKO`, comme tout le monde.
+        public bool ResteAuSol { get; set; }
         // Garde levée (le joueur : clic droit tenu ; un PNJ : son combat).
         public bool Garde { get; set; }
         public float DernierCoup => dernierCoup;
@@ -69,7 +71,7 @@ namespace Ranch
         {
             if (ko)
             {
-                if (Time.time < finKO) return;
+                if (ResteAuSol || Time.time < finKO) return;
                 ko = false;
                 valeur = maximum * 0.35f;   // il se relève, sonné
                 dernierCoup = Time.time;

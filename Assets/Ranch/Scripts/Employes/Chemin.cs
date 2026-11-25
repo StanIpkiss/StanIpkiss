@@ -19,6 +19,25 @@ namespace Ranch
         // au plus, et on finit tout droit.
         const float ArriveeProche = 1.2f;
 
+        // Vrai le temps d'une recherche : les grandes bêtes (chevaux, bovins) barrent aussi le passage, là où elles sont maintenant
+        // (2026-11-25, Benjamin : les employés passaient à travers). À remettre à faux tout de suite après.
+        public static bool BetesGenent;
+
+        // Une grande bête à cet endroit (null : aucune ; une poule ne compte pas).
+        public static Animal BeteA(Vector3 pied, float rayon)
+        {
+            Corps(pied, rayon, out var bas, out var haut);
+            int n = Physics.OverlapCapsuleNonAlloc(bas, haut, rayon, touches, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (GrandeBete(touches[i]) is { } bete) return bete;
+            return null;
+        }
+
+        static Animal GrandeBete(Collider c)
+        {
+            var a = c ? c.GetComponentInParent<Animal>() : null;
+            return a && !(a is Poule) ? a : null;
+        }
+
         static readonly Collider[] touches = new Collider[32];
         static readonly RaycastHit[] impacts = new RaycastHit[32];
         static readonly int[] DX = { 1, -1, 0, 0, 1, 1, -1, -1 };
@@ -182,9 +201,11 @@ namespace Ranch
         }
 
         // Ce collider barre le passage : solide et immobile (pas le sol, ni ce qui bouge ou se pousse).
-        static bool Gene(Collider c, Transform[] ignores)
+        public static bool Gene(Collider c, Transform[] ignores)
         {
-            if (!c || c is TerrainCollider || c is CharacterController) return false;
+            if (!c || c is TerrainCollider) return false;
+            if (BetesGenent && GrandeBete(c)) return true;
+            if (c is CharacterController) return false;
             if (c.GetComponent<SolMarchable>()) return false;   // un sol (route, trottoir) : on marche dessus
             if (c.attachedRigidbody && !c.attachedRigidbody.isKinematic) return false;
             if (c.GetComponentInParent<Animal>() || c.GetComponentInParent<Joueur>() || c.GetComponentInParent<Employe>()) return false;
@@ -195,7 +216,7 @@ namespace Ranch
         }
 
         // Une file à priorité (tas binaire) : la case la moins chère d'abord.
-        class Tas
+        public class Tas
         {
             readonly List<(int c, float f)> elements = new List<(int, float)>();
             public int Nombre => elements.Count;

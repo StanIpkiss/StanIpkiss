@@ -7,11 +7,11 @@ namespace Ranch.Editeur
 {
     // « Ranch > Essais > Scène d'essai du choix des actions » (2026-11-14, Benjamin : « une interface avec la touche E et, à côté, en colonne,
     // chaque interaction ; la molette choisit » ; « une scène d'essai à part », « pour voir comment ça rend »). Ouvre
-    // Assets/Ranch/Essais/ChoixActions.unity (la crée la première fois : un sol, une lumière, une caméra, un bloc en face du viseur, et
+    // Assets/Ranch/Scenes/Essais/ChoixActions.unity (la crée la première fois : un sol, une lumière, une caméra, un bloc en face du viseur, et
     // l'essai EssaiChoixActions). Play : la colonne est là ; molette, [E], [1] [2] [3] (listes), [Espace] (regarder ailleurs).
     public static class SceneEssaiChoixActions
     {
-        const string Chemin = "Assets/Ranch/Essais/ChoixActions.unity";
+        const string Chemin = "Assets/Ranch/Scenes/Essais/ChoixActions.unity";
 
         [OutilRanch("Ranch/Essais/Scène d'essai du choix des actions")]
         static void Ouvrir()

@@ -114,7 +114,9 @@ namespace Ranch
             positionPrecedente = transform.position;
             rotationPrecedente = transform.rotation;
             if (reglages.seauPleinAuDepart) Eau = contenance;
-            if (prise) prise.enabled = false;
+            // dans personne (posé tout seul dans une scène) : il est au sol, on peut le prendre ; sinon, en main
+            if (!main) EnMain = false;
+            if (prise) prise.enabled = !main;
             if (rangeAuDepart) Ranger();
         }
 
@@ -176,7 +178,9 @@ namespace Ranch
         public void Sortir(Mains mains)
         {
             // Accroché au point de tenue (sous la caméra) : le corps le rapproche si la main ne l'atteint pas (Docs/Objets.md « Prise en main »).
-            if (mains && main == mains.CameraJoueur) main = mains.PointDeTenue;
+            // (posé dans la scène, ou copié d'un prefab : il n'était à personne, il est maintenant à ce joueur)
+            if (mains && (!main || main == mains.CameraJoueur)) main = mains.PointDeTenue;
+            if (!porteur && mains) porteur = mains.GetComponentInParent<CharacterController>(true);
             gameObject.SetActive(true);
             transform.SetParent(main, false);
             transform.localPosition = positionEnMain;

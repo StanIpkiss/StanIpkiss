@@ -17,7 +17,7 @@ namespace Ranch.Tests
         public override IEnumerator Jouer(Banc banc)
         {
             // La vraie scène du jeu (joueur, interface...) ; l'arène de test est loin du décor.
-            yield return banc.ChargerScene("Assets/Ranch/BacASable.unity");
+            yield return banc.ChargerScene("Assets/Ranch/Scenes/BacASable.unity");
             var o = Banc.Arene;
             banc.Sol(300f, o);
             // Une clôture comme celle de la carrière : trois lisses (14 cm) espacées d'environ 35 cm, des poteaux tous les 3 m. Un mur plein cacherait le

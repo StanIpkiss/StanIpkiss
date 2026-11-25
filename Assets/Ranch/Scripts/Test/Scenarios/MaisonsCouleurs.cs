@@ -21,7 +21,7 @@ namespace Ranch.Tests
 
         public override IEnumerator Jouer(Banc banc)
         {
-            yield return banc.ChargerScene("Assets/Ranch/VitrineMaisons.unity");
+            yield return banc.ChargerScene("Assets/Ranch/Scenes/Vitrines/VitrineMaisons.unity");
             var cams = new[]
             {
                 banc.Camera("pierres", U(31.0f, 4.9f, 0.40f), U(31.0f, 5.9f, 0.38f), 30f),

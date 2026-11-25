@@ -35,6 +35,11 @@ namespace Ranch
         // « 06:30 » : le format de toutes les heures affichées (horloge, horaires des commerces).
         public static string FormatHeure(float heure) => $"{(int)heure:00}:{(int)(heure % 1f * 60f):00}";
 
+        // Le nom d'un jour de jeu (2026-11-18, Benjamin : le jour 1 est un LUNDI ; une semaine de la dette finit un dimanche), en français
+        // (traduit à l'affichage par Langue.T).
+        static readonly string[] NomsDesJours = { "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche" };
+        public static string NomDuJour(int jour) => NomsDesJours[((Mathf.Max(1, jour) - 1) % 7)];
+
         // Les jours passés au ranch : une nuit = un jour (on commence au jour 1, aucun jour écoulé).
         public int JoursEcoules => Jour - 1;
 

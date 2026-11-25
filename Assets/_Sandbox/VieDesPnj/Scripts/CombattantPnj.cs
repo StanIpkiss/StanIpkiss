@@ -40,6 +40,8 @@ namespace Ranch
 
         public bool EnCombat => etatActuel == Etat.Combat;
         public bool Occupe => etatActuel != Etat.Rien;
+        // Il a perdu (il fuit, ou il est au sol).
+        public bool Battu => etatActuel == Etat.Fuite || etatActuel == Etat.KO;
 
         // Le combattant de ce PNJ (posé s'il manque) ; null si ce n'est pas un PNJ (le joueur, un mur, une bête).
         public static CombattantPnj De(Transform t)
@@ -104,7 +106,7 @@ namespace Ranch
             var temoin = TemoinPnj.De(transform);
             if (temoin) temoin.Interrompre();
             // il se défend, ou il fuit
-            if (Random.value < Mathf.Clamp01(Caractere.ChanceSeBattre * 1.3f)) Engager(frappeur, mains);
+            if (NeFuitPas || Random.value < Mathf.Clamp01(Caractere.ChanceSeBattre * 1.3f)) Engager(frappeur, mains);
             else Fuir(frappeur);
         }
 
@@ -125,7 +127,9 @@ namespace Ranch
         // ───── chaque image ─────
 
         float ChanceGarde => 0.15f + Caractere.peur / 400f + Caractere.temperament / 500f;
-        float SeuilFuite => 0.15f + Caractere.peur / 400f;   // sa vie sous cette part : il fuit
+        // Il ne fuit jamais et répond toujours aux coups : il se bat jusqu'au K.O. (les hommes des Hill, 2026-11-25).
+        public bool NeFuitPas { get; set; }
+        float SeuilFuite => NeFuitPas ? 0f : 0.15f + Caractere.peur / 400f;   // sa vie sous cette part : il fuit
 
         void Update()
         {

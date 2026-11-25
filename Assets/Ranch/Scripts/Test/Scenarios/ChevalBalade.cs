@@ -15,7 +15,7 @@ namespace Ranch.Tests
 
         public override IEnumerator Jouer(Banc banc)
         {
-            yield return banc.ChargerScene("Assets/Ranch/BacASable.unity");
+            yield return banc.ChargerScene("Assets/Ranch/Scenes/BacASable.unity");
             yield return banc.Attendre(0.5f);
             var cheval = Object.FindObjectsByType<Cheval>(FindObjectsSortMode.None)
                 .FirstOrDefault(c => !c.Sauvage && !BoxCheval.Contenant(c.transform.position) && !RondDebourrage.Contenant(c.transform.position) && !c.EnSelle);

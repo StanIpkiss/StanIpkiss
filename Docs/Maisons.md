@@ -54,7 +54,7 @@ Puis l'essai `MaisonsImport` (106 modèles, LOD, collisions, matériaux, zones, 
 - `Prefabs/Maisons/Montees/PetiteMaison.prefab` et `GrandeMaison.prefab` : chaque maison montée comme dans Blender, faite des prefabs des
   pièces (prefabs imbriqués : un réexport d'une pièce met la maison à jour) ; origine au coin avant gauche, au sol. Créés s'ils manquent,
   jamais écrasés. La petite maison a la palette d'origine du kit sur chaque pièce (murs plus foncés que le bois délavé par défaut).
-- Scène d'essai `Assets/Ranch/VitrineMaisons.unity` : les deux maisons, le mobilier de la maison du joueur, des meubles et des luminaires
+- Scène d'essai `Assets/Ranch/Scenes/Vitrines/VitrineMaisons.unity` : les deux maisons, le mobilier de la maison du joueur, des meubles et des luminaires
   posés dans la grande maison, des balises le long des chemins. Construite par « Ranch > Construire la vitrine des maisons » (ou la demande
   `Logs/Vitrine/construire.txt`), refaite à chaque fois, sans toucher la scène ouverte. Placements : Blender `Commun\Scripts\exporter_vitrine.py`
   -> `Genere/Maisons/vitrine.json`. Essai `VitrineMaisons` : vues de jour et de nuit (soleil et ambiance presque éteints).

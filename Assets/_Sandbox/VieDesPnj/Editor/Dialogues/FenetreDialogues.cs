@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -89,11 +89,10 @@ namespace Ranch.Editeur
 
             // à gauche : tous les personnages (photo, nom) ; à droite : le graphe de celui qu'on a choisi
             var rangee = new VisualElement { style = { flexDirection = FlexDirection.Row, flexGrow = 1 } };
-            var cote = new VisualElement { style = { width = 230, backgroundColor = new Color(0.2f, 0.19f, 0.18f) } };
-            var titreListe = new Label("Personnages") { style = { unityFontStyleAndWeight = FontStyle.Bold, marginLeft = 6, marginTop = 6 } };
-            cote.Add(titreListe);
+            var cote = new VisualElement { style = { width = 290, flexShrink = 0, backgroundColor = new Color(0.2f, 0.19f, 0.18f) } };
+            cote.Add(ConstruireOngletsListe());   // Personnages / Systèmes (PanneauSystemes.cs)
             recherche = new ToolbarSearchField();
-            recherche.style.width = 218;
+            recherche.style.width = 276;
             recherche.RegisterValueChangedCallback(_ => RemplirListe());
             cote.Add(recherche);
             liste = new ScrollView();
@@ -140,6 +139,16 @@ namespace Ranch.Editeur
 
         public GrapheDialogue Graphe => graphe;
 
+        // Ouvre la fenêtre sur ce dialogue, onglet Dialogue (2026-11-18 : le message de Stanley, qui n'a pas de fiche de personnage et
+        // n'apparaît donc dans aucune liste).
+        public static void OuvrirSur(GrapheDialogue g)
+        {
+            Ouvrir();
+            var f = GetWindow<FenetreDialogues>();
+            f.Montrer(false);
+            f.Charger(g);
+        }
+
         void Charger(GrapheDialogue g)
         {
             graphe = g;
@@ -157,6 +166,8 @@ namespace Ranch.Editeur
                 EditorUtility.SetDirty(g.personnage);
             }
             if (g) personnageChoisi = g.personnage;
+            // la colonne montre la liste où il est (un dialogue ouvert d'ailleurs : outil, carte, scène)
+            if (g && ongletSystemes != null) ChoisirListe(!g.personnage);
             Verrouiller(g && g.personnage && g.personnage.dialogue == g);
             sansDialogue.style.display = g ? DisplayStyle.None : DisplayStyle.Flex;
             vue.Recharger();
@@ -325,11 +336,20 @@ namespace Ranch.Editeur
         {
             liste.Clear();
             lignes.Clear();
+            lignesSystemes.Clear();
             string filtre = recherche.value?.Trim().ToLowerInvariant() ?? "";
-            var fiches = AssetDatabase.FindAssets("t:ProfilPnj")
+            var toutes = AssetDatabase.FindAssets("t:ProfilPnj")
                 .Select(guid => AssetDatabase.LoadAssetAtPath<ProfilPnj>(AssetDatabase.GUIDToAssetPath(guid)))
-                .Where(f => f && (filtre.Length == 0 || f.nom.ToLowerInvariant().Contains(filtre)))
-                .OrderBy(f => f.nom);
+                .Where(f => f).ToList();
+            var systemes = DialoguesSystemes();
+            MarquerOnglets(toutes.Count, systemes.Count);
+            if (listeDesSystemes)
+            {
+                RemplirSystemes(systemes, filtre);
+                MarquerListe();
+                return;
+            }
+            var fiches = toutes.Where(f => filtre.Length == 0 || f.nom.ToLowerInvariant().Contains(filtre)).OrderBy(f => f.nom);
             foreach (var fiche in fiches)
             {
                 var ligne = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.Center, paddingLeft = 4, paddingTop = 3, paddingBottom = 3 } };
@@ -344,8 +364,11 @@ namespace Ranch.Editeur
                 liste.Add(ligne);
                 lignes.Add((ligne, fiche));
             }
+
             MarquerListe();
         }
+
+        readonly List<(VisualElement ligne, GrapheDialogue graphe)> lignesSystemes = new List<(VisualElement, GrapheDialogue)>();
 
         void MarquerListe()
         {
@@ -355,6 +378,7 @@ namespace Ranch.Editeur
                 // la photo à jour (une fiche relue est rephotographiée)
                 if (ligne.childCount > 0 && ligne[0] is Image photo && fiche) photo.image = PortraitsPnj.Obtenir(fiche);
             }
+            MarquerSystemes();
         }
 
         // Le dialogue de ce personnage (sinon : « Créer son dialogue »).
@@ -362,6 +386,7 @@ namespace Ranch.Editeur
         {
             if (!fiche) return;
             personnageChoisi = fiche;
+            ChoisirListe(false);
             if (fiche.dialogue) { Charger(fiche.dialogue); return; }
             graphe = null;
             champGraphe.SetValueWithoutNotify(null);
@@ -920,18 +945,7 @@ namespace Ranch.Editeur
             if (lien.output?.userData is System.Action<string> poser) poser(null);
         }
 
-        // « Ranger les cartes » (2026-11-13, Benjamin : « un bouton qui organise les fils, des placements beaucoup plus propres ») :
-        // des COLONNES de gauche à droite selon la distance depuis le Début (la plus courte), chaque carte à hauteur de celles qui y mènent,
-        // sans chevauchement. Les cartes qu'on n'atteint pas depuis le Début : rangées pareil, en dessous. Ctrl+Z défait.
-        const float EcartColonnes = 110f, EcartCartes = 36f, EcartGroupes = 160f;
-
-        static IEnumerable<string> Liens(GrapheDialogue.Carte c)
-        {
-            if (c.type != GrapheDialogue.TypeCarte.Retour && !string.IsNullOrEmpty(c.suivante)) yield return c.suivante;   // Retour : une cible, pas un fil
-            if (!string.IsNullOrEmpty(c.sinon)) yield return c.sinon;
-            foreach (var ch in c.choix) if (!string.IsNullOrEmpty(ch.suivante)) yield return ch.suivante;
-        }
-
+        // « Ranger les cartes » : le rangement commun (RangementCartes), avec la taille réelle de chaque carte affichée. Ctrl+Z défait.
         public void Ranger()
         {
             if (!G) return;
@@ -939,71 +953,10 @@ namespace Ranch.Editeur
             foreach (var n in nodes.OfType<CarteVue>())
             {
                 var r = n.layout;
-                tailles[n.Carte.id] = float.IsNaN(r.width) || r.width < 10f ? new Vector2(300f, 150f) : r.size;
+                tailles[n.Carte.id] = float.IsNaN(r.width) || r.width < 10f ? RangementCartes.TailleEstimee(n.Carte) : r.size;
             }
-            Vector2 Taille(GrapheDialogue.Carte c) => tailles.TryGetValue(c.id, out var t) ? t : new Vector2(300f, 150f);
-
             Undo.RecordObject(G, "Ranger les cartes");
-            var places = new HashSet<string>();
-            // le niveau affiché seulement (le dialogue principal, ou l'intérieur d'un sous-dialogue), depuis son Début ou son Entrée
-            var premiere = string.IsNullOrEmpty(groupeCourant) ? G.Debut : G.EntreeDe(groupeCourant);
-            var ici = G.cartes.Where(c => GrapheDialogue.Dans(c, groupeCourant)).ToList();
-            var departs = new List<GrapheDialogue.Carte> { premiere };
-            departs.AddRange(ici.Where(c => c != premiere));
-            float haut = premiere.position.y;
-            float gauche = premiere.position.x;
-            foreach (var depart in departs)
-            {
-                if (places.Contains(depart.id)) continue;
-                // les colonnes de ce groupe (distance la plus courte depuis son départ)
-                var colonne = new Dictionary<string, int> { [depart.id] = 0 };
-                var colonnes = new List<List<GrapheDialogue.Carte>> { new List<GrapheDialogue.Carte> { depart } };
-                var file = new Queue<GrapheDialogue.Carte>();
-                file.Enqueue(depart);
-                while (file.Count > 0)
-                {
-                    var c = file.Dequeue();
-                    foreach (var id in Liens(c))
-                    {
-                        var cible = G.Trouver(id);
-                        if (cible == null || !GrapheDialogue.Dans(cible, groupeCourant) || colonne.ContainsKey(id) || places.Contains(id)) continue;
-                        int k = colonne[c.id] + 1;
-                        colonne[id] = k;
-                        while (colonnes.Count <= k) colonnes.Add(new List<GrapheDialogue.Carte>());
-                        colonnes[k].Add(cible);
-                        file.Enqueue(cible);
-                    }
-                }
-                // la hauteur : la 1re colonne en pile ; les suivantes à hauteur moyenne de celles qui y mènent, puis poussées vers le bas
-                var centre = new Dictionary<string, float>();
-                float x = gauche, bas = haut;
-                for (int k = 0; k < colonnes.Count; k++)
-                {
-                    var col = colonnes[k];
-                    var voulu = new Dictionary<string, float>();
-                    for (int i = 0; i < col.Count; i++)
-                    {
-                        var c = col[i];
-                        var parents = ici.Where(p => colonne.TryGetValue(p.id, out int kp) && kp < k && centre.ContainsKey(p.id) && Liens(p).Contains(c.id)).ToList();
-                        voulu[c.id] = parents.Count > 0 ? parents.Average(p => centre[p.id]) + i * 0.001f : haut + i * 1000f;
-                    }
-                    col.Sort((a, b) => voulu[a.id].CompareTo(voulu[b.id]));
-                    float largeur = col.Max(c => Taille(c).x);
-                    float suivant = haut;
-                    foreach (var c in col)
-                    {
-                        var t = Taille(c);
-                        float y = Mathf.Max(k == 0 ? suivant : voulu[c.id] - t.y / 2f, suivant);
-                        c.position = new Vector2(x, y);
-                        centre[c.id] = y + t.y / 2f;
-                        suivant = y + t.y + EcartCartes;
-                        bas = Mathf.Max(bas, y + t.y);
-                        places.Add(c.id);
-                    }
-                    x += largeur + EcartColonnes;
-                }
-                haut = bas + EcartGroupes;
-            }
+            RangementCartes.Ranger(G, groupeCourant, c => tailles.TryGetValue(c.id, out var t) ? t : RangementCartes.TailleEstimee(c));
             fenetre.Modifie();
             Recharger();
         }
@@ -1282,6 +1235,15 @@ namespace Ranch.Editeur
                 Carte.menu = e.newValue;
             });
             colonne.Add(menu);
+            // les choix avec la phrase, sans attendre (2026-11-25, Benjamin : « afficher direct les questions »)
+            var direct = new Toggle("Choix tout de suite") { value = Carte.choixDirects, tooltip = "Les choix s'affichent en même temps que la phrase, sans attendre ni cliquer. Sans texte : les choix seuls. Passe avant la durée." };
+            direct.labelElement.style.minWidth = 110;
+            direct.RegisterValueChangedCallback(e =>
+            {
+                vue.Modifie("Choix tout de suite");
+                Carte.choixDirects = e.newValue;
+            });
+            colonne.Add(direct);
             haut.Add(colonne);
             corps.Add(haut);
 

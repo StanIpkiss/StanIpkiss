@@ -12,7 +12,7 @@ namespace Ranch
     public class MenuBoutiqueTutoriel : MenuMagasin
     {
         // Ajoutés à la fin : l'ordre est enregistré dans les scènes (champ « vend »).
-        public enum Objet { Poule, Sac, Panier, Seau, Oeuf, Bonbonne, Brouette }
+        public enum Objet { Poule, Sac, Panier, Seau, Oeuf, Bonbonne, Brouette, Poulailler }
 
         [Header("Le terrain")]
         [Tooltip("La pancarte « À VENDRE » : on y achète le terrain (pas ici). Tant qu'il n'est pas acheté, la boutique est grisée.")]
@@ -56,8 +56,10 @@ namespace Ranch
 
         // Cet objet est-il en vente ici ?
         // La bonbonne et la brouette (2026-11-11) : vendues là où l'on vend le seau (la quincaillerie), sans rien à régler sur le PNJ.
+        // Les poulaillers (2026-11-18, Benjamin : « mets-le dans Reed Feed ») : vendus là où l'on vend la poule (chez Reed), de même.
         bool Vendu(Objet objet) => vend == null || vend.Length == 0 || System.Array.IndexOf(vend, objet) >= 0
-                                   || ((objet == Objet.Bonbonne || objet == Objet.Brouette) && System.Array.IndexOf(vend, Objet.Seau) >= 0);
+                                   || ((objet == Objet.Bonbonne || objet == Objet.Brouette) && System.Array.IndexOf(vend, Objet.Seau) >= 0)
+                                   || (objet == Objet.Poulailler && System.Array.IndexOf(vend, Objet.Poule) >= 0);
 
         Mains Joueur => mains ? mains : (mains = FindAnyObjectByType<Mains>());
 
@@ -101,6 +103,7 @@ namespace Ranch
             if (Vendu(Objet.Brouette)) liste.Add(ProduitObjet("Utilitaire", ObjetAPoser.Nom(TypeObjet.Brouette), Objet.Brouette, reglages.prixBrouette,
                 "Pour porter le foin jusqu'aux râteliers.", RefusDe(Objet.Brouette), limite,
                 Joueur ? Joueur.Inventaire.ImageDe(TypeObjet.Brouette) : null));
+            if (Vendu(Objet.Poulailler)) AjouterPoulaillers(liste, RefusDe(Objet.Poulailler));
             // Le rachat des œufs des paniers (chez Reed) : pendant le tutoriel, seulement à l'étape de la vente.
             if (Vendu(Objet.Oeuf) && Joueur)
             {
@@ -122,6 +125,47 @@ namespace Ranch
             }
             return liste;
         }
+
+        // ───── Les poulaillers (2026-11-18) : petit, moyen, grand ─────
+        // Achetés, ils vont dans le stock de Ton terrain (ZoneRanch.RecevoirPoulailler) et s'installent depuis son PC, comme à l'ancienne
+        // agence foncière (MenuTerrains) ; mais sans « où l'envoyer ? » (l'interface des commerces ne sait pas faire ce choix : la boutique
+        // repasserait à l'ancien panneau) : la propriété du joueur (« Zone de ton terrain », sinon la première).
+        static readonly string[] NomsPoulaillers = { "Petit poulailler", "Poulailler moyen", "Grand poulailler" };
+
+        void AjouterPoulaillers(List<Produit> liste, string refus)
+        {
+            var zone = ZoneDuJoueur();
+            for (int rang = 1; rang <= NomsPoulaillers.Length; rang++)
+            {
+                int r = rang;
+                var modele = Propriete.ModeleDePoulailler(r);
+                if (!modele) continue;
+                var deplacable = modele.GetComponent<Deplacable>();
+                string nom = NomsPoulaillers[r - 1];
+                liste.Add(new Produit
+                {
+                    groupe = "Poulaillers",
+                    nom = nom,
+                    image = deplacable ? deplacable.Image : null,
+                    prix = reglages.PrixPoulailler(r),
+                    limite = 99,
+                    refus = refus ?? (zone ? null : "Aucune propriété où l'installer"),
+                    details = $"{modele.MaxPoules} poules au plus · {modele.NombreDeNids} nids",
+                    description = "Un enclos avec sa cabane, ses nids, sa mangeoire, son abreuvoir et son coffre.",
+                    annonce = zone ? $"{nom} : livré à {zone.Nom}" : null,
+                    donnerOuEchoue = () =>
+                    {
+                        var z = ZoneDuJoueur();
+                        if (!z) return false;
+                        z.RecevoirPoulailler(r);
+                        return true;
+                    },
+                });
+            }
+        }
+
+        // La propriété dont le PC montrera le poulailler (la zone du PC de Ton terrain : ZoneRanch.DuJoueur).
+        static ZoneRanch ZoneDuJoueur() => ZoneRanch.DuJoueur();
 
         // Les œufs de tous les paniers de l'inventaire (et l'image d'un panier, pour la fiche).
         int OeufsAVendre(out Sprite imagePanier)

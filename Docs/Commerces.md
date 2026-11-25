@@ -228,7 +228,7 @@ léger, trait or sur la choisie ; « Vendre au boucher » et « Oui » en VERT (
 préférais comme avant », `TexturesCommerce.Cuir` n'est plus utilisée) ; papier gardé ; « Vendre » doré plus clair, moins orange ; textes
 plus gros et plus gras (titre 46, critères 24 gras, valeurs 25, exigences 21 medium, noms de paliers 26, noms des bêtes 22 gras…).
 **Scène d'essai** (2026-11-10, Benjamin : « c'est long de lancer le jeu pour tester l'interface ») : « Ranch > Essais > Scène d'essai du
-menu du boucher » ouvre `Assets/Ranch/Essais/MenuBoucher.unity` (créée la 1re fois ; « Refaire… » la reconstruit) : sol, lumière,
+menu du boucher » ouvre `Assets/Ranch/Scenes/Essais/MenuBoucher.unity` (créée la 1re fois ; « Refaire… » la reconstruit) : sol, lumière,
 caméra, le boucher (PnjBoucher), `ApercuMenuBoucher`. Play : trois bêtes d'essai réglées d'après ses paliers, puis
 `MenuBoucher.OuvrirApercu` (sans joueur : `MenuFlottant.OuvrirSansJoueur`, et `Obtenir` met les menus sur leur propre canvas « Menus (canvas) »,
 toujours depuis le 2026-11-17, au-dessus du HUD et visible même HUD masqué) ; [Espace] ou R le rouvre avec des bêtes neuves. Le menu montre le TYPE de la bête (Vache, Taureau, Veau…) au lieu de
@@ -311,6 +311,7 @@ compteurs), puis `MenuBoucher.OuvrirEssai` ; celles qui restent sont retirées �
   `modelePoule` et `imagePoule`, posés par la migration `AjoutVentePoules` / « Mettre à jour les prefabs et les scènes »,
   et par `ConstruireMarchandBetes`) ; `Instantiate(modelePoule)` puis `Poule.Interagir(mains)` (dans les bras) ; refusée
   si on tient déjà une poule ou un objet. `ImposerPrixVeaux`, `DerniereAchetee` (tutoriel).
+- **Les poulaillers chez Reed** (2026-11-18) : `MenuBoutiqueTutoriel`, rayon « Poulaillers », livrés au stock de Ton terrain (voir `Poulailler.md`).
 - **MenuTerrains** : `ZoneRanch.RecevoirTerrain(niveau)` sur la propriété choisie ; limite `Propriete.TerrainsMax`. **Poulaillers** (depuis le 2026-10-18) : petit, moyen, grand à `ReglagesRanch.prixPoulaillers` (170, 340, 510), `ZoneRanch.RecevoirPoulailler(rang)` ; modèles sur `Propriete.modelesPoulailler`.
 - **MarchandFoin** : `tas.Livrer(foinParAchat)` ; sacs : `sac.Nouveau()` dans l'inventaire ; œufs : vend un œuf à la
   fois depuis les paniers de l'inventaire (`prixOeuf`). `ImposerPrix` (tutoriel).

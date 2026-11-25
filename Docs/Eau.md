@@ -5,7 +5,7 @@ Dossier : `Assets/Ranch/Scripts/Eau/` (`Recipient`, `Seau`, `Bonbonne`, `PointEa
 Prefabs : Objets/Seau, Objets/Bonbonne, Ferme/Source, Paturage/AbreuvoirSimple|Double|Source,
 Poulailler/AbreuvoirPoule|AbreuvoirPouleMoyen|AbreuvoirPouleGrand, Vehicules/VoitureCiterne.
 Shader : `Assets/Ranch/Shaders/EauDansRecipient.shader`.
-Relu le 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-11-25 (récipient posé dans une scène) ; 2026-11-12 (fiche allégée : historique retiré).
 
 ## La chaîne de l'eau
 
@@ -26,6 +26,8 @@ Relu le 2026-11-12 (fiche allégée : historique retiré).
 - **En main** : accroché au point de tenue (`Mains.PointDeTenue`, la main sur l'anse : voir `Objets.md`, « Prise en main ») à
   `positionEnMain` (réglée sur le script), balancement de marche ; suit la direction du regard, pas son inclinaison. Pendant un mini-jeu : `Tenir(position, rotation)` le place dans le monde (mélange en douceur)
   et `Occupe = true` ; `Lacher()` le ramène, puis `Occupe = false`. `Secouer(force)` : tremblement sous un jet.
+- **Posé tout seul dans une scène** (sans parent ; 2026-11-25) : il est au sol et se prend (avant : il se croyait en main, erreur à chaque image) ; `Sortir`
+  le donne au joueur qui le prend.
 - **Eau visible** : un cylindre (`volumeEau`) coupé par un plan horizontal dans le shader EauDansRecipient (propriétés
   `_PlanPoint`, `_PlanNormale` passées par MaterialPropertyBlock) ; ballottement (ressort amorti selon les
   accélérations et les rotations) ; `NiveauEauMonde` cherche la hauteur de surface qui garde le bon volume quand il

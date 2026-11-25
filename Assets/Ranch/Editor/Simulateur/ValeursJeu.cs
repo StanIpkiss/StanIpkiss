@@ -10,7 +10,7 @@ namespace Ranch.Editeur.Simulation
     {
         // ───── Journée ─────
         public float minutesParJour = 15f, heureDepart = 7f, heureReveil = 6f;
-        public float heureDebutTravail = 7f, heureFinTravail = 19f;
+        public float heureDebutTravail = 7f, heureFinTravail = 21f;
 
         // ───── Employés ─────
         public int stocksMaxSoigneur = 4, poulaillersMaxRamasseur = 2;
@@ -29,8 +29,8 @@ namespace Ranch.Editeur.Simulation
         public float[] kgSacs = { 5f, 10f, 20f };
         public int[] prixSacs = { 20, 30, 40 };
         public int terrainsMax = 2;
-        public int[] prixTerrains = { 300, 600, 900, 1400, 2200 };
-        public int[] betesTerrains = { 3, 6, 8, 12, 18 };
+        public int[] prixTerrains = { 300, 1200, 2000, 2600 };
+        public int[] betesTerrains = { 3, 8, 12, 18 };
 
         // ───── Eau ─────
         public float contenanceSeau = 40f, tempsRemplissageSeau = 3.3f;

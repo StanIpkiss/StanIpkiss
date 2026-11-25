@@ -36,7 +36,7 @@ Relu le 2026-11-17 (copies avant la reconstruction de la carte et avant les pass
 | `Tutoriel.unity` | Construire le tutoriel | `ConstructeurTutorielCarte.cs` (+ `ConstructeurTutorielHill.cs`) | copie de CartePrincipale + l'objet « Tutoriel » (voir `Tutoriel.md`) ; garde les réglages faits sous « Tutoriel » |
 
 - Vitrines (scènes d'essai des assets) : « Construire la vitrine de l'extérieur » / « … des maisons » (`Outils/ConstructeurVitrine*.cs`, voir
-  `Exterieur.md`, `Maisons.md`). Autres scènes : `Assets/Scenes/SampleScene.unity` (modèle Unity), cartes du Cartographe.
+  `Exterieur.md`, `Maisons.md`). Autres scènes : `Assets/Ranch/Scenes/SampleScene.unity` (modèle Unity), cartes du Cartographe.
 - **La carte commune** (Niveau1, BacASable) : `ConstruireCarte` dans `ConstructeurTutoriel.cs` (nom historique) : ton pâturage et la parcelle
   voisine, grange, source, pick-up et remorque, maison (`ConstruireMaison` : PC, armoire, lit), matériel d'eau, ville (`ConstruireVilleCarte`).
 

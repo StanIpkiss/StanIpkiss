@@ -22,6 +22,8 @@ namespace Ranch
             OnValidate();
         }
 
+        public void ReglerLoyaute(int loyaute) => caractere.loyaute = Mathf.Clamp(loyaute, 0, 100);
+
         void OnValidate() => chancesTemoin = caractere.TexteChances();
     }
 }

@@ -71,7 +71,7 @@ namespace Ranch
         [SerializeField, Min(0.1f)] float fonduNoir = 2.5f;
         [SerializeField, Min(0.1f)] float fonduTitre = 3f;
         [Tooltip("La scène qui s'ouvre après le titre (chemin dans le projet). Vide : le titre reste à l'écran.")]
-        [SerializeField] string sceneSuivante = "Assets/Ranch/CartePrincipale.unity";
+        [SerializeField] string sceneSuivante = "Assets/Ranch/Scenes/CartePrincipale.unity";
         [Tooltip("Secondes pendant lesquelles le titre reste affiché avant d'ouvrir la scène suivante.")]
         [SerializeField, Min(0f)] float attenteTitre = 4f;
 
@@ -310,6 +310,21 @@ namespace Ranch
             OuvrirSceneSuivante();
         }
 
+#if UNITY_EDITOR
+        // La scène déplacée (Assets/Ranch/Scenes, 2026-11-25) : retrouvée par son nom.
+        static string CheminActuel(string chemin)
+        {
+            if (System.IO.File.Exists(chemin)) return chemin;
+            string nom = System.IO.Path.GetFileNameWithoutExtension(chemin);
+            foreach (var guid in UnityEditor.AssetDatabase.FindAssets(nom + " t:Scene"))
+            {
+                string p = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+                if (System.IO.Path.GetFileNameWithoutExtension(p) == nom) return p;
+            }
+            return chemin;
+        }
+#endif
+
         void OuvrirSceneSuivante()
         {
             Debug.Log($"Ranch : tutoriel : ouverture de « {sceneSuivante} ».", this);
@@ -324,7 +339,7 @@ namespace Ranch
             ArriveeApresTutoriel.EnAttente = true;
             ArriveeApresTutoriel.SuiteActive = true;
 #if UNITY_EDITOR
-            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(sceneSuivante,
+            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(CheminActuel(sceneSuivante),
                 new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
 #else
             UnityEngine.SceneManagement.SceneManager.LoadScene(System.IO.Path.GetFileNameWithoutExtension(sceneSuivante));

@@ -16,7 +16,7 @@ namespace Ranch.Editeur
     // (ConstructeurQuartiers) ont leurs générateurs ; le reste est une maquette (des bâtiments simples, des piquets).
     public static partial class ConstructeurScene
     {
-        const string CheminCartePrincipale = "Assets/Ranch/CartePrincipale.unity";
+        const string CheminCartePrincipale = "Assets/Ranch/Scenes/CartePrincipale.unity";
         static string CleVersionCartePrincipale => "Ranch.VersionCartePrincipale." + Application.dataPath;
 
         // ───── Le plan ─────

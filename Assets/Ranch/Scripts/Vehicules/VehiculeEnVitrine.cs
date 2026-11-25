@@ -18,7 +18,7 @@ namespace Ranch
         // La cible visée appartient-elle à un véhicule encore en vitrine ?
         public static bool Bloque(IInteractif cible)
         {
-            if (!(cible is Component c) || !c) return false;
+            if (!(cible is Component c) || !c || c is Bovin) return false;   // (une bête chargée dans une remorque : on peut toujours la prendre)
             if (derniereCible == c && (derniereSansVitrine || derniereVitrine)) return !derniereSansVitrine;
             derniereCible = c;
             derniereVitrine = c.GetComponentInParent<VehiculeEnVitrine>(true);

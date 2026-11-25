@@ -43,14 +43,21 @@ namespace Ranch
                 return;
             }
             b.Commencer(clan, avant, apres, true);
+            b.forcee = false;
         }
 
-        public static void Rappeler(Clan clan, float valeur)
+        // « pendantUnDialogue » : la conversation elle-même la demande (la négociation d'une embauche) ; elle reste visible alors que
+        // l'interface du joueur est cachée pendant la conversation (2026-11-23 : « je n'ai pas le statut social ? »).
+        public static void Rappeler(Clan clan, float valeur, bool pendantUnDialogue = false)
         {
             var b = Instance;
-            if (Time.unscaledTime < b.fin) return;
+            if (Time.unscaledTime < b.fin && !pendantUnDialogue) return;
             b.Commencer(clan, valeur, valeur, false);
+            b.forcee = pendantUnDialogue;
         }
+
+        // Montrée par un dialogue : visible même quand l'interface du joueur est cachée par la conversation (pas avec [F1]).
+        bool forcee;
 
         void Commencer(Clan clan, float avant, float apres, bool avecEcart)
         {
@@ -179,7 +186,7 @@ namespace Ranch
             curseur.anchoredPosition = new Vector2(x, 0f);
 
             float alpha = Mathf.Clamp01((t - apparue) / TempsApparition) * Mathf.Clamp01((fin - t) / TempsFondu);
-            bool cachee = InterfaceJeu.EstMasquee || (ReglagesRanch.Charges && ReglagesRanch.Charges.masquerInterface);
+            bool cachee = (InterfaceJeu.EstMasquee && !forcee) || (ReglagesRanch.Charges && ReglagesRanch.Charges.masquerInterface);
             groupe.alpha = cachee ? 0f : alpha;
         }
     }

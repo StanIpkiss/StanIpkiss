@@ -4,7 +4,7 @@ Dossier : `Assets/Ranch/Scripts/Stockage/` (`Stockage`, `Coffre`, `Armoire`) + `
 `Scripts/UI/CaseGlissable.cs`.
 Prefabs : `Prefabs/Stockage/Coffre` (un seul prefab pour tous les coffres), `Prefabs/Stockage/Armoire`.
 Générateur : `ConstructeurStockage` ; migrations `AjoutCoffresPoulaillers`, `AjoutCoffresPaturages`, `AjoutArmoire`.
-Relu le 2026-10-16.
+Relu le 2026-11-25 (coffre des box) ; 2026-11-18 (contenu des rangements sauvé) ; avant : 2026-10-16.
 
 ## Stockage — base de tout rangement
 
@@ -29,7 +29,7 @@ Relu le 2026-10-16.
 
 - **Coffre** : couvercle sur charnière qui s'ouvre (`angleOuvert`, `dureeOuverture`, en temps réel). Un par
   poulailler (dehors, contre le grillage de gauche ; 4/6/8 cases selon la taille) et un par pâturage (dehors, à gauche
-  de l'entrée ; 4 à 12 cases selon le niveau). Le coffre du poulailler de Stanley contient au début du tutoriel le
+  de l'entrée ; 4 à 12 cases selon le niveau), un par box à cheval (2026-11-25 : prefab `BoxEcurie`, façade côté allée, à droite de la porte ; 6 cases ; `AjouterCoffreDeBox`). Le coffre du poulailler de Stanley contient au début du tutoriel le
   panier, le seau et un sac de graines.
 - **Armoire** (8 cases, deux portes) : contre la maison du ranch (MaisonRanch, à droite de la porte) et sur le porche
   de Stanley. C'est par elle que passe le matériel des salariés (voir `Employes.md`). `Armoire.Toutes`.
@@ -60,9 +60,13 @@ dépose (G) en le visant le remet dans l'inventaire (`Interaction`) et libère s
 Migration « coffre à vendre au magasin de matériel » (`AjouterCoffreAchetable` : crée les deux
 variantes de prefab et remplit les réglages ; dans « Mettre à jour les prefabs et les scènes »). Pas sauvegardé.
 
-## Pas encore fait
+## Sauvegarde du contenu (2026-11-18, Benjamin : « tu as enlevé mes sacs de graines dans le coffre ? »)
 
-Le contenu des rangements n'est pas sauvegardé.
+`Sauvegarde.SauverStockages` : chaque rangement non vide (`Stockage.Tous`) avec son chemin dans la hiérarchie, sa place et ses objets
+par case (format des objets de l'inventaire : eau, œufs, graines, foin, reste ; pas le tuyau ni les selles, brosses, licols et longes de la
+scène, qui retournent à leur place). Au chargement (`RestaurerStockages`, après les coffres posés et les poulaillers) : le rangement est
+retrouvé (même chemin, le plus près de sa place à 3 m ; sinon le plus proche à 0,75 m), vidé, puis rempli d'objets neufs
+(`InventaireJoueur.Nouveau`). Une ancienne sauvegarde (`stockagesSauves` faux) ne touche à rien.
 
 ## Ajouter un rangement
 

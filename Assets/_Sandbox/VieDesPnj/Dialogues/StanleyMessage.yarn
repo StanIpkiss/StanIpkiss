@@ -1,0 +1,34 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/StanleyMessage.asset ».
+title: StanleyMessage
+---
+<<oublier_cartes>>
+<<jump StanleyMessage__normal>>
+===
+title: StanleyMessage__normal
+---
+<<jump StanleyMessage_c2>>
+===
+title: StanleyMessage_c2
+---
+PNJ: Salut fiston. Bien dormi ?
+<<jump StanleyMessage_c3>>
+===
+title: StanleyMessage_c3
+---
+PNJ: Avec des œufs, tu ne paieras pas la banque à temps.
+<<jump StanleyMessage_c4>>
+===
+title: StanleyMessage_c4
+---
+PNJ: Hésite pas a voir les fox ou les Reed pour trouver des petits taff pour te faire des sous si tu as besoin.
+<<jump StanleyMessage_c5>>
+===
+title: StanleyMessage_c5
+---
+<<stop>>
+===
+title: StanleyMessage__fin
+---
+<<stop>>
+===

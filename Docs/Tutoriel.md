@@ -4,7 +4,7 @@ Relu le 2026-11-17 (audit : Stanley assis remis à zéro à chaque scène, [F9] 
 puis journal de la zone derrière `journalDebug`) ; avant : 2026-11-12.
 
 - Scripts du jeu : `Assets/Ranch/Scripts/Tutoriel/`. Histoire : mémoire « Histoire et tutoriel ».
-- Scène du tutoriel de la ferme : `Assets/Ranch/Tutoriel.unity` (copie de la carte principale + racine « Tutoriel »).
+- Scène du tutoriel de la ferme : `Assets/Ranch/Scenes/Tutoriel.unity` (copie de la carte principale + racine « Tutoriel »).
   Générateurs : `Editor/ConstructeurTutorielCarte.cs` (menu « Ranch > Construire le tutoriel »), `ConstructeurTutorielHill.cs`,
   `ConstructeurChezStanley.cs`.
 - Suite du tutoriel (dans `CartePrincipale.unity`) : code éditeur dans **`Assets/Ranch/Editor/Tutoriel/`** (`AjoutDepartApresTutoriel`,
@@ -227,6 +227,9 @@ Ordre (boucle « gérer / acheter / entretenir / vendre », fixé par `OrdonnerS
 - Menus (`Ranch > Carte > …`) :
   - « Ton terrain : garder mes emplacements » (`GarderEmplacementsTonTerrain`) : mémorise centre et sens de la propriété et **fige**
     poulailler, source, pancarte ; le redessin se fait à cet endroit (`LireGeometrieGardee`).
+  - « Ton terrain : garer le pick-up du joueur devant (carte ouverte) » (2026-11-18, Benjamin : « le joueur doit avoir un véhicule » ;
+    le pick-up n'était plus dans la carte) : « Pick-up du joueur » à 6 m à droite du repère `DepartApresTutoriel`, garé de travers ;
+    déjà posé, il y est déplacé (même pose que « Poser le pick-up du joueur ici », `PoserPickUpJoueurA`). Puis Ctrl+S.
   - « Ton terrain : tout remettre à la place calculée (écrase mes déplacements) » (`ToutRemettreTonTerrain`) : oublie les emplacements
     gardés et recalcule tout (annulable).
   - Il n'y a plus de menu « refaire la petite propriété » ni « clôture sur les piquets » : `RefaireTonTerrain` est appelée par la mise à

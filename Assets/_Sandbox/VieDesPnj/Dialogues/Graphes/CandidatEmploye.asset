@@ -1,0 +1,573 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: CandidatEmploye
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: CandidatEmploye
+  personnage: {fileID: 0}
+  cartes:
+  - id: c1
+    type: 0
+    position: {x: 40, y: 300}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c2
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c2
+    type: 4
+    position: {x: 240, y: 300}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: c8
+    lignes:
+    - fonction: est_employe
+      valeurs: []
+    menu: 0
+  - id: c3
+    type: 1
+    position: {x: 620, y: 300}
+    qui: {fileID: 0}
+    texte: Oui, patron ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Tiens, une prime.
+      suivante: c4
+    - texte: Rien, continue.
+      suivante: c7
+    - texte: Va travailler sur un autre terrain.
+      suivante: c15
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c4
+    type: 5
+    position: {x: 1146.4, y: 300}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c5
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: donner_prime
+      valeurs: []
+    menu: 0
+  - id: c5
+    type: 1
+    position: {x: 1573.6, y: 373.6}
+    qui: {fileID: 0}
+    texte: "Merci, patron ! \xC7a fait plaisir."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c6
+    type: 2
+    position: {x: 1953.6, y: 453.59998}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c7
+    type: 2
+    position: {x: 1000, y: 560}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c8
+    type: 1
+    position: {x: 620, y: 638}
+    qui: {fileID: 0}
+    texte: Bonjour.
+    auto: 0
+    duree: 1
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "Est-ce que \xE7a vous int\xE9resserait de travailler pour moi ?"
+      suivante: c18
+    - texte: Au revoir.
+      suivante: c12
+    sinon: 
+    lignes: []
+    menu: 1
+  - id: c9
+    type: 5
+    position: {x: 2333.6, y: 741.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c13
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: embaucher
+      valeurs: []
+    menu: 0
+  - id: c10
+    type: 1
+    position: {x: 3473.6, y: 896}
+    qui: {fileID: 0}
+    texte: Avec plaisir. Dites-moi quoi faire depuis votre ordinateur.
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c11
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c11
+    type: 2
+    position: {x: 3853.6, y: 976}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c12
+    type: 2
+    position: {x: 1146.4, y: 1024}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c13
+    type: 1
+    position: {x: 2713.6, y: 896}
+    qui: {fileID: 0}
+    texte: Sur quel terrain je travaille ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c14
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c14
+    type: 5
+    position: {x: 3093.6, y: 937.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c10
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: choisir_terrain
+      valeurs: []
+    menu: 0
+  - id: c15
+    type: 5
+    position: {x: 1146.4, y: 588}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c16
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: choisir_terrain
+      valeurs: []
+    menu: 0
+  - id: c16
+    type: 1
+    position: {x: 1573.6, y: 661.6}
+    qui: {fileID: 0}
+    texte: D'accord, j'y vais.
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c17
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c17
+    type: 2
+    position: {x: 1953.6, y: 741.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c18
+    type: 4
+    position: {x: 1146.4, y: 769.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c34
+    choix: []
+    sinon: c19
+    lignes:
+    - fonction: peut_embaucher
+      valeurs: []
+    menu: 0
+  - id: c19
+    type: 1
+    position: {x: 1573.6, y: 1109.6}
+    qui: {fileID: 0}
+    texte: "Je vous ai d\xE9j\xE0 r\xE9pondu \xE7a ne m'interesse pas"
+    auto: 0
+    duree: 1
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c20
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 1
+  - id: c20
+    type: 2
+    position: {x: 1953.6, y: 1209.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c21
+    type: 1
+    position: {x: 1953.6, y: 851.2}
+    qui: {fileID: 0}
+    texte: Pour @SalaireDemande par jour, je veux bien.
+    auto: 0
+    duree: 1
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: D'accord. (@BilanPrix)
+      suivante: c22
+    - texte: '@SalaireMoins10 ? (@BilanMoins10)'
+      suivante: c23
+    - texte: '@SalaireMoins25 ? (@BilanMoins25)'
+      suivante: c28
+    - texte: "Je vais r\xE9fl\xE9chir."
+      suivante: c33
+    sinon: 
+    lignes: []
+    menu: 1
+  - id: c22
+    type: 5
+    position: {x: 2333.6, y: 937.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c13
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: embaucher_au_prix
+      valeurs: []
+    menu: 0
+  - id: c23
+    type: 5
+    position: {x: 2333.6, y: 1120}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c24
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: proposer_moins_10
+      valeurs: []
+    menu: 0
+  - id: c24
+    type: 4
+    position: {x: 2713.6, y: 1161.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c25
+    choix: []
+    sinon: c26
+    lignes:
+    - fonction: offre_acceptee
+      valeurs: []
+    menu: 0
+  - id: c25
+    type: 1
+    position: {x: 3093.6, y: 1120}
+    qui: {fileID: 0}
+    texte: "Bon\u2026 d'accord, march\xE9 conclu."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c13
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c26
+    type: 1
+    position: {x: 3093.6, y: 1385.6}
+    qui: {fileID: 0}
+    texte: "Non. Pour ce prix-l\xE0, je ne travaille pas. Revenez demain."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c27
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c27
+    type: 2
+    position: {x: 3473.6, y: 1465.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c28
+    type: 5
+    position: {x: 2333.6, y: 1301.6}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c29
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: proposer_moins_25
+      valeurs: []
+    menu: 0
+  - id: c29
+    type: 4
+    position: {x: 2713.6, y: 1344}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c30
+    choix: []
+    sinon: c31
+    lignes:
+    - fonction: offre_acceptee
+      valeurs: []
+    menu: 0
+  - id: c30
+    type: 1
+    position: {x: 3093.6, y: 1652}
+    qui: {fileID: 0}
+    texte: "Bon\u2026 d'accord, march\xE9 conclu."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c13
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c31
+    type: 1
+    position: {x: 3093.6, y: 1917.6}
+    qui: {fileID: 0}
+    texte: Non trop cher au revoir
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c32
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c32
+    type: 2
+    position: {x: 3473.6, y: 1997.6001}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c33
+    type: 2
+    position: {x: 2333.6, y: 1484}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+  - id: c34
+    type: 5
+    position: {x: 1573.6, y: 928}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c21
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: montrer_statut_social
+      valeurs: []
+    menu: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 35

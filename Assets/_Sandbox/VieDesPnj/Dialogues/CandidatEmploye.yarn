@@ -1,0 +1,201 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/CandidatEmploye.asset ».
+title: CandidatEmploye
+---
+<<oublier_cartes>>
+<<jump CandidatEmploye__normal>>
+===
+title: CandidatEmploye__normal
+---
+<<jump CandidatEmploye_c2>>
+===
+title: CandidatEmploye_c2
+---
+<<if est_employe()>>
+    <<jump CandidatEmploye_c3>>
+<<else>>
+    <<jump CandidatEmploye_c8>>
+<<endif>>
+===
+title: CandidatEmploye_c3
+---
+<<retenir_carte "CandidatEmploye_c3">>
+PNJ: Oui, patron ?
+-> Tiens, une prime. <<if peut_donner_prime()>> #visible:est_employe
+    <<jump CandidatEmploye_c4>>
+-> Rien, continue.
+    <<jump CandidatEmploye_c7>>
+-> Va travailler sur un autre terrain. #visible:est_employe
+    <<jump CandidatEmploye_c15>>
+===
+title: CandidatEmploye_c4
+---
+<<donner_prime>>
+<<jump CandidatEmploye_c5>>
+===
+title: CandidatEmploye_c5
+---
+PNJ: Merci, patron ! Ça fait plaisir.
+<<jump CandidatEmploye_c6>>
+===
+title: CandidatEmploye_c6
+---
+<<stop>>
+===
+title: CandidatEmploye_c7
+---
+<<stop>>
+===
+title: CandidatEmploye_c8
+---
+<<retenir_carte "CandidatEmploye_c8">>
+PNJ: Bonjour. #duree:1
+-> Est-ce que ça vous intéresserait de travailler pour moi ?
+    <<jump CandidatEmploye_c18>>
+-> Au revoir.
+    <<jump CandidatEmploye_c12>>
+===
+title: CandidatEmploye_c9
+---
+<<embaucher>>
+<<jump CandidatEmploye_c13>>
+===
+title: CandidatEmploye_c10
+---
+PNJ: Avec plaisir. Dites-moi quoi faire depuis votre ordinateur.
+<<jump CandidatEmploye_c11>>
+===
+title: CandidatEmploye_c11
+---
+<<stop>>
+===
+title: CandidatEmploye_c12
+---
+<<stop>>
+===
+title: CandidatEmploye_c13
+---
+PNJ: Sur quel terrain je travaille ?
+<<jump CandidatEmploye_c14>>
+===
+title: CandidatEmploye_c14
+---
+<<choisir_terrain>>
+<<jump CandidatEmploye_c10>>
+===
+title: CandidatEmploye_c15
+---
+<<choisir_terrain>>
+<<jump CandidatEmploye_c16>>
+===
+title: CandidatEmploye_c16
+---
+PNJ: D'accord, j'y vais.
+<<jump CandidatEmploye_c17>>
+===
+title: CandidatEmploye_c17
+---
+<<stop>>
+===
+title: CandidatEmploye_c18
+---
+<<if peut_embaucher()>>
+    <<jump CandidatEmploye_c34>>
+<<else>>
+    <<jump CandidatEmploye_c19>>
+<<endif>>
+===
+title: CandidatEmploye_c19
+---
+PNJ: Je vous ai déjà répondu ça ne m'interesse pas #duree:1
+<<jump CandidatEmploye_c20>>
+===
+title: CandidatEmploye_c20
+---
+<<stop>>
+===
+title: CandidatEmploye_c21
+---
+<<retenir_carte "CandidatEmploye_c21">>
+PNJ: Pour {salaire_demande()} par jour, je veux bien. #duree:1
+-> D'accord. ({bilan_prix()}) <<if peut_embaucher()>> #visible:peut_embaucher
+    <<jump CandidatEmploye_c22>>
+-> {salaire_moins_10()} ? ({bilan_moins_10()}) <<if peut_embaucher()>> #visible:peut_embaucher
+    <<jump CandidatEmploye_c23>>
+-> {salaire_moins_25()} ? ({bilan_moins_25()}) <<if peut_embaucher()>> #visible:peut_embaucher
+    <<jump CandidatEmploye_c28>>
+-> Je vais réfléchir.
+    <<jump CandidatEmploye_c33>>
+===
+title: CandidatEmploye_c22
+---
+<<embaucher_au_prix>>
+<<jump CandidatEmploye_c13>>
+===
+title: CandidatEmploye_c23
+---
+<<proposer_moins_10>>
+<<jump CandidatEmploye_c24>>
+===
+title: CandidatEmploye_c24
+---
+<<if offre_acceptee()>>
+    <<jump CandidatEmploye_c25>>
+<<else>>
+    <<jump CandidatEmploye_c26>>
+<<endif>>
+===
+title: CandidatEmploye_c25
+---
+PNJ: Bon… d'accord, marché conclu.
+<<jump CandidatEmploye_c13>>
+===
+title: CandidatEmploye_c26
+---
+PNJ: Non. Pour ce prix-là, je ne travaille pas. Revenez demain.
+<<jump CandidatEmploye_c27>>
+===
+title: CandidatEmploye_c27
+---
+<<stop>>
+===
+title: CandidatEmploye_c28
+---
+<<proposer_moins_25>>
+<<jump CandidatEmploye_c29>>
+===
+title: CandidatEmploye_c29
+---
+<<if offre_acceptee()>>
+    <<jump CandidatEmploye_c30>>
+<<else>>
+    <<jump CandidatEmploye_c31>>
+<<endif>>
+===
+title: CandidatEmploye_c30
+---
+PNJ: Bon… d'accord, marché conclu.
+<<jump CandidatEmploye_c13>>
+===
+title: CandidatEmploye_c31
+---
+PNJ: Non trop cher au revoir
+<<jump CandidatEmploye_c32>>
+===
+title: CandidatEmploye_c32
+---
+<<stop>>
+===
+title: CandidatEmploye_c33
+---
+<<stop>>
+===
+title: CandidatEmploye_c34
+---
+<<montrer_statut_social>>
+<<jump CandidatEmploye_c21>>
+===
+title: CandidatEmploye__fin
+---
+<<stop>>
+===

@@ -7,7 +7,7 @@ namespace Ranch
     // l'extérieur, puis glisse le long de la clôture vers les gonds, sans balayer le passage (il ne pousse pas le joueur) ; sinon il pivote
     // sur ses gonds. Fermée, le battant bloque le passage ; ouverte, les bêtes de l'enclos peuvent s'échapper par là.
     // Repère : l'objet est sur les gonds, le battant s'étend vers son -Z local sur « largeur ».
-    public class Barriere : MonoBehaviour, IInteractif
+    public class Barriere : MonoBehaviour, IInteractif, IPassage
     {
         [Tooltip("Le battant, qui pivote autour de cet objet (les gonds).")]
         [SerializeField] Transform battant;

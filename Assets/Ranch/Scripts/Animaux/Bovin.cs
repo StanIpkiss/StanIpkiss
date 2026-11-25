@@ -749,13 +749,14 @@ namespace Ranch
                 peutAgir = true;
                 return $"Reprendre {Nom}";
             }
-            if (activite == Activite.Menee) return PeutEtreLachee ? TexteLacher : PasDeLacher();
+            if (activite == Activite.Menee && !meneurPnj) return PeutEtreLachee ? TexteLacher : PasDeLacher();
             if (mains.BeteMenee) return $"Tu mènes déjà {mains.BeteMenee.Nom}";
             if (mains.Brouette) return mains.LibererBrouette;
             if (mains.Recipient.EnMain) return mains.LibererRecipient;
             if (mains.Pancarte) return "Les mains sont prises par la pancarte (remets-la sur son poteau)";
             if (EnConduite) return "Le chien la mène";
             peutAgir = true;
+            if (meneurPnj) return $"Reprendre {Nom}";
             return Transportee ? $"Faire descendre {Nom}" : $"Prendre {Nom} au licol";
         }
 
@@ -808,8 +809,40 @@ namespace Ranch
             else LaisserIci();
         }
 
+        // ───── Menée par un PNJ (2026-11-25, le vol de bêtes : VolDeBetes) : elle le suit comme elle suit le joueur ; le joueur peut la lui
+        // reprendre ([E]). ─────
+        Transform meneurPnj;
+        public bool MeneeParPnj => meneurPnj && activite == Activite.Menee;
+
+        public bool PrendreParPnj(Transform pnj)
+        {
+            if (!pnj || Sauvage || !Libre) return false;
+            laissee = false;
+            rabattue = false;
+            LibererPlaces();
+            meneurPnj = pnj;
+            activite = Activite.Menee;
+            return true;
+        }
+
+        // Il la lâche : dans un pâturage qui l'accueille, elle y vit ; ailleurs, elle flâne là (à reprendre).
+        public void LaisserParPnj()
+        {
+            if (!meneurPnj) return;
+            meneurPnj = null;
+            if (activite != Activite.Menee) return;
+            var ici = Paturage.Contenant(transform.position);
+            if (ici && (ici == paturage || !ici.Plein))
+            {
+                if (ici != paturage) ChangerDePaturage(ici);
+                CommencerErrance();
+            }
+            else LaisserIci();
+        }
+
         void Prendre(Mains mains)
         {
+            meneurPnj = null;
             laissee = false;
             LibererPlaces();
             meneur = mains;
@@ -853,7 +886,7 @@ namespace Ranch
         // pâturage.
         void LaisserIci()
         {
-            meneur.BeteMenee = null;
+            if (meneur) meneur.BeteMenee = null;
             meneur = null;
             laissee = true;
             activite = Activite.Echappee;
@@ -866,8 +899,10 @@ namespace Ranch
         // cheval), elle se dépêche : plus elle est loin, plus elle va vite.
         void SuivreMeneur()
         {
-            // Tenue par un cheval : c'est lui qu'elle suit, à la longueur de la corde. Sinon le joueur.
-            Vector3 joueur = chevalQuiTient ? chevalQuiTient.transform.position : meneur.Joueur.transform.position;
+            // Plus personne ne la tient (le PNJ qui la menait a disparu) : elle reste là.
+            if (!chevalQuiTient && !meneurPnj && !meneur) { LaisserIci(); return; }
+            // Tenue par un cheval : c'est lui qu'elle suit, à la longueur de la corde. Par un PNJ : lui. Sinon le joueur.
+            Vector3 joueur = chevalQuiTient ? chevalQuiTient.transform.position : meneurPnj ? meneurPnj.position : meneur.Joueur.transform.position;
             Vector3 ecart = joueur - transform.position;
             ecart.y = 0f;
             float vitesse = Mathf.Clamp((ecart.magnitude - 2.5f) * 1.5f, reglages.vitesseBeteMenee, 10f);
@@ -878,8 +913,9 @@ namespace Ranch
         // Debout dans la benne : elle suit la camionnette sans que leurs corps se gênent.
         public void MonterDans(Remorque remorque, Transform place)
         {
-            meneur.BeteMenee = null;
+            if (meneur) meneur.BeteMenee = null;
             meneur = null;
+            meneurPnj = null;
             vehicule = remorque;
             activite = Activite.Transportee;
             corps.enabled = false;
@@ -887,13 +923,26 @@ namespace Ranch
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
             corps.enabled = true;
-            Physics.IgnoreCollision(corps, remorque.CorpsPickUp, true);
+            if (remorque.CorpsPickUp) Physics.IgnoreCollision(corps, remorque.CorpsPickUp, true);
+        }
+
+        // Posée au sol, libre (les voleurs la rendent : VolDeBetes) : elle flâne là, à ramener.
+        public void DescendreLibre(Vector3 position)
+        {
+            if (!vehicule) return;
+            if (vehicule.CorpsPickUp) Physics.IgnoreCollision(corps, vehicule.CorpsPickUp, false);
+            vehicule = null;
+            transform.SetParent(null);
+            corps.enabled = false;
+            transform.position = position;
+            corps.enabled = true;
+            LaisserIci();
         }
 
         // Posée au sol derrière la camionnette, déjà au licol du joueur.
         public void DescendreA(Vector3 position, Mains mains)
         {
-            Physics.IgnoreCollision(corps, vehicule.CorpsPickUp, false);
+            if (vehicule.CorpsPickUp) Physics.IgnoreCollision(corps, vehicule.CorpsPickUp, false);
             vehicule = null;
             transform.SetParent(null);
             corps.enabled = false;

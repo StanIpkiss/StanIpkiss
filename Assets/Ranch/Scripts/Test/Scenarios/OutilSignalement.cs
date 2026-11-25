@@ -17,7 +17,7 @@ namespace Ranch.Tests
 
         public override IEnumerator Jouer(Banc banc)
         {
-            yield return banc.ChargerScene("Assets/Ranch/BacASable.unity");
+            yield return banc.ChargerScene("Assets/Ranch/Scenes/BacASable.unity");
             yield return banc.Attendre(0.5f);
             var outil = Object.FindAnyObjectByType<Signalement>();
             banc.Verifier(outil, "l'outil Signalement s'est posé tout seul");

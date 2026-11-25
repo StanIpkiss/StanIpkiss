@@ -116,7 +116,8 @@ namespace Ranch
         }
 
         // A-t-il de quoi parler (un projet et un dialogue), et le lecteur est-il libre ?
-        public bool PeutParler => Projet && (!lecteur || !lecteur.IsDialogueRunning);
+        // (pas pendant qu'il se bat, fuit ou est au sol : 2026-11-25)
+        public bool PeutParler => Projet && (!lecteur || !lecteur.IsDialogueRunning) && !CombattantPnj.OccupeDe(transform);
 
         public string Decrire(Mains mains, out bool peutAgir)
         {

@@ -2,7 +2,7 @@
 
 Dossier : `Assets/Ranch/Scripts/Systeme/` (`Temps`, `CycleJourNuit`, `Pause`, `Sauvegarde`).
 Générateur : `ConstructeurJourNuit` (soleil, lune, ciel procédural, lit, bilan, heure).
-Relu le 2026-11-17 (corrections de l'audit : terrains Fox, véhicules achetés, coffres posés, équipement du cheval, garde-robe, prêt, passage tutoriel → carte ;
+Relu le 2026-11-18 (messages du téléphone sauvés, nom des jours) ; avant : 2026-11-17 (corrections de l'audit : terrains Fox, véhicules achetés, coffres posés, équipement du cheval, garde-robe, prêt, passage tutoriel → carte ;
 puis relecture : copie de la partie de la carte avant celle du tutoriel, reprise coupée, John déjà placé, clé d'EditorPrefs morte retirée).
 
 ## LatenceAudio (tampon audio)
@@ -51,6 +51,23 @@ Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDel
 - Un fichier JSON par scène : `Application.persistentDataPath/sauvegarde_<scène>.json`. Écrit sur [F5]
   (`toucheSauvegarde`), relu une image après le lancement (quand tout le monde a fait son Start).
 - Le statut social du joueur (`Partie.statutSocial`, -1 = ancienne sauvegarde ; voir `StatutSocial.md`).
+- **Le véhicule de John** (2026-11-18, Benjamin : « à la fin du tutoriel, le joueur doit avoir un véhicule à lui ; quand il sauve, il ne
+  disparaît pas ») : dans une carte de la dette sans « Pick-up du joueur », `CreerVehiculeJoueur` le crée au lancement (prefab
+  `ReglagesRanch.prefabVehiculeJoueur` = PickUp4x4, rempli tout seul) à 6 m à droite du repère `DepartApresTutoriel`, puis la sauvegarde
+  le replace (`vehiculeJoueurSauve`). Un pick-up posé dans la scène (outil « Ton terrain : garer le pick-up du joueur devant ») passe avant.
+- **Le contenu des rangements** (coffres, coffres des poulaillers, armoires ; 2026-11-18) : `Partie.stockages`, voir `Stockage.md`.
+- **Propriétés de même nom** (2026-11-18) : au chargement, les lignes sauvées d'un même nom sont réunies et vont dans la vraie zone
+  (`ZoneRanch.Principale` : celle d'un PC actif), les doublons sont vidés (avant : chaque ligne écrasait toutes les zones de ce nom, la
+  dernière, vide, effaçait le poulailler acheté). La carte principale a 14 « Zone de ton terrain » et 14 maisons de Ton terrain (13 cachées).
+- **[F10] › Charger montre la sauvegarde [F5]** en premier (« Sauvegarde rapide [F5] », `ResumePartie.automatique` : chargeable, ni
+  écrasée ni supprimée par le menu), puis les parties nommées. Chaque ligne montre aussi le **temps de jeu** (2026-11-18) : [F5] et la
+  partie transmise par le tutoriel gardent maintenant les statistiques du suivi (`AvecPlaytest`), et le chargement automatique au Play
+  les reprend (`PlaytestTracker.Restaurer`), comme « Charger ».
+- Les **véhicules de la scène que John a conduits** (2026-11-18, Benjamin : « je n'arrive pas à sauver le pick-up que j'ai pris à
+  Stanley » ; ni le sien, ni achetés, ni quad ni citerne) : `Vehicule.ConduitParLeJoueur` (posé en montant), `Partie.vehiculesConduits`
+  (chemin dans la hiérarchie, place, au volant) ; remis où il les a laissés, John remis au volant s'il a sauvé en conduisant.
+- Les messages du téléphone, reçus et lus (`Partie.messagesRecus`, `messagesLus`, 2026-11-18 ; voir `Telephone.md`) ; les tâches
+  éteintes par le joueur (`Partie.tachesCachees`, voir `UI.md`). `Temps.NomDuJour(jour)` : jour 1 = lundi.
 - Écriture sûre : fichier `.tmp`, puis `File.Replace` en gardant la version précédente en `.bak` ; un fichier
   illisible est copié en `.illisible` et la partie repart de la scène (le `.bak` est essayé). Une erreur pendant la
   restauration est signalée (« Sauvegarde chargée en partie »).
@@ -112,7 +129,7 @@ Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDel
   l'inspecteur. Menu « Effacer la garde-robe du joueur » retiré. La tenue faite pour le Play (copie de la fiche) est détruite quand
   une partie est chargée ou recommencée.
 
-### Ce qui est sauvegardé (classe `Partie`, version 2)
+### Ce qui est sauvegardé (classe `Partie`, version 3 : quatre niveaux de pâturage, les anciennes sont converties par `ConvertirNiveauxDePaturage`)
 - L'argent, le bilan du jour et ce qui reste du prêt (`pretRestant`, `Argent.Preter` : Walt) ; le jour et l'heure.
 - La garde-robe (`gardeRobe`, `GardeRobe.Donnees`).
 - La position du joueur ; le pick-up (position, place de garage, benne) ; le stock de la grange ; le quad (position,
@@ -153,7 +170,7 @@ Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDel
 
 ### Ce qui n'est PAS sauvegardé (à jour le 2026-11-17)
 - Le contenu des coffres et armoires (dont ceux des poulaillers et les coffres posés, recréés vides).
-- Les employés (embauche, paie, rôles, matériel) ; les chevaux, et ce qu'ils portent (selle, licol, longe attachée).
+- Les chevaux, et ce qu'ils portent (selle, licol, longe attachée).
 - Le tuyau d'arrosage (il retourne à son poste) ; la selle, la brosse, le licol et la longe DE LA SCÈNE (ils retournent à leur place).
 - Une remorque à bétail de la scène (une remorque achetée en boutique l'est, décrochée).
 - L'état du tutoriel de la ferme de Stanley (il a ses propres sauvegardes, `SauvegardeTutoriel`, sans la garde-robe ; la suite dans la

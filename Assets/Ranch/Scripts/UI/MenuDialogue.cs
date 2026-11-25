@@ -83,7 +83,7 @@ namespace Ranch
             if (menu.EstOuvert)
             {
                 menu.nom.text = Langue.T(qui);
-                menu.replique.text = Langue.T(texte);
+                menu.PoserReplique(texte);
                 menu.fermetureDans = -1f;
                 menu.choix.Clear();
                 menu.choix.AddRange(liste);
@@ -268,10 +268,17 @@ namespace Ranch
             if (instance && instance.signe) instance.signe.enabled = montrer;
         }
 
+        // Sans texte : pas de ligne vide entre le nom et les choix.
+        void PoserReplique(string texte)
+        {
+            replique.text = Langue.T(texte);
+            replique.gameObject.SetActive(!string.IsNullOrEmpty(texte));
+        }
+
         void Montrer(Mains mains, string qui, string texte, (string, Func<string>, bool)[] liste)
         {
             nom.text = Langue.T(qui);
-            replique.text = Langue.T(texte);
+            PoserReplique(texte);
             fermetureDans = -1f;
             choisiAilleurs = null;   // un dialogue ordinaire (Ouvrir) ; Afficher le remet juste après
             choix.Clear();
@@ -361,7 +368,7 @@ namespace Ranch
                 Fermer();
                 return;
             }
-            replique.text = Langue.T(suite());
+            PoserReplique(suite());
             choix.RemoveAt(index);
             RefaireReponses();
         }

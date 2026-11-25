@@ -209,8 +209,13 @@ namespace Ranch
             if (mains && !conducteur) MonterMaintenant(mains);
         }
 
+        // John l'a conduit au moins une fois (2026-11-18, Benjamin : « je n'arrive pas à sauver le pick-up que j'ai pris à Stanley ») : la
+        // sauvegarde le garde là où il l'a laissé (Sauvegarde.vehiculesConduits), même s'il n'est ni le sien ni acheté.
+        public bool ConduitParLeJoueur { get; set; }
+
         void MonterMaintenant(Mains mains)
         {
+            ConduitParLeJoueur = true;
             conducteur = mains;
             placeActuelle = null;
             mains.Vehicule = this;

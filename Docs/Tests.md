@@ -103,7 +103,7 @@ Le détail de ce que vérifie chacun est dans sa `Description` et en tête de so
 - Touches simulées en batch : `backgroundBehavior = IgnoreFocus` le temps de l'essai. Relâcher une touche : la remettre à 0 explicitement.
 - Un CharacterController repose à sa marge (`skinWidth`) : mesurer la hauteur d'un pied par rapport au sol vu par le modèle.
 - Un objet de scène réutilisé peut être tourné (cheval de `BacASable` à 90°) : le replacer en coupant son `CharacterController`.
-- Un scénario avec un joueur charge la vraie scène (`ChargerScene("Assets/Ranch/BacASable.unity")`) : le prefab Joueur seul plante.
+- Un scénario avec un joueur charge la vraie scène (`ChargerScene("Assets/Ranch/Scenes/BacASable.unity")`) : le prefab Joueur seul plante.
 - **Le banc charge la partie sauvegardée de Benjamin** : retirer ce qui dépend de la partie plutôt que supposer un état.
 - Un obstacle de test doit ressembler au vrai (un mur plein cachait le défaut des clôtures à lisses).
 - Tester un état **pendant** qu'il dure, pas après.

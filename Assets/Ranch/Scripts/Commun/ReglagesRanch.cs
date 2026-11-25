@@ -197,6 +197,9 @@ namespace Ranch
         void OnValidate()
         {
             if (!Application.isPlaying) Saison.MontrerDansEditeur(saisonDansEditeur);
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.delayCall += () => { if (this) RemplirModelesPoulailler(); };
+#endif
         }
 
         [Section("Sauvegarde")]
@@ -204,6 +207,9 @@ namespace Ranch
         public bool sauvegardeActive = true;
         [Tooltip("Touche pour sauvegarder la partie (elle est rechargée au lancement suivant).")]
         public Key toucheSauvegarde = Key.F5;
+        [Tooltip("Le véhicule de John (prefab Prefabs/Vehicules/PickUp4x4) : créé devant Ton terrain dans la carte de la dette si elle n'a pas de " +
+                 "« Pick-up du joueur » (Sauvegarde), puis sauvé à sa place. Rempli tout seul dans l'éditeur.")]
+        public Vehicule prefabVehiculeJoueur;
 
         [Section("Interface")]
         [Tooltip("Coché : toute l'interface du joueur est cachée (argent, heure, inventaire, invites, viseur), pour filmer ou " +
@@ -211,6 +217,24 @@ namespace Ranch
         public bool masquerInterface;
         [Tooltip("Touche qui cache ou remontre l'interface en jeu (sans toucher à la case ci-dessus).")]
         public Key toucheMasquerInterface = Key.F1;
+
+        [Section("Téléphone")]
+        [Tooltip("Touche pour sortir ou ranger le téléphone (TelephoneJoueur). Sorti, la souris est libre : on clique sur ses icônes.")]
+        public Key toucheTelephone = Key.Tab;
+        [Tooltip("Le prefab du téléphone (Objets/Telephone, posé par l'outil « Téléphone : préparer »). Vide : une boîte provisoire.")]
+        public Telephone prefabTelephone;
+        [Tooltip("Le son d'un message reçu. Vide : deux petits bips fabriqués par le jeu.")]
+        public AudioClip sonMessage;
+        [Tooltip("Volume du son d'un message (0 à 1).")]
+        [Range(0f, 1f)] public float volumeMessage = 0.5f;
+        [Tooltip("Le message de Stanley, le LENDEMAIN MATIN du tutoriel, quand John se lève (une seule fois dans la partie, sauvé) : ses " +
+                 "répliques, dans l'ordre, sont les bulles du message (écrites dans Ranch > Dialogues). Posé par l'outil « Téléphone : préparer ».")]
+        public GrapheDialogue messageStanley;
+        [Tooltip("Le message de Stanley quand John a acheté son 2e poulailler : il peut embaucher quelqu'un (une seule fois, sauvé). Posé par " +
+                 "l'outil « Téléphone : préparer ».")]
+        public GrapheDialogue messageRecrutement;
+        [Tooltip("Nombre de poulaillers achetés (installés ou au stock) à partir duquel Stanley parle du recrutement.")]
+        [Min(1)] public int poulaillersPourRecrutement = 2;
 
         [Section("Debug")]
         [Tooltip("Touche qui montre ou cache les tracés des territoires des clans en jeu (murs colorés et ligne au sol ; TerritoireClan).")]
@@ -235,9 +259,9 @@ namespace Ranch
         // (2026-11-13, Benjamin : 4 800 $ en 3 semaines, 1 600 $ par semaine, calculés sur le revenu de son tableau Google ; Docs/Dette.md)
         [Section("Dette envers les Hill (banque)")]
         [Tooltip("Ce que le joueur doit aux Hill au début de la partie (la dette de Stanley).")]
-        [Min(0)] public int detteDepart = 4800;
+        [Min(0)] public int detteDepart = 3000;
         [Tooltip("L'échéance : ce qu'il doit payer à la banque chaque semaine.")]
-        [Min(1)] public int echeanceParSemaine = 1600;
+        [Min(1)] public int echeanceParSemaine = 1000;
         [Tooltip("Jours de jeu par semaine : l'échéance se paie avant la fin du dernier jour.")]
         [Min(1)] public int joursParSemaine = 7;
         [Tooltip("Échéance manquée : ce qui n'est pas payé passe sur l'échéance suivante, plus cette pénalité (% du montant manqué), ajoutée à la dette.")]
@@ -404,13 +428,12 @@ namespace Ranch
         public NiveauTerrain[] niveauxTerrain =
         {
             new NiveauTerrain("Niveau 1", new Vector2(12f, 10f), 3, 300),
-            new NiveauTerrain("Niveau 2", new Vector2(18f, 14f), 6, 600),
-            new NiveauTerrain("Niveau 3", new Vector2(20f, 16f), 8, 900),
-            new NiveauTerrain("Niveau 4", new Vector2(26f, 20f), 12, 1400),
-            new NiveauTerrain("Niveau 5", new Vector2(32f, 24f), 18, 2200),
+            new NiveauTerrain("Niveau 2", new Vector2(20f, 16f), 8, 1200),
+            new NiveauTerrain("Niveau 3", new Vector2(26f, 20f), 12, 2000),
+            new NiveauTerrain("Niveau 4", new Vector2(32f, 24f), 18, 2600),
         };
 
-        // Le niveau (1 à 5) d'un pâturage de cette taille : le plus haut dont la taille y tient.
+        // Le niveau (1 à 4) d'un pâturage de cette taille : le plus haut dont la taille y tient.
         public int NiveauPourTaille(Vector2 taille)
         {
             int niveau = 1;
@@ -529,9 +552,34 @@ namespace Ranch
             return rang >= 0 && rang < prixSacsGraines.Length ? prixSacsGraines[rang] : 0;
         }
 
-        [Tooltip("Les poulaillers vendus à l'agence foncière : petit, moyen, grand (2, 4 et 6 poules). Avec leur mangeoire, leur abreuvoir et leur coffre.")]
+        [Tooltip("Les poulaillers vendus chez Reed (et à l'agence foncière des anciennes scènes) : petit, moyen, grand (2, 4 et 6 poules). Avec leur mangeoire, leur abreuvoir et leur coffre.")]
         public int[] prixPoulaillers = { 170, 340, 510 };
         public int PrixPoulailler(int rang) => rang >= 1 && rang <= prixPoulaillers.Length ? prixPoulaillers[rang - 1] : 0;
+        [Tooltip("Les modèles (prefabs Prefabs/Poulailler/PoulaillerPetit, PoulaillerMoyen, PoulaillerGrand) des poulaillers vendus chez Reed, " +
+                 "installés depuis le PC (Propriete.ModeleDePoulailler : quand la scène n'a pas de Propriete). Remplis tout seuls dans l'éditeur.")]
+        public Poulailler[] modelesPoulailler;
+
+#if UNITY_EDITOR
+        // Les modèles des poulaillers, remplis une fois depuis leurs prefabs (2026-11-18 : vendus chez Reed dans la carte principale).
+        public void RemplirModelesPoulailler()
+        {
+            if (!prefabVehiculeJoueur)
+            {
+                prefabVehiculeJoueur = UnityEditor.AssetDatabase.LoadAssetAtPath<Vehicule>("Assets/Ranch/Prefabs/Vehicules/PickUp4x4.prefab");
+                if (prefabVehiculeJoueur) UnityEditor.EditorUtility.SetDirty(this);
+            }
+            if (modelesPoulailler != null && modelesPoulailler.Length == 3 && System.Array.TrueForAll(modelesPoulailler, m => m)) return;
+            string[] noms = { "PoulaillerPetit", "PoulaillerMoyen", "PoulaillerGrand" };
+            var trouves = new Poulailler[noms.Length];
+            for (int i = 0; i < noms.Length; i++)
+            {
+                trouves[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<Poulailler>($"Assets/Ranch/Prefabs/Poulailler/{noms[i]}.prefab");
+                if (!trouves[i]) return;   // (un prefab manque, ou la base des assets n'est pas prête : réessayé plus tard)
+            }
+            modelesPoulailler = trouves;
+            UnityEditor.EditorUtility.SetDirty(this);
+        }
+#endif
 
         [Tooltip("Les coffres vendus au magasin de matériel (Prefabs/Stockage/CoffrePetit, Coffre, CoffreGrand) : petit, moyen, grand. " +
                  "Le joueur les pose où il veut dans sa propriété (autour d'un poulailler, par exemple) et peut les déplacer depuis le PC. " +
@@ -602,16 +650,115 @@ namespace Ranch
         [Section("Employés")]
         [Tooltip("Salaire d'un employé par jour, payé chaque jour au PC (bouton « Payer » ; l'embauche ne coûte rien). Pas payé, il ne travaille pas.")]
         [Min(0)] public int salaireEmploye = 50;
+        [Header("Loyauté des employés (2026-11-18, première version à essayer)")]
+        [Tooltip("Loyauté de départ de tout employé embauché à son prix, avant les bonus ci-dessous (une offre plus basse la baisse encore).")]
+        [Range(0f, 100f)] public float loyauteDepartBase = 40f;
+        [Tooltip("Bonus de loyauté de départ selon son caractère : trait Loyauté 100 = tout le bonus, 0 = rien.")]
+        [Range(0f, 100f)] public float loyauteDepartCaractere = 20f;
+        [Tooltip("Bonus de loyauté de départ selon la Renommée du joueur : Renommée 100 = tout le bonus, 0 = rien.")]
+        [Range(0f, 100f)] public float loyauteDepartRenommee = 10f;
+        [Tooltip("La loyauté de départ ne dépasse jamais cette valeur : « Loyal » se gagne ensuite.")]
+        [Range(0f, 100f)] public float loyauteDepartMax = 60f;
+        [Tooltip("À partir de cette loyauté, elle est VERROUILLÉE : elle ne descend plus jamais (elle peut encore monter).")]
+        [Range(0f, 100f)] public float seuilVerrouLoyaute = 80f;        // (2026-11-22, Benjamin : une journée payée ne rapporte plus de loyauté ; à 50 ou moins il peut râler et ne pas travailler même payé ;
+        // à 25 ou moins il peut décider de démissionner ; une prime tous les 2 jours au plus. Les anciens seuils fixes, grève < 25 et
+        // démission < 10, sont remplacés par ces chances tirées chaque matin.)
+        [Tooltip("À cette loyauté ou moins, chaque matin, il peut RÂLER : il ne travaille pas de la journée, même payé.")]
+        [Range(0f, 100f)] public float seuilRaleLoyaute = 50f;
+        [Tooltip("Chance de râler un matin, à ce seuil (50) : plus la loyauté baisse, plus elle monte vers la chance à 0.")]
+        [Range(0f, 1f)] public float chanceRaleAuSeuil = 0.15f;
+        [Tooltip("Chance de râler un matin, à une loyauté de 0.")]
+        [Range(0f, 1f)] public float chanceRaleAZero = 0.75f;
+        [Tooltip("À cette loyauté ou moins, chaque matin, il peut décider de DÉMISSIONNER.")]
+        [Range(0f, 100f)] public float seuilDemissionPossible = 25f;
+        [Tooltip("Chance de démissionner un matin, à ce seuil (25) : plus la loyauté baisse, plus elle monte vers la chance à 0.")]
+        [Range(0f, 1f)] public float chanceDemissionAuSeuil = 0.1f;
+        [Tooltip("Chance de démissionner un matin, à une loyauté de 0.")]
+        [Range(0f, 1f)] public float chanceDemissionAZero = 0.5f;
+        [Tooltip("Loyauté perdue pour chaque journée pas payée.")]
+        [Min(0f)] public float perteLoyauteJourNonPaye = 10f;
+        [Tooltip("Montant d'une prime donnée à un employé (choix du dialogue « Donner une prime »).")]
+        [Min(0)] public int primeEmploye = 20;
+        [Tooltip("Loyauté gagnée par une prime.")]
+        [Min(0f)] public float gainLoyautePrime = 5f;
+        [Tooltip("Une prime au plus tous les … jours, par employé (2 : s'il en a reçu une le jour 3, la suivante le jour 5).")]
+        [Min(1)] public int joursEntrePrimes = 2;
+
+        // ───── Le salaire demandé à l'embauche, selon la RENOMMÉE du joueur (2026-11-23, Benjamin : le « statut social » de la négociation,
+        // c'est la Renommée, 0 à 100, toute la ville ; pas le respect d'un clan) : trois paliers ; puis la négociation du dialogue : accepté
+        // si la baisse ne dépasse pas la marge du palier, sinon il refuse et on ne peut plus le lui demander de la journée. ─────
+        [Tooltip("Sous cette Renommée (0 à 100), le joueur paie PLUS cher (palier bas).")]
+        [UnityEngine.Serialization.FormerlySerializedAs("statutPalierBas")]
+        [Range(0f, 100f)] public float renommeePalierBas = 30f;
+        [Tooltip("À partir de cette Renommée, le joueur paie MOINS cher (palier haut). Entre les deux : le salaire des réglages.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("statutPalierHaut")]
+        [Range(0f, 100f)] public float renommeePalierHaut = 70f;
+        [Tooltip("Palier bas : le salaire demandé est majoré de… (0,3 = +30 %).")]
+        [Range(0f, 2f)] public float majorationStatutBas = 0.3f;
+        [Tooltip("Palier haut : le salaire demandé est réduit de… (0,2 = −20 %).")]
+        [Range(0f, 0.9f)] public float remiseStatutHaut = 0.2f;
+        // La négociation (2026-11-23, Benjamin : « il n'y a aucune négo vu qu'à chaque fois il dit non » → une CHANCE d'accepter, et s'il
+        // accepte une baisse, sa loyauté de départ baisse) : par palier de Renommée (bas / milieu / haut), pour « −10 % » et « −25 % ».
+        // La chance est multipliée par (0,8 + 0,4 × trait Loyauté / 100) : un PNJ loyal de caractère se laisse plus facilement négocier.
+        [Tooltip("Renommée basse : chance qu'il accepte −10 % / −25 %.")]
+        public Vector2 chanceNegociationBas = new Vector2(0.5f, 0.15f);
+        [Tooltip("Renommée moyenne : chance qu'il accepte −10 % / −25 %.")]
+        public Vector2 chanceNegociationMoyen = new Vector2(0.8f, 0.45f);
+        [Tooltip("Renommée haute : chance qu'il accepte −10 % / −25 %.")]
+        public Vector2 chanceNegociationHaut = new Vector2(0.95f, 0.75f);
+        [Tooltip("Renommée basse : loyauté de départ perdue s'il accepte −10 % / −25 %.")]
+        public Vector2 perteLoyauteNegociationBas = new Vector2(15f, 30f);
+        [Tooltip("Renommée moyenne : loyauté de départ perdue s'il accepte −10 % / −25 %.")]
+        public Vector2 perteLoyauteNegociationMoyen = new Vector2(8f, 20f);
+        [Tooltip("Renommée haute : loyauté de départ perdue s'il accepte −10 % / −25 %.")]
+        public Vector2 perteLoyauteNegociationHaut = new Vector2(3f, 8f);
+        [Tooltip("Après un refus, on ne peut plus lui demander de travailler pendant … jour(s) (1 : pas avant demain).")]
+        [Min(1)] public int joursApresRefusEmbauche = 1;
+        [Header("Le vol de bêtes par les Hill (2026-11-25, en essai)")]
+        [Tooltip("Moins de bêtes que ça : aucun vol.")]
+        [Min(1)] public int betesMinVol = 4;
+        [Tooltip("Ils prennent une bête sur … (4 : 1 bête de 4 à 7, 2 de 8 à 11…).")]
+        [Min(1)] public int uneBeteSur = 4;
+        [Tooltip("Jamais plus de … bêtes en un vol.")]
+        [Min(1)] public int betesMaxVol = 3;
+        [Tooltip("Renommée à partir de laquelle on ne vient plus le voler.")]
+        [Range(0f, 100f)] public float renommeeSansVol = 40f;
+        [Tooltip("Ce qu'ils demandent, par bête voulue, pour repartir sans rien (provisoire).")]
+        [Min(0)] public int prixParBeteVoulue = 300;
+        [Header("Le vol de bêtes sur la carte (VolsDesHill ; 2026-11-25)")]
+        [Tooltip("Le pick-up, la remorque et les deux hommes (créé tout seul par l'éditeur : OutilVolCarte).")]
+        public GameObject prefabVolDesHill;
+        [Tooltip("Renommée sous laquelle le risque est fort (au-dessus : faible, jusqu'à « Renommee Sans Vol »).")]
+        [Range(0f, 100f)] public float renommeeRisqueFort = 20f;
+        [Tooltip("Chance par jour qu'ils viennent, risque fort.")]
+        [Range(0f, 1f)] public float chanceVolFort = 0.35f;
+        [Tooltip("Chance par jour qu'ils viennent, risque faible.")]
+        [Range(0f, 1f)] public float chanceVolFaible = 0.12f;
+        [Tooltip("Jours au moins entre deux vols.")]
+        [Min(1)] public int joursEntreVols = 4;
+        // (2026-11-25, Benjamin : « en journée, sinon le joueur dort à chaque fois avant 20 h », « aléatoire dans toute la journée jusqu'à 23 h »)
+        [Tooltip("Ils viennent à une heure au hasard entre ces deux-là.")]
+        public Vector2 heuresVolBetes = new Vector2(6f, 23f);
+        [Tooltip("Un employé sur place à moins de … m du pâturage peut prévenir le joueur (message).")]
+        [Min(0f)] public float distanceEmployePrevient = 120f;
+        [Tooltip("Le joueur à moins de … m de la clôture du pâturage est « aux alentours » : personne ne le prévient, il est là.")]
+        [Min(0f)] public float distanceJoueurAuxAlentours = 40f;
+        [Tooltip("À partir de cette loyauté, il prévient toujours ; en dessous, sa loyauté est sa chance (45 : 45 %).")]
+        [Range(0f, 100f)] public float loyautePrevientToujours = 60f;
+        public int BetesVolees(int troupeau) => troupeau < betesMinVol ? 0 : Mathf.Clamp(troupeau / uneBeteSur, 1, betesMaxVol);
         [Tooltip("Heure à laquelle les employés commencent leur journée.")]
         [Range(0f, 24f)] public float heureDebutTravail = 7f;
         [Tooltip("Heure à laquelle ils rentrent chez eux.")]
-        [Range(0f, 24f)] public float heureFinTravail = 19f;
+        [Range(0f, 24f)] public float heureFinTravail = 21f;
         [Tooltip("Vitesse de marche d'un employé (m/s).")]
         [Min(0.1f)] public float vitesseEmploye = 2.5f;
         [Tooltip("Soigneur : nombre de stocks (abreuvoirs, râteliers, mangeoires) qu'il peut remplir au plus.")]
         [Min(1)] public int stocksMaxSoigneur = 4;
         [Tooltip("Ramasseur : nombre de poulaillers dont il peut s'occuper au plus.")]
         [Min(1)] public int poulaillersMaxRamasseur = 2;
+        [Tooltip("Nombre de tâches qu'un employé peut avoir au plus (eau, foin, graines, œufs ; chacune son endroit, son objet et où il le " +
+                 "prend). 2026-11-21 : remplace les rôles Soigneur / Ramasseur dans le jeu (le simulateur garde les deux réglages ci-dessus).")]
+        [Min(1)] public int tachesMaxEmploye = 2;
         [Tooltip("Abreuveur : il remplit un abreuvoir dès qu'il est en dessous de cette part de sa contenance (0,6 = 60 %).")]
         [Range(0f, 1f)] public float seuilAbreuvoirEmploye = 0.6f;
         [Tooltip("Soigneur : il remplit un râtelier dès qu'il est en dessous de cette part de sa contenance (0,5 = 50 %).")]

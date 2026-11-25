@@ -14,9 +14,9 @@ namespace Ranch.Editeur
         const string DossierStockage = "Stockage", PrefabCoffreUnique = "Coffre";
         const float HauteurCoffre = 0.34f, ProfondeurCoffre = 0.3f, EpaisseurCouvercle = 0.06f, LargeurCoffre = 0.6f;
 
-        // Les cases de départ du coffre, dans l'ordre des poulaillers (petit, moyen, grand) et des niveaux de terrain (1 à 5).
+        // Les cases de départ du coffre, dans l'ordre des poulaillers (petit, moyen, grand) et des niveaux de terrain (1 à 4).
         static readonly int[] CasesCoffresPoulaillers = { 4, 6, 8 };
-        static readonly int[] CasesCoffresPaturages = { 4, 6, 8, 10, 12 };
+        static readonly int[] CasesCoffresPaturages = { 4, 8, 10, 12 };
 
         static int CasesCoffrePaturage(int niveau) => CasesCoffresPaturages[Mathf.Clamp(niveau, 1, CasesCoffresPaturages.Length) - 1];
 
@@ -43,6 +43,30 @@ namespace Ranch.Editeur
                 new Vector3(-(LargeurPortail / 2f + 1.2f), 0.55f, -taille.y / 2f - 0.1f));
             emplacement.localRotation = Quaternion.Euler(0f, 180f, 0f);
             PoserCoffre(emplacement, modele, cases);
+        }
+
+        // Le coffre d'un box à cheval (2026-11-25, Benjamin : « j'ai oublié de mettre des coffres sur les box, 1 par box ») : sur la façade, côté
+        // allée, à droite de la porte (la fiche du cheval est à gauche), à hauteur de main, l'avant vers l'allée ; assez en avant pour que le
+        // vantail ouvert coulisse derrière lui. Rien si le box en a déjà un.
+        const int CasesCoffreBox = 6;
+
+        static bool AjouterCoffreDeBox(Transform box, GameObject modele)
+        {
+            if (box.Find("EmplacementCoffre")) return false;
+            PoserCoffre(Vide("EmplacementCoffre", box, new Vector3(1.525f, 0.55f, ProfondeurBox / 2f + 0.1f)), modele, CasesCoffreBox);
+            return true;
+        }
+
+        // Le prefab du box reçoit son coffre (toutes les écuries le montrent aussitôt).
+        static bool AjouterCoffresAuxBox()
+        {
+            var prefab = TrouverPrefab(PrefabBoxEcurie);
+            if (!prefab) { Debug.LogWarning("Ranch : pas de prefab BoxEcurie : aucun coffre ajouté."); return false; }
+            var modele = PrefabCoffre();
+            bool change = false;
+            ModifierPrefab(AssetDatabase.GetAssetPath(prefab), contenu => change = AjouterCoffreDeBox(contenu.transform, modele));
+            if (change) Debug.Log("Ranch : un coffre ajouté au prefab BoxEcurie (un par box, dans toutes les écuries).");
+            return change;
         }
 
         // Une caisse en bois cerclée de fer, posée sur deux équerres (pivot : en bas, au milieu du dos, le côté accroché ;

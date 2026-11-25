@@ -27,6 +27,14 @@ namespace Ranch
         public Vector3 PlaceManger => placeManger ? placeManger.position : transform.position;
         public Vector3 PlaceBac => placeBac ? placeBac.position : transform.position;
 
+        public Vector2 Taille => taille;
+
+        // Sa porte, et les points juste devant (dedans) et juste derrière (dans l'allée) : par là passe un employé.
+        PorteBox porte;
+        public PorteBox Porte => porte ? porte : porte = GetComponentInChildren<PorteBox>(true);
+        public Vector3 DevantLaPorte => transform.TransformPoint(new Vector3(0f, 0f, taille.y * 0.5f - 1f));
+        public Vector3 DerriereLaPorte => transform.TransformPoint(new Vector3(0f, 0f, taille.y * 0.5f + 1.2f));
+
         void OnEnable() => tous.Add(this);
         void OnDisable() => tous.Remove(this);
 

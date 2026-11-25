@@ -453,8 +453,10 @@ namespace Ranch.Editeur
         // maintenant) et fige le poulailler, la source et la pancarte : aucune commande ne les déplacera plus. « refaire la petite propriété »
         // redessine alors les piquets, la clôture et le chemin à CET endroit. Pour tout recalculer : « tout remettre à la place calculée ».
 
-        static string CleGeometrieGardee => "Ranch.TonTerrain.Geometrie." + EditorSceneManager.GetActiveScene().path;
-        static string CleFige(string nom) => "Ranch.PlaceFigee." + EditorSceneManager.GetActiveScene().path + "." + nom;
+        // (les scènes sont dans Assets/Ranch/Scenes depuis le 2026-11-25 : les places mémorisées avant gardent leur clé)
+        static string CheminPourCle => EditorSceneManager.GetActiveScene().path.Replace("Assets/Ranch/Scenes/", "Assets/Ranch/");
+        static string CleGeometrieGardee => "Ranch.TonTerrain.Geometrie." + CheminPourCle;
+        static string CleFige(string nom) => "Ranch.PlaceFigee." + CheminPourCle + "." + nom;
 
         static bool LireGeometrieGardee(out Vector3 centre, out Vector3 avant)
         {
@@ -524,7 +526,7 @@ namespace Ranch.Editeur
         // ───── Ne jamais défaire ce que tu as déplacé à la main ─────
         // Chaque objet posé par ces commandes garde en mémoire (EditorPrefs, par scène) l'endroit où il a été posé. À la commande
         // suivante, un objet qui est toujours là est remis à sa place calculée ; un objet que tu as déplacé n'est pas touché.
-        static string ClePlaceCalculee(string nom) => "Ranch.PlaceCalculee." + EditorSceneManager.GetActiveScene().path + "." + nom;
+        static string ClePlaceCalculee(string nom) => "Ranch.PlaceCalculee." + CheminPourCle + "." + nom;
 
         static void NoterPlaceCalculee(string nom, Vector3 position) =>
             EditorPrefs.SetString(ClePlaceCalculee(nom), string.Join(";",

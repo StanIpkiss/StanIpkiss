@@ -94,7 +94,7 @@ Benjamin : « chaque PNJ peut réagir différemment selon ses caractéristiques 
 
 **Ranch > Essais > Scène d'essai des témoins** (« Refaire… » la reconstruit ; `Editor/Outils/SceneEssaiTemoins.cs` ; créée toute seule
 une fois si elle manque, quand la scène ouverte est enregistrée ; cliqué en Play, le menu arrête le Play puis l'ouvre) :
-`Assets/Ranch/Essais/Temoins.unity`, le joueur, l'heure, une voiture à voler au milieu, quatre `PromeneurResidences` qui se promènent
+`Assets/Ranch/Scenes/Essais/Temoins.unity`, le joueur, l'heure, une voiture à voler au milieu, quatre `PromeneurResidences` qui se promènent
 (14 m) avec leur caractère : honnête, peureux, dur, je-m'en-foutiste. L'objet **« Essai des témoins »** (`EssaiTemoins`) : en Play,
 refermer la voiture, remettre les témoins à leur place (tout oublié), jour / soir / nuit, et l'état et les chances de chaque témoin.
 

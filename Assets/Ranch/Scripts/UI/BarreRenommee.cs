@@ -1,4 +1,4 @@
-using TMPro;
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -26,9 +26,34 @@ namespace Ranch
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Oublier() => instance = null;
 
+        // Montrée par un dialogue (la négociation d'une embauche, 2026-11-23) : sa valeur, sans écart, visible même si l'interface du
+        // joueur est cachée pendant la conversation (pas avec [F1]).
+        public static void MontrerPendantUnDialogue(float valeur)
+        {
+            Montrer(valeur, valeur);
+            Instance.forcee = true;
+        }
+
+        bool forcee;
+        GameObject fondDialogue;
+        // Pendant une conversation (2026-11-24, Benjamin : « le placement des interfaces est très mal » : elles tombaient sur le visage du PNJ) :
+        // tout en haut de l'écran, la Renommée à gauche et la loyauté (BarreLoyaute) à droite, chacune sur un fond sombre ; seule : au milieu.
+        public const float HautDialogue = -45f, EcartDialogue = 300f;
+        public static bool PendantUnDialogue => instance && instance.forcee && Time.unscaledTime < instance.fin;
+
+        // Le fond sombre arrondi d'une barre (caché hors conversation).
+        public static GameObject FondDialogue(RectTransform bloc)
+        {
+            var fond = StyleRanch.Arrondi(bloc, "Fond", new Color(0.07f, 0.08f, 0.05f, 0.78f), 1.6f);
+            FabriqueUI.Placer(fond.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(Largeur + 60f, 108f));
+            fond.gameObject.SetActive(false);
+            return fond.gameObject;
+        }
+
         public static void Montrer(float avant, float apres)
         {
             var b = Instance;
+            b.forcee = false;
             float t = Time.unscaledTime;
             bool visible = t < b.fin;
             b.depart = visible ? b.affichee : avant;
@@ -77,6 +102,7 @@ namespace Ranch
             groupe.alpha = 0f;
             groupe.blocksRaycasts = false;
 
+            fondDialogue = FondDialogue(bloc);
             var titre = FabriqueUI.Texte(bloc, "Titre", Langue.T("Renommée"), 22, TextAnchor.MiddleCenter, StyleRanch.Or);
             titre.font = StyleRanch.Titre;
             FabriqueUI.Placer(titre.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(Largeur, 30f));
@@ -186,7 +212,12 @@ namespace Ranch
             }
 
             float alpha = Mathf.Clamp01((t - apparue) / TempsApparition) * Mathf.Clamp01((fin - t) / TempsFondu);
-            bool cachee = InterfaceJeu.EstMasquee || (ReglagesRanch.Charges && ReglagesRanch.Charges.masquerInterface);
+            // montrée par un dialogue : elle reste tant que la conversation est ouverte (2026-11-23, Benjamin : « laisse l'UI renommée au
+            // moment de la négo »), puis s'efface
+            if (forcee && MenuDialogue.Ouverte) fin = Mathf.Max(fin, t + TempsFondu + 0.2f);
+            bloc.anchoredPosition = forcee ? new Vector2(BarreLoyaute.PendantUnDialogue ? -EcartDialogue : 0f, HautDialogue) : new Vector2(0f, Y);
+            if (fondDialogue.activeSelf != forcee) fondDialogue.SetActive(forcee);
+            bool cachee = (InterfaceJeu.EstMasquee && !forcee) || (ReglagesRanch.Charges && ReglagesRanch.Charges.masquerInterface);
             groupe.alpha = cachee ? 0f : alpha;
         }
     }

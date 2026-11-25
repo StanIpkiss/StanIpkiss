@@ -16,7 +16,7 @@ namespace Ranch.Editeur
     {
         const string Racine = "Assets/_Sandbox/VieDesPnj";
         const string DossierFiches = ProfilPnj.Dossier;
-        const string CheminScene = Racine + "/Scenes/CreateurPersonnages.unity";
+        const string CheminScene = "Assets/Ranch/Scenes/Essais/CreateurPersonnages.unity";
         const string CheminPrefab = Racine + "/Prefabs/PnjModulaire.prefab";
         const string CheminCatalogue = Racine + "/CataloguePiecesPnj.asset";
 

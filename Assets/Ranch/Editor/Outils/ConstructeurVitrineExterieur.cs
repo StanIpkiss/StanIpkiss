@@ -6,7 +6,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace Ranch.Editeur
 {
-    // La vitrine de l'extérieur (Docs/Exterieur.md) : une scène à part, Assets/Ranch/VitrineExterieur.unity, pour juger les couleurs et les formes des
+    // La vitrine de l'extérieur (Docs/Exterieur.md) : une scène à part, Assets/Ranch/Scenes/Vitrines/VitrineExterieur.unity, pour juger les couleurs et les formes des
     // assets avec l'ambiance du jeu. Une parcelle par saison (les 3 stades d'herbe, les 4 sapins, des pierres), et une zone de désert (toutes les
     // pierres, les cactus, et d'autres cactus au loin pour voir les LOD).
     // Construite À CÔTÉ de la scène ouverte (ajoutée puis refermée) ; refaite à chaque fois : rien n'y est réglé à la main.
@@ -14,7 +14,7 @@ namespace Ranch.Editeur
     [InitializeOnLoad]
     public static class ConstructeurVitrineExterieur
     {
-        public const string CheminScene = "Assets/Ranch/VitrineExterieur.unity";
+        public const string CheminScene = "Assets/Ranch/Scenes/Vitrines/VitrineExterieur.unity";
         const string Demande = "Logs/Vitrine/exterieur.txt";
         const string DemandeSols = "Logs/Vitrine/exterieur_sols.txt";   // lue seulement par ce code : l'ancien, encore chargé, ne la consomme pas
         const string Prefabs = "Assets/Ranch/Prefabs/Exterieur/";

@@ -1,30 +1,53 @@
-# Ferme : le PC (vue du ciel), la propriété, les éléments déplaçables, le lit, la chaise
+# Ferme : le PC (appli + vue iso), la propriété, les éléments déplaçables, le lit, la chaise
 
-Dossier : `Assets/Ranch/Scripts/Ferme/` (`PosteDeGestion`, `PageSalaries` (voir `Employes.md`), `ZoneRanch`,
-`Propriete`, `Deplacable`, `Lit`, `ChaiseABascule`, `MaisonDuTerrain`) ; `Scripts/Commun/HerbeTerrain.cs` + `HerbeTerrainBroutage.cs`.
+Dossier : `Assets/Ranch/Scripts/Ferme/` (`PosteDeGestion`, `EcranPC`, `VueTachesPC`, `KitPC` (voir aussi `Employes.md`), `ZoneRanch`,
+`Propriete`, `Deplacable`, `Lit`, `ChaiseABascule`, `MaisonDuTerrain`) ; `Scripts/UI/TraceurUI.cs` ; `Scripts/Commun/HerbeTerrain.cs` + `HerbeTerrainBroutage.cs`.
 Prefabs : `Prefabs/Ferme/` : MaisonRanch (PC, armoire, lit ; niveau 1 et bac à sable), MaisonDepart (maison livrée avec un terrain), MaisonStanley
 (plus grande, avec porche ; carte principale), Grange, Source, Lit, ChaiseABascule ; et les maquettes des clans (GrandeMaison,
 GrandeMaisonHill, EcurieHill, ArenaRodeoHill, PoulaillerHill, PaturageHill, MaisonReed, GrangeDelavee, GrangeRouge,
 Eolienne, VillaFox, PortailFox, ArcheHill, ArcheReed : sans script de jeu).
-Relu le 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
 
-## PosteDeGestion : le PC du bureau (`[DefaultExecutionOrder(10)]`)
+## PosteDeGestion : le PC du bureau (`[DefaultExecutionOrder(10)]`) — refait le 2026-11-22
 
-[E] sur le PC : la caméra passe à la verticale au-dessus de la propriété (`zone`, `hauteurDepart` 55), limite tracée en jaune, souris libre, seau et objet
-tenu cachés, `mains.MiniJeuEnCours` et `RegardBloque` vrais. [E] ou Échap : retour au joueur.
+Maquette validée par Benjamin : https://claude.ai/artifact/TYV8R6RhjgG67m1x6PNErX (« franchement trop bien »). Codé le 2026-11-22, compile,
+**pas encore vu en jeu**.
 
-- **La vue** : clic molette + glisser = déplacer (on « attrape » le sol) ; déplacements en douceur vers une cible (`cibleVue`).
-- **Zoom** : un cran de molette multiplie la hauteur par `facteurZoom` (0,8) ; valeur brute ramenée à un cran (1 ou 120 selon la souris) ; adouci, garde le point du sol sous la souris. `limitesHauteur` 20–90 (5 au plus bas quand la caméra est cadrée sur une zone). **Dézoom limité** à la hauteur qui cadre toute la propriété (`ZoneRanch.Taille`, champ de vision, format d'écran) × `margeDezoom` (1,3), sans dépasser `limitesHauteur.y` ; le PC s'ouvre au plus à cette hauteur.
-- **Onglet Stock** (lignes clonées de `modeleLigne` : Image, Nom, Description) : terrains achetés en attente (`ZoneRanch.TerrainsEnAttente`), poulaillers achetés, éléments rangés (`ElementsEnStock`). Un clic sur une ligne la prend pour l'installer.
-- **Organiser** : l'élément sous la souris (le plus petit `Deplacable` qui la contient) est entouré en blanc avec son nom. Clic → il suit la souris (centre de l'emprise, pas de 0,5 m), [R] tourne de 90°, contour vert s'il tient dans la propriété sans chevaucher (se toucher est permis), rouge sinon ; aperçu `Fantome`. Clic gauche pose (`Deplacable.Poser`), clic droit ou Échap annule. Un terrain : `Instantiate` du modèle de son niveau (`Propriete.ModeleTerrain`), nommé `TerrainN`, `MarquerAchete()`.
+[E] sur le PC : **la caméra glisse jusque devant le vrai moniteur** (son objet « Dalle », 54 × 34 cm ; `partEcran` 0,8 de la hauteur de
+l'écran du jeu, `dureeApproche` 0,45 s) et **l'appli s'allume sur sa dalle** (2026-11-22, Benjamin : « on voit l'écran du PC, pas
+totalement full ») : `EcranPC`, taille fixe de 1144 × 720 points (+25 % le 2026-11-22 : « grossir un peu ») mise à l'échelle sur la dalle projetée (`RectDuMoniteur`) ; sans dalle,
+au milieu de l'écran du jeu. Style `KitPC` : papier crème, encre brune, Merriweather / Source Sans 3. Pas de vue du ranch dans l'appli.
+**La vue iso** se dessine dans l'écran du moniteur, sous les panneaux de l'appli : une seconde caméra (« Caméra de la vue du PC », copie
+de celle du joueur) dessine dans une image (`RenderTexture` à la taille en pixels de la zone des pages, `EcranPC.ContenuEcran`), montrée par
+une `RawImage` au fond de cette zone (2026-11-22 : dessinée directement à l'écran, URP la passait par-dessus l'interface et cachait le panneau
+des tâches) ; les points de la souris et du monde passent de l'écran du jeu à l'image par `DecalageVue` ; hors de cette zone, la souris ne vise rien et la molette ne zoome pas. Souris libre, seau et objet tenu cachés, `MiniJeuEnCours` et `RegardBloque`
+vrais. Dans l'appli, [E] ou Échap ferme le PC ; dans la vue iso, Échap ou clic droit revient à l'appli (d'abord ce qu'on tient, ou la liste
+ouverte des tâches).
+- **Barre du haut** : « Ranch · nom de la propriété », jour et heure, argent, « Fermer ». **Barre de gauche** : les catégories **Stock** et
+  **Salariés** (elles restent pendant la vue iso ; un clic y ramène à l'appli).
+- **Stock** : tout ce que le joueur possède et peut poser (terrains et poulaillers achetés, éléments rangés : `PosteDeGestion.Stock()`),
+  regroupés par nom en cartes (image, nom, description, catégorie, quantité, « Poser »), filtres par catégorie (Bâtiments, Terrains,
+  Rangements, Nourrir, Autres). **« Poser »** → mode `Poser` : la vue iso, l'objet suit la souris (contour vert / rouge, aperçu `Fantome`,
+  [R] tourne), un clic le pose et l'on revient au Stock ; bandeau « Poser : X » + « Annuler ». **« Réorganiser le ranch »** → mode
+  `Reorganiser` : clic sur un élément posé pour le déplacer ; bouton « Ranger un élément » / « Ranger dans le stock » (refus :
+  `ZoneRanch.RefusStock`, la maison, un pâturage où vivent des bêtes).
+- **Salariés** : « À payer aujourd'hui » + « Tout payer », puis une carte par salarié (avatar, salaire, état en couleur, loyauté,
+  tâches en puces, « Payer », « Gérer »). **« Gérer »** → mode `Taches` : la vue iso et `VueTachesPC` (voir `Employes.md`).
+- **Les toits** (2026-11-24) : pendant la vue iso, le toit et la charpente des granges et des écuries sont presque transparents (`ToitsPC`, opacité
+  0,12) et la souris vise à travers ; ils reviennent en quittant la vue.
+- **La vue iso** : la caméra vise un point du sol (`focus`) à une `distance`, inclinée de `inclinaisonVue` (50°) et tournée de `angleVue`
+  (45°) par rapport à l'axe de la propriété. **Clic droit maintenu + glisser de gauche à droite tourne la vue** autour du point regardé
+(`vitesseRotation` 0,3 °/pixel ; remis droit à chaque ouverture du PC) ; un clic droit court (sans glisser) fait comme Échap. Clic molette + glisser déplace ; la molette zoome (`facteurZoom` 0,8) en gardant le point
+  sous la souris ; distance entre 3,5 (`DistanceMin`) et `DistanceMax` (la propriété entière × `margeDezoom`, dans `limitesHauteur`). `CadrerSur(centre,
+  taille)` y glisse en douceur. Les anciens champs du panneau du stock restent sur le prefab mais sont cachés.
+- **Scripts recompilés pendant le Play** : l'appli perd ses références rangées par paires (elle plantait à chaque image, plus de panneau
+  des tâches) ; `EcranPC.Cassee` le voit et le PC la reconstruit (retour à l'appli).
 - **Dans l'axe de la propriété** : placement et rotations par quarts de tour **à partir de l'angle de la `ZoneRanch`** (`PosteDeGestion.AngleAligne`) ; contour, survol et validité par `Deplacable.EmpriseOrientee` (rectangle tourné : `Coin`, `Contient`, `Chevauche` par axes séparateurs), construite par `EmpriseDe` / `EmpriseActuelle`. Les autres usages de `Deplacable.Rectangle` (coffres, objets à poser) restent alignés sur les axes.
-- **Ranger dans le stock** : bouton « Ranger un élément » (clic sur l'élément, contour bleu si possible, rouge sinon), ou l'élément qu'on tient. Refus (`ZoneRanch.RefusStock`) : la maison (elle a le PC), un pâturage où vivent des bêtes.
-- **Onglet Salariés** : `PageSalaries` (voir `Employes.md`) ; les clics sur la vue passent alors par `GererSalaries`.
 - Le trait de sélection du PC a son propre matériau `ContourPC` (URP Unlit), distinct de `Contour` (bouchon d'abreuvoir, voir `Eau.md`).
 
 ## Poulaillers achetés
 
-- L'agence foncière vend le petit, le moyen et le grand poulailler (`ZoneRanch.PoulaillersEnAttente`, rangs 1 à 3). Ils apparaissent dans le stock du PC (`Entree.poulailler`, `poulaillerAPoser`) et s'installent comme un terrain (`Propriete.ModelePoulailler`, `Poulailler.MarquerAchete(rang)`, nommé `PoulaillerN`).
+- L'agence foncière vend le petit, le moyen et le grand poulailler (`ZoneRanch.PoulaillersEnAttente`, rangs 1 à 3). Ils apparaissent dans le stock du PC (`EntreeStock.poulailler`, `poulaillerAPoser`) et s'installent comme un terrain (`Propriete.ModelePoulailler`, `Poulailler.MarquerAchete(rang)`, nommé `PoulaillerN`).
 - Les trois prefabs sont `Deplacable` : déplacer ou ranger (refus s'il y a des poules ou des œufs qui couvent ; rangé, il redevient un achat en attente) ; déplacé, ses poules le suivent (`Poulailler.SuivreDeplacement`, `Poule.Teleporter`).
 - Mise en place : `ConstruirePropriete` (et `LierModelesPoulailler` dans `Editor/AjoutPoulaillersEnVente.cs` ; l'ancienne commande `AjouterPoulaillersEnVente` est retirée le 2026-11-17). Pas sauvegardés pour l'instant.
 
@@ -38,7 +61,7 @@ tenu cachés, `mains.MiniJeuEnCours` et `RegardBloque` vrais. [E] ou Échap : re
 ## Propriete : les achats de terrains
 
 `Terrains` (pâturages posés + en attente + rangés), `TerrainsMax` (`terrainsMaxNiveau1` des réglages, ou `terrainsMaxScene` s'il est > 0 : 5 dans le
-bac à sable), `ModeleTerrain(niveau)` (prefabs Paturage/TerrainNiveau1…5), `Refus()` (« Maximum de terrains atteint »).
+bac à sable), `ModeleTerrain(niveau)` (prefabs Paturage/TerrainNiveau1…4), `Refus()` (« Maximum de terrains atteint »).
 
 ## Deplacable : un élément organisable au PC
 

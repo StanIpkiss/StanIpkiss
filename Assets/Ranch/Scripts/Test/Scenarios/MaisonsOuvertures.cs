@@ -24,7 +24,7 @@ namespace Ranch.Tests
 
         public override IEnumerator Jouer(Banc banc)
         {
-            yield return banc.ChargerScene("Assets/Ranch/VitrineMaisons.unity");
+            yield return banc.ChargerScene("Assets/Ranch/Scenes/Vitrines/VitrineMaisons.unity");
             var portes = Object.FindObjectsByType<PorteMaison>(FindObjectsSortMode.None);
             var fenetres = Object.FindObjectsByType<FenetreGuillotine>(FindObjectsSortMode.None);
             banc.Note($"{portes.Length} portes, {fenetres.Length} fenêtres");

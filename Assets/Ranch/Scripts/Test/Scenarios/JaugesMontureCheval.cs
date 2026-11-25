@@ -19,7 +19,7 @@ namespace Ranch.Tests
 
         public override IEnumerator Jouer(Banc banc)
         {
-            yield return banc.ChargerScene("Assets/Ranch/BacASable.unity");
+            yield return banc.ChargerScene("Assets/Ranch/Scenes/BacASable.unity");
             var o = Banc.Arene;
             banc.Sol(60f, o);
             var joueur = Joueur.Actuel;

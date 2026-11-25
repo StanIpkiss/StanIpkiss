@@ -8,7 +8,7 @@ namespace Ranch
     // Chaque étape s'écrit dans la console (« tutoriel : « … » commence / passée ») ; [F9] passe l'étape en cours.
     static class LancerTutoriel
     {
-        const string SceneTutoriel = "Assets/Ranch/Tutoriel.unity";
+        const string SceneTutoriel = "Assets/Ranch/Scenes/Tutoriel.unity";
 
         // Tout le tutoriel, depuis l'arrivée chez Stanley ; à la fin, sa partie est transmise à la carte principale (Sauvegarde.TransmettreA :
         // l'ancienne partie de la carte est d'abord copiée à côté, voir Docs/Systeme.md).

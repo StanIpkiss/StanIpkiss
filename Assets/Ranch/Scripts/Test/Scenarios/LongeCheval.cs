@@ -19,7 +19,7 @@ namespace Ranch.Tests
 
         public override IEnumerator Jouer(Banc banc)
         {
-            yield return banc.ChargerScene("Assets/Ranch/BacASable.unity");
+            yield return banc.ChargerScene("Assets/Ranch/Scenes/BacASable.unity");
             yield return banc.Attendre(0.5f);
             // Le rond et le cheval le plus proche (celui du rond s'il y en a un ; sinon un autre, amené dedans plus bas : la partie ne garantit rien).
             var rond = RondDebourrage.Tous.FirstOrDefault();

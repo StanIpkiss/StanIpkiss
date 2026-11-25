@@ -18,6 +18,9 @@ namespace Ranch
         [Range(0, 100)] public int peur = 50;
         [Tooltip("Tempérament : haut, il s'emporte et vient régler ça lui-même.")]
         [Range(0, 100)] public int temperament = 50;
+        [Tooltip("Loyauté (2026-11-18, Benjamin : « on garde le trait loyauté ») : à quel point il est fidèle de nature. Embauché, il commence avec un bonus selon ce trait " +
+                 "(ReglagesRanch > Employés), et accepte plus facilement une offre basse ; ensuite sa loyauté envers le joueur bouge avec la paie et les primes (Employe).")]
+        [Range(0, 100)] public int loyaute = 50;
 
         // ───── un témoin : les CHANCES de chaque réaction viennent du caractère, un TIRAGE décide (validé le 2026-11-14) ─────
         //   appeler    = civisme × (0,5 + peur/200)                      un honnête appelle, un peureux encore plus

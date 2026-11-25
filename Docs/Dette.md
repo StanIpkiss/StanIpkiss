@@ -1,10 +1,16 @@
 # La dette envers les Hill (la banque)
 
-Relu le 2026-11-13 (création, demande de Benjamin). Codé, compile ; pas vu en jeu.
+Relu le 2026-11-18 (objectif avec montant et jour) ; avant : 2026-11-13 (création, demande de Benjamin). Codé, compile ; pas vu en jeu.
 
 ## L'idée (validée, `ClansMecaniques.md` bloc ★)
 
-Le joueur commence avec la **dette de Stanley envers les Hill** : **4 800 $**, une **échéance de 1 600 $ par semaine**, donc **3 semaines**
+**Rééquilibrée le 2026-11-18** (Benjamin : « les jours doivent durer 15 minutes, réduire la dette pour que ça reste réalisable ») : le
+playtest a montré qu'une semaine se joue en ~50 min (journée de 12 min, la nuit sautée en dormant), pas 105 comme le tableau le
+supposait ; revenu mesuré ~17 €/min net la 1re semaine. Journée remise à **15 min** (`minutesParJour`) → ~66 min de jeu par semaine
+(6 h – 21 h) → ~1 100 € ; **échéance 1 000 $ / semaine, dette 3 000 $** (3 semaines). Le tableau Google (onglet Rythme, B11) compte encore
+la journée entière (15 min) : à corriger avec Benjamin (minutes réellement jouées par jour).
+
+Avant : le joueur commençait avec la **dette de Stanley envers les Hill** : **4 800 $**, une **échéance de 1 600 $ par semaine**, donc **3 semaines**
 (chiffres calés le 2026-11-13 sur le revenu de son tableau Google : 1re semaine ≈ 2 590 $ nets, journée de 15 min). Il paie **à la
 banque**, et **choisit** de payer ou non. Payer plus est possible.
 
@@ -17,7 +23,9 @@ banque**, et **choisit** de payer ou non. Payer plus est possible.
   - **Échéance manquée** (décidé le 2026-11-13) : ce qui n'est pas payé passe sur l'échéance suivante, **plus une pénalité** de
     `penaliteRetard` % du manque, **ajoutée à la dette** (et à l'échéance suivante). Pas de changement de notoriété. Les **saisies de
     bêtes** par les Hill : une étape à part, pas encore.
-  - **Objectif** (`Objectifs`, clé `dette_hill`) : « Payer la banque » tant que l'échéance de la semaine n'est pas payée ; coché quand
+  - **Objectif** (`Objectifs`, clé `dette_hill`) : « Payer la banque : 1 600 $ avant dimanche » (2026-11-18 : ce qui reste à payer
+    cette semaine et le nom du dernier jour, le jour 1 étant un lundi ; réécrit après un paiement partiel ; aussi sur le téléphone,
+    `Telephone.md` ; son lieu sur la boussole : le bâtiment « HILL NATIONAL BANK », `Objectifs.Placer`) tant que l'échéance de la semaine n'est pas payée ; coché quand
     elle l'est (il revient la semaine suivante) ; croix rouge si elle est manquée, puis l'objectif de la nouvelle semaine 3,5 s après.
   - API : `Existe`, `Restant`, `Finie`, `ResteCetteSemaine`, `EcheancePayee`, `Retards`, `JourLimite` ; `Payer(montant)` (borné à la
     dette ; faux et rien de pris s'il n'a pas assez), `PayerEcheance()`, `ToutRembourser()`. Chaque paiement est noté dans le suivi de
@@ -46,9 +54,18 @@ banque**, et **choisit** de payer ou non. Payer plus est possible.
   plus de dette (`dette_a_payer` : payée, et plus tard rachetée par les Fox).
 - **Mots @** : `@DetteRestante`, `@Echeance` (reste à payer cette semaine), `@JourLimite` (montants écrits « 4 800 », `Dette.Montant`).
 
+## Le retour d'une échéance manquée (2026-11-18, Benjamin : « je n'ai aucun feedback de la dette ! »)
+
+La semaine passe en dormant : sous l'écran noir du bilan de la nuit, jeu en pause, la croix rouge s'effaçait sans être vue. Désormais
+`FinirSemaine` note le retard (`retardsANotifier`) et **`NotifierRetards` attend que le jeu reparte** (bilan fermé, `Time.timeScale` > 0,
+1 s de jeu après, hors chargement) : la tâche prend la **croix rouge « Échéance manquée »** puis, 3,5 s après, revient avec le nouveau
+montant ; et la **HILL NATIONAL BANK envoie un message** au téléphone (`TelephoneJoueur.CleRetardBanque` : bips, icône qui bat, contact
+« Hill National Bank ») : « Votre échéance n'a pas été payée : 1 600 $ manquants. » / « Pénalité de retard : 160 $, ajoutée à votre
+dette. » / « À payer avant dimanche : 3 360 $. » (textes dans le code, traduits ; les chiffres sont gardés dans la clé du message, sauvée).
+
 ## Réglages (`ReglagesRanch` > « Dette envers les Hill (banque) »)
 
-`detteDepart` 4 800, `echeanceParSemaine` 1 600, `joursParSemaine` 7, `penaliteRetard` 10 %,
+`detteDepart` 3 000 (avant : 4 800), `echeanceParSemaine` 1 000 (avant : 1 600), `joursParSemaine` 7, `penaliteRetard` 10 %,
 `scenesAvecDette` { CartePrincipale }.
 
 ## Sauvegarde

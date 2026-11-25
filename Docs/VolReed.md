@@ -4,7 +4,7 @@
 cherche une voiture garée dans une allée (`QuartierResidentiel.VoitureGaree`) et n'en trouve plus. Il reviendra avec les voitures des
 habitants (vrais véhicules, circulation des PNJ, `Pnj.md`) : la voiture volée sera celle d'un habitant.
 
-Relu le 2026-11-17 (audit : le témoin reposé au chargement) ; avant : 2026-11-14 (création). Codé, compile ; pas vu en jeu. Validé avec Benjamin le 2026-11-14 (`ClansMecaniques.md` bloc ★) :
+Relu le 2026-11-18 (lieux des tâches sur la boussole) ; avant : 2026-11-17 (audit : le témoin reposé au chargement), 2026-11-14 (création). Codé, compile ; pas vu en jeu. Validé avec Benjamin le 2026-11-14 (`ClansMecaniques.md` bloc ★) :
 « les Reed peuvent demander au joueur de voler une voiture pour eux à un résident dans la ville, et ils effacent la dette du joueur ».
 
 ## Le déroulé
@@ -21,7 +21,8 @@ Relu le 2026-11-17 (audit : le témoin reposé au chargement) ; avant : 2026-11-
    maison. **Un témoin** (2026-11-14, Benjamin : « aucun PNJ aux alentours ») : un prefab de `temoinsVolReed` (PromeneurResidences, ajouté
    par son menu) est posé sur le trottoir de la maison voisine ; il s'y promène (`FlanerPnj`).
    **Deux objectifs** (2026-11-14, Benjamin) : « **Voler la voiture** » (coché quand il monte dedans), puis « **Ramener la voiture au chef
-   des Reed** ». La boussole montre la voiture, puis la place devant le chef, puis le chef.
+   des Reed** ». Chaque tâche a son lieu sur la boussole (2026-11-18, `Objectifs.Placer` ; avant : la flèche unique `Boussole.Viser`) :
+   la voiture, puis la place devant le chef (la voiture s'il en descend ailleurs) ; livrée, plus de repère (le chef vient au joueur).
 4. **Forcer la portière** : [E] côté conducteur ; il reste à côté (2,6 m) : l'**anneau** au milieu de l'écran se remplit
    (`AnneauAction`) en `tempsForcerJour` (8 s) ou `tempsForcerNuit` (4 s, de 20 h 30 à 6 h). S'éloigner, ou **[E] de nouveau** (2026-11-14, Benjamin),
    arrête (ce qui est fait reste fait). [E] est lu par la voiture elle-même pendant le crochetage : collé à la portière, la caméra est

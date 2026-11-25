@@ -1,0 +1,85 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/VolHill.asset ».
+title: VolHill
+---
+<<oublier_cartes>>
+<<jump VolHill__normal>>
+===
+title: VolHill__normal
+---
+<<jump VolHill_c2>>
+===
+title: VolHill_c2
+---
+<<if vol_en_cours()>>
+    <<jump VolHill_c3>>
+<<else>>
+    <<jump VolHill_c13>>
+<<endif>>
+===
+title: VolHill_c3
+---
+<<retenir_carte "VolHill_c3">>
+PNJ: Rentre chez toi. Les Hill se servent, c'est tout. #direct
+-> Lâchez mes bêtes. Tout de suite. #visible:vol_en_cours
+    <<jump VolHill_c4>>
+-> Tenez, {prix_vol()}, et partez. <<if peut_payer_voleurs()>> #visible:vol_en_cours
+    <<jump VolHill_c7>>
+-> Prenez-les et allez-vous-en. #visible:vol_en_cours
+    <<jump VolHill_c10>>
+===
+title: VolHill_c4
+---
+<<voleurs_se_battent>>
+<<jump VolHill_c5>>
+===
+title: VolHill_c5
+---
+PNJ: Viens donc nous le dire de plus près. #duree:1
+<<jump VolHill_c6>>
+===
+title: VolHill_c6
+---
+<<stop>>
+===
+title: VolHill_c7
+---
+<<payer_voleurs>>
+<<jump VolHill_c8>>
+===
+title: VolHill_c8
+---
+PNJ: Tu vois, quand tu veux. On te rend tes bêtes. #duree:1.5
+<<jump VolHill_c9>>
+===
+title: VolHill_c9
+---
+<<stop>>
+===
+title: VolHill_c10
+---
+<<laisser_faire_voleurs>>
+<<jump VolHill_c11>>
+===
+title: VolHill_c11
+---
+PNJ: Voilà quelqu'un de raisonnable. #duree:1
+<<jump VolHill_c12>>
+===
+title: VolHill_c12
+---
+<<stop>>
+===
+title: VolHill_c13
+---
+PNJ: On n'a plus rien à se dire. #duree:1
+<<jump VolHill_c14>>
+===
+title: VolHill_c14
+---
+<<stop>>
+===
+title: VolHill__fin
+---
+<<stop>>
+===

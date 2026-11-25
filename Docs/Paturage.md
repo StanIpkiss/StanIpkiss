@@ -1,9 +1,9 @@
 # Pâturages : herbe, capacité, barrières, pancartes, râteliers
 
 Dossier : `Assets/Ranch/Scripts/Paturage/` (`Paturage`, `Barriere`, `Pancarte`, `Ratelier`).
-Prefabs : `Prefabs/Paturage/` (TerrainNiveau1…5, AbreuvoirSimple/Double/Source, Ratelier, Barriere). Les pâturages de
+Prefabs : `Prefabs/Paturage/` (TerrainNiveau1…4, AbreuvoirSimple/Double/Source, Ratelier, Barriere). Les pâturages de
 départ sont construits dans chaque scène par le générateur.
-Relu le 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
+Relu le 2026-11-25 (niveaux et prix) ; 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
 
 ## Paturage
 
@@ -34,6 +34,23 @@ Relu le 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du so
 - `Achete` / `MarquerAchete()` : un terrain acheté à l'agence (sauvé par son niveau ; rangé au stock du PC, il
   redevient un terrain à installer). `NomAffiche` (ordres au chien, pancarte), `Niveau`, `Taille`, `NourritureHerbe`.
 
+## Niveaux et prix (validés par Benjamin le 2026-11-25)
+
+| Niveau | Taille | Bêtes | Prix | Par place |
+|---|---|---|---|---|
+| 1 | 12 × 10 m | 3 | 300 $ | 100 $ |
+| 2 | 20 × 16 m | 8 | 1 200 $ | 150 $ |
+| 3 | 26 × 20 m | 12 | 2 000 $ | 167 $ |
+| 4 | 32 × 24 m | 18 | 2 600 $ | 144 $ |
+
+- Le **18 × 14 m** (ancien niveau 2, 6 bêtes) est **supprimé** : trop proche du 20 × 16 m. Les niveaux d'au-dessus descendent d'un cran. Migration
+  « Pâturages : supprimer le 18 × 14 m et mettre les nouveaux prix » (`SupprimerPaturage18x14.cs`, copies dans `Sauvegardes/Paturage-18x14/`) : à lancer
+  une fois ; **jouée le 2026-11-25**. Les pâturages de départ de 18 × 14 m du Niveau 1 restent.
+- D'où viennent les prix : l'onglet Cibles du tableau « equilibrage_ranch » (30 $ par minute avec 6 poules), arrondis : 10, 40, 67 et 87 min d'œufs.
+  Ce calcul ne compte pas les vaches (3 vaches au boucher : environ 60 $ par minute de plus). Le vrai frein est le prix des bêtes.
+- Tableau Google mis à jour le 2026-11-25. **À trancher** : sa vérification « les grands pâturages coûtent moins cher par place » n'est plus respectée
+  (100 / 150 / 167 / 144 $).
+- Écarts à trancher entre le tableau et le jeu : taureau 1 200 dans le tableau, 1 500 dans le jeu ; élevage 25 min contre 5 min.
 ## Barriere
 
 - Un battant qui pivote sur ses gonds (l'objet lui-même) et s'étend vers son -Z local sur `largeur`. [E] ouvre ou
@@ -68,7 +85,7 @@ Relu le 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du so
 ## Où c'est construit
 
 `ConstructeurScene` : `ConstruirePaturage` / `ConstruireModelePaturage` (clôture, barrières sur les ouvertures,
-pancarte, abreuvoir, râtelier, coffre). Terrains achetables : `ConstructeurTerrains` (TerrainNiveau1…5, un par niveau
+pancarte, abreuvoir, râtelier, coffre). Terrains achetables : `ConstructeurTerrains` (TerrainNiveau1…4, un par niveau
 des réglages). Migrations : `AjoutBarrieresPaturages`, `AjoutCoffresPaturages`, `AjoutPancartesPaturages`.
 
 ## Barrière coulissante (2026-10-21)

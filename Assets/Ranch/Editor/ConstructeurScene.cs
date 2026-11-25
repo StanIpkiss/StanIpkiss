@@ -24,7 +24,7 @@ namespace Ranch.Editeur
         const string DossierRanch = "Assets/Ranch";
         const string DossierGenere = "Assets/Ranch/Genere";
         const string DossierMateriaux = "Assets/Ranch/Genere/Materiaux";
-        const string CheminScene = "Assets/Ranch/RanchTest.unity";
+        const string CheminScene = "Assets/Ranch/Scenes/RanchTest.unity";
         const string CheminReglages = "Assets/Ranch/ReglagesRanch.asset";
         const string DossierNourritures = "Assets/Ranch/Nourritures";
         // Prefabs créés une seule fois (comme les réglages) : on peut les modifier, ils ne sont jamais écrasés.
@@ -1649,6 +1649,36 @@ namespace Ranch.Editeur
             var john = Object.FindAnyObjectByType<Joueur>();
             Vector3 ou = choisi ? choisi.position : john ? john.transform.position + john.transform.right * 4f + john.transform.forward * 2f : Vector3.zero;
             Quaternion orientation = john ? Quaternion.Euler(0f, john.transform.eulerAngles.y, 0f) : Quaternion.identity;
+            PoserPickUpJoueurA(ou, orientation, choisi ? "à l'objet sélectionné" : "à côté de John");
+        }
+
+        // LE PICK-UP GARÉ DEVANT TON TERRAIN (2026-11-18, Benjamin : « le joueur doit avoir un véhicule ») : à côté du repère où John arrive à
+        // la fin du tutoriel (DepartApresTutoriel, devant le terrain, côté route), sur le côté, garé le long de la clôture. Déjà posé : il y
+        // est déplacé. Puis Ctrl+S (le tutoriel, copie de la carte, le cache : rien à reconstruire).
+        [OutilRanch("Ranch/Carte/Ton terrain : garer le pick-up du joueur devant (carte ouverte)")]
+        public static void GarerPickUpDevantTonTerrain()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Pick-up : sortir du mode Play d'abord."); return; }
+            if (EditorSceneManager.GetActiveScene().name != "CartePrincipale") { Debug.LogError("Pick-up : ouvrir la scène CartePrincipale d'abord."); return; }
+            var repere = GameObject.Find(ArriveeApresTutoriel.NomRepere);
+            if (!repere)
+            {
+                Debug.LogError($"Pick-up : pas de repère « {ArriveeApresTutoriel.NomRepere} » (devant Ton terrain) dans la carte : « Mettre à jour la carte ouverte » d'abord.");
+                return;
+            }
+            var r = repere.transform;
+            // Le repère regarde le terrain : le pick-up 6 m sur sa droite, 1 m vers le terrain, garé de travers (le long de la clôture).
+            Vector3 avant = Vector3.ProjectOnPlane(r.forward, Vector3.up).normalized;
+            Vector3 droite = Vector3.Cross(Vector3.up, avant);
+            Vector3 ou = r.position + droite * 6f + avant * 1f;
+            PoserPickUpJoueurA(ou, Quaternion.LookRotation(droite, Vector3.up), "devant Ton terrain");
+        }
+
+        static void PoserPickUpJoueurA(Vector3 ou, Quaternion orientation, string ouDit)
+        {
+            var scene = EditorSceneManager.GetActiveScene();
+            var deja = GameObject.Find(NomPickUpJoueur);
+            var john = Object.FindAnyObjectByType<Joueur>();
             // le sol : le premier impact sous le point (triés par distance ; ni le pick-up lui-même, ni John, ni un arbre au-dessus de lui)
             var impacts = Physics.RaycastAll(ou + Vector3.up * 3f, Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore);
             System.Array.Sort(impacts, (x, y) => x.distance.CompareTo(y.distance));
@@ -1674,7 +1704,7 @@ namespace Ranch.Editeur
             if (sauvegarde) Lier(sauvegarde, "vehiculeJoueur", pickUp.GetComponent<Vehicule>());
             EditorSceneManager.MarkSceneDirty(scene);
             Selection.activeGameObject = pickUp;
-            Debug.Log($"Pick-up : {(deja ? "déplacé" : "posé")} à {ou:F0} ({(choisi ? "à l'objet sélectionné" : "à côté de John")}){(sauvegarde ? ", relié à la sauvegarde" : " (« Brancher la sauvegarde » le reliera)")}. Ajuster à la main si besoin, puis Ctrl+S.");
+            Debug.Log($"Pick-up : {(deja ? "déplacé" : "posé")} à {ou:F0} ({ouDit}){(sauvegarde ? ", relié à la sauvegarde" : " (« Brancher la sauvegarde » le reliera)")}. Ajuster à la main si besoin, puis Ctrl+S.");
         }
 
         // Repartir à zéro dans la carte principale : sa sauvegarde automatique est mise de côté (les parties nommées du menu [F10] restent).

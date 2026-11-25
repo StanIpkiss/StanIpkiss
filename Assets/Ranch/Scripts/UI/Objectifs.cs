@@ -24,6 +24,65 @@ namespace Ranch
             public GameObject coche, croix;
             public float debut, finVert = -1f, finFondu = -1f;
             public bool faite;
+            // Son lieu (montré sur la boussole quand la tâche est suivie) : un objet qui peut bouger, sinon un point ; aucun : pas de repère.
+            public Transform cible;
+            public Vector3? point;
+        }
+
+        // ───── Les tâches que le joueur SUIT (2026-11-18, Benjamin : « que le joueur puisse gérer ses tâches comme bon lui semble ; chaque
+        // tâche doit désigner l'endroit dans la boussole avec l'objectif ») : dans le téléphone (Tâches), chaque tâche s'allume ou s'éteint.
+        // Suivie (par défaut) : écrite à gauche et marquée sur la boussole (si elle a un lieu). Éteinte : seulement dans le téléphone. Retenu
+        // par la clé (une tâche qui revient, comme l'échéance de chaque semaine, reste éteinte) et SAUVÉ (Sauvegarde.Partie.tachesCachees).
+        static readonly HashSet<string> cachees = new HashSet<string>();
+
+        public static bool Suivie(string cle) => !cachees.Contains(cle);
+        public static void Suivre(string cle, bool oui)
+        {
+            if (oui) cachees.Remove(cle);
+            else cachees.Add(cle);
+        }
+        public static string[] Cachees() => new List<string>(cachees).ToArray();
+        public static void RestaurerCachees(string[] cles)
+        {
+            cachees.Clear();
+            if (cles != null) foreach (var c in cles) if (!string.IsNullOrEmpty(c)) cachees.Add(c);
+        }
+
+        // Le lieu d'une tâche (déjà affichée : à appeler après Ajouter).
+        public static void Placer(string cle, Vector3 point)
+        {
+            var l = instance ? instance.Trouver(cle) : null;
+            if (l == null) return;
+            l.point = point;
+            l.cible = null;
+        }
+        public static void Placer(string cle, Transform cible)
+        {
+            var l = instance ? instance.Trouver(cle) : null;
+            if (l == null) return;
+            l.cible = cible;
+            l.point = null;
+        }
+
+        public struct Tache
+        {
+            public string cle, texte;
+            public bool suivie, aUnLieu;
+            public Vector3 lieu;
+        }
+
+        // Les tâches en cours (ni faites, ni ratées), du plus ancien au plus récent, textes traduits : le téléphone (toutes) et la boussole
+        // (les suivies qui ont un lieu). Remplit la liste donnée (vidée d'abord).
+        public static void Taches(List<Tache> taches)
+        {
+            taches.Clear();
+            if (!instance) return;
+            foreach (var l in instance.lignes)
+            {
+                if (l.faite) continue;
+                Vector3? lieu = l.cible ? l.cible.position : l.point;
+                taches.Add(new Tache { cle = l.cle, texte = l.texte.text, suivie = Suivie(l.cle), aUnLieu = lieu.HasValue, lieu = lieu ?? Vector3.zero });
+            }
         }
 
         static Objectifs instance;
@@ -31,7 +90,11 @@ namespace Ranch
         RectTransform liste;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Oublier() => instance = null;
+        static void Oublier()
+        {
+            instance = null;
+            cachees.Clear();
+        }
 
         static Objectifs Instance
         {
@@ -164,6 +227,8 @@ namespace Ranch
                 if (l.faite && l.finFondu < 0f && Time.time >= l.finVert) l.finFondu = Time.time + TempsFondu;
                 float alpha = Mathf.Clamp01((Time.time - l.debut) / TempsApparition);
                 if (l.finFondu > 0f) alpha = Mathf.Min(alpha, Mathf.Clamp01((l.finFondu - Time.time) / TempsFondu));
+                // Une tâche que le joueur ne suit pas (éteinte dans le téléphone) : pas écrite à gauche.
+                if (!Suivie(l.cle)) alpha = 0f;
                 l.groupe.alpha = alpha;
                 if (l.finFondu > 0f && Time.time >= l.finFondu)
                 {
@@ -171,14 +236,20 @@ namespace Ranch
                     lignes.RemoveAt(i);
                 }
             }
-            float haut = (lignes.Count - 1) * Hauteur / 2f;
+            // Seules les tâches suivies prennent une place (les autres ne laissent pas de trou).
+            int montrees = 0;
+            foreach (var l in lignes) if (Suivie(l.cle)) montrees++;
+            float haut = (montrees - 1) * Hauteur / 2f;
+            int rang = 0;
             for (int i = 0; i < lignes.Count; i++)
             {
                 var r = lignes[i].rect;
                 r.anchorMin = r.anchorMax = new Vector2(0f, 0.5f);
                 r.pivot = new Vector2(0f, 0.5f);
                 r.sizeDelta = new Vector2(600f, Hauteur);
-                r.anchoredPosition = Vector2.Lerp(r.anchoredPosition, new Vector2(0f, haut - i * Hauteur), 1f - Mathf.Exp(-12f * Time.deltaTime));
+                if (!Suivie(lignes[i].cle)) continue;
+                r.anchoredPosition = Vector2.Lerp(r.anchoredPosition, new Vector2(0f, haut - rang * Hauteur), 1f - Mathf.Exp(-12f * Time.deltaTime));
+                rang++;
             }
         }
     }

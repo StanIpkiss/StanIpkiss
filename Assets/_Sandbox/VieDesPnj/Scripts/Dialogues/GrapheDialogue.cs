@@ -177,12 +177,17 @@ namespace Ranch
             public List<Ligne> lignes = new List<Ligne>();   // Si… : les conditions ; Faire… : les actions
             // Réplique : c'est son MENU de sujets : les missions y ajoutent leurs choix (Docs/Missions.md)
             public bool menu;
+            // Réplique à choix : ses choix s'affichent tout de suite, avec la phrase (2026-11-25, Benjamin) ; sans texte : les choix seuls
+            public bool choixDirects;
         }
 
         [Tooltip("Le nom du dialogue : le nœud Yarn que le PNJ lance (DialoguePnj.noeud) et le nom du fichier .yarn.")]
         public string titre = "Dialogue";
         [Tooltip("Le personnage qui parle quand une carte n'en précise pas.")]
         public ProfilPnj personnage;
+        // Un dialogue de système (sans personnage) : comment il se présente dans la liste de l'éditeur (son nom en clair, à quoi il sert, sa
+        // rubrique). Vide : la table de PanneauSystemes. Le jeu ne s'en sert pas.
+        [HideInInspector] public string nomListe, aideListe, rubriqueListe;
         public List<Carte> cartes = new List<Carte>();
         [Tooltip("Le projet Yarn qui le joue (posé tout seul par l'éditeur) : un PNJ peut parler sans qu'on le règle sur lui.")]
         public Yarn.Unity.YarnProject projet;

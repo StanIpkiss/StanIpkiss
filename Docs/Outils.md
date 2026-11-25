@@ -25,6 +25,9 @@ toucher. Récupérer : recopier le fichier à sa place (le .meta d'origine reste
   ne sont plus écrasés d'office (dialogue « Garder mes seuils » ; en batch, gardés).
 - **Pick-up 4x4** (`Outils/CreationPickUp4x4.cs`) : « Réparer » et « Collisions par morceaux » font une copie datée du prefab (avant : une
   seule copie, écrasée à chaque passage, ou aucune).
+- **Vitrine des améliorations** (2026-11-25, Benjamin : « toutes les étapes d'amélioration possibles, pour voir visuellement » ; pas vue en jeu) : « TOUT
+  LANCER : la vitrine des améliorations » (`VitrineAmeliorations.cs`, `Essais/Ameliorations.unity`) : chaque famille en rang, une pancarte par étape (prix,
+  contenance, lus à la construction : « Refaire » les met à jour), John s'y promène. Une nouvelle étape : une ligne dans `FamillesVitrine`.
 - **Vitrines** (extérieur, maisons) : refus si la vitrine est ouverte avec des changements pas enregistrés ; la scène construite à côté est
   toujours refermée, même en cas d'erreur.
 - `ModifierScenesGenerees` (`OutilsScenes.cs`) copie toutes les scènes générées avant d'en enregistrer une. Plus appelée dans le projet,
@@ -42,7 +45,8 @@ trouver tous mes boutons ». Le menu Ranch ne contient plus que cette fenêtre (
 - **Les onglets** (2026-11-16, Benjamin : « la fenêtre de debug est incompréhensible, il y a trop de boutons » ; choix : onglets + peu de
   boutons) : **Tester** (les essais qui servent : le commerçant ferme et rentre dormir (2026-11-17), PNJ en voiture, 8 automobilistes,
   carrefour, témoins, choix des actions, achats libres, deux bêtes à vendre ; gros boutons ▶ ; dessous « En cours » : une ligne par PNJ conducteur, Voir, Suivre, « Revenir à la vue de
-  John »), **Voir** (4 ; seulement des outils qui regardent : le « Gizmo au centre » qui modifie la scène en est sorti le 2026-11-17),
+  John »), **Voir** (5 ; seulement des outils qui regardent : le « Gizmo au centre » qui modifie la scène en est sorti le 2026-11-17 ; l'éditeur de
+  dialogues y est entré en tête le 2026-11-23, à la demande de Benjamin),
   **Préparer** (6), **Tout le reste** (les 120, rangés, avec la recherche). Ce que montre un onglet :
   `ContenuOnglets` (chemins) ; chaque onglet a sa phrase (`PhraseOnglets`).
 - **Tout le reste** : recherche (nom clair, explication, groupe, ancien chemin, commentaire du code), « Derniers utilisés » (8,

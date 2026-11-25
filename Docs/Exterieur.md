@@ -57,7 +57,7 @@ Prefabs et matériaux créés s'ils manquent, **jamais écrasés** (« Ranch > O
 
 ## Vitrine (scène d'essai)
 
-- `Assets/Ranch/VitrineExterieur.unity`, construite par `Editor/Outils/ConstructeurVitrineExterieur.cs` (« Ranch > Construire la vitrine de l'extérieur », ou fichier `Logs/Vitrine/exterieur.txt`), refaite à chaque fois.
+- `Assets/Ranch/Scenes/Vitrines/VitrineExterieur.unity`, construite par `Editor/Outils/ConstructeurVitrineExterieur.cs` (« Ranch > Construire la vitrine de l'extérieur », ou fichier `Logs/Vitrine/exterieur.txt`), refaite à chaque fois.
 - Une parcelle par saison, une zone de désert, « Suit la saison » au milieu ; terrains « Les quatre sols » et « Les sols de montagne » ; chaque sol posé là où il va (`TerrainSol`, données `VitrineSol<Endroit>.asset`, matériau `M_SolVitrine` qui suit la saison ; `M_SolVitrine_<Saison>` figés).
 - `CameraVitrine` en Play : voler (touches du joueur, Maj, Espace/Ctrl), B saison suivante, V vent suivant, N jour/nuit.
 

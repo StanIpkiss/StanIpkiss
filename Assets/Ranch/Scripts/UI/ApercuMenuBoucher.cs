@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Ranch
 {
     // La scène d'essai du menu du boucher (2026-11-10, Benjamin : « c'est long de lancer le jeu pour tester l'interface : fais-moi une scène
-    // où tu me montres l'interface »). Faite par « Ranch > Essais > Scène d'essai du menu du boucher » (Assets/Ranch/Essais/MenuBoucher.unity).
+    // où tu me montres l'interface »). Faite par « Ranch > Essais > Scène d'essai du menu du boucher » (Assets/Ranch/Scenes/Essais/MenuBoucher.unity).
     // En Play : cinq bêtes posées sur le sol, réglées d'après les paliers du boucher (deux qui atteignent le plus haut, une le premier, deux
     // refusées), puis le menu s'ouvre tout seul, sans joueur. Fermé (Échap, [E]) ou tout vendu : [Espace] (ou R) le rouvre avec cinq
     // bêtes neuves. Aucun joueur, aucune carte : le Play démarre vite.

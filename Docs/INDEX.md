@@ -26,6 +26,7 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 | [Missions](Missions.md) | CONCEPTION : des missions et leurs conséquences (pas d'histoire) ; un bloc par mission, des graphes par étape, qui passent avant le dialogue normal du PNJ | — |
 | [Vol pour les Reed](VolReed.md) | les Reed effacent la dette contre une voiture volée : chef des Reed, voiture garée au hasard rendue conduisible, forcer la portière, casse ; cartes « Les Reed » | `Clans`, `Vehicules` |
 | [Loi : délits et témoins](Loi.md) | `Delits` (un délit déclaré par sa source), `TemoinPnj` (un PNJ voit et réagit selon son caractère : appeler, fuir, confronter, s'en ficher), `CaracterePnj` ; promeneur `FlanerPnj` ; scène d'essai ; plus tard le shérif, les armes | `Loi` |
+| [Vol de bêtes](VolDeBetes.md) | premier essai : deux hommes des Hill viennent la nuit charger des bêtes (pick-up, remorque, guetteur, bagarre) ; scène d'essai | `Clans`, `Animaux`, `Vehicules` |
 | [Combat](Combat.md) | combat à mains nues : `Vie` (K.O. sans mort), `PoingsJoueur` (clic gauche, garde au clic droit), `CombattantPnj`, `EcranCombat` ; vraies animations du pack | `Combat`, `UI` |
 | [Clans : gagner et perdre](ClansMecaniques.md) | CONCEPTION à décider avec Benjamin : ce que chaque clan tient, ce que le joueur gagne et perd par palier, faveurs, progression vers l'empire | — |
 | [Objets](Objets.md) | types d'objets, objets tenus (panier, sac, cigarette, lasso), pose des abreuvoirs/mangeoires | `Objets` |
@@ -33,6 +34,7 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 | [Chevaux](Chevaux.md) | monter, allures, sauts, animation calculée, obstacles, besoins, écurie et box | `Chevaux` |
 | [Peur](Peur.md) | les bruits qui font peur : `Bruits.Emettre` côté source, `IEntendBruits` côté bête ; réaction du cheval (`PeurCheval`), klaxon | `Animaux`, `Chevaux`, `Vehicules` |
 | [Mini-jeux](MiniJeux.md) | la liste des mini-jeux du ranch (eau, foin, œufs, graines, lavage), ce qui n'en est pas un (le lasso) | `Commun` |
+| [Téléphone](Telephone.md) | le téléphone de John ([Tab]) : dans la main, écran interactif (Tâches = objectifs en cours, Contacts = Stanley) ; messages (Stanley le lendemain matin), sauvés | `Joueur`, `Objets`, `UI` |
 | [Pancartes](Pancartes.md) | lire une pancarte tenue en main : caméra en plongée, interface cachée, planche qui flotte (la même logique pour toutes) | `Paturage`, `UI` |
 | [Élevage du cheval](Elevage.md) | RÈGLE 2026-10-29 : achetés débourrés, sauvages à débourrer au lasso (le débourrage en étapes est supprimé) ; licol, longe et équipement du cheval (`EquipementCheval`), races, achat | — |
 | [Éducation des chevaux](Education.md) | CONCEPTION, premier exercice codé (arrêt glissé) : éduquer un cheval pour la compétition, un particulier ou un centre équestre | — |
@@ -95,13 +97,16 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 
 ## Les scènes
 
+Toutes dans `Assets/Ranch/Scenes` (2026-11-25, `RegroupementScenes`) : le jeu à la racine, `Essais/` les scènes d'essai, `Vitrines/` ; celles du Cartographe
+restent dans le plugin.
+
 | Scène | Usage | Sauvegarde |
 |---|---|---|
-| `Assets/Ranch/Tutoriel.unity` | le début du jeu : John chez Stanley (copie de la carte principale + tutoriel) | non |
-| `Assets/Ranch/CartePrincipale.unity` | toute la carte du jeu (800 m, Beckwood, clans) | non |
-| `Assets/Ranch/BacASable.unity` | tout tester librement (100 000 €, cheval, lasso, bêtes sauvages, ouvrier) | non |
-| `Assets/Ranch/Niveau1.unity` | ancienne suite du tutoriel de Walt (petite carte, agence foncière) | oui |
-| `Assets/Ranch/RanchTest.unity` | scène de test d'origine | oui |
+| `Assets/Ranch/Scenes/Tutoriel.unity` | le début du jeu : John chez Stanley (copie de la carte principale + tutoriel) | non |
+| `Assets/Ranch/Scenes/CartePrincipale.unity` | toute la carte du jeu (800 m, Beckwood, clans) | non |
+| `Assets/Ranch/Scenes/BacASable.unity` | tout tester librement (100 000 €, cheval, lasso, bêtes sauvages, ouvrier) | non |
+| `Assets/Ranch/Scenes/Niveau1.unity` | ancienne suite du tutoriel de Walt (petite carte, agence foncière) | oui |
+| `Assets/Ranch/Scenes/RanchTest.unity` | scène de test d'origine | oui |
 
 ## Recettes
 
@@ -131,5 +136,5 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 
 ## Ce qui n'existe pas encore (vue d'ensemble)
 
-Sauvegarde des poules et poulaillers, des rangements, des employés, des chevaux ; besoins des chevaux ; météo
+Sauvegarde des chevaux ; besoins des chevaux ; météo
 (pluie, saisons) ; animations des PNJ (ils glissent). Le détail est en bas de chaque fiche.

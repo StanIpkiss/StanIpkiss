@@ -8,7 +8,7 @@ namespace Ranch.Editeur
     // (taureau, vaches, veaux), plus de terrains autorisés, et pas de sauvegarde : chaque Play repart à neuf.
     public static partial class ConstructeurScene
     {
-        const string CheminBacASable = "Assets/Ranch/BacASable.unity";
+        const string CheminBacASable = "Assets/Ranch/Scenes/BacASable.unity";
         static string CleVersionBacASable => "Ranch.VersionBacASable." + Application.dataPath;
         const int TerrainsMaxBacASable = 5;
 

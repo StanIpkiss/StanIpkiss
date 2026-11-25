@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Ranch.Editeur
 {
-    // La vitrine des maisons (Docs/Maisons.md) : une scène à part, Assets/Ranch/VitrineMaisons.unity, avec les deux maisons montées comme
+    // La vitrine des maisons (Docs/Maisons.md) : une scène à part, Assets/Ranch/Scenes/Vitrines/VitrineMaisons.unity, avec les deux maisons montées comme
     // dans Blender, le mobilier de la maison du joueur et des luminaires, pour juger l'éclairage (jour : soleil ; nuit : essai VitrineMaisons).
     // Les placements viennent de Blender (Commun/Scripts/exporter_vitrine.py -> Genere/Maisons/vitrine.json).
     // La scène est construite À CÔTÉ de celle qui est ouverte (ajoutée puis refermée) : la scène de Benjamin n'est pas touchée.
@@ -17,7 +17,7 @@ namespace Ranch.Editeur
     public static class ConstructeurVitrineMaisons
     {
         const string CheminJson = "Assets/Ranch/Genere/Maisons/vitrine.json";
-        public const string CheminScene = "Assets/Ranch/VitrineMaisons.unity";
+        public const string CheminScene = "Assets/Ranch/Scenes/Vitrines/VitrineMaisons.unity";
         const string Demande = "Logs/Vitrine/construire.txt";
 
         const string DossierMaisons = "Assets/Ranch/Prefabs/Maisons/Montees/";

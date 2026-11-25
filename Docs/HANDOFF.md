@@ -33,6 +33,11 @@ sa place ; sauvé au volant → John est remis au volant ; au volant les mains s
    Les Hill conduisent le pick-up avec le pilote des PNJ (`EtapeHillALaFerme`), à essayer.
 2 bis. **Ton terrain offert par Stanley** (décidé le 2026-11-16) : CODÉ, compile, à essayer : plus d'achat ni de pancarte, à l'arrivée
    la clôture monte et la maison sort du sol ; les terrains suivants s'achètent chez les Fox (`TerrainAVendre`, pas encore sauvés).
+2 sexies. **Le pick-up de John n'était plus dans la carte** (2026-11-18) : outil « Préparer › Ton terrain : garer le pick-up du joueur
+   devant (carte ouverte) », puis Ctrl+S. Pas encore lancé.
+2 quinquies. **Le téléphone** (2026-11-18, tranche étape 2) : CODÉ, compile, à essayer (`Telephone.md`) : [Tab], objectifs en cours,
+   écran interactif (Tâches, Contacts), message de Stanley le lendemain matin (une fois, sauvé). Lancer d'abord « Téléphone : préparer
+   (prefab + message de Stanley) ».
 3. Puis la tranche : un départ de test « partir de l'arrivée sur ton terrain » (bouton dans « Tester en jeu »), le fil d'objectifs
    sans trou jusqu'au paiement de la première échéance des Hill, les prix réglés pour 30-45 min (tableau Google
    « equilibrage_ranch »), cacher ce qui n'est pas fini.

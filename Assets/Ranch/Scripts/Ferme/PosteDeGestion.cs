@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -6,29 +7,42 @@ using UnityEngine.UI;
 
 namespace Ranch
 {
-    // Le PC du bureau : [E] fait passer la caméra en vue du ciel, au-dessus de la propriété, pour organiser
-    // le ranch. Le panneau de gauche est le stock (image et description) : ce qui est acheté ou rangé, pas encore
-    // posé ; un clic sur une ligne le prend pour l'installer. Un clic sur un élément de la vue le prend pour le
-    // déplacer, et le panneau propose alors de le ranger dans le stock (tout sauf la maison, et un pâturage seulement sans bêtes). Le contour suit la souris :
-    // vert s'il tient dans la propriété sans chevaucher, rouge sinon. Clic gauche : poser ; [R] : tourner ;
-    // clic droit (ou Échap) : annuler. Clic molette + glisser déplace la vue, la molette zoome, [E] ou Échap revient au joueur.
-    // Deux onglets au-dessus du panneau : « Stock » (ci-dessus) et « Salariés » (PageSalaries : les ordres des employés ;
-    // sur la vue, un clic sur un pâturage ou un poulailler le confie au salarié choisi, ou le lui retire).
+    // Le PC du bureau (refait le 2026-11-22 d'après la maquette validée par Benjamin « PC du ranch », Docs/Ferme.md) : [E] et la caméra
+    // glisse jusque devant le vrai moniteur (sa « Dalle ») ; l'appli (EcranPC) s'allume sur sa dalle (Benjamin : « on voit l'écran du PC,
+    // pas totalement full »), avec deux catégories :
+    // - « Stock » : tout ce que le joueur possède et peut poser (terrains et poulaillers achetés, éléments rangés). « Poser » passe en
+    //   VUE ISO du ranch : l'objet suit la souris (vert s'il tient dans la propriété sans chevaucher, rouge sinon), clic pour le poser,
+    //   [R] pour tourner, puis retour au Stock. « Réorganiser » : la vue iso où l'on déplace un élément posé (clic dessus) ou le range ;
+    // - « Salariés » : la paie et les stats ; « Gérer » passe en vue iso pour régler ses tâches (VueTachesPC).
+    // Dans la vue : clic molette + glisser déplace la vue, la molette zoome ; Échap ou clic droit revient à l'appli ; dans l'appli, [E] ou
+    // Échap ferme le PC.
     [DefaultExecutionOrder(10)]
     public class PosteDeGestion : MonoBehaviour, IInteractif
     {
-        [Tooltip("La propriété du joueur : la vue du ciel s'ouvre au-dessus, et sa limite y est tracée.")]
+        [Tooltip("La propriété du joueur : la vue s'ouvre sur elle, et sa limite y est tracée.")]
         [SerializeField] ZoneRanch zone;
         // La propriété que gère ce PC (ProprietesJoueur : où livrer).
         public ZoneRanch Zone => zone;
         [SerializeField] ReglagesRanch reglages;
+        [Tooltip("Distance de la caméra (en mètres) quand la vue iso s'ouvre.")]
         [SerializeField] float hauteurDepart = 55f;
+        [Tooltip("Distance de la caméra au plus près et au plus loin (vue iso).")]
         [SerializeField] Vector2 limitesHauteur = new Vector2(20f, 90f);
-        [Tooltip("Zoom à la molette : la hauteur est multipliée par ce nombre à chaque cran (0,8 : 20 % de plus près ; plus petit = zoom plus rapide).")]
+        [Tooltip("Zoom à la molette : la distance est multipliée par ce nombre à chaque cran (0,8 : 20 % de plus près ; plus petit = zoom plus rapide).")]
         [SerializeField, Range(0.5f, 0.95f)] float facteurZoom = 0.8f;
-        [Tooltip("Dézoom maximal : la caméra ne monte pas plus haut que cette fois la hauteur qui cadre toute la propriété (1 : juste la propriété). " +
-                 "Toujours dans les limites de hauteur ci-dessus.")]
+        [Tooltip("Dézoom maximal : la caméra ne recule pas plus loin que cette fois la distance qui cadre toute la propriété (1 : juste la propriété).")]
         [SerializeField, Range(1f, 3f)] float margeDezoom = 1.3f;
+        [Tooltip("Vue iso : inclinaison de la caméra vers le sol (90 : vue de dessus).")]
+        [SerializeField, Range(30f, 80f)] float inclinaisonVue = 50f;
+        [Tooltip("Vue iso : la caméra regarde la propriété de biais (degrés par rapport à son axe).")]
+        [SerializeField, Range(0f, 90f)] float angleVue = 45f;
+        [Tooltip("Vue iso : clic droit maintenu + glisser de gauche à droite tourne la vue autour du point regardé (degrés par pixel).")]
+        [SerializeField, Range(0.05f, 1f)] float vitesseRotation = 0.3f;
+        [Header("L'écran du PC")]
+        [Tooltip("Part de la hauteur de l'écran du jeu que prend l'écran du moniteur quand la caméra s'en approche (plus grand = plus près).")]
+        [SerializeField, Range(0.4f, 0.98f)] float partEcran = 0.8f;
+        [Tooltip("Durée (s) du mouvement de la caméra jusqu'au moniteur.")]
+        [SerializeField, Range(0.05f, 2f)] float dureeApproche = 0.45f;
         [SerializeField] Key toucheQuitter = Key.E;
         [Tooltip("Tourne d'un quart de tour l'élément ou le terrain qu'on pose.")]
         [SerializeField] Key toucheTourner = Key.R;
@@ -42,55 +56,35 @@ namespace Ranch
         [Tooltip("Le nom de l'élément survolé, affiché à côté de la souris.")]
         [SerializeField] TMP_Text etiquette;
 
-        [Header("Panneau des éléments du joueur")]
+        [Header("Modèles à installer")]
         [Tooltip("Les modèles de terrain, pour installer ceux achetés (facultatif : seulement si on vend des terrains).")]
         [SerializeField] Propriete propriete;
+
+        [Header("Ancien panneau du stock (caché depuis le 2026-11-22 : remplacé par EcranPC)")]
         [SerializeField] GameObject panneauInventaire;
         [SerializeField] TMP_Text titreInventaire;
-        [Tooltip("Le contenu de la liste qui défile.")]
         [SerializeField] RectTransform listeElements;
-        [Tooltip("Ligne modèle (cachée), avec ses enfants Image, Nom et Description.")]
         [SerializeField] Button modeleLigne;
-        [Tooltip("La phrase affichée quand le stock est vide.")]
         [SerializeField] TMP_Text texteVide;
-        [Tooltip("La zone fixe « Ranger dans le stock », en bas du panneau.")]
         [SerializeField] Button boutonRanger;
         [SerializeField] TMP_Text titreRanger;
         [SerializeField] TMP_Text detailRanger;
 
-        static readonly Color CouleurLigne = new Color(0.24f, 0.2f, 0.15f);
-        static readonly Color CouleurChoisie = new Color(0.3f, 0.45f, 0.2f);
-        static readonly Color CouleurRanger = new Color(0.22f, 0.38f, 0.55f);
-        static readonly Color CouleurRefus = new Color(0.4f, 0.17f, 0.15f);
-        static readonly Color CouleurModeRanger = new Color(0.6f, 0.45f, 0.12f);
         static readonly Color CouleurRangerContour = new Color(0.35f, 0.65f, 1f);
 
-        class Ligne
-        {
-            public Image fond, image;
-            public TMP_Text nom, description;
-        }
+        // ───── Ce que montre le PC ─────
 
-        // Une ligne du stock : un terrain acheté (son niveau), ou un élément rangé.
-        struct Entree
-        {
-            public int terrain;
-            public int poulailler;      // rang (1 petit, 2 moyen, 3 grand) d'un poulailler acheté
-            public Deplacable element;
-        }
-
-        readonly System.Collections.Generic.List<Entree> entrees = new System.Collections.Generic.List<Entree>();
-        readonly System.Collections.Generic.List<Ligne> lignes = new System.Collections.Generic.List<Ligne>();
-        readonly System.Collections.Generic.List<GameObject> objetsListe = new System.Collections.Generic.List<GameObject>();
-        string formeListe;
-        int ligneChoisie = -1;
+        public enum ModePC { Ecran, Poser, Reorganiser, Taches }
+        ModePC mode;
+        public ModePC Mode => mode;
+        EcranPC ecran;
 
         Mains mains;
         Transform cameraJoueur, parentCamera;
         Vector3 positionCamera;
         Quaternion rotationCamera;
         bool seauVisible;
-        // L'objet tenu en main (panier, sac), caché le temps de la vue (il suit la caméra).
+        // L'objet tenu en main (panier, sac), caché le temps du PC.
         ObjetTenu objetCache;
         int frameOuverture, frameClicUI;
 
@@ -104,39 +98,134 @@ namespace Ranch
         int poulaillerAPoser;
         float rotationFantome;
         Vector2 centreFantome, tailleFantome;
-        // L'aperçu de ce qu'on pose, à sa future place (le contour montre la place qu'il prend).
+        // L'aperçu de ce qu'on pose, à sa future place.
         readonly Fantome apercu = new Fantome();
-
-        // Les onglets et la page des salariés (créés à la première ouverture) ; vrai : on est sur la page des salariés.
-        GameObject onglets;
-        Button ongletStock, ongletSalaries;
-        PageSalaries salaries;
-        bool surSalaries;
 
         public bool Ouvert => mains;
         // Le joueur a ouvert ce PC au moins une fois (pour le tutoriel : « regarder le PC »).
         public bool AEteOuvert { get; private set; }
         bool EnPose => selection || terrainAPoser > 0 || poulaillerAPoser > 0;
+        // La caméra de la vue iso : la sienne, qui ne dessine que dans l'écran du moniteur (EcranPC.ContenuEcran).
+        Camera cameraVue;
+        public Camera CameraVue => cameraVue;
+        // La dalle du moniteur (l'objet « Dalle » sous le PC) : l'appli s'affiche dessus. Sans elle : en plein écran.
+        Transform dalle;
+        float approche;
+        Vector3 departCamera;
+        Quaternion departRotation;
+        public Mains Mains => mains;
+        public ReglagesRanch Reglages => reglages;
 
         void Awake()
         {
             if (modeleLigne) modeleLigne.gameObject.SetActive(false);
-            if (boutonRanger) boutonRanger.onClick.AddListener(Ranger);
             if (panneauInventaire) panneauInventaire.SetActive(false);
             // (2026-11-08 : une copie de maison sans ses références d'interface ne bloque plus le démarrage du jeu)
             if (contour) contour.enabled = false;
             if (etiquette) etiquette.gameObject.SetActive(false);
             if (!contour || !etiquette) Debug.LogWarning($"Ranch : le PC de gestion « {name} » ({transform.root.name}) n'a pas son contour ou son étiquette : il ne servira pas.", this);
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+                if (t.name == "Dalle") { dalle = t; break; }
+        }
+
+        // ───── La caméra du joueur devant le moniteur ─────
+
+        // Là où se met la caméra : face à la dalle, assez près pour qu'elle prenne « partEcran » de la hauteur (et pas plus large que
+        // l'écran du jeu).
+        void PoseDevantLeMoniteur(Camera camera, out Vector3 position, out Quaternion rotation)
+        {
+            Vector3 face = dalle.forward;
+            // la face visible de la dalle : celle tournée vers la pièce (là où était le joueur)
+            if (Vector3.Dot(face, departCamera - dalle.position) < 0f) face = -face;
+            float hauteur = dalle.lossyScale.y, largeur = dalle.lossyScale.x;
+            float demi = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float d = Mathf.Max(hauteur * 0.5f / (demi * partEcran), largeur * 0.5f / (demi * Mathf.Max(0.3f, camera.aspect) * partEcran));
+            position = dalle.position + face * d;
+            rotation = Quaternion.LookRotation(-face, Vector3.up);
+        }
+
+        // L'écran du moniteur, en pixels de l'écran du jeu (faux : pas de dalle, ou derrière la caméra).
+        public bool RectDuMoniteur(out Rect rect)
+        {
+            rect = default;
+            var camera = cameraJoueur ? cameraJoueur.GetComponent<Camera>() : null;
+            if (!dalle || !camera) return false;
+            Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
+            for (int i = 0; i < 4; i++)
+            {
+                var coin = dalle.TransformPoint((i & 1) == 0 ? -0.5f : 0.5f, (i & 2) == 0 ? -0.5f : 0.5f, 0f);
+                var e = camera.WorldToScreenPoint(coin);
+                if (e.z <= 0.01f) return false;
+                min = Vector2.Min(min, e);
+                max = Vector2.Max(max, e);
+            }
+            rect = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            return true;
+        }
+
+        // Pendant l'approche, l'appli attend (elle apparaît une fois la caméra arrivée).
+        public bool EnApproche => approche < 1f;
+
+        void Approcher()
+        {
+            if (!dalle || approche >= 1f) return;
+            var camera = cameraJoueur.GetComponent<Camera>();
+            approche = Mathf.Min(1f, approche + Time.unscaledDeltaTime / Mathf.Max(0.01f, dureeApproche));
+            PoseDevantLeMoniteur(camera, out var position, out var rotation);
+            float k = Mathf.SmoothStep(0f, 1f, approche);
+            cameraJoueur.SetPositionAndRotation(Vector3.Lerp(departCamera, position, k), Quaternion.Slerp(departRotation, rotation, k));
+        }
+
+        // La caméra de la vue iso : une copie de celle du joueur, qui dessine dans une IMAGE (imageVue) que l'appli montre dans l'écran du
+        // moniteur, sous ses panneaux (2026-11-22 : dessinée directement à l'écran, URP la passait par-dessus l'interface et cachait le
+        // panneau des tâches).
+        void PreparerCameraVue(Camera joueur)
+        {
+            if (cameraVue) return;
+            cameraVue = new GameObject("Caméra de la vue du PC").AddComponent<Camera>();
+            cameraVue.CopyFrom(joueur);
+            cameraVue.rect = new Rect(0f, 0f, 1f, 1f);
+            cameraVue.enabled = false;
+        }
+
+        RenderTexture imageVue;
+        // La zone des pages, en pixels de l'écran du jeu : l'image de la vue y est posée à la même taille (un pixel pour un pixel).
+        Rect cadreVue;
+        // Pour passer d'un point de l'écran du jeu à un point de l'image de la vue, et l'inverse : le coin bas-gauche de la zone.
+        public Vector2 DecalageVue => cadreVue.min;
+
+        void PreparerImageVue(Rect cadre)
+        {
+            cadreVue = cadre;
+            int l = Mathf.Max(16, Mathf.RoundToInt(cadre.width)), h = Mathf.Max(16, Mathf.RoundToInt(cadre.height));
+            if (imageVue && imageVue.width == l && imageVue.height == h) return;
+            if (imageVue)
+            {
+                cameraVue.targetTexture = null;
+                imageVue.Release();
+                Destroy(imageVue);
+            }
+            imageVue = new RenderTexture(l, h, 24) { name = "Vue du PC", antiAliasing = Mathf.Max(1, QualitySettings.antiAliasing) };
+            cameraVue.targetTexture = imageVue;
+            ecran.MontrerVue(imageVue);
+        }
+
+        void OnDestroy()
+        {
+            toits.Detruire();
+            if (imageVue) { imageVue.Release(); Destroy(imageVue); }
+            if (cameraVue) Destroy(cameraVue.gameObject);
         }
 
         public string Decrire(Mains mainsDuJoueur, out bool peutAgir)
         {
-            peutAgir = true;
-            return "Gérer le ranch (vue du ciel)";
+            peutAgir = zone && etiquette;   // (un PC branché sur rien, dans une scène d'essai, ne s'ouvre pas)
+            return "Gérer le ranch";
         }
 
         public void Interagir(Mains mainsDuJoueur)
         {
+            if (!zone || !etiquette) return;
             mains = mainsDuJoueur;
             AEteOuvert = true;
             frameOuverture = Time.frameCount;
@@ -145,14 +234,25 @@ namespace Ranch
             positionCamera = cameraJoueur.localPosition;
             rotationCamera = cameraJoueur.localRotation;
             cameraJoueur.SetParent(null, true);
-            cameraJoueur.SetPositionAndRotation(zone.transform.position + Vector3.up * Mathf.Min(hauteurDepart, HauteurMax), Quaternion.Euler(90f, 0f, 0f));
-            hauteurVoulue = null;
-            zone.Afficher(true);
-            PreparerOnglets();
-            onglets.SetActive(true);
-            AfficherPage();
+            // la caméra du joueur glisse jusque devant le moniteur (sans dalle : elle reste là, l'appli est en plein écran)
+            departCamera = cameraJoueur.position;
+            departRotation = cameraJoueur.rotation;
+            approche = dalle ? 0f : 1f;
+            // la caméra de la vue iso attend au-dessus de la propriété ; elle ne dessine que dans l'écran du moniteur
+            PreparerCameraVue(cameraJoueur.GetComponent<Camera>());
+            focus = zone.transform.position;
+            lacet = LacetDeBase;
+            lacetVoulu = null;
+            distance = Mathf.Clamp(hauteurDepart, limitesHauteur.x, DistanceMax);
+            focusVoulu = null;
+            distanceVoulue = null;
+            PlacerCamera();
 
-            // Le seau tenu en main suit la caméra : on le cache le temps de la vue.
+            if (!ecran) ecran = EcranPC.Creer(CanvasDuPC(), this);
+            mode = ModePC.Ecran;
+            ecran.Ouvrir();
+
+            // Le seau tenu en main suit la caméra : on le cache le temps du PC.
             seauVisible = mains.Recipient.gameObject.activeSelf;
             if (mains.Recipient.EnMain) mains.Recipient.gameObject.SetActive(false);
             objetCache = mains.Inventaire.EnMain as ObjetTenu;
@@ -162,26 +262,22 @@ namespace Ranch
             mains.Joueur.RegardBloque = true;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            SonsInterface.Ouverture();
         }
 
-        void Fermer()
+        // Le canvas de l'interface du joueur (celui de l'étiquette).
+        Transform CanvasDuPC() => etiquette.canvas ? etiquette.canvas.rootCanvas.transform : etiquette.transform.parent;
+
+        public void Fermer()
         {
+            if (!Ouvert) return;
             Annuler();
             zone.Afficher(false);
             contour.enabled = false;
             etiquette.gameObject.SetActive(false);
-            if (panneauInventaire) panneauInventaire.SetActive(false);
-            if (onglets) onglets.SetActive(false);
-            if (salaries)
-            {
-                salaries.Montrer(false, mains);
-                salaries.AfficherVisages(null);
-                salaries.ZoneCadree = null;
-            }
-            zoneCadree = null;
-            vueCadree = false;
-            cibleVue = null;
-            nomAffiche = null;
+            if (ecran) ecran.Fermer();
+            if (cameraVue) cameraVue.enabled = false;
+            toits.Regler(false);
             cameraJoueur.SetParent(parentCamera, false);
             cameraJoueur.localPosition = positionCamera;
             cameraJoueur.localRotation = rotationCamera;
@@ -194,6 +290,7 @@ namespace Ranch
             Cursor.visible = false;
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
             mains = null;
+            SonsInterface.Fermeture();
         }
 
         void Annuler()
@@ -202,9 +299,49 @@ namespace Ranch
             terrainAPoser = 0;
             poulaillerAPoser = 0;
             selectionDuStock = false;
-            ligneChoisie = -1;
             modeRanger = false;
             apercu.Cacher();
+        }
+
+        // ───── Passer d'un écran à l'autre (appelé par EcranPC) ─────
+
+        // Retour à l'appli (le ranch disparaît derrière elle).
+        public void RevenirEcran()
+        {
+            Annuler();
+            mode = ModePC.Ecran;
+            zone.Afficher(false);
+            contour.enabled = false;
+            nomAffiche = null;
+            etiquette.gameObject.SetActive(false);
+        }
+
+        // Poser un objet du stock : la vue iso s'ouvre, l'objet suit la souris.
+        public void PoserDepuisStock(EntreeStock entree)
+        {
+            Annuler();
+            if (!PreparerPose(entree)) return;
+            mode = ModePC.Poser;
+            zone.Afficher(true);
+            CadrerPropriete();
+        }
+
+        // Déplacer ou ranger les éléments déjà posés.
+        public void Reorganiser()
+        {
+            Annuler();
+            mode = ModePC.Reorganiser;
+            zone.Afficher(true);
+            CadrerPropriete();
+        }
+
+        // Régler les tâches d'un salarié (la vue iso, et le panneau à droite : VueTachesPC).
+        public void GererEmploye(Employe employe)
+        {
+            Annuler();
+            mode = ModePC.Taches;
+            zone.Afficher(false);
+            CadrerPropriete();
         }
 
         void Update()
@@ -213,55 +350,207 @@ namespace Ranch
             var clavier = Keyboard.current;
             var souris = Mouse.current;
             bool echap = clavier != null && clavier.escapeKey.wasPressedThisFrame;
-            bool clicDroit = souris != null && souris.rightButton.wasPressedThisFrame;
-            if ((EnPose || modeRanger) && (echap || clicDroit))
+            // le clic droit maintenu tourne la vue ; un clic droit court (sans glisser) fait comme Échap
+            if (souris != null && souris.rightButton.wasPressedThisFrame) glisseDroit = 0f;
+            if (souris != null && souris.rightButton.isPressed) glisseDroit += Mathf.Abs(souris.delta.ReadValue().x) + Mathf.Abs(souris.delta.ReadValue().y);
+            bool clicDroit = souris != null && souris.rightButton.wasReleasedThisFrame && glisseDroit < 6f;
+            bool quitter = clavier != null && clavier[toucheQuitter].wasPressedThisFrame;
+            if (Time.frameCount != frameOuverture)
             {
-                Annuler();
-                echap = false;
-            }
-            // Un choix de matériel (salariés) : Échap ou clic droit l'annule.
-            else if (salaries && salaries.EnChoix && (echap || clicDroit))
-            {
-                salaries.AnnulerChoix();
-                echap = false;
-            }
-            // La caméra sur une zone (salariés) : Échap ou clic droit revient à tout le ranch.
-            else if (vueCadree && (echap || clicDroit))
-            {
-                QuitterCadrage();
-                echap = false;
-            }
-            // Le choix de ce qu'il entretient (salariés) : Échap ou clic droit le ferme.
-            else if (salaries && salaries.EnChoixEntretien && (echap || clicDroit))
-            {
-                salaries.FermerEntretien();
-                echap = false;
-            }
-            else if (clavier != null && Time.frameCount != frameOuverture && (clavier[toucheQuitter].wasPressedThisFrame || echap))
-            {
-                Fermer();
-                return;
+                if (mode == ModePC.Ecran)
+                {
+                    if (echap || quitter) { Fermer(); return; }
+                }
+                else if (echap || clicDroit)
+                {
+                    // dans la vue : d'abord ce qu'on tient, puis le choix en cours (tâches), puis retour à l'appli
+                    if (mode == ModePC.Reorganiser && (EnPose || modeRanger)) Annuler();
+                    else if (mode == ModePC.Taches && ecran.Taches.Echap()) { }
+                    else ecran.RetourDepuisVue();
+                }
             }
 
+            Approcher();
+            // l'appli cassée par un rechargement des scripts pendant le Play : on la refait, retour à l'appli
+            if (!ecran || ecran.Cassee)
+            {
+                if (ecran) Destroy(ecran.gameObject);
+                ecran = EcranPC.Creer(CanvasDuPC(), this);
+                if (imageVue) ecran.MontrerVue(imageVue);
+                RevenirEcran();
+                ecran.Ouvrir();
+            }
+            ecran.Rafraichir();
+            // la vue iso ne se dessine que dans l'écran du moniteur, sous l'appli
+            bool vue = mode != ModePC.Ecran;
+            if (cameraVue.enabled != vue) cameraVue.enabled = vue;
+            toits.Regler(vue);
+            if (!vue || souris == null) return;
+            var cadre = ecran.ContenuEcran();
+            PreparerImageVue(cadre);
             DeplacerVue(souris);
-            RafraichirInventaire();
-            salaries.AfficherVisages(cameraJoueur.GetComponent<Camera>());
-            if (souris == null) return;
 
-            // Le point du sol sous la souris (arrondi au demi-mètre).
-            var camera = cameraJoueur.GetComponent<Camera>();
-            Ray rayon = camera.ScreenPointToRay(souris.position.ReadValue());
-            new Plane(Vector3.up, Vector3.zero).Raycast(rayon, out float distance);
-            Vector3 sol = rayon.GetPoint(distance);
-            sol = new Vector3(Mathf.Round(sol.x * 2f) / 2f, 0f, Mathf.Round(sol.z * 2f) / 2f);
-            bool surUI = EventSystem.current && EventSystem.current.IsPointerOverGameObject();
+            // Le point du sol sous la souris (arrondi au demi-mètre) ; hors de l'écran du moniteur, la souris ne vise rien.
+            var camera = CameraVue;
+            Vector2 positionSouris = souris.position.ReadValue();
+            bool dansLaVue = cadre.Contains(positionSouris);
+            Ray rayon = camera.ScreenPointToRay(positionSouris - cadreVue.min);
+            new Plane(Vector3.up, Vector3.zero).Raycast(rayon, out float d);
+            Vector3 solExact = rayon.GetPoint(d);
+            Vector3 sol = new Vector3(Mathf.Round(solExact.x * 2f) / 2f, 0f, Mathf.Round(solExact.z * 2f) / 2f);
+            bool surUI = !dansLaVue || (EventSystem.current && EventSystem.current.IsPointerOverGameObject());
             bool clic = souris.leftButton.wasPressedThisFrame && !surUI && Time.frameCount != frameClicUI;
 
-            if (surSalaries) GererSalaries(sol, clic, surUI, rayon);
-            else if (EnPose) Poser(sol, clic, clavier != null && clavier[toucheTourner].wasPressedThisFrame);
-            else if (modeRanger) SurvolerPourRanger(sol, clic);
-            else Survoler(sol, clic);
+            switch (mode)
+            {
+                case ModePC.Poser:
+                    // posé (ou annulé) : retour au stock
+                    if (!EnPose) { ecran.RetourDepuisVue(); return; }
+                    Poser(sol, clic, clavier != null && clavier[toucheTourner].wasPressedThisFrame);
+                    break;
+                case ModePC.Reorganiser:
+                    if (EnPose) Poser(sol, clic, clavier != null && clavier[toucheTourner].wasPressedThisFrame);
+                    else if (modeRanger) SurvolerPourRanger(sol, clic);
+                    else Survoler(sol, clic);
+                    break;
+                case ModePC.Taches:
+                    contour.enabled = false;
+                    Collider vise = null;
+                    if (!surUI) vise = PremierVise(rayon);
+                    nomAffiche = surUI ? null : ecran.Taches.Viser(vise, solExact, clic);
+                    break;
+            }
             Etiqueter(souris.position.ReadValue());
+        }
+
+        // Les toits presque transparents pendant la vue iso ; la souris passe à travers.
+        readonly ToitsPC toits = new ToitsPC();
+        static readonly RaycastHit[] vises = new RaycastHit[32];
+
+        Collider PremierVise(Ray rayon)
+        {
+            int n = Physics.RaycastNonAlloc(rayon, vises, 500f, ~0, QueryTriggerInteraction.Ignore);
+            Collider premier = null;
+            float distanceMin = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                if (vises[i].distance >= distanceMin || toits.EstUnToit(vises[i].collider)) continue;
+                distanceMin = vises[i].distance;
+                premier = vises[i].collider;
+            }
+            return premier;
+        }
+
+        // ───── Le stock : ce que le joueur possède et peut poser ─────
+
+        // Une chose du stock : un terrain acheté (son niveau), un poulailler acheté (son rang), ou un élément rangé.
+        public struct EntreeStock
+        {
+            public int terrain;
+            public int poulailler;
+            public Deplacable element;
+        }
+
+        public List<EntreeStock> Stock()
+        {
+            var liste = new List<EntreeStock>();
+            foreach (int niveau in zone.TerrainsEnAttente) liste.Add(new EntreeStock { terrain = niveau });
+            foreach (int rang in zone.PoulaillersEnAttente) liste.Add(new EntreeStock { poulailler = rang });
+            foreach (var element in zone.ElementsEnStock) liste.Add(new EntreeStock { element = element });
+            return liste;
+        }
+
+        // Son nom, sa description, son image et sa catégorie (pour l'onglet Stock).
+        public void Decrire(EntreeStock entree, out string nom, out string description, out Sprite image, out string categorie)
+        {
+            if (entree.poulailler > 0)
+            {
+                var modele = Propriete.ModeleDePoulailler(entree.poulailler, propriete);
+                var emprise = modele ? modele.GetComponent<Deplacable>() : null;
+                image = emprise ? emprise.Image : null;
+                string n = NomPoulailler(entree.poulailler);
+                nom = char.ToUpper(n[0]) + n.Substring(1);
+                description = modele ? $"{modele.MaxPoules} poules au plus · {modele.NombreDeNids} nids" : "";
+                categorie = "Bâtiments";
+            }
+            else if (entree.terrain > 0)
+            {
+                var niveau = reglages.Niveau(entree.terrain);
+                image = propriete ? propriete.ModeleTerrain(entree.terrain).GetComponent<Deplacable>().Image : null;
+                nom = $"Pâturage niveau {entree.terrain}";
+                description = $"{niveau.taille.x:0} × {niveau.taille.y:0} m · {niveau.maxBetes} bêtes max";
+                categorie = "Terrains";
+            }
+            else
+            {
+                var element = entree.element;
+                image = element.Image;
+                nom = char.ToUpper(element.Nom[0]) + element.Nom.Substring(1);
+                var paturage = element.GetComponent<Paturage>();
+                description = paturage ? $"{paturage.Taille.x:0} × {paturage.Taille.y:0} m · {paturage.CapaciteBetes} bêtes max" : element.Description;
+                categorie = paturage ? "Terrains"
+                    : element.GetComponent<Stockage>() ? "Rangements"
+                    : element.GetComponentInChildren<Abreuvoir>() || element.GetComponentInChildren<Mangeoire>() || element.GetComponentInChildren<Ratelier>() ? "Nourrir"
+                    : element.GetComponent<Poulailler>() ? "Bâtiments" : "Autres";
+            }
+        }
+
+        // Prendre une chose du stock pour la poser (faux : impossible, pas de modèle).
+        bool PreparerPose(EntreeStock entree)
+        {
+            frameClicUI = Time.frameCount;
+            if (entree.poulailler > 0)
+            {
+                var modele = Propriete.ModeleDePoulailler(entree.poulailler, propriete);
+                var emprise = modele ? modele.GetComponent<Deplacable>() : null;
+                if (!emprise) return false;
+                poulaillerAPoser = entree.poulailler;
+                rotationFantome = AngleAligne(0f);
+                centreFantome = emprise.CentreEmprise;
+                tailleFantome = emprise.Emprise;
+                return true;
+            }
+            if (entree.terrain > 0)
+            {
+                if (!propriete) return false;
+                terrainAPoser = entree.terrain;
+                var modele = propriete.ModeleTerrain(terrainAPoser).GetComponent<Deplacable>();
+                rotationFantome = AngleAligne(0f);
+                centreFantome = modele.CentreEmprise;
+                tailleFantome = modele.Emprise;
+                return true;
+            }
+            if (!entree.element) return false;
+            selection = entree.element;
+            selectionDuStock = true;
+            rotationFantome = AngleAligne(selection.transform.eulerAngles.y);
+            centreFantome = selection.CentreEmprise;
+            tailleFantome = selection.Emprise;
+            return true;
+        }
+
+        // ───── Réorganiser : déplacer un élément posé, ou le ranger dans le stock ─────
+
+        public bool ModeRanger => modeRanger;
+        public bool TientUnElementPose => selection && !selectionDuStock;
+        public string NomTenu => selection ? selection.Nom : null;
+        public string RefusRanger => TientUnElementPose ? ZoneRanch.RefusStock(selection) : null;
+
+        // Le bouton « Ranger » : un élément posé en main va dans le stock ; sinon l'option s'active (le prochain clic sur la vue range
+        // l'élément visé), et un second clic l'annule.
+        public void Ranger()
+        {
+            frameClicUI = Time.frameCount;
+            if (TientUnElementPose)
+            {
+                if (ZoneRanch.RefusStock(selection) != null) return;
+                zone.Stocker(selection);
+                Annuler();
+                return;
+            }
+            bool activer = !modeRanger;
+            Annuler();
+            modeRanger = activer;
         }
 
         // L'élément sous la souris : le plus petit dont l'emprise la contient.
@@ -277,8 +566,8 @@ namespace Ranch
             return survole;
         }
 
-        // Option « Ranger un élément » : l'élément survolé est entouré en bleu s'il peut aller dans le stock,
-        // en rouge sinon (la raison suit la souris) ; un clic le range.
+        // Option « Ranger » : l'élément survolé est entouré en bleu s'il peut aller dans le stock, en rouge sinon (la raison suit la
+        // souris) ; un clic le range.
         void SurvolerPourRanger(Vector3 sol, bool clic)
         {
             var survole = ElementSous(sol);
@@ -308,8 +597,7 @@ namespace Ranch
             tailleFantome = survole.Emprise;
         }
 
-        // Un élément ou un terrain en main : son contour suit la souris ; clic pour poser, [R] pour tourner
-        // (le clic droit annule, voir Update).
+        // Un élément ou un terrain en main : son contour suit la souris ; clic pour poser, [R] pour tourner.
         void Poser(Vector3 sol, bool clic, bool tourner)
         {
             if (tourner) rotationFantome = (rotationFantome + 90f) % 360f;
@@ -318,12 +606,11 @@ namespace Ranch
             Vector3 position = sol - rotation * new Vector3(centreFantome.x, 0f, centreFantome.y);
             var rectangle = Deplacable.EmpriseDe(position, rotationFantome, centreFantome, tailleFantome);
             bool valide = EstValide(rectangle);
-            string nom = selection ? selection.Nom : poulaillerAPoser > 0 ? NomPoulailler(poulaillerAPoser) : $"le pâturage niveau {terrainAPoser}";
-            nomAffiche = nom;
+            nomAffiche = selection ? selection.Nom : poulaillerAPoser > 0 ? NomPoulailler(poulaillerAPoser) : $"le pâturage niveau {terrainAPoser}";
             contour.enabled = true;
             Tracer(rectangle, valide ? couleurValide : couleurInvalide);
             var modele = selection ? selection.gameObject
-                : poulaillerAPoser > 0 ? (propriete && propriete.ModelePoulailler(poulaillerAPoser) ? propriete.ModelePoulailler(poulaillerAPoser).gameObject : null)
+                : poulaillerAPoser > 0 ? (Propriete.ModeleDePoulailler(poulaillerAPoser, propriete) ? Propriete.ModeleDePoulailler(poulaillerAPoser, propriete).gameObject : null)
                 : propriete ? propriete.ModeleTerrain(terrainAPoser).gameObject : null;
             apercu.Montrer(modele, position, rotation);
             if (!clic || !valide) return;
@@ -335,7 +622,7 @@ namespace Ranch
             }
             else if (poulaillerAPoser > 0)
             {
-                var poulailler = Instantiate(propriete.ModelePoulailler(poulaillerAPoser), position, rotation);
+                var poulailler = Instantiate(Propriete.ModeleDePoulailler(poulaillerAPoser, propriete), position, rotation);
                 poulailler.name = NomLibre("Poulailler");
                 poulailler.MarquerAchete(poulaillerAPoser);
                 zone.RetirerPoulailler(poulaillerAPoser);
@@ -347,6 +634,7 @@ namespace Ranch
                 terrain.MarquerAchete();
                 zone.RetirerTerrain(terrainAPoser);
             }
+            contour.enabled = false;
             Annuler();
         }
 
@@ -363,8 +651,7 @@ namespace Ranch
             return true;
         }
 
-        // L'angle le plus proche, par quarts de tour, de l'axe de la propriété (une propriété alignée sur la route est tournée : les éléments
-        // se posent dans son axe, comme son trait jaune).
+        // L'angle le plus proche, par quarts de tour, de l'axe de la propriété.
         float AngleAligne(float angle)
         {
             float axe = zone ? zone.transform.eulerAngles.y : 0f;
@@ -377,9 +664,10 @@ namespace Ranch
         void Etiqueter(Vector2 souris)
         {
             bool visible = !string.IsNullOrEmpty(nomAffiche) && !(EventSystem.current && EventSystem.current.IsPointerOverGameObject());
-            etiquette.gameObject.SetActive(visible);
+            if (etiquette.gameObject.activeSelf != visible) etiquette.gameObject.SetActive(visible);
             if (!visible) return;
-            etiquette.text = Langue.T(char.ToUpper(nomAffiche[0]) + nomAffiche.Substring(1));
+            etiquette.transform.SetAsLastSibling();
+            KitPC.Ecrire(etiquette, char.ToUpper(nomAffiche[0]) + nomAffiche.Substring(1));
             var canvas = (RectTransform)etiquette.rectTransform.parent;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, souris, null, out var point);
             etiquette.rectTransform.localPosition = point + new Vector2(18f, -12f);
@@ -416,380 +704,130 @@ namespace Ranch
             return "Terrain" + numero;
         }
 
-        // ───── Les onglets : le stock et les salariés ─────
+        // ───── La caméra de la vue iso : un point visé au sol et une distance ; inclinée, de biais par rapport à la propriété ─────
 
-        static readonly Color CouleurOnglet = new Color(0.24f, 0.2f, 0.15f);
+        Vector3 focus;
+        float distance;
+        // Là où elle glisse en douceur (null : nulle part).
+        Vector3? focusVoulu;
+        float? distanceVoulue;
 
-        // Deux onglets juste au-dessus du panneau de gauche, et la page des salariés à la même place que le stock.
-        void PreparerOnglets()
+        // Le lacet de la vue (degrés autour de la verticale) : celui de base (de biais sur la propriété) à chaque ouverture ; le clic droit le
+        // tourne ; un cadrage peut le changer en douceur (lacetVoulu : face à une zone). Et ce qu'a glissé la souris pendant le clic droit.
+        float lacet, glisseDroit;
+        float? lacetVoulu;
+        public float LacetDeBase => (zone ? zone.transform.eulerAngles.y : 0f) + angleVue;
+
+        Quaternion RotationVue => Quaternion.Euler(inclinaisonVue, lacet, 0f);
+
+        void PlacerCamera()
         {
-            if (onglets) return;
-            var canvas = panneauInventaire ? panneauInventaire.transform.parent : etiquette.transform.parent;
-            var barre = FabriqueUI.Rect("OngletsPC", canvas);
-            FabriqueUI.Placer(barre, new Vector2(0f, 0.5f), new Vector2(30f, 330f + 8f + 20f), new Vector2(440f, 40f));
-            barre.pivot = new Vector2(0f, 0.5f);
-            onglets = barre.gameObject;
-            Button Onglet(string nom, float x, bool versSalaries)
-            {
-                var bouton = FabriqueUI.Bouton(barre, nom, nom, 19, CouleurOnglet);
-                FabriqueUI.Placer((RectTransform)bouton.transform, new Vector2(0f, 0.5f), new Vector2(x, 0f), new Vector2(216f, 40f));
-                bouton.onClick.AddListener(() =>
-                {
-                    frameClicUI = Time.frameCount;
-                    Annuler();
-                    QuitterCadrage();
-                    surSalaries = versSalaries;
-                    AfficherPage();
-                });
-                return bouton;
-            }
-            ongletStock = Onglet("Stock", 0f, false);
-            ongletSalaries = Onglet("Salariés", 224f, true);
-            salaries = PageSalaries.Creer(canvas, contour.sharedMaterial);
-            salaries.Cadrer = CadrerSur;
-            salaries.QuitterCadrage = QuitterCadrage;
-            salaries.CadrerSurPoint = CadrerSurPoint;
+            var rotation = RotationVue;
+            cameraVue.transform.SetPositionAndRotation(focus - rotation * Vector3.forward * distance, rotation);
         }
 
-        // ───── La caméra sur une zone (salariés : on y choisit les stocks d'un soigneur) ou sur ce qu'on peut donner ─────
-
-        Component zoneCadree;
-        // Vrai tant que la caméra est partie de la vue du ranch (sur une zone ou sur des choses à choisir).
-        bool vueCadree;
-        Vector3 vueAvantCadrage;
-        // Là où la caméra va en douceur (null : elle reste où elle est).
-        Vector3? cibleVue;
-
-        void CadrerSur(Component zone)
+        // La caméra au-dessus de ce point, assez loin pour voir « taille » mètres (elle y glisse). « partCachee » : la part de la vue
+        // cachée à droite par un panneau (0 à 1) ; ce qu'on cadre se met au milieu de ce qui reste, et la taille vaut pour cette partie.
+        // « lacetCible » : le lacet où tourne la vue (null : il ne change pas).
+        public void CadrerSur(Vector3 centre, float taille, float partCachee = 0f, float? lacetCible = null)
         {
-            if (!zone) return;
-            Vector2 taille = zone is Paturage p ? p.Taille : zone is Poulailler q ? q.Taille : new Vector2(10f, 10f);
-            CadrerSurPoint(zone.transform.position, Mathf.Max(taille.x, taille.y));
-            zoneCadree = zone;
-            salaries.ZoneCadree = zone;
+            if (lacetCible.HasValue) lacetVoulu = lacetCible.Value;
+            var camera = CameraVue;
+            float demi = Mathf.Tan((camera ? camera.fieldOfView : 60f) * 0.5f * Mathf.Deg2Rad);
+            float aspect = (camera ? Mathf.Max(0.5f, camera.aspect) : 1.7f) * (1f - Mathf.Clamp(partCachee, 0f, 0.8f));
+            // la vue (sa partie libre) montre « taille » mètres sur sa plus petite dimension, avec de la marge
+            float d = Mathf.Clamp(taille * 0.55f / (demi * Mathf.Min(1f, aspect * 0.75f)), DistanceMin, DistanceMax);
+            // décalé vers la droite : le point cadré apparaît au milieu de la partie libre, à gauche du panneau
+            float largeurVue = 2f * d * demi * (camera ? camera.aspect : 1.7f);
+            Vector3 droite = Quaternion.Euler(0f, lacetVoulu ?? lacet, 0f) * Vector3.right;
+            Vector3 point = new Vector3(centre.x, 0f, centre.z) + droite * (largeurVue * Mathf.Clamp(partCachee, 0f, 0.8f) * 0.5f);
+            focusVoulu = point;
+            distanceVoulue = d;
         }
 
-        // La caméra au-dessus de ce point, assez haut pour voir « taille » mètres.
-        void CadrerSurPoint(Vector3 centre, float taille)
-        {
-            frameClicUI = Time.frameCount;
-            if (!vueCadree) vueAvantCadrage = cameraJoueur.position;
-            vueCadree = true;
-            float hauteur = Mathf.Clamp(taille * 1.5f, 6f, limitesHauteur.y);
-            cibleVue = new Vector3(centre.x, 0f, centre.z) + Vector3.up * hauteur;
-        }
+        public void CadrerPropriete() => CadrerSur(zone.transform.position, Mathf.Max(zone.Taille.x, zone.Taille.y));
 
-        void QuitterCadrage()
-        {
-            if (!vueCadree) return;
-            frameClicUI = Time.frameCount;
-            vueCadree = false;
-            zoneCadree = null;
-            if (salaries) salaries.ZoneCadree = null;
-            cibleVue = vueAvantCadrage;
-        }
-
-        void AfficherPage()
-        {
-            if (panneauInventaire) panneauInventaire.SetActive(!surSalaries);
-            salaries.Montrer(surSalaries, mains);
-            ongletStock.image.color = surSalaries ? CouleurOnglet : CouleurChoisie;
-            ongletSalaries.image.color = surSalaries ? CouleurChoisie : CouleurOnglet;
-            contour.enabled = false;
-        }
-
-        // Page des salariés, sur la vue :
-        // - un choix de matériel : un clic sur une des choses entourées la lui donne ;
-        // - le choix de ce qu'il entretient : soigneur, sur tout le ranch un clic sur une zone y amène la caméra, et la
-        //   caméra sur une zone un clic sur un de ses stocks le coche ou le décoche ; ramasseur, un clic sur un
-        //   poulailler le coche ou le décoche ;
-        // - sinon, la vue ne fait que nommer ce qu'on survole.
-        void GererSalaries(Vector3 sol, bool clic, bool surUI, Ray rayon)
-        {
-            contour.enabled = false;
-            var employe = salaries.Choisi;
-            Collider vise = null;
-            if (!surUI && Physics.Raycast(rayon, out RaycastHit impact, 500f, ~0, QueryTriggerInteraction.Ignore)) vise = impact.collider;
-            // Un choix de matériel : un clic sur une des choses entourées la lui donne.
-            if (employe && salaries.EnChoix)
-            {
-                var chose = salaries.PossibleSous(vise);
-                if (clic && chose) salaries.Donner(chose);
-                nomAffiche = chose ? $"Donner {PageSalaries.NomDeChose(chose)} à {employe.Nom}" : null;
-                salaries.Rafraichir(chose);
-                return;
-            }
-            bool choixEntretien = employe && salaries.EnChoixEntretien;
-            if (choixEntretien && employe.Role == RoleEmploye.Soigneur)
-            {
-                if (zoneCadree)
-                {
-                    var stock = vise ? StockVise(vise, zoneCadree) : null;
-                    if (clic && stock) employe.BasculerStock(stock);
-                    nomAffiche = !stock ? null
-                        : employe.SOccupeDuStock(stock) ? $"Retirer {Employe.NomDeStock(stock)} à {employe.Nom}"
-                        : employe.StocksPleins ? $"{employe.Nom} a déjà {employe.StocksMax} stocks (le maximum)"
-                        : $"Confier {Employe.NomDeStock(stock)} à {employe.Nom}";
-                    salaries.Rafraichir(stock);
-                    return;
-                }
-                var zone = surUI ? null : Employe.ZoneDe(sol);
-                if (clic && zone) CadrerSur(zone);
-                nomAffiche = zone ? $"Voir {Employe.NomDeZone(zone)}" : null;
-                salaries.Rafraichir(zone);
-                return;
-            }
-            var survolee = surUI ? null : Employe.ZoneDe(sol);
-            bool ramasse = choixEntretien && employe.Role == RoleEmploye.Ramasseur;
-            if (clic && ramasse && survolee) employe.BasculerZone(survolee);
-            nomAffiche = !survolee ? null : !ramasse ? Employe.NomDeZone(survolee)
-                : employe.SOccupeDe(survolee) ? $"Retirer {Employe.NomDeZone(survolee)} à {employe.Nom}"
-                : !employe.ZoneUtile(survolee) ? $"Pas d'œufs ici pour {employe.Nom}"
-                : employe.ZonesPleines ? $"{employe.Nom} a déjà {employe.ZonesMax} poulaillers (le maximum)"
-                : $"Confier {Employe.NomDeZone(survolee)} à {employe.Nom}";
-            salaries.Rafraichir(survolee);
-        }
-
-        // Le stock (abreuvoir, râtelier, mangeoire) de cette zone auquel appartient ce collider (null : aucun).
-        static Component StockVise(Collider collider, Component zone)
-        {
-            Component stock = collider.GetComponentInParent<Abreuvoir>();
-            if (!stock) stock = collider.GetComponentInParent<Ratelier>();
-            if (!stock) stock = collider.GetComponentInParent<Mangeoire>();
-            return stock && Employe.StocksDe(zone).Contains(stock) ? stock : null;
-        }
-
-        // ───── Le panneau : le stock (acheté ou rangé, pas encore posé) ─────
-
-        // Un clic sur une ligne : ce qu'elle contient suit la souris pour être installé.
-        void Choisir(int index)
-        {
-            frameClicUI = Time.frameCount;
-            if (index >= entrees.Count) return;
-            var entree = entrees[index];
-            Annuler();
-            ligneChoisie = index;
-            if (entree.poulailler > 0)
-            {
-                var modelePoulailler = propriete ? propriete.ModelePoulailler(entree.poulailler) : null;
-                var emprisePoulailler = modelePoulailler ? modelePoulailler.GetComponent<Deplacable>() : null;
-                if (!emprisePoulailler) return;
-                poulaillerAPoser = entree.poulailler;
-                rotationFantome = AngleAligne(0f);
-                centreFantome = emprisePoulailler.CentreEmprise;
-                tailleFantome = emprisePoulailler.Emprise;
-            }
-            else if (entree.terrain > 0)
-            {
-                if (!propriete) return;
-                terrainAPoser = entree.terrain;
-                var modele = propriete.ModeleTerrain(terrainAPoser).GetComponent<Deplacable>();
-                rotationFantome = AngleAligne(0f);
-                centreFantome = modele.CentreEmprise;
-                tailleFantome = modele.Emprise;
-            }
-            else if (entree.element)
-            {
-                selection = entree.element;
-                selectionDuStock = true;
-                rotationFantome = AngleAligne(selection.transform.eulerAngles.y);
-                centreFantome = selection.CentreEmprise;
-                tailleFantome = selection.Emprise;
-            }
-        }
-
-        // Le bouton « Ranger un élément » : si on tient déjà un élément posé, il va dans le stock ; sinon
-        // l'option s'active (le prochain clic sur la vue range l'élément visé), et un second clic l'annule.
-        void Ranger()
-        {
-            frameClicUI = Time.frameCount;
-            if (selection && !selectionDuStock)
-            {
-                if (ZoneRanch.RefusStock(selection) != null) return;
-                zone.Stocker(selection);
-                Annuler();
-                return;
-            }
-            bool activer = !modeRanger;
-            Annuler();
-            modeRanger = activer;
-        }
-
-        void RafraichirInventaire()
-        {
-            if (!panneauInventaire || !panneauInventaire.activeSelf || !listeElements) return;
-            entrees.Clear();
-            foreach (int niveau in zone.TerrainsEnAttente) entrees.Add(new Entree { terrain = niveau });
-            foreach (int rangPoulailler in zone.PoulaillersEnAttente) entrees.Add(new Entree { poulailler = rangPoulailler });
-            foreach (var element in zone.ElementsEnStock) entrees.Add(new Entree { element = element });
-
-            titreInventaire.text = Langue.T(entrees.Count == 0 ? "Ton stock est vide" : $"Ton stock ({entrees.Count})");
-            if (texteVide) texteVide.gameObject.SetActive(entrees.Count == 0);
-            string forme = entrees.Count.ToString();
-            if (forme != formeListe)
-            {
-                formeListe = forme;
-                ReconstruireListe();
-            }
-            for (int i = 0; i < entrees.Count; i++) RemplirLigne(lignes[i], entrees[i], i == ligneChoisie);
-            RafraichirZoneRanger();
-        }
-
-        // Le bouton, toujours visible : bleu « Ranger un élément » ; ambré tant que l'option est active ;
-        // avec un élément posé en main, il le range directement (rouge avec la raison si c'est impossible).
-        void RafraichirZoneRanger()
-        {
-            if (!boutonRanger) return;
-            bool tient = selection && !selectionDuStock;
-            string refus = tient ? ZoneRanch.RefusStock(selection) : null;
-            boutonRanger.interactable = !tient || refus == null;
-            boutonRanger.targetGraphic.color = modeRanger ? CouleurModeRanger : tient && refus != null ? CouleurRefus : CouleurRanger;
-            // Le nom du bouton et, s'il y en a un, le refus ; aucune phrase d'aide (2026-10-28).
-            titreRanger.text = Langue.T(tient ? $"Ranger {selection.Nom} dans le stock" : "Ranger un élément dans le stock");
-            detailRanger.text = Langue.T(refus != null ? $"Impossible : {refus}." : "");
-        }
-
-        void RemplirLigne(Ligne ligne, Entree entree, bool choisie)
-        {
-            ligne.fond.color = choisie ? CouleurChoisie : CouleurLigne;
-            Sprite image;
-            if (entree.poulailler > 0)
-            {
-                var modelePoulailler = propriete ? propriete.ModelePoulailler(entree.poulailler) : null;
-                var emprisePoulailler = modelePoulailler ? modelePoulailler.GetComponent<Deplacable>() : null;
-                image = emprisePoulailler ? emprisePoulailler.Image : null;
-                string nomPoulailler = NomPoulailler(entree.poulailler);
-                ligne.nom.text = Langue.T(char.ToUpper(nomPoulailler[0]) + nomPoulailler.Substring(1));
-                ligne.description.text = Langue.T((modelePoulailler ? $"{modelePoulailler.MaxPoules} poules au plus · {modelePoulailler.NombreDeNids} nids" : "") + "\nClique pour l'installer.");
-            }
-            else if (entree.terrain > 0)
-            {
-                var niveau = reglages.Niveau(entree.terrain);
-                image = propriete ? propriete.ModeleTerrain(entree.terrain).GetComponent<Deplacable>().Image : null;
-                ligne.nom.text = Langue.T($"Pâturage niveau {entree.terrain}");
-                ligne.description.text = Langue.T($"{niveau.taille.x:0} × {niveau.taille.y:0} m · {niveau.maxBetes} bêtes max\nClique pour l'installer.");
-            }
-            else
-            {
-                var element = entree.element;
-                image = element.Image;
-                ligne.nom.text = Langue.T(char.ToUpper(element.Nom[0]) + element.Nom.Substring(1));
-                var paturage = element.GetComponent<Paturage>();
-                ligne.description.text = Langue.T((paturage
-                    ? $"{paturage.Taille.x:0} × {paturage.Taille.y:0} m · {paturage.CapaciteBetes} bêtes max"
-                    : element.Description) + "\nClique pour l'installer.");
-            }
-            ligne.image.sprite = image;
-            ligne.image.enabled = image;
-        }
-
-        // Une ligne par entrée du stock (créées à partir du modèle caché).
-        void ReconstruireListe()
-        {
-            foreach (var objet in objetsListe) Destroy(objet);
-            objetsListe.Clear();
-            lignes.Clear();
-            for (int i = 0; i < entrees.Count; i++)
-            {
-                var bouton = Instantiate(modeleLigne, listeElements);
-                bouton.gameObject.SetActive(true);
-                int index = i;
-                bouton.onClick.AddListener(() => Choisir(index));
-                objetsListe.Add(bouton.gameObject);
-                var t = bouton.transform;
-                lignes.Add(new Ligne
-                {
-                    fond = bouton.GetComponent<Image>(),
-                    image = t.Find("Image").GetComponent<Image>(),
-                    nom = t.Find("Nom").GetComponent<TMP_Text>(),
-                    description = t.Find("Description").GetComponent<TMP_Text>(),
-                });
-            }
-        }
-
-        // Clic molette maintenu : on « attrape » le sol et la vue suit la souris. La molette zoome
-        // (sauf au-dessus du panneau, où elle fait défiler la liste).
+        // Clic molette maintenu : on « attrape » le sol et la vue suit la souris. La molette zoome là où on regarde (sauf au-dessus de
+        // l'interface).
         void DeplacerVue(Mouse souris)
         {
-            if (souris == null) return;
-            Vector3 position = cameraJoueur.position;
-            // En route vers une zone (ou de retour) : la caméra glisse en douceur ; la saisir à la molette l'arrête.
-            if (cibleVue.HasValue)
+            if (souris.middleButton.isPressed) { focusVoulu = null; distanceVoulue = null; }
+            // clic droit maintenu : la vue tourne de gauche à droite autour du point regardé
+            if (souris.rightButton.isPressed && Mathf.Abs(souris.delta.ReadValue().x) > 0.01f)
             {
-                hauteurVoulue = null;
-                if (souris.middleButton.isPressed) cibleVue = null;
-                else
-                {
-                    position = Vector3.Lerp(position, cibleVue.Value, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
-                    if ((position - cibleVue.Value).sqrMagnitude < 0.0025f)
-                    {
-                        position = cibleVue.Value;
-                        cibleVue = null;
-                    }
-                    cameraJoueur.position = position;
-                    return;
-                }
+                lacetVoulu = null;
+                lacet = Mathf.Repeat(lacet + souris.delta.ReadValue().x * vitesseRotation, 360f);
             }
+            else if (lacetVoulu.HasValue)
+            {
+                lacet = Mathf.LerpAngle(lacet, lacetVoulu.Value, 1f - Mathf.Exp(-7f * Time.unscaledDeltaTime));
+                if (Mathf.Abs(Mathf.DeltaAngle(lacet, lacetVoulu.Value)) < 0.05f) { lacet = lacetVoulu.Value; lacetVoulu = null; }
+            }
+            float k = 1f - Mathf.Exp(-7f * Time.unscaledDeltaTime);
+            if (focusVoulu.HasValue)
+            {
+                focus = Vector3.Lerp(focus, focusVoulu.Value, k);
+                if ((focus - focusVoulu.Value).sqrMagnitude < 0.0004f) { focus = focusVoulu.Value; focusVoulu = null; }
+            }
+            var camera = CameraVue;
             if (souris.middleButton.isPressed)
             {
-                // Mètres de sol par pixel d'écran, à la hauteur de la caméra (vue de dessus).
-                var camera = cameraJoueur.GetComponent<Camera>();
-                float metresParPixel = 2f * position.y * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) / Screen.height;
+                float metresParPixel = 2f * distance * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1f, camera.pixelHeight);
                 Vector2 glisse = souris.delta.ReadValue();
-                position -= new Vector3(glisse.x, 0f, glisse.y) * metresParPixel;
+                var rotation = RotationVue;
+                Vector3 droite = rotation * Vector3.right, avant = Vector3.ProjectOnPlane(rotation * Vector3.forward, Vector3.up).normalized;
+                focus -= (droite * glisse.x + avant * glisse.y / Mathf.Max(0.3f, Mathf.Sin(inclinaisonVue * Mathf.Deg2Rad))) * metresParPixel;
             }
-            bool surUI = EventSystem.current && EventSystem.current.IsPointerOverGameObject();
-            float minimum = vueCadree ? 5f : limitesHauteur.x, maximum = Mathf.Max(minimum, HauteurMax);
+            // (hors de l'écran du moniteur, la molette ne zoome pas)
+            bool surUI = !ecran.ContenuEcran().Contains(souris.position.ReadValue()) || (EventSystem.current && EventSystem.current.IsPointerOverGameObject());
+            float minimum = DistanceMin, maximum = DistanceMax;
             if (!surUI)
             {
-                // Un cran de molette = un pas (la valeur brute varie selon la souris : 1 ou 120 par cran), et le pas est proportionnel à la
-                // hauteur : quelques crans suffisent pour passer de très haut à très près.
                 float brut = souris.scroll.ReadValue().y;
                 float crans = Mathf.Abs(brut) >= 60f ? brut / 120f : brut;
                 if (Mathf.Abs(crans) > 0.001f)
-                    hauteurVoulue = Mathf.Clamp((hauteurVoulue ?? position.y) * Mathf.Pow(facteurZoom, crans), minimum, maximum);
-            }
-            if (hauteurVoulue.HasValue)
-            {
-                var camera = cameraJoueur.GetComponent<Camera>();
-                // Le point du sol sous la souris reste sous la souris pendant le zoom (on zoome là où on regarde).
-                Vector2 ecran = souris.position.ReadValue();
-                bool point = PointDuSolSous(camera, position, ecran, out Vector3 avantZoom);
-                float cible = hauteurVoulue.Value;
-                position.y = Mathf.Abs(cible - position.y) < 0.02f ? cible : Mathf.Lerp(position.y, cible, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
-                if (point && PointDuSolSous(camera, position, ecran, out Vector3 apresZoom))
                 {
-                    position.x += avantZoom.x - apresZoom.x;
-                    position.z += avantZoom.z - apresZoom.z;
+                    distanceVoulue = Mathf.Clamp((distanceVoulue ?? distance) * Mathf.Pow(facteurZoom, crans), minimum, maximum);
+                    zoomSouris = true;
                 }
-                if (Mathf.Approximately(position.y, cible)) hauteurVoulue = null;
             }
-            cameraJoueur.position = position;
+            if (distanceVoulue.HasValue)
+            {
+                // en zoomant à la molette, le point du sol sous la souris reste sous la souris
+                Vector2 ecranSouris = souris.position.ReadValue() - cadreVue.min;
+                Vector3 avant = default;
+                bool garder = zoomSouris && SolSous(camera, ecranSouris, out avant);
+                float cible = distanceVoulue.Value;
+                distance = Mathf.Abs(cible - distance) < 0.02f ? cible : Mathf.Lerp(distance, cible, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
+                PlacerCamera();
+                if (garder && SolSous(camera, ecranSouris, out var apres)) focus += new Vector3(avant.x - apres.x, 0f, avant.z - apres.z);
+                if (Mathf.Approximately(distance, cible)) { distanceVoulue = null; zoomSouris = false; }
+            }
+            PlacerCamera();
         }
 
-        // La hauteur la plus haute où la caméra monte : celle qui cadre toute la propriété (avec un peu de marge), pas plus que « limitesHauteur ».
-        float HauteurMax
+        bool zoomSouris;
+
+        // La caméra de la vue au plus près (mètres) : 6 jusqu'au 2026-11-22, puis 3,5 (« un plan plus proche »).
+        const float DistanceMin = 3.5f;
+
+        // La distance la plus loin : celle qui cadre toute la propriété (avec un peu de marge), dans « limitesHauteur ».
+        float DistanceMax
         {
             get
             {
-                var camera = cameraJoueur ? cameraJoueur.GetComponent<Camera>() : null;
+                var camera = CameraVue;
                 if (!zone || !camera) return limitesHauteur.y;
                 float demi = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
-                float cadre = Mathf.Max(zone.Taille.y * 0.5f / demi, zone.Taille.x * 0.5f / (demi * Mathf.Max(0.1f, camera.aspect)));
+                float cadre = Mathf.Max(zone.Taille.x, zone.Taille.y) * 0.62f / (demi * Mathf.Min(1f, camera.aspect * 0.75f));
                 return Mathf.Clamp(cadre * margeDezoom, limitesHauteur.x, limitesHauteur.y);
             }
         }
 
-        // La hauteur où la molette amène la caméra (null : pas de zoom en cours).
-        float? hauteurVoulue;
-
-        // Le point du sol (y = 0) sous ce point de l'écran, pour une caméra à cette position (vue de dessus : sa rotation ne change pas).
-        bool PointDuSolSous(Camera camera, Vector3 positionCamera, Vector2 ecran, out Vector3 point)
+        // Le point du sol (y = 0) sous ce point de l'écran.
+        static bool SolSous(Camera camera, Vector2 ecran, out Vector3 point)
         {
-            Vector3 ancienne = cameraJoueur.position;
-            cameraJoueur.position = positionCamera;
             Ray rayon = camera.ScreenPointToRay(ecran);
-            cameraJoueur.position = ancienne;
             point = default;
             if (Mathf.Abs(rayon.direction.y) < 0.0001f) return false;
             float t = -rayon.origin.y / rayon.direction.y;

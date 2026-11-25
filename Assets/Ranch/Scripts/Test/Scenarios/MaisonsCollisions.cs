@@ -14,7 +14,7 @@ namespace Ranch.Tests
 
         public override IEnumerator Jouer(Banc banc)
         {
-            yield return banc.ChargerScene("Assets/Ranch/VitrineMaisons.unity");
+            yield return banc.ChargerScene("Assets/Ranch/Scenes/Vitrines/VitrineMaisons.unity");
             var maison = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).FirstOrDefault(t => t.name.StartsWith("PetiteMaison"));
             banc.Verifier(maison, "petite maison trouvée");
             if (!maison) yield break;

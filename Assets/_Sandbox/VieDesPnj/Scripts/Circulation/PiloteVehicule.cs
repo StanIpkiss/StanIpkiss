@@ -113,6 +113,8 @@ namespace Ranch
         float arreteDepuis = -1f;
         bool actif;
 
+        // Plus pressé que les autres (les Hill qui viennent voler) : sa vitesse en ligne droite ; 0 : celle de la ville.
+        public float AllureKmh { get; set; }
         public bool Actif => actif;
 
         // (2026-11-17, audit : une voiture bloquée devant laissait son PNJ assis pour toujours) Depuis combien de secondes il est ARRÊTÉ
@@ -320,7 +322,7 @@ namespace Ranch
             tourner = Mathf.Clamp(braquage / Mathf.Max(1f, v.BraquagePossible), -1f, 1f);
 
             // la vitesse voulue
-            float vVille = vitesseVilleKmh / 3.6f, voulue = vVille;
+            float vVille = (AllureKmh > 0f ? AllureKmh : vitesseVilleKmh) / 3.6f, voulue = vVille;
             float porteeVirage = anticipation + Mathf.Abs(vitesse) * 2f;
             float virage = AngleDevant(s, porteeVirage);
             voulue = Mathf.Min(voulue, Mathf.Lerp(vVille, vitesseVirageKmh / 3.6f, Mathf.Clamp01(virage / angleVirageSerre)));

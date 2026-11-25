@@ -157,6 +157,81 @@ namespace Ranch
             r.localScale = Vector3.one * echelle;
         }
 
+        // ───── les TÂCHES SUIVIES (2026-11-18, Benjamin : « chaque tâche doit désigner l'endroit dans la boussole avec l'objectif ») : une
+        // icône (comme celle de l'objectif) par tâche suivie qui a un lieu (Objectifs.Taches) ; derrière soi, au bord. Celle qu'on regarde
+        // (la plus proche du milieu, à moins de « ecartTexteTache » degrés) a son texte et sa distance écrits dessous. ─────
+        [Tooltip("Une tâche suivie dont l'icône est à moins de ces degrés du milieu de la boussole : son texte et sa distance s'écrivent dessous.")]
+        [SerializeField, Range(1f, 45f)] float ecartTexteTache = 12f;
+        readonly List<Objectifs.Tache> taches = new List<Objectifs.Tache>();
+        // Chaque icône de tâche a sa distance dessous, TOUJOURS (2026-11-18, Benjamin : « on doit voir à combien de mètres de l'objectif à
+        // chaque fois que l'objectif est visible »).
+        readonly List<(RectTransform icone, TMP_Text distance)> iconesTaches = new List<(RectTransform, TMP_Text)>();
+        readonly List<int> metresIcones = new List<int>();
+        TextMeshProUGUI texteTache;
+        string texteTacheAffiche;
+
+        static string Distance(int metres) => metres >= 1000 ? $"{metres / 1000f:0.0} km" : $"{metres} m";
+
+        void MontrerTaches(float cap, float demiLargeur, float demiChamp)
+        {
+            Objectifs.Taches(taches);
+            int n = 0, regardee = -1;
+            float meilleur = ecartTexteTache, xRegardee = 0f;
+            for (int i = 0; i < taches.Count; i++)
+            {
+                var t = taches[i];
+                if (!t.suivie || !t.aUnLieu) continue;
+                Vector3 vers = t.lieu - vue.transform.position;
+                vers.y = 0f;
+                float ecart = Mathf.DeltaAngle(cap, Mathf.Atan2(vers.x, vers.z) * Mathf.Rad2Deg);
+                float x = Mathf.Clamp(ecart / demiChamp, -1f, 1f) * demiLargeur;
+                if (n >= iconesTaches.Count)
+                {
+                    var copie = Instantiate(icone, icone.parent);
+                    copie.name = "Tâche";
+                    var d = Instantiate(texteDistance, texteDistance.rectTransform.parent);
+                    d.name = "Distance de la tâche";
+                    iconesTaches.Add((copie, d));
+                    metresIcones.Add(-1);
+                }
+                var (r, distance) = iconesTaches[n];
+                r.gameObject.SetActive(true);
+                r.anchoredPosition = new Vector2(x, icone.anchoredPosition.y);
+                distance.gameObject.SetActive(true);
+                var rd = distance.rectTransform;
+                rd.anchoredPosition = new Vector2(x, texteDistance.rectTransform.anchoredPosition.y);
+                int metres = Mathf.RoundToInt(vers.magnitude);
+                if (metres != metresIcones[n]) { metresIcones[n] = metres; distance.text = Distance(metres); }
+                n++;
+                if (Mathf.Abs(ecart) < meilleur) { meilleur = Mathf.Abs(ecart); regardee = i; xRegardee = x; }
+            }
+            for (int i = n; i < iconesTaches.Count; i++)
+            {
+                iconesTaches[i].icone.gameObject.SetActive(false);
+                iconesTaches[i].distance.gameObject.SetActive(false);
+            }
+
+            if (!texteTache)
+            {
+                texteTache = FabriqueUI.Texte(texteDistance.rectTransform.parent, "Tâche regardée", "", 18, TextAnchor.UpperCenter, Color.white);
+                texteTache.font = StyleRanch.Moyenne;
+                texteTache.textWrappingMode = TextWrappingModes.NoWrap;
+                FabriqueUI.Contourer(texteTache, new Color(0f, 0f, 0f, 0.85f));
+                var rt = texteTache.rectTransform;
+                rt.anchorMin = rt.anchorMax = texteDistance.rectTransform.anchorMin;
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.sizeDelta = new Vector2(600f, 26f);
+            }
+            bool montre = regardee >= 0;
+            if (texteTache.gameObject.activeSelf != montre) texteTache.gameObject.SetActive(montre);
+            if (!montre) return;
+            // Le texte de la tâche, sous sa distance.
+            string texte = taches[regardee].texte;
+            if (texte != texteTacheAffiche) texteTache.text = texteTacheAffiche = texte;
+            var rdist = texteDistance.rectTransform;
+            texteTache.rectTransform.anchoredPosition = new Vector2(xRegardee, rdist.anchoredPosition.y - rdist.sizeDelta.y * 0.5f - 2f);
+        }
+
         void LateUpdate()
         {
             if (!vue || !vue.isActiveAndEnabled) vue = Camera.main;
@@ -182,6 +257,7 @@ namespace Ranch
                 texteMission.gameObject.SetActive(!string.IsNullOrWhiteSpace(mission));
                 texteMission.text = Langue.T(mission);
             }
+            MontrerTaches(cap, demiLargeur, demiChamp);
             bool aObjectif = objectif.HasValue;
             icone.gameObject.SetActive(aObjectif);
             texteDistance.gameObject.SetActive(false);

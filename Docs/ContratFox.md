@@ -1,6 +1,6 @@
 # Le contrat des Fox (rachat de la dette)
 
-Relu le 2026-11-17 (audit : objectif de la secrétaire raté à l'échéance ; retour du bureau limité à `retourMax` ; puis l'aller à `allerMax`) ; avant : 2026-11-13
+Relu le 2026-11-18 (lieux des tâches du bureau) ; avant : 2026-11-17 (audit : objectif de la secrétaire raté à l'échéance ; retour du bureau limité à `retourMax` ; puis l'aller à `allerMax`) ; avant : 2026-11-13
 (création, demande de Benjamin ; puis le service de l'habitant). Codé, compile ; le rachat vu en jeu. Restent les
 livraisons (œufs, bête).
 
@@ -20,7 +20,9 @@ chez eux (agence, `Clans.md`). Chaque service fait : **Fox +3, Hill −1, Reed �
     secrétaire des Fox »** (2026-11-13, Benjamin : « le joueur peut oublier, partir ») : coché quand elle donne les services.
   - `DonnerServices()` (dialogue de la SECRÉTAIRE, 2026-11-13, Benjamin : « il parle à la secrétaire et elle lui dit ce qu'il faut
     faire ») : **un objectif par service, avec son nom** (Benjamin : « n'affiche pas 0/6, affiche chaque mission ») ; clés
-    `contrat_fox_<n>`. Plus tard : le joueur choisira ceux qu'il met en avant (le téléphone).
+    `contrat_fox_<n>`. Le joueur choisit celles qu'il suit dans le téléphone (2026-11-18, `Telephone.md`). **Lieux sur la boussole**
+    (2026-11-18, `AjouterAuBureau`) : « Parler à la secrétaire » et « Rapporter l'argent au patron » → l'agence « FOX REALTY » ; les
+    services n'ont pas encore de lieu (quelle maison : à décider).
   - `ServiceReussi(genre?)` : le premier service pas fait (de cette sorte) est fait, son objectif se coche ; statuts (gain Fox, pertes
     Hill et Reed, réglables) ; tous faits = `Rempli`.
   - Le jour de jeu dépasse `jourLimite` : `Rate`, croix rouge sur chaque service pas fait, Fox −`perteFoxParServiceManque` × manquants.

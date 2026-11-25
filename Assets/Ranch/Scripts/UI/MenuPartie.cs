@@ -73,6 +73,7 @@ namespace Ranch
 
         void ActualiserListe()
         {
+            // (la sauvegarde [F5] en premier, puis les parties nommées : Sauvegarde.Lister)
             parties = Sauvegarde.Lister(SceneManager.GetActiveScene().name);
             choisie = parties.Count > 0 ? 0 : -1;
         }
@@ -143,7 +144,7 @@ namespace Ranch
                 aEcraser = -1;
             }
             // Écraser une sauvegarde existante : on la choisit, puis un second clic confirme (l'ancienne reste en .bak).
-            if (parties.Count > 0)
+            if (parties.Exists(p => !p.automatique))
             {
                 GUILayout.Space(8f);
                 GUILayout.Label(Langue.T("Ou remplacer une sauvegarde :"));
@@ -151,6 +152,7 @@ namespace Ranch
                 for (int i = 0; i < parties.Count; i++)
                 {
                     var p = parties[i];
+                    if (p.automatique) continue;   // la sauvegarde [F5] : écrite par [F5], pas par ce menu
                     string texte = $"{p.nom}   ({p.date})  ·  {p.argent} €";
                     if (GUILayout.Toggle(aEcraser == i, texte, GUI.skin.button, GUILayout.Height(28f)) && aEcraser != i)
                     {
@@ -207,7 +209,9 @@ namespace Ranch
             for (int i = 0; i < parties.Count; i++)
             {
                 var p = parties[i];
-                string texte = $"{p.nom}\n{p.date}  ·  {p.argent} €";
+                // le temps de jeu de la partie (2026-11-18, Benjamin : « mes parties, tu vois le temps de jeu ? »)
+                string temps = p.stats != null ? $"  ·  {Formats.Duree(p.stats.dureeJeuSecondes)}" : "";
+                string texte = $"{p.nom}\n{p.date}  ·  {p.argent} €{temps}";
                 if (GUILayout.Toggle(choisie == i, texte, GUI.skin.button, GUILayout.Height(44f))) choisie = i;
             }
             GUILayout.EndScrollView();
@@ -224,7 +228,7 @@ namespace Ranch
                 GUILayout.Space(6f);
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button(Langue.T("Charger cette partie"), GUILayout.Height(34f))) Charger(p);
-                if (GUILayout.Button(Langue.T("Supprimer"), GUILayout.Height(34f), GUILayout.Width(110f)))
+                if (!p.automatique && GUILayout.Button(Langue.T("Supprimer"), GUILayout.Height(34f), GUILayout.Width(110f)))
                 {
                     Sauvegarde.Supprimer(p.fichier);
                     ActualiserListe();

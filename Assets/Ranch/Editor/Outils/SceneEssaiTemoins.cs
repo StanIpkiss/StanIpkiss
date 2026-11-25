@@ -6,14 +6,14 @@ using UnityEngine;
 namespace Ranch.Editeur
 {
     // « Ranch > Essais > Scène d'essai des témoins » (2026-11-14, Benjamin : « on fera des tests dans une scène »). Ouvre
-    // Assets/Ranch/Essais/Temoins.unity (la crée la première fois ; « Refaire… » la reconstruit) : un sol, l'heure (jour et nuit), le joueur
+    // Assets/Ranch/Scenes/Essais/Temoins.unity (la crée la première fois ; « Refaire… » la reconstruit) : un sol, l'heure (jour et nuit), le joueur
     // et son interface, une voiture garée qu'on peut voler (VoitureVolable : forcer la portière), et quatre habitants qui se promènent
     // autour (PromeneurResidences), chacun avec un CARACTÈRE différent (CaractereIci) : honnête, peureux, dur, je-m'en-foutiste. Le
     // panneau « Essai des témoins » (EssaiTemoins) : ses boutons et ce que fait chaque témoin, en Play.
     // Rien du jeu n'est touché ; la scène d'avant est proposée à l'enregistrement.
     public static partial class ConstructeurScene
     {
-        const string CheminEssaiTemoins = "Assets/Ranch/Essais/Temoins.unity";
+        const string CheminEssaiTemoins = "Assets/Ranch/Scenes/Essais/Temoins.unity";
 
         [OutilRanch("Ranch/Essais/Scène d'essai des témoins")]
         static void OuvrirEssaiTemoins()
@@ -57,6 +57,7 @@ namespace Ranch.Editeur
         {
             EditorApplication.delayCall += () =>
             {
+                RegroupementScenes.Regrouper();   // (déplacée : pas manquante)
                 if (File.Exists(CheminEssaiTemoins) || EditorApplication.isPlayingOrWillChangePlaymode || SessionState.GetBool("Ranch.EssaiTemoinsTente", false)) return;
                 SessionState.SetBool("Ranch.EssaiTemoinsTente", true);
                 var ouverte = UnityEngine.SceneManagement.SceneManager.GetActiveScene();

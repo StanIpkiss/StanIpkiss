@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Ranch
+{
+    // LA SAUVEGARDE D'UN EMPLOYÉ (2026-11-25, Benjamin : « si j'embauche un employé, que je save et que je relance, tout disparaît ? » ;
+    // Docs/Employes.md) : l'embauche, son salaire, sa loyauté, sa paie et sa prime, s'il râle, un refus, son terrain, ses tâches et où il est.
+    // Ce qu'il porte est sauvé dans le rangement où il l'a pris, sinon à ses pieds (Sauvegarde.SauverObjetsPortes) ; au chargement il reprend sa journée, les mains libres.
+    [Serializable]
+    public class EmployeSauve
+    {
+        public string chemin, nom;
+        public Vector3 position;
+        public float rotationY;
+        public bool recrute, loyauteVerrouillee;
+        public int salaire;
+        public float loyaute;
+        public int jourPaye, jourCompte, jourRale, jourPrime, jourRefus;
+        public LieuSauve terrain = new LieuSauve();
+        public List<TacheSauvee> taches = new List<TacheSauvee>();
+    }
+
+    [Serializable]
+    public class TacheSauvee
+    {
+        public int type;
+        public LieuSauve zone = new LieuSauve(), prise = new LieuSauve(), lieu = new LieuSauve(), provision = new LieuSauve(), depot = new LieuSauve();
+    }
+
+    // Un endroit du ranch (un abreuvoir, un coffre, un poulailler…) retrouvé après un chargement : son genre, et où il est.
+    [Serializable]
+    public class LieuSauve
+    {
+        public string genre = "";   // vide : aucun
+        public string chemin = "";
+        public Vector3 position;
+
+        static readonly (string genre, Type type)[] Genres =
+        {
+            ("stockage", typeof(Stockage)), ("brouette", typeof(Brouette)), ("poulailler", typeof(Poulailler)), ("paturage", typeof(Paturage)),
+            ("box", typeof(BoxCheval)), ("abreuvoir", typeof(Abreuvoir)), ("ratelier", typeof(Ratelier)), ("mangeoire", typeof(Mangeoire)),
+            ("source", typeof(Source)), ("grange", typeof(Grange)), ("terrain", typeof(ZoneRanch)),
+        };
+
+        public static LieuSauve De(Component c)
+        {
+            var l = new LieuSauve();
+            if (!c) return l;
+            foreach (var (genre, type) in Genres)
+                if (type.IsInstanceOfType(c))
+                {
+                    l.genre = genre;
+                    l.chemin = Sauvegarde.CheminDe(c.transform);
+                    l.position = c.transform.position;
+                    return l;
+                }
+            Debug.LogWarning($"Ranch : sauvegarde : un lieu de travail de genre inconnu ({c.GetType().Name}) n'est pas sauvé.", c);
+            return l;
+        }
+
+        // Le même genre, exactement là ; sinon du même nom, au plus près (3 m) ; sinon au plus près (1,5 m). Null : plus là.
+        public Component Retrouver()
+        {
+            if (string.IsNullOrEmpty(genre)) return null;
+            Type type = null;
+            foreach (var g in Genres) if (g.genre == genre) type = g.type;
+            if (type == null) return null;
+            Component exact = null, memeNom = null, proche = null;
+            float dExact = 0.3f, dNom = 3f, dProche = 1.5f;
+            foreach (var o in UnityEngine.Object.FindObjectsByType(type, FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                var c = o as Component;
+                if (!c) continue;
+                float d = Vector3.Distance(c.transform.position, position);
+                if (d < dExact) { dExact = d; exact = c; }
+                if (d < dProche) { dProche = d; proche = c; }
+                if (d < dNom && Sauvegarde.CheminDe(c.transform) == chemin) { dNom = d; memeNom = c; }
+            }
+            return exact ? exact : memeNom ? memeNom : proche;
+        }
+    }
+
+    public partial class Employe
+    {
+        public EmployeSauve Sauver()
+        {
+            var s = new EmployeSauve
+            {
+                chemin = Sauvegarde.CheminDe(transform), nom = nom, position = transform.position, rotationY = transform.eulerAngles.y,
+                recrute = Recrute, salaire = salaireConclu, loyaute = loyaute, loyauteVerrouillee = loyauteVerrouillee,
+                jourPaye = jourPaye, jourCompte = jourCompte, jourRale = jourRale, jourPrime = jourDernierePrime, jourRefus = jourRefus,
+                terrain = LieuSauve.De(terrain),
+            };
+            if (Recrute)
+                foreach (var t in taches)
+                    s.taches.Add(new TacheSauvee
+                    {
+                        type = (int)t.type, zone = LieuSauve.De(t.Zone), prise = LieuSauve.De(t.Prise), lieu = LieuSauve.De(t.Lieu),
+                        provision = LieuSauve.De(t.Provision), depot = LieuSauve.De(t.Depot),
+                    });
+            return s;
+        }
+
+        // Les choses qu'il porte, et le rangement où il les a prises (null : on ne sait pas). La brouette qu'il pousse est sauvée avec les autres.
+        public IEnumerable<(IObjetInventaire objet, Stockage rangement)> ObjetsPortes()
+        {
+            if (Seau) yield return (Seau, PriseDe(TypeTache.Eau));
+            if (panier) yield return (panier, coffreDuPanier ? coffreDuPanier : PriseDe(TypeTache.Oeufs));
+            if (sac) yield return (sac, PriseDe(TypeTache.Graines));
+        }
+
+        Stockage PriseDe(TypeTache type)
+        {
+            foreach (var t in taches) if (t.TypeConnu && t.type == type && t.Rangement) return t.Rangement;
+            return null;
+        }
+
+        // Chacun retrouvé par son chemin (puis son nom).
+        public static void RestaurerTous(List<EmployeSauve> sauves)
+        {
+            var libres = new List<Employe>(tous);
+            foreach (var s in sauves)
+            {
+                var e = libres.Find(x => x && x.Nom == s.nom && Sauvegarde.CheminDe(x.transform) == s.chemin);
+                if (!e) e = libres.Find(x => x && x.Nom == s.nom);
+                if (!e)
+                {
+                    if (s.recrute) Debug.LogWarning($"Ranch : sauvegarde : l'employé « {s.nom} » n'est plus dans la scène : il n'est pas repris.");
+                    continue;
+                }
+                libres.Remove(e);
+                try { e.Restaurer(s); }
+                catch (Exception erreur) { Debug.LogError($"Ranch : sauvegarde : l'employé « {s.nom} » n'est repris qu'en partie : {erreur}", e); }
+                if (s.recrute) Debug.Log($"Ranch : sauvegarde : {s.nom} travaille toujours pour John (loyauté {e.Loyaute:0}, {e.Salaire} $/jour, {e.Taches.Count} tâche(s)).", e);
+            }
+        }
+
+        public void Restaurer(EmployeSauve s)
+        {
+            jourRefus = s.jourRefus;
+            if (!s.recrute) return;
+            Recrute = true;
+            salaireConclu = s.salaire;
+            loyaute = Mathf.Clamp(s.loyaute, 0f, 100f);
+            loyauteVerrouillee = s.loyauteVerrouillee;
+            jourPaye = s.jourPaye;
+            jourCompte = s.jourCompte;
+            jourRale = s.jourRale;
+            jourDernierePrime = s.jourPrime;
+            terrain = s.terrain != null ? s.terrain.Retrouver() as ZoneRanch : null;
+            posteGarde = null;
+            taches.Clear();
+            foreach (var t in s.taches)
+            {
+                if (TachesPleines) break;
+                var tache = new TacheEmploye
+                {
+                    type = (TypeTache)t.type, Zone = t.zone.Retrouver(), Prise = t.prise.Retrouver(), Lieu = t.lieu.Retrouver(),
+                    Provision = t.provision.Retrouver(), Depot = t.depot.Retrouver() as Stockage,
+                };
+                // ce qui n'est plus là (ou n'est plus dans sa zone) : à choisir de nouveau au PC
+                if (!tache.Zone) { tache.Lieu = null; tache.Provision = null; tache.Depot = null; }
+                else if (tache.Lieu && !TacheEmploye.LieuxDe(tache.Zone).Contains(tache.Lieu)) { tache.Lieu = null; tache.Provision = null; tache.Depot = null; }
+                if (tache.Lieu && tache.Prise && !TacheEmploye.PriseConvient(tache.type, tache.Prise)) tache.Prise = null;
+                taches.Add(tache);
+                if (!tache.Complete)
+                    Debug.LogWarning($"Ranch : sauvegarde : une tâche de {nom} n'est pas complète après le chargement ({tache.EtapeSuivante}) : à finir au PC.", this);
+            }
+            // là où il était
+            if (Corps) Corps.Teleporter(s.position, Quaternion.Euler(0f, s.rotationY, 0f) * Vector3.forward);
+            else transform.SetPositionAndRotation(s.position, Quaternion.Euler(0f, s.rotationY, 0f));
+        }
+    }
+}

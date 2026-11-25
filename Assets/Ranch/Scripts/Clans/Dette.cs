@@ -8,13 +8,19 @@ namespace Ranch
     //    suivant, en dormant). Payer plus est possible : la dette baisse d'autant.
     //  - Échéance manquée : le montant non payé passe sur l'échéance suivante, plus une pénalité (% du manque) ajoutée à la dette.
     //    (Les saisies de bêtes par les Hill : une étape à part, pas encore.)
-    //  - Objectif à gauche : « Payer la banque » ; coché quand l'échéance de la semaine est payée ; croix rouge si elle est manquée.
+    //  - Objectif à gauche (et sur le téléphone) : « Payer la banque : 1 600 $ avant dimanche » ; coché quand l'échéance de la semaine est payée ; croix rouge si elle est manquée.
     // Posé tout seul dans les scènes de ReglagesRanch.scenesAvecDette (la carte principale). Un seul pour la partie (coop : la dette du
     // ranch, comme l'argent).
     public class Dette : MonoBehaviour
     {
         public const string CleObjectif = "dette_hill";
-        const string TexteObjectif = "Payer la banque";
+        const string TexteObjectifCourt = "Payer la banque";
+        // « Payer la banque : 1 600 $ avant dimanche » (2026-11-18, Benjamin : un vrai but, avec le montant et le jour) : ce qui reste à payer
+        // cette semaine et le nom du dernier jour (Temps.NomDuJour : le jour 1 est un lundi). Réécrit quand le montant change.
+        string TexteObjectif => ResteCetteSemaine > 0
+            ? $"Payer la banque : {Montant(ResteCetteSemaine)} $ avant {Temps.NomDuJour(JourLimite)}"
+            : TexteObjectifCourt;
+        string texteAffiche;
 
         static Dette instance;
 
@@ -68,7 +74,7 @@ namespace Ranch
 
         int JoursParSemaine => reglages ? Mathf.Max(1, reglages.joursParSemaine) : 7;
         int SemaineActuelle => temps ? (temps.Jour - 1) / JoursParSemaine : 0;
-        int Echeance => reglages ? reglages.echeanceParSemaine : 1600;
+        int Echeance => reglages ? reglages.echeanceParSemaine : 1000;
 
         // ───── Payer (le banquier, le dialogue) ─────
 
@@ -100,7 +106,7 @@ namespace Ranch
             instance.rachetee = true;
             instance.reafficherA = -1f;
             instance.etatObjectif = EtatObjectif.Finie;
-            Objectifs.Ajouter(CleObjectif, TexteObjectif);   // (déjà affiché d'habitude ; sinon il apparaît pour être coché)
+            Objectifs.Ajouter(CleObjectif, instance.texteAffiche ?? TexteObjectifCourt);   // (déjà affiché d'habitude ; sinon il apparaît pour être coché)
             Objectifs.Cocher(CleObjectif);
             return true;
         }
@@ -117,7 +123,7 @@ namespace Ranch
             instance.effacee = true;
             instance.reafficherA = -1f;
             instance.etatObjectif = EtatObjectif.Finie;
-            Objectifs.Ajouter(CleObjectif, TexteObjectif);
+            Objectifs.Ajouter(CleObjectif, instance.texteAffiche ?? TexteObjectifCourt);
             Objectifs.Cocher(CleObjectif);
             return true;
         }
@@ -176,7 +182,7 @@ namespace Ranch
             reglages = ReglagesRanch.Charges;
             temps = FindAnyObjectByType<Temps>();
             if (!temps) Debug.LogWarning("Ranch : pas d'horloge (Temps) dans la scène : la dette reste à la semaine 1.", this);
-            restant = reglages ? reglages.detteDepart : 4800;
+            restant = reglages ? reglages.detteDepart : 3000;
             semaine = SemaineActuelle;
             aPayerSemaine = Mathf.Min(Echeance, restant);
             payeSemaine = 0;
@@ -188,6 +194,7 @@ namespace Ranch
         {
             if (!commencee) return;
             while (semaine < SemaineActuelle) FinirSemaine();
+            NotifierRetards();
             if (reafficherA >= 0f && Time.time >= reafficherA)
             {
                 reafficherA = -1f;
@@ -210,23 +217,68 @@ namespace Ranch
                 restant += penalite;
                 aPayerSemaine = Mathf.Min(Echeance + manque + penalite, restant);
                 Debug.Log($"Ranch : échéance manquée ({manque} $) : +{penalite} $ de pénalité, dette {restant} $, à payer cette semaine {aPayerSemaine} $.");
-                Objectifs.Echouer(CleObjectif, TexteObjectif);
+                // Le RETOUR attend que le jeu reparte (2026-11-18, Benjamin : « je n'ai aucun feedback de la dette ! » : la semaine passe en
+                // dormant, sous l'écran noir du bilan de la nuit, jeu en pause : la croix rouge s'y effaçait sans être vue).
+                retardsANotifier.Add((semaine, manque, penalite, aPayerSemaine, JourLimite));
+                notifierApres = Time.time + 1f;   // (Time.time ne passe pas pendant le bilan, en pause : 1 s de jeu APRÈS sa fermeture)
                 etatObjectif = EtatObjectif.Aucun;
-                reafficherA = Time.time + 3.5f;   // la croix rouge s'efface, puis l'objectif de la nouvelle semaine
                 return;
             }
             aPayerSemaine = Mathf.Min(Echeance, restant);
             MettreAJourObjectif();
         }
 
+        // Le lieu de la tâche (la boussole, 2026-11-18) : la banque des Hill, le bâtiment « HILL NATIONAL BANK » de Beckwood.
+        public const string NomBanque = "HILL NATIONAL BANK";
+        Transform banque;
+        bool banqueCherchee;
+
+        void PlacerObjectif()
+        {
+            if (!banqueCherchee)
+            {
+                banqueCherchee = true;
+                var b = GameObject.Find(NomBanque);
+                banque = b ? b.transform : null;
+                if (!banque) Debug.LogWarning($"Ranch : dette : pas de « {NomBanque} » dans la scène : la tâche « Payer la banque » n'a pas de lieu sur la boussole.", this);
+            }
+            if (banque) Objectifs.Placer(CleObjectif, banque);
+        }
+
+        // ───── Le retour d'une échéance manquée, une fois le jeu reparti (le bilan de la nuit fermé) ─────
+        // La croix rouge sur la tâche (« Échéance manquée »), puis la tâche de la nouvelle semaine ; et un MESSAGE de la banque sur le
+        // téléphone (TelephoneJoueur.MessageRetardBanque : le montant manqué, la pénalité, ce qu'il faut payer et avant quel jour).
+        readonly System.Collections.Generic.List<(int semaine, int manque, int penalite, int aPayer, int jourLimite)> retardsANotifier =
+            new System.Collections.Generic.List<(int, int, int, int, int)>();
+
+        float notifierApres;
+
+        void NotifierRetards()
+        {
+            if (retardsANotifier.Count == 0 || Time.timeScale <= 0f || Sauvegarde.Reprise || Time.time < notifierApres) return;
+            foreach (var r in retardsANotifier)
+                TelephoneJoueur.Recevoir(TelephoneJoueur.CleRetardBanque(r.semaine, r.manque, r.penalite, r.aPayer, r.jourLimite));
+            retardsANotifier.Clear();
+            Objectifs.Echouer(CleObjectif, "Échéance manquée");
+            reafficherA = Time.time + 3.5f;   // la croix rouge s'efface, puis l'objectif de la nouvelle semaine
+        }
+
         void MettreAJourObjectif()
         {
-            if (reafficherA >= 0f) return;   // la croix d'une échéance manquée est encore là
+            if (reafficherA >= 0f || retardsANotifier.Count > 0) return;   // la croix d'une échéance manquée est encore là (ou va venir)
             var voulu = restant <= 0 ? EtatObjectif.Finie : ResteCetteSemaine <= 0 ? EtatObjectif.Paye : EtatObjectif.APayer;
+            // Un paiement partiel : l'objectif reste, avec le nouveau montant.
+            if (voulu == EtatObjectif.APayer && etatObjectif == EtatObjectif.APayer && texteAffiche != TexteObjectif)
+            {
+                texteAffiche = TexteObjectif;
+                Objectifs.Ajouter(CleObjectif, texteAffiche);
+                PlacerObjectif();
+                return;
+            }
             if (voulu == etatObjectif) return;
             var avant = etatObjectif;
             etatObjectif = voulu;
-            if (voulu == EtatObjectif.APayer) Objectifs.Ajouter(CleObjectif, TexteObjectif);
+            if (voulu == EtatObjectif.APayer) { Objectifs.Ajouter(CleObjectif, texteAffiche = TexteObjectif); PlacerObjectif(); }
             else if (avant == EtatObjectif.APayer && !rachetee && !effacee) Objectifs.Cocher(CleObjectif);
             else Objectifs.Retirer(CleObjectif);   // une sauvegarde relue (payée ou rachetée) : rien à montrer
         }
@@ -247,7 +299,7 @@ namespace Ranch
         public static void EssaiRemettre()
         {
             if (!instance) return;
-            instance.restant = instance.reglages ? instance.reglages.detteDepart : 4800;
+            instance.restant = instance.reglages ? instance.reglages.detteDepart : 3000;
             instance.rachetee = false;
             instance.effacee = false;
             instance.semaine = instance.SemaineActuelle;

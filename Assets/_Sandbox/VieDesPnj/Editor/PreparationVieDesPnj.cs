@@ -22,7 +22,7 @@ namespace Ranch.Editeur
         const string Source = @"D:\Blender\Projects\MyRanch\Personnages\Parts";
         const string CheminCatalogue = Racine + "/CataloguePiecesPnj.asset";
         const string CheminPrefab = Racine + "/Prefabs/PnjModulaire.prefab";
-        const string CheminScene = Racine + "/Scenes/VieDesPnj_Essai.unity";
+        const string CheminScene = "Assets/Ranch/Scenes/Essais/VieDesPnj_Essai.unity";
         const string CheminFbxJoueur = "Assets/Ranch/Modeles/Joueur/Joueur.fbx";
         const string CheminControleur = "Assets/Ranch/Modeles/Joueur/JoueurCorps.controller";
         const string CheminMateriau = "Assets/Ranch/Genere/Materiaux/JoueurCouleurs.mat";

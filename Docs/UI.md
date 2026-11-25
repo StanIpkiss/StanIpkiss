@@ -1,7 +1,7 @@
 # Interface : HUD, menus, fiches, boussole
 
 Dossier : `Assets/Ranch/Scripts/UI/`. Textes en TextMeshPro, tous passés par `Langue.T` (voir `Langue.md`).
-Relu le 2026-11-17 (audit : sons manquants, textes d'aide retirés, canvas des menus) ; avant : 2026-11-12.
+Relu le 2026-11-18 (tâches suivies : objectifs avec un lieu, boussole) ; avant : 2026-11-17 (audit : sons manquants, textes d'aide retirés, canvas des menus).
 
 ## Règles de Benjamin (toujours valables)
 
@@ -17,6 +17,7 @@ Relu le 2026-11-17 (audit : sons manquants, textes d'aide retirés, canvas des m
 - Couleurs (crème, brun, or, `OrClair`), polices (`Titre` : Merriweather ; `Courante`, `Moyenne`, `Grasse` : Source Sans 3 ; converties pour TextMesh Pro à la première demande, toutes langues), images (`Image(nom)`, `Dessin`), panneaux arrondis (`Arrondi`). Tout se charge depuis `Resources/Polices` et `Resources/Fiche` : rien à régler dans une scène.
 - **Relief** dessiné par code à la taille de chaque élément : `Relief` (dégradé, bordure, reflet ; `densite` plus basse pour une grande surface), `Rainure`, `Remplissage`, `Surface`.
 - **Survol** (`Survol`, `OrClair`, `Approcher`, `Grossir`) : un miel chaud au lieu du blanc, transition douce, léger grossissement autour du centre.
+  Un bouton Unity : `GrossiAuSurvol.Poser(bouton)` (grossit sous la souris, pas grisé) ; le miel par son `ColorBlock` (`highlightedColor = Survol`).
 
 ## Sons de l'interface (`SonsInterface`, `SonsDeLInterface`)
 
@@ -76,6 +77,11 @@ Règle de Benjamin (exception voulue à « aucun texte d'aide ») :
 - **Phrase courte, en gras, à gauche, un peu au-dessus du milieu** (140 px de référence), avec une **case** ; fait : case **cochée** (deux traits verts), texte **vert**, puis fondu (1,4 s + 0,5 s).
 - Un objectif dit **quoi faire, jamais quelle touche**, et c'est un **vrai but** à finir, pas chaque action pour y arriver (refusé : « Poser la couverture », une ligne par pièce ou par étape), jamais un constat ou une explication.
 - API : `Objectifs.Ajouter(clé, texte)`, `Cocher(clé)`, `Retirer(clé)` (effacé sans coche), `Echouer(clé, raison)` (croix rouge, raison en rouge, 2,5 s) ; `Affiche`, `Coche`, `Texte` pour les essais. Créé tout seul (un canvas par-dessus le jeu).
+- **Tâches suivies** (2026-11-18, Benjamin : « que le joueur puisse gérer ses tâches comme bon lui semble ; chaque tâche doit désigner
+  l'endroit dans la boussole avec l'objectif ») : `Placer(clé, point | Transform)` donne son lieu à une tâche (après `Ajouter`) ;
+  `Suivre(clé, oui)` / `Suivie(clé)` : le joueur l'allume ou l'éteint dans le téléphone (Tâches). Éteinte : plus écrite à gauche (sans
+  laisser de trou) ni marquée sur la boussole. Retenu par la clé, sauvé (`Cachees`, `RestaurerCachees`, `Partie.tachesCachees`).
+  `Taches(liste)` : les tâches en cours (clé, texte traduit, suivie, lieu), lues par le téléphone et la boussole.
 - Branché : séances de compétences (`EducationCheval` : lieu + « … • • • »), `SeanceCorde`, `SeanceDesensibilisation`, `SeanceTroupeau` (« Aller à la carrière », puis le but), rodéo (« Rester sur le cheval », `Cheval`, `ChevalCompetences`).
 
 ## La roue d'actions : SUPPRIMÉE (2026-11-14)
@@ -123,7 +129,7 @@ d'essai pour voir le rendu, puis le cheval ; validé, elle a remplacé la roue p
   monte, ça suffit »). [E] ouvre, molette, [E] fait ; une seule action : [E] la fait tout de suite. Échap n'y est pas branché (il ouvre la pause) : « Retour » ou
   regarder ailleurs. Texte : une seule police pour toutes les lignes (la choisie en gras) — changer de police sous un contour mélangeait les
   lettres.
-- Essai : « Ranch > Essais > Scène d'essai du choix des actions » (`Assets/Ranch/Essais/ChoixActions.unity`, `EssaiChoixActions`) : la souris
+- Essai : « Ranch > Essais > Scène d'essai du choix des actions » (`Assets/Ranch/Scenes/Essais/ChoixActions.unity`, `EssaiChoixActions`) : la souris
   tourne la vue ; seul le CUBE en face a des actions (le regarder pour que [E] ouvre ; regarder ailleurs referme) ; molette, [E], Échap,
   [1] [2] [3] (3, 5 dont une grisée, 2 actions).
 
@@ -135,7 +141,10 @@ d'essai pour voir le rendu, puis le cheval ; validé, elle a remplacé la roue p
 - **MenuStockage** + **CaseGlissable** : voir `Stockage.md`.
 - **MenuBoucher** (+ `IconesBoucher`, `PortraitBete`), **MenuVente**, **MenuMagasin** et dérivés : voir `Commerces.md`. Listes qui défilent (bêtes du boucher, produits de `MenuCommerce`) : une ligne n'est survolée ou cliquée que si la souris est aussi dans la fenêtre de la liste (`SurLigne`, `SurProduit`). `PortraitBete.Detruire()` rend sa texture et sa caméra quand le menu du boucher est détruit.
 - **MenuBilanJournee** (MenuPnj, ouvert par le lit) : écran noir, « N jours au ranch », gain ou perte du jour ; jeu en pause (`Pause.Demander`) jusqu'à « Continuer » ; [E] et Échap ne ferment pas.
-- **Boussole** (en haut) : points cardinaux qui défilent avec le cap (nord = +Z), icône orange de l'objectif (au bord si derrière), distance sous 50 m, ligne de mission dessous. `Boussole.Viser(point, mission)` / `Effacer()` (statiques, remis à zéro à chaque Play). Utilisée par le tutoriel de Stanley.
+- **Boussole** (en haut) : points cardinaux qui défilent avec le cap (nord = +Z), icône orange de l'objectif (au bord si derrière), distance sous 50 m, ligne de mission dessous. `Boussole.Viser(point, mission)` / `Effacer()` (statiques, remis à zéro à chaque Play). Utilisée par le tutoriel de Stanley. **Tâches
+  suivies** (2026-11-18) : une icône de plus par tâche suivie qui a un lieu (`Objectifs.Taches`), avec **toujours** sa distance dessous
+  (Benjamin : « on doit voir à combien de mètres de l'objectif à chaque fois que l'objectif est visible » ; « 340 m », « 1.2 km ») ; celle
+  qu'on regarde (à moins de `ecartTexteTache` 12° du milieu) a aussi son texte écrit sous la distance.
 - **FlouDeFond** : Volume global de profondeur de champ créé à la demande, en fondu ; allume le post-traitement de la caméra le temps du flou.
 - **AffichageHeure** : PROVISOIRE, l'heure en bas à gauche (objet « Heure » ; à supprimer avec le script).
 - **InterfaceCinematique** (tutoriel de Stanley) : bandes noires, réplique lettre par lettre (`Dire(qui, texte, attendre)`, `ToutEcrit`, `EcrireTout`, `Taire`), écran noir (`Noir`, `Fondu`), titre (`Titre`).

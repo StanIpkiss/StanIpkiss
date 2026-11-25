@@ -19,7 +19,7 @@ namespace Ranch.Tests
 
         public override IEnumerator Jouer(Banc banc)
         {
-            yield return banc.ChargerScene("Assets/Ranch/VitrineMaisons.unity");
+            yield return banc.ChargerScene("Assets/Ranch/Scenes/Vitrines/VitrineMaisons.unity");
             var lumieres = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.type != LightType.Directional).ToList();
             banc.Note($"{lumieres.Count} lumières de luminaires : {string.Join(", ", lumieres.Select(l => l.transform.parent ? l.transform.parent.name : l.name).Distinct())}");
             banc.Verifier(lumieres.Count >= 17, $"les 17 luminaires posés ont leur lumière ({lumieres.Count})");

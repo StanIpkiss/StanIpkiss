@@ -156,11 +156,14 @@ namespace Ranch.Editeur
                             if (c.choix.Count > 0 || etapesAuMenu.Count > 0) sb.AppendLine($"<<{PontYarn.RetenirCarte} \"{titre}_{c.id}\">>");
                             // toujours un nom devant (sinon un « : » dans le texte serait pris pour un nom) ; « PNJ » = le PNJ à qui l'on parle
                             var qui = c.qui ? c.qui : g.personnage;
-                            string ligne = (qui ? Echapper(qui.nom).Replace(":", "") : PresentateurDialogueRanch.NomDuPnj) + ": " + AvecTrous(c.texte);
+                            string ligne = (qui ? Echapper(qui.nom).Replace(":", "") : PresentateurDialogueRanch.NomDuPnj) + ": " + AvecTrous(string.IsNullOrWhiteSpace(c.texte) ? "" : c.texte);
                             // la fiche de qui parle : le jeu y lit son nom du moment (un personnage renommé l'est aussi ici)
                             if (qui) ligne += $" #{PresentateurDialogueRanch.EtiquetteQui}{qui.Identifiant}";
                             float duree = c.duree > 0f ? c.duree : c.auto ? 2f : 0f;   // une carte pas encore convertie (ancien « 2 s ») : 2 s
                             if (duree > 0f) ligne += $" #{PresentateurDialogueRanch.EtiquetteDuree}{duree.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+                            // « Choix tout de suite » : les choix avec la phrase ; sans texte : les choix seuls (pas de « … »)
+                            if (c.choixDirects && (c.choix.Count > 0 || etapesAuMenu.Count > 0))
+                                ligne += $" #{PresentateurDialogueRanch.EtiquetteDirect}" + (string.IsNullOrWhiteSpace(c.texte) ? $" #{PresentateurDialogueRanch.EtiquetteSansTexte}" : "");
                             sb.AppendLine(ligne);
                             if (c.choix.Count > 0 || etapesAuMenu.Count > 0)
                             {

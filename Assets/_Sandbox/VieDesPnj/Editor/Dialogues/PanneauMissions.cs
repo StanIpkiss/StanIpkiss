@@ -77,7 +77,12 @@ namespace Ranch.Editeur
 
         void RemplirAccueil()
         {
-            contenuAccueil.Add(GrandTitre(graphe.personnage ? graphe.personnage.nom : graphe.titre));
+            contenuAccueil.Add(GrandTitre(graphe.personnage ? graphe.personnage.nom : NomSysteme(graphe)));
+            if (!graphe.personnage)
+            {
+                contenuAccueil.Add(Section("Dans la liste"));
+                contenuAccueil.Add(BlocDansLaListe());
+            }
 
             contenuAccueil.Add(Section("Dialogue de base"));
             var rangeeBase = Rangee();

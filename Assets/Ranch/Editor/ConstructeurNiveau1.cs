@@ -11,7 +11,7 @@ namespace Ranch.Editeur
     // Réutilise les briques de la scène de test et du tutoriel (même classe, autres fichiers).
     public static partial class ConstructeurScene
     {
-        const string CheminNiveau1 = "Assets/Ranch/Niveau1.unity";
+        const string CheminNiveau1 = "Assets/Ranch/Scenes/Niveau1.unity";
         static string CleVersionNiveau1 => "Ranch.VersionNiveau1." + Application.dataPath;
 
 

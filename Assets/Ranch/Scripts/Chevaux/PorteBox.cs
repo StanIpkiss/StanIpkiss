@@ -5,7 +5,8 @@ namespace Ranch
     // La porte d'un box : deux vantaux (bois en bas, barreaux en haut) qui coulissent chacun vers son côté, sur la façade, pour ouvrir
     // le passage. [E] l'ouvre ou la ferme ; elle ne se ferme pas sur quelqu'un (joueur, cheval, bête) qui est dans l'embrasure.
     // Repère : celui du box, la porte au milieu de la façade (côté +Z). Les vantaux ont chacun un collider qui bloque quand ils sont fermés.
-    public class PorteBox : MonoBehaviour, IInteractif
+    // Un employé l'ouvre et la referme aussi (IPassage) : s'il y a quelqu'un dans l'embrasure, elle se ferme dès que c'est libre.
+    public class PorteBox : MonoBehaviour, IInteractif, IPassage
     {
         [Tooltip("Les deux vantaux : ils coulissent chacun vers son côté (le gauche vers -X, le droit vers +X).")]
         [SerializeField] Transform vantailGauche, vantailDroit;
@@ -34,6 +35,7 @@ namespace Ranch
 
         void Update()
         {
+            if (aFermer && !Bloquee()) { aFermer = false; Ouverte = false; }
             float but = Ouverte ? 1f : 0f;
             if (Mathf.Approximately(ouverture, but)) return;
             ouverture = Mathf.MoveTowards(ouverture, but, Time.deltaTime / duree);
@@ -71,7 +73,14 @@ namespace Ranch
         public void Interagir(Mains mains)
         {
             if (Ouverte && Bloquee()) return;
+            aFermer = false;
             Ouverte = !Ouverte;
         }
+
+        // ───── Un employé (Employe.Traverser) ─────
+
+        bool aFermer;
+        public void Ouvrir() { aFermer = false; Ouverte = true; }
+        public void Fermer() => aFermer = Ouverte;
     }
 }

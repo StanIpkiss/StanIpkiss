@@ -1,0 +1,262 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: VolHill
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: VolHill
+  personnage: {fileID: 0}
+  nomListe: 
+  aideListe: 
+  rubriqueListe: 
+  cartes:
+  - id: c1
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c2
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c2
+    type: 4
+    position: {x: 205.6, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: c13
+    lignes:
+    - fonction: vol_en_cours
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c3
+    type: 1
+    position: {x: 598.4, y: 200}
+    qui: {fileID: 0}
+    texte: Rentre chez toi. Les Hill se servent, c'est tout.
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "L\xE2chez mes b\xEAtes. Tout de suite."
+      suivante: c4
+    - texte: Tenez, @PrixVol, et partez.
+      suivante: c7
+    - texte: Prenez-les et allez-vous-en.
+      suivante: c10
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 1
+  - id: c4
+    type: 5
+    position: {x: 1000, y: 278}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c5
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: voleurs_se_battent
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c5
+    type: 1
+    position: {x: 1380, y: 236}
+    qui: {fileID: 0}
+    texte: "Viens donc nous le dire de plus pr\xE8s."
+    auto: 0
+    duree: 1
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c6
+    type: 2
+    position: {x: 1760, y: 316}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c7
+    type: 5
+    position: {x: 1000, y: 460}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c8
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: payer_voleurs
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c8
+    type: 1
+    position: {x: 1380, y: 502}
+    qui: {fileID: 0}
+    texte: "Tu vois, quand tu veux. On te rend tes b\xEAtes."
+    auto: 0
+    duree: 1.5
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c9
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c9
+    type: 2
+    position: {x: 1760, y: 582.001}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c10
+    type: 5
+    position: {x: 1000, y: 642}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c11
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: laisser_faire_voleurs
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c11
+    type: 1
+    position: {x: 1380, y: 768}
+    qui: {fileID: 0}
+    texte: "Voil\xE0 quelqu'un de raisonnable."
+    auto: 0
+    duree: 1
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c12
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c12
+    type: 2
+    position: {x: 1760, y: 848.002}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c13
+    type: 1
+    position: {x: 620, y: 538}
+    qui: {fileID: 0}
+    texte: "On n'a plus rien \xE0 se dire."
+    auto: 0
+    duree: 1
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c14
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c14
+    type: 2
+    position: {x: 1000, y: 824}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 15

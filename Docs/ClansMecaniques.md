@@ -91,6 +91,18 @@ proposées, dont beaucoup ont été changées ou refusées depuis. En cas de dou
 - Pas à la GTA, mais **stylé et cohérent** : sortir une arme fait réagir les PNJ, on ne peut pas la sortir partout ; tuer devant un
   **témoin** → il **appelle le shérif**, qui **arrive**.
 
+### Les descentes : le vol de bêtes et le racket (validé le 2026-11-25, conception en cours, rien de codé)
+- **Les deux formes** : **le vol en vrai** (**à une heure au hasard dans toute la journée, jusqu'à 23 h**, validé le 2026-11-25 ; des hommes d'un clan arrivent en pick-up avec une remorque, ouvrent la barrière, chargent les
+  bêtes une par une et repartent ; le joueur les surprend, les fait fuir, se bat ou les poursuit) et **le racket** (de jour, ils viennent lui réclamer
+  des bêtes ; il cède ou refuse).
+- **Jamais 0 bête** : une descente ne doit pas ruiner le joueur. **Moins de 4 bêtes : aucun vol** (validé).
+- **La renommée protège** (validé le 2026-11-25) : au-dessus d'un seuil de renommée, on ne vient pas le voler ; en dessous, il **risque** de se
+  faire voler (0 à 19 : fort ; 20 à 39 : faible ; **40 et plus : aucun**, réglable). L'ancien « plus il est connu, plus grosses sont les descentes » ne vaut que
+  bien plus tard, pour un clan qui le déteste (compris ainsi, à confirmer) : au début, seulement de petits vols.
+- **Qui vient voler : seulement les Hill** (validé le 2026-11-25). Nombre de bêtes prises au plus : 1 (il en a 4 à 7), 2 (8 à 11), 3 (12 et plus) (proposé).
+- **Prévenir le joueur** (validé le 2026-11-25) : quand il n'est pas dans son pâturage ou aux alentours, un employé lui envoie un message ; toujours un employé loyal d'abord, les moins fidèles peuvent le faire
+  ou non. Le joueur a le contact de chaque employé recruté ; renvoyé ou démissionnaire, il ne l'a plus.
+- À décider avec lui : le lien entre les deux, les limites, les chiffres.
 ### Encore à trancher
 - Les **travaux** de chaque clan (ce qu'on fait concrètement, combien de points chacun rapporte).
 - Les **paliers** : à quelle notoriété chaque avantage se débloque, et le rythme (environ 45 min, 2 h, 4 h, 6 h pour 20, 40, 60, 80 :

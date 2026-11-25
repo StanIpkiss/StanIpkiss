@@ -186,6 +186,11 @@ namespace Ranch
         // Un geste ou un témoin a la main sur lui : sa routine attend (elle ne donne pas d'ordre).
         public bool Suspendu => suspendu;
 
+        // Il suit son chemin de PRÈS (2026-11-25, Benjamin : « ils montent sur les objets ») : il ne coupe presque plus les virages, pour un
+        // PNJ qui travaille entre des objets (un employé). Sinon ses virages sont arrondis (`distanceVisee`).
+        public bool Precis { get; set; }
+        float DistanceVisee => Precis ? Mathf.Min(0.35f, distanceVisee) : distanceVisee;
+
         // Il court (un témoin qui fuit) au lieu de marcher, jusqu'à Courir(false).
         public bool Court { get; private set; }
         public void Courir(bool oui) => Court = oui;
@@ -318,7 +323,7 @@ namespace Ranch
         {
             var position = transform.position;
             // les points atteints sont passés (le dernier : on y va pour de bon)
-            while (index < chemin.Count - 1 && Plat(chemin[index] - position).magnitude < distanceVisee * 0.6f) index++;
+            while (index < chemin.Count - 1 && Plat(chemin[index] - position).magnitude < DistanceVisee * 0.6f) index++;
 
             var cible = PointVise(position, out float reste);
             var direction = Plat(cible - position);
@@ -384,10 +389,26 @@ namespace Ranch
             for (int i = 0; i < n; i++)
             {
                 var t = sols[i].transform;
-                if (t == transform || t.IsChildOf(transform)) continue;
+                if (t == transform || t.IsChildOf(transform) || EstUnObjet(sols[i].collider)) continue;
                 if (sols[i].distance < meilleur) { meilleur = sols[i].distance; y = sols[i].point.y; }
             }
             if (meilleur < float.MaxValue && Mathf.Abs(y - p.y) < 0.45f) transform.position = new Vector3(p.x, y, p.z);
+        }
+
+        // Un objet, pas un sol : on ne monte JAMAIS dessus (2026-11-25, Benjamin) : bac, râtelier, mangeoire, brouette, rangement, seau, sac,
+        // panier, bête, joueur, autre PNJ, ce qui se pousse. (La réponse est gardée par collider.)
+        static readonly Dictionary<int, bool> objets = new Dictionary<int, bool>();
+
+        static bool EstUnObjet(Collider c)
+        {
+            int id = c.GetInstanceID();
+            if (objets.TryGetValue(id, out bool oui)) return oui;
+            if (objets.Count > 4000) objets.Clear();
+            return objets[id] = c is CharacterController || (c.attachedRigidbody && !c.attachedRigidbody.isKinematic)
+                || c.GetComponentInParent<Animal>() || c.GetComponentInParent<Employe>() || c.GetComponentInParent<CorpsPnj>()
+                || c.GetComponentInParent<Abreuvoir>() || c.GetComponentInParent<Ratelier>() || c.GetComponentInParent<Mangeoire>()
+                || c.GetComponentInParent<Brouette>() || c.GetComponentInParent<Stockage>() || c.GetComponentInParent<Recipient>()
+                || c.GetComponentInParent<SacGraines>() || c.GetComponentInParent<Panier>();
         }
 
         // Le point visé : à `distanceVisee` devant lui le long du chemin (ou le dernier point) ; « reste » : la distance jusqu'au bout.
@@ -395,7 +416,7 @@ namespace Ranch
         {
             reste = Plat(chemin[index] - position).magnitude;
             for (int i = index; i < chemin.Count - 1; i++) reste += Plat(chemin[i + 1] - chemin[i]).magnitude;
-            float a = distanceVisee;
+            float a = DistanceVisee;
             var depart = position;
             for (int i = index; i < chemin.Count; i++)
             {

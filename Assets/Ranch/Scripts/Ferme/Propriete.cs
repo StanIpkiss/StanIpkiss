@@ -32,6 +32,19 @@ namespace Ranch
         public Poulailler ModelePoulailler(int rang) => modelesPoulailler != null && modelesPoulailler.Length > 0 ? modelesPoulailler[Mathf.Clamp(rang, 1, modelesPoulailler.Length) - 1] : null;
         public int ModelesPoulailler => modelesPoulailler != null ? modelesPoulailler.Length : 0;
 
+        // Le modèle d'un poulailler acheté (petit 1, moyen 2, grand 3), où qu'il soit réglé : la Propriete de la scène (Niveau1, bac à
+        // sable), sinon ReglagesRanch.modelesPoulailler (2026-11-18 : la carte principale n'a pas de Propriete ; les poulaillers s'achètent
+        // chez Reed, MenuBoutiqueTutoriel). Null : aucun modèle. Utilisé par le PC, la sauvegarde et les boutiques.
+        public static Poulailler ModeleDePoulailler(int rang, Propriete propriete = null)
+        {
+            if (!propriete) propriete = FindAnyObjectByType<Propriete>();
+            var modele = propriete ? propriete.ModelePoulailler(rang) : null;
+            if (modele) return modele;
+            var r = ReglagesRanch.Charges;
+            var modeles = r ? r.modelesPoulailler : null;
+            return modeles != null && modeles.Length > 0 ? modeles[Mathf.Clamp(rang, 1, modeles.Length) - 1] : null;
+        }
+
         public Paturage ModeleTerrain(int niveau) => modelesTerrain[Mathf.Clamp(niveau, 1, modelesTerrain.Length) - 1];
 
         // Raison pour laquelle on ne peut plus acheter de terrain (null : on peut).

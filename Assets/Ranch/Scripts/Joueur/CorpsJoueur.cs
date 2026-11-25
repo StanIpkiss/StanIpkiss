@@ -140,6 +140,9 @@ namespace Ranch
 
         // La main qui sert de main libre (la droite, ou la gauche quand la droite tient un objet).
         public Transform MainLibre => (mainLibreGauche ? brasGauche : brasDroit) is { Length: > 2 } b ? b[2] : null;
+        // La main libre est-elle la gauche (la droite tient un objet) ? Y en a-t-il une (pas d'objet à deux mains) ? (Le téléphone, 2026-11-18.)
+        public bool MainLibreGauche => prise.valide;
+        public bool MainLibreDisponible => !prise.valide || !prise.deuxMains;
 
         // Pour le banc : l'objet tenu dont les mains suivent la prise, et la distance (m) restante entre chaque poignet et sa cible.
         public PriseEnMain PriseTenue { get; private set; }

@@ -6,12 +6,12 @@ using UnityEngine;
 namespace Ranch.Editeur
 {
     // « Ranch > Essais > Scène d'essai du menu du boucher » (2026-11-10, Benjamin : « c'est long de lancer le jeu pour tester l'interface »).
-    // Ouvre Assets/Ranch/Essais/MenuBoucher.unity (la crée la première fois : un sol, une lumière, une caméra, le boucher — prefab PnjBoucher —
+    // Ouvre Assets/Ranch/Scenes/Essais/MenuBoucher.unity (la crée la première fois : un sol, une lumière, une caméra, le boucher — prefab PnjBoucher —
     // et l'aperçu ApercuMenuBoucher). Play : le menu s'ouvre tout seul sur trois bêtes d'essai ; [Espace] le rouvre après fermeture.
     // Rien du jeu n'est touché ; la scène d'avant est proposée à l'enregistrement.
     public static class SceneEssaiBoucher
     {
-        const string Chemin = "Assets/Ranch/Essais/MenuBoucher.unity";
+        const string Chemin = "Assets/Ranch/Scenes/Essais/MenuBoucher.unity";
         const string PrefabBoucher = "Assets/Ranch/Prefabs/NPC/PnjBoucher.prefab";
         const string PrefabVache = "Assets/Ranch/Prefabs/Animaux/Vache.prefab", PrefabTaureau = "Assets/Ranch/Prefabs/Animaux/Taureau.prefab";
 

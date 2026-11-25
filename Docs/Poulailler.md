@@ -7,7 +7,7 @@ nids, une mangeoire, un abreuvoir, un coffre, une barrière, une pancarte), Oeuf
 Mangeoire, MangeoireMoyenne, MangeoireGrande, AbreuvoirPoule (+ Moyen, Grand), BarrierePoulailler.
 Générateurs : `ConstructeurPoules`, `ConstructeurGraines`, `ConstructeurAbreuvoirPoule`,
 `ConstructeurBarrierePoulailler`, `ConstructeurStockage` (coffre).
-Relu le 2026-11-17 (journal du ramassage derrière `journalDebug` ; `Plein` compte les œufs qui couvent, poussin à sa place) ; avant : 2026-11-16.
+Relu le 2026-11-18 (poulaillers vendus chez Reed) ; avant : 2026-11-17 (journal du ramassage derrière `journalDebug` ; `Plein` compte les œufs qui couvent, poussin à sa place) ; avant : 2026-11-16.
 
 ## Poulailler
 
@@ -40,7 +40,14 @@ Relu le 2026-11-17 (journal du ramassage derrière `journalDebug` ; `Plein` comp
 - Place : `PlacePourCouver` = poules + œufs qui couvent < `MaxPoules` ; sinon « Poulailler plein ». Depuis le 2026-11-17, `Plein` (donc `Accueillir`) compte aussi les œufs qui couvent : une poule posée ne prend plus la place d'un poussin ; à l'éclosion, `Eclore` met le poussin tout de suite dans la liste (place de son œuf). Sans `modelePoule` : un avertissement, pas d'éclosion (ni de couvaison restaurée).
 - `modelePoule` est posé sur les trois prefabs par la migration « Mettre à jour les prefabs et les scènes » (étape
   « couvaison des poulaillers ») et par le générateur. Sauvegardé (voir plus bas).
-- Les poulaillers se vendent à l'agence foncière (170, 340, 510 : `prixPoulaillers`) : voir `Ferme.md`. Reste à faire : le poussin n'a pas de modèle propre (la poule en petit).
+- Les poulaillers se vendent **chez Reed (REED FEED & SUPPLY)** dans la carte principale (2026-11-18, Benjamin : « mets-le dans Reed
+  Feed ») : `MenuBoutiqueTutoriel`, `Objet.Poulailler`, vendu d'office là où l'on vend la poule ; rayon « Poulaillers » (petit, moyen,
+  grand : 170, 340, 510, `prixPoulaillers`) ; acheté, il va dans le stock de la propriété du PC de Ton terrain (`ZoneRanch.DuJoueur` :
+  la zone d'un PC ACTIF ; 2026-11-18, corrigé : la carte a 14 « Zone de ton terrain » et 14 maisons, dont 13 cachées ; il allait dans la
+  première zone, que le PC ne lit pas) et s'installe depuis son PC. Pas de « où l'envoyer ? » (l'interface des commerces ne le sait pas : la boutique repasserait
+  à l'ancien panneau). Modèles : `Propriete.ModeleDePoulailler(rang)` = la `Propriete` de la scène, sinon `ReglagesRanch.modelesPoulailler`
+  (la carte principale n'a pas de Propriete ; rempli tout seul depuis les prefabs à la compilation) ; utilisé aussi par le PC et la
+  sauvegarde. Les anciennes scènes : l'agence foncière (`MenuTerrains`, Niveau1) : voir `Ferme.md`. Reste à faire : le poussin n'a pas de modèle propre (la poule en petit).
 
 ## RamassageOeufs — mini-jeu, sur chaque nid
 

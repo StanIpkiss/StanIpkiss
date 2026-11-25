@@ -291,7 +291,7 @@ namespace Ranch.Tests
             return (vitesses[vitesses.Count / 2], vitesses[Mathf.Min(vitesses.Count - 1, (int)(vitesses.Count * 0.9f))]);
         }
 
-        // Charge une vraie scène du jeu (chemin « Assets/Ranch/BacASable.unity ») : le joueur, l'interface, les cheveaux... comme en vrai. Le monde de test
+        // Charge une vraie scène du jeu (chemin « Assets/Ranch/Scenes/BacASable.unity ») : le joueur, l'interface, les cheveaux... comme en vrai. Le monde de test
         // (Sol, Boite, Poser) se pose ensuite dans cette scène ; mettre l'arène LOIN du reste (`Arene`) pour ne pas la mélanger au décor.
         // Si cette scène est déjà celle qui joue (essai lancé dans l'éditeur de Benjamin, depuis sa scène ouverte), elle n'est PAS rechargée :
         // on teste exactement ce qu'il a, y compris ce qui n'est pas enregistré.

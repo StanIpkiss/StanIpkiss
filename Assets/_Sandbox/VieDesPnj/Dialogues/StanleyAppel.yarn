@@ -1,0 +1,39 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/StanleyAppel.asset ».
+title: StanleyAppel
+---
+<<oublier_cartes>>
+<<jump StanleyAppel__normal>>
+===
+title: StanleyAppel__normal
+---
+<<jump StanleyAppel_c2>>
+===
+title: StanleyAppel_c2
+---
+PNJ: Allô, fiston ? C'est papa. Alors, cette première journée chez toi ? #duree:4
+<<jump StanleyAppel_c3>>
+===
+title: StanleyAppel_c3
+---
+PNJ: Écoute-moi bien. Avec des œufs, tu ne paieras pas la banque à temps. #duree:4.5
+<<jump StanleyAppel_c4>>
+===
+title: StanleyAppel_c4
+---
+PNJ: En ville, des familles ont du travail à donner. Va les voir. #duree:4
+<<jump StanleyAppel_c5>>
+===
+title: StanleyAppel_c5
+---
+PNJ: Allez, repose-toi. Bonne nuit, fiston. #duree:3
+<<jump StanleyAppel_c6>>
+===
+title: StanleyAppel_c6
+---
+<<stop>>
+===
+title: StanleyAppel__fin
+---
+<<stop>>
+===

@@ -10,7 +10,7 @@ namespace Ranch.Editeur
     // Relancer la commande après avoir changé la carte principale la recopie : le tutoriel suit toujours la carte.
     public static partial class ConstructeurScene
     {
-        const string CheminTutoriel = "Assets/Ranch/Tutoriel.unity";
+        const string CheminTutoriel = "Assets/Ranch/Scenes/Tutoriel.unity";
 
         [OutilRanch("Ranch/Construire le tutoriel")]
         public static void ConstruireTutoriel()

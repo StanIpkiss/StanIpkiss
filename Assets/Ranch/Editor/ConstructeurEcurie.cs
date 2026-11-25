@@ -59,6 +59,8 @@ namespace Ranch.Editeur
 
             AjouterFicheDeBox(r, PrefabModele(PrefabFicheCheval, ConstruireModeleFicheCheval, DossierChevaux));
 
+            AjouterCoffreDeBox(r, PrefabCoffre());
+
             // La mangeoire à foin contre le fond (le cheval mange côté +Z), le bac d'eau contre la cloison de droite (le cheval boit côté -X).
             var ratelier = InstancierPrefab("Ratelier", () => ConstruireModeleRatelier(m, reglages), new Vector3(-0.6f, 0f, -z + 0.45f), Quaternion.identity, DossierPaturages);
             ratelier.SetParent(r, true);

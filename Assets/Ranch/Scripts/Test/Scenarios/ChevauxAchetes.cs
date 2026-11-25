@@ -16,7 +16,7 @@ namespace Ranch.Tests
 
         public override IEnumerator Jouer(Banc banc)
         {
-            yield return banc.ChargerScene("Assets/Ranch/BacASable.unity");
+            yield return banc.ChargerScene("Assets/Ranch/Scenes/BacASable.unity");
             yield return banc.Attendre(1f);
             var joueur = Object.FindAnyObjectByType<Joueur>();
             var mains = joueur ? joueur.GetComponent<Mains>() : null;

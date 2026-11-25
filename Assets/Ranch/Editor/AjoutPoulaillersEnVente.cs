@@ -10,6 +10,19 @@ namespace Ranch.Editeur
     // copie) est retirée : plus aucun appelant ni outil ; elle est dans l'historique git.
     public static partial class ConstructeurScene
     {
+        // Les modèles des poulaillers vendus chez Reed (2026-11-18) : remplis dans ReglagesRanch à chaque compilation s'ils manquent
+        // (ReglagesRanch.RemplirModelesPoulailler ; le fichier des réglages n'est touché que s'il en manquait).
+        [InitializeOnLoadMethod]
+        static void ModelesPoulaillerDansReglages() => EditorApplication.delayCall += () =>
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            var reglages = AssetDatabase.LoadAssetAtPath<ReglagesRanch>(CheminReglages);
+            if (!reglages) return;
+            // (et le véhicule de John : ReglagesRanch.prefabVehiculeJoueur, 2026-11-18)
+            reglages.RemplirModelesPoulailler();
+            AssetDatabase.SaveAssetIfDirty(reglages);
+        };
+
         // Les trois prefabs, du petit au grand (null s'il en manque).
         static Poulailler[] PrefabsPoulaillers()
         {
