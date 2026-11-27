@@ -105,15 +105,77 @@ namespace Ranch
         }
 
         // Le contact d'un message et le graphe de ses bulles (un seul message pour l'instant).
-        static string ContactDe(string cle) => cle == CleMessageStanley || cle == CleMessageRecrutement ? ContactStanley
+        static string ContactDe(string cle) => cle == CleMessageStanley || cle == CleMessageRecrutement || cle == CleMessagePaturage ? ContactStanley
             : cle.StartsWith(PrefixeRetardBanque) ? ContactBanque
             : cle.StartsWith(PrefixeVolHill) ? cle.Substring(PrefixeVolHill.Length).Split('|')[0] : null;
         static GrapheDialogue GrapheDe(string cle)
         {
             var r = ReglagesRanch.Charges;
             if (!r) return null;
-            return cle == CleMessageStanley ? r.messageStanley : cle == CleMessageRecrutement ? r.messageRecrutement : null;
+            return cle == CleMessageStanley ? r.messageStanley : cle == CleMessageRecrutement ? r.messageRecrutement
+                : cle == CleMessagePaturage ? r.messagePaturage : null;
         }
+
+        // ───── Le message du 2e PÂTURAGE (2026-11-27, Benjamin : « quand le joueur achète un 2e pâturage, il reçoit une notification de
+        // Stanley : “Si tu vois que tu t'en sors pas trop tout seul, tu peux aller recruter une personne pour ton terrain” ») : une fois,
+        // dès que John a ReglagesRanch.paturagesPourMessage pâturages à lui (posés sur ses terrains ou achetés, installés, à installer ou
+        // rangés au stock). Texte : le graphe ReglagesRanch.messagePaturage (Ranch > Dialogues). ─────
+        public const string CleMessagePaturage = "stanley_paturage";
+
+        static int PaturagesDuJoueur() => PaturagesDuJoueur(out _);
+
+        // LES ENCLOS DE JOHN : pâturages ET poulaillers (2026-11-27, Benjamin : « dès qu'il a 2 choses, pâturage ou poulailler, il reçoit la
+        // notif »). Comptés : achetés et posés, posés sur ses terrains, à installer (au PC) et rangés au stock. « detail » : pour la console.
+        static int PaturagesDuJoueur(out string detail)
+        {
+            int paturages = 0, poulaillers = 0, aInstaller = 0, auStock = 0, autres = 0;
+            bool SurSesTerrains(Vector3 position)
+            {
+                foreach (var z in ZoneRanch.Toutes)
+                    if (z && z.Contient(position) && ZoneRanch.EstAuJoueur(z)) return true;
+                return false;
+            }
+            foreach (var p in Paturage.Tous)
+                if (p) { if (p.Achete || SurSesTerrains(p.transform.position)) paturages++; else autres++; }
+            foreach (var p in Poulailler.Tous)
+                if (p) { if (p.Rang > 0 || SurSesTerrains(p.transform.position)) poulaillers++; else autres++; }
+            foreach (var z in ZoneRanch.Toutes)
+            {
+                if (!z) continue;
+                aInstaller += z.TerrainsEnAttente.Count + z.PoulaillersEnAttente.Count;
+                foreach (var element in z.ElementsEnStock)
+                    if (element && (element.GetComponent<Paturage>() || element.GetComponent<Poulailler>())) auStock++;
+            }
+            detail = $"pâturages {paturages}, poulaillers {poulaillers}, à installer {aInstaller}, au stock {auStock} (pas à lui : {autres})";
+            return paturages + poulaillers + aInstaller + auStock;
+        }
+
+        int dernierCompte = -1;
+
+        void MessagePaturage()
+        {
+            if (Recu(CleMessagePaturage) || Time.timeSinceLevelLoad < 3f) return;
+            // le compte, à chaque changement (2026-11-27 : « je n'ai pas de notif dans ma partie » : savoir ce qui manque)
+            int compte = PaturagesDuJoueur(out string detail);
+            if (compte != dernierCompte)
+            {
+                dernierCompte = compte;
+                Debug.Log($"Ranch : téléphone : message des 2 enclos : {compte} enclos à John ({detail}) ; il en faut {reglages.paturagesPourMessage}" +
+                          $"{(!Dette.Existe ? " ; PAS de dette dans cette scène (pas de message hors de la partie principale)" : "")}{(Sauvegarde.Reprise ? " ; partie en cours de chargement" : "")}.", this);
+            }
+            if (!Dette.Existe || Sauvegarde.Reprise) return;
+            if (compte < Mathf.Max(1, reglages.paturagesPourMessage)) return;
+            if (!reglages.messagePaturage)
+            {
+                if (!avertiSansPaturage)
+                    Debug.LogWarning("Ranch : téléphone : le message du 2e pâturage n'a pas de texte (ReglagesRanch > Téléphone > Message Paturage).", this);
+                avertiSansPaturage = true;
+                return;
+            }
+            Recevoir(CleMessagePaturage);
+            Debug.Log($"Ranch : téléphone : message de Stanley envoyé ({PaturagesDuJoueur()} enclos à John).", this);
+        }
+        bool avertiSansPaturage;
 
         // ───── Le message du recrutement (2026-11-18, Benjamin : « quand le joueur achète 2 poulaillers, Stanley explique qu'il peut recruter
         // des personnes ») : une fois, dès que John a acheté ReglagesRanch.poulaillersPourRecrutement poulaillers (installés ou au stock). ─────
@@ -254,7 +316,8 @@ namespace Ranch
         {
             if (!mains || !reglages) return;
             MessageDuLendemain();
-            MessageRecrutement();
+            // (l'ancien message du 2e poulailler n'est plus envoyé : 2026-11-27, Benjamin : un seul message, aux 2 enclos, pâturages ou poulaillers)
+            MessagePaturage();
             EcranTelephone.Notifier(!sorti && UnMessageNonLu);
 
             var clavier = Keyboard.current;

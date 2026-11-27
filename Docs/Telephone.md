@@ -1,6 +1,6 @@
 # Le téléphone de John
 
-Relu le 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
+Relu le 2026-11-27 (message du 2e pâturage) ; 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
 compile ; pas vu en jeu.
 
 ## Ce que Benjamin a décidé (2026-11-18)
@@ -51,6 +51,18 @@ Clé `stanley_recrutement`, contact Stanley : une fois, dès que `PoulaillersAch
 au stock des propriétés) ≥ `ReglagesRanch.poulaillersPourRecrutement` (2), dans la carte de la dette. Texte : le graphe
 `ReglagesRanch.messageRecrutement` (`Dialogues/Graphes/StanleyRecrutement.asset`, créé par « Téléphone : préparer », prototype : Marcel
 cherche du travail devant le diner, on lui dit quoi faire depuis l'ordinateur) ; bouton « Téléphone : écrire le message du recrutement ».
+
+## Le message des 2 enclos (2026-11-27, Benjamin : « quand le joueur achète un 2e pâturage, il reçoit une notification de Stanley » ;
+puis « dès qu'il a 2 choses, pâturage ou poulailler, il reçoit la notif »)
+
+Clé `stanley_paturage`, contact Stanley : une fois, dès que `PaturagesDuJoueur()` ≥ `ReglagesRanch.paturagesPourMessage`
+(2), dans la carte de la dette. Comptés ENSEMBLE, pâturages et poulaillers : achetés (`Paturage.Achete`, `Poulailler.Rang` > 0) ou posés
+sur un terrain du joueur (`ZoneRanch.EstAuJoueur`), plus ceux à installer (`TerrainsEnAttente`, `PoulaillersEnAttente`) et rangés au stock.
+Console, à chaque changement : « message des 2 enclos : N enclos à John (pâturages, poulaillers, à installer, au stock, pas à lui) ».
+**Le message du 2e poulailler (ci-dessus) n'est plus envoyé** : remplacé par celui-ci (il n'avait d'ailleurs jamais eu de texte sur la carte). Texte : le graphe
+`ReglagesRanch.messagePaturage` (`Dialogues/Graphes/StanleyPaturage.asset`, créé et relié tout seul au chargement des scripts s'il manque) :
+« Si tu vois que tu t'en sors pas trop tout seul, tu peux aller recruter une personne pour ton terrain. » ; bouton « Téléphone : écrire
+le message du 2e pâturage ». Sauvé avec les autres messages reçus. Console : « message de Stanley au 2e pâturage (N pâturages à John) ».
 
 ## Les messages de la banque (2026-11-18)
 

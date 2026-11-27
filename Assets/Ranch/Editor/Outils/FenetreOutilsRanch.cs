@@ -163,6 +163,7 @@ namespace Ranch.Editeur
             ("Construire la porte (prefab)", "7. Créer des objets (prefabs)", "Objets", "Porte", "Une porte que les PNJ et le joueur ouvrent."),
             ("Créer le prefab de la chaise à bascule", "7. Créer des objets (prefabs)", "Objets", "Chaise à bascule", ""),
             ("Créer le prefab de la cigarette", "7. Créer des objets (prefabs)", "Objets", "Cigarette", ""),
+            ("Téléphone : écrire le message du 2e pâturage", "3. PNJ", "Dialogues", "Écrire le message du 2e pâturage (téléphone)", "Ouvre l'éditeur de dialogues sur le message de Stanley quand John a son 2e pâturage (« tu peux aller recruter ») : chaque réplique est une bulle."),
             ("Téléphone : écrire le message du recrutement", "3. PNJ", "Dialogues", "Écrire le message du recrutement (téléphone)", "Ouvre l'éditeur de dialogues sur le message de Stanley au 2e poulailler acheté (il peut embaucher) : chaque réplique est une bulle."),
             ("Téléphone : écrire le message de Stanley", "3. PNJ", "Dialogues", "Écrire le message de Stanley (téléphone)", "Ouvre l'éditeur de dialogues sur le message que Stanley envoie le lendemain matin : chaque réplique est une bulle."),
             ("Téléphone : préparer (prefab + message de Stanley)", "7. Créer des objets (prefabs)", "Objets", "Téléphone (et le message de Stanley)", "Crée le prefab du téléphone et le texte du message de Stanley (un dialogue à réécrire dans Ranch > Dialogues ; jamais écrasés), et les relie dans les réglages. Aucune scène touchée."),
@@ -327,6 +328,7 @@ namespace Ranch.Editeur
         // outil, ou un outil qui a changé, s'ajoute ici en première ligne ; au-delà de 8 lignes, les plus vieilles s'enlèvent.
         static readonly (string date, string chemin, string quoi)[] Nouveautes =
         {
+            ("27/11", "Ranch/Téléphone : écrire le message du 2e pâturage", "Nouveau : au 2e pâturage, Stanley écrit « Si tu vois que tu t'en sors pas trop tout seul, tu peux aller recruter… ». Ce bouton ouvre son texte pour le changer."),
             ("27/11", "Ranch/Construire la vitrine des personnages", "Nouveau : tous les personnages créés côte à côte, habillés, leur nom au-dessus. Play pour leur morphologie."),
             ("27/11", "Ranch/Essais/TOUT LANCER : le recrutement", "Un pick-up à côté de John : embauche, choisis le Terrain du nord, « Monte, je t'emmène », conduis, arrête-toi."),
             ("26/11", "Ranch/Essais/TOUT LANCER : le vol complet (route, employé, message)", "Le vol des Hill dans une petite scène : route, employé, message sur le téléphone."),
@@ -393,6 +395,7 @@ namespace Ranch.Editeur
                 "Ranch/Téléphone : préparer (prefab + message de Stanley)",
                 "Ranch/Téléphone : écrire le message de Stanley",
                 "Ranch/Téléphone : écrire le message du recrutement",
+                "Ranch/Téléphone : écrire le message du 2e pâturage",
                 "# Pick-up du joueur",
                 "Ranch/Carte/Ton terrain : garer le pick-up du joueur devant (carte ouverte)",
                 "Ranch/Carte/Poser le pick-up du joueur ici (objet sélectionné ou centre de la vue)",

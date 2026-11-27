@@ -237,6 +237,12 @@ namespace Ranch
         public GrapheDialogue dialogueRecrutement;
         [Tooltip("Nombre de poulaillers achetés (installés ou au stock) à partir duquel Stanley parle du recrutement.")]
         [Min(1)] public int poulaillersPourRecrutement = 2;
+        [Tooltip("Le message de Stanley quand John a son 2e pâturage : « Si tu vois que tu t'en sors pas trop tout seul… » (une seule fois, " +
+                 "sauvé ; 2026-11-27). Créé tout seul (StanleyPaturage) ; à réécrire dans Ranch > Dialogues.")]
+        public GrapheDialogue messagePaturage;
+        [Tooltip("Nombre d'enclos à John, pâturages ET poulaillers ensemble (sur ses terrains ou achetés : installés, à installer ou au stock), " +
+                 "à partir duquel Stanley envoie ce message (2026-11-27 : « dès qu'il a 2 choses, pâturage ou poulailler »).")]
+        [Min(1)] public int paturagesPourMessage = 2;
 
         [Section("Debug")]
         [Tooltip("Touche qui montre ou cache les tracés des territoires des clans en jeu (murs colorés et ligne au sol ; TerritoireClan).")]

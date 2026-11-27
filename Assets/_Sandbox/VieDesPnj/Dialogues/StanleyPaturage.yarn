@@ -1,0 +1,24 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/StanleyPaturage.asset ».
+title: StanleyPaturage
+---
+<<oublier_cartes>>
+<<jump StanleyPaturage__normal>>
+===
+title: StanleyPaturage__normal
+---
+<<jump StanleyPaturage_c2>>
+===
+title: StanleyPaturage_c2
+---
+PNJ: Si tu vois que tu t'en sors pas trop tout seul, tu peux aller recruter une personne pour ton terrain.
+<<jump StanleyPaturage_c3>>
+===
+title: StanleyPaturage_c3
+---
+<<stop>>
+===
+title: StanleyPaturage__fin
+---
+<<stop>>
+===

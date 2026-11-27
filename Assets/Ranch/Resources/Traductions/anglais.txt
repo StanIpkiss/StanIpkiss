@@ -1180,6 +1180,7 @@ Rien, continue. => Nothing, carry on.
 Sur quel terrain je travaille ? => Which land do I work on?
 Va travailler sur un autre terrain. => Go work on another plot.
 Vous m'y emmenez, ou j'y vais à pied ? => Will you drive me there, or do I walk?
+Si tu vois que tu t'en sors pas trop tout seul, tu peux aller recruter une personne pour ton terrain. => If you find you can't quite manage on your own, you can go hire someone for your land.
 Monte, je t'emmène. => Get in, I'll drive you.
 Vas-y à pied. => Walk there.
 D'accord, j'y vais. => Alright, I'm on my way.

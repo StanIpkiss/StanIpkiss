@@ -131,6 +131,48 @@ namespace Ranch.Editeur
             "En ville, des familles ont du travail à donner. Va les voir.",
         });
 
+        // LE MESSAGE DU 2e PÂTURAGE (2026-11-27, Benjamin) : son graphe créé une fois s'il n'existe pas, avec sa phrase, et relié aux réglages
+        // s'ils sont vides (jamais retouché ensuite : il se réécrit dans Ranch > Dialogues).
+        const string CheminMessagePaturage = DossierGraphes + "/StanleyPaturage.asset";
+
+        [InitializeOnLoadMethod]
+        static void PreparerMessagePaturage()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (EditorApplication.isPlayingOrWillChangePlaymode || SessionState.GetBool("Ranch.MessagePaturage", false)) return;
+                SessionState.SetBool("Ranch.MessagePaturage", true);
+                var reglages = AssetDatabase.LoadAssetAtPath<ReglagesRanch>(CheminReglages);
+                if (!reglages || reglages.messagePaturage) return;
+                var graphe = AssetDatabase.LoadAssetAtPath<GrapheDialogue>(CheminMessagePaturage);
+                if (!graphe)
+                {
+                    graphe = NouveauMessage("StanleyPaturage", new[]
+                    {
+                        "Si tu vois que tu t'en sors pas trop tout seul, tu peux aller recruter une personne pour ton terrain.",
+                    });
+                    AssetDatabase.CreateAsset(graphe, CheminMessagePaturage);
+                    var projet = AssetDatabase.LoadAssetAtPath<Yarn.Unity.YarnProject>(CheminProjetDialogues);
+                    if (projet) graphe.projet = projet;
+                }
+                Undo.RecordObject(reglages, "Message du 2e pâturage");
+                reglages.messagePaturage = graphe;
+                EditorUtility.SetDirty(reglages);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"Ranch : téléphone : le message de Stanley au 2e pâturage est prêt ({CheminMessagePaturage}) et relié aux réglages.");
+            };
+        }
+
+        // Ouvre l'éditeur de dialogues sur le message du 2e pâturage (chaque réplique = une bulle).
+        [OutilRanch("Ranch/Téléphone : écrire le message du 2e pâturage")]
+        static void EcrireMessagePaturage()
+        {
+            var reglages = AssetDatabase.LoadAssetAtPath<ReglagesRanch>(CheminReglages);
+            var graphe = reglages && reglages.messagePaturage ? reglages.messagePaturage : AssetDatabase.LoadAssetAtPath<GrapheDialogue>(CheminMessagePaturage);
+            if (graphe) FenetreDialogues.OuvrirSur(graphe);
+            else Debug.LogWarning("Ranch : téléphone : le message du 2e pâturage n'existe pas encore (il se crée tout seul au chargement des scripts).");
+        }
+
         // Ouvre l'éditeur de dialogues sur le message du recrutement (chaque réplique = une bulle).
         [OutilRanch("Ranch/Téléphone : écrire le message du recrutement")]
         static void EcrireMessageRecrutement()

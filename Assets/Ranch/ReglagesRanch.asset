@@ -84,6 +84,8 @@ MonoBehaviour:
   messageRecrutement: {fileID: 0}
   dialogueRecrutement: {fileID: 11400000, guid: 99874b31a41d5bb4a93209ad2c54b55e, type: 2}
   poulaillersPourRecrutement: 2
+  messagePaturage: {fileID: 11400000, guid: 3c504e6f3a3c67647a1311bee3d55819, type: 2}
+  paturagesPourMessage: 2
   toucheTerritoires: 99
   tamponAudio: 512
   sonsInterface:
@@ -317,6 +319,7 @@ MonoBehaviour:
   stocksMaxSoigneur: 2
   poulaillersMaxRamasseur: 2
   tachesMaxEmploye: 2
+  margeClicPC: 0.8
   seuilAbreuvoirEmploye: 0.6
   seuilRatelierEmploye: 0.5
   seuilMangeoireEmploye: 0.4
