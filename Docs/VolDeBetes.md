@@ -35,8 +35,8 @@ La carte n'est pas modifiée : tout se pose au Play.
   jour, à une heure au hasard dans toute la journée jusqu'à 23 h (validé ; `heuresVolBetes` 6 h à 23 h).
   Renommée sous 20 : `chanceVolFort` (35 %) ; 20 à 39 : `chanceVolFaible` (12 %) ; 40 et plus : jamais ; moins de 4 bêtes : jamais ; au moins
   `joursEntreVols` (4) jours entre deux vols. Il dort avant l'heure : ils ne viennent pas ce jour-là. Heure figée : rien. (Chances et jours : provisoires,
-  pas validés.) Réglages : ReglagesRanch, « Le vol de bêtes sur la carte ». Sauvé : jour du dernier vol et du dernier tirage (`volsHill`) ; un vol en
-  cours n'est pas sauvé.
+  pas validés.) Réglages : ReglagesRanch, « Le vol de bêtes sur la carte ». Sauvé : jour du dernier vol et du dernier tirage, et un vol en cours (`volsHill`) : il
+  reprend par la route au chargement ; une bête dans leur remorque est sauvée chez elle, sauf s'ils étaient déjà partis.
 - **Où** : le pâturage qui a le plus de bêtes et où le pick-up peut venir. `RouteVol.Trouver` : un arrêt près de la barrière (place pour le pick-up et la
   remorque), un chemin à travers champs jusqu'à la route (`GrilleVehicule` : cases de 1 m, 3,8 m de large, pente au plus 0,4), puis la route
   (`ReseauRoutier.Itineraire`, jamais de demi-tour). Ils naissent à 130–700 m de route, hors de vue, de préférence chez les Hill.
@@ -72,4 +72,4 @@ tous ; maintenant la longueur est estimée d'abord, 12 itinéraires au plus, 400
 ## Pas encore
 
 Le racket de jour, les conséquences (respect des
-Hill, renommée), aller reprendre ses bêtes, la sauvegarde, les armes.
+Hill, renommée), aller reprendre ses bêtes, les armes.

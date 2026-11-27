@@ -10,7 +10,7 @@ supermarché, agence Fox, domaines des clans, épaves de la casse, Beckwood Truc
 1. les retirer de la scène ouverte » (CartePrincipale, Tutoriel, Essais/Temoins ; copie d'avant) puis « 2. supprimer leurs prefabs
 du projet » (refusé tant qu'une scène s'en sert ; copies dans `Sauvegardes/Voitures-decor/`). Les voitures viendront des PNJ, en vrais
 véhicules (`Pnj.md`, circulation). La voiture à voler de la scène des témoins : le modèle du pick-up 4x4.
-Relu le 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
+Relu le 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
 
 ## VehiculeAMoteur — un vrai moteur (2026-11-15)
 
@@ -78,6 +78,14 @@ Benjamin : « si le joueur choisit de monter directement dans la voiture, il ouv
 d'entrée (`PieceOuvrante` « entree ») : « Monter » l'ouvre (`Ouvrir`), il monte à 85 % de son ouverture, elle se referme
 (`FermerDoucement`, en tournant) ; déjà ouverte : il monte tout de suite. En descendant, elle s'ouvre puis se referme. Les PNJ
 conducteurs la referment aussi en tournant (`ConducteurPnj`).
+
+## Un PNJ passager (`PassagerVehicule`, 2026-11-27)
+
+La base commune pour asseoir un PNJ côté passager (l'employé qu'on emmène à son terrain, `Docs/Employes.md`) : `APlacePassager(v)` (un
+volant `SteeringWheel`, pas le quad), `Assise(v)` (le volant en miroir, accroché à la carrosserie de `RouesAuSol`), `Portiere(v)` (une
+`PieceOuvrante` côté droit qui n'est pas l'entrée), `Dehors(v)` (au sol, à côté de la portière passager). Par passager : `Monter()` /
+`Descendre()` (coroutines : portière ouverte, `PoseAssisePnj`, colliders et `CorpsPnj` coupés pendant le trajet) et `Lever()` (debout tout
+de suite). Même façon que Stanley dans le tutoriel (`EtapeEnCamionnette`, pas branché dessus).
 
 ## Vehicule — la base
 

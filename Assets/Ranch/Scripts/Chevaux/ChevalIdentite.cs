@@ -8,7 +8,7 @@ namespace Ranch
     public enum RaceCheval { QuarterHorse, Paint, Appaloosa, Mustang, Shire }
 
     // L'identité d'un cheval, écrite sur sa fiche sous son nom (Benjamin, 2026-11-05) : son sexe et son âge. Réglables sur le prefab ; laissés tels quels, ils sont tirés une fois pour
-    // ce cheval, à la première demande. Son âge n'avance pas encore, et rien n'est sauvegardé (comme le reste du cheval).
+    // ce cheval, à la première demande. Son âge n'avance pas encore ; tout est sauvegardé (ChevalSauvegarde).
     public partial class Cheval
     {
         [Header("Identité")]

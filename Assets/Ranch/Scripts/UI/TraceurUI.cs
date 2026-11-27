@@ -56,29 +56,56 @@ namespace Ranch
             }
         }
 
+        // Au plus ce nombre de sommets (Unity refuse un maillage d'interface au-delà de 65 000).
+        const int SommetsMax = 64000;
+
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
+            // Seulement la partie visible de chaque trait (2026-11-27 : le contour d'un enclos loin hors de l'écran faisait des dizaines de
+            // milliers de tirets invisibles → « Mesh can not have more than 65000 vertices »).
+            var visible = rectTransform.rect;
+            visible.xMin -= 40f; visible.yMin -= 40f; visible.xMax += 40f; visible.yMax += 40f;
             foreach (var t in traits)
             {
+                if (vh.currentVertCount > SommetsMax - 4) break;
                 Vector2 d = t.b - t.a;
                 float longueur = d.magnitude;
-                if (longueur < 0.01f) continue;
+                if (longueur < 0.01f || !Couper(t.a, d, visible, out float u0, out float u1)) continue;
                 Vector2 sens = d / longueur;
+                float debutVu = u0 * longueur, finVue = u1 * longueur;
                 if (t.tiret <= 0f)
                 {
-                    Rectangle(vh, t.a, t.b, sens, t.epaisseur, t.couleur);
+                    Rectangle(vh, t.a + sens * debutVu, t.a + sens * finVue, sens, t.epaisseur, t.couleur);
                     continue;
                 }
                 // les tirets, calés sur le décalage : ils avancent quand il grandit
                 float pas = t.tiret + t.vide;
+                if (pas < 0.5f) pas = 0.5f;
                 float debut = -Mathf.Repeat(t.decalage, pas);
-                for (float s = debut; s < longueur; s += pas)
+                if (debutVu - pas > debut) debut += Mathf.Floor((debutVu - pas - debut) / pas) * pas;
+                for (float s = debut; s < finVue && vh.currentVertCount <= SommetsMax - 4; s += pas)
                 {
-                    float s0 = Mathf.Max(0f, s), s1 = Mathf.Min(longueur, s + t.tiret);
+                    float s0 = Mathf.Max(debutVu, s), s1 = Mathf.Min(finVue, s + t.tiret);
                     if (s1 > s0) Rectangle(vh, t.a + sens * s0, t.a + sens * s1, sens, t.epaisseur, t.couleur);
                 }
             }
+        }
+
+        // La part [u0, u1] du segment a → a + d qui est dans le rectangle (Liang-Barsky) ; faux : rien n'y est.
+        static bool Couper(Vector2 a, Vector2 d, Rect r, out float u0, out float u1)
+        {
+            u0 = 0f; u1 = 1f;
+            float[] p = { -d.x, d.x, -d.y, d.y };
+            float[] q = { a.x - r.xMin, r.xMax - a.x, a.y - r.yMin, r.yMax - a.y };
+            for (int i = 0; i < 4; i++)
+            {
+                if (Mathf.Abs(p[i]) < 1e-6f) { if (q[i] < 0f) return false; continue; }
+                float u = q[i] / p[i];
+                if (p[i] < 0f) { if (u > u1) return false; if (u > u0) u0 = u; }
+                else { if (u < u0) return false; if (u < u1) u1 = u; }
+            }
+            return u1 > u0;
         }
 
         static void Rectangle(VertexHelper vh, Vector2 a, Vector2 b, Vector2 sens, float epaisseur, Color couleur)

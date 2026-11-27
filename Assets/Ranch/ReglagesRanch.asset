@@ -82,6 +82,7 @@ MonoBehaviour:
   volumeMessage: 0.5
   messageStanley: {fileID: 11400000, guid: 157187155238ca943800d91d01b825fb, type: 2}
   messageRecrutement: {fileID: 0}
+  dialogueRecrutement: {fileID: 11400000, guid: 99874b31a41d5bb4a93209ad2c54b55e, type: 2}
   poulaillersPourRecrutement: 2
   toucheTerritoires: 99
   tamponAudio: 512
@@ -306,7 +307,10 @@ MonoBehaviour:
   chanceVolFort: 0.35
   chanceVolFaible: 0.12
   joursEntreVols: 4
-  heuresVol: {x: 20.5, y: 22.5}
+  heuresVolBetes: {x: 6, y: 23}
+  distanceEmployePrevient: 120
+  distanceJoueurAuxAlentours: 40
+  loyautePrevientToujours: 60
   heureDebutTravail: 7
   heureFinTravail: 21
   vitesseEmploye: 2.5

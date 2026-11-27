@@ -10,7 +10,7 @@ namespace Ranch
     //    une importance de 0 à 1. Un souvenir s'efface après joursDeMemoire × importance jours (1 = jamais oublié) ;
     //  - une RELATION avec le joueur : confiance, respect, peur (de -100 à 100). Le joueur ne voit jamais ces chiffres.
     // Les dialogues (Yarn Spinner) la lisent et l'écrivent ; les événements (étape 6) l'écriront aussi.
-    // Données de la partie : ToJson / DepuisJson pour la sauvegarde (à brancher sur Sauvegarde avec l'accord de Benjamin).
+    // Données de la partie : ToJson / DepuisJson, sauvées avec la partie (Sauvegarde.Partie.memoirePnj, 2026-11-26).
     public static class MemoirePnj
     {
         [Serializable]

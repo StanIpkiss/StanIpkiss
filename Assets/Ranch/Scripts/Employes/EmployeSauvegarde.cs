@@ -19,12 +19,16 @@ namespace Ranch
         public int jourPaye, jourCompte, jourRale, jourPrime, jourRefus;
         public LieuSauve terrain = new LieuSauve();
         public List<TacheSauvee> taches = new List<TacheSauvee>();
+        // la zone de chaque tâche du PC (2026-11-27) ; absente (ancienne partie) : celle de ses travaux
+        public List<LieuSauve> zonesTaches = new List<LieuSauve>();
     }
 
     [Serializable]
     public class TacheSauvee
     {
         public int type;
+        // sa tâche du PC (2026-11-27) ; -1 (ancienne partie) : une tâche par travail, dans l'ordre
+        public int groupe = -1;
         public LieuSauve zone = new LieuSauve(), prise = new LieuSauve(), lieu = new LieuSauve(), provision = new LieuSauve(), depot = new LieuSauve();
     }
 
@@ -87,18 +91,21 @@ namespace Ranch
         {
             var s = new EmployeSauve
             {
-                chemin = Sauvegarde.CheminDe(transform), nom = nom, position = transform.position, rotationY = transform.eulerAngles.y,
+                chemin = Sauvegarde.CheminDe(transform), nom = nom, position = PositionASauver, rotationY = transform.eulerAngles.y,
                 recrute = Recrute, salaire = salaireConclu, loyaute = loyaute, loyauteVerrouillee = loyauteVerrouillee,
                 jourPaye = jourPaye, jourCompte = jourCompte, jourRale = jourRale, jourPrime = jourDernierePrime, jourRefus = jourRefus,
                 terrain = LieuSauve.De(terrain),
             };
             if (Recrute)
+            {
                 foreach (var t in taches)
                     s.taches.Add(new TacheSauvee
                     {
-                        type = (int)t.type, zone = LieuSauve.De(t.Zone), prise = LieuSauve.De(t.Prise), lieu = LieuSauve.De(t.Lieu),
+                        type = (int)t.type, groupe = t.Groupe, zone = LieuSauve.De(t.Zone), prise = LieuSauve.De(t.Prise), lieu = LieuSauve.De(t.Lieu),
                         provision = LieuSauve.De(t.Provision), depot = LieuSauve.De(t.Depot),
                     });
+                for (int g = 0; g < TachesMax; g++) s.zonesTaches.Add(LieuSauve.De(zonesTaches[g]));
+            }
             return s;
         }
 
@@ -141,6 +148,7 @@ namespace Ranch
             jourRefus = s.jourRefus;
             if (!s.recrute) return;
             Recrute = true;
+            VieDHabitant(false);
             salaireConclu = s.salaire;
             loyaute = Mathf.Clamp(s.loyaute, 0f, 100f);
             loyauteVerrouillee = s.loyauteVerrouillee;
@@ -151,21 +159,34 @@ namespace Ranch
             terrain = s.terrain != null ? s.terrain.Retrouver() as ZoneRanch : null;
             posteGarde = null;
             taches.Clear();
-            foreach (var t in s.taches)
+            Array.Clear(zonesTaches, 0, zonesTaches.Length);
+            if (s.zonesTaches != null)
+                for (int g = 0; g < s.zonesTaches.Count && g < TachesMax; g++)
+                    if (s.zonesTaches[g] != null && TacheEmploye.EstZone(s.zonesTaches[g].Retrouver())) zonesTaches[g] = s.zonesTaches[g].Retrouver();
+            for (int i = 0; i < s.taches.Count; i++)
             {
-                if (TachesPleines) break;
+                var t = s.taches[i];
+                int groupe = t.groupe >= 0 ? t.groupe : i;   // ancienne partie : une tâche par travail
+                if (groupe >= TachesMax) continue;
+                var zone = t.zone.Retrouver();
+                if (!zonesTaches[groupe] && TacheEmploye.EstZone(zone)) zonesTaches[groupe] = zone;
+                zone = zonesTaches[groupe];
+                var lieu = t.lieu.Retrouver();
+                // ce qui n'est plus là (ou n'est plus dans sa zone) : à cocher de nouveau au PC
+                if (!zone || !lieu || !TacheEmploye.LieuxDe(zone).Contains(lieu) || !TacheEmploye.TypeDe(lieu, out var type) || !PeutPrendre(groupe, type))
+                {
+                    Debug.LogWarning($"Ranch : sauvegarde : un travail de {nom} ({(TypeTache)t.type}) n'est plus possible après le chargement : à cocher de nouveau au PC.", this);
+                    continue;
+                }
                 var tache = new TacheEmploye
                 {
-                    type = (TypeTache)t.type, Zone = t.zone.Retrouver(), Prise = t.prise.Retrouver(), Lieu = t.lieu.Retrouver(),
+                    Groupe = groupe, type = type, Zone = zone, Lieu = lieu, Prise = t.prise.Retrouver(),
                     Provision = t.provision.Retrouver(), Depot = t.depot.Retrouver() as Stockage,
                 };
-                // ce qui n'est plus là (ou n'est plus dans sa zone) : à choisir de nouveau au PC
-                if (!tache.Zone) { tache.Lieu = null; tache.Provision = null; tache.Depot = null; }
-                else if (tache.Lieu && !TacheEmploye.LieuxDe(tache.Zone).Contains(tache.Lieu)) { tache.Lieu = null; tache.Provision = null; tache.Depot = null; }
-                if (tache.Lieu && tache.Prise && !TacheEmploye.PriseConvient(tache.type, tache.Prise)) tache.Prise = null;
+                if (tache.Prise && !TacheEmploye.PriseConvient(tache.type, tache.Prise)) tache.Prise = null;
                 taches.Add(tache);
                 if (!tache.Complete)
-                    Debug.LogWarning($"Ranch : sauvegarde : une tâche de {nom} n'est pas complète après le chargement ({tache.EtapeSuivante}) : à finir au PC.", this);
+                    Debug.LogWarning($"Ranch : sauvegarde : un travail de {nom} n'est pas complet après le chargement (étape {tache.EtapeSuivante}) : à finir au PC.", this);
             }
             // là où il était
             if (Corps) Corps.Teleporter(s.position, Quaternion.Euler(0f, s.rotationY, 0f) * Vector3.forward);

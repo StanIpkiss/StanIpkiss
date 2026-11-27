@@ -4,7 +4,7 @@ Dossier : `Assets/Ranch/Scripts/Employes/` (`Employe`, `TacheEmploye`, `Chemin`)
 Prefab : `Prefabs/Employes/Ouvrier` (`ConstructeurEmployes` ; migrations `AjoutOuvrier`, `AjoutVisageOuvrier`).
 Un ouvrier est posé dans le niveau 1 et le bac à sable (près du départ du joueur) et dans la carte principale (en
 ville, devant le diner). Réglages : `ReglagesRanch`, section « Employés ».
-Relu le 2026-11-24 (loyauté de départ) ; 2026-11-22 (règles de loyauté revues ; PC refait : tâches en 4 étapes sur la vue iso) ; 2026-11-21 (les rôles remplacés par 2 tâches, page Salariés refaite en cartes ; clics du PC dans la scène d'essai) ; 2026-11-18 (Stanley envoie un message au 2e poulailler acheté : on peut embaucher Marcel ; voir `Telephone.md`) ; avant : 2026-10-16.
+Relu le 2026-11-27 (emmené en voiture à son terrain ; une tâche = une zone + 2 choses à remplir + les œufs en plus ; viser plus facilement au PC) ; 2026-11-24 (loyauté de départ) ; 2026-11-22 (règles de loyauté revues ; PC refait : tâches en 4 étapes sur la vue iso) ; 2026-11-21 (les rôles remplacés par 2 tâches, page Salariés refaite en cartes ; clics du PC dans la scène d'essai) ; 2026-11-18 (Stanley envoie un message au 2e poulailler acheté : on peut embaucher Marcel ; voir `Telephone.md`) ; avant : 2026-10-16.
 
 ## Le nouveau recrutement (validé par Benjamin le 2026-11-18 ; première version codée le même jour, compile, pas vue en jeu)
 
@@ -80,7 +80,10 @@ changement d'activité des employés et, toutes les 30 s, l'eau, le foin et les 
 (`chargeA`) : l'autre attend son tour, sinon deux brouettes se garaient l'une dans l'autre.
 **Son terrain** (2026-11-18, Benjamin : « dans le dialogue, le joueur lui dit à quel terrain aller ») : Faire… « Lui dire sur quel
 terrain travailler » (`choisir_terrain`, commande Yarn qui attend) : les terrains du joueur (`ZoneRanch`, un par nom) s'affichent comme
-choix de réponse sous la dernière réplique du PNJ (`PresentateurDialogueRanch.DerniereReplique`) ; un seul terrain : choisi d'office.
+choix de réponse sous la dernière réplique du PNJ (`PresentateurDialogueRanch.DerniereReplique`) ; **même un seul terrain s'affiche**
+(2026-11-27 : « on ne voit aucun terrain du joueur au moment du recrutement » : il était choisi d'office, sans rien montrer) ; aucun :
+son terrain par défaut (`ZoneRanch.DuJoueur`), avec un avertissement en console. La réplique « Sur quel terrain je travaille ? » est
+en « Choix tout de suite » (`TerrainsToutDeSuite`, une fois) : les terrains apparaissent avec elle, sans cliquer d'abord sur « … ».
 `Employe.Affecter(zone)`, `Terrain` : il attend ses ordres devant la maison (le PC) de ce terrain ; un terrain sans maison : en son
 milieu. Le dialogue des candidats reçoit ces cartes sans perdre ses textes (`AjouterChoixDuTerrain`, une fois) : après « L'embaucher »,
 « Sur quel terrain je travaille ? » + le choix ; embauché, « Va travailler sur un autre terrain. ».
@@ -96,7 +99,19 @@ MaisonDepart, propriété « Ton terrain » (24 × 20 m, 92 × 62 m avec les pâ
 habillé **marche par `CorpsPnj`** (`Employe.Corps` : `Marcher` / `MarcherDroit` → `SuivreChemin`, `Regarder` → `FaireFace`) ; sans
 apparence, il glisse comme avant. Pas encore : les objets tenus restent à la main de l'ancienne capsule (pas l'os de la main du PNJ), et
 la photo du PC est celle de l'Ouvrier.
-**Pas encore** : les vrais habitants (CerveauPnj) embauchables (l'essai part du prefab Ouvrier, habillé) ; d'autres façons d'entretenir la
+**Les habitants embauchables** (2026-11-26, Benjamin : « on peut recruter n'importe quel PNJ » ; « quand on le recrute, il ne fait plus ce
+qu'il faisait avant ») : `RecrutementPnj` (posé tout seul dans toute scène qui a un joueur) fait de chaque habitant (`CerveauPnj`, ou qui
+flâne : `FlanerPnj`, le promeneur, 2026-11-27) **sans dialogue à lui** (pas de métier : ni commerçant, ni boutique ; un `VendeurMenu` sans
+menu de vente ne compte pas : `ABoutique`) un candidat, au Play, rien dans la scène : `DialoguePnj` sur le dialogue
+`ReglagesRanch.dialogueRecrutement` (CandidatEmploye, rempli tout seul), une capsule s'il n'a aucun collider, un `Employe` (`Preparer` : son
+nom de fiche, les réglages ; sa main = la main droite de son corps). Embauché : son cerveau est coupé (`VieDHabitant`) et il travaille comme les
+autres ; renvoyé ou démissionnaire, sa vie reprend. Un employé sans dialogue (l'ancien Marcel de la carte) passe aussi par ce dialogue. **Jamais un homme des Hill** (2026-11-26,
+Benjamin : « évidemment ») : la fiche du personnage (`ProfilPnj.clan`, « pour qui il travaille », Aucun par défaut) dit son clan ; Hill = pas
+candidat (et `peut_embaucher` faux), les hommes de main du vol aussi. **Les autres clans** (Reed, Fox) : recrutables pour l'instant ; ce qui
+changerait en recrutant quelqu'un d'un clan est **à décider avec Benjamin**. Un PNJ
+qui a déjà son dialogue (métier) n'est pas recrutable pour l'instant (il faudrait la branche dans SON dialogue). Essai : « TOUT LANCER : le
+recrutement » ajoute un habitant, Hank. Sauvegarde : comme les autres employés (retrouvé par chemin et nom, cerveau recoupé).
+**Pas encore** : d'autres façons d'entretenir la
 loyauté.
 
 ## Cycle de vie
@@ -113,6 +128,28 @@ loyauté.
 - **Renvoyer()** : sa brouette reste où elle est et n'est plus à lui ; seau, panier et sac retournent dans un rangement (sinon
   posés à ses pieds) ; ses tâches sont effacées.
 
+## Emmené en voiture à son terrain (`EmployePassager.cs`, 2026-11-27 ; codé, pas encore vu en jeu)
+
+« On peut proposer à l'employé de l'emmener au terrain ; une fois au terrain, le PNJ descend de la voiture et va à son poste. »
+- **Dialogue** (ajouté au dialogue des candidats par `AjouterEmmener`, une fois, à sa demande) : après « Sur quel terrain je travaille ? »
+  et le choix du terrain, « Vous m'y emmenez, ou j'y vais à pied ? » → « Monte, je t'emmène. » (Faire… `emmener_au_terrain`, gris si
+  `peut_etre_emmene` est faux) ou « Vas-y à pied. » ; les deux reprennent la suite d'avant.
+- **La voiture** (`VoiturePourEmmener`) : celle où est le joueur, sinon la plus proche de lui à moins de `distanceVoiturePourEmmener`
+  (30 m), avec une place passager (`PassagerVehicule.APlacePassager` : un volant, pas le quad), pas conduite par un PNJ.
+- **Le trajet** (`Voyager`, au début de `Vivre`) : il marche jusqu'à la portière passager (il suit la voiture si elle bouge ; au bout de
+  `patienceMonter`, 60 s, il y va à pied), monte (`PassagerVehicule.Monter` : portière, pose assise, il suit la carrosserie), attend.
+  **Il descend quand la voiture est arrêtée** (moins de `vitesseArretee` 0,6 m/s depuis `dureeArret` 1 s) **à moins de
+  `distanceTerrainPourDescendre` (25 m) du bord de son terrain**, puis sa journée reprend : son poste devant la maison du terrain, ou son travail.
+- **Validé en jeu le 2026-11-27** (« ça fonctionne »). **À régler plus tard** (Benjamin, 2026-11-27) :
+  1. le PNJ est **mal placé dans la voiture** (assise côté passager : `PassagerVehicule.Assise`, bassin depuis le volant en miroir) ;
+  2. il **ne fait que regarder le joueur** au lieu de regarder devant lui ou ce qui l'entoure (le regard des PNJ pendant le trajet).
+- **Son poste** (`PointAttente`) : devant la maison du PC de son terrain, mesuré depuis la maison (`MaisonDe` : le plus petit parent
+  du PC qui contient sa `PorteMaison`). Corrigé le 2026-11-27 (« il s'en va ») : c'était `transform.root`, juste seulement quand la
+  maison est à la racine de la scène ; dans la carte, le point tombait ailleurs. À la descente, `Logs/Tests/emmener.txt` écrit le
+  terrain, le PC, le point visé et sa distance.
+- Renvoyé en voiture : il descend tout de suite. **Sauvegarde** : assis en voiture, il est sauvé debout à côté de la portière passager
+  (au chargement, il y va à pied ; le trajet en voiture n'est pas repris).
+
 ## Tâches (`TacheEmploye`, 2026-11-21/22 ; remplace les rôles Soigneur / Ramasseur)
 
 « Un employé peut s'occuper de deux choses maximum ; il doit pouvoir utiliser les objets en question et un endroit pour les récupérer. »
@@ -124,17 +161,19 @@ loyauté.
   autour des objets et des grandes bêtes (`Chemin.BetesGenent`, pas les poules) ; une bête devant lui : il attend 1 s et cherche un autre chemin (8 fois,
   puis il passe). `PlaceDevant` ne choisit plus une place occupée (bac, mur). Dans un **box**, la brouette reste dans l'allée et il entre à pied avec
   une brassée de foin (`ViderAuBox`). Corrigé : il s'arrêtait 10 s après chaque livraison réussie (`rienCharge` lu trop tard).
-- Une tâche se règle en **4 étapes, dans cet ordre** (maquette validée « PC du ranch », 2026-11-22) : 1. la **zone** qu'il entretient
-  (`Zone` : poulailler, pâturage) ; 2. le **rangement** où il prend ses objets (`Prise` : armoire, coffre ; pour le foin, une brouette) ;
-  3. ce qu'il **remplit** (`Lieu` : abreuvoir non relié à la source, râtelier, mangeoire de la zone, ou les œufs = le poulailler) — le
-  **travail en découle** (`TypeDe`) ; 4. les **provisions** (`Provision` : une source pour l'eau, une grange pour le foin ; les graines
-  sont les sacs du rangement) — **pour une tâche qui produit, l'étape 4 est « où il range »** (2026-11-22, Benjamin : « quand une action doit
-  stocker quelque chose, le joueur doit pouvoir choisir ») : les œufs, « Range les œufs dans » (`Depot`, un coffre ou une armoire ; `AvecDepot`,
-  `Etape4`). `EtapeSuivante`, `Complete` (le rangement doit convenir : `PriseConvient`).
-  Une autre zone efface ce qu'il remplit et la provision ; un autre travail efface la provision et un rangement qui ne convient plus.
-- `Employe` : `Taches`, `AjouterTache`, `RetirerTache`, `ReglerZone`, `ReglerPrise`, `ReglerLieu`, `ReglerProvision`,
-  `QuiSOccupeDe(lieu)`, `AQuiEst(brouette)` ; le trajet d'une tâche : `TacheEmploye.Trajet()` (rangement → provision → ce qu'il remplit →
-  retour), ses gestes : `Gestes(type)`.
+- **Une tâche = une zone + jusqu'à 2 choses à remplir + les œufs en plus** (2026-11-27, Benjamin : « l'employé peut faire 2 choses en
+  1 tâche, remplir la mangeoire et l'abreuvoir, mais il peut AUSSI ramasser les œufs » ; maquette validée « Tâches des employés »).
+  Chaque chose cochée est un **travail** (`TacheEmploye`, son `Groupe` = sa tâche du PC ; `Ramasse` : les œufs, hors des 2). La zone
+  d'une tâche est dans `Employe.zonesTaches` (elle existe avant qu'on coche). Ordre au PC : 1. la **zone** (`ReglerZone(groupe, zone)` ;
+  une autre zone efface ses travaux) ; 2. **ce qu'il fait**, coché (`Cocher(groupe, lieu)` : abreuvoir non relié à la source, râtelier,
+  mangeoire de la zone, ou les œufs = le poulailler ; le travail en découle, `TypeDe` ; recocher décoche ; `PeutPrendre` : 2 à remplir,
+  les œufs une fois) ; puis pour chaque travail : 3. le **rangement** où il prend ses objets (`Prise` : armoire, coffre ; pour le foin,
+  une brouette) ; 4. la **provision** (`Provision` : une source pour l'eau, une grange pour le foin ; les graines : rien) — pour les œufs,
+  **« Range les paniers pleins dans »** (`Depot`, `AvecDepot`, `Etape4`). `Complete` (le rangement doit convenir : `PriseConvient`).
+- `Employe` : `Taches` (tous ses travaux), `TravauxDe(groupe)`, `ZoneDeTache`, `TacheComplete(groupe)`, `NomDeTache(groupe)`
+  (« Remplir la mangeoire + Ramasser les œufs »), `RemplirDans`, `Cocher`, `RetirerGroupe`, `RetirerTache`, `ReglerPrise`,
+  `ReglerProvision`, `QuiSOccupeDe(lieu)`, `AQuiEst(brouette)` ; le trajet d'un travail : `TacheEmploye.Trajet()` (rangement → provision →
+  ce qu'il remplit → retour), ses gestes : `Gestes(type)`.
 - **Sa boucle** : parmi ses tâches complètes, la plus urgente qu'il peut faire (`TacheLaPlusUrgente`) : niveau / seuil
   (`seuilAbreuvoirEmploye` 0,6, `seuilRatelierEmploye` 0,5, `seuilMangeoireEmploye` 0,4) ; œufs : plus il y a d'œufs par nid, plus
   c'est urgent (1 → 0,2). Avant une autre tâche il range ce qu'il tient s'il n'en a plus besoin (panier ; seau avant les œufs).
@@ -152,7 +191,10 @@ loyauté.
 ## Se déplacer
 
 - `Rejoindre(but, zoneBut, arreter)` : sort de l'enclos où il est par sa barrière (`Traverser` : l'ouvre si elle est
-  fermée, passe tout droit, la referme derrière lui), entre dans l'enclos du but par la sienne, puis `Marcher`.
+  fermée, passe tout droit, la referme derrière lui), **passe le portail du terrain** si la clôture d'une propriété est entre lui et le
+  but (`PortailEntre` / `PasserLePortail`, 2026-11-27, Benjamin : « il n'ouvre pas la barrière du terrain et tourne autour » : une
+  `Barriere` hors pâturage et poulailler, à moins de 4 m du bord de la `ZoneRanch` ; ouverte, passée, refermée ; console « passe le
+  portail »), entre dans l'enclos du but par la sienne, puis `Marcher`.
 - `Marcher` : `Chemin.Trouver` ; bloqué en route par un obstacle nouveau, il recalcule (3 essais) ; sans chemin, il va
   tout droit. Vitesse `vitesseEmploye` ; rayon 0,35 m (0,55 avec la brouette).
 - Il n'a pas de corps physique : il glisse (position directe), traverse les bêtes et le joueur, mais contourne murs et
@@ -175,15 +217,33 @@ loyauté.
   initiale), salaire, état (Au travail en vert ; Attend sa paie / une tâche, Hors service en orange ; Ne veut plus travailler en rouge),
   loyauté (jauge, « verrouillée »), tâches (n/2 et une puce par emplacement : le travail, « À compléter », « Libre »), puis **« Renvoyer »** (rouge, à gauche ; un clic le
   remplace par « Oui, le renvoyer » / « Annuler » ; 2026-11-22, Benjamin : il n'a rien à faire dans le panneau des tâches), « Payer », « Gérer ».
-- **« Gérer »** → la vue iso du ranch et, à droite, le panneau `VueTachesPC` : le salarié, « Tâche 1 / Tâche 2 » (✓ si prête), le travail
-  (« Remplir la mangeoire · avec : Sac de graines »), les **4 étapes** (rond numéroté, ✓ vert quand c'est choisi, doré quand c'est
-  ouvert, « À choisir » en orange), la liste de l'étape ouverte juste dessous (le choix fait en vert avec ✓ ; un rangement dit ce
-  qu'il contient, une brouette ou un endroit dit quel autre salarié l'a), le **trajet** en liste, « Tâche prête » / « Tâche incomplète »,
-  « Retirer cette tâche ». Une étape faite : ✓ dans son rond (en Source Sans 3 : Merriweather n'a pas ce caractère). Une tâche se crée au premier choix de zone.
-- **Sur la vue** (dessinée dans l'interface : `TraceurUI` pour les traits, pastilles en pool) : ce qu'on peut choisir à l'étape ouverte,
-  entouré de **pointillés blancs qui tournent** et nommé dans une pastille au bord doré (sous la souris : trait doré) ; ce qui est choisi en
-  vert ; le **trajet** : les arrêts **numérotés** et le geste de chacun (« 1. Prend un sac · y range ») — ses pointillés entre les
-  arrêts ont été retirés le 2026-11-22 à la demande de Benjamin ; une **icône de stock** sur chaque enclos
+- **« Gérer »** → la vue iso du ranch et, à droite, le panneau `VueTachesPC` (refait le 2026-11-27, maquette « Tâches des employés ») :
+  le salarié, « Tâche 1 / Tâche 2 » (✓ si prête), **1. Où il travaille**, **2. Ce qu'il fait** (cases : « Remplir · 2 au plus », puis
+  « Ramasser · en plus » ; une case qui ne peut plus se cocher est grisée ; **la liste reste toujours visible**, 2026-11-27 : « on ne
+  comprend pas qu'on peut en prendre une autre » ; plus de bouton « Continuer »), puis pour chaque chose
+  cochée son titre (« Remplir la mangeoire ») et ses questions : « Où prendre les graines ? », « Où prendre le seau ? » puis « Où
+  remplir le seau ? », « Quelle brouette ? » puis « Où prendre le foin ? », « Où prendre un panier ? » puis « Où ranger les œufs ? ».
+  **Chose après chose** (2026-11-27, Benjamin : « quand je choisis la mangeoire, il faut qu'il choisisse où prendre la nourriture ») :
+  une case cochée ouvre tout de suite sa première question ; ensuite **toujours dans l'ordre, de haut en bas** (« faut faire dans
+  l'ordre 1 2 3 4 ») : la prochaine étape plus bas qui manque (`SuivanteApres`), jamais un retour en arrière ; plus rien : tout se
+  referme. Les questions sont numérotées à la suite (3, 4, 5…). Rond numéroté, ✓ vert quand c'est choisi, doré quand c'est
+  ouvert, « À choisir » en orange ; la liste de l'étape ouverte juste dessous (le choix fait en vert avec ✓ ; un rangement dit ce
+  qu'il contient, une brouette ou un endroit dit quel autre salarié l'a), « Tâche prête » / « Tâche incomplète », « Retirer cette tâche » (la zone et ses choses). La carte du salarié (onglet
+  Salariés) montre une puce par tâche : « Remplir la mangeoire + Ramasser les œufs », « À compléter », « Libre ».
+- **Toujours cliquables dans la vue** (2026-11-27, Benjamin : « fais en sorte qu'il soit sélectionnable ») : la mangeoire, l'abreuvoir,
+  les nids de la zone, à toutes les étapes après la 2 (`Cliquables`, `Cliquer`) : pas encore pris → se coche ; déjà pris → ouvre sa
+  première question. Titres des étapes grossis (15, au lieu de 11,5), en noir gras ; titre de chaque chose en Merriweather 19.
+  Quand une autre étape s'ouvre, **le panneau défile jusqu'à elle** (`Defiler` : elle s'ouvrait plus bas, hors de la vue) ; chaque
+  changement d'étape s'écrit dans `Logs/Tests/clics_pc.txt`.
+- **Viser plus facilement** (2026-11-27, Benjamin : « ça marche mal quand on clique sur un élément ») : le point visé est celui que le
+  rayon touche (avant : un plan à hauteur 0, faux dès que le sol de la carte est plus haut) ; un petit objet se choisit aussi quand la
+  souris passe à moins de `ReglagesRanch.margeClicPC` (0,8 m) de son bord (le plus proche), avant l'enclos. Chaque clic dans la vue
+  s'écrit dans `Logs/Tests/clics_pc.txt` (étape, point, ce que le rayon touche, ce qui est choisi, les 3 objets les plus proches).
+- **Sur la vue** (dessinée dans l'interface : `TraceurUI` pour les traits, pastilles en pool) — **seulement l'étape ouverte** (2026-11-27,
+  Benjamin : « c'est encore le bordel, on ne comprend pas grand-chose ; supprime sa tournée ») : ce qu'on peut y choisir,
+  entouré de **pointillés blancs qui tournent** et nommé dans une pastille au bord doré (sous la souris : trait doré) ; ce qui y est déjà
+  choisi en vert ; aux étapes 3 et 4, la chose dont on parle (« Remplir l'abreuvoir » sur l'abreuvoir, en vert) ; la zone de la tâche :
+  un contour vert pâle, sans nom. Plus de trajet numéroté ni de gestes (ni dans le panneau) ; une **icône de stock** sur chaque enclos
   qui a un rangement dedans. Les pastilles ne se chevauchent pas (déplacée : un trait la relie) et se cliquent aussi. Un clic dans la vue
   choisit (d'abord l'objet visé, sinon l'enclos sous la souris), puis l'étape suivante s'ouvre.
 - **Qui s'occupe de quoi** (2026-11-23, Benjamin : « quand un personnage s'occupe d'une mangeoire, abreuvoir ou autre, mets-le en
@@ -193,13 +253,14 @@ loyauté.
 - **La caméra** : à l'ouverture de « Gérer » et pour l'étape 1, **tout le terrain** (la propriété du PC et les enclos posés dessus :
   `CadrerToutLeTerrain`, 2026-11-22 : « faut qu'on voie tout le terrain à l'ouverture ») ; aux étapes suivantes elle cadre **la zone choisie, de près**
   (2026-11-22 : « une bonne vue dessus », puis « un plan plus proche » : marge 0,8, distance au plus près 3,5 m) et **en face** (« que la caméra soit en face du pâturage » : `LacetFace`, du côté de sa barrière,
-  dans l'axe de l'enclos ; elle tourne en douceur, `PosteDeGestion.CadrerSur(…, lacetCible)` ; la vue d'ensemble reprend `LacetDeBase`) ; ce qui est choisi ou proposé n'élargit le cadre que s'il est à moins de 6 m de la zone
+  dans l'axe de l'enclos ; elle tourne en douceur, `PosteDeGestion.CadrerSur(…, lacetCible)` ; la vue d'ensemble reprend `LacetDeBase`) ; **toujours centrée sur la zone** (2026-11-27 : « plus centrée sur ce qu'on clique, notamment le pâturage sélectionné ») : ce qui est proposé à l'étape ouverte élargit le cadre autour d'elle sans la décentrer, seulement s'il est à moins de 6 m de la zone
   (`PresDe`) : un rangement de la maison reste dans la liste, coupé au bord de la vue (`RectMask2D` sur le calque). `Cadrer` à chaque
   changement d'étape, de tâche ou de zone. Le cadrage tient compte
   du panneau de droite (`PosteDeGestion.CadrerSur(…, partCachee)`) : ce qu'on cadre est au milieu de la partie visible.
 ## Pas encore fait
 
 **Sauvegarde** (2026-11-25, `EmployeSauvegarde.cs`) : embauche, salaire conclu, loyauté (et verrou), paie du jour, prime, râle, refus, terrain, tâches, position.
-Les lieux d'une tâche sont retrouvés par genre et position (`LieuSauve`) ; un lieu qui n'est plus là : la tâche reste, à finir au PC (avertissement
-en console). Ce qu'il porte est sauvé dans le rangement où il l'a pris (case libre), sinon à ses pieds. Repris une image après le reste (`Sauvegarde.RestaurerEmployes`).
+Les lieux d'une tâche sont retrouvés par genre et position (`LieuSauve`) ; la zone de chaque tâche (`zonesTaches`) et la tâche de chaque
+travail (`groupe` ; -1 dans une ancienne partie : une tâche par travail). Un lieu de travail qui n'est plus là : ce travail est retiré, à
+recocher au PC ; un rangement ou une provision qui n'est plus là : à rechoisir (avertissement en console). Ce qu'il porte est sauvé dans le rangement où il l'a pris (case libre), sinon à ses pieds. Repris une image après le reste (`Sauvegarde.RestaurerEmployes`).
 Essai : « TOUT LANCER : le recrutement », bouton « Sauver les employés, relancer la scène et les reprendre » (le journal compare avant et après). Pas d'animation de marche.

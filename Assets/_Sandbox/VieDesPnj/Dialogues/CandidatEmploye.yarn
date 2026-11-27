@@ -75,13 +75,13 @@ title: CandidatEmploye_c12
 ===
 title: CandidatEmploye_c13
 ---
-PNJ: Sur quel terrain je travaille ?
+PNJ: Sur quel terrain je travaille ? #direct
 <<jump CandidatEmploye_c14>>
 ===
 title: CandidatEmploye_c14
 ---
 <<choisir_terrain>>
-<<jump CandidatEmploye_c10>>
+<<jump CandidatEmploye_c35>>
 ===
 title: CandidatEmploye_c15
 ---
@@ -194,6 +194,20 @@ title: CandidatEmploye_c34
 ---
 <<montrer_statut_social>>
 <<jump CandidatEmploye_c21>>
+===
+title: CandidatEmploye_c35
+---
+<<retenir_carte "CandidatEmploye_c35">>
+PNJ: Vous m'y emmenez, ou j'y vais à pied ?
+-> Monte, je t'emmène. <<if peut_etre_emmene()>> #visible:est_employe
+    <<jump CandidatEmploye_c36>>
+-> Vas-y à pied.
+    <<jump CandidatEmploye_c10>>
+===
+title: CandidatEmploye_c36
+---
+<<emmener_au_terrain>>
+<<jump CandidatEmploye_c10>>
 ===
 title: CandidatEmploye__fin
 ---

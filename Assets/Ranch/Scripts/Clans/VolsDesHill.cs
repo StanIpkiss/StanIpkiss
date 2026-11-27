@@ -75,6 +75,14 @@ namespace Ranch
                 }
                 return;
             }
+            if (reprendreA >= 0f && Time.time >= reprendreA)
+            {
+                reprendreA = -1f;
+                string refus = Lancer();
+                etat = refus == null ? "le vol reprend (partie rechargée)" : $"le vol ne reprend pas : {refus}";
+                Noter(etat);
+                return;
+            }
             if (temps.HeureFigee || dernierTirage == temps.Jour) return;
             if (jourDuTirage != temps.Jour)
             {
@@ -257,13 +265,33 @@ namespace Ranch
 
         // ───── La sauvegarde (un vol en cours n'est pas sauvé : ses bêtes le sont, il ne reprend pas) ─────
 
-        public static int[] Instantane() => instance ? new[] { instance.dernierVol, instance.dernierTirage } : null;
+        // jour du dernier vol, jour du dernier tirage, un vol en cours (1 : il reprend au chargement, par la route)
+        public static int[] Instantane()
+        {
+            if (!instance) return null;
+            var v = instance.enCours;
+            bool enRoute = v && v.EtapeEnCours != VolDeBetes.Etape.Parti && v.EtapeEnCours != VolDeBetes.Etape.Repousse && v.EtapeEnCours != VolDeBetes.Etape.Attend;
+            return new[] { instance.dernierVol, instance.dernierTirage, enRoute ? 1 : 0 };
+        }
+
+        // Une bête du joueur au moment de sauvegarder : 0 rien de spécial ; 1 volée (partis avec elle : pas sauvée) ; 2 dans leur remorque,
+        // pas encore emmenée (sauvée dans son pâturage).
+        public static int SortDe(Bovin bete)
+        {
+            var v = instance ? instance.enCours : null;
+            if (!v || !bete || !v.DansLaRemorque(bete)) return 0;
+            return v.EtapeEnCours == VolDeBetes.Etape.Parti ? 1 : 2;
+        }
+
+        // Un vol en cours à la sauvegarde : il reprend, depuis la route, peu après le chargement.
+        float reprendreA = -1f;
 
         public static void Restaurer(int[] valeurs)
         {
             if (!instance || valeurs == null || valeurs.Length < 2) return;
             instance.dernierVol = valeurs[0];
             instance.dernierTirage = valeurs[1];
+            if (valeurs.Length > 2 && valeurs[2] == 1) instance.reprendreA = Time.time + 4f;
         }
     }
 }

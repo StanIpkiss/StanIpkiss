@@ -11,7 +11,7 @@ namespace Ranch
         static Employe EnCours => PontYarn.PnjObjetEnCours ? PontYarn.PnjObjetEnCours.GetComponentInParent<Employe>() : null;
 
         [YarnFunction("peut_embaucher"), ConditionDialogue("On peut l'embaucher (il cherche du travail, pas embauché, pas de refus aujourd'hui)", Categorie = "L'embauche")]
-        public static bool PeutEmbaucher() => EnCours && !EnCours.Recrute && !EnCours.RefuseAujourdhui;
+        public static bool PeutEmbaucher() => EnCours && !EnCours.Recrute && !EnCours.RefuseAujourdhui && RecrutementPnj.Recrutable(EnCours);
 
         // ───── Le salaire et la négociation (2026-11-23, Benjamin : le prix dépend du statut social du joueur ; il peut négocier ; trop
         // peu, le PNJ refuse et on ne peut plus lui demander de la journée) ─────
@@ -146,18 +146,37 @@ namespace Ranch
             var noms = new System.Collections.Generic.List<string>();
             foreach (var z in ZoneRanch.Toutes)
             {
-                if (!z || noms.Contains(z.Nom)) continue;
+                if (!z || noms.Contains(z.Nom) || !ZoneRanch.EstAuJoueur(z)) continue;   // seulement ce qui est à lui (pas le ranch de son père)
                 var vraie = ZoneRanch.Principale(z.name);
                 if (vraie && vraie != z) continue;   // (les doublons d'une même propriété : une seule ligne)
                 terrains.Add(z);
                 noms.Add(z.Nom);
             }
-            if (terrains.Count == 0) return;
-            if (terrains.Count == 1) { e.Affecter(terrains[0]); return; }
+            if (terrains.Count == 0)
+            {
+                // (ne devrait pas arriver : Ton terrain est à lui) son terrain par défaut, sans choix
+                var defaut = ZoneRanch.DuJoueur();
+                Debug.LogWarning($"Ranch : choix du terrain : aucun terrain du joueur trouvé ; {e.Nom} va sur « {(defaut ? defaut.Nom : "aucun")} ».", e);
+                if (defaut) e.Affecter(defaut);
+                return;
+            }
+            // (même un seul terrain s'affiche en choix : 2026-11-27, Benjamin : « on ne voit aucun terrain du joueur au moment du recrutement »)
             int choisi = -1;
             MenuDialogue.Afficher(mains, PresentateurDialogueRanch.DernierNom, PresentateurDialogueRanch.DerniereReplique, noms.ToArray(), i => choisi = i);
             await YarnTask.WaitUntil(() => choisi >= 0 || !MenuDialogue.Ouverte, System.Threading.CancellationToken.None);
             if (choisi >= 0 && choisi < terrains.Count) e.Affecter(terrains[choisi]);
+        }
+
+        // Le joueur l'emmène à son terrain en voiture (2026-11-27, Benjamin : « on peut proposer à l'employé de l'emmener au terrain »).
+        [YarnFunction("peut_etre_emmene"), ConditionDialogue("Le joueur peut l'emmener à son terrain (une voiture avec une place passager tout près)", Categorie = "L'embauche")]
+        public static bool PeutEtreEmmene() => EnCours && EnCours.PeutEtreEmmene;
+
+        [YarnCommand("emmener_au_terrain"), ActionDialogue("L'emmener à son terrain en voiture (il monte côté passager, descend près du terrain)", Categorie = "L'embauche",
+            Possible = "peut_etre_emmene", Visible = "est_employe")]
+        public static void EmmenerAuTerrain()
+        {
+            var e = EnCours;
+            if (e) e.SeFaireEmmener();
         }
 
         [YarnCommand("donner_prime"), ActionDialogue("Lui donner une prime (ReglagesRanch > Employés : montant, loyauté gagnée)", Categorie = "L'embauche",

@@ -100,6 +100,8 @@ proposées, dont beaucoup ont été changées ou refusées depuis. En cas de dou
   faire voler (0 à 19 : fort ; 20 à 39 : faible ; **40 et plus : aucun**, réglable). L'ancien « plus il est connu, plus grosses sont les descentes » ne vaut que
   bien plus tard, pour un clan qui le déteste (compris ainsi, à confirmer) : au début, seulement de petits vols.
 - **Qui vient voler : seulement les Hill** (validé le 2026-11-25). Nombre de bêtes prises au plus : 1 (il en a 4 à 7), 2 (8 à 11), 3 (12 et plus) (proposé).
+- **Recruter** (validé le 2026-11-26) : n'importe quel PNJ peut être recruté, **sauf les gens du clan des Hill** ; recruté, il ne fait plus ce qu'il
+  faisait avant. Ce que change le recrutement d'une personne d'un autre clan (Reed, Fox) : à décider.
 - **Prévenir le joueur** (validé le 2026-11-25) : quand il n'est pas dans son pâturage ou aux alentours, un employé lui envoie un message ; toujours un employé loyal d'abord, les moins fidèles peuvent le faire
   ou non. Le joueur a le contact de chaque employé recruté ; renvoyé ou démissionnaire, il ne l'a plus.
 - À décider avec lui : le lien entre les deux, les limites, les chiffres.

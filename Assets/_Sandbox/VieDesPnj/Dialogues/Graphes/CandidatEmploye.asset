@@ -16,6 +16,9 @@ MonoBehaviour:
   missions: []
   titre: CandidatEmploye
   personnage: {fileID: 0}
+  nomListe: 
+  aideListe: 
+  rubriqueListe: 
   cartes:
   - id: c1
     type: 0
@@ -32,6 +35,7 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c2
     type: 4
     position: {x: 240, y: 300}
@@ -49,6 +53,7 @@ MonoBehaviour:
     - fonction: est_employe
       valeurs: []
     menu: 0
+    choixDirects: 0
   - id: c3
     type: 1
     position: {x: 620, y: 300}
@@ -70,9 +75,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c4
     type: 5
-    position: {x: 1146.4, y: 300}
+    position: {x: 1000, y: 378}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -87,9 +93,10 @@ MonoBehaviour:
     - fonction: donner_prime
       valeurs: []
     menu: 0
+    choixDirects: 0
   - id: c5
     type: 1
-    position: {x: 1573.6, y: 373.6}
+    position: {x: 1380, y: 336}
     qui: {fileID: 0}
     texte: "Merci, patron ! \xC7a fait plaisir."
     auto: 0
@@ -102,9 +109,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c6
     type: 2
-    position: {x: 1953.6, y: 453.59998}
+    position: {x: 1760, y: 416}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -117,6 +125,7 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c7
     type: 2
     position: {x: 1000, y: 560}
@@ -132,6 +141,7 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c8
     type: 1
     position: {x: 620, y: 638}
@@ -151,9 +161,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 1
+    choixDirects: 0
   - id: c9
     type: 5
-    position: {x: 2333.6, y: 741.6}
+    position: {x: 40, y: 2270.003}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -168,9 +179,10 @@ MonoBehaviour:
     - fonction: embaucher
       valeurs: []
     menu: 0
+    choixDirects: 0
   - id: c10
     type: 1
-    position: {x: 3473.6, y: 896}
+    position: {x: 3660, y: 1082.002}
     qui: {fileID: 0}
     texte: Avec plaisir. Dites-moi quoi faire depuis votre ordinateur.
     auto: 0
@@ -183,9 +195,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c11
     type: 2
-    position: {x: 3853.6, y: 976}
+    position: {x: 4040, y: 1162.002}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -198,9 +211,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c12
     type: 2
-    position: {x: 1146.4, y: 1024}
+    position: {x: 1000, y: 1030}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -213,9 +227,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c13
     type: 1
-    position: {x: 2713.6, y: 896}
+    position: {x: 2520, y: 858.00195}
     qui: {fileID: 0}
     texte: Sur quel terrain je travaille ?
     auto: 0
@@ -228,9 +243,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 1
   - id: c14
     type: 5
-    position: {x: 3093.6, y: 937.6}
+    position: {x: 2900, y: 900.00195}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -238,16 +254,17 @@ MonoBehaviour:
     selon: 
     groupe: 
     appel: 
-    suivante: c10
+    suivante: c35
     choix: []
     sinon: 
     lignes:
     - fonction: choisir_terrain
       valeurs: []
     menu: 0
+    choixDirects: 0
   - id: c15
     type: 5
-    position: {x: 1146.4, y: 588}
+    position: {x: 1000, y: 666}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -262,9 +279,10 @@ MonoBehaviour:
     - fonction: choisir_terrain
       valeurs: []
     menu: 0
+    choixDirects: 0
   - id: c16
     type: 1
-    position: {x: 1573.6, y: 661.6}
+    position: {x: 1380, y: 624.001}
     qui: {fileID: 0}
     texte: D'accord, j'y vais.
     auto: 0
@@ -277,9 +295,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c17
     type: 2
-    position: {x: 1953.6, y: 741.6}
+    position: {x: 1760, y: 704.00195}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -292,9 +311,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c18
     type: 4
-    position: {x: 1146.4, y: 769.6}
+    position: {x: 1000, y: 848}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -309,9 +329,10 @@ MonoBehaviour:
     - fonction: peut_embaucher
       valeurs: []
     menu: 0
+    choixDirects: 0
   - id: c19
     type: 1
-    position: {x: 1573.6, y: 1109.6}
+    position: {x: 1380, y: 1072.001}
     qui: {fileID: 0}
     texte: "Je vous ai d\xE9j\xE0 r\xE9pondu \xE7a ne m'interesse pas"
     auto: 0
@@ -324,9 +345,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 1
+    choixDirects: 0
   - id: c20
     type: 2
-    position: {x: 1953.6, y: 1209.6}
+    position: {x: 1760, y: 1172.002}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -339,9 +361,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c21
     type: 1
-    position: {x: 1953.6, y: 851.2}
+    position: {x: 1760, y: 810.00195}
     qui: {fileID: 0}
     texte: Pour @SalaireDemande par jour, je veux bien.
     auto: 0
@@ -362,9 +385,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 1
+    choixDirects: 0
   - id: c22
     type: 5
-    position: {x: 2333.6, y: 937.6}
+    position: {x: 2140, y: 900.00195}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -379,9 +403,10 @@ MonoBehaviour:
     - fonction: embaucher_au_prix
       valeurs: []
     menu: 0
+    choixDirects: 0
   - id: c23
     type: 5
-    position: {x: 2333.6, y: 1120}
+    position: {x: 2140, y: 1082.002}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -396,9 +421,10 @@ MonoBehaviour:
     - fonction: proposer_moins_10
       valeurs: []
     menu: 0
+    choixDirects: 0
   - id: c24
     type: 4
-    position: {x: 2713.6, y: 1161.6}
+    position: {x: 2520, y: 1124.002}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -413,9 +439,10 @@ MonoBehaviour:
     - fonction: offre_acceptee
       valeurs: []
     menu: 0
+    choixDirects: 0
   - id: c25
     type: 1
-    position: {x: 3093.6, y: 1120}
+    position: {x: 2900, y: 1082.0029}
     qui: {fileID: 0}
     texte: "Bon\u2026 d'accord, march\xE9 conclu."
     auto: 0
@@ -428,9 +455,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c26
     type: 1
-    position: {x: 3093.6, y: 1385.6}
+    position: {x: 2900, y: 1348.0029}
     qui: {fileID: 0}
     texte: "Non. Pour ce prix-l\xE0, je ne travaille pas. Revenez demain."
     auto: 0
@@ -443,9 +471,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c27
     type: 2
-    position: {x: 3473.6, y: 1465.6}
+    position: {x: 3280, y: 1428.0039}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -458,9 +487,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c28
     type: 5
-    position: {x: 2333.6, y: 1301.6}
+    position: {x: 2140, y: 1264.002}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -475,9 +505,10 @@ MonoBehaviour:
     - fonction: proposer_moins_25
       valeurs: []
     menu: 0
+    choixDirects: 0
   - id: c29
     type: 4
-    position: {x: 2713.6, y: 1344}
+    position: {x: 2520, y: 1306.002}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -492,9 +523,10 @@ MonoBehaviour:
     - fonction: offre_acceptee
       valeurs: []
     menu: 0
+    choixDirects: 0
   - id: c30
     type: 1
-    position: {x: 3093.6, y: 1652}
+    position: {x: 2900, y: 1614.0029}
     qui: {fileID: 0}
     texte: "Bon\u2026 d'accord, march\xE9 conclu."
     auto: 0
@@ -507,9 +539,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c31
     type: 1
-    position: {x: 3093.6, y: 1917.6}
+    position: {x: 2900, y: 1880.0029}
     qui: {fileID: 0}
     texte: Non trop cher au revoir
     auto: 0
@@ -522,9 +555,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c32
     type: 2
-    position: {x: 3473.6, y: 1997.6001}
+    position: {x: 3280, y: 1960.0049}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -537,9 +571,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c33
     type: 2
-    position: {x: 2333.6, y: 1484}
+    position: {x: 2140, y: 1446.002}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -552,9 +587,10 @@ MonoBehaviour:
     sinon: 
     lignes: []
     menu: 0
+    choixDirects: 0
   - id: c34
     type: 5
-    position: {x: 1573.6, y: 928}
+    position: {x: 1380, y: 890.001}
     qui: {fileID: 0}
     texte: 
     auto: 0
@@ -569,5 +605,44 @@ MonoBehaviour:
     - fonction: montrer_statut_social
       valeurs: []
     menu: 0
+    choixDirects: 0
+  - id: c35
+    type: 1
+    position: {x: 3280, y: 834.00195}
+    qui: {fileID: 0}
+    texte: "Vous m'y emmenez, ou j'y vais \xE0 pied ?"
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "Monte, je t'emm\xE8ne."
+      suivante: c36
+    - texte: "Vas-y \xE0 pied."
+      suivante: c10
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c36
+    type: 5
+    position: {x: 3660, y: 900.00195}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c10
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: emmener_au_terrain
+      valeurs: []
+    menu: 0
+    choixDirects: 0
   projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
-  prochainId: 35
+  prochainId: 37

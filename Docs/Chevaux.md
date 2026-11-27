@@ -156,7 +156,7 @@ Deux chandeliers et une barre (Rigidbody cinématique). Touchée (`OnControllerC
 
 ## Entretien : selle, brosse, saleté, lavage
 
-- **Selle** (`Objets/Selle`, `ObjetTenu`, `TypeObjet.Selle`) sur `SupportSelle` dans chaque box. Selle en main, [E] sur le cheval : sur son dos (`PlaceSelle` = `Dos` + `positionSelle`). Sellé, mains vides : [G] (`Cheval.ToucheDesseller`) ou « Reprendre la selle » dans la colonne des actions ([E]) la remet en main (`Desseller`) ; depuis le 2026-11-17, la touche n'est plus écrite à côté de « Monter sur … » (aucun texte de touche). [E] sur un support libre la range (`Selle.Accrocher`). Non sauvegardée : remise au box à la reprise (`Selle.RemettreAuBox`). La selle n'est plus obligatoire pour monter.
+- **Selle** (`Objets/Selle`, `ObjetTenu`, `TypeObjet.Selle`) sur `SupportSelle` dans chaque box. Selle en main, [E] sur le cheval : sur son dos (`PlaceSelle` = `Dos` + `positionSelle`). Sellé, mains vides : [G] (`Cheval.ToucheDesseller`) ou « Reprendre la selle » dans la colonne des actions ([E]) la remet en main (`Desseller`) ; depuis le 2026-11-17, la touche n'est plus écrite à côté de « Monter sur … » (aucun texte de touche). [E] sur un support libre la range (`Selle.Accrocher`). Sauvée sur le cheval qui la porte (2026-11-26) ; sinon remise au box à la reprise. La selle n'est plus obligatoire pour monter.
 - **Brosse du box** (`BrosseBox`) : simple accessoire au mur. Le brossage se fait avec la brosse tenue (`Objets/Brosse`, voir `Lavage.md` § 4 bis).
 - **Saleté** (`Salissure`, détail dans `Lavage.md`) : saleté, couleur, humidité par patte et pour le corps ; matière lue sous les sabots (`ZoneSalissante`, couche du terrain, `SolPoussiereux`) ; poussière / terre / boue (`profils`) ; séchage. `Cheval.Proprete` = 100 × (1 − saleté), compte dans la santé et la qualité.
   - **Rendu sur le vrai modèle** : copie du maillage `Corps` (objet « Boue », shader `Ranch/BoueSommets`) avec une poussière calculée au pixel (voile mat et grainé, dense sous le ventre, mouchetée sur les pattes : `_Clair`, `_Grain`, `_Griffures`, `hautBoue`, `hauteurPattes`). **Plaques et craquelures refusées** (« on dirait que les pattes sont cassées »). Les coques de boue n'existent que sur les cubes cachés. La copie du maillage, son matériau et les peintures des coques sont détruits avec le cheval (`Salissure.OnDestroy`, 2026-11-17).
@@ -170,7 +170,8 @@ Deux chandeliers et une barre (Rigidbody cinématique). Touchée (`OnControllerC
 
 ## Pas encore fait
 
-- Aucune sauvegarde du cheval (besoins, saleté, selle, mangeoire, identité).
+- Sauvegarde (2026-11-26, `ChevalSauvegarde.cs`, détail dans `Systeme.md`) : besoins, endurance, saleté, pelage, morpho, identité, éducation,
+  licol, selle, place. La séance en cours reprend (voir `Education.md`). Pas sauvée : la longe (revient détachée).
 - La santé n'a pas de conséquence ; auge d'eau plus petite.
 - Écurie : blockout, porte sans verrou, seulement dans le bac à sable (pas dans la carte principale) ; colliders de la dalle et de la paille.
 - Saleté : couche « Boue » du terrain, pluie qui détrempe (météo), saleté de la tête, de la queue, de la selle ; boue qui s'effrite au galop ; eau du tuyau branchée sur une source.

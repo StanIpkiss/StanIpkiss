@@ -42,6 +42,16 @@ namespace Ranch
             return tonTerrain ? tonTerrain : toutes.Count > 0 ? toutes[0] : null;
         }
 
+        // Une propriété DU JOUEUR (2026-11-27, Benjamin : « le ranch, c'est à son père : rien à voir ») : son terrain (celui de son PC), ou une
+        // zone sur un terrain qu'il a acheté aux Fox. Le ranch de Stanley n'en est pas une.
+        public static bool EstAuJoueur(ZoneRanch z)
+        {
+            if (!z) return false;
+            if (z == DuJoueur()) return true;
+            foreach (var t in TerrainAVendre.Tous) if (t && t.Achete && z.Contient(t.Centre)) return true;
+            return false;
+        }
+
         // (les PC ACTIFS seulement : la carte a 13 copies cachées de la maison de Ton terrain, chacune avec son PC et sa zone)
         static bool EstDunPC(ZoneRanch z)
         {

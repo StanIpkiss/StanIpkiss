@@ -1,6 +1,6 @@
 # Outils de travail : aller plus vite entre Benjamin, Unity, Blender et Claude
 
-Relu le 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
+Relu le 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
 vérifier, exporter plus vite. Scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
 
 ## Copie de sécurité avant écrasement (`Editor/SauvegardeAvant.cs`, 2026-11-17)
@@ -48,9 +48,12 @@ trouver tous mes boutons ». Le menu Ranch ne contient plus que cette fenêtre (
   John »), **Voir** (5 ; seulement des outils qui regardent : le « Gizmo au centre » qui modifie la scène en est sorti le 2026-11-17 ; l'éditeur de
   dialogues y est entré en tête le 2026-11-23, à la demande de Benjamin),
   **Préparer** (6), **Tout le reste** (les 120, rangés, avec la recherche). Ce que montre un onglet :
-  `ContenuOnglets` (chemins) ; chaque onglet a sa phrase (`PhraseOnglets`).
-- **Tout le reste** : recherche (nom clair, explication, groupe, ancien chemin, commentaire du code), « Derniers utilisés » (8,
-  `EditorPrefs`), puis **10 catégories par usage** (2026-11-16, Benjamin : « c'est encore illisible, catégorise tout ») : 1. Tester en
+  `ContenuOnglets` (chemins ; une ligne « # Sujet » = un titre) ; chaque onglet a sa phrase (`PhraseOnglets`).
+- **Le ménage du 2026-11-27** (Benjamin : « fais le ménage, je ne me retrouve plus ; fais une section Récent où tu ajoutes le bouton le
+  plus récent ») : un onglet **Récent** en premier (`Nouveautes` : date, outil, ce qui est nouveau ; le plus récent en haut, en vert, plus
+  gros ; puis « Tes derniers lancés »). **Règle pour Claude : chaque nouvel outil (ou un outil qui change) s'ajoute en PREMIÈRE ligne de
+  `Nouveautes`** ; 8 lignes au plus. Tester, Voir et Préparer sont découpés par sujet (titres « # … ») ; rien n'est supprimé.
+- **Tout le reste** : recherche (nom clair, explication, groupe, ancien chemin, commentaire du code), puis **10 catégories par usage** (2026-11-16, Benjamin : « c'est encore illisible, catégorise tout ») : 1. Tester en
   jeu, 2. Voir un problème (ouvertes d'office), 3. PNJ, 4. Circulation, 5. Carte principale, 6. Construire les autres scènes, 7. Créer
   des objets, 8. Importer des assets, 9. Vérifier et réglages de travail, 10. Migrations ; chacune avec sa phrase, des groupes dedans,
   et pour chaque outil **un nom clair et une phrase** écrits à la main dans `Rangement` (`FenetreOutilsRanch.cs`). L'info-bulle d'un

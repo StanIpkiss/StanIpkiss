@@ -18,6 +18,13 @@ namespace Ranch
         [SerializeField, TextArea(3, 10)] string ceQuIlSait;
         int versionLue = -1;
 
+        // Posé en jeu (RecrutementPnj : un habitant qui devient candidat) : son projet et son dialogue.
+        public void Regler(YarnProject leProjet, string leNoeud)
+        {
+            projet = leProjet;
+            noeud = leNoeud;
+        }
+
         void Update()
         {
             if (MemoirePnj.Version == versionLue) return;
@@ -97,7 +104,7 @@ namespace Ranch
 
         // Le projet Yarn : celui réglé ici, sinon celui du dialogue de sa fiche (posé par l'éditeur de dialogues) : un PNJ ajouté par code
         // (le boucher, 2026-11-10) parle sans réglage.
-        YarnProject Projet
+        public YarnProject Projet
         {
             get
             {
@@ -128,9 +135,10 @@ namespace Ranch
         public void Interagir(Mains mains)
         {
             var projet = Projet;
+            Debug.Log($"Ranch : [E] dialogue de {Nom} : nœud « {Noeud} », projet {(projet ? projet.name : "AUCUN")}");   // (mesure provisoire)
             if (!projet) { Debug.LogWarning($"PNJ {name} : pas de projet de dialogues.", this); return; }
             var runner = Lecteur();
-            if (runner.IsDialogueRunning) return;
+            if (runner.IsDialogueRunning) { Debug.LogWarning($"PNJ {Nom} : un dialogue tourne déjà : rien de lancé.", this); return; }
 
             TryGetComponent(out RoutineCommercant routine);
             if (routine) routine.Parler(mains.transform.position);
@@ -155,6 +163,8 @@ namespace Ranch
             // un COMMERÇANT (2026-11-11, Benjamin : « seulement pour les commerçants ») : ses répliques attendent le clic gauche, sans aucun
             // temps ; les autres PNJ gardent le temps de lecture et le « … »
             presentateur.Commercant = EstCommercant();
+            if (System.Array.IndexOf(projet.NodeNames, Noeud) < 0) { Debug.LogWarning($"PNJ {Nom} : le dialogue « {Noeud} » n'est pas dans le projet de dialogues (rien ne s'affiche).", this); return; }
+            Debug.Log($"Ranch : dialogue : {Nom} lance « {Noeud} ».", this);
             _ = runner.StartDialogue(Noeud);
         }
 

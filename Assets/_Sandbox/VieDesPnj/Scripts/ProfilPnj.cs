@@ -22,6 +22,8 @@ namespace Ranch
         public GrapheDialogue dialogue;
         [Tooltip("Le prefab du PNJ qui porte ce personnage (Prefabs/NPC) : « Terminer » dans le créateur y met son apparence. Vide : personne.")]
         public GameObject porteur;
+        [Tooltip("Pour qui il travaille (2026-11-26, Benjamin : « les gens du clan des Hill, on ne peut pas les recruter ») : Aucun = un habitant libre.")]
+        public Clan clan = Clan.Aucun;
 
         [Header("Pièces (vide = aucune)")]
         public GameObject tete;

@@ -204,6 +204,7 @@ namespace Ranch
         // la corde. Même bête, même nom, même robe. Elle reste au bout de la corde.
         public ICibleLasso Apprivoiser(Mains mains)
         {
+            AuJoueur = true;
             RejoindrePaturage();
             Prendre(mains);
             return this;
@@ -246,17 +247,22 @@ namespace Ranch
             if (veau) PreparerNaissance(sexeAchete);
             else sexe = sexeAchete;
             meneurAuDepart = acheteur;
+            AuJoueur = true;
             acheteur.BeteMenee = this;
         }
 
         Mains meneurAuDepart;
         BeteSauvee restauree;
+        // Au joueur (2026-11-26, sauvegarde) : achetée, apprivoisée, ou dans un de ses pâturages ; même sans pâturage (la carte principale avant
+        // le premier pâturage), elle est sauvée. Les bêtes du marché, elles, ne le sont pas.
+        public bool AuJoueur { get; private set; }
         int numero;
 
         // Appelé juste après Instantiate (avant Start) pour une bête rechargée depuis la sauvegarde.
         public void PreparerRestauration(BeteSauvee sauvee, Paturage paturageSauve)
         {
             restauree = sauvee;
+            AuJoueur = true;
             sexe = (Sexe)sauvee.sexe;
             paturage = paturageSauve;
         }
@@ -954,6 +960,7 @@ namespace Ranch
         // La bête vit désormais ici : elle boit à ses abreuvoirs (le plus proche qui a de l'eau) et mange à ce râtelier.
         void ChangerDePaturage(Paturage nouveau)
         {
+            AuJoueur = true;
             dernierChangementDePaturage = Time.time;
             QuitterPaturage();
             paturage = nouveau;

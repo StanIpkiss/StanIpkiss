@@ -40,11 +40,15 @@ namespace Ranch
             if (menu && mains) menu.Ouvrir(mains, GetComponentInParent<HorairesOuverture>());
         }
 
-        // Le dialogue de sa fiche : posé tout seul sur son corps habillé (« Apparence ») la première fois. Null sans fiche ou sans dialogue.
+        // A-t-il vraiment une boutique (un menu de vente) ? Sans boutique ni dialogue (le promeneur), c'est un habitant comme un autre.
+        public bool ABoutique => menu || GetComponentInChildren<MenuPnj>(true);
+
+        // Le dialogue de sa fiche : posé tout seul sur son corps habillé (« Apparence ») la première fois. Sans dialogue de fiche : celui posé
+        // en jeu (RecrutementPnj : le recrutement, 2026-11-27). Null : aucun.
         DialoguePnj Dialogue()
         {
             var apparence = GetComponentInChildren<ApparencePnj>();
-            if (!apparence || !apparence.Profil || !apparence.Profil.dialogue) return null;
+            if (!apparence || !apparence.Profil || !apparence.Profil.dialogue) return GetComponentInChildren<DialoguePnj>();
             return apparence.TryGetComponent(out DialoguePnj d) ? d : apparence.gameObject.AddComponent<DialoguePnj>();
         }
     }

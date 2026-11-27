@@ -518,7 +518,7 @@ anciens menus « Circulation ». Quatre parties repliables, chacune avec une phr
 ### Dialogues : moteur (Yarn Spinner 3.2.8, installé par Git `#current`) : codé, pas vu en jeu
 - **Mémoire `MemoirePnj`** : par PNJ (`ProfilPnj.identifiant`) des souvenirs (clé, dernière fois, nombre de fois, importance 0-1 ; oubli
   après `joursDeMemoire` (30) × importance jours, importance 1 = jamais) et une relation (confiance, respect, peur, -100..100, jamais
-  montrées). `Resume`, `ToJson` / `DepuisJson`. **Pas encore branchée sur `Sauvegarde`** (à faire avec l'accord de Benjamin).
+  montrées). `Resume`, `ToJson` / `DepuisJson`. Sauvée avec la partie depuis le 2026-11-26 (`Sauvegarde.Partie.memoirePnj`).
 - Projet `Dialogues/Dialogues.yarnproject` (« Ranch > PNJ > Préparer les dialogues (Yarn) », tous les `.yarn` du dossier, langue fr).
 - **`PontYarn`** : fonctions `connait`, `connait_nom`, `souvient`, `fois`, `jours_depuis`, `confiance`, `respect`, `peur`, `heure`… ;
   commandes `retenir`, `oublier`, `relation <confiance|respect|peur> <écart>`, `apprendre_nom`, `essayage`, `boutique`… ; la dette
@@ -728,6 +728,13 @@ anciens menus « Circulation ». Quatre parties repliables, chacune avec une phr
 - **Pas encore** : le vrai corps du joueur ne porte pas sa tenue (corps du joueur modulable à faire).
 
 ---
+
+### Vitrine des personnages (2026-11-27)
+
+« Fais-moi une scène avec tous les personnages, pour qu'on voie » : outil « Vitrine des personnages » (Construire les autres scènes,
+`ConstructeurVitrinePersonnages`) → `Scenes/Vitrines/VitrinePersonnages.unity`. Chaque fiche `ProfilPnj` du projet portée par un
+`PnjModulaire`, 5 par rangée, de face, son nom (et son clan) au-dessus de la tête ; caméra libre `CameraVitrine`. Hors Play : les
+habits ; Play : la morphologie. Refaite entièrement à chaque fois.
 
 ## 6. Règles pour Claude Code sur ce système
 - Respecter le document de règles du projet.

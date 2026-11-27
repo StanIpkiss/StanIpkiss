@@ -159,6 +159,7 @@ namespace Ranch.Editeur
             ("Construire la scène de test", "6. Construire les autres scènes", "", "Scène de test", ""),
             ("Construire la vitrine de l'extérieur", "6. Construire les autres scènes", "", "Vitrine de l'extérieur", "Pierres, herbes, arbres côte à côte."),
             ("Construire la vitrine des maisons", "6. Construire les autres scènes", "", "Vitrine des maisons", ""),
+            ("Construire la vitrine des personnages", "6. Construire les autres scènes", "", "Vitrine des personnages", "Tous les personnages créés (fiches de Assets/Ranch/CreatorPersonnages) côte à côte, habillés, leur nom au-dessus ; caméra libre. Play pour leur morphologie."),
             ("Construire la porte (prefab)", "7. Créer des objets (prefabs)", "Objets", "Porte", "Une porte que les PNJ et le joueur ouvrent."),
             ("Créer le prefab de la chaise à bascule", "7. Créer des objets (prefabs)", "Objets", "Chaise à bascule", ""),
             ("Créer le prefab de la cigarette", "7. Créer des objets (prefabs)", "Objets", "Cigarette", ""),
@@ -204,6 +205,8 @@ namespace Ranch.Editeur
             ("Migrations/Déplacer le bureau du shérif (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Déplacer le bureau du shérif", ""),
             ("Migrations/Cheval : pelage non brossé (rendu et LOD)", "10. Migrations (à lancer une fois)", "Chevaux", "Pelage non brossé (rendu et LOD)", ""),
             ("Migrations/Chevaux : trois morphologies à essayer (bac à sable)", "10. Migrations (à lancer une fois)", "Chevaux", "Trois morphologies à essayer", ""),
+            ("PNJ/Circulation : voir le réseau routier", "2. Voir un problème", "Circulation", "Voir le réseau routier", "La fenêtre du réseau de routes que suivent les voitures des PNJ."),
+            ("Circulation : fenêtre de l'essai et du réseau routier", "2. Voir un problème", "Circulation", "Fenêtre de l'essai et du réseau routier", "L'essai de circulation en cours et le réseau routier, dans une fenêtre."),
             ("Outils/Ranger les migrations jouées", "10. Migrations (à lancer une fois)", "Ranger", "Ranger les migrations déjà jouées", "Les déplace dans Sauvegardes/Migrations-rangees (récupérables)."),
         };
 
@@ -312,30 +315,48 @@ namespace Ranch.Editeur
             return string.Join(" ", texte);
         }
 
-        static readonly string[] Onglets = { "Tester", "Voir", "Préparer", "Tout le reste" };
+        // LE MÉNAGE (2026-11-27, Benjamin : « fais le ménage, il y a tellement de trucs que je ne me retrouve plus ; fais une section
+        // Récent où tu ajoutes le bouton le plus récent, pour que je le voie ») : un onglet « Récent » en premier, et des onglets découpés
+        // par sujet (« # Sujet » : un titre). Rien n'est supprimé : tout reste dans « Tout le reste ».
+        static readonly string[] Onglets = { "Récent", "Tester", "Voir", "Préparer", "Tout le reste" };
+        const int OngletToutLeReste = 4;
         static int onglet;
         Vector2 defilOnglet;
 
-        // Ce que montre chaque onglet : les outils qui servent souvent (leur chemin), dans l'ordre. Tout le reste : l'onglet 4.
+        // LES NOUVEAUTÉS : le bouton le plus récent EN HAUT (date, chemin de l'outil, ce qui est nouveau). Règle pour Claude : chaque nouvel
+        // outil, ou un outil qui a changé, s'ajoute ici en première ligne ; au-delà de 8 lignes, les plus vieilles s'enlèvent.
+        static readonly (string date, string chemin, string quoi)[] Nouveautes =
+        {
+            ("27/11", "Ranch/Construire la vitrine des personnages", "Nouveau : tous les personnages créés côte à côte, habillés, leur nom au-dessus. Play pour leur morphologie."),
+            ("27/11", "Ranch/Essais/TOUT LANCER : le recrutement", "Un pick-up à côté de John : embauche, choisis le Terrain du nord, « Monte, je t'emmène », conduis, arrête-toi."),
+            ("26/11", "Ranch/Essais/TOUT LANCER : le vol complet (route, employé, message)", "Le vol des Hill dans une petite scène : route, employé, message sur le téléphone."),
+            ("26/11", "Ranch/Téléphone : écrire le message du recrutement", "Le message de Stanley au 2e poulailler : on peut embaucher."),
+        };
+
+        // Ce que montrent les onglets Tester, Voir, Préparer : les outils qui servent souvent (leur chemin), dans l'ordre ; « # … » : un titre.
         static readonly string[][] ContenuOnglets =
         {
+            new string[0],   // Récent : dessiné à part
             new[]
             {
-                "Ranch/Tutoriel : TOUT LANCER depuis le début (chez Stanley)",
-                "Ranch/Tutoriel : TOUT LANCER au départ avec les Hill",
-                "Ranch/Tutoriel : TOUT LANCER la suite (arrivée sur Ton terrain)",
-                "Ranch/Construire le tutoriel",
-                "Ranch/Téléphone : recevoir le message de Stanley maintenant",
+                "# Employés et vols",
                 "Ranch/Essais/TOUT LANCER : le recrutement",
                 "Ranch/Essais/Refaire la scène d'essai du recrutement",
                 "Ranch/Essais/TOUT LANCER : le vol complet (route, employé, message)",
-                "Ranch/Essais/TOUT LANCER : la vitrine des améliorations",
+                "# Tutoriel et nouvelle partie",
+                "Ranch/Tutoriel : TOUT LANCER depuis le début (chez Stanley)",
+                "Ranch/Tutoriel : TOUT LANCER au départ avec les Hill",
+                "Ranch/Tutoriel : TOUT LANCER la suite (arrivée sur Ton terrain)",
+                "Ranch/Téléphone : recevoir le message de Stanley maintenant",
                 "Ranch/Carte/Nouvelle partie (effacer la sauvegarde de la carte principale)",
+                "# PNJ et circulation",
                 "Ranch/PNJ/TOUT LANCER : le commerçant ferme et rentre dormir",
                 "Ranch/Circulation : TOUT LANCER un habitant qui prend sa voiture",
                 "Ranch/Circulation : TOUT LANCER (PNJ en voiture)",
                 "Ranch/Circulation : TOUT LANCER la circulation (8 automobilistes)",
                 "Ranch/Circulation : TOUT LANCER l'essai du carrefour (priorité à droite)",
+                "# Autres essais",
+                "Ranch/Essais/TOUT LANCER : la vitrine des améliorations",
                 "Ranch/Essais/Scène d'essai des témoins",
                 "Ranch/Essais/Scène d'essai du choix des actions",
                 "Ranch/Essais/Achats libres (terrain acheté, 5 000 €)",
@@ -344,53 +365,99 @@ namespace Ranch.Editeur
             new[]
             {
                 // l'éditeur de dialogues (2026-11-23, Benjamin : « mets le système de dialogue dans Voir »)
+                "# Dialogues",
                 "Ranch/Dialogues",
+                "# Pendant le jeu",
                 "Ranch/Debug PNJ et circulation",
                 "Ranch/Interface dans la vue Scene",
+                "# La vue Scene",
                 "Ranch/Débogage/Qu'est-ce qui bouche la vue ?",
                 "Ranch/Outils/Redresser la vue Scene",
             },
             new[]
             {
+                "# Vérifier",
+                "Ranch/Outils/Vérifier le projet (prefabs, scènes, enums)",
+                "Ranch/Outils/Play rapide (sans rechargement des scripts)",
+                "Ranch/Mettre à jour la carte ouverte",
+                "# Tutoriel, ferme de Stanley et Ton terrain",
+                "Ranch/Construire le tutoriel",
                 "Ranch/Carte/Ferme de Stanley : clôture, portail et arrivée de John (carte ouverte)",
-                "Ranch/Carte/Dialogue de Stanley : il donne Ton terrain (carte ouverte)",
-                "Ranch/Téléphone : préparer (prefab + message de Stanley)",
-                "Ranch/Téléphone : écrire le message de Stanley",
-                "Ranch/Téléphone : écrire le message du recrutement",
                 "Ranch/Carte/Ferme de Stanley : retirer son PC et sa propriété (carte ouverte)",
+                "Ranch/Carte/Dialogue de Stanley : il donne Ton terrain (carte ouverte)",
                 "Ranch/Carte/Ton terrain : portail de la clôture (carte ouverte)",
                 "Ranch/Carte/Ton terrain : la petite maison sur la carte (carte ouverte)",
                 "Ranch/Carte/Ton terrain : la clôture sur la carte (carte ouverte)",
-                "Ranch/Véhicules/Pick-up 4x4 : collisions par morceaux (benne ouverte)",
-                "Ranch/Construire le tutoriel",
                 "Ranch/Carte/Brancher la sauvegarde (carte principale)",
+                "# Téléphone",
+                "Ranch/Téléphone : préparer (prefab + message de Stanley)",
+                "Ranch/Téléphone : écrire le message de Stanley",
+                "Ranch/Téléphone : écrire le message du recrutement",
+                "# Pick-up du joueur",
                 "Ranch/Carte/Ton terrain : garer le pick-up du joueur devant (carte ouverte)",
                 "Ranch/Carte/Poser le pick-up du joueur ici (objet sélectionné ou centre de la vue)",
-                "Ranch/PNJ/Circulation : générer le réseau routier",
-                "Ranch/Mettre à jour la carte ouverte",
+                "Ranch/Véhicules/Pick-up 4x4 : collisions par morceaux (benne ouverte)",
+                "# PNJ et circulation",
                 "Ranch/PNJ/Poser les habitants et leurs lieux de vie (carte principale)",
                 "Ranch/PNJ/Ouvrir les maisons des habitants",
                 "Ranch/PNJ/Commerçant et promeneur : en faire des habitants",
                 "Ranch/PNJ/Donner une voiture à chaque habitant (dans son allée)",
-                "Ranch/Outils/Vérifier le projet (prefabs, scènes, enums)",
-                "Ranch/Outils/Play rapide (sans rechargement des scripts)",
+                "Ranch/PNJ/Circulation : générer le réseau routier",
             },
         };
 
         static readonly string[] PhraseOnglets =
         {
+            "Les derniers boutons ajoutés ou changés, le plus récent en haut ; puis ceux que tu as utilisés.",
             "Lancer un essai. Hors Play, le bouton démarre le Play tout seul.",
             "Voir ce qui se passe.",
             "Hors Play, carte principale ouverte : à relancer quand la carte change, puis Ctrl+S.",
         };
+
+        // L'onglet Récent : les nouveautés (date + ce qui est nouveau), puis les derniers outils que Benjamin a lancés.
+        void DessinerRecent(GUIStyle gros)
+        {
+            var styleDate = new GUIStyle(EditorStyles.boldLabel) { fontSize = 11 };
+            for (int i = 0; i < Nouveautes.Length; i++)
+            {
+                var (date, chemin, quoi) = Nouveautes[i];
+                var o = outils.FirstOrDefault(x => x.chemin == chemin);
+                if (o == null) continue;
+                EditorGUILayout.Space(i == 0 ? 2f : 8f);
+                EditorGUILayout.LabelField(i == 0 ? $"LE PLUS RÉCENT · {date}" : date, styleDate);
+                var avant = GUI.backgroundColor;
+                if (i == 0) GUI.backgroundColor = new Color(0.55f, 0.85f, 0.55f);
+                if (GUILayout.Button(new GUIContent("  ▶  " + o.nom, InfoBulle(o)), gros, GUILayout.Height(i == 0 ? 40f : 32f))) Lancer(o);
+                GUI.backgroundColor = avant;
+                EditorGUILayout.LabelField(quoi, styleAide);
+            }
+            var recents = Recents();
+            if (recents.Count == 0) return;
+            EditorGUILayout.Space(14f);
+            EditorGUILayout.LabelField("Tes derniers lancés", EditorStyles.boldLabel);
+            foreach (var c in recents)
+            {
+                var o = outils.FirstOrDefault(x => x.chemin == c);
+                if (o != null && GUILayout.Button(new GUIContent("  " + o.nom, InfoBulle(o)), GUILayout.MinHeight(24f))) Lancer(o);
+            }
+        }
 
         void DessinerOnglet(int n)
         {
             EditorGUILayout.LabelField(PhraseOnglets[n], styleAide);
             defilOnglet = EditorGUILayout.BeginScrollView(defilOnglet);
             var gros = new GUIStyle(GUI.skin.button) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            if (n == 0) DessinerRecent(gros);
             foreach (var chemin in ContenuOnglets[n])
             {
+                if (chemin.StartsWith("# "))
+                {
+                    EditorGUILayout.Space(10f);
+                    var r = EditorGUILayout.GetControlRect(false, 20f);
+                    EditorGUI.DrawRect(r, new Color(0.22f, 0.3f, 0.4f, 0.55f));
+                    EditorGUI.LabelField(r, "  " + chemin.Substring(2), new GUIStyle(EditorStyles.boldLabel) { fontSize = 12 });
+                    continue;
+                }
                 var o = outils.FirstOrDefault(x => x.chemin == chemin);
                 if (o == null) continue;
                 EditorGUILayout.Space(3f);
@@ -403,7 +470,7 @@ namespace Ranch.Editeur
                 else if (GUILayout.Button(new GUIContent("  ▶  " + o.nom, InfoBulle(o)), gros, GUILayout.Height(32f))) Lancer(o);
                 if (!string.IsNullOrEmpty(o.aideRangement)) EditorGUILayout.LabelField(o.aideRangement, styleAide);
             }
-            if (n == 0) EssaiEnCours();
+            if (n == 1) EssaiEnCours();
             EditorGUILayout.EndScrollView();
         }
 
@@ -430,7 +497,7 @@ namespace Ranch.Editeur
             if (CameraSuiviPnj.Active && GUILayout.Button("Revenir à la vue de John")) CameraSuiviPnj.Arreter();
         }
 
-        void OnInspectorUpdate() { if (Application.isPlaying && onglet == 0) Repaint(); }
+        void OnInspectorUpdate() { if (Application.isPlaying && onglet == 1) Repaint(); }
 
         void OnGUI()
         {
@@ -445,7 +512,7 @@ namespace Ranch.Editeur
             // avec peu de gros boutons, les 120 outils dans « Tout le reste »)
             onglet = GUILayout.Toolbar(onglet, Onglets, GUILayout.Height(28f));
             EditorGUILayout.Space(4f);
-            if (onglet < 3) { DessinerOnglet(onglet); return; }
+            if (onglet < OngletToutLeReste) { DessinerOnglet(onglet); return; }
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -459,21 +526,7 @@ namespace Ranch.Editeur
             defil = EditorGUILayout.BeginScrollView(defil);
             string filtre = recherche.Trim().ToLowerInvariant();
 
-            // les derniers utilisés
-            if (filtre.Length == 0)
-            {
-                var recents = Recents();
-                if (recents.Count > 0)
-                {
-                    Bandeau("Derniers utilisés", null, true);
-                    foreach (var c in recents)
-                    {
-                        var o = outils.FirstOrDefault(x => x.chemin == c);
-                        if (o != null) Ligne(o, true);
-                    }
-                }
-            }
-
+            // (les derniers utilisés sont dans l'onglet Récent depuis le 2026-11-27)
             var categories = Categories.Select(c => c.nom);
             foreach (var cat in categories)
             {

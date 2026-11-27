@@ -5,22 +5,29 @@ using UnityEngine.UI;
 
 namespace Ranch
 {
-    // Les tâches d'un salarié, sur la vue iso du PC (2026-11-22, maquette validée par Benjamin « PC du ranch » ; Docs/Employes.md).
-    // À droite, un panneau : le salarié, « Tâche 1 / Tâche 2 », le travail, puis les 4 étapes dans l'ordre (1. ce qu'il entretient,
-    // 2. le rangement où il prend ses objets, 3. ce qu'il remplit, 4. les provisions). Un clic sur une étape ouvre sa liste juste dessous
-    // (le choix fait en vert, avec ✓) ; on choisit dans la liste ou en cliquant dans la vue, et l'étape suivante s'ouvre.
+    // Les tâches d'un salarié, sur la vue iso du PC (2026-11-22, maquette validée « PC du ranch » ; revu le 2026-11-27, maquette validée
+    // « Tâches des employés » ; Docs/Employes.md). Une tâche = UNE ZONE + jusqu'à 2 choses à REMPLIR + EN PLUS « Ramasser les œufs ».
+    // À droite, un panneau : le salarié, « Tâche 1 / Tâche 2 », puis dans l'ordre :
+    //   1. Où il travaille (la zone) ;
+    //   2. Ce qu'il fait : des cases à cocher, « Remplir · 2 au plus » puis « Ramasser · en plus » ; « Continuer » passe aux objets ;
+    //   puis pour chaque chose cochée : où il prend son objet (3) et sa provision ou, pour les œufs, où il range les paniers pleins (4).
+    // Un clic sur une étape ouvre sa liste juste dessous (le choix fait en vert, avec ✓) ; on choisit dans la liste ou en cliquant dans la
+    // vue, et l'étape suivante s'ouvre.
     // Sur la vue :
-    // - ce qu'on peut choisir à l'étape ouverte : entouré de pointillés blancs qui tournent, son nom dans une pastille (bord doré) ;
-    //   sous la souris : trait doré plein ;
+    // - ce qu'on peut choisir à l'étape ouverte : entouré de pointillés blancs qui tournent, son nom dans une pastille (bord doré, cliquable) ;
+    //   sous la souris : trait doré plein. Un petit objet se vise aussi à côté (ReglagesRanch.margeClicPC) ;
     // - ce qui est déjà choisi : trait vert, nom dans une pastille verte ;
-    // - le TRAJET de la tâche : pointillés blancs qui avancent dans le sens de la marche (le retour à côté de l'aller), les arrêts
-    //   numérotés et le geste de chacun ; l'autre tâche du salarié, plus pâle ;
+    // - le TRAJET de la tâche : les arrêts numérotés à la suite, chose après chose, et le geste de chacun ;
     // - une icône de stock sur chaque poulailler ou pâturage qui a un rangement dedans.
     // Les pastilles ne se chevauchent pas : déplacée, une pastille est reliée à sa chose par un trait. La caméra s'approche de ce qui compte
     // à l'étape ouverte (toute la propriété pour choisir la zone).
+    // Chaque clic dans la vue s'écrit dans Logs/Tests/clics_pc.txt (éditeur) : ce que le rayon touche et ce qui est choisi.
     public class VueTachesPC : MonoBehaviour
     {
         const float LargeurPanneau = 390f;
+        // Les étapes ouvertes : 1 la zone, 2 ce qu'il fait ; 10 + 2i : le rangement du travail i ; 11 + 2i : sa provision.
+        const int EtapeZone = 1, EtapeQuoi = 2, EtapeTravaux = 10;
+        const int TravauxMax = Employe.RemplirMax + 1;
 
         PosteDeGestion poste;
         RectTransform vue;
@@ -36,13 +43,16 @@ namespace Ranch
         // le panneau
         GameObject panneau;
         (Image fond, Image photo, TMP_Text initiale) avatar;
-        TMP_Text nom, loyaute, travail, avecObjet, trajet, pret;
+        TMP_Text nom, loyaute, pret;
         Image fondPret;
-        GameObject blocTravail, blocTrajet;
         Button[] boutonsTache = new Button[2];
         TMP_Text[] libellesTache = new TMP_Text[2];
-        readonly Etape[] etapes = new Etape[4];
-        Button retirer;
+        Etape etapeZone, etapeQuoi;
+        readonly (TMP_Text titre, Etape prise, Etape provision)[] blocs = new (TMP_Text, Etape, Etape)[TravauxMax];
+        Button retirer, continuer;
+        ScrollRect defilement;
+        // l'étape montrée la dernière fois : quand une autre s'ouvre, le panneau défile jusqu'à elle
+        int etapeMontree = -1;
 
         class Etape
         {
@@ -51,10 +61,10 @@ namespace Ranch
             public TMP_Text numero, libelle, valeur;
             public RectTransform liste;
             public readonly List<(Component chose, Button bouton, TMP_Text libelle)> choix = new List<(Component, Button, TMP_Text)>();
+            public readonly List<GameObject> autres = new List<GameObject>();
             public string forme;
+            public string chiffre;
         }
-
-        static readonly string[] NomsEtapes = { "Entretient", "Rangement (prend ses objets)", "Remplit", "Provisions" };
 
         public static VueTachesPC Creer(RectTransform contenu, PosteDeGestion poste)
         {
@@ -108,6 +118,7 @@ namespace Ranch
             pile.sizeDelta = Vector2.zero;
             pile.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var scroll = defile.gameObject.AddComponent<ScrollRect>();
+            defilement = scroll;
             scroll.viewport = defile;
             scroll.content = pile;
             scroll.horizontal = false;
@@ -138,26 +149,20 @@ namespace Ranch
                 libellesTache[i] = l;
             }
 
-            // le travail (une fois connu)
-            var blocT = KitPC.Pile(pile, "Travail", 0f);
-            blocTravail = blocT.gameObject;
-            travail = KitPC.Texte(blocT, "Nom", "", 18.5f, KitPC.Encre, StyleRanch.Titre, TextAlignmentOptions.Left, 26f);
-            avecObjet = KitPC.Texte(blocT, "Objet", "", 14f, KitPC.Brun, StyleRanch.Grasse, TextAlignmentOptions.Left, 20f);
+            // 1. la zone ; 2. ce qu'il fait (cases à cocher)
+            etapeZone = ConstruireEtape(pile, EtapeZone, "1");
+            etapeQuoi = ConstruireEtape(pile, EtapeQuoi, "2");
+            (continuer, _) = KitPC.Bouton(etapeQuoi.liste, "Continuer", "Continuer", KitPC.Carte, 14.5f, 36f);
+            continuer.onClick.AddListener(() => etapeOuverte = Suivante());
 
-            // les 4 étapes, chacune suivie de sa liste
-            for (int i = 0; i < 4; i++) etapes[i] = ConstruireEtape(pile, i + 1);
-
-            // le trajet
-            var blocTr = KitPC.Panneau(pile, "Trajet", KitPC.Papier, KitPC.Filet);
-            blocTrajet = blocTr.gameObject;
-            var pileTr = KitPC.Pile(blocTr.transform, "Pile", 4f, new RectOffset(14, 14, 10, 12));
-            blocTr.gameObject.AddComponent<VerticalLayoutGroup>().childControlHeight = true;
-            var groupe = blocTr.GetComponent<VerticalLayoutGroup>();
-            groupe.childControlWidth = true;
-            groupe.childForceExpandHeight = false;
-            KitPC.Rubrique(pileTr, "Trajet");
-            trajet = KitPC.Texte(pileTr, "Lignes", "", 14.5f, KitPC.Encre, StyleRanch.Grasse);
-            trajet.lineSpacing = 12f;
+            // pour chaque chose cochée : son titre, où il prend son objet, sa provision
+            for (int i = 0; i < TravauxMax; i++)
+            {
+                // (2026-11-27, Benjamin : « c'est encore le bordel, faut que ça soit simple » : un titre court, sans numéros aux sous-étapes)
+                var titre = KitPC.Texte(pile, "Travail" + (i + 1), "", 19f, KitPC.Encre, StyleRanch.Titre, TextAlignmentOptions.Left, 28f);
+                blocs[i] = (titre, ConstruireEtape(pile, EtapeTravaux + 2 * i, ""), ConstruireEtape(pile, EtapeTravaux + 2 * i + 1, ""));
+            }
+            // (« Sa tournée » retirée le 2026-11-27 à la demande de Benjamin : « ça ne sert à rien »)
 
             // tâche prête, ou incomplète
             fondPret = StyleRanch.Arrondi(pile, "Pret", KitPC.VertClair, 2.4f);
@@ -171,32 +176,33 @@ namespace Ranch
             // (« Renvoyer » est sur la carte du salarié, onglet Salariés : 2026-11-22, Benjamin)
         }
 
-        Etape ConstruireEtape(Transform pile, int numero)
+        Etape ConstruireEtape(Transform pile, int code, string chiffre)
         {
-            var e = new Etape();
-            var bouton = FabriqueUI.Bouton(pile, "Etape" + numero, "", 14, KitPC.Papier);
-            KitPC.Taille(bouton, -1f, 64f);
+            var e = new Etape { chiffre = chiffre };
+            var bouton = FabriqueUI.Bouton(pile, "Etape" + code, "", 14, KitPC.Papier);
+            KitPC.Taille(bouton, -1f, 74f);
             KitPC.Habiller(bouton, KitPC.Papier);
             e.bouton = bouton;
             e.filet = bouton.transform.Find("Filet").GetComponent<Image>();
             e.rond = FabriqueUI.Panneau(bouton.transform, "Rond", new Color(0.9f, 0.855f, 0.776f));
             e.rond.sprite = IconesDessinees.Cercle();
             FabriqueUI.Placer(e.rond.rectTransform, new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(34f, 34f));
-            e.numero = KitPC.Texte(e.rond.transform, "Numero", numero.ToString(), 15f, KitPC.Brun, StyleRanch.Titre, TextAlignmentOptions.Center);
+            e.numero = KitPC.Texte(e.rond.transform, "Numero", chiffre, 15f, KitPC.Brun, StyleRanch.Titre, TextAlignmentOptions.Center);
             FabriqueUI.Etirer(e.numero.rectTransform);
-            e.libelle = KitPC.Texte(bouton.transform, "Etape", NomsEtapes[numero - 1], 11.5f, KitPC.Brun, StyleRanch.Grasse, TextAlignmentOptions.TopLeft);
-            e.libelle.fontStyle = FontStyles.UpperCase;
-            e.libelle.characterSpacing = 5f;
+            // (2026-11-27, Benjamin : « grossis les titres, faut que ce soit plus visible » : 11,5 → 15, en brun foncé)
+            // (puis « mets-les en gras noir »)
+            e.libelle = KitPC.Texte(bouton.transform, "Etape", "", 15f, KitPC.Encre, StyleRanch.Grasse, TextAlignmentOptions.TopLeft);
+            e.libelle.fontStyle = FontStyles.UpperCase | FontStyles.Bold;
+            e.libelle.characterSpacing = 2f;
             FabriqueUI.Etirer(e.libelle.rectTransform);
-            e.libelle.margin = new Vector4(58f, 12f, 10f, 0f);
-            e.valeur = KitPC.Texte(bouton.transform, "Valeur", "", 16f, KitPC.Encre, StyleRanch.Grasse, TextAlignmentOptions.BottomLeft);
+            e.libelle.margin = new Vector4(58f, 11f, 10f, 0f);
+            e.valeur = KitPC.Texte(bouton.transform, "Valeur", "", 16.5f, KitPC.Encre, StyleRanch.Grasse, TextAlignmentOptions.BottomLeft);
             FabriqueUI.Etirer(e.valeur.rectTransform);
-            e.valeur.margin = new Vector4(58f, 0f, 10f, 11f);
+            e.valeur.margin = new Vector4(58f, 0f, 10f, 12f);
             e.valeur.textWrappingMode = TextWrappingModes.NoWrap;
             e.valeur.overflowMode = TextOverflowModes.Ellipsis;
-            int n = numero;
-            bouton.onClick.AddListener(() => etapeOuverte = etapeOuverte == n ? 0 : n);
-            e.liste = KitPC.Pile(pile, "Liste" + numero, 6f, new RectOffset(44, 0, 0, 2));
+            bouton.onClick.AddListener(() => etapeOuverte = etapeOuverte == code ? 0 : code);
+            e.liste = KitPC.Pile(pile, "Liste" + code, 6f, new RectOffset(44, 0, 0, 2));
             return e;
         }
 
@@ -206,13 +212,13 @@ namespace Ranch
         {
             employe = e;
             survolee = null;
+            etapeMontree = -1;
             formeCadrage = null;
             boites.Clear();
-            var taches = e.Taches;
-            tacheIndex = taches.Count > 0 && taches[0].Complete && (taches.Count < 2 || !taches[1].Complete) && e.TachesMax > 1 ? Mathf.Min(1, taches.Count) : 0;
-            if (tacheIndex >= e.TachesMax) tacheIndex = 0;
-            var t = Tache;
-            etapeOuverte = t == null ? 1 : t.EtapeSuivante;
+            // la première tâche pas prête (la 2e si la 1re l'est)
+            tacheIndex = e.TacheComplete(0) && e.TachesMax > 1 && !e.TacheComplete(1) ? 1 : 0;
+            etapeOuverte = Suivante();
+            if (etapeOuverte == 0 && !Zone) etapeOuverte = EtapeZone;
             gameObject.SetActive(true);
         }
 
@@ -232,114 +238,280 @@ namespace Ranch
         }
 
         // Faux si ses morceaux ont été perdus (scripts recompilés pendant le Play) : voir EcranPC.Cassee.
-        public bool Entiere => panneau && etapes[0] != null && etapes[0].bouton && traceur;
+        public bool Entiere => panneau && etapeZone != null && etapeZone.bouton && traceur;
 
-        TacheEmploye Tache =>employe && tacheIndex < employe.Taches.Count ? employe.Taches[tacheIndex] : null;
+        Component Zone => employe ? employe.ZoneDeTache(tacheIndex) : null;
+        List<TacheEmploye> Travaux => employe ? employe.TravauxDe(tacheIndex) : new List<TacheEmploye>();
+
+        // Le travail de l'étape ouverte (3 ou 4 d'une chose cochée ; null : une autre étape).
+        TacheEmploye TravailDe(int etape)
+        {
+            if (etape < EtapeTravaux) return null;
+            int i = (etape - EtapeTravaux) / 2;
+            var travaux = Travaux;
+            return i < travaux.Count ? travaux[i] : null;
+        }
+        static bool EstProvision(int etape) => etape >= EtapeTravaux && (etape - EtapeTravaux) % 2 == 1;
+
+        // Le sens d'une étape pour les noms et les précisions : 1 zone, 3 ce qu'il fait, 2 le rangement, 4 la provision.
+        static int Sens(int etape) => etape == EtapeZone ? 1 : etape == EtapeQuoi ? 3 : etape < EtapeTravaux ? 0 : EstProvision(etape) ? 4 : 2;
+
+        // La prochaine étape à choisir (0 : tout est choisi).
+        int Suivante()
+        {
+            if (!employe) return 0;
+            if (!Zone) return EtapeZone;
+            var travaux = Travaux;
+            if (travaux.Count == 0) return EtapeQuoi;
+            for (int i = 0; i < travaux.Count; i++)
+            {
+                var t = travaux[i];
+                if (!t.Prise || !TacheEmploye.PriseConvient(t.type, t.Prise)) return EtapeTravaux + 2 * i;
+                if ((t.AvecProvision && !t.Provision) || (t.AvecDepot && !t.Depot)) return EtapeTravaux + 2 * i + 1;
+            }
+            return 0;
+        }
 
         void ChoisirTache(int index)
         {
-            if (!employe || index > employe.Taches.Count || index >= employe.TachesMax) return;
+            if (!employe || index >= employe.TachesMax) return;
             tacheIndex = index;
-            var t = Tache;
-            etapeOuverte = t == null ? 1 : t.EtapeSuivante;
+            etapeOuverte = Suivante();
         }
 
         void RetirerTache()
         {
-            var t = Tache;
-            if (t == null) return;
-            employe.RetirerTache(t);
-            tacheIndex = Mathf.Min(tacheIndex, employe.Taches.Count);
-            etapeOuverte = Tache == null ? 1 : Tache.EtapeSuivante;
+            if (!employe) return;
+            employe.RetirerGroupe(tacheIndex);
+            etapeOuverte = EtapeZone;
         }
 
         // ───── Les choix ─────
 
         List<Component> Possibles(int etape)
         {
-            var t = Tache;
-            switch (etape)
-            {
-                case 1: return TacheEmploye.ZonesPossibles();
-                case 2: return t != null ? t.PrisesPossibles() : new List<Component>();
-                case 3: return t != null ? TacheEmploye.LieuxDe(t.Zone) : new List<Component>();
-                case 4: return t != null ? t.ProvisionsPossibles() : new List<Component>();
-                default: return new List<Component>();
-            }
+            if (etape == EtapeZone) return TacheEmploye.ZonesPossibles();
+            if (etape == EtapeQuoi) return TacheEmploye.LieuxDe(Zone);
+            var t = TravailDe(etape);
+            if (t == null) return new List<Component>();
+            return EstProvision(etape) ? t.ProvisionsPossibles() : t.PrisesPossibles();
         }
 
-        static Component Valeur(TacheEmploye t, int etape) => t == null ? null : etape switch
-        {
-            1 => t.Zone,
-            2 => t.Prise,
-            3 => t.Lieu,
-            4 => t.Etape4,
-            _ => null,
-        };
+        static Component Valeur(TacheEmploye t, int etape) => t == null ? null : EstProvision(etape) ? t.Etape4 : t.Prise;
 
         bool Atteinte(int etape)
         {
-            var t = Tache;
-            return etape == 1 || (t != null && t.Zone && (etape < 4 || t.AvecProvision || t.AvecDepot));
+            if (etape == EtapeZone) return true;
+            if (etape == EtapeQuoi) return Zone;
+            var t = TravailDe(etape);
+            return t != null && (!EstProvision(etape) || t.AvecProvision || t.AvecDepot);
         }
 
-        // On choisit cette chose pour l'étape ouverte ; puis l'étape suivante qui manque s'ouvre (aucune : tout est choisi).
+        // On choisit cette chose pour l'étape ouverte ; puis l'étape suivante qui manque s'ouvre. « Ce qu'il fait » reste ouvert : on
+        // coche, on décoche, puis « Continuer ».
         void Choisir(Component chose)
         {
             if (!employe || !chose || etapeOuverte == 0) return;
-            var t = Tache;
-            if (t == null)
+            bool fait;
+            if (etapeOuverte == EtapeZone) fait = employe.ReglerZone(tacheIndex, chose);
+            else if (etapeOuverte == EtapeQuoi) fait = employe.Cocher(tacheIndex, chose);
+            else
             {
-                if (etapeOuverte != 1) return;
-                t = employe.AjouterTache();
-                if (t == null) return;
-                tacheIndex = employe.Taches.Count - 1;
+                var t = TravailDe(etapeOuverte);
+                fait = t != null && (EstProvision(etapeOuverte) ? employe.ReglerProvision(t, chose) : employe.ReglerPrise(t, chose));
             }
-            bool fait = etapeOuverte switch
-            {
-                1 => employe.ReglerZone(t, chose),
-                2 => employe.ReglerPrise(t, chose),
-                3 => employe.ReglerLieu(t, chose),
-                _ => employe.ReglerProvision(t, chose),
-            };
             if (!fait) { SonsInterface.Sons.commun.refus.Jouer(); return; }
             SonsInterface.Sons.commun.clic.Jouer();
-            etapeOuverte = t.EtapeSuivante;
+            // Chose après chose (2026-11-27, Benjamin : « quand je choisis la mangeoire, il faut qu'il choisisse où prendre la nourriture
+            // pour remplir ») : cochée, sa première question s'ouvre tout de suite. Puis TOUJOURS DANS L'ORDRE, de haut en bas (« on passe à
+            // l'étape 2 alors que les suivantes sont déjà validées : faut faire dans l'ordre 1 2 3 4 ») : la prochaine étape plus bas qui
+            // manque ; plus rien : tout se referme.
+            if (etapeOuverte == EtapeQuoi)
+            {
+                int i = Travaux.FindIndex(t => t.Lieu == chose);
+                if (i >= 0) etapeOuverte = EtapeTravaux + 2 * i;
+                return;
+            }
+            etapeOuverte = SuivanteApres(etapeOuverte);
+        }
+
+        // La prochaine étape à choisir plus bas que celle-ci (0 : plus rien en dessous).
+        int SuivanteApres(int etape)
+        {
+            var travaux = Travaux;
+            // la zone choisie : « Ce qu'il fait » s'ouvre (2026-11-27 : tout restait fermé, « il voit rien à sélectionner »)
+            if (etape < EtapeQuoi && Zone && travaux.Count == 0) return EtapeQuoi;
+            for (int i = 0; i < travaux.Count; i++)
+            {
+                var t = travaux[i];
+                int prise = EtapeTravaux + 2 * i, provision = prise + 1;
+                if (prise > etape && (!t.Prise || !TacheEmploye.PriseConvient(t.type, t.Prise))) return prise;
+                if (provision > etape && ((t.AvecProvision && !t.Provision) || (t.AvecDepot && !t.Depot))) return provision;
+            }
+            return 0;
         }
 
         // La vue, sous la souris (le PC l'appelle à chaque image) : ce qu'on vise parmi les choix de l'étape ouverte ; un clic le choisit.
-        // Rend son nom (affiché à côté de la souris), ou null.
+        // « sol » : le point touché par la souris. Rend son nom (affiché à côté de la souris), ou null.
+        // Ce qui se clique dans la vue : les choix de l'étape ouverte, et TOUJOURS ce qu'il peut faire dans la zone (la mangeoire,
+        // l'abreuvoir, les nids : 2026-11-27, Benjamin : « fais en sorte qu'il soit sélectionnable »).
+        List<Component> Cliquables()
+        {
+            var liste = etapeOuverte != 0 ? Possibles(etapeOuverte) : new List<Component>();
+            if (Zone && etapeOuverte != EtapeZone && etapeOuverte != EtapeQuoi)
+                foreach (var c in TacheEmploye.LieuxDe(Zone)) if (!liste.Contains(c)) liste.Add(c);
+            return liste;
+        }
+
+        // Un clic sur une chose de la vue (ou sa pastille) : un choix de l'étape ouverte se choisit ; une chose de la zone se coche (pas
+        // encore prise) ou ouvre sa première question (déjà prise).
+        void Cliquer(Component chose)
+        {
+            if (!employe || !chose) return;
+            if (etapeOuverte != 0 && Possibles(etapeOuverte).Contains(chose)) { Choisir(chose); return; }
+            if (!Zone || !TacheEmploye.LieuxDe(Zone).Contains(chose)) return;
+            int i = Travaux.FindIndex(t => t.Lieu == chose);
+            if (i >= 0) { SonsInterface.Sons.commun.clic.Jouer(); etapeOuverte = EtapeTravaux + 2 * i; return; }
+            etapeOuverte = EtapeQuoi;
+            Choisir(chose);
+        }
+
         public string Viser(Collider collider, Vector3 sol, bool clic)
         {
             survolee = null;
-            if (!employe || etapeOuverte == 0) return null;
-            var possibles = Possibles(etapeOuverte);
-            // d'abord les objets (une mangeoire dans un poulailler), puis les enclos (n'importe où dedans)
+            if (!employe) return null;
+            var possibles = Cliquables();
+            if (possibles.Count == 0) return null;
+            // 1. l'objet que le rayon touche (une mangeoire dans un poulailler)
             if (collider)
                 foreach (var c in possibles)
                     if (c && !EstZone(c) && collider.transform.IsChildOf(c.transform)) { survolee = c; break; }
+            // 2. sinon le petit objet le plus proche, si la souris passe tout près (2026-11-27 : « ça marche mal quand on clique »)
+            float marge = ReglagesRanch.Charges ? ReglagesRanch.Charges.margeClicPC : 0.8f, plusPres = marge;
+            if (!survolee)
+                foreach (var c in possibles)
+                {
+                    if (!c || EstZone(c) || !Visible(c)) continue;
+                    float d = DistanceAuSol(c, sol);
+                    if (d <= plusPres) { plusPres = d; survolee = c; }
+                }
+            // 3. sinon l'enclos (n'importe où dedans)
             if (!survolee)
                 foreach (var c in possibles)
                     if (c && EstZone(c) && Employe.Contient(c, sol)) { survolee = c; break; }
-            if (clic && survolee) Choisir(survolee);
-            return survolee ? NomDe(survolee, etapeOuverte) : null;
+            if (clic) NoterClic(collider, sol, possibles);
+            var vise = survolee;
+            if (clic && vise) Cliquer(vise);
+            return vise ? NomDe(vise, EstUnLieu(vise) ? 3 : Sens(etapeOuverte)) : null;
+        }
+
+        // La distance au sol (m) entre un point et le bord d'un objet (0 : dessus).
+        float DistanceAuSol(Component c, Vector3 point)
+        {
+            var f = BoiteDe(c);
+            var t = c.transform;
+            var local = t.InverseTransformPoint(point);
+            var echelle = t.lossyScale;
+            float dx = Mathf.Max(f.min.x - local.x, 0f, local.x - f.max.x) * Mathf.Abs(echelle.x);
+            float dz = Mathf.Max(f.min.z - local.z, 0f, local.z - f.max.z) * Mathf.Abs(echelle.z);
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        // Le journal des clics (éditeur) : Logs/Tests/clics_pc.txt.
+        void NoterClic(Collider collider, Vector3 sol, List<Component> possibles)
+        {
+#if UNITY_EDITOR
+            try
+            {
+                var proches = new List<(float d, string nom)>();
+                foreach (var c in possibles) if (c && !EstZone(c)) proches.Add((DistanceAuSol(c, sol), NomDe(c, Sens(etapeOuverte))));
+                proches.Sort((a, b) => a.d.CompareTo(b.d));
+                var ligne = new System.Text.StringBuilder();
+                ligne.Append($"{System.DateTime.Now:HH:mm:ss} étape {etapeOuverte} · point {sol.x:0.0} {sol.y:0.0} {sol.z:0.0} · rayon sur « {(collider ? collider.name : "rien")} »");
+                ligne.Append($" · choisi : {(survolee ? NomDe(survolee, Sens(etapeOuverte)) : "RIEN")}");
+                for (int i = 0; i < proches.Count && i < 3; i++) ligne.Append($" · {proches[i].nom} à {proches[i].d:0.00} m");
+                System.IO.Directory.CreateDirectory("Logs/Tests");
+                System.IO.File.AppendAllText("Logs/Tests/clics_pc.txt", ligne + "\n");
+            }
+            catch (System.Exception erreur) { Debug.LogWarning("Ranch : journal des clics du PC : " + erreur.Message); }
+#endif
         }
 
         static bool EstZone(Component c) => TacheEmploye.EstZone(c);
+
+        // Une chose qu'il peut faire dans la zone (mangeoire, abreuvoir, nids), hors des étapes 1 et 2.
+        bool EstUnLieu(Component c) => Zone && etapeOuverte != EtapeZone && etapeOuverte != EtapeQuoi && TacheEmploye.LieuxDe(Zone).Contains(c);
 
         // ───── Chaque image ─────
 
         public void Rafraichir()
         {
             if (!employe || !employe.Recrute) { poste.RevenirEcran(); return; }
-            var t = Tache;
             if (etapeOuverte != 0 && !Atteinte(etapeOuverte)) etapeOuverte = 0;
-            RafraichirPanneau(t);
-            Cadrer(t);
-            DessinerVue(t);
+            var travaux = Travaux;
+            RafraichirPanneau(travaux);
+            Defiler();
+            Cadrer(travaux);
+            DessinerVue(travaux);
         }
 
-        void RafraichirPanneau(TacheEmploye t)
+        // Une autre étape s'ouvre : le panneau défile jusqu'à elle, sa question et sa liste (2026-11-27, Benjamin : « une fois un autre
+        // objet sélectionné, les étapes ne s'ouvrent plus automatiquement » : elle s'ouvrait plus bas, hors du panneau).
+        void Defiler()
+        {
+            if (etapeOuverte == etapeMontree) return;
+            Journal($"étape ouverte : {etapeMontree} → {etapeOuverte}");
+            etapeMontree = etapeOuverte;
+            var e = EtapeUI(etapeOuverte);
+            if (e == null || !defilement || !e.bouton.gameObject.activeInHierarchy) return;
+            Canvas.ForceUpdateCanvases();
+            var vue = defilement.viewport;
+            var contenu = defilement.content;
+            var coins = new Vector3[4];
+            e.bouton.GetComponent<RectTransform>().GetWorldCorners(coins);
+            float haut = vue.InverseTransformPoint(coins[1]).y;
+            float bas = vue.InverseTransformPoint(coins[0]).y;
+            if (e.liste.gameObject.activeInHierarchy)
+            {
+                e.liste.GetWorldCorners(coins);
+                bas = Mathf.Min(bas, vue.InverseTransformPoint(coins[0]).y);
+            }
+            var r = vue.rect;
+            float decale = 0f;
+            if (bas < r.yMin + 16f) decale = r.yMin + 16f - bas;              // le bas caché : on monte
+            decale = Mathf.Min(decale, r.yMax - 12f - haut);                  // sans cacher le haut de l'étape
+            if (Mathf.Abs(decale) < 0.5f) return;
+            float maxi = Mathf.Max(0f, contenu.rect.height - r.height);
+            var p = contenu.anchoredPosition;
+            p.y = Mathf.Clamp(p.y + decale, 0f, maxi);
+            contenu.anchoredPosition = p;
+            defilement.velocity = Vector2.zero;
+        }
+
+        Etape EtapeUI(int etape)
+        {
+            if (etape == EtapeZone) return etapeZone;
+            if (etape == EtapeQuoi) return etapeQuoi;
+            if (etape < EtapeTravaux) return null;
+            int i = (etape - EtapeTravaux) / 2;
+            if (i >= TravauxMax) return null;
+            return EstProvision(etape) ? blocs[i].provision : blocs[i].prise;
+        }
+
+        // Le journal du PC (éditeur) : Logs/Tests/clics_pc.txt.
+        static void Journal(string ligne)
+        {
+#if UNITY_EDITOR
+            try
+            {
+                System.IO.Directory.CreateDirectory("Logs/Tests");
+                System.IO.File.AppendAllText("Logs/Tests/clics_pc.txt", $"{System.DateTime.Now:HH:mm:ss} {ligne}\n");
+            }
+            catch (System.Exception) { }
+#endif
+        }
+
+        void RafraichirPanneau(List<TacheEmploye> travaux)
         {
             KitPC.Avatar(avatar, employe);
             KitPC.Ecrire(nom, employe.Nom);
@@ -347,64 +519,68 @@ namespace Ranch
 
             for (int i = 0; i < 2; i++)
             {
-                bool existe = i < employe.TachesMax;
-                KitPC.Montrer(boutonsTache[i], existe);
-                bool complete = i < employe.Taches.Count && employe.Taches[i].Complete;
-                KitPC.Ecrire(libellesTache[i], complete ? $"Tâche {i + 1} ✓" : $"Tâche {i + 1}");
-                boutonsTache[i].interactable = i <= employe.Taches.Count;
+                KitPC.Montrer(boutonsTache[i], i < employe.TachesMax);
+                KitPC.Ecrire(libellesTache[i], employe.TacheComplete(i) ? $"Tâche {i + 1} ✓" : $"Tâche {i + 1}");
                 KitPC.Teinter(boutonsTache[i], i == tacheIndex ? KitPC.Carte : KitPC.Beige);
             }
 
-            bool connu = t != null && t.TypeConnu;
-            KitPC.Montrer(blocTravail, connu);
-            if (connu)
-            {
-                KitPC.Ecrire(travail, TacheEmploye.Travail(t.type));
-                KitPC.Ecrire(avecObjet, $"avec : {TacheEmploye.Objet(t.type)}");
-            }
+            var zone = Zone;
+            RafraichirEtape(etapeZone, EtapeZone, "Où il travaille", zone, zone ? NomDe(zone, 1) : null);
+            KitPC.Montrer(etapeQuoi.bouton, zone);
+            if (zone) RafraichirEtape(etapeQuoi, EtapeQuoi, $"Ce qu'il fait · {employe.RemplirDans(tacheIndex)} / {Employe.RemplirMax} à remplir", null,
+                travaux.Count > 0 ? employe.NomDeTache(tacheIndex) : null, "À cocher");
+            else KitPC.Montrer(etapeQuoi.liste, false);
 
-            for (int i = 0; i < 4; i++) RafraichirEtape(etapes[i], i + 1, t);
-
-            var arrets = t != null ? t.Trajet() : null;
-            bool avecTrajet = arrets != null && arrets.Count > 1;
-            KitPC.Montrer(blocTrajet, avecTrajet);
-            if (avecTrajet)
+            // les étapes de chaque chose, numérotées à la suite : 3, 4, 5… (« dans l'ordre 1 2 3 4 »)
+            int chiffre = 3;
+            for (int i = 0; i < TravauxMax; i++)
             {
-                var lignes = new System.Text.StringBuilder();
-                for (int i = 0; i < arrets.Count; i++)
+                var (titre, prise, provision) = blocs[i];
+                var t = i < travaux.Count ? travaux[i] : null;
+                KitPC.Montrer(titre, t != null);
+                KitPC.Montrer(prise.bouton, t != null);
+                if (t == null)
                 {
-                    var (chose, geste, retour) = arrets[i];
-                    if (i > 0) lignes.Append('\n');
-                    lignes.Append($"{i + 1}. {(retour ? "Retour" : NomDe(chose, 0))}");
-                    if (geste != null) lignes.Append($" <color=#73492E>· {geste}</color>");
+                    KitPC.Montrer(prise.liste, false);
+                    KitPC.Montrer(provision.bouton, false);
+                    KitPC.Montrer(provision.liste, false);
+                    continue;
                 }
-                KitPC.Ecrire(trajet, lignes.ToString());
+                KitPC.Ecrire(titre, TacheEmploye.Travail(t.type));
+                int code = EtapeTravaux + 2 * i;
+                // des questions simples (2026-11-27 : « pour que ce soit plus compréhensible »)
+                string libellePrise = t.type == TypeTache.Foin ? "Quelle brouette ?" : t.type == TypeTache.Oeufs ? "Où prendre un panier ?"
+                    : t.type == TypeTache.Eau ? "Où prendre le seau ?" : "Où prendre les graines ?";
+                prise.chiffre = (chiffre++).ToString();
+                RafraichirEtape(prise, code, libellePrise, t.Prise, t.Prise ? NomDe(t.Prise, 2) : null);
+                // la provision : la source (eau), la grange (foin), où ranger les paniers pleins (œufs) ; les graines n'en ont pas
+                bool avecProvision = t.AvecProvision || t.AvecDepot;
+                KitPC.Montrer(provision.bouton, avecProvision);
+                if (!avecProvision) { KitPC.Montrer(provision.liste, false); continue; }
+                string libelleProvision = t.AvecDepot ? "Où ranger les œufs ?" : t.type == TypeTache.Eau ? "Où remplir le seau ?" : "Où prendre le foin ?";
+                var choix = t.Etape4;
+                provision.chiffre = (chiffre++).ToString();
+                RafraichirEtape(provision, code + 1, libelleProvision, choix, choix ? NomDe(choix, 4) : null);
             }
 
-            bool prete = t != null && t.Complete;
+            bool prete = employe.TacheComplete(tacheIndex);
             KitPC.Ecrire(pret, prete ? "✓ Tâche prête" : "Tâche incomplète");
             var couleur = prete ? KitPC.Vert : KitPC.Orange;
             if (pret.color != couleur) pret.color = couleur;
             var fond = prete ? KitPC.VertClair : KitPC.OrangeClair;
             if (fondPret.color != fond) fondPret.color = fond;
 
-                        KitPC.Montrer(retirer, t != null);
+            KitPC.Montrer(retirer, zone);
         }
 
-        void RafraichirEtape(Etape e, int numero, TacheEmploye t)
+        // Une étape : son bouton (libellé, valeur, rond) et sa liste juste dessous quand elle est ouverte.
+        void RafraichirEtape(Etape e, int code, string libelle, Component chose, string valeur, string vide = "À choisir")
         {
-            bool atteinte = Atteinte(numero), ouverte = etapeOuverte == numero;
-            var chose = Valeur(t, numero);
-            string valeur = chose ? NomDe(chose, numero) + (numero == 2 && chose is Stockage s ? $" · {TacheEmploye.Contenu(s)}" : "") : null;
-            // la 4e étape sans choix : les graines sont dans le rangement, les œufs n'ont pas de provision
-            bool sansChoix = numero == 4 && t != null && t.TypeConnu && !t.AvecProvision && !t.AvecDepot;
-            if (sansChoix) valeur = t.type == TypeTache.Graines ? "Sac de graines (rangement)" : "Aucune";
-            // l'étape 4 d'une tâche qui produit : où il range (les œufs : les paniers pleins), avec ce que contient ce rangement
-            if (numero == 4 && t != null && t.AvecDepot && t.Depot) valeur = $"{NomDe(t.Depot, 4)} · {TacheEmploye.Contenu(t.Depot)}";
-            KitPC.Ecrire(e.libelle, numero == 4 && t != null && t.AvecDepot ? "Range les œufs dans" : NomsEtapes[numero - 1]);
+            bool atteinte = Atteinte(code), ouverte = etapeOuverte == code;
+            KitPC.Ecrire(e.libelle, libelle);
             bool faite = valeur != null;
 
-            e.bouton.interactable = atteinte && !sansChoix;
+            e.bouton.interactable = atteinte;
             KitPC.Teinter(e.bouton, ouverte ? new Color(1f, 0.957f, 0.875f) : KitPC.Papier);
             var filet = ouverte ? KitPC.Or : new Color(KitPC.Brun.r, KitPC.Brun.g, KitPC.Brun.b, 0.28f);
             if (e.filet.color != filet) e.filet.color = filet;
@@ -414,18 +590,20 @@ namespace Ranch
             // (Merriweather n'a pas le ✓ : il s'affichait en carré ; la coche passe en Source Sans 3)
             var police = coche ? StyleRanch.Grasse : StyleRanch.Titre;
             if (e.numero.font != police) e.numero.font = police;
-            KitPC.Ecrire(e.numero, coche ? "✓" : numero.ToString());
+            KitPC.Ecrire(e.numero, coche ? "✓" : e.chiffre);
             var couleurNumero = ouverte || faite ? Color.white : KitPC.Brun;
             if (e.numero.color != couleurNumero) e.numero.color = couleurNumero;
-            KitPC.Ecrire(e.valeur, valeur ?? "À choisir");
+            KitPC.Ecrire(e.valeur, valeur ?? vide);
             var couleurValeur = valeur == null ? KitPC.Orange : KitPC.Encre;
             if (e.valeur.color != couleurValeur) e.valeur.color = couleurValeur;
 
-            // sa liste, ouverte juste dessous
-            bool liste = ouverte && atteinte && !sansChoix;
+            // sa liste, ouverte juste dessous ; les cases de « Ce qu'il fait » restent TOUJOURS visibles (2026-11-27, Benjamin : « quand on a
+            // sélectionné une chose, on ne comprend pas qu'on peut en prendre une autre »)
+            bool liste = (ouverte || code == EtapeQuoi) && atteinte;
             KitPC.Montrer(e.liste, liste);
             if (!liste) return;
-            var possibles = Possibles(numero);
+            if (code == EtapeQuoi) { RafraichirCases(e); return; }
+            var possibles = Possibles(code);
             var forme = new System.Text.StringBuilder();
             foreach (var c in possibles) forme.Append(c ? c.GetInstanceID() : 0).Append(',');
             if (forme.ToString() != e.forme)
@@ -448,36 +626,102 @@ namespace Ranch
                     e.choix.Add((null, b, l));
                 }
             }
+            int sens = Sens(code);
             foreach (var (c, b, l) in e.choix)
             {
                 if (!c) continue;
                 bool choisi = c == chose;
-                string precision = Precision(c, numero);
-                KitPC.Ecrire(l, (choisi ? "✓ " : "") + NomDe(c, numero) + (precision != null ? $" <color={(choisi ? "#E3EDD8" : "#73492E")}>· {precision}</color>" : ""));
+                string precision = Precision(c, sens);
+                KitPC.Ecrire(l, (choisi ? "✓ " : "") + NomDe(c, sens) + (precision != null ? $" <color={(choisi ? "#E3EDD8" : "#73492E")}>· {precision}</color>" : ""));
                 KitPC.Teinter(b, choisi ? KitPC.Vert : c == survolee ? StyleRanch.Survol : KitPC.Carte);
             }
         }
 
-        // Ce qui aide à choisir : ce que contient un rangement, le salarié qui a déjà cette brouette ou cet endroit.
-        string Precision(Component c, int etape)
+        // « Ce qu'il fait » : des cases à cocher. « Remplir · 2 au plus » (abreuvoirs, mangeoires, râteliers), puis « Ramasser · en plus »
+        // (les œufs : ne comptent pas dans les 2), puis « Continuer ». Une case qui ne peut plus se cocher est grisée.
+        void RafraichirCases(Etape e)
         {
-            if ((etape == 2 || etape == 4) && c is Stockage s) return TacheEmploye.Contenu(s);
-            if (etape == 2 && c is Brouette b) { var e = Employe.AQuiEst(b); return e && e != employe ? e.Nom : null; }
-            if (etape == 3) { var e = Employe.QuiSOccupeDe(c, out _); return e && e != employe ? e.Nom : null; }
+            var lieux = Possibles(EtapeQuoi);
+            var remplir = new List<Component>();
+            var ramasser = new List<Component>();
+            foreach (var c in lieux)
+                if (c && TacheEmploye.TypeDe(c, out var type)) (type == TypeTache.Oeufs ? ramasser : remplir).Add(c);
+            var forme = new System.Text.StringBuilder();
+            foreach (var c in remplir) forme.Append(c.GetInstanceID()).Append(',');
+            forme.Append('|');
+            foreach (var c in ramasser) forme.Append(c.GetInstanceID()).Append(',');
+            if (forme.ToString() != e.forme)
+            {
+                e.forme = forme.ToString();
+                foreach (var (_, b, _) in e.choix) Destroy(b.gameObject);
+                foreach (var o in e.autres) Destroy(o);
+                e.choix.Clear();
+                e.autres.Clear();
+                void Groupe(string titre, List<Component> choses)
+                {
+                    if (choses.Count == 0) return;
+                    var rubrique = KitPC.Rubrique(e.liste, titre, 24f);
+                    rubrique.fontSize = 14.5f;
+                    rubrique.color = KitPC.Encre;
+                    rubrique.fontStyle = FontStyles.UpperCase | FontStyles.Bold;
+                    e.autres.Add(rubrique.gameObject);
+                    foreach (var c in choses)
+                    {
+                        var (b, l) = KitPC.Bouton(e.liste, "Case", "", KitPC.Carte, 14.5f, 40f);
+                        l.alignment = TextAlignmentOptions.Left;
+                        var cible = c;
+                        // une case se coche quelle que soit l'étape ouverte (la liste est toujours là)
+                        b.onClick.AddListener(() => { etapeOuverte = EtapeQuoi; Choisir(cible); });
+                        e.choix.Add((c, b, l));
+                    }
+                }
+                Groupe($"Remplir · {Employe.RemplirMax} au plus", remplir);
+                Groupe("Ramasser · en plus", ramasser);
+                if (lieux.Count == 0)
+                {
+                    var (b, l) = KitPC.Bouton(e.liste, "Rien", "Rien à faire dans cette zone", KitPC.Carte, 14.5f, 36f);
+                    b.interactable = false;
+                    e.choix.Add((null, b, l));
+                }
+                continuer.transform.SetAsLastSibling();
+            }
+            var travaux = Travaux;
+            foreach (var (c, b, l) in e.choix)
+            {
+                if (!c) continue;
+                bool coche = travaux.Exists(t => t.Lieu == c);
+                TacheEmploye.TypeDe(c, out var type);
+                bool possible = coche || employe.PeutPrendre(tacheIndex, type);
+                string qui = Precision(c, 3);
+                KitPC.Ecrire(l, $"{(coche ? "✓ " : "")}{TacheEmploye.Travail(type)} <size=85%><color={(coche ? "#E3EDD8" : "#73492E")}>· {NomDe(c, 3)}{(qui != null ? " · " + qui : "")}</color></size>");
+                b.interactable = possible;
+                KitPC.Teinter(b, coche ? KitPC.Vert : c == survolee && possible ? StyleRanch.Survol : KitPC.Carte);
+            }
+            // (« Continuer » n'a plus lieu d'être : une case cochée ouvre sa question, la liste reste visible)
+            KitPC.Montrer(continuer, false);
+        }
+
+        // Ce qui aide à choisir : ce que contient un rangement, le salarié qui a déjà cette brouette ou cet endroit.
+        string Precision(Component c, int sens)
+        {
+            if ((sens == 2 || sens == 4) && c is Stockage s) return TacheEmploye.Contenu(s);
+            if (sens == 2 && c is Brouette b) { var e = Employe.AQuiEst(b); return e && e != employe ? e.Nom : null; }
+            if (sens == 3) { var e = Employe.QuiSOccupeDe(c, out _); return e && e != employe ? e.Nom : null; }
             return null;
         }
 
         // ───── La caméra : toute la propriété pour choisir la zone ; ensuite, la zone et ce qui compte à l'étape ouverte ─────
 
-        void Cadrer(TacheEmploye t)
+        void Cadrer(List<TacheEmploye> travaux)
         {
-            var forme = $"{employe.GetInstanceID()}|{tacheIndex}|{etapeOuverte}|{(t != null && t.Zone ? t.Zone.GetInstanceID() : 0)}";
+            var zone = Zone;
+            var forme = $"{employe.GetInstanceID()}|{tacheIndex}|{etapeOuverte}|{(zone ? zone.GetInstanceID() : 0)}";
             if (forme == formeCadrage) return;
             bool ouverture = formeCadrage == null;
             formeCadrage = forme;
             // à l'ouverture de « Gérer » et pour choisir la zone : tout le terrain (2026-11-22, Benjamin : « faut qu'on voie tout le terrain à
             // l'ouverture du Gérer ») ; la caméra ne s'approche qu'aux étapes suivantes
-            if (ouverture || t == null || !t.Zone || etapeOuverte == 1)
+            if (ouverture || !zone || etapeOuverte == EtapeZone)
             {
                 CadrerToutLeTerrain();
                 return;
@@ -485,13 +729,19 @@ namespace Ranch
             // la zone choisie, de près (2026-11-22, Benjamin : « faut vraiment avoir une bonne vue dessus pour voir tout de plus près ») ;
             // ce qui est choisi ou proposé n'élargit le cadre que s'il est tout près de la zone (un rangement de la maison n'éloigne pas la
             // caméra : son nom reste dans la liste)
-            var choses = new List<Component> { t.Zone };
-            var proches = new List<Component> { t.Prise, t.Lieu, t.Provision };
-            if (etapeOuverte > 0) proches.AddRange(Possibles(etapeOuverte));
-            foreach (var c in proches)
-                if (c && !choses.Contains(c) && PresDe(c, t.Zone, 6f)) choses.Add(c);
-            // (2026-11-22 : « un plan plus proche » : 1,05 → 0,8 ; la zone remplit la vue libre)
-            Englober(choses, t.Zone.transform.position, 0.8f, 3f, LacetFace(t.Zone));
+            // TOUJOURS CENTRÉE sur la zone (2026-11-27, Benjamin : « faut qu'elle soit plus centrée sur ce qu'on clique, notamment le pâturage
+            // sélectionné ») : ce qui est proposé tout près (à moins de 6 m) élargit le cadre autour d'elle, sans la décentrer.
+            var coins = CoinsSol(zone);
+            var boite = new Bounds(coins[0], Vector3.zero);
+            foreach (var p in coins) boite.Encapsulate(p);
+            Vector3 centre = boite.center;
+            float demi = Mathf.Max(boite.extents.x, boite.extents.z);
+            if (etapeOuverte > 0)
+                foreach (var c in Possibles(etapeOuverte))
+                    if (c && c != zone && PresDe(c, zone, 6f))
+                        foreach (var p in CoinsSol(c)) demi = Mathf.Max(demi, Mathf.Abs(p.x - centre.x), Mathf.Abs(p.z - centre.z));
+            // (2026-11-22 : « un plan plus proche » : marge 0,8 ; la zone remplit la vue libre)
+            poste.CadrerSur(centre, Mathf.Max(demi * 2f, 3f) * 0.8f, PartCachee, LacetFace(zone));
         }
 
         // Le lacet d'une caméra placée EN FACE de la zone, du côté de son entrée (sa barrière), dans l'axe de l'enclos (2026-11-22,
@@ -567,7 +817,6 @@ namespace Ranch
         readonly Dictionary<Component, Bounds> boites = new Dictionary<Component, Bounds>();
         readonly List<Pastille> pastilles = new List<Pastille>();
         readonly List<(RectTransform rect, Image fond, Image bord, TMP_Text texte, Button bouton)> poolPastilles = new List<(RectTransform, Image, Image, TMP_Text, Button)>();
-        readonly List<(RectTransform rect, TMP_Text texte)> poolNumeros = new List<(RectTransform, TMP_Text)>();
         readonly List<RectTransform> poolBadges = new List<RectTransform>();
 
         enum Sorte { Cible, Survolee, Pris, Geste }
@@ -582,45 +831,65 @@ namespace Ranch
 
         static readonly Color Ombre = new Color(0.15f, 0.09f, 0.04f, 0.45f);
 
-        void DessinerVue(TacheEmploye t)
+        void DessinerVue(List<TacheEmploye> travaux)
         {
             traceur.Vider();
             pastilles.Clear();
             var camera = poste.CameraVue;
             if (!camera) return;
             float temps = Time.unscaledTime;
+            // SIMPLE (2026-11-27, Benjamin : « c'est encore le bordel visuellement, on ne comprend pas grand-chose ») : la vue ne montre que
+            // l'étape ouverte : ce qu'on peut y choisir (pointillés, nom), ce qui y est déjà choisi (vert), et la chose dont on parle (aux
+            // étapes 3 et 4 : l'abreuvoir, la mangeoire… en vert). La zone : un contour vert, sans nom. Plus de numéros ni de gestes.
             var choisies = new List<Component>();
-            if (t != null) foreach (var c in new[] { t.Zone, t.Prise, t.Lieu, t.Provision }) if (c) choisies.Add(c);
+            if (etapeOuverte == EtapeQuoi) foreach (var t in travaux) if (t.Lieu) choisies.Add(t.Lieu);
+            var travail = TravailDe(etapeOuverte);
+            if (travail != null && Valeur(travail, etapeOuverte)) choisies.Add(Valeur(travail, etapeOuverte));
+            if (etapeOuverte == EtapeZone && Zone) choisies.Add(Zone);
 
             // ce qu'on peut choisir à l'étape ouverte
-            if (etapeOuverte != 0)
-                foreach (var c in Possibles(etapeOuverte))
-                {
-                    if (!Visible(c)) continue;
-                    var pts = AEcran(camera, CoinsSol(c));
-                    if (pts == null) continue;
-                    if (c == survolee) traceur.Ligne(pts, true, KitPC.Or, 4f);
-                    else if (choisies.Contains(c)) traceur.Ligne(pts, true, KitPC.Vert, 3.5f);
-                    else
-                    {
-                        traceur.Ligne(pts, true, Ombre, 4.5f, 8f, 5f, temps * 26f);
-                        traceur.Ligne(pts, true, Color.white, 2.5f, 8f, 5f, temps * 26f);
-                    }
-                    if (Point(camera, Haut(c), out var p))
-                        pastilles.Add(new Pastille { point = p, texte = NomDe(c, etapeOuverte), sorte = c == survolee ? Sorte.Survolee : choisies.Contains(c) ? Sorte.Pris : Sorte.Cible, chose = c });
-                }
-            // ce qui est déjà choisi (et pas dans la liste ouverte)
+            int sens = Sens(etapeOuverte);
             var ouvertes = etapeOuverte != 0 ? Possibles(etapeOuverte) : new List<Component>();
-            for (int i = 0; i < choisies.Count; i++)
+            foreach (var c in ouvertes)
             {
-                var c = choisies[i];
-                if (ouvertes.Contains(c) || !Visible(c)) continue;
+                if (!Visible(c)) continue;
                 var pts = AEcran(camera, CoinsSol(c));
                 if (pts == null) continue;
-                traceur.Ligne(pts, true, KitPC.Vert, 3.5f);
+                if (c == survolee) traceur.Ligne(pts, true, KitPC.Or, 4f);
+                else if (choisies.Contains(c)) traceur.Ligne(pts, true, KitPC.Vert, 3.5f);
+                else
+                {
+                    traceur.Ligne(pts, true, Ombre, 4.5f, 8f, 5f, temps * 26f);
+                    traceur.Ligne(pts, true, Color.white, 2.5f, 8f, 5f, temps * 26f);
+                }
                 if (Point(camera, Haut(c), out var p))
-                    pastilles.Add(new Pastille { point = p, texte = NomDe(c, c == t.Lieu ? 3 : 0), sorte = Sorte.Pris, chose = c });
+                    pastilles.Add(new Pastille { point = p, texte = NomDe(c, sens), sorte = c == survolee ? Sorte.Survolee : choisies.Contains(c) ? Sorte.Pris : Sorte.Cible, chose = c });
             }
+            // la zone de la tâche : contour vert, sans nom (pas à l'étape 1 : elle est dans les choix)
+            if (Zone && etapeOuverte != EtapeZone && Visible(Zone) && AEcran(camera, CoinsSol(Zone)) is { } bord)
+                traceur.Ligne(bord, true, new Color(KitPC.Vert.r, KitPC.Vert.g, KitPC.Vert.b, 0.6f), 2.5f);
+            // hors des étapes 1 et 2 : ce qu'il peut faire dans la zone, toujours cliquable (« fais en sorte qu'il soit sélectionnable ») :
+            // pris = vert (celle dont on parle : « Remplir l'abreuvoir ») ; pas pris = pointillés, comme un choix ; sous la souris = doré
+            if (Zone && etapeOuverte != EtapeZone && etapeOuverte != EtapeQuoi)
+                foreach (var c in TacheEmploye.LieuxDe(Zone))
+                {
+                    if (ouvertes.Contains(c) || !Visible(c) || AEcran(camera, CoinsSol(c)) is not { } lieu) continue;
+                    var pris = Travaux.Find(t => t.Lieu == c);
+                    if (c == survolee) traceur.Ligne(lieu, true, KitPC.Or, 4f);
+                    else if (pris != null) traceur.Ligne(lieu, true, KitPC.Vert, 3.5f);
+                    else
+                    {
+                        traceur.Ligne(lieu, true, Ombre, 4.5f, 8f, 5f, temps * 26f);
+                        traceur.Ligne(lieu, true, Color.white, 2.5f, 8f, 5f, temps * 26f);
+                    }
+                    if (Point(camera, Haut(c), out var p))
+                        pastilles.Add(new Pastille
+                        {
+                            point = p, chose = c,
+                            texte = pris == travail && pris != null ? TacheEmploye.Travail(pris.type) : NomDe(c, 3),
+                            sorte = c == survolee ? Sorte.Survolee : pris != null ? Sorte.Pris : Sorte.Cible,
+                        });
+                }
 
             // les icônes de stock : sur chaque enclos qui a un rangement dedans
             int badges = 0;
@@ -637,39 +906,9 @@ namespace Ranch
             }
             for (int i = badges; i < poolBadges.Count; i++) KitPC.Montrer(poolBadges[i], false);
 
-            // les trajets : l'autre tâche pâle, celle-ci en blanc vif, avec ses arrêts
-            int numeros = 0;
-            for (int i = 0; i < employe.Taches.Count; i++)
-                if (employe.Taches[i] != t) DessinerTrajet(camera, employe.Taches[i], true, ref numeros, temps);
-            if (t != null) DessinerTrajet(camera, t, false, ref numeros, temps);
-            for (int i = numeros; i < poolNumeros.Count; i++) KitPC.Montrer(poolNumeros[i].rect, false);
+            // (le trajet numéroté est retiré : 2026-11-27, « ça ne sert à rien »)
 
             PoserPastilles();
-        }
-
-        void DessinerTrajet(Camera camera, TacheEmploye t, bool pale, ref int numeros, float temps)
-        {
-            var arrets = t.Trajet();
-            if (arrets.Count < 2) return;
-            var points = new List<Vector2>();
-            foreach (var (chose, _, _) in arrets)
-            {
-                if (!chose || !Point(camera, Pied(chose), out var p)) return;
-                points.Add(p);
-            }
-            // (plus de pointillés entre les arrêts : retirés le 2026-11-22 à la demande de Benjamin ; restent les numéros et les gestes)
-            if (pale) return;
-            for (int i = 0; i < arrets.Count; i++)
-            {
-                var (_, geste, retour) = arrets[i];
-                if (retour) continue;
-                Numero(numeros++, points[i], i + 1);
-                if (geste != null)
-                {
-                    bool range = i == 0 && arrets[arrets.Count - 1].retour;
-                    pastilles.Add(new Pastille { point = points[i] + new Vector2(0f, -26f), texte = $"{i + 1}. {geste}{(range ? " · y range" : "")}", sorte = Sorte.Geste, enBas = true });
-                }
-            }
         }
 
         // Les pastilles, chacune à une place libre : vers le haut (vers le bas pour les gestes du trajet), sinon un peu à gauche ou à
@@ -716,9 +955,9 @@ namespace Ranch
                 if (texte.color != c) texte.color = c;
                 // une pastille de choix se clique aussi
                 bouton.onClick.RemoveAllListeners();
-                bouton.interactable = p.sorte != Sorte.Geste && p.chose && etapeOuverte != 0;
+                bouton.interactable = p.sorte != Sorte.Geste && p.chose;
                 var chose = p.chose;
-                if (bouton.interactable) bouton.onClick.AddListener(() => Choisir(chose));
+                if (bouton.interactable) bouton.onClick.AddListener(() => Cliquer(chose));
             }
             for (int i = pastilles.Count; i < poolPastilles.Count; i++) KitPC.Montrer(poolPastilles[i].rect, false);
         }
@@ -751,27 +990,6 @@ namespace Ranch
             KitPC.Montrer(p.rect, true);
             p.rect.SetAsLastSibling();
             return p;
-        }
-
-        void Numero(int i, Vector2 point, int numero)
-        {
-            while (poolNumeros.Count <= i)
-            {
-                var anneau = FabriqueUI.Panneau(calqueEtiquettes, "Numero", Color.white);
-                anneau.sprite = IconesDessinees.Cercle();
-                anneau.rectTransform.anchorMin = anneau.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                anneau.rectTransform.sizeDelta = new Vector2(28f, 28f);
-                var disque = FabriqueUI.Panneau(anneau.transform, "Disque", KitPC.Encre);
-                disque.sprite = IconesDessinees.Cercle();
-                FabriqueUI.Etirer(disque.rectTransform, 2.5f);
-                var texte = KitPC.Texte(anneau.transform, "Texte", "", 14f, Color.white, StyleRanch.Titre, TextAlignmentOptions.Center);
-                FabriqueUI.Etirer(texte.rectTransform);
-                poolNumeros.Add((anneau.rectTransform, texte));
-            }
-            var (rect, t) = poolNumeros[i];
-            KitPC.Montrer(rect, true);
-            rect.anchoredPosition = point;
-            KitPC.Ecrire(t, numero.ToString());
         }
 
         void Badge(int i, Vector2 point)

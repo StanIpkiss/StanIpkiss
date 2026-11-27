@@ -493,12 +493,16 @@ namespace Ranch
             KitPC.Ecrire(c.loyaute, e.LoyauteVerrouillee ? $"{e.Loyaute:0} · loyal" : $"{e.Loyaute:0}");
             KitPC.Remplir(c.jaugeLoyaute, e.Loyaute / 100f, e.Loyaute < 25f ? KitPC.Rouge : e.Loyaute < 50f ? KitPC.Orange : KitPC.Vert);
 
+            // une tâche du PC = une zone et ses choses à faire (2026-11-27)
             int pretes = 0;
-            foreach (var t in e.Taches) if (t.Complete) pretes++;
-            KitPC.Ecrire(c.taches, $"{pretes} / {e.TachesMax}");
             var mots = new List<string>();
             for (int i = 0; i < e.TachesMax; i++)
-                mots.Add(i < e.Taches.Count && e.Taches[i].Complete ? TacheEmploye.Travail(e.Taches[i].type) : i < e.Taches.Count ? "À compléter" : "Libre");
+            {
+                bool prete = e.TacheComplete(i);
+                if (prete) pretes++;
+                mots.Add(prete ? e.NomDeTache(i) : e.ZoneDeTache(i) ? "À compléter" : "Libre");
+            }
+            KitPC.Ecrire(c.taches, $"{pretes} / {e.TachesMax}");
             string forme = string.Join("|", mots);
             if (forme != c.formePuces)
             {

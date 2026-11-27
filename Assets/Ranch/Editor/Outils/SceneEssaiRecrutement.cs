@@ -30,6 +30,8 @@ namespace Ranch.Editeur
             change |= BrancherObjetsDuCoffre();
             change |= HabillerCandidats();
             change |= AjouterPaturagesEssai();
+            change |= AjouterHabitantEssai();
+            change |= AjouterVoitureEssai();
             // (le dialogue des candidats n'est PLUS JAMAIS retouché ici : 2026-11-23, Benjamin : « attention, j'avais changé les dialogues ;
             // au prochain changement, garde-les ». Un ajout à son dialogue se fait avec lui, dans Ranch > Dialogues.)
             if (change) EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
@@ -112,6 +114,7 @@ namespace Ranch.Editeur
                 AssetDatabase.CreateAsset(graphe, CheminDialogueCandidat);
                 AjouterChoixDuTerrain(graphe);
                 AjouterNegociation(graphe);
+                AjouterEmmener(graphe);
                 RangerDialogue(graphe);
             }
             var projet = AssetDatabase.LoadAssetAtPath<Yarn.Unity.YarnProject>(CheminProjetDialogues);
@@ -136,6 +139,37 @@ namespace Ranch.Editeur
             EditorSceneManager.SaveScene(scene, CheminEssaiRecrutement);
             Selection.activeGameObject = essai.gameObject;
             Debug.Log($"Scène d'essai du recrutement : {CheminEssaiRecrutement}. Dialogue des candidats : {CheminDialogueCandidat} (à réécrire dans Ranch > Dialogues).");
+        }
+
+        // UN HABITANT (2026-11-26, Benjamin : « on peut recruter n'importe quel PNJ ; recruté, il ne fait plus ce qu'il faisait avant ») : un PNJ
+        // qui vit sa vie (CerveauPnj, sans maison : il flâne), comme ceux de la carte ; au Play, RecrutementPnj en fait un candidat. Ajouté une
+        // fois. Vrai si la scène a changé.
+        static bool AjouterHabitantEssai()
+        {
+            if (Object.FindAnyObjectByType<CerveauPnj>(FindObjectsInactive.Include)) return false;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CheminCorpsPnj);
+            if (!prefab) { Debug.LogWarning("Essai du recrutement : pas de PnjModulaire : pas d'habitant."); return false; }
+            var pnj = (GameObject)PrefabUtility.InstantiatePrefab(prefab, UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+            pnj.name = "Hank";
+            pnj.transform.SetPositionAndRotation(new Vector3(-8f, 0f, -10f), Quaternion.LookRotation(Vector3.back));
+            var apparence = pnj.GetComponent<ApparencePnj>();
+            if (apparence) Regler(apparence, "graine", p => p.intValue = 4242);   // toujours le même homme
+            pnj.AddComponent<CerveauPnj>();
+            Debug.Log("Essai du recrutement : un habitant (Hank) qui vit sa vie : parle-lui pour le recruter.");
+            return true;
+        }
+
+        // Un pick-up à côté de John (2026-11-27 : essayer « Monte, je t'emmène » : embaucher, choisir le Terrain du nord, conduire jusque-là,
+        // s'arrêter : l'employé descend et va à son poste). Vrai si ajouté.
+        static bool AjouterVoitureEssai()
+        {
+            if (Object.FindAnyObjectByType<Vehicule>(FindObjectsInactive.Include)) return false;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Ranch/Prefabs/Vehicules/PickUp4x4.prefab");
+            if (!prefab) { Debug.LogWarning("Essai du recrutement : pas de prefab PickUp4x4 : pas de voiture pour emmener l'employé."); return false; }
+            var v = (GameObject)PrefabUtility.InstantiatePrefab(prefab, UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+            v.transform.SetPositionAndRotation(new Vector3(-7f, 0.05f, -14f), Quaternion.LookRotation(Vector3.forward));
+            Debug.Log("Essai du recrutement : un pick-up à côté de John, pour emmener l'employé au Terrain du nord.");
+            return true;
         }
 
         // Les clics de souris dans l'interface (onglets et boutons du PC…) : un EventSystem et un GraphicRaycaster sur chaque canvas racine
@@ -340,6 +374,86 @@ namespace Ranch.Editeur
             EditorUtility.SetDirty(g);
             AssetDatabase.SaveAssetIfDirty(g);
             Debug.Log("Ranch : dialogue des candidats : la négociation du salaire est ajoutée (selon le statut social du joueur). " +
+                      "Si ce dialogue était ouvert dans Ranch > Dialogues, rouvre-le.");
+            return true;
+        }
+
+        // « JE T'EMMÈNE » (2026-11-27, Benjamin : « tu ajoutes un dialogue après que le PNJ demande où aller ») AJOUTÉ au dialogue des
+        // candidats, une seule fois (rien si une carte « emmener_au_terrain » existe), sans toucher à ses textes. Après le choix du terrain
+        // qui suit « Sur quel terrain je travaille ? » :
+        //   « Vous m'y emmenez, ou j'y vais à pied ? »
+        //      « Monte, je t'emmène. » (gris sans voiture tout près) → Faire… « L'emmener à son terrain en voiture » → la suite d'avant
+        //      « Vas-y à pied. » → la suite d'avant (« Avec plaisir. Dites-moi quoi faire depuis votre ordinateur. »)
+        // Vrai si le graphe a changé.
+        static bool AjouterEmmener(GrapheDialogue g)
+        {
+            if (g.cartes.Exists(c => c.type == GrapheDialogue.TypeCarte.Faire && c.lignes.Exists(l => l.fonction == "emmener_au_terrain"))) return false;
+            GrapheDialogue.Carte choixTerrain = null;
+            foreach (var c in g.cartes)
+            {
+                if (c.type != GrapheDialogue.TypeCarte.Replique || c.choix.Count > 0) continue;
+                var apres = g.Trouver(c.suivante);
+                if (apres != null && apres.type == GrapheDialogue.TypeCarte.Faire && apres.lignes.Exists(l => l.fonction == "choisir_terrain")) { choixTerrain = apres; break; }
+            }
+            if (choixTerrain == null)
+            {
+                Debug.LogWarning("Ranch : dialogue des candidats : pas trouvé « Sur quel terrain je travaille ? » suivi du choix du terrain : « Je t'emmène » n'est pas ajouté.");
+                return false;
+            }
+            Undo.RecordObject(g, "L'emmener au terrain");
+            string suite = choixTerrain.suivante;
+            Vector2 p = choixTerrain.position + new Vector2(300f, 0f);
+            var question = g.Ajouter(GrapheDialogue.TypeCarte.Replique, p);
+            question.texte = "Vous m'y emmenez, ou j'y vais à pied ?";
+            var emmener = g.Ajouter(GrapheDialogue.TypeCarte.Faire, p + new Vector2(300f, -120f));
+            emmener.lignes.Add(new GrapheDialogue.Ligne { fonction = "emmener_au_terrain" });
+            emmener.suivante = suite;
+            question.choix.Add(new GrapheDialogue.Choix { texte = "Monte, je t'emmène.", suivante = emmener.id });
+            question.choix.Add(new GrapheDialogue.Choix { texte = "Vas-y à pied.", suivante = suite });
+            choixTerrain.suivante = question.id;
+            EditorUtility.SetDirty(g);
+            AssetDatabase.SaveAssetIfDirty(g);
+            Debug.Log("Ranch : dialogue des candidats : « Vous m'y emmenez, ou j'y vais à pied ? » ajouté après le choix du terrain. " +
+                      "Si ce dialogue était ouvert dans Ranch > Dialogues, rouvre-le.");
+            return true;
+        }
+
+        // Une fois par session : le dialogue des candidats déjà là reçoit « Je t'emmène » s'il ne l'a pas (2026-11-27, demandé par Benjamin),
+        // puis il est rangé et réécrit en Yarn ; et les terrains s'affichent tout de suite sous « Sur quel terrain je travaille ? ».
+        [InitializeOnLoadMethod]
+        static void PreparerEmmener()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (EditorApplication.isPlayingOrWillChangePlaymode || SessionState.GetBool("Ranch.EmmenerAjoute2", false)) return;
+                SessionState.SetBool("Ranch.EmmenerAjoute2", true);
+                var graphe = AssetDatabase.LoadAssetAtPath<GrapheDialogue>(CheminDialogueCandidat);
+                if (!graphe) return;
+                bool range = AjouterEmmener(graphe);
+                bool direct = TerrainsToutDeSuite(graphe);
+                if (range) RangerDialogue(graphe);
+                if (range || direct) ExportYarn.Ecrire(graphe);
+            };
+        }
+
+        // La réplique juste avant le choix du terrain (« Sur quel terrain je travaille ? ») passe en « Choix tout de suite » (2026-11-27,
+        // Benjamin : « on ne voit aucun terrain du joueur au moment du recrutement » : il fallait d'abord cliquer « … »). Vrai si changé.
+        static bool TerrainsToutDeSuite(GrapheDialogue g)
+        {
+            bool change = false;
+            foreach (var c in g.cartes)
+            {
+                if (c.type != GrapheDialogue.TypeCarte.Replique || c.choix.Count > 0 || c.choixDirects) continue;
+                var apres = g.Trouver(c.suivante);
+                if (apres == null || apres.type != GrapheDialogue.TypeCarte.Faire || !apres.lignes.Exists(l => l.fonction == "choisir_terrain")) continue;
+                if (!change) Undo.RecordObject(g, "Terrains tout de suite");
+                c.choixDirects = true;
+                change = true;
+            }
+            if (!change) return false;
+            EditorUtility.SetDirty(g);
+            AssetDatabase.SaveAssetIfDirty(g);
+            Debug.Log("Ranch : dialogue des candidats : « Sur quel terrain je travaille ? » montre les terrains tout de suite (« Choix tout de suite »). " +
                       "Si ce dialogue était ouvert dans Ranch > Dialogues, rouvre-le.");
             return true;
         }

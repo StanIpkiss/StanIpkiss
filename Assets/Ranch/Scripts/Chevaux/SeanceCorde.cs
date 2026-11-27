@@ -80,6 +80,16 @@ namespace Ranch
         // Le lancer en cours : parti de la zone, ou non.
         bool lanceDepuisLaZone, volait;
 
+        // La sauvegarde : prises faites, erreurs ; reprise juste après Commencer.
+        public (int, int) Avancee => (prises, erreurs);
+        public void Reprendre(int lesPrises, int lesErreurs)
+        {
+            prises = Mathf.Clamp(lesPrises, 0, prisesAFaire - 1);
+            erreurs = Mathf.Clamp(lesErreurs, 0, erreursPourPerdre - 1);
+        }
+        // Le lasso prêté pour la séance (il n'est pas au joueur : pas sauvé dans son inventaire).
+        public bool Prete(IObjetInventaire objet) => lassoPrete && ReferenceEquals(lassoPrete, objet);
+
         public void Commencer(Cheval leCheval, Mains leJoueur, Carriere laCarriere, int palierDeLaSeance)
         {
             cheval = leCheval;

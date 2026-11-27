@@ -23,6 +23,7 @@ namespace Ranch.Editeur
                 SessionState.SetBool("Ranch.PrefabVolTente", true);
                 CreerPrefabVol();
             };
+            EditorApplication.delayCall += () => { if (!EditorApplication.isPlayingOrWillChangePlaymode) RemplirDialogueRecrutement(); };
         }
 
         // Le prefab (s'il manque) et le lien dans les réglages (s'il est vide).
@@ -73,6 +74,19 @@ namespace Ranch.Editeur
                 AssetDatabase.SaveAssetIfDirty(reglages);
             }
             return prefab;
+        }
+
+        // Le dialogue du recrutement des habitants (RecrutementPnj) : « CandidatEmploye », mis dans les réglages s'ils n'en ont pas (rien d'autre).
+        static void RemplirDialogueRecrutement()
+        {
+            var reglages = ReglagesRanch.Charges ? ReglagesRanch.Charges : ChargerOuCreerReglages();
+            if (!reglages || reglages.dialogueRecrutement) return;
+            var graphe = AssetDatabase.LoadAssetAtPath<GrapheDialogue>(CheminDialogueCandidat);
+            if (!graphe) { Debug.LogWarning("Recrutement : pas de dialogue des candidats (lance une fois « TOUT LANCER : le recrutement »)."); return; }
+            Regler(reglages, "dialogueRecrutement", p => p.objectReferenceValue = graphe);
+            EditorUtility.SetDirty(reglages);
+            AssetDatabase.SaveAssetIfDirty(reglages);
+            Debug.Log("Recrutement : le dialogue des candidats est mis dans ReglagesRanch > Dialogue Recrutement.");
         }
 
         // Un homme de main : il se bat, il n'appelle personne, on peut lui parler (aussi dans la scène d'essai).

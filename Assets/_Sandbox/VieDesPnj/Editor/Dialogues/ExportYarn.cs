@@ -17,7 +17,8 @@ namespace Ranch.Editeur
         // À augmenter quand les règles d'écriture changent : tous les dialogues sont réécrits (ExportAutomatique).
         // 3 (2026-11-14) : retour aux règles d'avant l'essai d'écran en jeu (retiré à la demande de Benjamin).
         // 4 (2026-11-17) : l'essayage a sa condition (commercant_en_service) : le choix est grisé quand il ne tient pas sa boutique.
-        public const int Version = 4;
+        // 5 (2026-11-27) : « Choix tout de suite » aussi sur une réplique suivie d'une action qui propose ses choix (le choix du terrain).
+        public const int Version = 5;
 
         public static string Chemin(GrapheDialogue g) => $"{PreparerDialogues.Dossier}/{NomFichier(g.titre)}.yarn";
 
@@ -162,7 +163,10 @@ namespace Ranch.Editeur
                             float duree = c.duree > 0f ? c.duree : c.auto ? 2f : 0f;   // une carte pas encore convertie (ancien « 2 s ») : 2 s
                             if (duree > 0f) ligne += $" #{PresentateurDialogueRanch.EtiquetteDuree}{duree.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
                             // « Choix tout de suite » : les choix avec la phrase ; sans texte : les choix seuls (pas de « … »)
-                            if (c.choixDirects && (c.choix.Count > 0 || etapesAuMenu.Count > 0))
+                            // (2026-11-27 : aussi une réplique sans choix suivie d'une action Faire… qui propose ses propres choix, comme
+                            // « Lui dire sur quel terrain travailler » : ses choix arrivent sous la phrase, sans « … » d'abord)
+                            bool suivieDUneAction = c.choix.Count == 0 && g.Trouver(c.suivante) is { type: GrapheDialogue.TypeCarte.Faire };
+                            if (c.choixDirects && (c.choix.Count > 0 || etapesAuMenu.Count > 0 || suivieDUneAction))
                                 ligne += $" #{PresentateurDialogueRanch.EtiquetteDirect}" + (string.IsNullOrWhiteSpace(c.texte) ? $" #{PresentateurDialogueRanch.EtiquetteSansTexte}" : "");
                             sb.AppendLine(ligne);
                             if (c.choix.Count > 0 || etapesAuMenu.Count > 0)

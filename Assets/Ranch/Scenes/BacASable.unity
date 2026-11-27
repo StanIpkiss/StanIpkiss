@@ -8713,7 +8713,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1734994175}
   m_HandleRect: {fileID: 1734994174}
   m_Direction: 2
-  m_Value: 0
+  m_Value: 1
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -16347,6 +16347,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1150508143874688050, guid: bbe340c55960dfb44a2913c78377cdbe, type: 3}
+      propertyPath: oeufsAuDepart
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 3281405642293492465, guid: bbe340c55960dfb44a2913c78377cdbe, type: 3}
       propertyPath: m_Name
       value: PoulaillerPetit
@@ -21617,7 +21621,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1833745695}
   m_HandleRect: {fileID: 1833745694}
   m_Direction: 2
-  m_Value: 0
+  m_Value: 1
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -23535,7 +23539,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 729960949}
   m_HandleRect: {fileID: 729960948}
   m_Direction: 2
-  m_Value: 0
+  m_Value: 1
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -23770,11 +23774,11 @@ PrefabInstance:
       objectReference: {fileID: 2070815915}
     - target: {fileID: 2745361345702790858, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: casesDebogage.Array.data[0].objet
-      value: 24
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2745361345702790858, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: casesDebogage.Array.data[1].objet
-      value: 20
+      value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 2745361345702790858, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: casesDebogage.Array.data[2].objet
@@ -23786,7 +23790,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2745361345702790858, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: casesDebogage.Array.data[0].occupee
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2745361345702790858, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: casesDebogage.Array.data[1].occupee
@@ -23806,7 +23810,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2745361345702790858, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: casesDebogage.Array.data[1].remplissage
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2745361345702790858, guid: 73aba0664a5618d4ea19e74c007bb9f0, type: 3}
       propertyPath: casesDebogage.Array.data[2].remplissage

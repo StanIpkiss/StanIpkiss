@@ -233,6 +233,8 @@ namespace Ranch
         [Tooltip("Le message de Stanley quand John a acheté son 2e poulailler : il peut embaucher quelqu'un (une seule fois, sauvé). Posé par " +
                  "l'outil « Téléphone : préparer ».")]
         public GrapheDialogue messageRecrutement;
+        [Tooltip("Le dialogue du recrutement (« CandidatEmploye ») : celui de tout habitant sans métier, dans la carte (RecrutementPnj). Rempli tout seul s'il est vide.")]
+        public GrapheDialogue dialogueRecrutement;
         [Tooltip("Nombre de poulaillers achetés (installés ou au stock) à partir duquel Stanley parle du recrutement.")]
         [Min(1)] public int poulaillersPourRecrutement = 2;
 
@@ -756,9 +758,12 @@ namespace Ranch
         [Min(1)] public int stocksMaxSoigneur = 4;
         [Tooltip("Ramasseur : nombre de poulaillers dont il peut s'occuper au plus.")]
         [Min(1)] public int poulaillersMaxRamasseur = 2;
-        [Tooltip("Nombre de tâches qu'un employé peut avoir au plus (eau, foin, graines, œufs ; chacune son endroit, son objet et où il le " +
-                 "prend). 2026-11-21 : remplace les rôles Soigneur / Ramasseur dans le jeu (le simulateur garde les deux réglages ci-dessus).")]
+        [Tooltip("Nombre de tâches qu'un employé peut avoir au plus (1 à 4). Une tâche = une zone + jusqu'à 2 choses à remplir + les œufs en " +
+                 "plus (2026-11-27). 2026-11-21 : remplace les rôles Soigneur / Ramasseur dans le jeu (le simulateur garde les deux réglages ci-dessus).")]
         [Min(1)] public int tachesMaxEmploye = 2;
+        [Tooltip("PC, tâches des salariés : un petit objet (mangeoire, coffre…) se choisit même si la souris passe à côté, jusqu'à cette " +
+                 "distance au sol (m) de son bord (2026-11-27 : « ça marche mal quand on clique sur un élément »).")]
+        [Range(0f, 3f)] public float margeClicPC = 0.8f;
         [Tooltip("Abreuveur : il remplit un abreuvoir dès qu'il est en dessous de cette part de sa contenance (0,6 = 60 %).")]
         [Range(0f, 1f)] public float seuilAbreuvoirEmploye = 0.6f;
         [Tooltip("Soigneur : il remplit un râtelier dès qu'il est en dessous de cette part de sa contenance (0,5 = 50 %).")]

@@ -318,6 +318,14 @@ namespace Ranch
             cheval.Education.TerminerDesensibilisation(reussie, faits, total);
         }
 
+        // La sauvegarde : objets déjà atteints, erreurs ; reprise juste après Commencer.
+        public (int, int) Avancee => (indexObjet, erreurs);
+        public void Reprendre(int atteints, int lesErreurs)
+        {
+            indexObjet = Mathf.Clamp(atteints, 0, Mathf.Max(0, objets.Count - 1));
+            erreurs = Mathf.Clamp(lesErreurs, 0, erreursPourPerdre - 1);
+        }
+
         // Abandon : rien n'est gagné, rien n'est perdu.
         public void Arreter()
         {

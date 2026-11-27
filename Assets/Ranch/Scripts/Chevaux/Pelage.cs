@@ -102,6 +102,13 @@ namespace Ranch
         // ───── Brosser ─────
 
         // La partie descend à cette valeur (elle ne remonte pas ici).
+        // La sauvegarde : le niveau tel quel (il peut monter).
+        public void Restaurer(int zone, float valeur)
+        {
+            emmelement[zone] = Mathf.Clamp01(valeur);
+            aChange = true;
+        }
+
         public void Fixer(int zone, float valeur)
         {
             if (valeur >= emmelement[zone]) return;

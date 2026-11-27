@@ -237,6 +237,9 @@ namespace Ranch
             }
             interfaceJeu.AfficherInvite(texte, peutAgir);
 
+            // (mesure provisoire, 2026-11-26 : « l'interaction avec un PNJ n'affiche rien »)
+            if (clavier != null && clavier[toucheInteraction].wasPressedThisFrame)
+                Debug.Log($"Ranch : [E] sur {((Component)cible).name} ({cible.GetType().Name}) « {texte} » : {(peutAgir ? "possible" : "PAS possible")}");
             if (peutAgir && clavier != null && clavier[toucheInteraction].wasPressedThisFrame)
                 cible.Interagir(mains);
         }

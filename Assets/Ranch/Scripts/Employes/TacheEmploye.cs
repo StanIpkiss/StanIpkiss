@@ -6,18 +6,24 @@ namespace Ranch
     // Les sortes de travail qu'un employé peut faire. Toujours ajouter à la fin.
     public enum TypeTache { Eau, Foin, Graines, Oeufs }
 
-    // Une tâche d'un employé (2026-11-21/22, Benjamin ; maquette validée « PC du ranch ») : au plus ReglagesRanch.tachesMaxEmploye (2) par
-    // employé, réglée au PC (onglet Salariés → « Gérer », vue iso), en 4 étapes dans cet ordre :
-    //   1. la ZONE qu'il entretient : un poulailler ou un pâturage ;
-    //   2. le RANGEMENT où il prend ses objets (Prise) : une armoire ou un coffre (seau, sac de graines, panier) ; pour le foin, la brouette ;
-    //   3. ce qu'il REMPLIT (Lieu) : un abreuvoir, un râtelier, une mangeoire de la zone, ou les œufs (le poulailler lui-même) ; le travail
-    //      en découle (eau, foin, graines, œufs) ;
-    //   4. les PROVISIONS : la source (eau), la grange (foin) ; les graines sont les sacs du rangement, les œufs n'en demandent pas.
+    // Un TRAVAIL d'un employé (2026-11-21/22 ; revu le 2026-11-27, maquette validée « Tâches des employés ») : une chose qu'il fait dans
+    // la zone d'une de ses tâches du PC (Groupe). Une tâche du PC = une zone + jusqu'à 2 choses à remplir + les œufs en plus (Employe).
+    // Au PC (onglet Salariés → « Gérer », vue iso), dans cet ordre :
+    //   1. la ZONE de la tâche : un poulailler, un pâturage, un box ;
+    //   2. ce qu'il y FAIT (Lieu), coché : un abreuvoir, un râtelier, une mangeoire de la zone, ou les œufs (le poulailler lui-même) ;
+    //      le travail en découle (eau, foin, graines, œufs) ;
+    //   puis pour chaque chose cochée :
+    //   3. le RANGEMENT où il prend ses objets (Prise) : une armoire ou un coffre (seau, sac de graines, panier) ; pour le foin, la brouette ;
+    //   4. la PROVISION : la source (eau), la grange (foin) ; pour les œufs, où il range les paniers pleins (Depot) ; les graines : rien.
     // Docs/Employes.md.
     public class TacheEmploye
     {
         public TypeTache type { get; internal set; }
         public bool TypeConnu => Lieu;
+        // La tâche du PC dont ce travail fait partie (0 : « Tâche 1 »).
+        public int Groupe { get; internal set; }
+        // Ramasser (les œufs) : ne compte pas dans les 2 choses à remplir.
+        public bool Ramasse => TypeConnu && type == TypeTache.Oeufs;
         // 1. La zone : Poulailler ou Paturage.
         public Component Zone { get; internal set; }
         // 2. Où il prend l'objet (et le range) : un Stockage (eau, graines, œufs) ; une Brouette (foin).

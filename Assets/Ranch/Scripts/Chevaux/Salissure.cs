@@ -119,6 +119,38 @@ namespace Ranch
         // ───── Ce qu'on lit ─────
 
         // Quantité de saleté (0-1) d'une patte (0 à 3) ou du corps (4).
+        // La sauvegarde (ChevalSauvegarde) : les quatre pattes, puis le corps.
+        public void Sauver(ChevalSauve s)
+        {
+            s.salete = new float[NombrePattes + 1];
+            s.humide = new float[NombrePattes + 1];
+            s.couleurs = new Color[NombrePattes + 1];
+            for (int i = 0; i <= NombrePattes; i++)
+            {
+                var z = i < NombrePattes ? pattes[i] : corps;
+                s.salete[i] = z.quantite;
+                s.humide[i] = z.humide;
+                s.couleurs[i] = z.couleur;
+            }
+        }
+
+        public void Restaurer(ChevalSauve s)
+        {
+            if (s.salete == null || s.salete.Length < NombrePattes + 1) return;
+            for (int i = 0; i <= NombrePattes; i++)
+            {
+                var z = new Zone
+                {
+                    quantite = Mathf.Clamp01(s.salete[i]),
+                    humide = s.humide != null && i < s.humide.Length ? Mathf.Clamp01(s.humide[i]) : 0f,
+                    couleur = s.couleurs != null && i < s.couleurs.Length ? s.couleurs[i] : profils[0].couleur,
+                };
+                if (i < NombrePattes) pattes[i] = z;
+                else corps = z;
+            }
+            aChange = true;
+        }
+
         public float Quantite(int zone) => zone >= NombrePattes ? corps.quantite : pattes[zone].quantite;
 
         // Moyenne pondérée : 0 (propre) à 1 (couvert).

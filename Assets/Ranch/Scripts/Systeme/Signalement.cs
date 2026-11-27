@@ -179,6 +179,17 @@ namespace Ranch
                     s.AppendLine($"== Visé : {Chemin(vise.collider.transform)} à {vise.distance.ToString("0.00", culture)} m ==");
                     var racine = vise.collider.attachedRigidbody ? vise.collider.attachedRigidbody.gameObject : vise.collider.gameObject;
                     Composants(s, "Visé", racine);
+                    // ce que [E] ferait sur lui (2026-11-26 : « l'interaction avec un PNJ n'affiche rien »)
+                    var interactif = vise.collider.GetComponentInParent<IInteractif>();
+                    var mainsJoueur = joueur ? joueur.GetComponent<Mains>() : null;
+                    if (interactif != null && mainsJoueur)
+                    {
+                        string texte = interactif.Decrire(mainsJoueur, out bool possible);
+                        s.AppendLine($"[E] : {interactif.GetType().Name} « {texte} » {(possible ? "possible" : "PAS possible")}");
+                    }
+                    else s.AppendLine("[E] : rien d'interactif");
+                    var dialogue = vise.collider.GetComponentInParent<DialoguePnj>();
+                    if (dialogue) s.AppendLine($"Dialogue : nœud « {dialogue.Noeud} », projet {(dialogue.Projet ? dialogue.Projet.name : "AUCUN")}, peut parler {dialogue.PeutParler}, assez près {dialogue.Proche(mainsJoueur)}");
                 }
             }
 

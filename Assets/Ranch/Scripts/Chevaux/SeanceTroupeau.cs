@@ -58,6 +58,20 @@ namespace Ranch
         // Ce dont le texte de l'objectif dépend (ballons rentrés, ballons en tout) : tant que rien ne change, il n'est pas reconstruit.
         int cleRentres = -1, cleTotal = -1;
 
+        // La sauvegarde : ballons rentrés, temps qui restait ; reprise juste après Commencer (les ballons déjà rentrés sont remis dans l'enclos).
+        public (int, float) Avancee => (rentres, restant);
+        public void Reprendre(int dejaRentres, float tempsRestant)
+        {
+            int n = Mathf.Clamp(dejaRentres, 0, Mathf.Max(0, ballons.Count - 1));
+            for (int i = 0; i < n; i++)
+            {
+                ballons[i].transform.position = carriere.transform.TransformPoint(centreEnclos + new Vector3((i - n / 2f) * 0.6f, 0f, 0f));
+                ballons[i].Rentrer();
+            }
+            rentres = n;
+            if (tempsRestant > 0f) restant = Mathf.Min(tempsRestant, duree);
+        }
+
         public void Commencer(Cheval leCheval, Carriere laCarriere, int palier)
         {
             cheval = leCheval;

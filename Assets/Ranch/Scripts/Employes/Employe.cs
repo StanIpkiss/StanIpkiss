@@ -90,6 +90,7 @@ namespace Ranch
             jourCompte = Jour;
             jourRale = -1;
             jourDernierePrime = -1000;
+            VieDHabitant(false);
             Evenement?.Invoke(this, $"embauché, loyauté de départ {loyaute:0}{(loyauteVerrouillee ? " (verrouillée)" : "")}");
             BarreLoyaute.Montrer(this, loyaute, loyaute, EnConversation);
         }
@@ -152,26 +153,83 @@ namespace Ranch
         }
 
         public string Nom => nom;
+
+        // Sa main (où il porte seau, sac, brassée) : celle réglée sur le prefab ; un habitant devenu employé : la main droite de son corps.
+        Transform Main
+        {
+            get
+            {
+                if (main) return main;
+                var animator = GetComponentInChildren<Animator>();
+                var os = animator && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightHand) : null;
+                return os ? os : transform;
+            }
+        }
+
+        // Un habitant devenu candidat (RecrutementPnj) : ses réglages et son nom.
+        public void Preparer(string sonNom)
+        {
+            if (!reglages) reglages = ReglagesRanch.Charges;
+            if (!string.IsNullOrEmpty(sonNom)) nom = sonNom;
+        }
+
+        // Embauché, sa vie d'habitant s'arrête (2026-11-26, Benjamin : « il ne fait plus ce qu'il faisait avant ») ; renvoyé, elle reprend.
+        void VieDHabitant(bool oui)
+        {
+            Behaviour vie = GetComponent<CerveauPnj>();
+            if (!vie) vie = GetComponent<FlanerPnj>();   // le promeneur
+            if (!vie || vie.enabled == oui) return;
+            if (!oui && Corps) Corps.Arreter();
+            vie.enabled = oui;
+        }
         public Sprite Visage => visage;
         public bool Recrute { get; private set; }
         public Recipient Seau { get; private set; }
 
-        // ───── Ses TÂCHES (2026-11-21) : au plus TachesMax ; voir TacheEmploye ─────
+        // ───── Ses TÂCHES (2026-11-21 ; revu le 2026-11-27, maquette validée « Tâches des employés ») ─────
+        // Une tâche du PC (au plus TachesMax, 2) = UNE ZONE + jusqu'à 2 choses à REMPLIR (abreuvoir, mangeoire, râtelier) + EN PLUS,
+        // s'il le faut, RAMASSER LES ŒUFS (ne compte pas dans les 2). Chaque chose est un TRAVAIL (TacheEmploye : son objet, sa provision) ;
+        // « taches » est la liste de tous ses travaux (il fait le plus urgent), chacun rangé dans sa tâche du PC (TacheEmploye.Groupe).
 
         readonly List<TacheEmploye> taches = new List<TacheEmploye>();
+        // la zone de chaque tâche du PC (elle existe avant qu'on coche quoi que ce soit)
+        readonly Component[] zonesTaches = new Component[4];
         public IReadOnlyList<TacheEmploye> Taches => taches;
-        public int TachesMax => Mathf.Max(1, reglages.tachesMaxEmploye);
-        public bool TachesPleines => taches.Count >= TachesMax;
+        public int TachesMax => Mathf.Clamp(reglages.tachesMaxEmploye, 1, 4);
+        public const int RemplirMax = 2;
 
-        // Une nouvelle tâche, vide (null : il en a déjà le maximum). Se choisissent ensuite, dans l'ordre : la zone, ce qu'il y remplit,
-        // où il prend l'objet (et la source pour l'eau).
-        public TacheEmploye AjouterTache()
+        public Component ZoneDeTache(int groupe) => groupe >= 0 && groupe < TachesMax ? zonesTaches[groupe] : null;
+        public List<TacheEmploye> TravauxDe(int groupe)
         {
-            if (TachesPleines) return null;
-            var tache = new TacheEmploye();
-            taches.Add(tache);
-            Evenement?.Invoke(this, "nouvelle tâche");
-            return tache;
+            var liste = new List<TacheEmploye>();
+            foreach (var t in taches) if (t.Groupe == groupe) liste.Add(t);
+            // les choses à remplir d'abord, les œufs en dernier
+            liste.Sort((a, b) => (a.Ramasse ? 1 : 0) - (b.Ramasse ? 1 : 0));
+            return liste;
+        }
+        public int RemplirDans(int groupe) { int n = 0; foreach (var t in taches) if (t.Groupe == groupe && !t.Ramasse) n++; return n; }
+        // Une tâche du PC prête : sa zone, au moins une chose, et chaque chose complète.
+        public bool TacheComplete(int groupe)
+        {
+            if (!ZoneDeTache(groupe)) return false;
+            bool une = false;
+            foreach (var t in taches) if (t.Groupe == groupe) { if (!t.Complete) return false; une = true; }
+            return une;
+        }
+        // Le nom d'une tâche du PC : « Remplir la mangeoire + Ramasser les œufs ».
+        public string NomDeTache(int groupe)
+        {
+            var mots = new List<string>();
+            foreach (var t in TravauxDe(groupe)) mots.Add(TacheEmploye.Travail(t.type));
+            return string.Join(" + ", mots);
+        }
+
+        // Peut-il prendre ce travail de plus dans cette tâche ? (2 à remplir au plus ; les œufs une fois, en plus)
+        public bool PeutPrendre(int groupe, TypeTache type)
+        {
+            if (groupe < 0 || groupe >= TachesMax) return false;
+            if (type == TypeTache.Oeufs) { foreach (var t in taches) if (t.Groupe == groupe && t.Ramasse) return false; return true; }
+            return RemplirDans(groupe) < RemplirMax;
         }
 
         public void RetirerTache(TacheEmploye tache)
@@ -179,20 +237,37 @@ namespace Ranch
             if (!taches.Remove(tache)) return;
             // Sa brouette (foin) n'est plus à lui s'il ne la pousse pas.
             if (tache.Prise is Brouette b && b == brouette && !pousse) brouette = null;
-            Evenement?.Invoke(this, $"tâche retirée{(tache.TypeConnu ? " : " + TacheEmploye.Travail(tache.type) : "")}");
+            Evenement?.Invoke(this, $"travail retiré{(tache.TypeConnu ? " : " + TacheEmploye.Travail(tache.type) : "")}");
         }
 
-        // 1. La zone (un poulailler, un pâturage). Une autre zone efface ce qu'il y remplissait (et sa provision).
-        public bool ReglerZone(TacheEmploye tache, Component zone)
+        // Toute une tâche du PC : sa zone et ses travaux.
+        public void RetirerGroupe(int groupe)
         {
-            if (!taches.Contains(tache) || !TacheEmploye.EstZone(zone)) return false;
-            if (tache.Zone != zone)
-            {
-                tache.Lieu = null;
-                tache.Provision = null;
-                tache.Depot = null;
-            }
-            tache.Zone = zone;
+            foreach (var t in TravauxDe(groupe)) RetirerTache(t);
+            if (groupe >= 0 && groupe < zonesTaches.Length) zonesTaches[groupe] = null;
+        }
+
+        // 1. La zone d'une tâche du PC (un poulailler, un pâturage, un box). Une autre zone efface ce qu'il y faisait.
+        public bool ReglerZone(int groupe, Component zone)
+        {
+            if (groupe < 0 || groupe >= TachesMax || !TacheEmploye.EstZone(zone)) return false;
+            if (zonesTaches[groupe] != zone) foreach (var t in TravauxDe(groupe)) RetirerTache(t);
+            zonesTaches[groupe] = zone;
+            return true;
+        }
+
+        // 2. Cocher / décocher une chose à faire dans la zone (un abreuvoir, un râtelier, une mangeoire ; le poulailler : ses œufs).
+        // Faux : ce n'est pas un lieu de la zone, ou il n'y a plus de place (2 à remplir ; les œufs en plus).
+        public bool Cocher(int groupe, Component lieu)
+        {
+            var zone = ZoneDeTache(groupe);
+            if (!zone || !TacheEmploye.LieuxDe(zone).Contains(lieu) || !TacheEmploye.TypeDe(lieu, out var type)) return false;
+            foreach (var t in TravauxDe(groupe))
+                if (t.Lieu == lieu) { RetirerTache(t); return true; }
+            if (!PeutPrendre(groupe, type)) return false;
+            var tache = new TacheEmploye { Groupe = groupe, Zone = zone, type = type, Lieu = lieu };
+            taches.Add(tache);
+            Evenement?.Invoke(this, $"nouveau travail : {TacheEmploye.Travail(type)}");
             return true;
         }
 
@@ -210,22 +285,6 @@ namespace Ranch
                             if (t.Prise == nouvelle) t.Prise = null;
             }
             tache.Prise = prise;
-            return true;
-        }
-
-        // 3. Ce qu'il remplit dans sa zone (un abreuvoir, un râtelier, une mangeoire ; le poulailler : ses œufs) : le travail en découle.
-        // Un autre travail efface la provision, et le rangement s'il ne lui convient pas (le foin veut une brouette).
-        public bool ReglerLieu(TacheEmploye tache, Component lieu)
-        {
-            if (!taches.Contains(tache) || !TacheEmploye.LieuxDe(tache.Zone).Contains(lieu) || !TacheEmploye.TypeDe(lieu, out var type)) return false;
-            if (!tache.TypeConnu || tache.type != type)
-            {
-                tache.Provision = null;
-                tache.Depot = null;
-            }
-            tache.type = type;
-            tache.Lieu = lieu;
-            if (tache.Prise && !TacheEmploye.PriseConvient(type, tache.Prise)) tache.Prise = null;
             return true;
         }
 
@@ -414,6 +473,7 @@ namespace Ranch
             // Il a un dialogue (2026-11-18 : on embauche par le système de dialogue, « Est-ce que ça vous intéresserait de travailler pour
             // moi ? ») : c'est lui qui parle. Sinon, l'ancienne conversation codée (Marcel).
             var dialogue = GetComponentInChildren<DialoguePnj>();
+            Debug.Log($"Ranch : [E] employé {nom} : dialogue {(dialogue ? "oui" : "non")}, peut parler {(dialogue && dialogue.PeutParler)}");   // (mesure provisoire)
             if (dialogue && dialogue.PeutParler)
             {
                 dialogue.Interagir(mains);
@@ -491,10 +551,20 @@ namespace Ranch
                     if (e == this) break;
                     if (e.Recrute) rang++;
                 }
-                Vector3 point = poste.transform.root.TransformPoint(new Vector3(-1.5f + rang * 1.2f, 0f, 4.5f));
+                Vector3 point = MaisonDe(poste).TransformPoint(new Vector3(-1.5f + rang * 1.2f, 0f, 4.5f));
                 point.y = transform.position.y;
                 return point;
             }
+        }
+
+        // La maison du PC : le plus petit parent du PC qui contient la porte de la maison (2026-11-27, Benjamin : « il s'en va… est-ce
+        // qu'il sait où est le terrain ? » : c'était transform.root, juste dans la scène d'essai où la maison est à la racine ; dans la carte,
+        // la racine est un grand objet de la carte, et le point « devant la maison » tombait ailleurs). Sans porte : le PC lui-même.
+        static Transform MaisonDe(PosteDeGestion poste)
+        {
+            for (var t = poste.transform; t; t = t.parent)
+                if (t.GetComponentInChildren<PorteMaison>(true)) return t;
+            return poste.transform;
         }
 
 
@@ -790,7 +860,7 @@ namespace Ranch
                 if (r.name == "Foin") { o.GetComponent<Renderer>().sharedMaterial = r.sharedMaterial; break; }
             var animator = GetComponentInChildren<Animator>();
             var os = animator && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightHand) : null;
-            o.transform.SetParent(os ? os : main, false);
+            o.transform.SetParent(os ? os : Main, false);
             o.transform.localPosition = Vector3.zero;
             var parent = o.transform.parent.lossyScale;
             o.transform.localScale = new Vector3(0.4f / Mathf.Max(0.001f, parent.x), 0.25f / Mathf.Max(0.001f, parent.y), 0.3f / Mathf.Max(0.001f, parent.z));
@@ -852,7 +922,7 @@ namespace Ranch
             if (SeauDans(ou, out var seau))
             {
                 ou.Remplacer(ou.CaseDe(seau), null);
-                seau.Porter(main);
+                seau.Porter(Main);
                 Seau = seau;
             }
             yield return Attendre(0.3f, () => false);
@@ -917,7 +987,13 @@ namespace Ranch
                 sac = null;
             }
             Recrute = false;
+            VieDHabitant(true);
             taches.Clear();
+            Array.Clear(zonesTaches, 0, zonesTaches.Length);
+            // en voiture : il descend tout de suite
+            if (passager != null) passager.Lever();
+            passager = null;
+            voitureVoulue = null;
             jourPaye = -1;
             salaireConclu = 0;
         }
@@ -931,6 +1007,12 @@ namespace Ranch
                 // Le joueur lui parle : il reste là, tourné vers lui, jusqu'à la fin de la conversation.
                 while (EnConversation) yield return null;
                 raison = null;
+                // Le joueur l'emmène à son terrain en voiture (EmployePassager) : il monte, puis descend près du terrain.
+                if (voitureVoulue)
+                {
+                    yield return Voyager();
+                    continue;
+                }
                 // Fin de journée (ou plus soigneur) : son seau retourne à l'abri.
                 if (SeauARanger)
                 {
@@ -954,7 +1036,7 @@ namespace Ranch
                         Activite = $"va devant la maison ({Empechement})";
                         yield return Rejoindre(attente, null, () => !Empeche() || SeauARanger);
                         // Tourné vers la porte : on le voit en sortant de la maison.
-                        if (Empeche() && Poste is { } poste) Regarder(poste.transform.root.position);
+                        if (Empeche() && Poste is { } poste) Regarder(MaisonDe(poste).position);
                     }
                     // Empêché : inutile de tout recalculer à chaque image.
                     yield return attenteEmpeche;
@@ -1113,7 +1195,7 @@ namespace Ranch
             {
                 yield return Rejoindre(attente, null, repartir);
                 // Tourné vers la porte : on le voit en sortant de la maison.
-                if (!repartir() && Poste is { } poste) Regarder(poste.transform.root.position);
+                if (!repartir() && Poste is { } poste) Regarder(MaisonDe(poste).position);
             }
             yield return Attendre(1f, repartir);
         }
@@ -1158,7 +1240,7 @@ namespace Ranch
                 if (place >= 0)
                 {
                     armoire.Remplacer(place, null);
-                    nouveau.Porter(main);
+                    nouveau.Porter(Main);
                     sac = nouveau;
                 }
                 yield return Attendre(0.3f, () => false);
@@ -1233,7 +1315,7 @@ namespace Ranch
                 if (place >= 0)
                 {
                     coffre.Remplacer(place, null);
-                    vide.Porter(main);
+                    vide.Porter(Main);
                     panier = vide;
                     coffreDuPanier = coffre;
                     depotDuPanier = tache.Depot;
@@ -1414,14 +1496,14 @@ namespace Ranch
             Quaternion rotationDepart = objet.rotation;
             for (float t = 0f; t < 1f; t += Time.deltaTime / duree)
             {
-                if (!objet || objet.parent != main) yield break;
+                if (!objet || objet.parent != Main) yield break;
                 float s = Mathf.SmoothStep(0f, 1f, t);
-                Vector3 arrivee = cible ?? main.position;
-                Quaternion rotationArrivee = cible.HasValue ? rotation : main.rotation;
+                Vector3 arrivee = cible ?? Main.position;
+                Quaternion rotationArrivee = cible.HasValue ? rotation : Main.rotation;
                 objet.SetPositionAndRotation(Vector3.Lerp(depart, arrivee, s), Quaternion.Slerp(rotationDepart, rotationArrivee, s));
                 yield return null;
             }
-            if (!objet || objet.parent != main) yield break;
+            if (!objet || objet.parent != Main) yield break;
             if (cible.HasValue) objet.SetPositionAndRotation(cible.Value, rotation);
             else objet.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
         }
@@ -1438,12 +1520,70 @@ namespace Ranch
                 yield return Traverser(ici, true, arreter);
                 if (arreter()) yield break;
             }
+            // la clôture d'un TERRAIN entre lui et le but : par son portail (2026-11-27, Benjamin : « une fois arrivé, il n'ouvre pas la
+            // barrière du terrain et tourne autour ; il peut ouvrir la barrière et la refermer »)
+            if (PortailEntre(transform.position, but, out var portail, out var avant, out var apres))
+            {
+                yield return PasserLePortail(portail, avant, apres, arreter);
+                if (arreter()) yield break;
+            }
             if (zoneBut && ZoneDe(transform.position) != zoneBut)
             {
                 yield return Traverser(zoneBut, false, arreter);
                 if (arreter()) yield break;
             }
             yield return Marcher(but, arreter);
+        }
+
+        // Le portail d'un terrain (ZoneRanch) à passer pour aller de « de » à « a » : l'un est dans le terrain, l'autre dehors, et une barrière
+        // (pas celle d'un pâturage ni d'un poulailler) est posée sur sa clôture (à moins de 4 m de son bord). « avant » / « apres » : les deux
+        // côtés du portail, dans l'ordre du passage. Faux : rien à passer (ou pas de portail : il fait comme avant).
+        static bool PortailEntre(Vector3 de, Vector3 a, out Barriere portail, out Vector3 avant, out Vector3 apres)
+        {
+            portail = null;
+            avant = apres = default;
+            foreach (var z in ZoneRanch.Toutes)
+            {
+                if (!z) continue;
+                bool dedans = z.Contient(de);
+                if (dedans == z.Contient(a)) continue;
+                float meilleure = float.MaxValue;
+                foreach (var b in Barriere.Toutes)
+                {
+                    if (!b || !b.gameObject.activeInHierarchy || b.GetComponentInParent<Paturage>() || b.GetComponentInParent<Poulailler>()) continue;
+                    var local = z.transform.InverseTransformPoint(b.Milieu);
+                    float ex = Mathf.Abs(Mathf.Abs(local.x) - z.Taille.x / 2f), ez = Mathf.Abs(Mathf.Abs(local.z) - z.Taille.y / 2f);
+                    bool surLeBord = (ex <= 4f && Mathf.Abs(local.z) <= z.Taille.y / 2f + 4f) || (ez <= 4f && Mathf.Abs(local.x) <= z.Taille.x / 2f + 4f);
+                    if (!surLeBord) continue;
+                    float d = (b.Milieu - de).sqrMagnitude;
+                    if (d < meilleure) { meilleure = d; portail = b; }
+                }
+                if (!portail) continue;
+                Vector3 versDehors = portail.VersLExterieur(z.transform.position);
+                Vector3 cote = portail.Milieu + versDehors * 1.5f, interieur = portail.Milieu - versDehors * 1.5f;
+                avant = dedans ? interieur : cote;
+                apres = dedans ? cote : interieur;
+                return true;
+            }
+            return false;
+        }
+
+        // Passer le portail d'un terrain : jusqu'à lui, il l'ouvre s'il est fermé, passe tout droit, et le referme derrière lui.
+        IEnumerator PasserLePortail(Barriere portail, Vector3 avant, Vector3 apres, Func<bool> arreter)
+        {
+            avant.y = apres.y = transform.position.y;
+            Debug.Log($"Ranch : employé {nom} : passe le portail « {portail.name} » du terrain ({(portail.Ouverte ? "ouvert" : "fermé")}).", this);
+            yield return Marcher(avant, arreter);
+            if (arreter() || !portail) yield break;
+            bool ouvertParLui = !portail.Ouverte;
+            if (ouvertParLui)
+            {
+                Regarder(portail.Milieu);
+                portail.Ouvrir();
+                yield return Attendre(1.2f, () => false);
+            }
+            yield return MarcherDroit(apres, () => false, false);
+            if (ouvertParLui && portail) portail.Fermer();
         }
 
         // Passer la barrière d'un enclos : il l'ouvre si elle est fermée, passe, et la referme derrière lui.

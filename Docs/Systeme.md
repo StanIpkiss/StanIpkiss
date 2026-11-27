@@ -168,14 +168,39 @@ Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDel
   Les poules de la scène sont détruites et recréées du modèle d'un poulailler (`Poulailler.ModelePoule`). Les œufs par terre aussi.
 - Une nourriture introuvable dans le champ « Nourritures » est cherchée parmi celles chargées (les graines des sacs).
 
-### Ce qui n'est PAS sauvegardé (à jour le 2026-11-17)
-- Le contenu des coffres et armoires (dont ceux des poulaillers et les coffres posés, recréés vides).
-- Les chevaux, et ce qu'ils portent (selle, licol, longe attachée).
-- Le tuyau d'arrosage (il retourne à son poste) ; la selle, la brosse, le licol et la longe DE LA SCÈNE (ils retournent à leur place).
-- Une remorque à bétail de la scène (une remorque achetée en boutique l'est, décrochée).
+### Ce qui n'est PAS sauvegardé (à jour le 2026-11-26)
+**Règle du 2026-11-26 (Benjamin, CLAUDE.md)** : une mécanique validée est forcément sauvegardée, dans le même travail. Cette liste doit rester vide
+de tout ce qui compte.
+- Voulu : le tuyau d'arrosage (il retourne à son poste) ; la selle, la brosse, le licol et la longe DE LA SCÈNE à leur place (ceux portés par un
+  cheval y restent : `equipementsCaches`) ; une remorque à bétail de la scène (une achetée est sauvée, décrochée) ; une longe attachée revient
+  détachée ; un mini-jeu en cours ; l'approche d'un cheval sauvage (calme, tension) ; la position des habitants (ils
+  reprennent leur journée).
+- Pas encore (2026-11-26, à décider) : les affaires déjà dénoncées (`Delits.connus` : une même affaire peut recoûter du statut),
+  l'apparence tirée au hasard des PNJ (un employé change de tête), la vie du joueur et des PNJ (pleine au chargement), portes et fenêtres
+  (état de départ), un homme des Hill K.O. (debout), une voiture volée forcée (refermée), une visite chez un patron en cours.
 - L'état du tutoriel de la ferme de Stanley (il a ses propres sauvegardes, `SauvegardeTutoriel`, sans la garde-robe ; la suite dans la
   carte principale, elle, est sauvée).
 
+### Sauvés depuis le 2026-11-25 / 26
+- **Employés** (`EmployeSauve`, voir `Employes.md`) ; ce qu'ils portent, dans le rangement où ils l'ont pris.
+- **Chevaux** (`ChevalSauve`, `Chevaux/ChevalSauvegarde.cs`) : place, faim, soif, santé, endurance, sauvage ou non, morphologie, race, sexe,
+  âge, compétences et fatigue (`EducationCheval.Sauver`), saleté et humidité par zone (`Salissure.Sauver`), pelage (`Pelage.Restaurer`), licol,
+  selle (celle de la scène reprise sur son support, ou une achetée refaite). Chacun retrouvé par chemin et nom, sinon nom au plus près.
+  Joueur sauvé en selle : posé à côté de son cheval.
+  **La séance d'éducation en cours** (Benjamin : « très important ») reprend au chargement (`EducationCheval.ReprendreSeance`) : il faut
+  retourner sur son lieu ; ce qui était fait est gardé (manches et leurs résultats ; objets atteints et erreurs ; prises et erreurs ; ballons
+  rentrés, remis dans l'enclos, et le temps restant). Pas gardé : un cabrage ou un lancer en plein milieu (refait), les cabrages tirés au sort.
+  Le lasso prêté par « Tenir la corde » n'est pas sauvé dans l'inventaire (la séance reprise en redonne un).
+- **Vol de bêtes en cours** (`volsHill[2]`) : il reprend par la route 4 s après le chargement ; une bête dans leur remorque est sauvée dans
+  son pâturage, sauf s'ils étaient déjà partis avec (elle est perdue).
+- **Mémoire des PNJ** (`memoirePnj`, `MemoirePnj.ToJson`).
+- **Box de l'écurie** (`BoxSauve`) : foin et amélioration du râtelier, eau du bac. **Barrières** (`BarriereSauvee`) : ouvertes ou fermées,
+  retrouvées à leur place (0,75 m).
+- **Bêtes du joueur sans pâturage** (`Bovin.AuJoueur` : achetée, apprivoisée, ou passée par un de ses pâturages) : sauvées et reprises là où
+  elles étaient (avant, perdues). Les bêtes du marché ne le sont jamais.
+- **Bête sauvage de la scène apprivoisée** (`BeteSauvee.cheminSauvage`) : au chargement, c'est une copie d'ELLE qui revient (son modèle, le
+  taureau noir…), plus sauvage, et la sauvage de la scène s'en va (avant : une vache ordinaire + la sauvage en double).
+- Employés et chevaux sont repris une image après le reste (`RestaurerApres`).
 ### Le chargement
 0. (Carte principale) les étapes de la suite du tutoriel d'avant celle sauvée sont passées d'office, sous un écran noir.
 1. Argent, jour, heure ; terrains achetés à leur pancarte. 2. La disposition d'abord (elle emmène ce qu'elle contient), terrains posés (`Instantiate` du

@@ -416,8 +416,10 @@ namespace Ranch
                 case ModePC.Taches:
                     contour.enabled = false;
                     Collider vise = null;
-                    if (!surUI) vise = PremierVise(rayon);
-                    nomAffiche = surUI ? null : ecran.Taches.Viser(vise, solExact, clic);
+                    Vector3 touche = solExact;
+                    if (!surUI) vise = PremierVise(rayon, out touche);
+                    // le point visé : là où le rayon touche (le sol de la carte n'est pas à hauteur 0 : le plan à 0 visait à côté, 2026-11-27)
+                    nomAffiche = surUI ? null : ecran.Taches.Viser(vise, vise ? touche : solExact, clic);
                     break;
             }
             Etiqueter(souris.position.ReadValue());
@@ -427,16 +429,20 @@ namespace Ranch
         readonly ToitsPC toits = new ToitsPC();
         static readonly RaycastHit[] vises = new RaycastHit[32];
 
-        Collider PremierVise(Ray rayon)
+        Collider PremierVise(Ray rayon) => PremierVise(rayon, out _);
+
+        Collider PremierVise(Ray rayon, out Vector3 point)
         {
             int n = Physics.RaycastNonAlloc(rayon, vises, 500f, ~0, QueryTriggerInteraction.Ignore);
             Collider premier = null;
+            point = default;
             float distanceMin = float.MaxValue;
             for (int i = 0; i < n; i++)
             {
                 if (vises[i].distance >= distanceMin || toits.EstUnToit(vises[i].collider)) continue;
                 distanceMin = vises[i].distance;
                 premier = vises[i].collider;
+                point = vises[i].point;
             }
             return premier;
         }

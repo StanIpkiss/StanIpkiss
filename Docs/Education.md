@@ -40,6 +40,9 @@ Voir aussi : `Elevage.md` (du sauvage au cheval monté : approche, rodéo, licol
 
 ## Séances : règles communes
 
+- **Sauvegarde** (2026-11-26, « très important ») : une séance en cours est sauvée et reprend au chargement, avec ce qui était fait
+  (`EducationCheval.Sauver` / `ReprendreSeance`, `Avancee` / `Reprendre` de chaque séance de particulier ; détail dans `Systeme.md`).
+
 - Lancées depuis la fiche ; l'objectif s'écrit à gauche (`Objectifs`) : d'abord où aller, puis la ligne de la séance avec un point par manche (vert réussie, rouge ratée, blanc en cours, gris à faire), cochée si réussie, sinon en rouge avec le compte.
 - **Fatigue** (`fatigueParSeance` 35, refus au-dessus de `fatigueMax` 65, `recuperationParMinute` 2,5).
 - **Saut et Sprint** : en série, une erreur finit la séance sans gain ; **3 séances réussies = 100 %** (+33 % chacune).

@@ -17,6 +17,30 @@ namespace Ranch
         public float rotationY;
         public float soif, faim, sante, poids, ageMinutes, gestationRestante, reposRestant;
         public float cumulJauges, minutesSuivies, cumulNoteNourriture, unitesMangees;
+        // Une bête sauvage de la scène apprivoisée (le taureau noir…) : son chemin ; au chargement, c'est elle (copiée) qui revient, pas une
+        // bête ordinaire, et la sauvage de la scène s'en va (2026-11-26 : elle revenait en double, sauvage).
+        public string cheminSauvage;
+    }
+
+    // Un box de l'écurie (2026-11-26) : son foin, l'amélioration de son râtelier, l'eau de son bac.
+    [Serializable]
+    public class BoxSauve
+    {
+        public string chemin;
+        public Vector3 position;
+        public LotSauve foin;
+        public int ameliorationRatelier;
+        public bool aBac;
+        public float eau;
+    }
+
+    // Une barrière ouverte ou fermée (2026-11-26).
+    [Serializable]
+    public class BarriereSauvee
+    {
+        public string chemin;
+        public Vector3 position;
+        public bool ouverte;
     }
 
     // Une poule (Poule.Sauver) : son poulailler (par son nom, vide : aucun), sa place et ses jauges.
@@ -215,6 +239,18 @@ namespace Ranch
             // Les employés (EmployeSauve, 2026-11-25) ; employesSauves faux = ancienne sauvegarde (personne n'est embauché).
             public bool employesSauves;
             public List<EmployeSauve> employes = new List<EmployeSauve>();
+            // Les chevaux (ChevalSauve, 2026-11-26) ; chevauxSauves faux = ancienne sauvegarde (ceux de la scène restent tels quels).
+            public bool chevauxSauves;
+            public List<ChevalSauve> chevaux = new List<ChevalSauve>();
+            // Selles, brosses, licols, longes DE LA SCÈNE qui ne sont pas à leur place (le licol porté par un cheval) : cachés au chargement.
+            public List<string> equipementsCaches = new List<string>();
+            // La mémoire des PNJ (MemoirePnj.ToJson, 2026-11-26) ; faux = ancienne sauvegarde (ils ne se souviennent de rien).
+            public bool memoirePnjSauvee;
+            public string memoirePnj;
+            // Les box de l'écurie et les barrières (2026-11-26) ; faux = ancienne sauvegarde (ceux de la scène restent tels quels).
+            public bool boxEtBarrieresSauves;
+            public List<BoxSauve> box = new List<BoxSauve>();
+            public List<BarriereSauvee> barrieres = new List<BarriereSauvee>();
             // Les messages du téléphone (TelephoneJoueur : leurs clés ; 2026-11-18) : reçus (dans l'ordre ; ils ne reviennent jamais) et lus.
             public string[] messagesRecus, messagesLus;
             // Les tâches que le joueur ne suit pas (éteintes dans le téléphone : Objectifs.Cachees ; 2026-11-18). Vide = toutes suivies.
@@ -692,7 +728,10 @@ namespace Ranch
         {
             var mains = joueur.GetComponent<Mains>();
             var v = mains ? mains.Vehicule : null;
-            return v ? v.transform.position - v.transform.right * 2.2f + Vector3.up * 0.05f : joueur.transform.position;
+            if (v) return v.transform.position - v.transform.right * 2.2f + Vector3.up * 0.05f;
+            // en selle : à côté de son cheval (il y est sauvé, lui)
+            var monture = mains ? mains.Monture : null;
+            return monture ? monture.transform.position - monture.transform.right * 1.8f + Vector3.up * 0.05f : joueur.transform.position;
         }
 
         // ───── Les parties sauvegardées à la main (menu de partie) ─────
@@ -875,6 +914,22 @@ namespace Ranch
             SauverObjets(partie);
             partie.employesSauves = true;
             foreach (var e in Employe.Tous) if (e) partie.employes.Add(e.Sauver());
+            SauverChevaux(partie);
+            partie.memoirePnjSauvee = true;
+            partie.memoirePnj = MemoirePnj.ToJson();
+            partie.boxEtBarrieresSauves = true;
+            foreach (var b in BoxCheval.Tous)
+            {
+                if (!b) continue;
+                partie.box.Add(new BoxSauve
+                {
+                    chemin = CheminDe(b.transform), position = b.transform.position,
+                    foin = b.Manger ? SauverLot(b.Manger.Contenu) : null, ameliorationRatelier = b.Manger ? b.Manger.Amelioration : 0,
+                    aBac = b.Bac, eau = b.Bac ? b.Bac.Eau : 0f,
+                });
+            }
+            foreach (var b in Barriere.Toutes)
+                if (b) partie.barrieres.Add(new BarriereSauvee { chemin = CheminDe(b.transform), position = b.transform.position, ouverte = b.Ouverte });
             SauverPoules(partie);
             foreach (var panneau in FindObjectsByType<PanneauTerrain>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (panneau.Achete) partie.terrainsAchetes.Add(panneau.name);
@@ -934,7 +989,16 @@ namespace Ranch
             var lesBetes = new List<Bovin>(Bovin.Toutes);
             lesBetes.Sort((a, b) => a.GetInstanceID().CompareTo(b.GetInstanceID()));
             foreach (var bete in lesBetes)
-                if (!bete.Sauvage && bete.Paturage) partie.betes.Add(bete.Sauver());   // le troupeau de SES pâturages (pas les bêtes du marché)
+                if (!bete.Sauvage && (bete.Paturage || bete.AuJoueur))   // le troupeau du joueur (pas les bêtes du marché)
+                {
+                    // (dans la remorque des Hill : partis avec elle, elle n'est plus à lui ; pas encore partis, elle est sauvée chez elle)
+                    int vol = VolsDesHill.SortDe(bete);
+                    if (vol == 1) continue;
+                    var sauvee = bete.Sauver();
+                    if (vol == 2 && bete.Paturage) sauvee.position = bete.Paturage.PointAleatoire();
+                    if (bete.GetComponent<BeteSauvage>()) sauvee.cheminSauvage = CheminDe(bete.transform);
+                    partie.betes.Add(sauvee);
+                }
             return partie;
         }
 
@@ -1160,7 +1224,8 @@ namespace Ranch
             RestaurerCoffres(partie);
             // (après les coffres posés et les poulaillers : leurs rangements existent)
             RestaurerStockages(partie);
-            if (partie.employesSauves) StartCoroutine(RestaurerEmployes(partie.employes));
+            if (partie.memoirePnjSauvee) MemoirePnj.DepuisJson(partie.memoirePnj);
+            StartCoroutine(RestaurerApres(partie));
             HerbeTerrain.RestaurerBroutage(partie.herbeBroutee);
             foreach (var tas in FindObjectsByType<Fournisseur>(FindObjectsSortMode.None))
                 foreach (var sauve in partie.tas)
@@ -1170,14 +1235,33 @@ namespace Ranch
             // (seulement les bêtes de ses pâturages : la carte principale a d'autres bovins, au marché par exemple)
             if (modele)
                 foreach (var bete in Bovin.Toutes)
-                    if (!bete.Sauvage && bete.Paturage) Destroy(bete.gameObject);
+                    if (!bete.Sauvage && (bete.Paturage || bete.AuJoueur)) Destroy(bete.gameObject);
+            // les bêtes sauvages de la scène, par leur chemin (une apprivoisée sauvée est reprise d'elles)
+            var sauvagesDeLaScene = new Dictionary<string, Bovin>();
+            foreach (var bete in Bovin.Toutes)
+                if (bete && bete.Sauvage && bete.GetComponent<BeteSauvage>()) sauvagesDeLaScene[CheminDe(bete.transform)] = bete;
             int prochainNumero = 0;
             foreach (var sauvee in partie.betes)
             {
-                if (!modele || !paturages.TryGetValue(sauvee.paturage, out var paturage)) continue;
-                // Le prefab du bon sexe (Vache ou Taureau, avec ses réglages), sinon le prefab Bovin.
-                var prefab = modele.ModelePour((Bovin.Sexe)sauvee.sexe) ?? modele;
-                var bete = Instantiate(prefab, sauvee.position, Quaternion.Euler(0f, sauvee.rotationY, 0f));
+                if (!modele) continue;
+                // sans pâturage (pas encore posé, ou plus là) : elle est reprise quand même, là où elle était
+                paturages.TryGetValue(sauvee.paturage ?? "", out var paturage);
+                Bovin bete;
+                if (!string.IsNullOrEmpty(sauvee.cheminSauvage) && sauvagesDeLaScene.TryGetValue(sauvee.cheminSauvage, out var sauvage) && sauvage)
+                {
+                    // la bête apprivoisée : une copie de la sauvage de la scène (son modèle à elle), qui n'est plus sauvage ; l'originale s'en va
+                    sauvagesDeLaScene.Remove(sauvee.cheminSauvage);
+                    bete = Instantiate(sauvage, sauvee.position, Quaternion.Euler(0f, sauvee.rotationY, 0f));
+                    bete.name = sauvage.name;
+                    bete.GetComponent<BeteSauvage>().PoserSauvage(false);
+                    Destroy(sauvage.gameObject);
+                }
+                else
+                {
+                    // Le prefab du bon sexe (Vache ou Taureau, avec ses réglages), sinon le prefab Bovin.
+                    var prefab = modele.ModelePour((Bovin.Sexe)sauvee.sexe) ?? modele;
+                    bete = Instantiate(prefab, sauvee.position, Quaternion.Euler(0f, sauvee.rotationY, 0f));
+                }
                 bete.PreparerRestauration(sauvee, paturage);
                 prochainNumero = Mathf.Max(prochainNumero, sauvee.numero + 1);
             }
@@ -1200,10 +1284,130 @@ namespace Ranch
 
         // Les employés, une image après le reste : ce que la scène avait au départ est alors vraiment détruit, leurs lieux de travail sont les
         // bons. Chacun retrouvé par son chemin (puis son nom).
-        IEnumerator RestaurerEmployes(List<EmployeSauve> sauves)
+        IEnumerator RestaurerApres(Partie partie)
         {
             yield return null;
-            Employe.RestaurerTous(sauves);
+            if (partie.employesSauves) Employe.RestaurerTous(partie.employes);
+            if (partie.chevauxSauves) RestaurerChevaux(partie);
+            if (partie.boxEtBarrieresSauves) RestaurerBoxEtBarrieres(partie);
+        }
+
+        void RestaurerBoxEtBarrieres(Partie partie)
+        {
+            foreach (var s in partie.box)
+            {
+                BoxCheval box = null;
+                float meilleure = 3f;
+                foreach (var b in BoxCheval.Tous)
+                {
+                    if (!b) continue;
+                    float d = Vector3.Distance(b.transform.position, s.position);
+                    if (d < meilleure && (CheminDe(b.transform) == s.chemin || d < 0.5f)) { meilleure = d; box = b; }
+                }
+                if (!box) continue;
+                if (box.Manger)
+                {
+                    box.Manger.RestaurerAmelioration(s.ameliorationRatelier);
+                    RestaurerLot(box.Manger.Contenu, s.foin);
+                }
+                if (box.Bac && s.aBac) box.Bac.Restaurer(s.eau);
+            }
+            foreach (var s in partie.barrieres)
+            {
+                Barriere barriere = null;
+                float meilleure = 0.75f;
+                foreach (var b in Barriere.Toutes)
+                {
+                    if (!b) continue;
+                    float d = Vector3.Distance(b.transform.position, s.position);
+                    if (d < meilleure) { meilleure = d; barriere = b; }
+                }
+                if (!barriere || barriere.Ouverte == s.ouverte) continue;
+                if (s.ouverte) barriere.Ouvrir();
+                else barriere.Fermer();
+            }
+        }
+
+        // Le lasso prêté par une séance « Tenir la corde » : il n'est pas au joueur (la séance reprise en donne un).
+        static bool LassoDeSeance(IObjetInventaire objet)
+        {
+            if (!(objet is Lasso)) return false;
+            foreach (var c in FindObjectsByType<Cheval>(FindObjectsSortMode.None))
+                if (c && c.SeanceCorde != null && c.SeanceCorde.Prete(objet)) return true;
+            return false;
+        }
+
+        // ───── Les chevaux (2026-11-26) ─────
+
+        // La clé d'un équipement de la scène : sa place de départ (son support) et son nom.
+        string CleDepart(ObjetTenu o) =>
+            o && equipementsDeDepart.TryGetValue(o, out var place) ? $"{(place.parent ? CheminDe(place.parent) : "")}/{o.name}" : null;
+
+        void SauverChevaux(Partie partie)
+        {
+            partie.chevauxSauves = true;
+            foreach (var c in FindObjectsByType<Cheval>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (!c) continue;
+                var s = c.Sauver();
+                if (c.SelleSurLeDos) s.selle = CleDepart(c.SelleSurLeDos) is string cle ? "depart:" + cle : "achetee";
+                partie.chevaux.Add(s);
+            }
+            // un équipement de la scène qui n'est ni à sa place, ni en main, ni rangé, ni posé : il est sur un cheval (le licol)
+            var inventaireJoueur = joueur.GetComponent<Mains>().Inventaire;
+            var ranges = new HashSet<IObjetInventaire>();
+            foreach (var s in Stockage.Tous)
+                if (s) for (int i = 0; i < s.NombreCases; i++) if (s.Case(i) != null) ranges.Add(s.Case(i));
+            foreach (var o in equipementsDeDepart.Keys)
+                if (o && !o.gameObject.activeSelf && !inventaireJoueur.Contient(o) && !ranges.Contains(o) && !(o is Selle selle && selle.Porteur))
+                    partie.equipementsCaches.Add(CleDepart(o));
+        }
+
+        void RestaurerChevaux(Partie partie)
+        {
+            var inventaireJoueur = joueur.GetComponent<Mains>().Inventaire;
+            foreach (var cle in partie.equipementsCaches)
+                foreach (var o in equipementsDeDepart.Keys)
+                    if (o && CleDepart(o) == cle) o.Ranger();
+            var libres = new List<Cheval>(FindObjectsByType<Cheval>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
+            foreach (var s in partie.chevaux)
+            {
+                var c = libres.Find(x => x && x.name == s.nom && CheminDe(x.transform) == s.chemin);
+                if (!c)
+                {
+                    float meilleure = float.MaxValue;
+                    foreach (var x in libres)
+                        if (x && x.name == s.nom && Vector3.Distance(x.transform.position, s.position) < meilleure) { meilleure = Vector3.Distance(x.transform.position, s.position); c = x; }
+                }
+                if (!c) { Debug.LogWarning($"Ranch : sauvegarde : le cheval « {s.nom} » n'est plus dans la scène.", this); continue; }
+                libres.Remove(c);
+                try
+                {
+                    c.Restaurer(s);
+                    // le licol (comme le débogage du cheval : la pièce du prefab Licol)
+                    var equipement = c.GetComponent<EquipementCheval>();
+                    if (s.licol && !(equipement && equipement.Porte(Cheval.NomPieceLicol)) && inventaireJoueur.Nouveau(TypeObjet.Licol) is Licol licol)
+                    {
+                        if (!equipement) equipement = c.gameObject.AddComponent<EquipementCheval>();
+                        if (licol.PieceSurLeCheval) equipement.Equiper(licol.PieceSurLeCheval);
+                        Destroy(licol.gameObject);
+                    }
+                    else if (!s.licol && equipement && equipement.Porte(Cheval.NomPieceLicol)) equipement.Retirer(Cheval.NomPieceLicol);
+                    // la selle : celle de la scène (prise sur son support), ou une achetée (refaite)
+                    if (!c.EstSelle && !string.IsNullOrEmpty(s.selle))
+                    {
+                        Selle selle = null;
+                        if (s.selle.StartsWith("depart:"))
+                            foreach (var o in equipementsDeDepart.Keys) if (o is Selle x && CleDepart(x) == s.selle.Substring(7)) selle = x;
+                        if (!selle) selle = inventaireJoueur.Nouveau(TypeObjet.Selle) as Selle;
+                        if (selle) c.PoserSelle(selle);
+                    }
+                    // la séance d'éducation en cours reprend
+                    var education = c.GetComponent<EducationCheval>();
+                    if (education) education.ReprendreSeance(s, joueur.GetComponent<Mains>());
+                }
+                catch (Exception erreur) { Debug.LogError($"Ranch : sauvegarde : le cheval « {s.nom} » n'est repris qu'en partie : {erreur}", c); }
+            }
         }
 
         // Les objets du joueur : ceux de l'inventaire (par case), puis les seaux posés et les brouettes laissées dans le monde.
@@ -1216,13 +1420,13 @@ namespace Ranch
                 var objet = inventaireJoueur.Cases[i];
                 // Le tuyau d'arrosage n'est pas sauvegardé (ni les chevaux) : il reviendra à son poste. La selle, la brosse, le licol et la
                 // longe de la scène non plus (ils reviendront à leur place) ; ceux achetés, si (recréés au chargement).
-                if (objet == null || objet is TuyauArrosage || EstEquipementDeDepart(objet)) continue;
+                if (objet == null || objet is TuyauArrosage || EstEquipementDeDepart(objet) || LassoDeSeance(objet)) continue;
                 partie.objets.Add(SauverObjet(objet, i));
             }
             // Les selles, brosses, licols et longes ACHETÉS, posés dans le monde (pas sur un cheval : les chevaux ne sont pas sauvés).
             foreach (var o in FindObjectsByType<ObjetTenu>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
                 if (o && EstEquipementCheval(o.Type) && !equipementsDeDepart.ContainsKey(o) && o.EstPose && !inventaireJoueur.Contient(o)
-                    && !(o is Selle selle && selle.Porteur) && !(o is Longe longe && longe.Cheval))
+                    && !(o is Selle selle && selle.Porteur))   // (une longe lâchée, encore au licol : sauvée là, détachée au chargement)
                     partie.objets.Add(SauverObjet(o, -1));
             partie.equipementsSauves = true;
             // ce que portent les employés (2026-11-25 : c'était perdu) : pas ici, voir SauverObjetsPortes

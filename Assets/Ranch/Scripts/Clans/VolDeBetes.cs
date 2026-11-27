@@ -60,6 +60,12 @@ namespace Ranch
         public HommeDeMain Chargeur => chargeur;
         public HommeDeMain Guetteur => guetteur;
         public VehiculeAMoteur PickUp => pickUp;
+        public bool DansLaRemorque(Bovin b)
+        {
+            if (!remorque || remorque.Betes == null) return false;
+            foreach (var x in remorque.Betes) if (x == b) return true;
+            return false;
+        }
         public Paturage Cible => cible;
         // Ce qui se passe (le journal de l'essai).
         public event Action<string> Evenement;

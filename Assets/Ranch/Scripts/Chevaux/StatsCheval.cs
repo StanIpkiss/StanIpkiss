@@ -72,6 +72,9 @@ namespace Ranch
 
         public float EnduranceMax => Mathf.Max(1f, Actuel.endurance);
         public float Endurance => endurance;
+        // La sauvegarde (ChevalSauvegarde) : la réserve telle qu'elle est (-1 : pas encore remplie).
+        public float EnduranceSauvee => endurance;
+        public void RestaurerEndurance(float valeur) { endurance = valeur; epuiseGalop = false; }
         // 0 (vidé) à 100 (pleine) : la jauge.
         public float EndurancePourcent => 100f * Mathf.Clamp01(endurance / EnduranceMax);
         public float FacteurVitesse => Actuel.vitesse;

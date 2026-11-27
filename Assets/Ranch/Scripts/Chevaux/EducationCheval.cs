@@ -204,6 +204,79 @@ namespace Ranch
 
         public const string NomDesensibilisation = "Désensibilisation";
         public float NiveauDesensibilisation => desensibilisation;
+        // La sauvegarde (ChevalSauvegarde).
+        public void Sauver(ChevalSauve s)
+        {
+            s.niveaux = (float[])niveaux.Clone();
+            s.desensibilisation = desensibilisation;
+            s.tenirCorde = tenirCorde;
+            s.troupeau = troupeau;
+            s.fatigue = fatigue;
+            s.seance = -1;
+            if (!EnSeance) return;
+            if (!cheval) cheval = GetComponent<Cheval>();
+            if (EnDesensibilisation) { s.seance = 10; (s.seanceA, s.seanceB) = cheval.Desensibilisation.Avancee; }
+            else if (EnCorde) { s.seance = 11; (s.seanceA, s.seanceB) = cheval.SeanceCorde.Avancee; }
+            else if (EnTroupeau) { s.seance = 12; (s.seanceA, s.seanceTemps) = cheval.SeanceTroupeau.Avancee; }
+            else
+            {
+                s.seance = (int)seanceCompetence;
+                s.seanceA = essais;
+                s.seanceB = reussitesSeance;
+                s.manches = resultatsManches.ToArray();
+            }
+        }
+
+        // La séance sauvegardée reprend (après Restaurer, le cheval à sa place) : le joueur retourne sur le lieu, son avancée est gardée.
+        public void ReprendreSeance(ChevalSauve s, Mains mains)
+        {
+            if (s.seance < 0 || EnSeance) return;
+            if (!cheval) cheval = GetComponent<Cheval>();
+            float fatigueAvant = fatigue;
+            fatigue = 0f;   // (la séance était déjà commencée : la fatigue ne la refuse pas)
+            string refus = null;
+            bool ok;
+            switch (s.seance)
+            {
+                case 10:
+                    ok = DemarrerDesensibilisation(out refus);
+                    if (ok) cheval.Desensibilisation.Reprendre(s.seanceA, s.seanceB);
+                    break;
+                case 11:
+                    ok = mains && DemarrerCorde(mains, out refus);
+                    if (!mains) refus = "pas de joueur";
+                    if (ok) cheval.SeanceCorde.Reprendre(s.seanceA, s.seanceB);
+                    break;
+                case 12:
+                    ok = DemarrerTroupeau(out refus);
+                    if (ok) cheval.SeanceTroupeau.Reprendre(s.seanceA, s.seanceTemps);
+                    break;
+                default:
+                    ok = s.seance < Nombre && DemarrerSeance((CompetenceCompetition)s.seance, out refus);
+                    if (s.seance >= Nombre) refus = "séance inconnue";
+                    if (ok)
+                    {
+                        essais = s.seanceA;
+                        reussitesSeance = s.seanceB;
+                        resultatsManches.Clear();
+                        if (s.manches != null) resultatsManches.AddRange(s.manches);
+                        if (surLePlace) EcrireObjectif();
+                    }
+                    break;
+            }
+            fatigue = fatigueAvant;
+            if (!ok) Debug.LogWarning($"Ranch : sauvegarde : la séance de {cheval.name} ne reprend pas : {refus}.", this);
+        }
+
+        public void Restaurer(ChevalSauve s)
+        {
+            if (s.niveaux != null) for (int i = 0; i < niveaux.Length && i < s.niveaux.Length; i++) niveaux[i] = Mathf.Clamp(s.niveaux[i], 0f, 100f);
+            desensibilisation = Mathf.Clamp(s.desensibilisation, 0f, 100f);
+            tenirCorde = Mathf.Clamp(s.tenirCorde, 0f, 100f);
+            troupeau = Mathf.Clamp(s.troupeau, 0f, 100f);
+            fatigue = Mathf.Clamp(s.fatigue, 0f, 100f);
+        }
+
         public void PoserDesensibilisation(float niveau) => desensibilisation = Mathf.Clamp(niveau, 0f, 100f);
         public bool DesensibilisationAcquise => desensibilisation >= Seuil;
         // Ce qui reste de sa peur : 1 sans éducation, 0 à 100 %.
