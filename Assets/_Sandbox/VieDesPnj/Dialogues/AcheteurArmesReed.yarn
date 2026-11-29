@@ -1,0 +1,37 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/AcheteurArmesReed.asset ».
+title: AcheteurArmesReed
+---
+<<oublier_cartes>>
+<<jump AcheteurArmesReed__normal>>
+===
+title: AcheteurArmesReed__normal
+---
+<<jump AcheteurArmesReed_c2>>
+===
+title: AcheteurArmesReed_c2
+---
+<<if armes_reed_livrees()>>
+    <<jump AcheteurArmesReed_c3>>
+<<else>>
+    <<jump AcheteurArmesReed_c4>>
+<<endif>>
+===
+title: AcheteurArmesReed_c3
+---
+Russ Calloway: Tout est là. Dites aux Reed que je suis content. #qui:b5726dc0449d
+<<jump AcheteurArmesReed_c5>>
+===
+title: AcheteurArmesReed_c4
+---
+Russ Calloway: Vous venez de la part des Reed ? Posez les caisses là, sur la pelouse. #qui:b5726dc0449d
+<<jump AcheteurArmesReed_c5>>
+===
+title: AcheteurArmesReed_c5
+---
+<<stop>>
+===
+title: AcheteurArmesReed__fin
+---
+<<stop>>
+===

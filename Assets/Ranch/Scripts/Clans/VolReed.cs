@@ -3,25 +3,27 @@ using UnityEngine;
 
 namespace Ranch
 {
-    // Les REED EFFACENT LA DETTE contre une voiture volée (Docs/VolReed.md ; validé le 2026-11-14, ClansMecaniques.md bloc ★) :
-    //  - le joueur DEMANDE de l'aide pour sa dette au CHEF des Reed (son dialogue : « Les Reed confient le vol d'une voiture ») ;
-    //  - ils désignent une voiture garée devant une maison des résidences, tirée au hasard ; elle devient conduisible (VoitureVolee) ; un
-    //    habitant qui fait sa vie est posé tout près (`temoinsVolReed` : un témoin possible) ;
-    //  - 1er objectif « Voler la voiture » : coché quand il monte dedans (2026-11-14, Benjamin) ;
-    //  - 2e objectif « Ramener la voiture au chef des Reed » : un ANNEAU JAUNE au sol devant le chef montre où la garer ; garée dedans (il en
-    //    est descendu) : elle est LIVRÉE ; le chef le dit dans son dialogue (« Selon le vol… » : Voiture livrée) et la prend (« Les Reed
-    //    prennent la voiture ») : TOUTE la dette est effacée (Dette.EffacerParReed), Reed + `gainReedVolVoiture`, l'objectif se coche ;
-    //  - chaque tâche a son lieu sur la boussole (Objectifs.Placer) : la voiture, puis la place devant le chef ;
-    //  - un TÉMOIN qui le voit voler appelle (TemoinPnj, Delits) : Fox − `perteFoxVolVoitureVu`. Pas d'échec pour autant ;
-    //  - la dette payée ou rachetée autrement avant : le vol est annulé.
+    // LA MISSION DES REED : leur ramener une voiture, ils effacent la dette (Docs/VolReed.md). REFAITE SIMPLE le 2026-11-29 (Benjamin :
+    // « la seule voiture utilisable c'est le pick-up, utilise-le ; il faudra juste prendre la voiture et la ramener aux Reed ; pas de vol
+    // où un PNJ ne doit pas nous voir, on reste simple ») — avant : une voiture de décor à voler, une portière à forcer, des témoins :
+    //  - le joueur demande de l'aide pour sa dette au CHEF des Reed ; son dialogue : « Les Reed confient le vol d'une voiture » (le nom des
+    //    cartes ne change pas : ses dialogues restent branchés) ;
+    //  - la voiture (`ReglagesRanch.voitureMissionReed` : le pick-up 4x4) est POSÉE dans l'allée d'une maison du quartier tirée au hasard,
+    //    ouverte ;
+    //  - 1er objectif « Récupérer la voiture » : coché quand il monte dedans ;
+    //  - 2e objectif « Ramener la voiture au chef des Reed » : un ANNEAU JAUNE au sol devant le chef ; garée dedans (il en est descendu) :
+    //    LIVRÉE, le chef vient lui parler et la prend (« Les Reed prennent la voiture ») : TOUTE la dette est effacée (Dette.EffacerParReed),
+    //    Reed + `gainReedVolVoiture` ; la voiture reste chez eux, on ne la conduit plus ;
+    //  - chaque tâche a son lieu sur la boussole ; la dette payée ou rachetée autrement avant : la mission est annulée.
     // Posé tout seul dans les scènes de la dette.
     public class VolReed : MonoBehaviour
     {
-        // (sauvé en nombre : toujours ajouter à la fin)
+        // (sauvé en nombre : toujours ajouter à la fin ; AVoler = « à récupérer » depuis le 2026-11-29)
         public enum Etat { Aucun, AVoler, Reussi, Annule, ARamener, Livree }
 
-        const string CleVoler = "reed_voler", TexteVoler = "Voler la voiture";
+        const string CleVoler = "reed_voler", TexteVoler = "Récupérer la voiture";
         const string CleRamener = "reed_ramener", TexteRamener = "Ramener la voiture au chef des Reed";
+        const string NomVoiture = "Voiture pour les Reed";
 
         static VolReed instance;
 
@@ -37,12 +39,10 @@ namespace Ranch
 
         [Header("État (lecture en Play)")]
         [SerializeField] Etat etat;
-        [Tooltip("La maison (numéro du « Lot » du quartier résidentiel) devant laquelle est garée la voiture.")]
+        [Tooltip("La maison (numéro du « Lot » du quartier résidentiel) devant laquelle la voiture a été posée.")]
         [SerializeField] int maison = -1;
 
-        VoitureVolee voiture;
-        // L'habitant posé près de la voiture (PoserTemoin) : suivi pour n'en poser qu'un, et le retirer si la mission recommence.
-        GameObject temoin;
+        Vehicule voiture;
         Transform chef;
         AnneauSol anneau;
         Vector3 place;
@@ -52,31 +52,27 @@ namespace Ranch
         // ───── Ce que le reste du jeu lit ─────
 
         public static Etat EtatActuel => instance ? instance.etat : Etat.Aucun;
-        // Les Reed peuvent proposer le vol : il a encore une dette envers les Hill (pas rachetée), et rien n'est déjà en cours ou fait.
-        public static bool PeutConfier => instance && instance.etat == Etat.Aucun && Dette.Existe && !Dette.Finie;
+        // La voiture peut être confiée : pas déjà en cours (c'est le CONTRAT des Reed qui la confie, ContratReed.Accepter ; 2026-11-29).
+        public static bool PeutConfier => instance && instance.etat != Etat.AVoler && instance.etat != Etat.ARamener && instance.etat != Etat.Livree;
         public static bool Livree => instance && instance.etat == Etat.Livree;
+        public static int Maison => instance ? instance.maison : -1;
+        public static Vehicule Voiture => instance ? instance.voiture : null;
+        // La voiture de la mission (la sauvegarde des véhicules conduits la laisse : elle est sauvée ici).
+        public static bool EstSaVoiture(Vehicule v) => v && instance && v == instance.voiture;
 
-        // Le chef des Reed confie le vol (dialogue) : une voiture garée au hasard dans les résidences.
+        // Le chef des Reed confie la mission (dialogue) : la voiture posée devant une maison au hasard.
         public static bool Confier()
         {
             if (!PeutConfier) return false;
             var lots = QuartierResidentiel.Lots();
-            var candidats = new List<int>();
-            for (int i = 0; i < lots.Count; i++) if (QuartierResidentiel.VoitureGaree(lots[i])) candidats.Add(i);
-            while (candidats.Count > 0)
-            {
-                int k = Random.Range(0, candidats.Count);
-                int numero = candidats[k];
-                candidats.RemoveAt(k);
-                if (!instance.PoserVoiture(numero)) continue;
-                instance.maison = numero;
-                instance.etat = Etat.AVoler;
-                Objectifs.Ajouter(CleVoler, TexteVoler);
-                instance.PoserTemoin(lots, numero);
-                return true;
-            }
-            Debug.LogWarning("Ranch : vol pour les Reed : aucune voiture garée qu'on puisse déplacer dans le quartier résidentiel.");
-            return false;
+            if (lots.Count == 0) { Debug.LogWarning("Ranch : mission des Reed : pas de quartier résidentiel (« Lot ») dans la scène."); return false; }
+            int numero = Random.Range(0, lots.Count);
+            if (!instance.PoserVoitureALaMaison(numero)) return false;
+            instance.maison = numero;
+            instance.etat = Etat.AVoler;
+            Objectifs.Ajouter(CleVoler, TexteVoler);
+            Debug.Log($"Ranch : mission des Reed : la voiture est devant la maison {numero} ({lots[numero].name}).");
+            return true;
         }
 
         // Le chef prend la voiture garée devant lui (son dialogue) : la dette est effacée.
@@ -87,70 +83,39 @@ namespace Ranch
             return true;
         }
 
-        bool PoserVoiture(int numero)
+        // La voiture dans l'allée du garage de la maison (repère du lot : allée en (5, 0, 5,75), voiture garée vers (5, 0, 6,8)), le nez
+        // vers la maison.
+        bool PoserVoitureALaMaison(int numero)
         {
             var lot = QuartierResidentiel.Lot(numero);
-            var modele = lot ? QuartierResidentiel.VoitureGaree(lot) : null;
-            var r = Reglages;
-            var delit = new Delit(GenreDelit.VolVoiture, Clan.Fox, r ? r.perteFoxVolVoitureVu : 15f, 12f);   // forcer une portière s'entend à 12 m
-            if (modele) { modelePosition = modele.position; modeleRotation = modele.rotation; }
-            voiture = VoitureVolee.Fabriquer(modele, delit);
-            return voiture;
+            if (!lot) return false;
+            var ou = QuartierResidentiel.AuSol(lot.TransformPoint(new Vector3(5f, 0f, 6.8f)), lot.position.y);
+            return PoserVoiture(ou, Quaternion.LookRotation(-lot.forward, Vector3.up));
         }
 
-        Vector3 modelePosition;
-        Quaternion modeleRotation;
+        bool PoserVoiture(Vector3 ou, Quaternion rotation)
+        {
+            RetirerVoiture();
+            var modele = Reglages ? Reglages.voitureMissionReed : null;
+            if (!modele)
+            {
+                Debug.LogWarning("Ranch : mission des Reed : pas de voiture à poser (ReglagesRanch > Les Reed > Voiture Mission Reed ; le pick-up 4x4 s'y met tout seul à l'ouverture de l'éditeur).");
+                return false;
+            }
+            var o = Instantiate(modele, ou + Vector3.up * 0.05f, rotation);
+            o.name = NomVoiture;
+            voiture = o.GetComponentInChildren<Vehicule>();
+            if (!voiture) { Destroy(o); Debug.LogWarning("Ranch : mission des Reed : la voiture des réglages n'est pas un véhicule."); return false; }
+            return true;
+        }
 
-        // La voiture redevient le décor de sa maison, à sa place d'origine.
-        void RendreVoitureALaMaison()
+        void RetirerVoiture()
         {
             if (!voiture) return;
-            var lot = QuartierResidentiel.Lot(maison);
-            var modele = voiture.Modele;
-            if (modele)
-            {
-                modele.SetParent(lot, true);
-                modele.SetPositionAndRotation(modelePosition, modeleRotation);
-                foreach (var c in modele.GetComponentsInChildren<Collider>(true)) c.enabled = true;
-            }
+            var mains = FindAnyObjectByType<Mains>();
+            if (mains && mains.Vehicule == voiture) voiture.Descendre();
             Destroy(voiture.gameObject);
             voiture = null;
-        }
-
-        // Un habitant qui fait sa vie, sur le trottoir de la maison voisine la plus proche (2026-11-14, Benjamin : « aucun PNJ aux
-        // alentours : mets-en un avec la voiture que je dois voler »).
-        void PoserTemoin(List<Transform> lots, int numero)
-        {
-            var r = Reglages;
-            var modeles = r ? r.temoinsVolReed : null;
-            if (modeles == null || modeles.Length == 0 || !modeles[0])
-            {
-                Debug.LogWarning("Ranch : vol pour les Reed : aucun habitant à poser près de la voiture (ReglagesRanch > Les Reed > Temoins Vol Reed ; Ranch > PNJ > Créer le prefab PromeneurResidences l'y ajoute).");
-                return;
-            }
-            var lot = lots[numero];
-            Transform voisin = null;
-            float meilleur = float.MaxValue;
-            foreach (var l in lots)
-            {
-                if (l == lot) continue;
-                float d = (l.position - lot.position).sqrMagnitude;
-                if (d < meilleur) { meilleur = d; voisin = l; }
-            }
-            var ou = QuartierResidentiel.Trottoir(voisin ? voisin : lot);
-            var modele = modeles[Random.Range(0, modeles.Length)];
-            if (!modele) return;
-            RetirerTemoin();   // jamais deux (une mission confiée de nouveau)
-            temoin = Instantiate(modele, ou, Quaternion.LookRotation(-(voisin ? voisin : lot).forward, Vector3.up));
-            temoin.name = modele.name + " (vol des Reed)";
-        }
-
-        // Retire l'habitant posé pour le vol (la mission recommence). Mission finie (réussie, annulée) : il reste, il fait sa vie dans le
-        // quartier (un PNJ ne disparaît pas sous les yeux du joueur) ; il n'est pas sauvé, il ne revient donc pas au chargement.
-        void RetirerTemoin()
-        {
-            if (temoin) Destroy(temoin);
-            temoin = null;
         }
 
         // ───── Chaque image ─────
@@ -169,7 +134,7 @@ namespace Ranch
         void Update()
         {
             if (etat != Etat.AVoler && etat != Etat.ARamener && etat != Etat.Livree) return;
-            if (Dette.Finie) { Annuler(); return; }
+            // (annulé, raté, dette réglée : c'est le contrat des Reed qui l'arrête : VolReed.Arreter)
             if (!voiture) return;
 
             if (etat == Etat.AVoler)
@@ -177,7 +142,7 @@ namespace Ranch
                 Viser(voiture.transform.position);
                 if (voiture.EstConduite)
                 {
-                    // il est dedans : volée ; maintenant, la ramener
+                    // il est dedans : récupérée ; maintenant, la ramener
                     Objectifs.Cocher(CleVoler);
                     Objectifs.Ajouter(CleRamener, TexteRamener);
                     etat = Etat.ARamener;
@@ -193,8 +158,7 @@ namespace Ranch
                 Viser(voiture.EstConduite ? place : voiture.transform.position);
                 if (garee)
                 {
-                    // ramenée : l'objectif se coche tout de suite (2026-11-14, Benjamin : « une fois la voiture dedans, le joueur coche la
-                    // mission ») ; le chef la voit, vient vers le joueur et lui parle (« il se passe rien »)
+                    // ramenée : l'objectif se coche tout de suite ; le chef la voit, vient vers le joueur et lui parle
                     etat = Etat.Livree;
                     Objectifs.Cocher(CleRamener);
                     VenirVoir();
@@ -202,7 +166,6 @@ namespace Ranch
             }
             else
             {
-                // (livrée : la tâche est cochée, le chef vient vers le joueur ; plus de repère sur la boussole)
                 if (!garee)
                 {
                     // il est reparti avec : de nouveau à ramener
@@ -273,6 +236,14 @@ namespace Ranch
                 chef = DialoguePnj.RacineDe(d.transform);
                 break;
             }
+            // (pas encore de DialoguePnj : il est posé à la 1re conversation) sa fiche, dont le dialogue est celui du chef
+            if (!chef)
+                foreach (var a in FindObjectsByType<ApparencePnj>(FindObjectsSortMode.None))
+                    if (a.Profil && a.Profil.dialogue && (a.Profil.dialogue.Titre == titre || a.Profil.dialogue.titre == titre))
+                    {
+                        chef = DialoguePnj.RacineDe(a.transform);
+                        break;
+                    }
             if (!chef) return false;
             var avant = OrientationPnj.Avant(chef.GetComponentInChildren<Animator>(), chef);
             // le sol devant lui, à sa hauteur (pas un toit ou un auvent au-dessus)
@@ -281,8 +252,11 @@ namespace Ranch
             return true;
         }
 
-        // Le lieu de la tâche en cours, sur la boussole (2026-11-18 : les tâches suivies ont chacune leur repère, Objectifs.Placer ; avant :
-        // la flèche unique Boussole.Viser) : la voiture à voler, puis la place devant le chef (la voiture, s'il en est descendu ailleurs).
+        // Le chef des Reed (null : pas dans la scène) : la fenêtre de debug y téléporte.
+        public static Transform Chef => instance && instance.TrouverChef() ? instance.chef : null;
+
+        // Le lieu de la tâche en cours, sur la boussole : la voiture à récupérer, puis la place devant le chef (la voiture, s'il en est
+        // descendu ailleurs).
         void Viser(Vector3 point) => Objectifs.Placer(etat == Etat.AVoler ? CleVoler : CleRamener, point);
 
         void Finir()
@@ -291,30 +265,48 @@ namespace Ranch
             anneau = null;
         }
 
+        // Le chef a la voiture : c'est UN des 3 services du contrat des Reed (2026-11-29 : la dette est effacée à la fin du contrat, le
+        // statut au bilan du contrat).
         void Reussir()
         {
             etat = Etat.Reussi;
             Finir();
-            Dette.EffacerParReed();
+            if (Objectifs.Affiche(CleVoler) && !Objectifs.Coche(CleVoler)) Objectifs.Cocher(CleVoler);
             if (Objectifs.Affiche(CleRamener) && !Objectifs.Coche(CleRamener)) Objectifs.Cocher(CleRamener);   // (déjà coché à la livraison d'habitude)
-            if (voiture) voiture.Rendue = true;   // les Reed la gardent : on ne monte plus dedans
-            var r = Reglages;
-            var joueur = FindAnyObjectByType<Mains>();
-            if (joueur) StatutSocial.Changer(joueur, Clan.Reed, r ? r.gainReedVolVoiture : 10f);
-            Debug.Log("Ranch : les Reed ont la voiture : dette effacée.");
+            if (voiture) voiture.HorsService = "C'est la voiture des Reed maintenant";   // ils la gardent : on ne monte plus dedans
+            ContratReed.ServiceReussi(ServiceReed.Voiture);
+            Debug.Log("Ranch : les Reed ont la voiture (service du contrat).");
         }
 
-        void Annuler()
+        // Le contrat des Reed s'arrête (annulé, raté, dette réglée) : la voiture pas encore rendue est retirée (si personne n'est dedans),
+        // ses objectifs barrés (raté) ou retirés ; la mission redevient possible (un autre contrat).
+        public static void Arreter(bool rate)
         {
-            etat = Etat.Annule;
-            Finir();
-            Objectifs.Retirer(CleVoler);
-            Objectifs.Retirer(CleRamener);
-            if (voiture && !voiture.EstConduite) RendreVoitureALaMaison();   // elle reprend sa place de décor
+            if (!instance) return;
+            bool enCours = instance.etat == Etat.AVoler || instance.etat == Etat.ARamener || instance.etat == Etat.Livree;
+            if (enCours)
+            {
+                instance.Finir();
+                foreach (var (cle, texte) in new[] { (CleVoler, TexteVoler), (CleRamener, TexteRamener) })
+                {
+                    if (!Objectifs.Affiche(cle) || Objectifs.Coche(cle)) continue;
+                    if (rate) Objectifs.Echouer(cle, texte);
+                    else Objectifs.Retirer(cle);
+                }
+                if (instance.voiture && !instance.voiture.EstConduite) instance.RetirerVoiture();
+            }
+            // (déjà rendue : elle reste chez les Reed, inutilisable ; la mission pourra être reconfiée par un autre contrat)
+            instance.etat = Etat.Aucun;
+            instance.maison = -1;
         }
 
-        // ───── Essais, étape par étape (VolReedEditeur : boutons dans l'inspecteur, en Play ; 2026-11-14, Benjamin : « mets les étapes
-        // de la mission pour que je puisse tester chaque étape ») ─────
+        // Essai ([F8]) : comme si le chef avait pris la voiture.
+        public static void EssaiTerminer()
+        {
+            if (instance && instance.etat != Etat.Reussi) instance.Reussir();
+        }
+
+        // ───── Essais, étape par étape (VolReedEditeur, et la fenêtre de debug [F8]) ─────
 
         public string EssaiResume
         {
@@ -322,7 +314,7 @@ namespace Ranch
             {
                 string s = $"État : {etat}";
                 if (maison >= 0) s += $" ; maison {maison}";
-                s += voiture ? (voiture.Fermee ? " ; voiture fermée" : " ; voiture ouverte") : " ; pas de voiture";
+                s += voiture ? (voiture.EstConduite ? " ; voiture conduite" : " ; voiture garée") : " ; pas de voiture";
                 s += TrouverChef() ? " ; chef trouvé" : $" ; PAS de chef (aucun PNJ au dialogue « {(Reglages ? Reglages.dialogueChefReed : "ChefDesReed")} »)";
                 s += Dette.Existe ? $" ; dette {Dette.Restant} $" + (Dette.EffaceeParReed ? " (effacée par les Reed)" : Dette.Rachetee ? " (rachetée par les Fox)" : "") : " ; pas de dette ici";
                 return s;
@@ -345,15 +337,17 @@ namespace Ranch
             if (corps) corps.enabled = true;
         }
 
-        // 1. Le chef confie le vol (comme son dialogue) ; la dette remise si elle était finie.
+        // 1. Le chef confie la mission (comme son dialogue) ; la dette remise si elle était finie.
         public void EssaiConfier()
         {
             if (etat != Etat.Aucun) EssaiRecommencer();
             if (Dette.Finie) Dette.EssaiRemettre();
-            if (!Confier()) Debug.LogWarning("Ranch : essai : les Reed n'ont pas pu confier le vol (voir les messages au-dessus).");
+            // le contrat des Reed (il confie la voiture) ; déjà en cours : la voiture seule
+            bool ok = ContratReed.EnCours ? Confier() : ContratReed.Accepter();
+            if (!ok) Debug.LogWarning("Ranch : essai : les Reed n'ont pas pu confier la mission (un contrat des Fox en cours ? voir les messages au-dessus).");
         }
 
-        // 2a. Aller à côté de la voiture, côté conducteur (pour forcer la portière, voir le témoin).
+        // 2. Aller à côté de la voiture, côté conducteur.
         public void EssaiAllerALaVoiture()
         {
             if (!voiture) EssaiConfier();
@@ -362,53 +356,15 @@ namespace Ranch
             EssaiPoserJoueur(QuartierResidentiel.AuSol(t.position - t.right * 2.4f, t.position.y), t.right);
         }
 
-        // 2b. Un témoin qui se promène à 10 m devant le joueur (il le voit tout de suite).
-        public void EssaiTemoinIci()
-        {
-            var mains = EssaiMains;
-            var r = Reglages;
-            if (!mains || !mains.Joueur || r == null || r.temoinsVolReed == null || r.temoinsVolReed.Length == 0 || !r.temoinsVolReed[0])
-            {
-                Debug.LogWarning("Ranch : essai : pas de témoin à poser (ReglagesRanch > Temoins Vol Reed).");
-                return;
-            }
-            var j = mains.Joueur.transform;
-            var avant = Vector3.ProjectOnPlane(j.forward, Vector3.up).normalized;
-            var ou = QuartierResidentiel.AuSol(j.position + avant * 10f, j.position.y);
-            var habitant = Instantiate(r.temoinsVolReed[0], ou, Quaternion.LookRotation(-avant, Vector3.up));
-            habitant.name = r.temoinsVolReed[0].name + " (essai)";
-        }
-
-        // 3. La voiture volée : ouverte, à côté du joueur ; 1er objectif coché, « Ramener la voiture au chef des Reed ».
-        public void EssaiVoitureVolee()
-        {
-            if (!voiture) EssaiConfier();
-            if (!voiture) return;
-            voiture.OuvrirSansForcer();
-            var mains = EssaiMains;
-            if (mains && mains.Joueur && !voiture.EstConduite)
-            {
-                var j = mains.Joueur.transform;
-                var droite = Vector3.ProjectOnPlane(j.right, Vector3.up).normalized;
-                var avant = Vector3.ProjectOnPlane(j.forward, Vector3.up).normalized;
-                voiture.Restaurer(QuartierResidentiel.AuSol(j.position + droite * 4f, j.position.y), Quaternion.LookRotation(avant), -1);
-            }
-            if (etat == Etat.AVoler)
-            {
-                Objectifs.Cocher(CleVoler);
-                Objectifs.Ajouter(CleRamener, TexteRamener);
-                etat = Etat.ARamener;
-            }
-        }
-
-        // 4. La voiture garée dans l'anneau devant le chef, le joueur à côté : le chef vient lui parler.
+        // 3. La voiture garée dans l'anneau devant le chef, le joueur à côté : le chef vient lui parler.
         public void EssaiGarerDevantChef()
         {
-            if (etat == Etat.Aucun || etat == Etat.AVoler || !voiture) EssaiVoitureVolee();
+            if (etat == Etat.Aucun || !voiture) EssaiConfier();
             if (!voiture) return;
             if (!TrouverChef()) { Debug.LogWarning("Ranch : essai : pas de chef des Reed dans la scène."); return; }
             var mains = EssaiMains;
             if (mains && mains.Vehicule == voiture) voiture.Descendre();
+            if (etat == Etat.AVoler) { Objectifs.Cocher(CleVoler); Objectifs.Ajouter(CleRamener, TexteRamener); }
             var vers = Vector3.ProjectOnPlane(place - chef.position, Vector3.up).normalized;
             var cote = Vector3.Cross(Vector3.up, vers);
             voiture.Restaurer(place, Quaternion.LookRotation(cote), -1);
@@ -416,60 +372,69 @@ namespace Ranch
             etat = Etat.ARamener;   // l'image suivante la voit garée : « livrée », le chef vient
         }
 
-        // 5. Le chef prend la voiture (comme son dialogue) : dette effacée, Reed +.
+        // 4. Le chef prend la voiture (comme son dialogue) : dette effacée, Reed +.
         public void EssaiChefPrend()
         {
             if (etat == Etat.Reussi) return;
-            if (!voiture) EssaiVoitureVolee();
+            if (!voiture) EssaiConfier();
             if (Dette.Finie && !Dette.EffaceeParReed) Dette.EssaiRemettre();
             Reussir();
         }
 
-        // Tout remettre comme avant la mission : la voiture à sa maison, objectifs retirés, la dette de départ.
+        // Tout remettre comme avant la mission : la voiture retirée, objectifs retirés, la dette de départ.
         public void EssaiRecommencer()
         {
-            var mains = EssaiMains;
-            if (mains && voiture && mains.Vehicule == voiture) voiture.Descendre();
             Finir();
             Objectifs.Retirer(CleVoler);
             Objectifs.Retirer(CleRamener);
-            RendreVoitureALaMaison();
-            RetirerTemoin();
+            RetirerVoiture();
             etat = Etat.Aucun;
             maison = -1;
             aborde = false;
+            ContratReed.EssaiRemettre();
             if (Dette.EffaceeParReed || Dette.Finie) Dette.EssaiRemettre();
         }
 
         // ───── La sauvegarde ─────
 
-        // état, maison (null : rien ici)
-        public static int[] Instantane() => instance ? new[] { (int)instance.etat, instance.maison } : null;
+        // état, maison, puis la voiture : position (cm) et rotation (dixièmes de degré) (null : rien ici). Une partie d'avant (2 valeurs) :
+        // la voiture revient devant sa maison.
+        public static int[] Instantane()
+        {
+            if (!instance) return null;
+            var v = new List<int> { (int)instance.etat, instance.maison };
+            if (instance.voiture)
+            {
+                var t = instance.voiture.transform;
+                v.Add(Mathf.RoundToInt(t.position.x * 100f)); v.Add(Mathf.RoundToInt(t.position.y * 100f)); v.Add(Mathf.RoundToInt(t.position.z * 100f));
+                v.Add(Mathf.RoundToInt(t.eulerAngles.y * 10f));
+            }
+            return v.ToArray();
+        }
 
         public static void Restaurer(int[] valeurs)
         {
             if (!instance || valeurs == null || valeurs.Length < 2) return;
             instance.etat = (Etat)valeurs[0];
             instance.maison = valeurs[1];
-            if (instance.etat == Etat.AVoler || instance.etat == Etat.ARamener || instance.etat == Etat.Livree)
+            bool position = valeurs.Length >= 6;
+            Vector3 ou = position ? new Vector3(valeurs[2], valeurs[3], valeurs[4]) / 100f : Vector3.zero;
+            Quaternion rotation = position ? Quaternion.Euler(0f, valeurs[5] / 10f, 0f) : Quaternion.identity;
+            switch (instance.etat)
             {
-                // la voiture revient devant sa maison, fermée : il faut la voler de nouveau ; l'habitant témoin revient aussi, près d'elle
-                // (comme quand le chef confie le vol ; 2026-11-17, audit : il n'était pas reposé)
-                instance.etat = Etat.AVoler;
-                if (instance.PoserVoiture(instance.maison))
-                {
-                    Objectifs.Ajouter(CleVoler, TexteVoler);
-                    var lots = QuartierResidentiel.Lots();
-                    if (instance.maison >= 0 && instance.maison < lots.Count) instance.PoserTemoin(lots, instance.maison);
-                }
-                else instance.etat = Etat.Aucun;
-            }
-            else if (instance.etat == Etat.Reussi)
-            {
-                // la voiture est chez les Reed : plus dans l'allée
-                var lot = QuartierResidentiel.Lot(instance.maison);
-                var modele = lot ? QuartierResidentiel.VoitureGaree(lot) : null;
-                if (modele) modele.gameObject.SetActive(false);
+                case Etat.AVoler:
+                case Etat.ARamener:
+                case Etat.Livree:
+                    // là où elle était (pas encore récupérée : devant sa maison) ; livrée : de nouveau à ramener (le chef reviendra)
+                    bool posee = position && instance.etat != Etat.AVoler ? instance.PoserVoiture(ou, rotation) : instance.PoserVoitureALaMaison(instance.maison);
+                    if (!posee) { instance.etat = Etat.Aucun; break; }
+                    if (instance.etat == Etat.AVoler) Objectifs.Ajouter(CleVoler, TexteVoler);
+                    else { instance.etat = Etat.ARamener; Objectifs.Ajouter(CleRamener, TexteRamener); }
+                    break;
+                case Etat.Reussi:
+                    // chez les Reed, où elle a été laissée ; on ne la conduit plus
+                    if (position && instance.PoserVoiture(ou, rotation)) instance.voiture.HorsService = "C'est la voiture des Reed maintenant";
+                    break;
             }
         }
     }

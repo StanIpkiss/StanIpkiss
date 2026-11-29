@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: AcheteurArmesReed
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: AcheteurArmesReed
+  personnage: {fileID: 11400000, guid: 00ac3c47ef870a04d934224c0aea711d, type: 2}
+  nomListe: 
+  aideListe: 
+  rubriqueListe: 
+  cartes:
+  - id: c1
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c2
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c2
+    type: 4
+    position: {x: 240, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: c4
+    lignes:
+    - fonction: armes_reed_livrees
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c3
+    type: 1
+    position: {x: 620, y: 200}
+    qui: {fileID: 0}
+    texte: "Tout est l\xE0. Dites aux Reed que je suis content."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c5
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c4
+    type: 1
+    position: {x: 620, y: 466}
+    qui: {fileID: 0}
+    texte: "Vous venez de la part des Reed ? Posez les caisses l\xE0, sur la pelouse."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c5
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c5
+    type: 2
+    position: {x: 1000, y: 413}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 6

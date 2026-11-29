@@ -1,75 +1,97 @@
-# Les Reed effacent la dette : la voiture volée
+# Les Reed effacent la dette : leur ramener une voiture
 
-⚠ **2026-11-16 : plus de voiture à voler sur la carte.** Les voitures garées de décor sont supprimées (`Vehicules.md`) : le vol
-cherche une voiture garée dans une allée (`QuartierResidentiel.VoitureGaree`) et n'en trouve plus. Il reviendra avec les voitures des
-habitants (vrais véhicules, circulation des PNJ, `Pnj.md`) : la voiture volée sera celle d'un habitant.
+Relu le 2026-11-29 (**mission refaite simple**) ; avant : 2026-11-18, 2026-11-17, 2026-11-14 (création). Codé, compile ; **pas vu en jeu**.
+Validé avec Benjamin le 2026-11-14 (`ClansMecaniques.md` bloc ★) : les Reed effacent la dette du joueur contre une voiture. **Refaite le
+2026-11-29** (Benjamin : « la seule voiture utilisable c'est le pick-up, utilise-le ; il faudra juste prendre la voiture et la ramener aux
+Reed ; pas de vol où un PNJ ne doit pas nous voir, on reste simple ») : plus de voiture de décor à voler, plus de portière à forcer, plus
+de témoins ni de perte chez les Fox. Quand les vrais assets arriveront : une autre voiture (`voitureMissionReed`).
 
-Relu le 2026-11-18 (lieux des tâches sur la boussole) ; avant : 2026-11-17 (audit : le témoin reposé au chargement), 2026-11-14 (création). Codé, compile ; pas vu en jeu. Validé avec Benjamin le 2026-11-14 (`ClansMecaniques.md` bloc ★) :
-« les Reed peuvent demander au joueur de voler une voiture pour eux à un résident dans la ville, et ils effacent la dette du joueur ».
+## Le contrat des Reed (codé le 2026-11-29 ; compile, pas vu en jeu ; `Scripts/Clans/ContratReed.cs`)
 
-## Le déroulé
+`ContratReed` (posé tout seul dans les scènes de la dette) : `Accepter` (la carte « reed_confient_vol », libellé « Les Reed confient
+leur contrat » ; grisée si les Fox ont un contrat : Possible `contrat_clan_libre`) → la voiture confiée (`VolReed.Confier`) et deux
+objectifs « Livrer les caisses d'armes des Reed », « Ramener les pièces de la casse aux Reed » (leurs missions : à faire ; [F8] les marque
+faites) ; `ServiceReussi(ServiceReed)` (la voiture prise par le chef en est un) ; les 3 faits : **la dette est effacée**
+(`Dette.EffacerParReed`) et le bilan Reed **+`gainContratClans` (15) au total**, comme les Fox (2026-11-29, Benjamin : « faut que les
+deux soient pareils, donc les Reed 15 » ; raté : la part des services faits ; `gainReedParService` n'est plus utilisé) ; `Annuler` (carte « annuler_contrat_reed ») : Reed
+−`perteAnnulerContrat` (10), objectifs retirés, voiture retirée ; la date (`joursContratClans`, 3 jours) passée : raté, Reed
+−`perteReedParServiceManque` (10) par service manquant (et + les faits) ; la dette payée autrement : annulé sans perte. Sauvé :
+`Sauvegarde.Partie.contratReed` (relu avant la voiture). Dialogue du chef mis à jour (`DialoguesContratCommun`) : son offre (« Rends-nous
+trois services d'ici trois jours… »), « Commence par une voiture… ; on a aussi des caisses à livrer et des pièces à récupérer à la
+casse », plus de « vas-y la nuit », la voiture prise (« Finis le reste, et les Hill n'entendront plus parler de ta dette ») ; dans son
+menu : « Je veux arrêter notre accord. ». [F8] > Missions : le contrat, ses 3 services (fait d'un clic), accepter, annuler.
 
-1. **Le chef des Reed** : prefab **Ranch > PNJ > Créer le prefab ChefReed** (capsule, « Parler » ; jamais écrasé) ; Benjamin l'habille,
-   fait son dialogue et le pose à leur ranch du désert. C'est le JOUEUR qui demande de l'aide pour sa dette (comme chez la secrétaire
-   des Fox).
-2. **Le dialogue** (catégorie « Les Reed ») : Faire… « **Les Reed confient le vol d'une voiture** » (`reed_confient_vol` ; choix caché
-   sans dette envers les Hill ou une fois confié) ; Si… « Les Reed peuvent effacer sa dette » (`vol_reed_possible`) ; « **Selon le vol
-   pour les Reed…** » : Rien demandé / Voiture à voler / Voiture livrée. « Selon la dette… » a une sortie de plus : **Effacée par les Reed**.
-3. **La voiture** (`VolReed.Confier`) : une maison au hasard du quartier résidentiel **qui a une voiture garée** dans son allée
-   (`QuartierResidentiel.VoitureGaree`) ; ce modèle de décor devient un vrai véhicule (`VoitureVolee.Fabriquer` : un CharacterController et
-   un siège comme le pick-up, les colliders du modèle coupés). Un modèle regroupé par Unity (statique) ne peut pas bouger : une autre
-   maison. **Un témoin** (2026-11-14, Benjamin : « aucun PNJ aux alentours ») : un prefab de `temoinsVolReed` (PromeneurResidences, ajouté
-   par son menu) est posé sur le trottoir de la maison voisine ; il s'y promène (`FlanerPnj`).
-   **Deux objectifs** (2026-11-14, Benjamin) : « **Voler la voiture** » (coché quand il monte dedans), puis « **Ramener la voiture au chef
-   des Reed** ». Chaque tâche a son lieu sur la boussole (2026-11-18, `Objectifs.Placer` ; avant : la flèche unique `Boussole.Viser`) :
-   la voiture, puis la place devant le chef (la voiture s'il en descend ailleurs) ; livrée, plus de repère (le chef vient au joueur).
-4. **Forcer la portière** : [E] côté conducteur ; il reste à côté (2,6 m) : l'**anneau** au milieu de l'écran se remplit
-   (`AnneauAction`) en `tempsForcerJour` (8 s) ou `tempsForcerNuit` (4 s, de 20 h 30 à 6 h). S'éloigner, ou **[E] de nouveau** (2026-11-14, Benjamin),
-   arrête (ce qui est fait reste fait). [E] est lu par la voiture elle-même pendant le crochetage : collé à la portière, la caméra est
-   dans sa capsule (rayon 1,1 m) et ne la vise plus. Ouverte : [E] pour monter.
-5. **Les témoins** (`Loi.md`) : **seul le crochetage** est un délit en cours (`GenreDelit.VolVoiture` ; 2026-11-14, Benjamin : « j'ai
-   fini de crocheter mais il appelle quand même » : avant, rouler 40 m comptait aussi) ; il finit 2 s après un arrêt, tout de suite à
-   l'ouverture. Un témoin qui le voit appelle : **Fox −`perteFoxVolVoitureVu`** (10 ; leur locataire). Un témoin qui appelait déjà va au
-   bout (il a vu). Pas d'échec.
-6. **Ramener au chef** (2026-11-14, remplace la casse : « aucun endroit pour la poser et valider ») : un **anneau jaune** au sol
-   (`AnneauSol` : à plat, 0,4 m de large, posé sur le sol trouvé le plus près de la hauteur du chef — pas un toit ; « je n'ai aucun
-   marquage » — et une **flèche jaune** qui flotte à 2,6 m au-dessus, plus grande de loin ; ligne de mesure « [Livraison] » dans la Console) à `distancePlaceChefReed` (7 m) devant le chef (son avant réel), rayon `rayonPlaceChefReed` (3,5 m). Le chef = le PNJ dont
-   le dialogue s'appelle `dialogueChefReed` (« ChefDesReed »). Garée dedans et descendu : **livrée** ; le chef **vient vers le joueur**
-   (CorpsPnj, jusqu'à 1,6 m de lui) et **lui parle** tout seul (Benjamin : « il se passe rien ») ; il la prend
-   dans son dialogue (« **Les Reed prennent la voiture** », `reed_prennent_voiture`) → **toute la dette est effacée** (`Dette.EffacerParReed`
-   : « Payer la banque » se coche), **Reed +`gainReedVolVoiture`** (5) ; on ne peut plus monter dans la voiture. L'objectif « Ramener… » se coche
-   dès que la voiture est garée dans l'anneau (2026-11-14, Benjamin : « une fois la voiture dedans, le joueur coche la mission ») ;
-   repartir avec : il revient.
-   Le chef conseille la NUIT (« le soir, la plupart des gens sont chez eux ») : les promeneurs rentrent chez eux le soir, pas tous
-   (`FlanerPnj`, `Loi.md`).
-   Repartir avec avant : de nouveau « à ramener ».
-   **Le contexte dans le dialogue** (Benjamin : « il me dit tu veux quoi ? alors que la mission c'est de lui ramener la voiture ») : le
-   dialogue du chef commence par « **Selon le vol pour les Reed…** » (Voiture à voler / Voiture volée, pas encore ramenée / Voiture garée
-   devant le chef / Dette effacée / Rien demandé) ; l'accueil et le menu ne viennent qu'ensuite (« Autre chose. »). Règle pour tous les
-   dialogues de mission : la situation en cours d'abord.
-7. La dette payée ou rachetée par les Fox avant : le vol est **annulé** (objectif retiré, la voiture reprend sa place si elle n'a pas
-   bougé).
+### Les deux livraisons (codées le 2026-11-29 ; compile, pas vues en jeu)
 
-## Essayer étape par étape (2026-11-14, Benjamin : « mets les étapes de la mission pour que je puisse tester chaque étape »)
+`LivraisonClan` (`Scripts/Clans/LivraisonClan.cs`, réutilise le déménagement : `DemenagementFox` devient une livraison réutilisable,
+`Configurer(…, fini, enCours)`) : des objets portés (ObjetTransportable) posés en grille dans une zone de départ, une zone de dépôt
+jaune à l'arrivée (objectif « … · 2 / 4 », boussole), une personne qui peut attendre là ; tout livré → le service compte ; le contrat
+arrêté → tout est retiré. Les zones : là où rien ne gêne (`ZonesLibres.Autour` : en spirale autour d'un point, 4 × 4 m puis plus petit ;
+devant une maison : `ContratFox.ChercherZone`).
+- **Les caisses d'armes** : `caissesArmesReed` (4 × `CaisseArmes`) posées devant le chef, à sa droite ; à livrer devant une maison du
+  quartier au hasard (zone sur sa pelouse) où attend **l'acheteur** `acheteurArmesReed` (**Russ Calloway**, vrai personnage, dialogue de
+  base : « Vous venez de la part des Reed ? Posez les caisses là, sur la pelouse. » / livré : « Tout est là. Dites aux Reed que je suis
+  content. », condition `armes_reed_livrees`).
+- **Les pièces de la casse** : `piecesCasseReed` (moteur, 2 roues, portière : `MoteurCasse`, `RoueCasse`, `PortiereCasse`) posées à la
+  « Casse auto » ; à rapporter dans une zone près du chef, à sa gauche.
+- Prefabs provisoires (Prefabs/Objets, à remplacer par les vrais assets) et acheteur : créés par « TOUT LANCER : ramener la voiture aux
+  Reed » (`PreparerReed`, réglages remplis s'ils sont vides). Le domaine : le chef des Reed, sinon l'objet « Domaine des Reed ».
+- (2026-11-29, « il n'y a que 2 pièces sur 4 ») les 2 roues traversaient le sol : un MeshCollider pas convexe est ignoré par la
+  physique d'un Rigidbody. Corrigé : `ObjetTransportable` rend ses MeshCollider convexes en apparaissant, et le prefab `RoueCasse` est
+  réparé (`ReparerCollidersTransportables`, au lancement de l'essai des Reed).
+- Sauvegarde : dans `contratReed`, après les services, chaque livraison (ses objets : état, place ; sa zone ; l'acheteur).
+- [F8] > Missions > Reed : « Aux caisses », « À l'acheteur », « Aux pièces », « Zone des pièces » ; « Armes : fait » / « Pieces : fait ».
 
-En Play, sélectionner l'objet **« Vol pour les Reed »** de la scène (posé tout seul) : l'inspecteur (`Editor/Outils/VolReedEditeur.cs`)
-montre l'état (étape, maison, voiture fermée/ouverte, chef trouvé ou non, dette) et un bouton par étape ; chacun fait celles d'avant s'il
-le faut : 1. le chef confie le vol ; 2. aller à la voiture (côté conducteur) / un témoin devant moi ; 3. voiture volée (ouverte, à côté
-du joueur) ; 4. garer la voiture devant le chef (il vient parler) ; 5. le chef prend la voiture ; **tout recommencer** (voiture à sa
-maison, objectifs retirés, dette de départ : `Dette.EssaiRemettre`).
+### La décision
 
-## Réglages (`ReglagesRanch` > « Les Reed : voler une voiture »)
+Benjamin : les Reed, c'est « comme les Fox : un échange de services » contre la dette ; la dette est effacée **à la fin, une fois les 3
+services faits** (en attendant, les échéances des Hill continuent). Les 3 services : **ramener la voiture** (ci-dessous), **livrer des
+caisses d'armes** (les charger au domaine des Reed, les livrer à un acheteur dans une zone jaune), **ramener des pièces de la casse**
+(de la « Casse auto » au domaine des Reed). **Un seul contrat à la fois** (Benjamin, 2026-11-29) : contrat en cours chez les Fox → le
+choix « Les Hill me tiennent avec ma dette » des Reed est grisé ; pour changer : annuler chez le patron des Fox (statut perdu chez eux,
+services perdus) ; et inversement chez le chef des Reed. **Durée : 3 jours** pour les 3 services (comme les Fox).
 
-`gainReedVolVoiture` 5, `perteFoxVolVoitureVu` 10 (Benjamin, 2026-11-14), `tempsForcerJour` 8, `tempsForcerNuit` 4,
-`dialogueChefReed`, `distancePlaceChefReed` 7, `rayonPlaceChefReed` 3,5, `temoinsVolReed`.
+## Le déroulé (`Scripts/Clans/VolReed.cs` ; le nom interne et les cartes de dialogue ne changent pas : le dialogue du chef reste branché)
+
+1. **Le chef des Reed** (prefab `ChefReed`, son dialogue `ChefDesReed`, à leur ranch du désert) : le joueur lui demande de l'aide pour sa
+   dette ; son dialogue fait « **Les Reed confient le vol d'une voiture** » (`reed_confient_vol` ; possible s'il a encore une dette
+   envers les Hill, pas rachetée, et rien en cours).
+2. **La voiture** (`VolReed.Confier`) : le prefab `ReglagesRanch.voitureMissionReed` (le **pick-up 4x4** ; rempli tout seul à
+   l'ouverture de l'éditeur s'il est vide) est **posé dans l'allée** d'une maison du quartier résidentiel tirée au hasard (repère du lot
+   (5, 0, 6,8), le nez vers la maison), ouvert : on monte dedans normalement. Console : « la voiture est devant la maison N ».
+3. Objectif **« Récupérer la voiture »** (boussole : la voiture) : coché quand il monte dedans.
+4. Objectif **« Ramener la voiture au chef des Reed »** : un **anneau jaune** au sol à `distancePlaceChefReed` (7 m) devant le chef,
+   rayon `rayonPlaceChefReed` (3,5 m) (boussole : la place, ou la voiture s'il en est descendu ailleurs). Garée dedans et descendu :
+   **livrée** (objectif coché) ; le chef **vient vers le joueur** (CorpsPnj) et **lui parle** ; dans son dialogue « **Les Reed prennent
+   la voiture** » (`reed_prennent_voiture`) → **toute la dette est effacée** (`Dette.EffacerParReed`), **Reed +`gainReedVolVoiture`** (5).
+   La voiture reste chez eux : on ne la conduit plus (`Vehicule.HorsService`). Repartir avec avant : de nouveau « à ramener ».
+5. La dette payée ou rachetée par les Fox avant : la mission est **annulée** (objectifs retirés, la voiture retirée si personne n'est dedans).
+6. Le chef se trouve par son dialogue (`dialogueChefReed`, « ChefDesReed ») : son `DialoguePnj`, sinon (pas encore parlé) sa fiche.
+
+## Dans les dialogues (catégorie « Les Reed », inchangé)
+
+« Selon le vol pour les Reed… » : Rien demandé / Voiture à voler (= à récupérer) / Voiture volée, pas encore ramenée / Voiture garée devant
+le chef / Dette effacée ; Si… « Les Reed peuvent effacer sa dette » (`vol_reed_possible`) ; « Selon la dette… » : Effacée par les Reed.
+Les textes sont ceux de Benjamin (à relire s'ils parlent encore de « voler »).
+
+## Essayer
+
+- **« TOUT LANCER : ramener la voiture aux Reed »** (onglet Tester, « Missions des Reed ») : le petit quartier d'essai
+  (`DemenagementContrat.unity`) avec le chef des Reed au bout ouest de la rue (x −38, l'anneau sur la rue) et la mission ; la dette reste
+  aux Hill ; John est amené devant le chef (`EssaiDemenagementContrat`, mode Reed).
+- **[F8] > Missions > Reed** : l'état ; le chef confie la mission ; aller au chef, à la voiture ; garer devant le chef ; le chef la prend ;
+  tout recommencer. Et dans « Aller » : « Ranch des Reed (le chef) ».
+- L'inspecteur de « Vol pour les Reed » (`VolReedEditeur`) : les mêmes étapes.
+
+## Réglages (`ReglagesRanch` > « Les Reed »)
+
+`voitureMissionReed` (le pick-up 4x4), `gainReedVolVoiture` 5, `dialogueChefReed`, `distancePlaceChefReed` 7, `rayonPlaceChefReed` 3,5.
+Plus utilisés depuis le 2026-11-29 (gardés) : `perteFoxVolVoitureVu`, `tempsForcerJour`, `tempsForcerNuit`, `temoinsVolReed` ;
+`VoitureVolee.cs` (la voiture de décor à forcer) n'est plus appelé.
 
 ## Sauvegarde
 
-`Sauvegarde.Partie.volReed` (état, maison ; `VolReed.Etat` : Aucun, AVoler, Reussi, Annule, ARamener, Livree — ajouter à la fin) ; en
-cours : la voiture revient, fermée, devant sa maison (à revoler), avec un habitant témoin près d'elle (le même tirage que `Confier` ; un
-seul à la fois, retiré par « tout recommencer » ; mission finie, il reste et fait sa vie) ; réussi : la voiture de décor de cette maison est cachée. `Dette.Instantane` : 7e valeur = effacée par les Reed.
-
-## Pas encore
-
-- Le shérif qui arrive après l'appel d'un témoin.
-- Un geste du joueur pendant qu'il force (seulement l'anneau).
+`Sauvegarde.Partie.volReed` : état, maison, puis la voiture (position en cm, rotation) ; à récupérer : elle revient devant sa maison ; à
+ramener ou livrée : là où elle était (livrée : de nouveau « à ramener », le chef revient) ; réussie : chez les Reed, inutilisable. Une
+partie d'avant (2 valeurs) : devant sa maison. La sauvegarde des véhicules conduits la laisse (`VolReed.EstSaVoiture`).
+`Dette.Instantane` : 7e valeur = effacée par les Reed.

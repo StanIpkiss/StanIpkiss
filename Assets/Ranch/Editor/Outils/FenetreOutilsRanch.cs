@@ -66,6 +66,8 @@ namespace Ranch.Editeur
             ("Essais/TOUT LANCER : le recrutement", "1. Tester en jeu", "Le recrutement", "TOUT LANCER : le recrutement", "Ouvre la scène d'essai du recrutement (la crée la 1re fois) et lance le Play : 3 candidats de loyautés différentes à embaucher par le dialogue, le PC, un poulailler. État et boutons dans l'inspecteur de « Essai du recrutement » ; journal Logs/Tests/recrutement.txt."),
             ("Essais/TOUT LANCER : le déménagement", "1. Tester en jeu", "Le déménagement (Fox)", "TOUT LANCER : le déménagement", "Ouvre la scène d'essai du déménagement (la crée la 1re fois) et lance le Play : porter les cartons et les meubles, les ranger dans le coffre du pick-up (le stock : 6 cases), conduire, tout porter dans la nouvelle maison. État dans l'inspecteur de « Nouvelle maison » ; journal Logs/Tests/demenagement.txt."),
             ("Essais/TOUT LANCER : le déménagement du contrat des Fox (quartier)", "1. Tester en jeu", "Le déménagement (Fox)", "TOUT LANCER : le déménagement du contrat", "Petit quartier de 8 maisons avec le vrai contrat des Fox (pas la carte principale) : la dette rachetée, les services donnés, John et le pick-up amenés devant l'ancienne maison du locataire ; la nouvelle est tirée au hasard (zone jaune, boussole)."),
+            ("Dialogues : mettre à jour le patron des Fox et le chef des Reed (contrat commun)", "3. PNJ", "Dialogues", "Mettre à jour les dialogues du contrat commun", "Passe tout seul une fois : les répliques du patron des Fox et du chef des Reed sur le nouveau contrat, et le choix « annuler ». Ne touche pas une réplique réécrite ; copie d'avant dans Sauvegardes/Dialogues-avant-contrat-commun."),
+            ("Essais/TOUT LANCER : ramener la voiture aux Reed (quartier)", "1. Tester en jeu", "Les Reed", "TOUT LANCER : ramener la voiture aux Reed", "Le petit quartier d'essai avec le chef des Reed (bout ouest de la rue) : demande-lui de l'aide pour ta dette, récupère le pick-up posé devant une maison, ramène-le dans l'anneau jaune : il efface ta dette."),
             ("Essais/TOUT LANCER : faire payer les habitants (contrat des Fox, quartier)", "1. Tester en jeu", "Le déménagement (Fox)", "TOUT LANCER : faire payer les habitants", "Le même petit quartier avec le vrai contrat des Fox : John amené devant la maison d'un habitant qui doit de l'argent ; l'argent se remet au patron des Fox, au bout de la rue."),
             ("Essais/Contrat des Fox : finir toutes les missions sauf faire payer (en Play)", "1. Tester en jeu", "Le déménagement (Fox)", "Finir les autres missions du contrat", "En Play : les œufs et le déménagement sont marqués faits ; il ne reste que les habitants à faire payer, puis « Voir la secrétaire pour les missions »."),
             ("Essais/Refaire la scène d'essai du déménagement du contrat", "1. Tester en jeu", "Le déménagement (Fox)", "Refaire la scène du déménagement du contrat", "Reconstruit le petit quartier d'essai du déménagement du contrat."),
@@ -335,6 +337,7 @@ namespace Ranch.Editeur
         // outil, ou un outil qui a changé, s'ajoute ici en première ligne ; au-delà de 8 lignes, les plus vieilles s'enlèvent.
         static readonly (string date, string chemin, string quoi)[] Nouveautes =
         {
+            ("29/11", "Ranch/Essais/TOUT LANCER : ramener la voiture aux Reed (quartier)", "Nouveau : la mission des Reed refaite simple : récupérer le pick-up devant une maison et le ramener au chef (plus de vol ni de témoin). Étapes aussi dans [F8] > Missions."),
             ("29/11", "Ranch/Essais/Contrat des Fox : finir toutes les missions sauf faire payer (en Play)", "Nouveau : en Play, marque les œufs et le déménagement comme faits, pour essayer vite la fin (les habitants, puis « Voir la secrétaire pour les missions »)."),
             ("29/11", "Ranch/Essais/TOUT LANCER : faire payer les habitants (contrat des Fox, quartier)", "Nouveau : 2 vrais habitants qui doivent de l'argent aux Fox (Vern Tucker, Lyle Barnes, leur dialogue). Fais-les payer, puis remets l'argent au patron des Fox au bout de la rue."),
             ("28/11", "Ranch/Essais/TOUT LANCER : le déménagement du contrat des Fox (quartier)", "Nouveau : le déménagement tel qu'il est sur la carte principale, dans un petit quartier d'essai. John arrive devant l'ancienne maison ; suis la boussole jusqu'à la zone jaune de la nouvelle."),
@@ -353,6 +356,8 @@ namespace Ranch.Editeur
             new string[0],   // Récent : dessiné à part
             new[]
             {
+                "# Missions des Reed",
+                "Ranch/Essais/TOUT LANCER : ramener la voiture aux Reed (quartier)",
                 "# Missions des Fox",
                 "Ranch/Essais/TOUT LANCER : faire payer les habitants (contrat des Fox, quartier)",
                 "Ranch/Essais/Contrat des Fox : finir toutes les missions sauf faire payer (en Play)",

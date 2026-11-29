@@ -22,16 +22,12 @@ namespace Ranch.Editeur
             EditorGUILayout.LabelField("Essayer la mission, étape par étape", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(v.EssaiResume, MessageType.None);
 
-            if (GUILayout.Button("1. Le chef confie le vol (une voiture au hasard + un témoin)")) v.EssaiConfier();
-            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("1. Le chef confie la mission (le pick-up devant une maison au hasard)")) v.EssaiConfier();
             if (GUILayout.Button("2. Aller à la voiture (côté conducteur)")) v.EssaiAllerALaVoiture();
-            if (GUILayout.Button("Un témoin devant moi")) v.EssaiTemoinIci();
-            EditorGUILayout.EndHorizontal();
-            if (GUILayout.Button("3. Voiture volée : ouverte, à côté de moi (« Ramener… »)")) v.EssaiVoitureVolee();
-            if (GUILayout.Button("4. Garer la voiture devant le chef (il vient me parler)")) v.EssaiGarerDevantChef();
-            if (GUILayout.Button("5. Le chef prend la voiture (dette effacée, Reed +)")) v.EssaiChefPrend();
+            if (GUILayout.Button("3. Garer la voiture devant le chef (il vient me parler)")) v.EssaiGarerDevantChef();
+            if (GUILayout.Button("4. Le chef prend la voiture (dette effacée, Reed +)")) v.EssaiChefPrend();
             EditorGUILayout.Space();
-            if (GUILayout.Button("Tout recommencer (voiture à sa maison, dette de départ)")) v.EssaiRecommencer();
+            if (GUILayout.Button("Tout recommencer (voiture retirée, dette de départ)")) v.EssaiRecommencer();
             Repaint();
         }
     }

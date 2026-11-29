@@ -89,8 +89,12 @@ title: PatronFox_c13
 ===
 title: PatronFox_c20
 ---
+<<retenir_carte "PatronFox_c20">>
 PatronFox: Vous me devez encore des services : {services_fox_faits()} sur {services_fox_dus()}, avant le jour {jour_limite_fox()}. Ne me faites pas attendre. #qui:2d8f0c2dffe3
-<<jump PatronFox_c50>>
+-> Je m'en occupe.
+    <<jump PatronFox_c50>>
+-> Je veux annuler notre accord. #visible:contrat_fox_en_cours
+    <<jump PatronFox_c57>>
 ===
 title: PatronFox_c21
 ---
@@ -113,8 +117,8 @@ title: PatronFox_c31
 title: PatronFox_c32
 ---
 <<retenir_carte "PatronFox_c32">>
-PatronFox: Je rachète votre dette aux Hill. En échange, vous me rendez 6 services avant 8 semaines. Vous ne devez plus rien à la banque. #qui:2d8f0c2dffe3 #duree:6
--> J'accepte. #visible:rachat_possible
+PatronFox: Rendez-moi quelques services d'ici trois jours, et je rachète votre dette aux Hill. D'ici là, la banque attend toujours ses échéances. #qui:2d8f0c2dffe3 #duree:6
+-> J'accepte. <<if contrat_clan_libre()>> #visible:rachat_possible
     <<jump PatronFox_c33>>
 -> Je vais réfléchir.
     <<jump PatronFox_c35>>
@@ -164,7 +168,7 @@ title: PatronFox_c43
 ===
 title: PatronFox_c44
 ---
-PatronFox: Bien. Les Fox n'oublient jamais ce qu'on leur doit. Il vous reste {services_fox_restants()} services. #qui:2d8f0c2dffe3
+PatronFox: Bien. J'ai racheté votre dette aux Hill : vous ne leur devez plus rien. Les Fox n'oublient jamais ce qu'on leur doit. #qui:2d8f0c2dffe3
 <<jump PatronFox_c50>>
 ===
 title: PatronFox_c47
@@ -194,6 +198,16 @@ title: PatronFox_c55
 title: PatronFox_c56
 ---
 <<stop>>
+===
+title: PatronFox_c57
+---
+<<annuler_contrat_fox>>
+<<jump PatronFox_c58>>
+===
+title: PatronFox_c58
+---
+PatronFox: Comme vous voudrez. Les Fox n'oublient pas ceux qui reviennent sur leur parole. #qui:2d8f0c2dffe3
+<<jump PatronFox_c50>>
 ===
 title: PatronFox__fin
 ---

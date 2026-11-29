@@ -112,6 +112,8 @@ namespace Ranch
             // le bureau des Fox (la secrétaire, dans l'agence près de la villa ; « FOX REALTY » est la boutique de Main Street)
             var bureau = ContratFox.LieuDuBureau();
             if (bureau) lieux.Add(("Lieux", "Agence des Fox (la secrétaire)", bureau));
+            var chefReed = VolReed.Chef;
+            if (chefReed) lieux.Add(("Lieux", "Ranch des Reed (le chef)", chefReed));
             foreach (var nom in NomsLieux)
             {
                 var o = GameObject.Find(nom);
@@ -205,13 +207,57 @@ namespace Ranch
             if (GUILayout.Button("Tout rembourser")) { Argent.Ajouter(Dette.Restant); Dette.ToutRembourser(); Marquer("Dette remboursée."); }
             GUILayout.EndHorizontal();
 
+            // les Reed : leur ramener la voiture (VolReed, refaite simple le 2026-11-29)
+            GUILayout.Space(6f);
+            var reed = FindAnyObjectByType<VolReed>();
+            GUILayout.Label($"Contrat des Reed : {ContratReed.EtatActuel}{(ContratReed.EnCours ? $", services {ContratReed.Faits}/3, jour limite {ContratReed.JourLimite}" : "")}"
+                            + (ContratsDesClans.EnCoursChez != Clan.Aucun ? $" — contrat en cours chez : {ContratsDesClans.EnCoursChez}" : ""));
+            if (reed) GUILayout.Label($"La voiture : {reed.EssaiResume}");
+            GUILayout.BeginHorizontal();
+            GUI.enabled = ContratReed.PeutAccepter;
+            if (GUILayout.Button("Le chef confie le contrat")) { ContratReed.Accepter(); Marquer("Reed : contrat accepté."); }
+            GUI.enabled = ContratReed.EnCours;
+            if (GUILayout.Button("Annuler (Reed)")) { ContratReed.Annuler(); Marquer("Reed : contrat annulé."); }
+            GUI.enabled = true;
+            var chef = VolReed.Chef;
+            if (chef && GUILayout.Button("Aller au chef")) AllerA(chef, "le chef des Reed");
+            GUILayout.EndHorizontal();
+            if (ContratReed.EnCours)
+            {
+                GUILayout.BeginHorizontal();
+                foreach (ServiceReed s in System.Enum.GetValues(typeof(ServiceReed)))
+                {
+                    GUI.enabled = !ContratReed.Fait(s);
+                    if (GUILayout.Button($"{s} : fait")) { ContratReed.EssaiFaire(s); Marquer($"Reed : service {s} fait."); }
+                }
+                GUI.enabled = true;
+                GUILayout.EndHorizontal();
+                // les livraisons : y aller
+                GUILayout.BeginHorizontal();
+                if (ContratReed.DepartArmes && GUILayout.Button("Aux caisses")) AllerA(ContratReed.DepartArmes, "les caisses d'armes");
+                if (ContratReed.ZoneArmes && GUILayout.Button("À l'acheteur")) AllerA(ContratReed.ZoneArmes, "la zone de l'acheteur");
+                if (ContratReed.DepartPieces && GUILayout.Button("Aux pièces")) AllerA(ContratReed.DepartPieces, "les pièces de la casse");
+                if (ContratReed.ZonePieces && GUILayout.Button("Zone des pièces")) AllerA(ContratReed.ZonePieces, "la zone des pièces");
+                GUILayout.EndHorizontal();
+                if (reed)
+                {
+                    GUILayout.BeginHorizontal();
+                    if (VolReed.Voiture && GUILayout.Button("Aller à la voiture")) { reed.EssaiAllerALaVoiture(); Marquer("Reed : à côté de la voiture."); }
+                    if (GUILayout.Button("Garer devant le chef")) { reed.EssaiGarerDevantChef(); Marquer("Reed : voiture garée devant le chef."); }
+                    GUILayout.EndHorizontal();
+                }
+            }
+            if (reed && GUILayout.Button("Tout recommencer (Reed)")) { reed.EssaiRecommencer(); Marquer("Reed : tout recommencé."); }
+
             GUILayout.Space(6f);
             GUILayout.Label($"Contrat des Fox : {ContratFox.EtatActuel}{(ContratFox.EnCours ? $", services {ContratFox.ServicesFaits}/{ContratFox.ServicesDus}{(ContratFox.Donnes ? "" : ", pas encore donnés")}, jour limite {ContratFox.JourLimite}" : "")}");
             GUILayout.BeginHorizontal();
             GUI.enabled = ContratFox.PeutRacheter;
-            if (GUILayout.Button("Les Fox rachètent la dette")) { ContratFox.Racheter(); Marquer("Dette rachetée par les Fox."); }
+            if (GUILayout.Button("Le patron accepte le contrat")) { ContratFox.Racheter(); Marquer("Fox : contrat accepté."); }
             GUI.enabled = ContratFox.PeutDonner;
             if (GUILayout.Button("La secrétaire donne les services")) { ContratFox.DonnerServices(); Marquer("Services donnés."); }
+            GUI.enabled = ContratFox.EnCours;
+            if (GUILayout.Button("Annuler (Fox)")) { ContratFox.Annuler(); Marquer("Fox : contrat annulé."); }
             GUI.enabled = true;
             GUILayout.EndHorizontal();
             if (!ContratFox.EnCours || !ContratFox.Donnes) return;

@@ -11,7 +11,8 @@ namespace Ranch
     // se remet au patron). La console dit les maisons ; journaux Logs/Tests/ ; état dans l'inspecteur de ce panneau.
     public class EssaiDemenagementContrat : MonoBehaviour
     {
-        public enum Mission { Demenagement, FairePayer }
+        // (Reed, 2026-11-29 : la mission des Reed refaite simple ; la dette reste aux Hill, John est amené devant le chef des Reed)
+        public enum Mission { Demenagement, FairePayer, Reed }
 
         [Tooltip("Devant quelle maison John est amené (le bouton TOUT LANCER le règle).")]
         [SerializeField] Mission amener = Mission.Demenagement;
@@ -32,6 +33,25 @@ namespace Ranch
             etape = "attend la dette";
             // la dette démarre avec l'horloge : on attend qu'elle ait un montant (3 s au plus)
             for (float limite = Time.time + 3f; Time.time < limite && (!Dette.Existe || Dette.Restant <= 0);) yield return null;
+            if (amener == Mission.Reed)
+            {
+                // la mission des Reed : la dette reste aux Hill ; John devant le chef (on lui parle pour la mission)
+                yield return null;
+                var chef = VolReed.Chef;
+                if (!chef) { etape = "ÉCHEC : pas de chef des Reed dans la scène (prefab ChefReed, son dialogue « ChefDesReed »)"; yield break; }
+                var j = Joueur.Actuel;
+                if (j)
+                {
+                    var c = j.GetComponent<CharacterController>();
+                    if (c) c.enabled = false;
+                    var devant = QuartierResidentiel.AuSol(chef.position + chef.forward * 3f, chef.position.y);
+                    j.transform.SetPositionAndRotation(devant + Vector3.up * 0.05f, Quaternion.LookRotation(Vector3.ProjectOnPlane(chef.position - devant, Vector3.up)));
+                    if (c) c.enabled = true;
+                }
+                etape = "en cours : parle au chef des Reed (« Les Hill me tiennent avec ma dette. »), récupère le pick-up, ramène-le dans l'anneau jaune";
+                Debug.Log($"Ranch : essai des Reed : John devant le chef — {etape}.", this);
+                yield break;
+            }
             if (!ContratFox.Racheter()) { etape = "ÉCHEC : les Fox n'ont pas pu racheter la dette (voir la console)"; Debug.LogWarning("Ranch : essai du contrat : rachat impossible (dette ? contrat ?).", this); yield break; }
             ContratFox.DonnerServices();
             maisonDepart = ContratFox.DemenagementDepart;

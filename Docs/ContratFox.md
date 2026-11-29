@@ -4,6 +4,29 @@ Relu le 2026-11-28 (service « Livrer 6 œufs aux résidences » codé) ; avant 
 (création, demande de Benjamin ; puis le service de l'habitant). Codé, compile ; le rachat vu en jeu. Restent les
 livraisons (œufs, bête).
 
+## Le contrat commun (décidé et codé le 2026-11-29 ; compile, pas vu en jeu)
+
+**Codé** : `ContratFox.Racheter` ACCEPTE le contrat sans racheter (la carte garde son nom « fox_rachetent_dette », libellé « Les Fox
+acceptent le contrat ») ; durée `joursContratClans` (3) ; `Remplir` rachète la dette (`Dette.Racheter`) ; `ContratFox.Annuler`
+(carte « Annuler le contrat des Fox », `annuler_contrat_fox`) : Fox −`perteAnnulerContrat` (10, après la conversation), objectifs,
+habitants, affaires et déménagement retirés, argent porté perdu, état `Annule` (l'offre revient). Un seul contrat à la fois :
+`ContratsDesClans.Libre` ; l'offre se montre (`rachat_possible` = `PeutProposer`) mais le choix est GRISÉ (Possible
+`contrat_clan_libre`) si les Reed ont un contrat. Dialogue du patron mis à jour (`DialoguesContratCommun`, copie d'avant dans
+`Sauvegardes/Dialogues-avant-contrat-commun/`) : son offre (« Rendez-moi quelques services d'ici trois jours, et je rachète votre dette
+aux Hill… »), sa réplique à la remise de l'argent (« J'ai racheté votre dette aux Hill… »), et sous « Vous me devez encore des services »
+deux choix : « Je m'en occupe. » / « Je veux annuler notre accord. ». [F8] : accepter, annuler.
+
+### La décision
+
+Benjamin : « la dette effacée à la fin, une fois les services faits ; fais la même chose pour les Fox aussi, c'est mieux » : les Fox ne
+rachètent plus la dette au début ; ils promettent de la racheter, le joueur fait les services, et la dette envers les Hill est rachetée
+**à la fin**, quand tous sont faits (en attendant, les échéances des Hill continuent). Même forme que le contrat des Reed (`VolReed.md`).
+**Un seul contrat à la fois** (Benjamin, 2026-11-29, choix 1) : tant qu'un contrat est en cours chez un clan, l'autre refuse (son
+choix « aidez-moi pour ma dette » est grisé) ; pour changer, le joueur retourne voir **le patron des Fox** (chez les Reed : leur chef) et
+**annule** le contrat : statut perdu chez ce clan (−10 proposé), les services faits ne comptent plus.
+**Durée : 3 jours** (Benjamin, 2026-11-29 : « 8 semaines c'est beaucoup trop, on peut le faire à 3 jours, les missions sont rapides à
+faire »), pour les Fox comme pour les Reed.
+
 ## L'idée (validée, `ClansMecaniques.md` bloc ★)
 
 Les Fox **rachètent la dette** du joueur aux Hill. En échange il leur doit **6 services avant 8 semaines**, dans l'ordre qu'il veut.
@@ -11,7 +34,8 @@ Chaque service **pas fait à la date** : **Fox −10**. Pas d'interdiction ni de
 chez eux (agence, `Clans.md`). Chaque service fait : **Fox +3, Hill −1, Reed −1** (barème, accepté le 2026-11-13).
 **Le total à la fin** (2026-11-29, Benjamin : « on n'a aucun feedback à la fin ; au lieu d'ajouter des points à chaque tâche, affiche le
 total à la fin des missions ») : plus rien à chaque service ; quand le contrat est **rempli** (argent remis au patron, ou dernier service
-sans argent) ou **raté** à la date, `BilanDuContrat` applique UNE fois : Fox +3 × faits (− 10 × manqués s'il est raté), Hill −1 × faits,
+sans argent) ou **raté** à la date, `BilanDuContrat` applique UNE fois : Fox **+`gainContratClans` (15) au total** (2026-11-29,
+Benjamin : « faut que les deux soient pareils », Fox et Reed ; raté : la part des services faits) − 10 × manqués, Hill −1 × faits,
 Reed −1 × faits, **après la conversation en cours** (barres du statut l'une après l'autre : Fox, Hill, Reed) ; console « bilan ».
 
 ## Les classes

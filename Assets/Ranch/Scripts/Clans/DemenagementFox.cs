@@ -45,9 +45,11 @@ namespace Ranch
         bool pourContrat;
         const string Journal = "Logs/Tests/demenagement.txt";
 
-        // Posée par le contrat des Fox (carte principale) : ses affaires, sa zone (repère de cet objet), l'objectif de la mission ; fait,
-        // le service du contrat compte (ContratFox.ServiceReussi).
-        public void Configurer(List<ObjetTransportable> lesAffaires, Vector3 centreZone, Vector3 tailleZone, string cleObjectif, string texteObjectif)
+        // Posée par un contrat (Fox : le déménagement ; Reed : les caisses d'armes, les pièces de la casse ; 2026-11-29 : une livraison
+        // réutilisable) : ses affaires, sa zone (repère de cet objet), l'objectif ; fait : « quandFini » (le service du contrat compte) ;
+        // « enCours » faux : le contrat s'est arrêté, la livraison aussi.
+        public void Configurer(List<ObjetTransportable> lesAffaires, Vector3 centreZone, Vector3 tailleZone, string cleObjectif, string texteObjectif,
+            System.Action fini = null, System.Func<bool> contratEnCours = null)
         {
             affaires = new List<ObjetTransportable>(lesAffaires);
             centre = centreZone;
@@ -56,7 +58,12 @@ namespace Ranch
             cle = cleObjectif;
             texte = texteObjectif;
             pourContrat = true;
+            quandFini = fini ?? (() => ContratFox.ServiceReussi(GenreServiceFox.Demenagement));
+            enCours = contratEnCours ?? (() => ContratFox.EnCours);
         }
+
+        System.Action quandFini;
+        System.Func<bool> enCours;
 
         static DemenagementFox instance;
 
@@ -189,10 +196,11 @@ namespace Ranch
             if (etat != Etat.EnCours || Time.time < prochainControle) return;
             prochainControle = Time.time + 0.5f;
             // le contrat des Fox n'est plus en cours (raté à la date : sa croix est déjà mise) : la mission s'arrête
-            if (pourContrat && !ContratFox.EnCours)
+            if (pourContrat && enCours != null && !enCours())
             {
                 etat = Etat.Aucun;
-                Noter("mission arrêtée : le contrat des Fox n'est plus en cours");
+                if (zone) zone.enabled = false;
+                Noter("mission arrêtée : le contrat n'est plus en cours");
                 return;
             }
             string repartition = Repartition();
@@ -208,7 +216,7 @@ namespace Ranch
             {
                 etat = Etat.Fini;
                 // le service du contrat compte (il coche l'objectif de la mission) ; sinon (essai) notre objectif se coche
-                if (pourContrat) ContratFox.ServiceReussi(GenreServiceFox.Demenagement);
+                if (pourContrat && quandFini != null) quandFini();
                 else Objectifs.Cocher(cle);
                 Noter("MISSION FAITE : tout est dans la maison");
                 return;

@@ -36,7 +36,7 @@ title: ChefDesReed_c32
 ===
 title: ChefDesReed_c33
 ---
-ChefDesReed: Les Hill n'entendront plus parler de ta dette. Les Reed, eux, s'en souviendront. #qui:69a1ed808ff9
+ChefDesReed: Bien. Finis le reste, et les Hill n'entendront plus parler de ta dette. #qui:69a1ed808ff9
 <<jump ChefDesReed_c51>>
 ===
 title: ChefDesReed_c34
@@ -51,7 +51,7 @@ ChefDesReed: Tu l'as ? Gare-la devant moi, que je la voie. #qui:69a1ed808ff9
 title: ChefDesReed_c35
 ---
 <<retenir_carte "ChefDesReed_c35">>
-ChefDesReed: Alors, cette voiture ? Elle t'attend dans les résidences. Attends la nuit, il y aura moins de monde dehors. #qui:69a1ed808ff9
+ChefDesReed: Alors, cette voiture ? Elle t'attend dans les résidences. #qui:69a1ed808ff9
 -> J'y vais.
     <<jump ChefDesReed_c43>>
 -> Autre chose.
@@ -83,6 +83,8 @@ ChefDesReed: Qu'est-ce que tu veux ? #qui:69a1ed808ff9
     <<entrer_sous_dialogue>>
     <<lier_sortie "Dialogue normal" "ChefDesReed_c6">>
     <<jump ChefDesReed_c38>>
+-> Je veux arrêter notre accord. #visible:contrat_reed_en_cours
+    <<jump ChefDesReed_c53>>
 -> Rien. J'y vais.
     <<jump ChefDesReed_c21>>
 ===
@@ -97,8 +99,8 @@ title: ChefDesReed_c9
 title: ChefDesReed_c10
 ---
 <<retenir_carte "ChefDesReed_c10">>
-ChefDesReed: Les Hill… On peut t'arranger ça. Il y a une voiture dans les résidences des Fox. Tu me l'amènes ici, et ta dette n'existe plus. #qui:69a1ed808ff9 #duree:5
--> Marché conclu. #visible:vol_reed_possible
+ChefDesReed: Les Hill… On peut t'arranger ça. Rends-nous trois services d'ici trois jours, et ta dette n'existe plus. #qui:69a1ed808ff9 #duree:5
+-> Marché conclu. <<if contrat_clan_libre()>> #visible:vol_reed_possible
     <<jump ChefDesReed_c11>>
 -> Je vais réfléchir.
     <<jump ChefDesReed_c14>>
@@ -110,7 +112,7 @@ title: ChefDesReed_c11
 ===
 title: ChefDesReed_c12
 ---
-ChefDesReed: Elle t'attend. Vas-y la nuit : le soir, la plupart des gens sont chez eux. Et si quelqu'un te voit, il appellera. #qui:69a1ed808ff9
+ChefDesReed: Commence par une voiture qui t'attend dans les résidences : ramène-la ici. On a aussi des caisses à livrer et des pièces à récupérer à la casse. #qui:69a1ed808ff9
 <<jump ChefDesReed_c39>>
 ===
 title: ChefDesReed_c13
@@ -172,6 +174,20 @@ title: ChefDesReed_c50
 <<jump ChefDesReed_c31>>
 ===
 title: ChefDesReed_c51
+---
+<<stop>>
+===
+title: ChefDesReed_c53
+---
+<<annuler_contrat_reed>>
+<<jump ChefDesReed_c54>>
+===
+title: ChefDesReed_c54
+---
+ChefDesReed: Comme tu veux. Mais ne reviens pas nous demander un service. #qui:69a1ed808ff9
+<<jump ChefDesReed_c55>>
+===
+title: ChefDesReed_c55
 ---
 <<stop>>
 ===

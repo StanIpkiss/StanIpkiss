@@ -289,8 +289,21 @@ namespace Ranch
             // (« Livrer des bêtes aux Fox » retirée le 2026-11-29, Benjamin : « ramener une bête pour les Fox, tu peux supprimer »)
             new ServiceFox { nom = "Aider un locataire à déménager", genre = GenreServiceFox.Demenagement, nombre = 1 },
         };
-        [Tooltip("Semaines de jeu pour faire tous les services (date limite).")]
+        [Tooltip("(Plus utilisé depuis le 2026-11-29 : la durée est « Jours Contrat Clans ».)")]
         [Min(1)] public int semainesContratFox = 8;
+        // (2026-11-29, Benjamin : le contrat commun des clans : un seul à la fois, la dette rachetée ou effacée à la fin ; « 8 semaines c'est
+        // beaucoup trop, 3 jours »)
+        [Tooltip("Jours de jeu pour faire tous les services d'un contrat (Fox ou Reed) : date limite.")]
+        [Min(1)] public int joursContratClans = 3;
+        // (2026-11-29, Benjamin : « il ne gagne pas le même respect que les Fox ; faut que les deux soient pareils, donc les Reed 15 »)
+        [Tooltip("Contrat rempli (Fox ou Reed) : statut gagné chez ce clan, au total (raté : la part des services faits).")]
+        [Min(0f)] public float gainContratClans = 15f;
+        [Tooltip("Annuler un contrat chez son clan (patron des Fox, chef des Reed) : statut perdu chez ce clan.")]
+        [Min(0f)] public float perteAnnulerContrat = 10f;
+        [Tooltip("Contrat des Reed rempli : statut gagné chez les Reed par service fait.")]
+        [Min(0f)] public float gainReedParService = 3f;
+        [Tooltip("Contrat des Reed raté à la date : statut perdu chez les Reed par service pas fait.")]
+        [Min(0f)] public float perteReedParServiceManque = 10f;
         [Tooltip("À la date limite : statut perdu chez les Fox par service pas fait.")]
         [Min(0f)] public float perteFoxParServiceManque = 10f;
         [Tooltip("Un service fait : statut gagné chez les Fox.")]
@@ -333,6 +346,17 @@ namespace Ranch
         [Min(1.5f)] public float rayonPlaceChefReed = 3.5f;
         [Tooltip("Des habitants qui font leur vie (prefabs avec FlanerPnj et TemoinPnj : Ranch > PNJ > Créer le prefab PromeneurResidences) : quand les Reed confient le vol, un est posé sur le trottoir d'une maison voisine de la voiture (témoin possible).")]
         public GameObject[] temoinsVolReed = new GameObject[0];
+        // (2026-11-29, Benjamin : « refaisons les missions des Reed : la seule voiture utilisable c'est le pick-up ; juste prendre la voiture
+        // et la ramener aux Reed, pas de vol ni de témoin ») : la voiture posée par la mission ; à changer avec les vrais assets
+        [Tooltip("La voiture que les Reed demandent de leur ramener (un prefab de véhicule) : posée dans l'allée d'une maison au hasard. Le pick-up 4x4 pour l'instant (rempli tout seul s'il est vide).")]
+        public GameObject voitureMissionReed;
+        // (2026-11-29 : les deux autres services du contrat des Reed ; prefabs provisoires, remplis tout seuls)
+        [Tooltip("Les caisses d'armes à livrer (prefabs avec ObjetTransportable), une ligne par caisse posée devant le chef des Reed.")]
+        public GameObject[] caissesArmesReed = new GameObject[0];
+        [Tooltip("L'acheteur des armes (un vrai personnage) : posé devant une maison du quartier au hasard, la zone de dépôt sur sa pelouse.")]
+        public GameObject acheteurArmesReed;
+        [Tooltip("Les pièces de la casse à ramener (prefabs avec ObjetTransportable), une ligne par pièce posée à la « Casse auto ».")]
+        public GameObject[] piecesCasseReed = new GameObject[0];
 
         // (2026-11-12, Benjamin : « les terres passent par les Fox » ; prix FICTIFS en attendant son tableau de progression)
         [Section("Agence des Fox (terrains à vendre, prix fictifs)")]

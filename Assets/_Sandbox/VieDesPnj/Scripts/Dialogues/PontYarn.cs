@@ -152,15 +152,34 @@ namespace Ranch
         [YarnFunction("voiture_livree_reed"), ConditionDialogue("La voiture volée est garée devant le chef des Reed", Categorie = "Les Reed")]
         public static bool VoitureLivreeReed() => VolReed.Livree;
 
-        [YarnCommand("reed_prennent_voiture"), ActionDialogue("Les Reed prennent la voiture (dette effacée)", Categorie = "Les Reed", Visible = "voiture_livree_reed")]
+        [YarnCommand("reed_prennent_voiture"), ActionDialogue("Les Reed prennent la voiture (un service du contrat)", Categorie = "Les Reed", Visible = "voiture_livree_reed")]
         public static void ReedPrennentVoiture() => VolReed.PrendreVoiture();
 
-        [YarnFunction("vol_reed_possible"), ConditionDialogue("Les Reed peuvent effacer sa dette (une voiture à voler)", Categorie = "Les Reed")]
-        public static bool VolReedPossible() => VolReed.PeutConfier;
+        // (2026-11-29 : le CONTRAT des Reed, 3 services, la dette effacée à la fin ; un seul contrat à la fois) : l'offre se montre s'il a
+        // une dette envers les Hill et pas de contrat Reed en cours ; un contrat chez les Fox la GRISE (« Possible »)
+        [YarnFunction("vol_reed_possible"), ConditionDialogue("Les Reed peuvent proposer leur contrat (dette envers les Hill)", Categorie = "Les Reed")]
+        public static bool VolReedPossible() => ContratReed.PeutProposer;
 
-        // le choix disparaît une fois le vol confié, ou sans dette envers les Hill
-        [YarnCommand("reed_confient_vol"), ActionDialogue("Les Reed confient le vol d'une voiture (dette effacée à la livraison)", Categorie = "Les Reed", Visible = "vol_reed_possible")]
-        public static void ReedConfientVol() => VolReed.Confier();
+        [YarnCommand("reed_confient_vol"), ActionDialogue("Les Reed confient leur contrat (3 services ; dette effacée à la fin)", Categorie = "Les Reed",
+            Visible = "vol_reed_possible", Possible = "contrat_clan_libre")]
+        public static void ReedConfientVol() => ContratReed.Accepter();
+
+        [YarnFunction("contrat_reed_en_cours"), ConditionDialogue("Le joueur doit encore des services aux Reed", Categorie = "Les Reed")]
+        public static bool ContratReedEnCours() => ContratReed.EnCours;
+
+        [YarnCommand("annuler_contrat_reed"), ActionDialogue("Annuler le contrat des Reed (statut perdu, services perdus)", Categorie = "Les Reed", Visible = "contrat_reed_en_cours")]
+        public static void AnnulerContratReed() => ContratReed.Annuler();
+
+        // l'acheteur des armes (son dialogue de base)
+        [YarnFunction("armes_reed_livrees"), ConditionDialogue("Les caisses d'armes des Reed sont livrées", Categorie = "Les Reed")]
+        public static bool ArmesReedLivrees() => ContratReed.Fait(ServiceReed.Armes);
+
+        [YarnFunction("services_reed_restants"), MotDialogue("ServicesReedRestants", "les services qu'il reste à rendre aux Reed")]
+        public static int ServicesReedRestants() => ContratReed.Restants;
+
+        // ───── les contrats des clans : un seul à la fois (2026-11-29) ─────
+        [YarnFunction("contrat_clan_libre"), ConditionDialogue("Le joueur n'a aucun contrat en cours (ni Fox, ni Reed)", Categorie = "Les clans")]
+        public static bool ContratClanLibre() => ContratsDesClans.Libre;
 
         // ───── le contrat des Fox (rachat de la dette contre des services ; Docs/ContratFox.md) ─────
         [YarnFunction("etat_contrat_fox"), SelonDialogue("Selon le contrat des Fox…", "aucun=Pas de contrat", "encours=Services en cours",
@@ -200,15 +219,20 @@ namespace Ranch
             else Debug.LogWarning("Ranch : pas de bureau du patron des Fox dans la scène (poser le prefab InterieurAgenceFox).");
         }
 
+        // (2026-11-29 : l'offre se montre sans contrat Fox en cours, avec une dette envers les Hill ; un contrat chez les Reed la GRISE)
         [YarnFunction("rachat_possible")]
-        public static bool RachatPossible() => ContratFox.PeutRacheter;
+        public static bool RachatPossible() => ContratFox.PeutProposer;
 
         [YarnFunction("contrat_fox_en_cours"), ConditionDialogue("Le joueur doit encore des services aux Fox", Categorie = "Les Fox")]
         public static bool ContratFoxEnCours() => ContratFox.EnCours;
 
-        // Visible : le choix disparaît une fois la dette rachetée (ou payée) ; les statuts se changent avec les cartes « Changer le statut ».
-        [YarnCommand("fox_rachetent_dette"), ActionDialogue("Les Fox rachètent la dette du joueur", Categorie = "Les Fox", Visible = "rachat_possible")]
+        // (2026-11-29 : le CONTRAT commun : accepté ici, la dette rachetée à la fin, quand tous les services sont faits)
+        [YarnCommand("fox_rachetent_dette"), ActionDialogue("Les Fox acceptent le contrat (dette rachetée à la fin des services)", Categorie = "Les Fox",
+            Visible = "rachat_possible", Possible = "contrat_clan_libre")]
         public static void FoxRachetentDette() => ContratFox.Racheter();
+
+        [YarnCommand("annuler_contrat_fox"), ActionDialogue("Annuler le contrat des Fox (statut perdu, services perdus)", Categorie = "Les Fox", Visible = "contrat_fox_en_cours")]
+        public static void AnnulerContratFox() => ContratFox.Annuler();
 
         // La secrétaire donne les services (2026-11-13, Benjamin) : chacun devient un objectif avec son nom. Le choix disparaît une fois
         // donnés (ou sans contrat).

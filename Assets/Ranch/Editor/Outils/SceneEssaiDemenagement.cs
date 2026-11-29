@@ -165,6 +165,162 @@ namespace Ranch.Editeur
             return t;
         }, DossierObjets);
 
+        // ───── Les objets des Reed (2026-11-29 : leurs services ; prefabs provisoires, Prefabs/Objets ; créés une fois, jamais écrasés) ─────
+
+        static GameObject PrefabCaisseArmes() => PrefabModele("CaisseArmes", () =>
+        {
+            var t = new GameObject("CaisseArmes").transform;
+            var bois = MateriauExistant("CaisseArmesBois", new Color(0.32f, 0.36f, 0.24f));
+            var fer = MateriauExistant("CaisseArmesFer", new Color(0.2f, 0.2f, 0.22f));
+            Bloc(PrimitiveType.Cube, "Caisse", t, new Vector3(0f, 0.25f, 0f), new Vector3(0.95f, 0.5f, 0.5f), bois);
+            Bloc(PrimitiveType.Cube, "Cerclage gauche", t, new Vector3(-0.3f, 0.25f, 0f), new Vector3(0.05f, 0.52f, 0.52f), fer, false);
+            Bloc(PrimitiveType.Cube, "Cerclage droit", t, new Vector3(0.3f, 0.25f, 0f), new Vector3(0.05f, 0.52f, 0.52f), fer, false);
+            Transportable(t, "la caisse d'armes", 1, 0.75f, 1f, 20f, new Vector3(0f, -0.6f, 0.7f));
+            return t;
+        }, DossierObjets);
+
+        static GameObject PrefabMoteur() => PrefabModele("MoteurCasse", () =>
+        {
+            var t = new GameObject("MoteurCasse").transform;
+            var metal = MateriauExistant("CasseTole", new Color(0.42f, 0.45f, 0.48f));
+            var rouille = MateriauExistant("CasseRouille", new Color(0.5f, 0.3f, 0.2f));
+            Bloc(PrimitiveType.Cube, "Bloc", t, new Vector3(0f, 0.28f, 0f), new Vector3(0.7f, 0.56f, 0.55f), metal);
+            Bloc(PrimitiveType.Cube, "Culasse", t, new Vector3(0f, 0.6f, 0f), new Vector3(0.55f, 0.12f, 0.4f), rouille, false);
+            Transportable(t, "le moteur", 1, 0.6f, 1f, 40f, new Vector3(0f, -0.65f, 0.7f));
+            return t;
+        }, DossierObjets);
+
+        static GameObject PrefabRoue() => PrefabModele("RoueCasse", () =>
+        {
+            var t = new GameObject("RoueCasse").transform;
+            var pneu = MateriauExistant("CassePneu", new Color(0.1f, 0.1f, 0.1f));
+            var jante = MateriauExistant("CasseTole", new Color(0.42f, 0.45f, 0.48f));
+            // couchée à plat (on la porte ainsi)
+            Bloc(PrimitiveType.Cylinder, "Pneu", t, new Vector3(0f, 0.14f, 0f), new Vector3(0.75f, 0.14f, 0.75f), pneu);
+            Bloc(PrimitiveType.Cylinder, "Jante", t, new Vector3(0f, 0.15f, 0f), new Vector3(0.42f, 0.15f, 0.42f), jante, false);
+            Transportable(t, "la roue", 1, 0.85f, 1f, 15f, new Vector3(0f, -0.55f, 0.65f));
+            CollidersConvexes(t.gameObject);
+            return t;
+        }, DossierObjets);
+
+        // (2026-11-29, Benjamin : « il n'y a que 2 pièces sur 4 » : les roues traversaient le sol — un MeshCollider pas convexe ne tombe pas
+        // avec un Rigidbody, Unity l'ignore) : tout MeshCollider d'un objet qu'on transporte est convexe. Vrai si quelque chose a changé.
+        static bool CollidersConvexes(GameObject o)
+        {
+            bool change = false;
+            foreach (var c in o.GetComponentsInChildren<MeshCollider>(true))
+                if (!c.convex) { c.convex = true; change = true; }
+            return change;
+        }
+
+        // Les prefabs d'objets transportables déjà faits : leurs MeshCollider rendus convexes (une fois ; rien d'autre n'est touché).
+        static void ReparerCollidersTransportables()
+        {
+            foreach (var nom in new[] { "RoueCasse", "MoteurCasse", "PortiereCasse", "CaisseArmes", "Carton", "Fauteuil", "Commode" })
+            {
+                var prefab = TrouverPrefab(nom);
+                if (!prefab || prefab.GetComponentsInChildren<MeshCollider>(true).Length == 0) continue;
+                string chemin = AssetDatabase.GetAssetPath(prefab);
+                var contenu = PrefabUtility.LoadPrefabContents(chemin);
+                try
+                {
+                    if (CollidersConvexes(contenu))
+                    {
+                        PrefabUtility.SaveAsPrefabAsset(contenu, chemin);
+                        Debug.Log($"Ranch : {nom} : collider rendu convexe (il traversait le sol).", prefab);
+                    }
+                }
+                finally { PrefabUtility.UnloadPrefabContents(contenu); }
+            }
+        }
+
+        static GameObject PrefabPortiere() => PrefabModele("PortiereCasse", () =>
+        {
+            var t = new GameObject("PortiereCasse").transform;
+            var rouille = MateriauExistant("CasseRouille", new Color(0.5f, 0.3f, 0.2f));
+            Bloc(PrimitiveType.Cube, "Portiere", t, new Vector3(0f, 0.06f, 0f), new Vector3(1.1f, 0.12f, 0.85f), rouille);
+            Transportable(t, "la portière", 1, 0.8f, 1f, 18f, new Vector3(0f, -0.6f, 0.75f));
+            return t;
+        }, DossierObjets);
+
+        // L'acheteur des armes : un vrai personnage (sa fiche, son corps, son dialogue de base) ; créé une fois.
+        static GameObject PrefabAcheteurArmes()
+        {
+            CreerPnjQuiParle("AcheteurArmesReed", "TenueAcheteur", new Color(0.3f, 0.3f, 0.34f), "rien : le contrat des Reed le pose devant une maison au hasard");
+            var prefab = TrouverPrefab("AcheteurArmesReed");
+            if (!prefab) return null;
+            var fiche = FichePersonnage("Assets/Ranch/CreatorPersonnages/AcheteurArmesReed.asset", "Russ Calloway", 21, prefab);
+            if (!fiche) return prefab;
+            if (!fiche.dialogue) { fiche.dialogue = DialogueAcheteurArmes(fiche); EditorUtility.SetDirty(fiche); }
+            if (fiche.porteur != prefab) { fiche.porteur = prefab; EditorUtility.SetDirty(fiche); }
+            AssetDatabase.SaveAssetIfDirty(fiche);
+            HabillagePrefab.Appliquer(fiche);
+            return TrouverPrefab("AcheteurArmesReed");
+        }
+
+        static GrapheDialogue DialogueAcheteurArmes(ProfilPnj fiche)
+        {
+            const string chemin = "Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/AcheteurArmesReed.asset";
+            var g = AssetDatabase.LoadAssetAtPath<GrapheDialogue>(chemin);
+            if (g) return g;
+            g = ScriptableObject.CreateInstance<GrapheDialogue>();
+            g.titre = "AcheteurArmesReed";
+            g.personnage = fiche;
+            var debut = g.Debut;
+            var si = g.Ajouter(GrapheDialogue.TypeCarte.Si, Vector2.zero);
+            si.lignes.Add(new GrapheDialogue.Ligne { fonction = "armes_reed_livrees" });
+            var merci = g.Ajouter(GrapheDialogue.TypeCarte.Replique, Vector2.zero);
+            merci.texte = "Tout est là. Dites aux Reed que je suis content.";
+            var attente = g.Ajouter(GrapheDialogue.TypeCarte.Replique, Vector2.zero);
+            attente.texte = "Vous venez de la part des Reed ? Posez les caisses là, sur la pelouse.";
+            var fin = g.Ajouter(GrapheDialogue.TypeCarte.Fin, Vector2.zero);
+            debut.suivante = si.id;
+            si.suivante = merci.id;
+            si.sinon = attente.id;
+            merci.suivante = fin.id;
+            attente.suivante = fin.id;
+            Directory.CreateDirectory(Path.GetDirectoryName(chemin));
+            AssetDatabase.CreateAsset(g, chemin);
+            RangementCartes.Ranger(g, null, RangementCartes.TailleEstimee);
+            EditorUtility.SetDirty(g);
+            AssetDatabase.SaveAssetIfDirty(g);
+            ExportYarn.Ecrire(g);
+            return g;
+        }
+
+        // Les objets et l'acheteur des Reed : créés s'ils manquent, leur image de case, et les réglages remplis s'ils sont vides.
+        static void PreparerReed()
+        {
+            var caisse = PrefabCaisseArmes();
+            var moteur = PrefabMoteur();
+            var roue = PrefabRoue();
+            var portiere = PrefabPortiere();
+            var acheteur = PrefabAcheteurArmes();
+            ReparerCollidersTransportables();
+            foreach (var p in new[] { caisse, moteur, roue, portiere }) ImageAffaire(p);
+            var reglages = ReglagesRanch.Charges;
+            if (!reglages) return;
+            var so = new SerializedObject(reglages);
+            bool change = false;
+            void Liste(string champ, GameObject[] modeles)
+            {
+                var l = so.FindProperty(champ);
+                if (l.arraySize > 0 || System.Array.Exists(modeles, m => !m)) return;
+                l.arraySize = modeles.Length;
+                for (int i = 0; i < modeles.Length; i++) l.GetArrayElementAtIndex(i).objectReferenceValue = modeles[i];
+                change = true;
+            }
+            Liste("caissesArmesReed", new[] { caisse, caisse, caisse, caisse });
+            Liste("piecesCasseReed", new[] { moteur, roue, roue, portiere });
+            var a = so.FindProperty("acheteurArmesReed");
+            if (!a.objectReferenceValue && acheteur) { a.objectReferenceValue = acheteur; change = true; }
+            if (!change) return;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(reglages);
+            AssetDatabase.SaveAssetIfDirty(reglages);
+            Debug.Log("Ranch : ReglagesRanch > Les Reed : 4 caisses d'armes, l'acheteur (Russ Calloway), 4 pièces de la casse (moteur, 2 roues, portière).", reglages);
+        }
+
         static void Transportable(Transform t, string nom, int places, float vitesse, float tenue, float masse, Vector3 porte)
         {
             var o = t.gameObject.AddComponent<ObjetTransportable>();   // (son Rigidbody vient avec)
@@ -221,6 +377,17 @@ namespace Ranch.Editeur
             EditorApplication.EnterPlaymode();
         }
 
+        // (2026-11-29, Benjamin : « refaisons les missions des Reed ») : le même quartier, la dette aux Hill, John devant le chef des Reed (au
+        // bout ouest de la rue) ; le pick-up de la mission est posé devant une maison au hasard quand le chef la confie.
+        [OutilRanch("Ranch/Essais/TOUT LANCER : ramener la voiture aux Reed (quartier)")]
+        static void ToutLancerReed()
+        {
+            if (ApresLePlay(ToutLancerReed)) return;
+            if (!PreparerQuartierDuContrat(EssaiDemenagementContrat.Mission.Reed)) return;
+            Debug.Log("Ranch : essai des Reed : Play. John arrive devant le chef des Reed : parle-lui de ta dette, récupère le pick-up (boussole), ramène-le dans l'anneau jaune devant lui. Étapes aussi dans [F8] > Missions.");
+            EditorApplication.EnterPlaymode();
+        }
+
         // (2026-11-29, Benjamin : essayer la fin du contrat sans tout faire) : en Play, toutes les missions du contrat sauf « faire payer » sont
         // marquées faites ; il ne reste que les habitants, puis « Voir la secrétaire pour les missions ».
         [OutilRanch("Ranch/Essais/Contrat des Fox : finir toutes les missions sauf faire payer (en Play)")]
@@ -249,6 +416,7 @@ namespace Ranch.Editeur
                 ConstruireEssaiDemenagementContrat();
             }
             AjouterPatronAuQuartier();
+            PreparerReed();   // (dans la scène d'essai : les prefabs se fabriquent ici, pas dans la carte)
             var essai = Object.FindAnyObjectByType<EssaiDemenagementContrat>();
             if (essai)
             {
@@ -293,6 +461,75 @@ namespace Ranch.Editeur
             {
                 var repere = new GameObject(ContratFox.NomAgence);
                 repere.transform.position = new Vector3(34.5f, 0f, 4.5f);
+            }
+            // (2026-11-29) le chef des Reed (son prefab, son dialogue « ChefDesReed ») au bout ouest de la rue, face à elle (l'anneau jaune
+            // à 7 m devant lui, sur la rue), et la mission des Reed (sur la carte, elle se pose seule)
+            AjouterDesertAuQuartier(scene);
+            // le chef des Reed : devant leur grange, au domaine (l'anneau jaune à 7 m devant lui, vers la rue)
+            var chefReed = GameObject.Find("Chef des Reed (essai)");
+            if (!chefReed)
+            {
+                var prefab = TrouverPrefab("ChefReed");
+                if (!prefab) Debug.LogWarning("Essai (quartier) : pas de prefab ChefReed : pas de mission des Reed.");
+                else
+                {
+                    chefReed = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                    chefReed.name = "Chef des Reed (essai)";
+                }
+            }
+            if (chefReed) chefReed.transform.SetPositionAndRotation(DomaineReed + new Vector3(0f, 0f, 3f), Quaternion.LookRotation(Vector3.forward));
+            if (!Object.FindAnyObjectByType<VolReed>()) new GameObject("Vol pour les Reed").AddComponent<VolReed>();
+            if (!Object.FindAnyObjectByType<ContratReed>()) new GameObject("Contrat des Reed").AddComponent<ContratReed>();
+        }
+
+        // ───── Le désert des Reed dans le quartier d'essai (2026-11-29, Benjamin : « commence par la scène d'essai » ; les missions des Reed :
+        // la voiture, les caisses d'armes, les pièces de la casse) : le DOMAINE DES REED au sud-ouest (leur grange ; le chef devant) et la
+        // CASSE AUTO au sud-est (des carcasses), aux mêmes noms que sur la carte (« Domaine des Reed », « Casse auto ») ; décor provisoire,
+        // tout à moins de 45 m du centre (le sol des essais : 100 × 100 m). Ajoutés une fois. ─────
+        static readonly Vector3 DomaineReed = new Vector3(-26f, 0f, -34f), CasseAuto = new Vector3(26f, 0f, -34f);
+
+        static void AjouterDesertAuQuartier(UnityEngine.SceneManagement.Scene scene)
+        {
+            if (!GameObject.Find("Domaine des Reed"))
+            {
+                var domaine = new GameObject("Domaine des Reed").transform;
+                domaine.position = DomaineReed;
+                var sable = MateriauExistant("DesertSable", new Color(0.78f, 0.66f, 0.45f));
+                var planches = MateriauExistant("GrangeReed", new Color(0.45f, 0.28f, 0.2f));
+                var toit = MateriauExistant("DemenagementToit", new Color(0.3f, 0.3f, 0.32f));
+                Bloc(PrimitiveType.Cube, "Sol du domaine", domaine, new Vector3(0f, 0.01f, 0f), new Vector3(22f, 0.02f, 18f), sable, false);
+                Bloc(PrimitiveType.Cube, "Grange des Reed", domaine, new Vector3(0f, 2.2f, -5f), new Vector3(12f, 4.4f, 7f), planches);
+                Bloc(PrimitiveType.Cube, "Toit de la grange", domaine, new Vector3(0f, 4.55f, -5f), new Vector3(12.6f, 0.3f, 7.6f), toit, false);
+                // un vieil enclos de piquets autour
+                for (int i = 0; i < 12; i++)
+                {
+                    float x = -10f + i * (20f / 11f);
+                    Bloc(PrimitiveType.Cube, $"Piquet {i + 1}", domaine, new Vector3(x, 0.6f, -8.8f), new Vector3(0.15f, 1.2f, 0.15f), planches);
+                }
+                Debug.Log("Essai (quartier) : le domaine des Reed est au sud-ouest (x −26, z −34).");
+            }
+            if (!GameObject.Find("Casse auto"))
+            {
+                var casse = new GameObject("Casse auto").transform;
+                casse.position = CasseAuto;
+                var sable = MateriauExistant("DesertSable", new Color(0.78f, 0.66f, 0.45f));
+                var rouille = MateriauExistant("CasseRouille", new Color(0.5f, 0.3f, 0.2f));
+                var tole = MateriauExistant("CasseTole", new Color(0.42f, 0.45f, 0.48f));
+                Bloc(PrimitiveType.Cube, "Sol de la casse", casse, new Vector3(0f, 0.01f, 0f), new Vector3(22f, 0.02f, 18f), sable, false);
+                // des carcasses de voitures (empilées par endroits)
+                var carcasses = new (Vector3 p, float angle, Material m)[]
+                {
+                    (new Vector3(-6f, 0.7f, -5f), 10f, rouille), (new Vector3(-6f, 2.0f, -5f), -8f, tole),
+                    (new Vector3(-1f, 0.7f, -6f), 85f, tole), (new Vector3(5f, 0.7f, -5f), 30f, rouille),
+                    (new Vector3(7f, 0.7f, 1f), -60f, tole), (new Vector3(-8f, 0.7f, 2f), 100f, rouille),
+                };
+                int n = 0;
+                foreach (var (p, angle, m) in carcasses)
+                {
+                    var c = Bloc(PrimitiveType.Cube, $"Carcasse {++n}", casse, p, new Vector3(1.9f, 1.3f, 4.4f), m);
+                    c.transform.localRotation = Quaternion.Euler(0f, angle, 0f);
+                }
+                Debug.Log("Essai (quartier) : la casse auto est au sud-est (x 26, z −34).");
             }
         }
 
@@ -392,6 +629,17 @@ namespace Ranch.Editeur
                     if (!Physics.Raycast(p + Vector3.up * 5f, Vector3.down, 10f, ~0, QueryTriggerInteraction.Ignore)) manques.Add($"{lot.name} : {nom} en {p}");
                 }
             }
+            // le désert des Reed (2026-11-29) : le domaine, la place de la voiture devant le chef, la casse (centre et coins)
+            foreach (var (nom, p) in new (string, Vector3)[]
+            {
+                ("domaine des Reed", DomaineReed), ("anneau devant le chef des Reed", DomaineReed + new Vector3(0f, 0f, 10f)),
+                ("domaine, coin", DomaineReed + new Vector3(-10f, 0f, -8f)), ("casse auto", CasseAuto),
+                ("casse, coin", CasseAuto + new Vector3(10f, 0f, -8f)), ("casse, coin opposé", CasseAuto + new Vector3(-10f, 0f, 8f)),
+            })
+            {
+                points++;
+                if (!Physics.Raycast(p + Vector3.up * 5f, Vector3.down, 10f, ~0, QueryTriggerInteraction.Ignore)) manques.Add($"{nom} en {p}");
+            }
             if (manques.Count == 0)
             {
                 Debug.Log($"Essai du déménagement du contrat : du sol partout ({points} endroits vérifiés).");
@@ -414,9 +662,17 @@ namespace Ranch.Editeur
                 if (!reglages) return;
                 bool sansLocataire = !reglages.locataireDemenagement;
                 bool sansAffaires = reglages.affairesDemenagement == null || reglages.affairesDemenagement.Length == 0;
-                if (!sansLocataire && !sansAffaires) return;
+                bool sansVoitureReed = !reglages.voitureMissionReed;
+                if (!sansLocataire && !sansAffaires && !sansVoitureReed) return;
                 var so = new SerializedObject(reglages);
                 var faits = new System.Collections.Generic.List<string>();
+                // (2026-11-29) la voiture de la mission des Reed : le pick-up 4x4, en attendant les vrais assets
+                var pickUp = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Ranch/Prefabs/Vehicules/PickUp4x4.prefab");
+                if (sansVoitureReed && pickUp)
+                {
+                    so.FindProperty("voitureMissionReed").objectReferenceValue = pickUp;
+                    faits.Add("la voiture des Reed (pick-up 4x4)");
+                }
                 if (sansLocataire && TrouverPrefab("LocataireDemenagement"))
                 {
                     so.FindProperty("locataireDemenagement").objectReferenceValue = TrouverPrefab("LocataireDemenagement");
@@ -437,7 +693,7 @@ namespace Ranch.Editeur
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(reglages);
                 AssetDatabase.SaveAssetIfDirty(reglages);
-                Debug.Log($"Ranch : déménagement des Fox : ReglagesRanch > Contrat des Fox rempli ({string.Join(" ; ", faits)}).", reglages);
+                Debug.Log($"Ranch : ReglagesRanch rempli (missions des Fox et des Reed : {string.Join(" ; ", faits)}).", reglages);
             };
         }
 

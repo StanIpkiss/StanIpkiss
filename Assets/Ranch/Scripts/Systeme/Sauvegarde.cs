@@ -239,6 +239,8 @@ namespace Ranch
             public int[] contratFoxDemenagement;
             // Le vol de voiture pour les Reed (VolReed.Instantane : état, maison) ; vide = rien.
             public int[] volReed;
+            // Le contrat des Reed (ContratReed.Instantane : état, jour limite, un par service) ; vide = pas de contrat, ou ancienne partie.
+            public int[] contratReed;
             // Les vols de bêtes par les Hill (VolsDesHill.Instantane : jour du dernier vol, jour du dernier tirage) ; vide = rien.
             public int[] volsHill;
             // Les employés (EmployeSauve, 2026-11-25) ; employesSauves faux = ancienne sauvegarde (personne n'est embauché).
@@ -864,6 +866,7 @@ namespace Ranch
                 contratFoxOeufs = ContratFox.InstantaneOeufs(),
                 contratFoxDemenagement = ContratFox.InstantaneDemenagement(),
                 volReed = VolReed.Instantane(),
+                contratReed = ContratReed.Instantane(),
                 volsHill = VolsDesHill.Instantane(),
                 messagesRecus = TelephoneJoueur.MessagesRecus(),
                 messagesLus = TelephoneJoueur.MessagesLus(),
@@ -1109,6 +1112,7 @@ namespace Ranch
             ContratFox.Restaurer(partie.contratFox);
             ContratFox.RestaurerOeufs(partie.contratFoxOeufs);
             ContratFox.RestaurerDemenagement(partie.contratFoxDemenagement);
+            ContratReed.Restaurer(partie.contratReed);   // (avant la voiture : elle fait partie du contrat)
             VolReed.Restaurer(partie.volReed);
             VolsDesHill.Restaurer(partie.volsHill);
             TelephoneJoueur.Restaurer(partie.messagesRecus, partie.messagesLus);
@@ -1668,7 +1672,8 @@ namespace Ranch
             var mains = joueur.GetComponent<Mains>();
             foreach (var v in FindObjectsByType<Vehicule>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
-                if (!v || !v.ConduitParLeJoueur || v == vehiculeJoueur || DejaSauveAPart(v.gameObject)) continue;
+                // (la voiture de la mission des Reed est sauvée avec la mission : VolReed)
+                if (!v || !v.ConduitParLeJoueur || v == vehiculeJoueur || DejaSauveAPart(v.gameObject) || VolReed.EstSaVoiture(v)) continue;
                 bool achete = false;
                 foreach (var a in achetes) if (v.transform.IsChildOf(a.transform)) { achete = true; break; }
                 if (achete) continue;

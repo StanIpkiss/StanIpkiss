@@ -143,6 +143,10 @@ MonoBehaviour:
     nombre: 1
     quantite: 1
   semainesContratFox: 8
+  joursContratClans: 3
+  perteAnnulerContrat: 10
+  gainReedParService: 3
+  perteReedParServiceManque: 10
   perteFoxParServiceManque: 10
   gainFoxParService: 3
   perteHillParServiceFox: 1
@@ -175,6 +179,18 @@ MonoBehaviour:
   rayonPlaceChefReed: 3.5
   temoinsVolReed:
   - {fileID: 833124561650866404, guid: 787deac6cccab6f47946b817c9620036, type: 3}
+  voitureMissionReed: {fileID: 6612385771051555990, guid: ef6643e47daca66499c4f82aa669f305, type: 3}
+  caissesArmesReed:
+  - {fileID: 8426128358391751670, guid: a8b218c42dbf756478a3248e4c032548, type: 3}
+  - {fileID: 8426128358391751670, guid: a8b218c42dbf756478a3248e4c032548, type: 3}
+  - {fileID: 8426128358391751670, guid: a8b218c42dbf756478a3248e4c032548, type: 3}
+  - {fileID: 8426128358391751670, guid: a8b218c42dbf756478a3248e4c032548, type: 3}
+  acheteurArmesReed: {fileID: 1165323351498838647, guid: 6e48808bf70a80f41837f132e597344c, type: 3}
+  piecesCasseReed:
+  - {fileID: 7615529712172123252, guid: e72a4a961a009d14ebc44853cdfd80ce, type: 3}
+  - {fileID: 86470233075110296, guid: b79073a8278e0cc4f9479cd88665a98d, type: 3}
+  - {fileID: 86470233075110296, guid: b79073a8278e0cc4f9479cd88665a98d, type: 3}
+  - {fileID: 2690166436384159875, guid: 72cd55d8b1e03a247a046da6e251f44a, type: 3}
   prixTerrainFoxParM2: 1
   hausseFoxEnnemi: 100
   hausseFoxMalVu: 50

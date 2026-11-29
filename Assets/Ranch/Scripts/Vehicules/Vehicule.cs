@@ -142,9 +142,13 @@ namespace Ranch
             placeActuelle = indexPlace >= 0 && indexPlace < places.Length ? places[indexPlace] : null;
         }
 
+        // Plus à lui (la voiture rendue aux Reed, 2026-11-29) : on ne monte plus dedans ; la raison dite (null : on peut).
+        public string HorsService { get; set; }
+
         // Ce qui empêche de monter (null : on peut).
         protected virtual string Refus(Mains mains)
         {
+            if (!string.IsNullOrEmpty(HorsService)) return HorsService;
             if (mains.Brouette) return mains.LibererBrouette;
             if (mains.BeteMenee) return $"Tu mènes déjà {mains.BeteMenee.Nom}";   // l'état, pas le conseil (audit 2026-11-17)
             return null;

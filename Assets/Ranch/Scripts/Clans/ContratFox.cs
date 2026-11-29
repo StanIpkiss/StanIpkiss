@@ -35,7 +35,8 @@ namespace Ranch
     {
         const string PrefixeObjectif = "contrat_fox_";
 
-        public enum Etat { Aucun, EnCours, Rempli, Rate }
+        // (Annule : ajouté le 2026-11-29, annulé chez le patron ; sauvé en nombre : toujours ajouter à la fin)
+        public enum Etat { Aucun, EnCours, Rempli, Rate, Annule }
 
         static ContratFox instance;
 
@@ -91,22 +92,68 @@ namespace Ranch
 
         // ───── Le rachat (dialogue du patron : « Les Fox rachètent la dette du joueur ») ─────
 
-        // Possible s'il reste une dette envers les Hill et pas déjà de contrat.
-        public static bool PeutRacheter => instance && instance.etat == Etat.Aucun && Dette.Existe && !Dette.Finie;
+        // LE CONTRAT COMMUN (2026-11-29, Benjamin : « la dette effacée à la fin, une fois les services faits ; fais la même chose pour les
+        // Fox » ; « un seul contrat à la fois » ; « 3 jours ») : le patron ACCEPTE le contrat (la carte s'appelle toujours « Les Fox
+        // rachètent la dette ») ; la dette n'est rachetée qu'À LA FIN (Remplir) ; en attendant, les échéances des Hill continuent.
+        // L'offre se montre s'il reste une dette envers les Hill (pas rachetée, pas effacée) et pas de contrat Fox en cours ; un contrat chez
+        // les Reed GRISE le choix (ContratsDesClans.Libre).
+        public static bool PeutRacheter => PeutProposer && ContratsDesClans.Libre;
+        public static bool PeutProposer => instance && (instance.etat == Etat.Aucun || instance.etat == Etat.Annule)
+                                           && Dette.Existe && !Dette.Finie && !Dette.Rachetee && !Dette.EffaceeParReed;
 
         public static bool Racheter()
         {
-            if (!PeutRacheter || !Dette.Racheter()) return false;
+            if (!PeutRacheter) return false;
             var r = Reglages;
             instance.etat = Etat.EnCours;
             instance.donnes = false;
             int total = 0;
             foreach (var s in Liste) total += Mathf.Max(1, s.nombre);
             instance.faits = new List<bool>(new bool[Mathf.Max(1, total)]);
-            int jours = (r ? Mathf.Max(1, r.semainesContratFox) : 8) * (r ? Mathf.Max(1, r.joursParSemaine) : 7);
-            instance.jourLimite = instance.Jour + jours - 1;
+            instance.jourLimite = instance.Jour + (r ? Mathf.Max(1, r.joursContratClans) : 3) - 1;
             AjouterAuBureau(CleSecretaire, TexteSecretaire);
+            Debug.Log($"Ranch : contrat des Fox accepté : {total} services avant la fin du jour {instance.jourLimite} (la dette sera rachetée à la fin).");
             return true;
+        }
+
+        // ANNULER chez le patron (2026-11-29, Benjamin : « pour changer, il faut aller voir le patron des Fox et annuler ») : Fox
+        // −`perteAnnulerContrat`, les services faits ne comptent plus, tout ce que le contrat avait posé est retiré.
+        public static bool Annuler()
+        {
+            if (!EnCours) return false;
+            instance.Arreter();
+            instance.etat = Etat.Annule;
+            var r = Reglages;
+            instance.StartCoroutine(instance.PerteApresConversation(r ? r.perteAnnulerContrat : 10f));
+            Debug.Log("Ranch : contrat des Fox annulé chez le patron.");
+            return true;
+        }
+
+        // Retire objectifs, habitants, affaires et mission du déménagement ; l'argent porté est perdu.
+        void Arreter()
+        {
+            Objectifs.Retirer(CleSecretaire);
+            Objectifs.Retirer(CleArgent);
+            for (int m = 0; m < Liste.Length; m++) Objectifs.Retirer(PrefixeObjectif + m);
+            foreach (var o in debiteursPoses) if (o) Destroy(o);
+            foreach (var o in clientsPoses) if (o) Destroy(o);
+            foreach (var o in demenagementPoses) if (o) Destroy(o);
+            debiteursPoses.Clear(); clientsPoses.Clear(); demenagementPoses.Clear();
+            maisons.Clear(); maisonsPayees.Clear(); maisonsOeufs.Clear(); maisonsLivrees.Clear();
+            demenagementDepart = demenagementArrivee = -1;
+            zoneTaille = Vector2.zero;
+            donnes = false;
+            argentPorte = 0;
+            paiementsPortes = 0;
+        }
+
+        System.Collections.IEnumerator PerteApresConversation(float perte)
+        {
+            var mains = FindAnyObjectByType<Mains>();
+            for (float limite = Time.unscaledTime + 120f; mains && (mains.MenuOuvert || mains.Occupe) && Time.unscaledTime < limite;) yield return null;
+            yield return new WaitForSecondsRealtime(0.5f);
+            if (!mains) mains = FindAnyObjectByType<Mains>();
+            if (mains) StatutSocial.Changer(mains, Clan.Fox, -perte);
         }
 
         // Après le rachat, un objectif pour aller voir la secrétaire (2026-11-13, Benjamin : « le joueur peut oublier, partir ») ; coché
@@ -378,7 +425,7 @@ namespace Ranch
         const float HauteurZone = 2f;
 
         // Ce qui gêne dans cette zone (null : rien, elle est libre).
-        static string GeneDansZone(Transform lot, Vector2 centre, Vector2 taille)
+        internal static string GeneDansZone(Transform lot, Vector2 centre, Vector2 taille)
         {
             // le sol : au centre et aux quatre coins ; trop en pente, ou sans sol : refusée
             float bas = float.MaxValue, haut = float.MinValue;
@@ -431,7 +478,7 @@ namespace Ranch
         }
 
         // La zone libre de ce lot (la plus proche de la place prévue, puis plus petite) ; faux : aucune.
-        static bool ChercherZone(Transform lot, out Vector2 centre, out Vector2 taille, List<string> refus)
+        internal static bool ChercherZone(Transform lot, out Vector2 centre, out Vector2 taille, List<string> refus)
         {
             foreach (var t in TaillesZone)
                 foreach (var c in CentresZone)
@@ -660,6 +707,9 @@ namespace Ranch
         {
             if (!instance || instance.etat == Etat.Rempli) return;
             instance.etat = Etat.Rempli;
+            // la dette envers les Hill est rachetée MAINTENANT, à la fin (2026-11-29) : « Payer la banque » se coche
+            if (Dette.Existe && !Dette.Finie) Dette.Racheter();
+            Debug.Log("Ranch : contrat des Fox rempli : dette envers les Hill rachetée.");
             instance.StartCoroutine(instance.BilanDuContrat(0));
         }
 
@@ -673,7 +723,8 @@ namespace Ranch
             if (!mains) yield break;
             var r = Reglages;
             int faits = ServicesFaits;
-            float fox = (r ? r.gainFoxParService : 3f) * faits - (r ? r.perteFoxParServiceManque : 10f) * manquants;
+            // le gain : le total du contrat (pareil que les Reed, 2026-11-29), en part des services faits
+            float fox = (r ? r.gainContratClans : 15f) * faits / Mathf.Max(1, ServicesDus) - (r ? r.perteFoxParServiceManque : 10f) * manquants;
             float hill = -(r ? r.perteHillParServiceFox : 1f) * faits, reed = -(r ? r.perteReedParServiceFox : 1f) * faits;
             StatutSocial.Changer(mains, Clan.Fox, fox);
             StatutSocial.Changer(mains, Clan.Hill, hill);

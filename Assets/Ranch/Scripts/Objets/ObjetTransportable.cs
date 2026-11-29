@@ -50,6 +50,8 @@ namespace Ranch
         {
             corps = GetComponent<Rigidbody>();
             colliders = GetComponentsInChildren<Collider>(true);
+            // (2026-11-29 : les roues de la casse traversaient le sol) un MeshCollider pas convexe est ignoré par la physique d'un Rigidbody
+            foreach (var c in colliders) if (c is MeshCollider m && !m.convex) m.convex = true;
             tous.Add(this);
         }
 
