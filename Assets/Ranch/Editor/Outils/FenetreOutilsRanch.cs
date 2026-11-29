@@ -64,6 +64,12 @@ namespace Ranch.Editeur
             ("Tutoriel : TOUT LANCER la suite (arrivée sur Ton terrain)", "1. Tester en jeu", "Le tutoriel", "TOUT LANCER : la suite (arrivée sur Ton terrain)", "Ouvre le tutoriel directement quand Stanley donne Ton terrain (l'arrivée passée d'office) : son dialogue, puis PC, achats, poules, œufs, vente, puis les Hill. [F9] passe l'étape."),
             ("Téléphone : recevoir le message de Stanley maintenant", "1. Tester en jeu", "Le téléphone", "Recevoir le message de Stanley", "En Play : le message du lendemain matin arrive tout de suite, même déjà reçu. [Tab] sort le téléphone. Hors Play : lance le Play, puis reclique."),
             ("Essais/TOUT LANCER : le recrutement", "1. Tester en jeu", "Le recrutement", "TOUT LANCER : le recrutement", "Ouvre la scène d'essai du recrutement (la crée la 1re fois) et lance le Play : 3 candidats de loyautés différentes à embaucher par le dialogue, le PC, un poulailler. État et boutons dans l'inspecteur de « Essai du recrutement » ; journal Logs/Tests/recrutement.txt."),
+            ("Essais/TOUT LANCER : le déménagement", "1. Tester en jeu", "Le déménagement (Fox)", "TOUT LANCER : le déménagement", "Ouvre la scène d'essai du déménagement (la crée la 1re fois) et lance le Play : porter les cartons et les meubles, les ranger dans le coffre du pick-up (le stock : 6 cases), conduire, tout porter dans la nouvelle maison. État dans l'inspecteur de « Nouvelle maison » ; journal Logs/Tests/demenagement.txt."),
+            ("Essais/TOUT LANCER : le déménagement du contrat des Fox (quartier)", "1. Tester en jeu", "Le déménagement (Fox)", "TOUT LANCER : le déménagement du contrat", "Petit quartier de 8 maisons avec le vrai contrat des Fox (pas la carte principale) : la dette rachetée, les services donnés, John et le pick-up amenés devant l'ancienne maison du locataire ; la nouvelle est tirée au hasard (zone jaune, boussole)."),
+            ("Essais/TOUT LANCER : faire payer les habitants (contrat des Fox, quartier)", "1. Tester en jeu", "Le déménagement (Fox)", "TOUT LANCER : faire payer les habitants", "Le même petit quartier avec le vrai contrat des Fox : John amené devant la maison d'un habitant qui doit de l'argent ; l'argent se remet au patron des Fox, au bout de la rue."),
+            ("Essais/Contrat des Fox : finir toutes les missions sauf faire payer (en Play)", "1. Tester en jeu", "Le déménagement (Fox)", "Finir les autres missions du contrat", "En Play : les œufs et le déménagement sont marqués faits ; il ne reste que les habitants à faire payer, puis « Voir la secrétaire pour les missions »."),
+            ("Essais/Refaire la scène d'essai du déménagement du contrat", "1. Tester en jeu", "Le déménagement (Fox)", "Refaire la scène du déménagement du contrat", "Reconstruit le petit quartier d'essai du déménagement du contrat."),
+            ("Essais/Refaire la scène d'essai du déménagement", "1. Tester en jeu", "Le déménagement (Fox)", "Refaire la scène d'essai du déménagement", "Reconstruit la scène d'essai du déménagement (le locataire, son dialogue et les prefabs des affaires ne sont pas écrasés)."),
             ("Essais/Refaire la scène d'essai du recrutement", "1. Tester en jeu", "Le recrutement", "Refaire la scène d'essai du recrutement", "Reconstruit la scène d'essai du recrutement (le dialogue des candidats n'est pas écrasé)."),
             ("Essais/TOUT LANCER : le vol de bêtes", "1. Tester en jeu", "Le vol de bêtes", "TOUT LANCER : le vol de bêtes", "Ouvre la scène du vol (la crée la 1re fois) et lance le Play : la nuit, deux hommes des Hill viennent charger des vaches. État et boutons sur « Essai du vol » ; journal Logs/Tests/vol_betes.txt."),
             ("Essais/TOUT LANCER : le vol complet (route, employé, message)", "1. Tester en jeu", "Le vol de bêtes", "TOUT LANCER : le vol complet", "Ouvre une petite scène à part (la crée la 1re fois) et lance le Play : les Hill viennent par la route, un employé prévient John par message, ils chargent des vaches et repartent. La carte principale n'est pas ouverte. État et boutons sur « Vols des Hill » ; journal Logs/Tests/vol_carte.txt."),
@@ -112,7 +118,8 @@ namespace Ranch.Editeur
             ("PNJ/Créer le prefab PatronFox", "3. PNJ", "Prefabs de PNJ", "Patron des Fox", "Dans son bureau de l'agence."),
             ("PNJ/Créer le prefab SecretaireFox", "3. PNJ", "Prefabs de PNJ", "Secrétaire des Fox", "À l'accueil de l'agence."),
             ("PNJ/Créer le prefab ChefReed", "3. PNJ", "Prefabs de PNJ", "Chef des Reed", "Au ranch des Reed, dans le désert."),
-            ("PNJ/Créer le prefab HabitantDebiteurFox", "3. PNJ", "Prefabs de PNJ", "Habitant qui doit de l'argent aux Fox", "Pour la mission des Fox."),
+            ("PNJ/Créer le prefab HabitantDebiteurFox", "3. PNJ", "Prefabs de PNJ", "Habitants qui doivent de l'argent aux Fox", "Pour la mission des Fox : les 2 habitants à faire payer (nom, look et dialogue chacun)."),
+            ("PNJ/Créer le prefab HabitantOeufsFox", "3. PNJ", "Prefabs de PNJ", "Habitants qui attendent des œufs des Fox", "Pour la mission des Fox : les 3 habitants (nom, look et dialogue chacun) à qui livrer 6 œufs."),
             ("PNJ/Créer le prefab PromeneurResidences", "3. PNJ", "Prefabs de PNJ", "Promeneur des résidences", "Un habitant qui se promène (témoin)."),
             ("PNJ/Circulation : générer le réseau routier", "4. Circulation (voitures des PNJ)", "Le réseau routier", "Générer le réseau routier", "Voies, bandes d'arrêt, places de parking (à relancer quand les routes ou les parkings changent)."),
             ("Véhicules/Pick-up 4x4 : collisions par morceaux (benne ouverte)", "7. Créer des objets (prefabs)", "Véhicules", "Pick-up 4x4 : collisions par morceaux", "Remplace la boîte unique du pick-up par des morceaux (châssis, cabine, capot, côtés de la benne, hayon) : la benne est ouverte. Toutes les copies suivent. Copie d'avant dans Sauvegardes/."),
@@ -328,6 +335,11 @@ namespace Ranch.Editeur
         // outil, ou un outil qui a changé, s'ajoute ici en première ligne ; au-delà de 8 lignes, les plus vieilles s'enlèvent.
         static readonly (string date, string chemin, string quoi)[] Nouveautes =
         {
+            ("29/11", "Ranch/Essais/Contrat des Fox : finir toutes les missions sauf faire payer (en Play)", "Nouveau : en Play, marque les œufs et le déménagement comme faits, pour essayer vite la fin (les habitants, puis « Voir la secrétaire pour les missions »)."),
+            ("29/11", "Ranch/Essais/TOUT LANCER : faire payer les habitants (contrat des Fox, quartier)", "Nouveau : 2 vrais habitants qui doivent de l'argent aux Fox (Vern Tucker, Lyle Barnes, leur dialogue). Fais-les payer, puis remets l'argent au patron des Fox au bout de la rue."),
+            ("28/11", "Ranch/Essais/TOUT LANCER : le déménagement du contrat des Fox (quartier)", "Nouveau : le déménagement tel qu'il est sur la carte principale, dans un petit quartier d'essai. John arrive devant l'ancienne maison ; suis la boussole jusqu'à la zone jaune de la nouvelle."),
+            ("28/11", "Ranch/Essais/TOUT LANCER : le déménagement", "Le déménagement est aussi sur la carte principale : une mission du contrat des Fox (« Aider un locataire à déménager »), donnée par la secrétaire. Ici : l'essai seul, avec la zone de dépôt jaune."),
+            ("28/11", "Ranch/PNJ/Créer le prefab HabitantOeufsFox", "Nouveau : les 3 habitants qui attendent 6 œufs des Fox, chacun son nom, son look et son dialogue (Martha Cole, Earl Dawson, Walt Harper). Relançable : il ne fait que ce qui manque. Le contrat les pose tout seuls sur les porches."),
             ("27/11", "Ranch/Téléphone : écrire le message du 2e pâturage", "Nouveau : au 2e pâturage, Stanley écrit « Si tu vois que tu t'en sors pas trop tout seul, tu peux aller recruter… ». Ce bouton ouvre son texte pour le changer."),
             ("27/11", "Ranch/Construire la vitrine des personnages", "Nouveau : tous les personnages créés côte à côte, habillés, leur nom au-dessus. Play pour leur morphologie."),
             ("27/11", "Ranch/Essais/TOUT LANCER : le recrutement", "Un pick-up à côté de John : embauche, choisis le Terrain du nord, « Monte, je t'emmène », conduis, arrête-toi."),
@@ -341,6 +353,12 @@ namespace Ranch.Editeur
             new string[0],   // Récent : dessiné à part
             new[]
             {
+                "# Missions des Fox",
+                "Ranch/Essais/TOUT LANCER : faire payer les habitants (contrat des Fox, quartier)",
+                "Ranch/Essais/Contrat des Fox : finir toutes les missions sauf faire payer (en Play)",
+                "Ranch/Essais/TOUT LANCER : le déménagement du contrat des Fox (quartier)",
+                "Ranch/Essais/TOUT LANCER : le déménagement",
+                "Ranch/Essais/Refaire la scène d'essai du déménagement",
                 "# Employés et vols",
                 "Ranch/Essais/TOUT LANCER : le recrutement",
                 "Ranch/Essais/Refaire la scène d'essai du recrutement",

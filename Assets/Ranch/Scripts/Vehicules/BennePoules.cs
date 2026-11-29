@@ -9,6 +9,10 @@ namespace Ranch
     // (Dans son propre fichier : rangée dans ITransportePoules.cs, Unity ne pouvait pas la brancher, le prefab avait un script manquant.)
     public class BennePoules : MonoBehaviour, IInteractif, ITransportePoules
     {
+        // Sans poule, la benne visée EST le coffre du pick-up (CoffreVehicule, 2026-11-28 : « le coffre se gère seulement en interagissant
+        // avec le coffre ») : l'ouvrir, ou y ranger ce qu'on a en main.
+        CoffreVehicule Coffre => vehicule ? CoffreVehicule.De(vehicule) : null;
+
         [Tooltip("Combien de poules la benne peut porter.")]
         [SerializeField, Min(1)] int poulesMax = 4;
 
@@ -40,6 +44,8 @@ namespace Ranch
                 peutAgir = Libre() >= 0 && (!vehicule || !vehicule.EstConduite);
                 return peutAgir ? "Mettre la poule dans la benne" : "La benne est pleine";
             }
+            var coffre = Coffre;
+            if (coffre) return coffre.Decrire(mains, out peutAgir);
             if (vehicule) return vehicule.Decrire(mains, out peutAgir);
             peutAgir = false;
             return "";
@@ -49,7 +55,9 @@ namespace Ranch
         {
             if (!mains.PouleTenue)
             {
-                if (vehicule) vehicule.Interagir(mains);
+                var coffre = Coffre;
+                if (coffre) coffre.Interagir(mains);
+                else if (vehicule) vehicule.Interagir(mains);
                 return;
             }
             Recevoir(mains);

@@ -86,7 +86,18 @@ namespace Ranch
         bool EmpecheDeCourir()
         {
             if (!mains) mains = GetComponent<Mains>();
+            if (mains && mains.Porte && mains.Porte.EmpecheDeCourir) return true;
             return mains && mains.Inventaire && mains.Inventaire.EnMain is IEmpecheDeCourir objet && objet.EmpecheDeCourir;
+        }
+
+        // Un objet porté à deux mains (carton, meuble) ralentit la marche.
+        float FacteurPortage
+        {
+            get
+            {
+                if (!mains) mains = GetComponent<Mains>();
+                return mains && mains.Porte ? mains.Porte.FacteurVitesse : 1f;
+            }
         }
         float vitesseVerticale;
         Vector3 vitesseHorizontale;
@@ -202,7 +213,7 @@ namespace Ranch
             // Allure voulue : accroupi, sprint (en avançant, debout, au sol), ou marche ; on passe de l'une à l'autre en douceur.
             // Pas avec un objet qui l'en empêche en main (la longe : IEmpecheDeCourir).
             bool sprint = libre && !Accroupi && auSol && direction.y > 0f && clavier[toucheSprint].isPressed && !EmpecheDeCourir();
-            float allure = Accroupi ? vitesseAccroupi : sprint ? vitesseSprint : vitesseMarche;
+            float allure = (Accroupi ? vitesseAccroupi : sprint ? vitesseSprint : vitesseMarche) * FacteurPortage;
             vitesseAllure = Mathf.SmoothDamp(vitesseAllure, allure, ref changementAllure, dureeChangementAllure);
             Vector3 voulue = Vector3.ClampMagnitude(transform.forward * direction.y + transform.right * direction.x, 1f);
 

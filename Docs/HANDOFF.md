@@ -38,6 +38,15 @@ certificats de Windows pour ce projet : `http.sslBackend schannel`). **Pas encor
 - **Vitrine des personnages** (`Pnj.md`) : les 19 fiches côte à côte ; scène construite par Benjamin, à regarder.
 
 ## À régler plus tard (noté par Benjamin)
+- **Panier à œufs** (2026-11-28) : on **ne le voit pas** quand on le prend en main ; il **disparaît** quand on le lâche ; ajouter un
+  **retour visuel du nombre d'œufs** dedans (une image, pas de texte d'aide).
+- **Poser une affaire portée (carton, meuble du déménagement)** (2026-11-28) : à revoir. Elle tombait derrière le joueur ; corrigé le
+  même jour (posée devant, là où il regarde, à une distance selon sa taille, sans toucher le joueur ; `ObjetTransportable.Lacher`), pas
+  encore validé en jeu (`Docs/Demenagement.md`).
+- **La benne du pick-up** (2026-11-28) : un gros objet dépasse encore des ridelles (place mesurée sur les boîtes de collision, 1,88 m,
+  plus large que la benne visible) ; à reprendre avec les vrais assets.
+- **PC du ranch, tâches des employés** (2026-11-28) : ne proposer que ce qui est **sur le ranch de l'employé**, pas sur un autre ranch
+  (la **source de Stanley** apparaît : attention).
 - Le PNJ est **mal placé dans la voiture** (`PassagerVehicule.Assise`) ; il **ne fait que regarder le joueur** au lieu de devant lui.
 - Sauvegarde, gardé pour plus tard à sa demande (« on reste sur ça ») : délits connus, apparence des PNJ, santé, portes, homme de main
   K.O., voiture volée, visite du patron. Employé sauvé pendant un trajet en voiture : rechargé à pied à côté (à faire valider).

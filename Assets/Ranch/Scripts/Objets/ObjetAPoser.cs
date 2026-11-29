@@ -20,6 +20,8 @@ namespace Ranch
         Brosse,
         Licol,
         Longe,
+        // Une affaire qu'on transporte (carton, meuble : ObjetTransportable), dans le coffre d'un véhicule.
+        Affaire,
     }
 
     // Un objet de l'inventaire.

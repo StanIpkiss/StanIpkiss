@@ -36,6 +36,15 @@ namespace Ranch
 
         IObjetInventaire[] Cases => cases ??= new IObjetInventaire[nombreCases];
 
+        // Un rangement posé par le code (le coffre d'un véhicule sans réglage sur son prefab) : son nom et ses cases, avant tout usage.
+        protected void Configurer(string nouveauNom, int nombre, int parLigne)
+        {
+            nom = nouveauNom;
+            nombreCases = Mathf.Max(1, nombre);
+            casesParLigne = Mathf.Max(1, parLigne);
+            cases = null;
+        }
+
         public int Occupees
         {
             get
@@ -139,6 +148,6 @@ namespace Ranch
             return $"Ouvrir : {nom} ({Occupees}/{NombreCases})" + (pose && pose.Videe ? $"    [{CoffrePose.ToucheRamasser}] Ramasser (vide)" : "");
         }
 
-        public void Interagir(Mains mains) => MenuStockage.Ouvrir(this, mains);
+        public virtual void Interagir(Mains mains) => MenuStockage.Ouvrir(this, mains);
     }
 }

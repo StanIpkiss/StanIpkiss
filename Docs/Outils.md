@@ -1,6 +1,6 @@
 # Outils de travail : aller plus vite entre Benjamin, Unity, Blender et Claude
 
-Relu le 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
+Relu le 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
 vérifier, exporter plus vite. Scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
 
 ## Copie de sécurité avant écrasement (`Editor/SauvegardeAvant.cs`, 2026-11-17)
@@ -68,6 +68,23 @@ trouver tous mes boutons ». Le menu Ranch ne contient plus que cette fenêtre (
 Retiré à la demande de Benjamin (« je ne sais pas à quoi ça sert ») : la fenêtre qui proposait, en quittant le Play, d'écrire dans les prefabs
 ce qu'il avait changé en jeu. Script gardé hors du projet : `Sauvegardes/Outils-retires/GarderReglages.cs`. **Ne pas le remettre sans lui
 demander.** Conséquence : les réglages trouvés en Play (ex. poignées de l'atelier de prise en main) se notent et se reportent hors du jeu.
+
+## La fenêtre de debug en jeu [F8] (`Scripts/Systeme/DebugJeu.cs`, éditeur et builds de développement ; 2026-11-29)
+
+Benjamin : « une fenêtre de debug en jeu où je peux tout faire moi-même : me téléporter, tester les missions… ; ça ne doit pas compter
+dans la sauvegarde, c'est juste pour débuguer ». Posée toute seule dans chaque scène. [F8] l'ouvre et la ferme (souris libre ; John ne
+marche plus et n'interagit plus tant qu'elle est ouverte). Une fenêtre qu'on déplace, trois onglets :
+- **Aller** : John (position) ; « Au point visé » (là où regarde la caméra) ; une recherche ; l'**agence des Fox (la secrétaire)**
+  (`ContratFox.LieuDuBureau` ; pas la boutique FOX REALTY de Main Street) ; les lieux nommés (HILL NATIONAL BANK, REED FEED & SUPPLY, GENERAL STORE, STOCKMAN DINER, s'ils sont dans la scène), les maisons du quartier (sur leur trottoir),
+  les personnages qui parlent (nom de leur fiche), les véhicules (côté conducteur). Refusé au volant ou à cheval.
+- **Missions** : la dette (payer l'échéance, tout rembourser : l'argent est donné avant) ; le contrat des Fox (état, services, rachat,
+  services donnés) ; pour chaque mission : « Une de faite » (pour « faire payer » : un vrai habitant paie, l'argent est porté,
+  `ContratFox.EssaiFairePayerUn`) et ses maisons (y aller) ; l'étape finale « Voir la secrétaire pour les missions » (son état :
+  affichée, pas d'argent porté, ou combien de services restent) ; l'argent des habitants (le remettre au patron, aller à la secrétaire).
+- **Partie** : +100 / +1 000 / +10 000 $ ; l'heure (curseur, « Régler ») ; jour suivant (comme une nuit au lit).
+- **Pas dans la sauvegarde** : dès qu'une action change la partie (`DebugJeu.Utilise`), la sauvegarde ([F5] et le menu [F10]) est
+  **refusée jusqu'à la fin du Play** (`Sauvegarde.Ecrire` : message « Sauvegarde bloquée : debug utilisé », l'ancienne reste) ; la
+  fenêtre l'écrit en rouge. Chaque action est notée dans la console (« debug [F8] : … »).
 
 ## Signaler [F11] (`Scripts/Systeme/Signalement.cs`, éditeur et builds de développement)
 

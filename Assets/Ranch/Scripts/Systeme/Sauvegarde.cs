@@ -232,6 +232,11 @@ namespace Ranch
             public int[] dette;
             // Le contrat des Fox (ContratFox.Instantane : état, services faits, dus, jour limite) ; vide = pas de contrat.
             public int[] contratFox;
+            // Les livraisons d'œufs du contrat des Fox (ContratFox.InstantaneOeufs : maison, livrée) ; vide = ancienne partie (tirées au chargement).
+            public int[] contratFoxOeufs;
+            // Le déménagement du contrat des Fox (ContratFox.InstantaneDemenagement : départ, arrivée, puis chaque affaire : état, position,
+            // rotation) ; vide = pas de déménagement, ou ancienne partie (maisons tirées au chargement).
+            public int[] contratFoxDemenagement;
             // Le vol de voiture pour les Reed (VolReed.Instantane : état, maison) ; vide = rien.
             public int[] volReed;
             // Les vols de bêtes par les Hill (VolsDesHill.Instantane : jour du dernier vol, jour du dernier tirage) ; vide = rien.
@@ -856,6 +861,8 @@ namespace Ranch
                 renommee = Renommee.ValeurDe(joueur),
                 dette = Dette.Instantane(),
                 contratFox = ContratFox.Instantane(),
+                contratFoxOeufs = ContratFox.InstantaneOeufs(),
+                contratFoxDemenagement = ContratFox.InstantaneDemenagement(),
                 volReed = VolReed.Instantane(),
                 volsHill = VolsDesHill.Instantane(),
                 messagesRecus = TelephoneJoueur.MessagesRecus(),
@@ -1006,6 +1013,16 @@ namespace Ranch
         // un arrêt pendant l'écriture ne laisse jamais une sauvegarde tronquée. Faux en cas d'échec.
         bool Ecrire(string json, string fichier)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // la fenêtre de debug [F8] a changé la partie : rien n'est écrit (2026-11-29, Benjamin : « ça ne doit pas compter dans la
+            // sauvegarde, c'est juste pour débuguer ») ; l'ancienne sauvegarde reste
+            if (DebugJeu.Utilise)
+            {
+                Debug.LogWarning("Ranch : sauvegarde refusée : la fenêtre de debug [F8] a été utilisée pendant ce Play (rien n'est écrit, l'ancienne sauvegarde reste).", this);
+                if (interfaceJeu) interfaceJeu.AfficherMessage("Sauvegarde bloquée : debug utilisé");
+                return false;
+            }
+#endif
             string temporaire = fichier + ".tmp";
             try
             {
@@ -1090,6 +1107,8 @@ namespace Ranch
             // après l'horloge : une sauvegarde d'avant la dette la fait commencer à la semaine du jour sauvé
             Dette.Restaurer(partie.dette);
             ContratFox.Restaurer(partie.contratFox);
+            ContratFox.RestaurerOeufs(partie.contratFoxOeufs);
+            ContratFox.RestaurerDemenagement(partie.contratFoxDemenagement);
             VolReed.Restaurer(partie.volReed);
             VolsDesHill.Restaurer(partie.volsHill);
             TelephoneJoueur.Restaurer(partie.messagesRecus, partie.messagesLus);
@@ -1495,7 +1514,8 @@ namespace Ranch
                 for (int i = 0; i < stockage.NombreCases; i++)
                 {
                     var objet = stockage.Case(i);
-                    if (objet == null || objet is TuyauArrosage || EstEquipementDeDepart(objet) || objet.Type == TypeObjet.Terrain) continue;
+                    // (les affaires d'un déménagement : pas encore sauvées, Docs/Demenagement.md)
+                    if (objet == null || objet is TuyauArrosage || objet is ObjetTransportable || EstEquipementDeDepart(objet) || objet.Type == TypeObjet.Terrain) continue;
                     sauve.objets.Add(SauverObjet(objet, i));
                 }
                 if (sauve.objets.Count > 0) partie.stockages.Add(sauve);

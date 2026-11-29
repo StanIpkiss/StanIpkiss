@@ -166,7 +166,7 @@ namespace Ranch
                     if (mains.Inventaire)
                         s.AppendLine("Inventaire : " + string.Join(", ", mains.Inventaire.Cases.Select((c, i) => $"{i + 1}={(c != null ? c.Type.ToString() : "-")}")));
                     void Si(string nom, Object o) { if (o) s.AppendLine($"{nom} : {o.name}"); }
-                    Si("Brouette", mains.Brouette); Si("Bête menée", mains.BeteMenee); Si("Poule tenue", mains.PouleTenue);
+                    Si("Brouette", mains.Brouette); Si("Bête menée", mains.BeteMenee); Si("Poule tenue", mains.PouleTenue); Si("Objet porté", mains.Porte);
                     Si("Pancarte", mains.Pancarte); Si("Véhicule", mains.Vehicule); Si("Monture", mains.Monture);
                     Si("Siège", mains.Siege); Si("Tuyau", mains.Tuyau);
                     s.AppendLine($"Mini-jeu en cours {mains.MiniJeuEnCours}, menu ouvert {mains.MenuOuvert}");

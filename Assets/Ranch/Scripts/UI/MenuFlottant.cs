@@ -109,8 +109,12 @@ namespace Ranch
             Cursor.visible = true;
         }
 
+        // L'image où un menu s'est fermé : le [E] qui l'a fermé ne doit rien faire d'autre ce jour-là (Interaction l'ignore).
+        public static int ImageFermeture { get; private set; } = -1;
+
         protected virtual void Fermer()
         {
+            ImageFermeture = Time.frameCount;
             Panneau.gameObject.SetActive(false);
             FlouDeFond.Activer(false, null);
             if (!Mains) return;   // aperçu sans joueur

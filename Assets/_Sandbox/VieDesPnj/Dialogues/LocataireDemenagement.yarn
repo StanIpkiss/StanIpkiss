@@ -1,0 +1,37 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/LocataireDemenagement.asset ».
+title: LocataireDemenagement
+---
+<<oublier_cartes>>
+<<jump LocataireDemenagement__normal>>
+===
+title: LocataireDemenagement__normal
+---
+<<jump LocataireDemenagement_c2>>
+===
+title: LocataireDemenagement_c2
+---
+<<if demenagement_fini()>>
+    <<jump LocataireDemenagement_c3>>
+<<else>>
+    <<jump LocataireDemenagement_c4>>
+<<endif>>
+===
+title: LocataireDemenagement_c3
+---
+Gus Whitaker: Tout est là ! Merci, vraiment. #qui:66016907ca23
+<<jump LocataireDemenagement_c5>>
+===
+title: LocataireDemenagement_c4
+---
+Gus Whitaker: Mes affaires sont là. Tout va dans ma nouvelle maison, au bout du champ. #qui:66016907ca23
+<<jump LocataireDemenagement_c5>>
+===
+title: LocataireDemenagement_c5
+---
+<<stop>>
+===
+title: LocataireDemenagement__fin
+---
+<<stop>>
+===

@@ -249,6 +249,38 @@ namespace Ranch
         [YarnFunction("somme_due_fox"), MotDialogue("SommeDueFox", "ce que ce PNJ doit aux Fox ($)")]
         public static string SommeDueFox() => DebiteurEnCours ? Dette.Montant(DebiteurEnCours.Somme) : Dette.Montant(0);
 
+        // ───── Livrer des œufs à un habitant (ClientOeufsFox ; 2026-11-28, Benjamin : on donne les ŒUFS, pas le panier) : dans le dialogue
+        // de l'HABITANT ; le service compte tout de suite ─────
+
+        static ClientOeufsFox ClientOeufsEnCours => ClientOeufsFox.De(PnjObjetEnCours);
+
+        [YarnFunction("attend_oeufs_fox"), ConditionDialogue("Il attend des œufs des Fox (pas encore livrés)", Categorie = "Les Fox")]
+        public static bool AttendOeufsFox() { var c = ClientOeufsEnCours; return c && c.Attend; }
+
+        [YarnFunction("a_recu_oeufs_fox"), ConditionDialogue("Il a déjà reçu ses œufs des Fox", Categorie = "Les Fox")]
+        public static bool ARecuOeufsFox() { var c = ClientOeufsEnCours; return c && c.ALivraison; }
+
+        [YarnFunction("joueur_a_oeufs_fox"), ConditionDialogue("Le joueur a assez d'œufs dans ses paniers pour la livraison des Fox", Categorie = "Les Fox")]
+        public static bool JoueurAOeufsFox() => ContratFox.OeufsDuJoueur(MainsEnCours) >= ContratFox.OeufsDemandes;
+
+        // le choix n'a un sens que s'il attend encore ET qu'il reste une livraison dans le contrat
+        [YarnFunction("oeufs_fox_a_livrer")]
+        public static bool OeufsFoxALivrer() => AttendOeufsFox() && ContratFox.PeutLivrer;
+
+        [YarnCommand("livrer_oeufs_fox"), ActionDialogue("Il prend les œufs des Fox (sortis des paniers du joueur ; service réussi)", Categorie = "Les Fox",
+            Visible = "oeufs_fox_a_livrer", Possible = "joueur_a_oeufs_fox")]
+        public static void LivrerOeufsFox() => ContratFox.Livrer(ClientOeufsEnCours, MainsEnCours);
+
+        [YarnFunction("oeufs_fox_demandes"), MotDialogue("OeufsFox", "combien d'œufs la livraison des Fox demande")]
+        public static int OeufsFoxDemandes() => ContratFox.OeufsDemandes;
+
+        // ───── Le déménagement d'un locataire des Fox (DemenagementFox, 2026-11-28) ─────
+        [YarnFunction("demenagement_fini"), ConditionDialogue("Le déménagement du locataire est fait (tout est dans la maison)", Categorie = "Les Fox")]
+        public static bool DemenagementFini() => DemenagementFox.Finie;
+
+        [YarnFunction("demenagement_restants"), MotDialogue("AffairesRestantes", "les affaires du locataire pas encore dans la maison")]
+        public static int DemenagementRestants() => DemenagementFox.Actuel ? DemenagementFox.Actuel.Total - DemenagementFox.Actuel.Dedans : 0;
+
         [YarnFunction("argent_fox_a_remettre"), ConditionDialogue("Le joueur rapporte l'argent des habitants aux Fox", Categorie = "Les Fox")]
         public static bool ArgentFoxARemettre() => ContratFox.EnCours && ContratFox.ArgentARemettre;
 

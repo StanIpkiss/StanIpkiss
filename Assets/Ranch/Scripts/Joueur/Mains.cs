@@ -45,6 +45,9 @@ namespace Ranch
         // La poule tenue dans les bras (null sinon) : [G] la pose (dans un poulailler, elle y vit).
         public Poule PouleTenue { get; set; }
 
+        // L'objet porté à deux mains (un carton, un meuble : ObjetTransportable ; hors inventaire), null sinon.
+        public ObjetTransportable Porte { get; set; }
+
         // La pancarte d'un pâturage, tenue en main pour la lire (null sinon).
         public Pancarte Pancarte { get; set; }
 

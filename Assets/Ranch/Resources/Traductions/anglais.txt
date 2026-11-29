@@ -1106,6 +1106,26 @@ Payer la banque => Pay the bank
 # Le contrat des Fox (Docs/ContratFox.md, 2026-11-13)
 Faire payer des habitants des résidences => Make residents of the residences pay
 Livrer 6 œufs aux résidences => Deliver 6 eggs to the residences
+Livrer 6 œufs à chaque habitant des résidences => Deliver 6 eggs to each resident of the residences
+Ah, vous m'apportez les œufs des Fox ? => Ah, are you bringing me the Foxes' eggs?
+Les voici. => Here they are.
+Pas encore. => Not yet.
+Parfait, merci. Dites aux Fox que c'est reçu. => Perfect, thank you. Tell the Foxes I got them.
+Merci encore pour les œufs. => Thanks again for the eggs.
+Déménager les affaires du locataire => Move the tenant's belongings
+Aider un locataire à déménager => Help a tenant move out
+Voir la secrétaire pour les missions => See the secretary about the jobs
+Vous venez pour l'argent des Fox ? => Are you here for the Foxes' money?
+Oui. Vous leur devez @SommeDueFox. => Yes. You owe them @SommeDueFox.
+Tenez. Et dites-leur de me laisser tranquille. => Here. And tell them to leave me alone.
+Non, rien. => No, nothing.
+J'ai déjà payé. Laissez-moi tranquille. => I already paid. Leave me alone.
+Prendre le carton => Pick up the box
+Prendre le fauteuil => Pick up the armchair
+Prendre la commode => Pick up the dresser
+Benne => Truck bed
+Tout est là ! Merci, vraiment. => Everything's here! Thank you, really.
+Mes affaires sont là. Tout va dans ma nouvelle maison, au bout du champ. => My things are here. Everything goes to my new house, at the end of the field.
 Livrer des bêtes aux Fox => Deliver animals to the Fox
 Service des Fox => Fox service
 

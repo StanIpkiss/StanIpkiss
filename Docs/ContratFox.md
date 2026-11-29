@@ -1,6 +1,6 @@
 # Le contrat des Fox (rachat de la dette)
 
-Relu le 2026-11-18 (lieux des tâches du bureau) ; avant : 2026-11-17 (audit : objectif de la secrétaire raté à l'échéance ; retour du bureau limité à `retourMax` ; puis l'aller à `allerMax`) ; avant : 2026-11-13
+Relu le 2026-11-28 (service « Livrer 6 œufs aux résidences » codé) ; avant : 2026-11-18 (lieux des tâches du bureau) ; avant : 2026-11-17 (audit : objectif de la secrétaire raté à l'échéance ; retour du bureau limité à `retourMax` ; puis l'aller à `allerMax`) ; avant : 2026-11-13
 (création, demande de Benjamin ; puis le service de l'habitant). Codé, compile ; le rachat vu en jeu. Restent les
 livraisons (œufs, bête).
 
@@ -9,6 +9,10 @@ livraisons (œufs, bête).
 Les Fox **rachètent la dette** du joueur aux Hill. En échange il leur doit **6 services avant 8 semaines**, dans l'ordre qu'il veut.
 Chaque service **pas fait à la date** : **Fox −10**. Pas d'interdiction ni de minuteur de plus : les terres des Fox suivent son statut
 chez eux (agence, `Clans.md`). Chaque service fait : **Fox +3, Hill −1, Reed −1** (barème, accepté le 2026-11-13).
+**Le total à la fin** (2026-11-29, Benjamin : « on n'a aucun feedback à la fin ; au lieu d'ajouter des points à chaque tâche, affiche le
+total à la fin des missions ») : plus rien à chaque service ; quand le contrat est **rempli** (argent remis au patron, ou dernier service
+sans argent) ou **raté** à la date, `BilanDuContrat` applique UNE fois : Fox +3 × faits (− 10 × manqués s'il est raté), Hill −1 × faits,
+Reed −1 × faits, **après la conversation en cours** (barres du statut l'une après l'autre : Fox, Hill, Reed) ; console « bilan ».
 
 ## Les classes
 
@@ -21,10 +25,13 @@ chez eux (agence, `Clans.md`). Chaque service fait : **Fox +3, Hill −1, Reed �
   - `DonnerServices()` (dialogue de la SECRÉTAIRE, 2026-11-13, Benjamin : « il parle à la secrétaire et elle lui dit ce qu'il faut
     faire ») : **un objectif par service, avec son nom** (Benjamin : « n'affiche pas 0/6, affiche chaque mission ») ; clés
     `contrat_fox_<n>`. Le joueur choisit celles qu'il suit dans le téléphone (2026-11-18, `Telephone.md`). **Lieux sur la boussole**
-    (2026-11-18, `AjouterAuBureau`) : « Parler à la secrétaire » et « Rapporter l'argent au patron » → l'agence « FOX REALTY » ; les
+    (2026-11-18, `AjouterAuBureau`) : « Parler à la secrétaire » et « Voir la secrétaire pour les missions » → **la secrétaire
+    elle-même** (`LieuDuBureau` : le PNJ dont le nom contient « Secretaire », sinon le « PosteSecretaire » de l'agence, sinon l'objet
+    « FOX REALTY ») ; corrigé le 2026-11-29 (Benjamin : « FOX REALTY me spawn au General Store » : c'était la BOUTIQUE de Main Street,
+    pas l'agence près de la villa) ; les
     services n'ont pas encore de lieu (quelle maison : à décider).
-  - `ServiceReussi(genre?)` : le premier service pas fait (de cette sorte) est fait, son objectif se coche ; statuts (gain Fox, pertes
-    Hill et Reed, réglables) ; tous faits = `Rempli`.
+  - `ServiceReussi(genre?)` : le premier service pas fait (de cette sorte) est fait, son objectif se coche ; tous faits = `Rempli`
+    (ou l'argent à rapporter d'abord) ; les statuts : au bilan de la fin (ci-dessus).
   - Le jour de jeu dépasse `jourLimite` : `Rate`, croix rouge sur chaque service pas fait, Fox −`perteFoxParServiceManque` × manquants.
     Services jamais donnés : c'est « Parler à la secrétaire des Fox » qui prend la croix (avant le 2026-11-17, il restait affiché).
 - **`ServiceFox`** = une MISSION (nom = l'objectif, `GenreServiceFox` : Habitant, Oeufs, Bete ; `nombre` de fois ; `quantite` à chaque
@@ -83,7 +90,20 @@ l'instant.
   Fox** » (`accompagner_patron_fox`, termine le dialogue) : le PNJ à qui l'on parle emmène le joueur au bureau des Fox le plus proche.
 - Ouvert : le nom du patron (Benjamin s'en occupe dans le créateur).
 
-## Service « Faire payer des habitants » (2026-11-13, codé, compile ; pas vu en jeu)
+## Service « Faire payer des habitants » (2026-11-13, codé ; rendu jouable le 2026-11-29 ; pas encore vu en jeu)
+
+**2026-11-29 (Benjamin : « on part là-dessus »)** : le prefab n'avait jamais été créé (personne n'était posé) et c'était une capsule
+sans fiche ni dialogue. L'outil **« Habitants qui doivent de l'argent aux Fox »** (Ranch > PNJ > Créer le prefab HabitantDebiteurFox,
+`PnjQuiParlent.CreerHabitantDeMission`, base commune avec ceux des œufs) fait maintenant **2 vrais habitants**, chacun son prefab, sa
+fiche et son dialogue : HabitantDebiteurFox « Vern Tucker », HabitantDebiteurFox2 « Lyle Barnes » ; ajoutés à
+`habitantsDebiteursFox`. Dialogue de base (créé s'il manque, Benjamin le réécrit) : Si il doit → « Vous venez pour l'argent des Fox ? »
+→ « Oui. Vous leur devez @SommeDueFox. » → il paie (`habitant_paie_fox`) → « Tenez. Et dites-leur de me laisser tranquille. » / « Non,
+rien. » ; Si déjà payé → « J'ai déjà payé. Laissez-moi tranquille. » ; sinon « Bonjour. ». La façon de faire pression : plus tard.
+**Essai** : « TOUT LANCER : faire payer les habitants » : le quartier d'essai (`DemenagementContrat.unity`), John devant la maison d'un
+débiteur, le **patron des Fox** (son prefab et son dialogue) au bout de la rue (x 36) pour lui remettre l'argent, la **secrétaire** à
+côté (x 33) et un repère « FOX REALTY » pour la boussole (sans bureau du patron dans l'essai, elle ne peut pas l'y emmener : on parle au
+patron directement) ; crée les habitants s'ils manquent. **« Contrat des Fox : finir toutes les missions sauf faire payer »** (en Play,
+`ContratFox.EssaiFaireToutSauf`) : œufs et déménagement marqués faits, pour essayer vite la fin.
 
 Benjamin : « il récupère la somme et doit l'emmener au **patron** ; il ne peut pas garder les sous ».
 - **`DebiteurFox`** (`Scripts/Clans`) sur un PNJ : `somme` due ($, 300 par défaut, réglée sur le prefab), `Maison` (lecture). Prefab :
@@ -99,20 +119,70 @@ Benjamin : « il récupère la somme et doit l'emmener au **patron** ; il ne peu
   payé les Fox** » (`a_paye_fox`) ; Faire… « **Il paie ce qu'il doit aux Fox** » (`habitant_paie_fox` ; choix caché s'il a payé ou s'il ne
   reste plus d'habitant à faire payer dans le contrat) ; mot `@SommeDueFox`. La façon de le faire payer (menace, peur, négocier…) = ses
   répliques et les cartes qui existent (Peur, statut…).
-- Quand il paie : `ContratFox.Encaisser` → la somme est **portée pour les Fox** (`ArgentPorte`, pas dans `Argent`), objectif
-  « **Rapporter l'argent au patron des Fox** » ; sa maison est marquée payée (il ne paie qu'une fois).
+- Quand il paie : `ContratFox.Encaisser` → **son service compte tout de suite** (objectif « · 1 / 2 », statuts ; 2026-11-29, Benjamin :
+  « la mission ne compte pas quand j'ai fini de parler avec le PNJ ») ; la somme est **portée pour les Fox** (`ArgentPorte`, pas dans
+  `Argent`) ; sa maison est marquée payée (il ne paie qu'une fois) ; console « l'habitant de la maison N a payé ». **Rapporter l'argent
+  est la DERNIÈRE étape du contrat** (2026-11-29, Benjamin : « doit s'afficher quand TOUTES les missions sont faites ») : l'objectif
+  « **Voir la secrétaire pour les missions** » (texte changé le 2026-11-29 à la demande de Benjamin, avant « Rapporter l'argent au patron
+  des Fox » ; c'est elle qui l'emmène au patron ; boussole : l'agence) n'apparaît que quand plus aucun service n'est dû (habitants, œufs, déménagement :
+  `ArgentEnDernier`), et le contrat n'est **rempli** qu'une fois l'argent remis (`RemettreArgent`) ; sans argent porté, rempli au dernier
+  service comme avant.
 - La SECRÉTAIRE (services donnés) : Si « Le joueur rapporte l'argent des habitants aux Fox » → « Vous avez l'argent pour Monsieur Fox ?
   Suivez-moi » → elle l'emmène au bureau. `patron_fox_recoit` compte aussi cet argent comme une affaire.
 - Le PATRON (contrat en cours) : Si argent → « Alors, cet argent ? » → « Le voilà : @ArgentFox. » → Faire… « **Le joueur remet l'argent
-  des habitants au patron** » (`remettre_argent_fox`) : **un service « Habitant » par habitant payé** (objectif « · 1 / 2 », statuts),
-  l'objectif de l'argent se coche.
+  des habitants au patron** » (`remettre_argent_fox`) : l'objectif de l'argent se coche (depuis le 2026-11-29, les services ont déjà
+  compté au paiement).
 - Date passée avec l'argent en poche : l'objectif de l'argent prend une croix, l'argent est perdu (les services manqués comptent déjà).
 - Sauvegarde : `contratFox` = état, donnés, jour limite, argent porté, paiements portés, nombre de services puis un par service, puis
   (numéro de maison, payée) par habitant.
 - Pas encore : comment le joueur sait QUELLE maison (il attend sur son porche ; une icône sur la carte ou la boussole : à décider).
 
-## Pas encore
+## Service « Livrer 6 œufs aux résidences » (2026-11-28, codé, compile ; pas vu en jeu)
 
-- **Livrer des œufs** (aux résidences), **livrer une bête** (n'importe laquelle du troupeau).
+Validé par Benjamin : comme les habitants à faire payer (maison au hasard, habitant sur son porche, tout dans son dialogue), mais **on ne
+donne que les œufs, pas le panier** : les œufs sortent du panier, le panier reste au joueur.
+- **`ClientOeufsFox`** (`Scripts/Clans`) sur un PNJ : `Maison` (lecture), `Attend`, `ALivraison`. Prefab : **Ranch > PNJ > Créer le
+  prefab HabitantOeufsFox** (`VendeurMenu` « Parler », `ClientOeufsFox` ; jamais écrasé ; ajouté seul à
+  `ReglagesRanch.habitantsOeufsFox`). **Un vrai personnage** (2026-11-28, Benjamin : « arrête d'utiliser des personnages en blockout »
+  ; sans fiche, [E] ne lançait rien) : l'outil lui fait aussi sa fiche `CreatorPersonnages/HabitantOeufsFox` (« Martha Cole », apparence
+  au hasard, à retoucher dans le créateur), l'habille (`HabillagePrefab.Appliquer` : corps « Apparence », capsule cachée) et crée son
+  dialogue de base `Dialogues/Graphes/HabitantOeufsFox` (Si il attend → « Ah, vous m'apportez les œufs des Fox ? » → « Les voici. »
+  (grisé sans assez d'œufs) → il les prend → merci / « Pas encore. » ; Si déjà reçu → « Merci encore pour les œufs. » ; sinon
+  « Bonjour. »). Fiche et dialogue créés seulement s'ils manquent ; relancer l'outil sur le prefab existant les ajoute.
+  **Un nom et un look différents pour chacun** (2026-11-28, Benjamin : « c'est important ») : l'outil fait 3 habitants, chacun son
+  prefab, sa fiche et son dialogue (même forme) : HabitantOeufsFox « Martha Cole », HabitantOeufsFox2 « Earl Dawson »,
+  HabitantOeufsFox3 « Walt Harper » ; le contrat pose un prefab différent par maison (dans l'ordre de la liste).
+- Quand la secrétaire donne les services : une maison par livraison (**3** depuis le 2026-11-28, Benjamin : « un habitant de plus » ;
+  le contrat compte donc 7 services), tirée au hasard parmi les `Lot` du quartier
+  **qui ne sont pas déjà pris par un habitant à faire payer** (`ChoisirMaisonsOeufs`), habitant posé sur le porche (`PoserClients`).
+- Cartes (catégorie « Les Fox ») : Si… « **Il attend des œufs des Fox** » (`attend_oeufs_fox`), « **Il a déjà reçu ses œufs des Fox** »
+  (`a_recu_oeufs_fox`), « **Le joueur a assez d'œufs dans ses paniers…** » (`joueur_a_oeufs_fox`) ; Faire… « **Il prend les œufs des
+  Fox** » (`livrer_oeufs_fox` : caché s'il a déjà reçu ou s'il ne reste plus de livraison ; **grisé** si le joueur n'a pas assez
+  d'œufs) ; mot `@OeufsFox` (la quantité de la mission, 6).
+- Il prend les œufs : `quantite` œufs sortent des paniers de l'inventaire (celui en main d'abord, puis les autres), sa maison est
+  marquée livrée, et **le service compte tout de suite** (`ServiceReussi(Oeufs)` : objectif « · 1 / 2 », statuts) : pas de retour au
+  patron.
+- Sauvegarde : `Sauvegarde.Partie.contratFoxOeufs` (maison, livrée) par livraison ; absent (ancienne partie, services donnés) : les
+  maisons sont tirées au chargement.
+- Console : « … attend 6 œufs (lot « … ») » à la pose, « 6 œufs livrés à la maison N » à la livraison.
+- **Boussole** (2026-11-28, Benjamin : « mettre les destinations dans la boussole comme d'habitude ») : un objectif n'a qu'un lieu ;
+  l'objectif des œufs vise l'habitant qui attend encore **le plus proche du joueur** (revu toutes les 0,5 s, `PlacerReperes`), et
+  pareil pour « Faire payer des habitants » (le débiteur pas encore payé le plus proche).
+- Nom de la mission (2026-11-28, Benjamin : dire qu'il faut 6 œufs pour CHAQUE habitant) : « Livrer 6 œufs à chaque habitant des
+  résidences · 0 / 2 » (changé aussi dans `ReglagesRanch.asset`, traduit).
+
+## Service « Aider un locataire à déménager » (2026-11-28)
+
+Mission d'immobilier : deux maisons au hasard, le locataire et ses affaires devant l'ancienne, la zone de dépôt devant la nouvelle ;
+tout déposé, le service compte. Détail, sauvegarde : `Demenagement.md` (« Sur la carte principale »).
+
+## Retiré
+
+- **Livrer des bêtes aux Fox** (2026-11-29, Benjamin : « ramener une bête pour les Fox, tu peux supprimer ») : retirée de
+  `servicesFox` (réglages et valeurs par défaut) ; `GenreServiceFox.Bete` reste dans l'énumération (ordre sauvegardé). Le contrat compte
+  maintenant **6 services** : faire payer ×2, œufs ×3, déménagement ×1. Une partie dont le contrat est déjà en cours garde son ancien
+  compte : il faut un nouveau contrat (Nouvelle partie).
+
+## Pas encore
 - La façon de mettre la pression sur l'habitant (refus, menace) : à décider avec Benjamin.
 - La secrétaire habillée et son dialogue (Benjamin).

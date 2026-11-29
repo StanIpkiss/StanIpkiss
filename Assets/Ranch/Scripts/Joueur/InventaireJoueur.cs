@@ -234,7 +234,7 @@ namespace Ranch
         public Sprite ImageDe(TypeObjet type) => Image(new ObjetAPoser(type, 0));
 
         // Les objets tenus (panier, sacs) portent leur image (prise sur leur prefab).
-        public Sprite Image(IObjetInventaire objet) => objet is ObjetTenu tenu ? tenu.Image : objet?.Type switch
+        public Sprite Image(IObjetInventaire objet) => objet is ObjetTenu tenu ? tenu.Image : objet is ObjetTransportable affaire ? affaire.Image : objet?.Type switch
         {
             TypeObjet.Seau => imageSeau,
             TypeObjet.Bonbonne => imageBonbonne,
@@ -278,6 +278,11 @@ namespace Ranch
                 interfaceJeu.AfficherMessage("Les mains sont prises par le tuyau de la citerne");
                 return;
             }
+            if (mains.Porte)
+            {
+                interfaceJeu.AfficherMessage($"Les mains sont prises par {mains.Porte.Nom}");
+                return;
+            }
             if (index == caseEnMain)
             {
                 RangerEnMain();
@@ -297,7 +302,7 @@ namespace Ranch
         void RangerEnMain()
         {
             if (caseEnMain < 0) return;
-            cases[caseEnMain].Ranger();
+            cases[caseEnMain]?.Ranger();   // (une case « en main » déjà vide : rien à ranger ; erreur vue le 2026-11-28 au débogage de l'inventaire)
             caseEnMain = -1;
         }
 

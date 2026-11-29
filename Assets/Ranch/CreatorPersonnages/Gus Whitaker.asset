@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Gus Whitaker
+  m_EditorClassIdentifier: 
+  nom: Gus Whitaker
+  identifiant: 66016907ca23
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: 207bc801534c9094abe806bb5f0d0c80, type: 2}
+  porteur: {fileID: 5185635615044895340, guid: 6d2e19435e2b7554e9ac4ecf7b53be9b, type: 3}
+  clan: 0
+  tete: {fileID: 919132149155446097, guid: 2f56c165bfef2774ab1b28d2dcd821e0, type: 3}
+  haut: {fileID: 919132149155446097, guid: 819d141ef1f51e44597ff3626541e7b4, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: b711b76c401456349b157eaabf649562, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: 81155d46a28900f46ba286ddf367ad19, type: 3}
+  chapeau: {fileID: 919132149155446097, guid: a0595633dc313e446bd0d9b73040159b, type: 3}
+  cheveux: {fileID: 0}
+  barbe: {fileID: 0}
+  lunettes: {fileID: 0}
+  peau: 1
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.47843137, g: 0.33333334, b: 0.21176471, a: 1}
+  couleurHaut: {r: 0.2901961, g: 0.41568628, b: 0.5411765, a: 1}
+  couleurPantalon: {r: 0.24705882, g: 0.3529412, b: 0.47843137, a: 1}
+  couleurChaussures: {r: 0.64705884, g: 0.5411765, b: 0.39215687, a: 1}
+  couleurChapeau: {r: 0.18039216, g: 0.22745098, b: 0.33333334, a: 1}
+  taille: 0.99388766
+  corpulence: 0.7231512
+  carrure: 0.45428807
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

@@ -285,8 +285,9 @@ namespace Ranch
         public ServiceFox[] servicesFox =
         {
             new ServiceFox { nom = "Faire payer des habitants des résidences", genre = GenreServiceFox.Habitant, nombre = 2 },
-            new ServiceFox { nom = "Livrer 6 œufs aux résidences", genre = GenreServiceFox.Oeufs, nombre = 2, quantite = 6 },
-            new ServiceFox { nom = "Livrer des bêtes aux Fox", genre = GenreServiceFox.Bete, nombre = 2 },
+            new ServiceFox { nom = "Livrer 6 œufs à chaque habitant des résidences", genre = GenreServiceFox.Oeufs, nombre = 3, quantite = 6 },
+            // (« Livrer des bêtes aux Fox » retirée le 2026-11-29, Benjamin : « ramener une bête pour les Fox, tu peux supprimer »)
+            new ServiceFox { nom = "Aider un locataire à déménager", genre = GenreServiceFox.Demenagement, nombre = 1 },
         };
         [Tooltip("Semaines de jeu pour faire tous les services (date limite).")]
         [Min(1)] public int semainesContratFox = 8;
@@ -305,6 +306,13 @@ namespace Ranch
         [Range(-100f, 100f)] public float statutRendezVousRefuse = -20f;
         [Tooltip("Les habitants à faire payer (prefabs avec DebiteurFox : Ranch > PNJ > Créer le prefab HabitantDebiteurFox) : posés chacun devant une maison tirée au hasard du quartier résidentiel quand la secrétaire donne les services ; un différent par maison (chacun sa fiche), dans l'ordre.")]
         public GameObject[] habitantsDebiteursFox = new GameObject[0];
+        [Tooltip("Les habitants qui attendent des œufs (prefabs avec ClientOeufsFox : Ranch > PNJ > Créer le prefab HabitantOeufsFox) : posés chacun sur le porche d'une maison tirée au hasard (pas celle d'un habitant à faire payer) quand la secrétaire donne les services ; un différent par maison, dans l'ordre.")]
+        public GameObject[] habitantsOeufsFox = new GameObject[0];
+        // (2026-11-28, Benjamin : le déménagement, mission d'immobilier des Fox, « push sur la carte principale » ; Docs/Demenagement.md)
+        [Tooltip("Le locataire qui déménage (prefab, un vrai personnage : LocataireDemenagement) : posé devant son ancienne maison quand la secrétaire donne les services. Rempli tout seul s'il est vide.")]
+        public GameObject locataireDemenagement;
+        [Tooltip("Ses affaires (prefabs avec ObjetTransportable), une ligne par objet posé : par défaut 6 cartons, un fauteuil, une commode. Remplie toute seule si elle est vide.")]
+        public GameObject[] affairesDemenagement = new GameObject[0];
 
         // (2026-11-14, Benjamin : « les Reed peuvent demander au joueur de voler une voiture pour eux à un résident, et ils effacent la
         // dette » ; ClansMecaniques.md bloc ★ ; Docs/VolReed.md)

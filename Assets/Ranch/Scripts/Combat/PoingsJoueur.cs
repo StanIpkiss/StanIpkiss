@@ -68,7 +68,7 @@ namespace Ranch
 
         // Les mains sont libres pour se battre : rien en main, rien d'autre en cours, le curseur pris par le jeu.
         bool Libre =>
-            mains && mains.Inventaire && mains.Inventaire.EnMain == null && !mains.Brouette && !mains.BeteMenee && !mains.PouleTenue && !mains.Pancarte
+            mains && mains.Inventaire && mains.Inventaire.EnMain == null && !mains.Brouette && !mains.BeteMenee && !mains.PouleTenue && !mains.Porte && !mains.Pancarte
             && !mains.Vehicule && !mains.Monture && !mains.Siege && !mains.Tuyau && !mains.Occupe && !mains.MenuOuvert
             && Cursor.lockState == CursorLockMode.Locked && !DialoguePnj.UnDialogueEnCours && !vie.EstKO;
 

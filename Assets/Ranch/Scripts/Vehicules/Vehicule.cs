@@ -66,11 +66,21 @@ namespace Ranch
             if (corps)
                 foreach (var c in GetComponentsInChildren<Collider>(true))
                     if (c != corps) Physics.IgnoreCollision(corps, c);
+            // son coffre prêt dès le départ (le pick-up : sur sa benne), pour que viser la benne l'ouvre (CoffreVehicule)
+            CoffreVehicule.De(this);
         }
 
         PieceOuvrante[] pieces = new PieceOuvrante[0];
 
         const float PorteeVisee = 4f;
+
+        // La porte du coffre (le hayon) que le joueur regarde, si le véhicule a un coffre et qu'on ne le conduit pas ; null sinon.
+        public PieceOuvrante PorteDuCoffreVisee(Mains mains)
+        {
+            if (conducteur) return null;
+            var piece = PieceVisee(mains);
+            return piece && piece.PorteDuCoffre && CoffreVehicule.De(this) ? piece : null;
+        }
 
         // La pièce qui s'ouvre (PieceOuvrante) que le joueur regarde ; null : la caisse, ou rien à ouvrir.
         protected PieceOuvrante PieceVisee(Mains mains)
@@ -95,6 +105,11 @@ namespace Ranch
         public virtual System.Collections.Generic.List<ActionColonne> ActionsColonne(Mains mains)
         {
             var piece = PieceVisee(mains);
+            // le coffre ne se gère QU'EN VISANT LE COFFRE, jamais depuis une portière (2026-11-28, Benjamin ; CoffreVehicule) ; la porte du
+            // coffre (le hayon) laisse le choix : l'ouvrir (l'habituelle), ou ouvrir le coffre / y ranger ce qu'on tient, en l'ouvrant
+            var hayon = PorteDuCoffreVisee(mains);
+            if (hayon)
+                return new System.Collections.Generic.List<ActionColonne> { CoffreVehicule.De(this).ActionPar(mains, hayon) };
             // Rien à proposer : une liste vide partagée (lue seulement par Interaction.GererColonne), sans allocation.
             if (!piece || !piece.Entree) return aucuneActionColonne;
             var actions = new System.Collections.Generic.List<ActionColonne>();

@@ -51,6 +51,8 @@ namespace Ranch
             joueur.DeplacementBloque = mains.Occupe || mains.Vehicule || mains.Monture || mains.Pancarte || mains.Siege || PoingsJoueur.KO;
             // En selle : les jauges du cheval en bas de l'écran (pas pendant un mini-jeu).
             interfaceJeu.AfficherMonture(mains.Monture && mains.Monture.EnSelle && !mains.MiniJeuEnCours ? mains.Monture : null);
+            // un menu vient de se fermer à cette image (par [E]) : cette touche ne fait rien d'autre (sinon elle le rouvrait)
+            if (Time.frameCount == MenuFlottant.ImageFermeture) return;
 
             var clavier = Keyboard.current;
             // Le sifflet, à pied ou à cheval : les bêtes sortent par la barrière ouverte.
@@ -137,6 +139,12 @@ namespace Ranch
             if (clavier != null && !mains.Occupe && ActionsJoueur.Poser && clavier[reglages.toucheLacherSeau].wasPressedThisFrame)
             {
                 // Lâchée en visant le pick-up : dans sa benne.
+                // Un objet porté (carton, meuble) : posé devant soi.
+                if (mains.Porte)
+                {
+                    mains.Porte.Lacher(joueur.transform);
+                    return;
+                }
                 var benneLachee = mains.PouleTenue && RayonVisee(new Ray(cameraJoueur.transform.position, cameraJoueur.transform.forward),
                     porteeInteraction, out RaycastHit viseeBenne) ? BennePoules.De(viseeBenne.collider) : null;
                 if (benneLachee)
@@ -178,7 +186,43 @@ namespace Ranch
             // Un véhicule exposé à vendre (parking d'un concessionnaire) : rien tant qu'il n'est pas acheté.
             if (cible != null && VehiculeEnVitrine.Bloque(cible)) cible = null;
             // la colonne des actions (ChoixActions) disparaît dès qu'on ne vise plus ce qui la proposait, ou qu'on a les mains prises
-            if (cible is not IActionsColonne || mains.Occupe || mains.PouleTenue) ChoixActions.Cacher();
+            if (cible is not IActionsColonne || mains.Occupe || mains.PouleTenue || mains.Porte) ChoixActions.Cacher();
+
+            // Un objet porté à deux mains (carton, meuble) : on ne fait rien d'autre que le ranger dans le coffre d'un véhicule ([E] : le
+            // menu du coffre s'ouvre) ou le poser.
+            if (mains.Porte)
+            {
+                interfaceJeu.AfficherConsigne(null);
+                // un menu ouvert (le coffre) : rien ici — sinon le [E] qui le ferme le rouvrait aussitôt (2026-11-28, Benjamin : « on ne peut
+                // pas faire retour avec E »)
+                if (mains.Occupe || mains.MenuOuvert)
+                {
+                    interfaceJeu.Viser(false);
+                    return;
+                }
+                var coffre = vise ? CoffreVehicule.Vise(impact.collider) : null;   // le coffre seulement, pas une portière
+                // ou la porte du coffre (le hayon) : elle s'ouvre, et l'objet va dans le coffre
+                PieceOuvrante hayon = null;
+                if (!coffre && vise)
+                {
+                    var vehiculeVise = impact.collider.GetComponentInParent<Vehicule>();
+                    hayon = vehiculeVise ? vehiculeVise.PorteDuCoffreVisee(mains) : null;
+                    if (hayon) coffre = CoffreVehicule.De(vehiculeVise);
+                }
+                if (coffre)
+                {
+                    string texteCoffre = coffre.Decrire(mains, out bool peutOuvrir);
+                    interfaceJeu.AfficherInvite(texteCoffre, peutOuvrir);
+                    if (peutOuvrir && clavier != null && clavier[toucheInteraction].wasPressedThisFrame)
+                    {
+                        if (hayon) hayon.Ouvrir();
+                        coffre.Interagir(mains);   // le menu : il glisse lui-même l'objet porté depuis la case « dans les mains »
+                    }
+                    return;
+                }
+                interfaceJeu.Viser(false);
+                return;
+            }
 
             // Une poule dans les bras : on ne fait rien d'autre que la poser.
             if (mains.PouleTenue)
@@ -216,6 +260,10 @@ namespace Ranch
             if (cible == null)
             {
                 interfaceJeu.Viser(false);
+                // (mesure provisoire, 2026-11-29 : « l'interaction avec la secrétaire ne marche pas » : [E] ne trouvait rien) : ce que touche le rayon
+                if (clavier != null && clavier[toucheInteraction].wasPressedThisFrame)
+                    Debug.Log(vise ? $"Ranch : [E] sur rien d'utilisable : le rayon touche « {impact.collider.name} » ({impact.collider.GetType().Name}, sous « {(impact.collider.transform.parent ? impact.collider.transform.parent.name : "-")} ») à {impact.distance:0.00} m"
+                                   : $"Ranch : [E] sur rien : le rayon ne touche rien à moins de {porteeInteraction:0.0} m");
                 return;
             }
 

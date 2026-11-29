@@ -28,6 +28,10 @@ namespace Ranch
         Image glisse;
         readonly List<CaseGlissable> casesStockage = new List<CaseGlissable>();
         readonly List<Image> imagesStockage = new List<Image>();
+        // La case « dans les mains » (2026-11-28, Benjamin : rien ne va tout seul dans le coffre ; l'objet porté à deux mains, qui n'est pas
+        // dans la barre, se glisse depuis elle) : à gauche du panneau, seulement pour le coffre d'un véhicule.
+        CaseGlissable caseMains;
+        Image imageMains;
 
         Stockage stockage;
         InventaireJoueur Inventaire => Mains.Inventaire;
@@ -46,6 +50,19 @@ namespace Ranch
             titre = FabriqueUI.Texte(Panneau, "Titre", "", 24, TextAnchor.MiddleCenter, Color.white);
             titre.fontStyle = FontStyles.Bold;
             rangee = FabriqueUI.Rect("Cases", Panneau);
+
+            // la case « dans les mains » : un panneau à elle, à gauche du panneau du rangement (placée dans PreparerCases)
+            var fondMains = FabriqueUI.Panneau(racine, "CaseMains", BordCase);
+            fondMains.raycastTarget = true;
+            FabriqueUI.Etirer(FabriqueUI.Panneau(fondMains.transform, "Fond", FondCase).rectTransform, EpaisseurBord);
+            imageMains = FabriqueUI.Panneau(fondMains.transform, "Image", Color.white);
+            imageMains.preserveAspect = true;
+            FabriqueUI.Etirer(imageMains.rectTransform, 6f);
+            caseMains = fondMains.gameObject.AddComponent<CaseGlissable>();
+            caseMains.menu = this;
+            caseMains.deLaMain = true;
+            caseMains.index = -1;
+            fondMains.gameObject.SetActive(false);
 
             glisse = FabriqueUI.Panneau(racine, "ObjetGlisse", Color.white);
             glisse.preserveAspect = true;
@@ -67,6 +84,9 @@ namespace Ranch
             FabriqueUI.Placer(Panneau, new Vector2(0.5f, 0.5f), Vector2.zero, taille);
             FabriqueUI.Placer(titre.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -Marge), new Vector2(taille.x, HauteurTitre));
             FabriqueUI.Placer(rangee, new Vector2(0.5f, 0f), new Vector2(0f, Marge), tailleCases);
+            // la case « dans les mains » : à gauche du panneau, à la hauteur de sa première rangée de cases
+            FabriqueUI.Placer((RectTransform)caseMains.transform, new Vector2(0.5f, 0.5f),
+                new Vector2(-taille.x / 2f - Ecart * 3f - Cote / 2f, taille.y / 2f - Marge - HauteurTitre - EspaceSousTitre - Cote / 2f), new Vector2(Cote, Cote));
 
             if (casesStockage.Count != nombre)
             {
@@ -119,6 +139,7 @@ namespace Ranch
                 c.index = i;
                 fond.raycastTarget = true;
             }
+            caseMains.gameObject.SetActive(stockage is CoffreVehicule);
             glisse.transform.SetAsLastSibling();
             stockage.Ouvert = true;
         }
@@ -130,6 +151,7 @@ namespace Ranch
             for (int i = 0; i < InventaireJoueur.NombreCases; i++) Inventaire.FondDeCase(i).raycastTarget = false;
             if (stockage) stockage.Ouvert = false;
             stockage = null;
+            if (caseMains) caseMains.gameObject.SetActive(false);
             base.Fermer();
         }
 
@@ -143,15 +165,43 @@ namespace Ranch
                 imagesStockage[i].enabled = objet != null;
                 imagesStockage[i].color = depart && depart.duStockage && depart.index == i ? ImageEstompee : Color.white;
             }
+            if (caseMains.gameObject.activeSelf)
+            {
+                var porte = Mains ? Mains.Porte : null;
+                imageMains.sprite = porte ? porte.Image : null;
+                imageMains.enabled = porte;
+                imageMains.color = depart == caseMains ? ImageEstompee : Color.white;
+            }
             return true;
         }
 
         // ───── Glisser-déposer ─────
 
-        IObjetInventaire Objet(CaseGlissable c) => c.duStockage ? stockage.Case(c.index) : Inventaire.Cases[c.index];
+        IObjetInventaire Objet(CaseGlissable c) => c.deLaMain ? (Mains ? Mains.Porte : null) : c.duStockage ? stockage.Case(c.index) : Inventaire.Cases[c.index];
 
-        IObjetInventaire Remplacer(CaseGlissable c, IObjetInventaire objet) =>
-            c.duStockage ? stockage.Remplacer(c.index, objet) : Inventaire.Remplacer(c.index, objet);
+        IObjetInventaire Remplacer(CaseGlissable c, IObjetInventaire objet)
+        {
+            if (!c.deLaMain) return c.duStockage ? stockage.Remplacer(c.index, objet) : Inventaire.Remplacer(c.index, objet);
+            // les mains : ce qu'on y met est porté (une affaire seulement) ; l'ancien objet porté en sort (une case du coffre le range)
+            var ancien = Mains.Porte;
+            if (ancien && objet != (IObjetInventaire)ancien) ancien.Ranger();
+            if (objet is ObjetTransportable affaire) affaire.Prendre(Mains);
+            return ancien;
+        }
+
+        // Ce déplacement est-il permis ? Les mains ne prennent qu'une affaire (carton, meuble), et seulement si elles ne tiennent rien de
+        // l'inventaire ; une affaire ne va jamais dans la barre d'inventaire.
+        bool Permis(CaseGlissable de, CaseGlissable vers)
+        {
+            var objet = Objet(de);
+            var remplace = Objet(vers);
+            bool VaDansLesMains(IObjetInventaire o) => o is ObjetTransportable && (Mains.Porte || ObjetTransportable.MainsPrises(Mains) == null);
+            if (vers.deLaMain && !VaDansLesMains(objet)) return false;
+            if (de.deLaMain && remplace != null && !VaDansLesMains(remplace)) return false;
+            if (!vers.duStockage && !vers.deLaMain && objet is ObjetTransportable) return false;
+            if (!de.duStockage && !de.deLaMain && remplace is ObjetTransportable) return false;
+            return true;
+        }
 
         public void Commencer(CaseGlissable c, PointerEventData evenement)
         {
@@ -163,7 +213,7 @@ namespace Ranch
             glisse.sprite = Inventaire.Image(objet);
             glisse.gameObject.SetActive(true);
             glisse.transform.position = evenement.position;
-            if (!c.duStockage) Inventaire.ImageDeCase(c.index).color = ImageEstompee;
+            if (!c.duStockage && !c.deLaMain) Inventaire.ImageDeCase(c.index).color = ImageEstompee;
         }
 
         public void Glisser(PointerEventData evenement)
@@ -177,6 +227,13 @@ namespace Ranch
             if (!depart || !EstOuvert || arrivee == depart) return;
             var objet = Objet(depart);
             if (objet == null) return;
+            // une affaire portée à deux mains (carton, meuble) ne va jamais dans la barre d'inventaire (ni par échange) ; les mains ne
+            // prennent qu'une affaire
+            if (!Permis(depart, arrivee))
+            {
+                SonsInterface.Sons.commun.refus.Jouer();
+                return;
+            }
             var deplace = Remplacer(arrivee, objet);
             Remplacer(depart, deplace);
             SonsInterface.Sons.commun.clic.Jouer();   // l'objet posé
@@ -185,9 +242,36 @@ namespace Ranch
         // Un clic sur un objet du rangement : il va dans la première case libre de l'inventaire (la plus à gauche).
         public void Cliquer(CaseGlissable c, PointerEventData evenement)
         {
-            if (!EstOuvert || depart || !c.duStockage || evenement.button != PointerEventData.InputButton.Left) return;
+            if (!EstOuvert || depart || evenement.button != PointerEventData.InputButton.Left) return;
+            // la case « dans les mains » : l'objet porté va dans la première case libre du coffre
+            if (c.deLaMain)
+            {
+                var porte = Mains.Porte;
+                if (!porte) return;
+                int libre = stockage.CaseLibre;
+                if (libre < 0) { SonsInterface.Sons.commun.refus.Jouer(); return; }
+                SonsInterface.Sons.commun.clic.Jouer();
+                stockage.Remplacer(libre, porte);
+                return;
+            }
+            if (!c.duStockage) return;
             var objet = stockage.Case(c.index);
             if (objet == null) return;
+            // une affaire (carton, meuble) : dans les mains, si elles sont libres
+            if (objet is ObjetTransportable affaire)
+            {
+                string pris = ObjetTransportable.MainsPrises(Mains);
+                if (pris != null)
+                {
+                    SonsInterface.Sons.commun.refus.Jouer();
+                    Inventaire.Annoncer(pris);
+                    return;
+                }
+                SonsInterface.Sons.commun.clic.Jouer();
+                stockage.Remplacer(c.index, null);
+                affaire.Prendre(Mains);
+                return;
+            }
             if (!Inventaire.APlace)
             {
                 SonsInterface.Sons.commun.refus.Jouer();
@@ -202,7 +286,7 @@ namespace Ranch
         // Fin du glisser (lâché n'importe où) : l'image disparaît, la case de départ redevient normale.
         public void Finir()
         {
-            if (depart && !depart.duStockage && Mains) Inventaire.ImageDeCase(depart.index).color = Color.white;
+            if (depart && !depart.duStockage && !depart.deLaMain && Mains) Inventaire.ImageDeCase(depart.index).color = Color.white;
             depart = null;
             if (glisse) glisse.gameObject.SetActive(false);
         }

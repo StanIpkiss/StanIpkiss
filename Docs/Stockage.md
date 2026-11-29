@@ -4,7 +4,7 @@ Dossier : `Assets/Ranch/Scripts/Stockage/` (`Stockage`, `Coffre`, `Armoire`) + `
 `Scripts/UI/CaseGlissable.cs`.
 Prefabs : `Prefabs/Stockage/Coffre` (un seul prefab pour tous les coffres), `Prefabs/Stockage/Armoire`.
 Générateur : `ConstructeurStockage` ; migrations `AjoutCoffresPoulaillers`, `AjoutCoffresPaturages`, `AjoutArmoire`.
-Relu le 2026-11-25 (coffre des box) ; 2026-11-18 (contenu des rangements sauvé) ; avant : 2026-10-16.
+Relu le 2026-11-28 (coffre des véhicules) ; 2026-11-25 (coffre des box) ; 2026-11-18 (contenu des rangements sauvé) ; avant : 2026-10-16.
 
 ## Stockage — base de tout rangement
 
@@ -33,6 +33,16 @@ Relu le 2026-11-25 (coffre des box) ; 2026-11-18 (contenu des rangements sauvé)
   panier, le seau et un sac de graines.
 - **Armoire** (8 cases, deux portes) : contre la maison du ranch (MaisonRanch, à droite de la porte) et sur le porche
   de Stanley. C'est par elle que passe le matériel des salariés (voir `Employes.md`). `Armoire.Toutes`.
+
+## Coffre d'un véhicule (2026-11-28)
+
+`CoffreVehicule` (`Scripts/Vehicules`) : le coffre d'un véhicule est un rangement (à mettre sur le prefab du véhicule ; le pick-up 4x4 le
+reçoit seul sur sa « Benne », 6 cases, `Stockage.Configurer`). **Seulement en visant le coffre** (la benne ; jamais depuis une portière).
+« Ouvrir : Benne (2/6) » ouvre le menu ; rien n'y va tout seul. Son menu a une case de plus, « dans les mains » (à gauche, `CaseGlissable.deLaMain`),
+pour glisser ce qu'on porte à deux mains. (`Stockage.Interagir` est virtuel depuis : `CoffreVehicule` le change.) **Ce qui est dans un coffre de véhicule se
+voit** à la place de sa case (les autres rangements cachent toujours leurs objets). Il garde
+aussi les affaires portées à deux mains (`ObjetTransportable`) : jamais vers la barre d'inventaire, un clic les remet dans les mains.
+Détail : `Demenagement.md`.
 
 ## MenuStockage (un MenuFlottant, voir `UI.md`)
 

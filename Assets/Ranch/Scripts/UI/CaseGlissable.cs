@@ -11,6 +11,8 @@ namespace Ranch
         public MenuStockage menu;
         // Vrai : une case du rangement ; faux : une case de l'inventaire.
         public bool duStockage;
+        // Vrai : la case « dans les mains » (l'objet porté à deux mains : carton, meuble ; menu d'un coffre de véhicule).
+        public bool deLaMain;
         public int index;
 
         public void OnBeginDrag(PointerEventData evenement) => menu.Commencer(this, evenement);

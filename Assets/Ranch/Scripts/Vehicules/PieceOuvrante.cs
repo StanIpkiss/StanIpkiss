@@ -22,7 +22,12 @@ namespace Ranch
         [Tooltip("On monte par cette pièce (la portière conducteur) : visée, elle propose « Monter » puis « Ouvrir / Fermer ».")]
         [SerializeField] bool entree;
 
+        [Tooltip("C'est la porte du coffre (le hayon) : visée, elle propose aussi d'ouvrir le coffre ou d'y ranger ce qu'on tient. Une pièce qui " +
+                 "tourne de côté (un hayon) l'est d'office.")]
+        [SerializeField] bool porteDuCoffre;
+
         public bool Entree => entree;
+        public bool PorteDuCoffre => porteDuCoffre || axe == Axe.DeCote;
 
         // Le regard tombe sur la pièce (sa boîte) : à quelle distance.
         public bool Visee(Ray rayon, out float distance)

@@ -1,0 +1,64 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/HabitantOeufsFox3.asset ».
+title: HabitantOeufsFox3
+---
+<<oublier_cartes>>
+<<jump HabitantOeufsFox3__normal>>
+===
+title: HabitantOeufsFox3__normal
+---
+<<jump HabitantOeufsFox3_c2>>
+===
+title: HabitantOeufsFox3_c2
+---
+<<if attend_oeufs_fox()>>
+    <<jump HabitantOeufsFox3_c3>>
+<<else>>
+    <<jump HabitantOeufsFox3_c7>>
+<<endif>>
+===
+title: HabitantOeufsFox3_c3
+---
+<<retenir_carte "HabitantOeufsFox3_c3">>
+Walt Harper: Ah, vous m'apportez les œufs des Fox ? #qui:bf38ac041987
+-> Les voici. <<if joueur_a_oeufs_fox()>> #visible:oeufs_fox_a_livrer
+    <<jump HabitantOeufsFox3_c4>>
+-> Pas encore.
+    <<jump HabitantOeufsFox3_c6>>
+===
+title: HabitantOeufsFox3_c4
+---
+<<livrer_oeufs_fox>>
+<<jump HabitantOeufsFox3_c5>>
+===
+title: HabitantOeufsFox3_c5
+---
+Walt Harper: Parfait, merci. Dites aux Fox que c'est reçu. #qui:bf38ac041987
+<<jump HabitantOeufsFox3_c6>>
+===
+title: HabitantOeufsFox3_c6
+---
+<<stop>>
+===
+title: HabitantOeufsFox3_c7
+---
+<<if a_recu_oeufs_fox()>>
+    <<jump HabitantOeufsFox3_c8>>
+<<else>>
+    <<jump HabitantOeufsFox3_c9>>
+<<endif>>
+===
+title: HabitantOeufsFox3_c8
+---
+Walt Harper: Merci encore pour les œufs. #qui:bf38ac041987
+<<jump HabitantOeufsFox3_c6>>
+===
+title: HabitantOeufsFox3_c9
+---
+Walt Harper: Bonjour. #qui:bf38ac041987
+<<jump HabitantOeufsFox3_c6>>
+===
+title: HabitantOeufsFox3__fin
+---
+<<stop>>
+===

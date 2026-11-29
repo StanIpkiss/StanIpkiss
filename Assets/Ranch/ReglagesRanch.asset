@@ -134,13 +134,13 @@ MonoBehaviour:
     genre: 0
     nombre: 2
     quantite: 1
-  - nom: "Livrer 6 \u0153ufs aux r\xE9sidences"
+  - nom: "Livrer 6 \u0153ufs \xE0 chaque habitant des r\xE9sidences"
     genre: 1
-    nombre: 2
+    nombre: 3
     quantite: 6
-  - nom: "Livrer des b\xEAtes aux Fox"
-    genre: 2
-    nombre: 2
+  - nom: "Aider un locataire \xE0 d\xE9m\xE9nager"
+    genre: 3
+    nombre: 1
     quantite: 1
   semainesContratFox: 8
   perteFoxParServiceManque: 10
@@ -149,7 +149,23 @@ MonoBehaviour:
   perteReedParServiceFox: 1
   statutRendezVousToujours: 20
   statutRendezVousRefuse: -20
-  habitantsDebiteursFox: []
+  habitantsDebiteursFox:
+  - {fileID: 6361796486850802820, guid: 88d1d2e070f3a204e88a425c9995ba19, type: 3}
+  - {fileID: 716680701390683157, guid: 800d0587e16cdd54e980732ef6dd9b0b, type: 3}
+  habitantsOeufsFox:
+  - {fileID: 5376586692988439235, guid: bcfcb3dcc166af04596569993f123c96, type: 3}
+  - {fileID: 7610576297552999702, guid: 5e1e182406ad7764d9e90b1b04ca67cb, type: 3}
+  - {fileID: 4191853771060519191, guid: 98ded00dfb249e441ac7b9f313e8e067, type: 3}
+  locataireDemenagement: {fileID: 5185635615044895340, guid: 6d2e19435e2b7554e9ac4ecf7b53be9b, type: 3}
+  affairesDemenagement:
+  - {fileID: 3706794579425398553, guid: aabf52b449eb5ef4b8dd85fd82f202fb, type: 3}
+  - {fileID: 3706794579425398553, guid: aabf52b449eb5ef4b8dd85fd82f202fb, type: 3}
+  - {fileID: 3706794579425398553, guid: aabf52b449eb5ef4b8dd85fd82f202fb, type: 3}
+  - {fileID: 3706794579425398553, guid: aabf52b449eb5ef4b8dd85fd82f202fb, type: 3}
+  - {fileID: 3706794579425398553, guid: aabf52b449eb5ef4b8dd85fd82f202fb, type: 3}
+  - {fileID: 3706794579425398553, guid: aabf52b449eb5ef4b8dd85fd82f202fb, type: 3}
+  - {fileID: 3176161108864686582, guid: df8db531d6ab25e4c97a950c46924e22, type: 3}
+  - {fileID: 3819425904724224361, guid: 7d00fe065ea7e0645b0716a31d6a8693, type: 3}
   gainReedVolVoiture: 5
   perteFoxVolVoitureVu: 10
   tempsForcerJour: 8

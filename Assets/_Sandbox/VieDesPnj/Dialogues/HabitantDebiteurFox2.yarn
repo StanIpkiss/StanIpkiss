@@ -1,0 +1,64 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/HabitantDebiteurFox2.asset ».
+title: HabitantDebiteurFox2
+---
+<<oublier_cartes>>
+<<jump HabitantDebiteurFox2__normal>>
+===
+title: HabitantDebiteurFox2__normal
+---
+<<jump HabitantDebiteurFox2_c2>>
+===
+title: HabitantDebiteurFox2_c2
+---
+<<if doit_aux_fox()>>
+    <<jump HabitantDebiteurFox2_c3>>
+<<else>>
+    <<jump HabitantDebiteurFox2_c7>>
+<<endif>>
+===
+title: HabitantDebiteurFox2_c3
+---
+<<retenir_carte "HabitantDebiteurFox2_c3">>
+Lyle Barnes: Vous venez pour l'argent des Fox ? #qui:611f9aa7ed5f
+-> Oui. Vous leur devez {somme_due_fox()}. #visible:habitant_peut_payer_fox
+    <<jump HabitantDebiteurFox2_c4>>
+-> Non, rien.
+    <<jump HabitantDebiteurFox2_c6>>
+===
+title: HabitantDebiteurFox2_c4
+---
+<<habitant_paie_fox>>
+<<jump HabitantDebiteurFox2_c5>>
+===
+title: HabitantDebiteurFox2_c5
+---
+Lyle Barnes: Tenez. Et dites-leur de me laisser tranquille. #qui:611f9aa7ed5f
+<<jump HabitantDebiteurFox2_c6>>
+===
+title: HabitantDebiteurFox2_c6
+---
+<<stop>>
+===
+title: HabitantDebiteurFox2_c7
+---
+<<if a_paye_fox()>>
+    <<jump HabitantDebiteurFox2_c8>>
+<<else>>
+    <<jump HabitantDebiteurFox2_c9>>
+<<endif>>
+===
+title: HabitantDebiteurFox2_c8
+---
+Lyle Barnes: J'ai déjà payé. Laissez-moi tranquille. #qui:611f9aa7ed5f
+<<jump HabitantDebiteurFox2_c6>>
+===
+title: HabitantDebiteurFox2_c9
+---
+Lyle Barnes: Bonjour. #qui:611f9aa7ed5f
+<<jump HabitantDebiteurFox2_c6>>
+===
+title: HabitantDebiteurFox2__fin
+---
+<<stop>>
+===
