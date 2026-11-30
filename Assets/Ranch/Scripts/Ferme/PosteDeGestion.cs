@@ -96,6 +96,9 @@ namespace Ranch
         bool modeRanger;
         int terrainAPoser;
         int poulaillerAPoser;
+        bool grangeAPoser;
+        // la bête du stock à mettre dans un pâturage (son rang dans ZoneRanch.BetesEnAttente + 1 ; 0 : aucune)
+        int beteAPoser;
         float rotationFantome;
         Vector2 centreFantome, tailleFantome;
         // L'aperçu de ce qu'on pose, à sa future place.
@@ -104,7 +107,7 @@ namespace Ranch
         public bool Ouvert => mains;
         // Le joueur a ouvert ce PC au moins une fois (pour le tutoriel : « regarder le PC »).
         public bool AEteOuvert { get; private set; }
-        bool EnPose => selection || terrainAPoser > 0 || poulaillerAPoser > 0;
+        bool EnPose => selection || terrainAPoser > 0 || poulaillerAPoser > 0 || grangeAPoser || beteAPoser > 0;
         // La caméra de la vue iso : la sienne, qui ne dessine que dans l'écran du moniteur (EcranPC.ContenuEcran).
         Camera cameraVue;
         public Camera CameraVue => cameraVue;
@@ -298,6 +301,8 @@ namespace Ranch
             selection = null;
             terrainAPoser = 0;
             poulaillerAPoser = 0;
+            grangeAPoser = false;
+            beteAPoser = 0;
             selectionDuStock = false;
             modeRanger = false;
             apercu.Cacher();
@@ -454,6 +459,8 @@ namespace Ranch
         {
             public int terrain;
             public int poulailler;
+            public bool grange;
+            public int bete;   // rang dans ZoneRanch.BetesEnAttente + 1 (0 : pas une bête)
             public Deplacable element;
         }
 
@@ -462,6 +469,8 @@ namespace Ranch
             var liste = new List<EntreeStock>();
             foreach (int niveau in zone.TerrainsEnAttente) liste.Add(new EntreeStock { terrain = niveau });
             foreach (int rang in zone.PoulaillersEnAttente) liste.Add(new EntreeStock { poulailler = rang });
+            for (int i = 0; i < zone.GrangesEnAttente; i++) liste.Add(new EntreeStock { grange = true });
+            for (int i = 0; i < zone.BetesEnAttente.Count; i++) liste.Add(new EntreeStock { bete = i + 1 });
             foreach (var element in zone.ElementsEnStock) liste.Add(new EntreeStock { element = element });
             return liste;
         }
@@ -469,7 +478,21 @@ namespace Ranch
         // Son nom, sa description, son image et sa catégorie (pour l'onglet Stock).
         public void Decrire(EntreeStock entree, out string nom, out string description, out Sprite image, out string categorie)
         {
-            if (entree.poulailler > 0)
+            if (entree.bete > 0 && entree.bete <= zone.BetesEnAttente.Count)
+            {
+                image = null;
+                nom = zone.BetesEnAttente[entree.bete - 1].Nom;
+                description = "";
+                categorie = "Bêtes";
+            }
+            else if (entree.grange)
+            {
+                image = reglages.imageGrange;
+                nom = "Grange";
+                description = Grange.DescriptionAuPC;
+                categorie = "Bâtiments";
+            }
+            else if (entree.poulailler > 0)
             {
                 var modele = Propriete.ModeleDePoulailler(entree.poulailler, propriete);
                 var emprise = modele ? modele.GetComponent<Deplacable>() : null;
@@ -482,7 +505,9 @@ namespace Ranch
             else if (entree.terrain > 0)
             {
                 var niveau = reglages.Niveau(entree.terrain);
-                image = propriete ? propriete.ModeleTerrain(entree.terrain).GetComponent<Deplacable>().Image : null;
+                var modeleTerrain = Propriete.ModeleDeTerrain(entree.terrain, propriete);
+                var empriseTerrain = modeleTerrain ? modeleTerrain.GetComponent<Deplacable>() : null;
+                image = empriseTerrain ? empriseTerrain.Image : null;
                 nom = $"Pâturage niveau {entree.terrain}";
                 description = $"{niveau.taille.x:0} × {niveau.taille.y:0} m · {niveau.maxBetes} bêtes max";
                 categorie = "Terrains";
@@ -505,6 +530,22 @@ namespace Ranch
         bool PreparerPose(EntreeStock entree)
         {
             frameClicUI = Time.frameCount;
+            if (entree.bete > 0)
+            {
+                if (entree.bete > zone.BetesEnAttente.Count || !reglages.modeleBovin) return false;
+                beteAPoser = entree.bete;
+                return true;
+            }
+            if (entree.grange)
+            {
+                if (!reglages.modeleGrange) return false;
+                Grange.EmpriseDe(reglages.modeleGrange.gameObject, out var centreGrange, out var tailleGrange);
+                grangeAPoser = true;
+                rotationFantome = AngleAligne(0f);
+                centreFantome = centreGrange;
+                tailleFantome = tailleGrange;
+                return true;
+            }
             if (entree.poulailler > 0)
             {
                 var modele = Propriete.ModeleDePoulailler(entree.poulailler, propriete);
@@ -518,9 +559,10 @@ namespace Ranch
             }
             if (entree.terrain > 0)
             {
-                if (!propriete) return false;
+                var modeleTerrain = Propriete.ModeleDeTerrain(entree.terrain, propriete);
+                var modele = modeleTerrain ? modeleTerrain.GetComponent<Deplacable>() : null;
+                if (!modele) return false;
                 terrainAPoser = entree.terrain;
-                var modele = propriete.ModeleTerrain(terrainAPoser).GetComponent<Deplacable>();
                 rotationFantome = AngleAligne(0f);
                 centreFantome = modele.CentreEmprise;
                 tailleFantome = modele.Emprise;
@@ -606,18 +648,20 @@ namespace Ranch
         // Un élément ou un terrain en main : son contour suit la souris ; clic pour poser, [R] pour tourner.
         void Poser(Vector3 sol, bool clic, bool tourner)
         {
+            if (beteAPoser > 0) { MettreBete(sol, clic); return; }
             if (tourner) rotationFantome = (rotationFantome + 90f) % 360f;
             var rotation = Quaternion.Euler(0f, rotationFantome, 0f);
             // La souris tient le centre de l'emprise : l'objet est placé en conséquence.
             Vector3 position = sol - rotation * new Vector3(centreFantome.x, 0f, centreFantome.y);
             var rectangle = Deplacable.EmpriseDe(position, rotationFantome, centreFantome, tailleFantome);
             bool valide = EstValide(rectangle);
-            nomAffiche = selection ? selection.Nom : poulaillerAPoser > 0 ? NomPoulailler(poulaillerAPoser) : $"le pâturage niveau {terrainAPoser}";
+            nomAffiche = selection ? selection.Nom : grangeAPoser ? Grange.NomAuPC : poulaillerAPoser > 0 ? NomPoulailler(poulaillerAPoser) : $"le pâturage niveau {terrainAPoser}";
             contour.enabled = true;
             Tracer(rectangle, valide ? couleurValide : couleurInvalide);
             var modele = selection ? selection.gameObject
+                : grangeAPoser ? (reglages.modeleGrange ? reglages.modeleGrange.gameObject : null)
                 : poulaillerAPoser > 0 ? (Propriete.ModeleDePoulailler(poulaillerAPoser, propriete) ? Propriete.ModeleDePoulailler(poulaillerAPoser, propriete).gameObject : null)
-                : propriete ? propriete.ModeleTerrain(terrainAPoser).gameObject : null;
+                : Propriete.ModeleDeTerrain(terrainAPoser, propriete) ? Propriete.ModeleDeTerrain(terrainAPoser, propriete).gameObject : null;
             apercu.Montrer(modele, position, rotation);
             if (!clic || !valide) return;
 
@@ -625,6 +669,13 @@ namespace Ranch
             {
                 if (selectionDuStock) zone.Sortir(selection);
                 selection.Poser(position, rotationFantome);
+            }
+            else if (grangeAPoser)
+            {
+                var grange = Instantiate(reglages.modeleGrange, position, rotation);
+                grange.name = NomLibre("Grange");
+                grange.MarquerAchetee();
+                zone.RetirerGrange();
             }
             else if (poulaillerAPoser > 0)
             {
@@ -635,11 +686,42 @@ namespace Ranch
             }
             else
             {
-                var terrain = Instantiate(propriete.ModeleTerrain(terrainAPoser), position, rotation);
+                var terrain = Instantiate(Propriete.ModeleDeTerrain(terrainAPoser, propriete), position, rotation);
                 terrain.name = NomDeTerrainLibre();
                 terrain.MarquerAchete();
                 zone.RetirerTerrain(terrainAPoser);
             }
+            contour.enabled = false;
+            Annuler();
+        }
+
+        // Une bête du stock (achetée au marché, 2026-11-29) : le pâturage sous la souris est entouré en vert s'il a de la place, en rouge
+        // sinon ; un clic l'y met (à un point au hasard dedans).
+        void MettreBete(Vector3 sol, bool clic)
+        {
+            apercu.Cacher();
+            if (beteAPoser > zone.BetesEnAttente.Count) { Annuler(); return; }
+            var enStock = zone.BetesEnAttente[beteAPoser - 1];
+            var survole = ElementSous(sol);
+            var paturage = survole ? survole.GetComponentInChildren<Paturage>() : null;
+            if (!paturage || !ZoneRanch.PaturageAuJoueur(paturage))
+            {
+                contour.enabled = false;
+                nomAffiche = enStock.Nom;
+                return;
+            }
+            int dedans = ZoneRanch.BetesDans(paturage);
+            bool place = dedans < paturage.CapaciteBetes;
+            string nomPaturage = string.IsNullOrEmpty(paturage.NomAffiche) ? survole.Nom : paturage.NomAffiche;
+            contour.enabled = true;
+            Tracer(survole.EmpriseActuelle, place ? couleurValide : couleurInvalide);
+            nomAffiche = place ? $"Mettre dans {nomPaturage} ({dedans}/{paturage.CapaciteBetes})" : $"{nomPaturage} : plus de place";
+            if (!clic || !place) return;
+            var sexe = (Bovin.Sexe)enStock.sexe;
+            var modele = reglages.modeleBovin.ModelePour(sexe) ?? reglages.modeleBovin;
+            var bete = Instantiate(modele, paturage.PointAleatoire(), Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+            bete.PreparerAchatAuPaturage(sexe, enStock.veau, paturage);
+            zone.RetirerBete(beteAPoser - 1);
             contour.enabled = false;
             Annuler();
         }

@@ -69,6 +69,27 @@ messages en clair, l'employé envoie son message, l'embaucher, le renvoyer). 1er
 **Jamais d'essai sur la carte principale** (Benjamin, 2026-11-25). Le 1er essai y avait figé Unity : `RouteVol` calculait des centaines d'itinéraires et un contrôle les rejetait
 tous ; maintenant la longueur est estimée d'abord, 12 itinéraires au plus, 400 ms au plus.
 
+## Les saisies de la banque (2026-11-29)
+
+Le même déroulé sert aux **saisies** de la dette (`Dette.md`) : `VolDeBetes.Visee` (la bête la plus chère) → quota 1, le chargeur ne
+prend qu'elle ; `VolsDesHill.LancerSaisie` (« Saisie des Hill ») ; partie avec eux : sa valeur retirée de la dette. Essai : « TOUT LANCER
+: la saisie des Hill » (`EssaiVolComplet.saisie`, la dette ajoutée à la scène).
+
+## Le pick-up coincé dans un portail (2026-11-29, 1er essai sur la carte principale)
+
+Journal : arrêt prévu en (4, 116), le pick-up coincé en (16, 107), soulevé à 2,2 m (monté sur quelque chose), après 41 s au pas.
+Correction : la grille hors route (`GrilleVehicule.Libre`) regarde de 0,2 à 2 m au-dessus du sol (avant : de 0,6 à 1,6 m, le bas d'un
+portail passait pour libre). Mesure ajoutée au journal `vol_carte.txt` : ce que la caisse du pick-up toucherait le long du chemin
+(`RouteVol.ObstaclesLe`, aller et retour, « obstacle » ou « IGNORÉ par la grille ») et, s'il est coincé, ce qui le touche
+(`VolDeBetes.CeQuiLeTouche`). Pas encore revu en jeu.
+
+**Conduite prudente, pour tout trajet hors route** (Benjamin : « il doit bien conduire, c'est pas juste une exception ; faut qu'il fasse
+attention aux collisions ») : `PiloteTrajet` regarde devant lui le long de son trajet (boîtes de sa largeur, 0,2 à 2 m du sol, portée
+`regardDevant` + 1,5 s de route), freine pour s'arrêter à `arretAvant` m, **contourne** un obstacle fixe (`GrilleVehicule.Vers`, détour
+jusqu'au premier point libre 6 m après), attend une bête ou une personne (`AttendQuelquun`). Pas de détour possible : arrêté, « coincé »
+au bout de 5 s pour le vol (le journal dit quoi est devant). Chaque obstacle vu et chaque détour vont dans `vol_carte.txt`.
+Réglages sur le composant (ajouté au pick-up au premier trajet).
+
 ## Pas encore
 
 Le racket de jour, les conséquences (respect des

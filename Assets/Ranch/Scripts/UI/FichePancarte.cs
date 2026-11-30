@@ -108,6 +108,7 @@ namespace Ranch
         {
             Lever();
             texte.gameObject.SetActive(true);
+            texteLibre = null;
             paturage = source;
             poulailler = null;
             premiere = 0;
@@ -119,10 +120,29 @@ namespace Ranch
         {
             Lever();
             texte.gameObject.SetActive(true);
+            texteLibre = null;
             poulailler = source;
             paturage = null;
             premiere = 0;
             sourceEcrite = null;   // le texte est à écrire tout de suite
+            pancarteEnMain.SetActive(true);
+        }
+
+        // Une planche qui écrit ce qu'on lui donne (2026-11-29 : la pancarte « À VENDRE » d'un commerce, PancarteCommerce) : « ecrire »
+        // est rappelé au plus 4 fois par seconde (le prix suit le respect, la caisse…).
+        System.Func<string> texteLibre;
+        Object sourceLibre;
+
+        public void Afficher(System.Func<string> ecrire, Object source)
+        {
+            Lever();
+            texte.gameObject.SetActive(true);
+            paturage = null;
+            poulailler = null;
+            cheval = null;
+            texteLibre = ecrire;
+            sourceLibre = source;
+            sourceEcrite = null;
             pancarteEnMain.SetActive(true);
         }
 
@@ -151,6 +171,8 @@ namespace Ranch
         // `fini` : appelé quand la fiche d'un cheval est revenue sur son panneau.
         public void Cacher(System.Action fini = null)
         {
+            texteLibre = null;
+            sourceLibre = null;
             paturage = null;
             poulailler = null;
             cheval = null;
@@ -201,6 +223,11 @@ namespace Ranch
             if (leve) TenirEnMain();
             // (La fiche d'un cheval s'écrit et se clique dans PlancheCheval.)
             if (cheval) return;
+            if (texteLibre != null)
+            {
+                if (EcritureDue(sourceLibre)) texte.text = Langue.T(texteLibre());
+                return;
+            }
             if (poulailler)
             {
                 EcrirePoulailler();

@@ -197,6 +197,9 @@ namespace Ranch
         {
             vu = 0f;
             vise = null;
+            // (2026-11-29, Benjamin : « l'employé s'en va, il ne faut pas ») : l'employé d'une boutique du joueur ne fuit pas, n'appelle pas et
+            // ne s'en mêle pas quand son patron se bat (contre ceux qui rackettent la boutique) : il reste à son poste
+            if (CommerceAVendre.EstEmployeDuJoueur(racine)) { etat = "employé du joueur : reste à son poste"; return; }
             // il lui a déjà parlé (ou l'a frappé), et l'autre continue : il appelle
             if (confrontes.Remove(Cle(acte))) { reagis.Add(acte); Mesurer(acte, "l'a revu continuer → appelle"); Appeler(acte); return; }
             reagis.Add(acte);

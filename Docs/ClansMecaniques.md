@@ -81,6 +81,70 @@ proposées, dont beaucoup ont été changées ou refusées depuis. En cas de dou
 - **Acheter un commerce** : l'argent + assez de **renommée** ; le **respect** du clan propriétaire change seulement le prix (2026-11-14,
   voir « Respect des clans et renommée »). **Toujours à vendre** (validé le 2026-11-14 : « le jeu, c'est d'avoir un gros empire et de le
   grossir ») : pas d'occasion à attendre. Les chiffres (seuils, prix) : à faire avec Benjamin, il ne les a pas encore.
+- **Un commerce possédé (validé le 2026-11-29, « que ça rapporte de l'argent, ça c'est sûr »)** : il **rapporte de l'argent** chaque
+  semaine, plus **les avantages de sa boutique** ; et il a un **inconvénient** : **on peut attaquer tes commerces**, et si tu ne les
+  défends pas, **tu perds de l'argent** (« posséder et défendre en même temps »). La boucle visée : **Gagner → Posséder → Défendre**, le
+  joueur passe de « je fais » à « je fais faire » puis « je décide ». Encore à trancher : posséder une boutique (vêtements…) ne doit pas
+  tuer l'enjeu de ce qu'elle vend (piste de Benjamin : très chère, beaucoup d'heures de jeu) ; qui attaque, pourquoi, comment on défend.
+  Pas de racket par dialogue (« un dialogue qui dit “paie-moi”, c'est pas fun ») : une attaque se JOUE, comme le vol des Hill.
+- **Les armes tuent (validé le 2026-11-29)** : « malheureusement, il faut que ça tue », mais « intelligemment » : les conséquences
+  (shérif, police, tuer un habitant…) sont à concevoir. **Le joueur a ses hommes** qui protègent ses commerces : au fil du jeu, il gagne
+  du respect, se sent puissant, a de la protection, peut acheter. La boucle doit aller vers ça. Comment on défend : à trouver.
+- **Qui attaque (validé le 2026-11-29, « ça me paraît solide »)** : un clan **te protège quand tu le sers, t'attaque quand tu le
+  gênes** (ton respect chez lui) ; comme aider l'un fâche son rival, **il y a toujours un clan contre toi**, choisi par tes alliances ;
+  plus ta renommée monte, plus ses attaques sont grosses. Chaque clan attaque selon ce qu'il veut (proposé : Hill cassent en ville, Fox
+  pressent pour racheter à bas prix, Reed braquent et volent). Mais Benjamin : **« il faut que la ville soit vivante ; les clans ne
+  font rien, on ne peut rien faire avec eux »** : c'est le manque principal.
+- **L'image du jeu (validée le 2026-11-29, « c'est ce que j'ai en tête »)** : chaque clan donne ce dont on a besoin pour grossir —
+  **Fox : acheter** (terres, maisons, commerces), **Reed : des hommes et des armes**, **Hill : la loi** (le shérif ferme les yeux, la
+  banque prête) ; toujours un clan contre soi, qui attaque son territoire. Boucle : gagner → acheter (il faut un clan) → servir un clan
+  (son rival se fâche) → le rival attaque → défendre (hommes, armes, loi : encore un clan) → plus gros. Manque encore (Benjamin) : un
+  **dilemme** dans la production et la vente (« je vendais mes œufs, j'attendais : pas de contrainte ») ; pousser « défendre ».
+  Prochaine étape proposée : un **petit prototype jouable** d'une défense de commerce.
+- **Défendre = le RACKET (validé le 2026-11-29)** : les hommes du clan du quartier viennent réclamer leur part chaque semaine ; payer ou
+  refuser ; refusé, ils annoncent quand ils reviennent te punir, chaque clan à sa façon (Hill « inconnus » la nuit, Reed qui cassent).
+  **Pas les Fox** (corrigé le 2026-11-29, Benjamin : « on n'en a jamais parlé » ; j'avais ajouté de moi-même des Fox qui font fuir les
+  clients et proposent de racheter : retiré).
+  **Jamais de boutique fermée** (Benjamin : « ça pénalise trop »). **Les employés défendent** (le ranch ET les boutiques), et, **à
+  partir d'un seuil de renommée, le joueur peut ARMER ses employés** (le même seuil pour le ranch et les boutiques) ; un commerçant
+  armé **ne démissionne pas** quand on le rackette. Le seuil et le détail des armes : plus tard (système des armes).
+  **Changé le 2026-11-29 : on arme un employé selon SA LOYAUTÉ** (« le seuil de loyauté, c'est le mieux »), plus la renommée : on
+  n'arme que quelqu'un de fidèle ; la loyauté monte (payé, défendu avec lui) et baisse (pas payé, laissé seul face au racket) ; plus
+  tard, un employé peu loyal pourra trahir. **La défense n'est pas encore bonne (Benjamin : « A, B et C, tout l'ensemble »)** : le
+  combat lui-même, la situation (pas de tension, pas de scène), le rythme. À retravailler ensemble.
+- **LA SCÈNE DU RACKET, validée le 2026-11-29 (« on peut partir sur ça »)** ; Benjamin : « l'IA est trop lente, trop calme ; fais
+  quelque chose de propre ». Ils sont **pressés et sûrs d'eux** (marche ~2 m/s, ils courent dès que ça chauffe, regardent toujours
+  quelqu'un). 1. **L'arrivée en voiture** (s'arrête net, portières) ; joueur loin : message de l'employé « Patron, ils sont là ».
+  2. **Des rôles visibles** : le chef au comptoir face à l'employé, le gros bras collé à l'employé, le guetteur à la porte qui fixe le
+  joueur. 3. **Le face-à-face** (dialogue du chef dès que le joueur entre) : la tension monte seule s'il tarde (le gros bras bouscule
+  l'employé, le guetteur s'approche) ; payer (ça retombe) / tenir tête (marche s'il est connu ou si l'employé est armé : ils reculent en
+  promettant de revenir) / refuser sèchement ou frapper (bagarre). 4. **La bagarre** : les trois foncent ensemble ; s'il prend le dessus,
+  l'un s'en prend à l'employé ; tous au sol : défendu (ils reviendront plus nombreux) ; joueur au sol : caisse vidée, ils repartent en
+  voiture. 5. **L'employé armé** : il sort son arme, tout se fige, le chef : « Doucement… on repassera quand ton patron sera là », ils
+  reculent sans le quitter des yeux. 6. ~~Les Fox~~ : **RETIRÉ le 2026-11-29. LES FOX NE RACKETTENT JAMAIS LES BOUTIQUES** (Benjamin : « les Fox
+  ne vont jamais aller voir les boutiques et demander de l'argent ; on n'en a jamais parlé ; il faut l'enlever »). Le racket : Hill et
+  Reed seulement.
+  Tout mesuré dans le journal (vitesses, temps). Hors de ce morceau : le ressenti du combat, les vraies armes (Benjamin va donner un
+  pack d'armes).
+- **Décidé le 2026-11-29 (la suite)** : les **armes plus tard** (un vrai petit système avec le shérif, gros morceau) ; on avance **petit
+  à petit**, dans une **scène d'essai** pour prototyper : **d'abord seulement ACHETER un commerce** (« il faut que ce soit satisfaisant
+  et bien dans la boucle »), ensuite défendre.
+- **L'achat d'un commerce (en conception, 2026-11-29)** : déroulé proposé : repérer (pancarte « À VENDRE » sur la façade) → visiter →
+  la fiche (prix, recette par semaine, clan du quartier, ton prix selon ton respect) → signer → les clés en main → **ton nom sur la
+  façade** (le moment de puissance) → la première recette à vider. **Validé : C**, tout se passe SUR PLACE, au commerce, avec **un agent
+  des Fox** qui te reçoit (les Fox restent ceux qui vendent ; leur prix suit ton respect chez eux).
+  **La signature (validé : A + B)** : le joueur **trace sa signature à la souris** sur le contrat (vue plongée, comme les pancartes),
+  puis **une courte scène** : l'agent tamponne, poignée de main, les clés.
+  **Quels commerces (validé le 2026-11-29 : « les deux, ça peut être bien »)** : des **commerces vides** (locaux à vendre, à
+  remplir) ET des **commerces qui tournent déjà** sur la carte, qu'on peut racheter. **Le commerçant d'un commerce racheté travaille
+  pour le joueur** (validé le 2026-11-29, « pour l'instant »). **Un local vide (validé : B)** : le joueur **choisit ce qu'il devient
+  dans une courte liste** (garage, bar, boutique…), chaque type avec son coût d'installation, sa recette et son avantage ; il embauche
+  un commerçant, puis le commerce tourne comme un commerce racheté (un seul système pour les deux ; pas de gestion de l'intérieur).
+  **Gérer ses commerces : sur le PC** (validé), depuis **le PC de n'importe lequel de ses terrains** ; et **un petit PC dans chaque
+  boutique** (près de la caisse) qui ne gère QUE ce commerce. **Le personnel (validé le 2026-11-29)** : un commerce qui tournait garde son
+  commerçant, qui travaille pour le joueur (salaire) ; un local vide : **on recrute au PC de la boutique (choix A)** dans une liste de
+  candidats (salaire, qualité), le choisi arrive à pied et prend son poste. À tester. Encore ouvert : lesquels
+  sur la carte.
 - **Devenir le boss d'un clan** : il faut **100 de notoriété** chez lui, puis **tuer son chef**.
   - **À 100** : les hommes du clan le suivent ; le chef tué, **il prend sa place** et **tout ce qui appartient au clan** : Fox → l'agence,
     donc **toutes les terres à vendre**, les résidences, la villa ; Hill → leurs commerces de la ville, la banque, l'armurerie, le bureau
@@ -111,7 +175,8 @@ proposées, dont beaucoup ont été changées ou refusées depuis. En cas de dou
   proposé, pas confirmé).
 - ~~La dette : l'ordre des conséquences~~ → **validé le 2026-11-13** : 1re échéance manquée = pénalité seulement ; 2e = saisie de sa bête
   la plus chère ; ensuite une saisie par semaine manquée, jusqu'à ce qu'il paie (valeur de la bête retirée de la dette). Pas de date
-  limite : la dette reste tant qu'elle n'est pas payée. Saisies PAS ENCORE CODÉES.
+  limite : la dette reste tant qu'elle n'est pas payée. **Codées le 2026-11-29** (`Dette.md`) : une saisie se passe comme un vol de bêtes
+  (payer, se battre, laisser faire), pour la bête la plus chère ; partie avec eux, sa valeur est retirée de la dette.
 - Le côté négatif (ce qu'un clan fait quand il déteste le joueur : descentes…).
 - Après avoir pris un clan, la rivalité qui freinait disparaît-elle (proposé : « tu ES ce clan ») ?
 - Plus tard : la **fidélité** des employés (sous un seuil, ils trahissent).

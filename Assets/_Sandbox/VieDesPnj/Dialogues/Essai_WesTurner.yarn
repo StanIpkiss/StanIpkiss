@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_WesTurner.asset ».
+title: Essai_WesTurner
+---
+<<oublier_cartes>>
+<<jump Essai_WesTurner__normal>>
+===
+title: Essai_WesTurner__normal
+---
+<<jump Essai_WesTurner_c6>>
+===
+title: Essai_WesTurner_c3
+---
+<<retenir_carte "Essai_WesTurner_c3">>
+Wes Turner: Tu parles au chef, pas à moi. #qui:edeff7c96522
+-> D'accord.
+    <<jump Essai_WesTurner_c5>>
+-> …
+    <<jump Essai_WesTurner_c4>>
+===
+title: Essai_WesTurner_c4
+---
+<<stop>>
+===
+title: Essai_WesTurner_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_WesTurner_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_WesTurner_c7>>
+<<else>>
+    <<jump Essai_WesTurner_c3>>
+<<endif>>
+===
+title: Essai_WesTurner_c7
+---
+<<retenir_carte "Essai_WesTurner_c7">>
+Wes Turner: Quoi encore ? #qui:edeff7c96522
+-> Rien.
+    <<jump Essai_WesTurner_c9>>
+-> …
+    <<jump Essai_WesTurner_c8>>
+===
+title: Essai_WesTurner_c8
+---
+<<stop>>
+===
+title: Essai_WesTurner_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_WesTurner__fin
+---
+<<stop>>
+===

@@ -22,8 +22,42 @@ namespace Ranch.Editeur
             else ConstruireEssaiVolComplet();
             var vols = Object.FindAnyObjectByType<VolsDesHill>();
             if (!vols) return;
+            RegerEssaiSaisie(false);
             Selection.activeGameObject = vols.gameObject;
             EditorApplication.EnterPlaymode();
+        }
+
+        // (2026-11-29 : les saisies de la banque) la même scène, la dette en plus : les Hill viennent SAISIR la bête la plus chère ; sa
+        // valeur est retirée de la dette s'ils partent avec. [F8] > Missions : « Semaine suivante sans payer », « Saisie maintenant ».
+        [OutilRanch("Ranch/Essais/TOUT LANCER : la saisie des Hill (dette pas payée)")]
+        static void ToutLancerSaisie()
+        {
+            if (ApresLePlay(ToutLancerSaisie)) return;
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!CreerPrefabVol()) return;
+            if (File.Exists(CheminEssaiVolComplet)) EditorSceneManager.OpenScene(CheminEssaiVolComplet);
+            else ConstruireEssaiVolComplet();
+            var vols = Object.FindAnyObjectByType<VolsDesHill>();
+            if (!vols) return;
+            RegerEssaiSaisie(true);
+            Selection.activeGameObject = vols.gameObject;
+            Debug.Log("Ranch : essai de la saisie : Play. Les Hill viennent saisir la bête la plus chère au bout de 6 s ; partie avec eux, sa valeur est retirée de la dette (console, [F8] > Missions).");
+            EditorApplication.EnterPlaymode();
+        }
+
+        // La dette dans la scène (pour la saisie) et le choix vol / saisie de l'essai ; la scène enregistrée si elle a changé.
+        static void RegerEssaiSaisie(bool saisie)
+        {
+            bool change = false;
+            if (saisie && !Object.FindAnyObjectByType<Dette>()) { new GameObject("Dette envers les Hill").AddComponent<Dette>(); change = true; }
+            var essai = Object.FindAnyObjectByType<EssaiVolComplet>();
+            if (essai)
+            {
+                var so = new SerializedObject(essai);
+                var p = so.FindProperty("saisie");
+                if (p != null && p.boolValue != saisie) { p.boolValue = saisie; so.ApplyModifiedPropertiesWithoutUndo(); change = true; }
+            }
+            if (change) EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
         }
 
         [OutilRanch("Ranch/Essais/Refaire la scène du vol complet")]

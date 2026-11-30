@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Jesse Reed
+  m_EditorClassIdentifier: 
+  nom: Jesse Reed
+  identifiant: 63c61fca438f
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: 1c478241f1dab534a97686a8873968f7, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: dd6cbc00807091d45bea15a3e966dfad, type: 3}
+  clan: 0
+  tete: {fileID: 919132149155446097, guid: 1386297937753814c8ff78009a239b95, type: 3}
+  haut: {fileID: 919132149155446097, guid: 541772c5f0e471344a257e864ac7589f, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: f9aa9cb660ac70f4d8e83860e81b7c2d, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: 996ae993364151a45bd2192f33723c4a, type: 3}
+  chapeau: {fileID: 919132149155446097, guid: ea824cdfa58515646b20e6c24eaee1f8, type: 3}
+  cheveux: {fileID: 0}
+  barbe: {fileID: 919132149155446097, guid: c45f8af3c20a44142af64280e46f3ab4, type: 3}
+  lunettes: {fileID: 0}
+  peau: 1
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.627451, g: 0.4862745, b: 0.30588236, a: 1}
+  couleurHaut: {r: 0.41960785, g: 0.16470589, b: 0.18039216, a: 1}
+  couleurPantalon: {r: 0.17254902, g: 0.22745098, b: 0.30980393, a: 1}
+  couleurChaussures: {r: 0.41568628, g: 0.41568628, b: 0.40784314, a: 1}
+  couleurChapeau: {r: 0.47843137, g: 0.47843137, b: 0.47058824, a: 1}
+  taille: 1.004496
+  corpulence: 0.082553804
+  carrure: 0.47554892
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

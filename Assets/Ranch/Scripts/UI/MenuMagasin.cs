@@ -143,7 +143,11 @@ namespace Ranch
             // (ici, au magasin, ou livré dans une de ses propriétés) ; l'achat payé, c'est « livrerA » (index du choix) qui le donne.
             public List<Destination> livraisons;
             public Action<int> livrerA;
-        }
+            // (2026-11-29, les bêtes du marché : « une fenêtre qui dit où les envoyer, les options ce sont mes terrains ») : la question de
+            // ce choix (« {0} » = le produit ; vide : « Où récupérer {0} ? ») ; chaque lieu qui n'est pas « sur la carte » est un bouton ;
+            // demanderLieu : la question est posée même s'il n'y a qu'un lieu.
+            public string questionLivraison;
+            public bool demanderLieu;        }
 
         public class Destination
         {

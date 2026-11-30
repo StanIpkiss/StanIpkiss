@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_RoyMercer.asset ».
+title: Essai_RoyMercer
+---
+<<oublier_cartes>>
+<<jump Essai_RoyMercer__normal>>
+===
+title: Essai_RoyMercer__normal
+---
+<<jump Essai_RoyMercer_c6>>
+===
+title: Essai_RoyMercer_c3
+---
+<<retenir_carte "Essai_RoyMercer_c3">>
+Roy Mercer: Tu parles au chef, pas à moi. #qui:2f56fe840428
+-> D'accord.
+    <<jump Essai_RoyMercer_c5>>
+-> …
+    <<jump Essai_RoyMercer_c4>>
+===
+title: Essai_RoyMercer_c4
+---
+<<stop>>
+===
+title: Essai_RoyMercer_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_RoyMercer_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_RoyMercer_c7>>
+<<else>>
+    <<jump Essai_RoyMercer_c3>>
+<<endif>>
+===
+title: Essai_RoyMercer_c7
+---
+<<retenir_carte "Essai_RoyMercer_c7">>
+Roy Mercer: Quoi encore ? #qui:2f56fe840428
+-> Rien.
+    <<jump Essai_RoyMercer_c9>>
+-> …
+    <<jump Essai_RoyMercer_c8>>
+===
+title: Essai_RoyMercer_c8
+---
+<<stop>>
+===
+title: Essai_RoyMercer_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_RoyMercer__fin
+---
+<<stop>>
+===

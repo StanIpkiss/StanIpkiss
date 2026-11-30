@@ -740,7 +740,10 @@ namespace Ranch
             Case(livraison, 0f, 0f, L, H);
             FabriqueUI.Etirer(StyleRanch.Arrondi(livraison, "Voile", new Color(0.1f, 0.06f, 0.04f, 0.45f), 1.6f).rectTransform);
             bool ranchs = produit.livraisons.Exists(d => d.surCarte);
-            int n = ranchs ? 2 : 1;
+            // un bouton par lieu qui n'est pas sur la carte (« Au magasin » ; les terrains du joueur pour les bêtes du marché), puis « Choisir mon ranch »
+            var boutons = new List<int>();
+            for (int i = 0; i < produit.livraisons.Count; i++) if (!produit.livraisons[i].surCarte) boutons.Add(i);
+            int n = boutons.Count + (ranchs ? 1 : 0);
             const float lc = 580f, hb = 64f, ecart = 14f, haut = 120f;
             float hc = haut + n * (hb + ecart) + 24f;
             float x = (L - lc) / 2f, y = (H - hc) / 2f;
@@ -748,15 +751,16 @@ namespace Ranch
             var carte = StyleRanch.Surface(livraison, "Carte", TexturesCommerce.Papier(lc, hc, 12f, Fond, FondBas, Filet));
             Case(carte.rectTransform, x, y, lc, hc);
             var c = carte.rectTransform;
-            var titre = Ecrire(c, string.Format(Langue.T("Où récupérer {0} ?"), Langue.T(nom)), 30, Encre, StyleRanch.Titre, TextAlignmentOptions.Center);
+            var titre = Ecrire(c, string.Format(Langue.T(string.IsNullOrEmpty(produit.questionLivraison) ? "Où récupérer {0} ?" : produit.questionLivraison), Langue.T(nom)), 30, Encre, StyleRanch.Titre, TextAlignmentOptions.Center);
             Case(titre.rectTransform, 30f, 32f, lc - 60f, 46f);
             titre.enableAutoSizing = true;
             titre.fontSizeMin = 20f;
             titre.fontSizeMax = 30f;
             Case(FabriqueUI.Panneau(c, "Trait", Trait).rectTransform, 40f, 98f, lc - 80f, 1.5f);
             choixLivraison.Clear();
-            choixLivraison.Add(BoutonLivraison(c, produit.livraisons[0].nom, 0, 50f, haut, lc - 100f, hb));
-            if (ranchs) choixLivraison.Add(BoutonLivraison(c, "Choisir mon ranch", ChoisirSurLaCarte, 50f, haut + hb + ecart, lc - 100f, hb));
+            for (int k = 0; k < boutons.Count; k++)
+                choixLivraison.Add(BoutonLivraison(c, produit.livraisons[boutons[k]].nom, boutons[k], 50f, haut + k * (hb + ecart), lc - 100f, hb));
+            if (ranchs) choixLivraison.Add(BoutonLivraison(c, "Choisir mon ranch", ChoisirSurLaCarte, 50f, haut + boutons.Count * (hb + ecart), lc - 100f, hb));
             livraison.SetAsLastSibling();
             animations.SetAsLastSibling();
         }
@@ -981,7 +985,7 @@ namespace Ranch
             var produit = magasin ? magasin.Catalogue().Find(p => p.nom == nom) : null;
             if (produit == null || produit.refus != null) { SonsInterface.Sons.commun.refus.Jouer(); return; }
             // plusieurs lieux où le récupérer (ici, ses propriétés) : on demande d'abord où
-            if (!produit.vente && produit.livraisons != null && produit.livraisons.Count > 1 && produit.livrerA != null)
+            if (!produit.vente && produit.livraisons != null && (produit.livraisons.Count > 1 || (produit.demanderLieu && produit.livraisons.Count > 0)) && produit.livrerA != null)
             {
                 SonsInterface.Sons.commun.clic.Jouer();
                 OuvrirLivraison(produit, nom, combien);

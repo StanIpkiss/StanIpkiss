@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_TyReed.asset ».
+title: Essai_TyReed
+---
+<<oublier_cartes>>
+<<jump Essai_TyReed__normal>>
+===
+title: Essai_TyReed__normal
+---
+<<jump Essai_TyReed_c6>>
+===
+title: Essai_TyReed_c3
+---
+<<retenir_carte "Essai_TyReed_c3">>
+Ty Reed: Tu parles au chef, pas à moi. #qui:17dac161e3a1
+-> D'accord.
+    <<jump Essai_TyReed_c5>>
+-> …
+    <<jump Essai_TyReed_c4>>
+===
+title: Essai_TyReed_c4
+---
+<<stop>>
+===
+title: Essai_TyReed_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_TyReed_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_TyReed_c7>>
+<<else>>
+    <<jump Essai_TyReed_c3>>
+<<endif>>
+===
+title: Essai_TyReed_c7
+---
+<<retenir_carte "Essai_TyReed_c7">>
+Ty Reed: Quoi encore ? #qui:17dac161e3a1
+-> Rien.
+    <<jump Essai_TyReed_c9>>
+-> …
+    <<jump Essai_TyReed_c8>>
+===
+title: Essai_TyReed_c8
+---
+<<stop>>
+===
+title: Essai_TyReed_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_TyReed__fin
+---
+<<stop>>
+===

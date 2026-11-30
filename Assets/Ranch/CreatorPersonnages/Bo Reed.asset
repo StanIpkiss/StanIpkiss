@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Bo Reed
+  m_EditorClassIdentifier: 
+  nom: Bo Reed
+  identifiant: 2b8e35339010
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: 6690bf6785ed5ca4b9886d783ab44e9b, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: 33c787b0328fdc0469ca40d885d48750, type: 3}
+  clan: 0
+  tete: {fileID: 919132149155446097, guid: 1386297937753814c8ff78009a239b95, type: 3}
+  haut: {fileID: 919132149155446097, guid: d11b2643fd808c04c9763a7389fb495b, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: f9aa9cb660ac70f4d8e83860e81b7c2d, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: da906f1e3f993894f826b2084e636dc0, type: 3}
+  chapeau: {fileID: 0}
+  cheveux: {fileID: 0}
+  barbe: {fileID: 919132149155446097, guid: 76b4f544bf8ba6b48a0cbd1ec9afe78f, type: 3}
+  lunettes: {fileID: 919132149155446097, guid: 4d330602e564f0446a1f3bc157b114f3, type: 3}
+  peau: 5
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.5411765, g: 0.5294118, b: 0.50980395, a: 1}
+  couleurHaut: {r: 0.2901961, g: 0.41568628, b: 0.5411765, a: 1}
+  couleurPantalon: {r: 0.37254903, g: 0.37254903, b: 0.3647059, a: 1}
+  couleurChaussures: {r: 0.13333334, g: 0.13333334, b: 0.13333334, a: 1}
+  couleurChapeau: {r: 0.35686275, g: 0.3882353, b: 0.21568628, a: 1}
+  taille: 0.9744526
+  corpulence: -0.27889237
+  carrure: -0.7033546
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

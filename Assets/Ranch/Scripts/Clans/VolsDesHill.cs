@@ -61,8 +61,16 @@ namespace Ranch
                     prevenu = true;
                     Prevenir();
                 }
+                // une SAISIE partie avec la bête : sa valeur est retirée de la dette, dès le départ (payés ou repoussés : rien)
+                if (saisieEnCours && !saisieComptee && enCours.EtapeEnCours == VolDeBetes.Etape.Parti && enCours.Visee && enCours.DansLaRemorque(enCours.Visee))
+                {
+                    saisieComptee = true;
+                    Dette.RetirerSaisie(valeurSaisie, nomSaisie);
+                    Noter($"saisie : {nomSaisie} est partie, sa valeur ({valeurSaisie} $) est retirée de la dette");
+                }
                 if (enCours.Termine)
                 {
+                    saisieEnCours = false;
                     Noter("tout est retiré");
                     enCours.Retirer();
                     enCours = null;
@@ -81,6 +89,17 @@ namespace Ranch
                 string refus = Lancer();
                 etat = refus == null ? "le vol reprend (partie rechargée)" : $"le vol ne reprend pas : {refus}";
                 Noter(etat);
+                return;
+            }
+            // une SAISIE demandée par la banque (deux échéances manquées de suite) : ils viennent dès que l'heure le permet (en journée),
+            // une tentative par jour si la route manque
+            if (saisiesDemandees > 0 && !temps.HeureFigee && temps.Heure >= Reglages.heuresVolBetes.x && temps.Heure < Reglages.heuresVolBetes.y
+                && jourEssaiSaisie != temps.Jour)
+            {
+                jourEssaiSaisie = temps.Jour;
+                string refus = LancerSaisie();
+                etat = refus == null ? "ils viennent saisir une bête" : $"la saisie n'a pas pu se faire : {refus}";
+                Noter($"jour {temps.Jour} : {etat}");
                 return;
             }
             if (temps.HeureFigee || dernierTirage == temps.Jour) return;
@@ -128,6 +147,79 @@ namespace Ranch
             return fort ? r.chanceVolFort : r.chanceVolFaible;
         }
 
+        // ───── Les SAISIES de la banque (2026-11-29 ; Dette : dès la 2e échéance manquée de suite, une par semaine manquée) : comme un vol
+        // (Benjamin : option 3, « comme un vol » : payer, se battre, laisser faire), mais pour LA BÊTE LA PLUS CHÈRE du joueur ; partie avec
+        // eux : sa valeur est retirée de la dette. ─────
+        [SerializeField] int saisiesDemandees;
+        int jourEssaiSaisie = -1;
+        bool saisieEnCours, saisieComptee;
+        int valeurSaisie;
+        string nomSaisie;
+
+        public static void DemanderSaisie()
+        {
+            if (!instance) { Debug.LogWarning("Ranch : saisie demandée, mais pas de « Vols des Hill » dans la scène."); return; }
+            instance.saisiesDemandees++;
+            instance.Noter($"la banque demande une saisie ({instance.saisiesDemandees} en attente)");
+        }
+
+        public static int SaisiesDemandees => instance ? instance.saisiesDemandees : 0;
+
+        // La valeur d'une bête (son prix d'achat : adulte, sinon veau).
+        public static int Valeur(Bovin b) => !b ? 0 : b.PrixAchatAdulte > 0 ? b.PrixAchatAdulte : b.PrixAchatVeau;
+
+        // La bête la plus chère du joueur, dans un pâturage (pas sauvage, pas avec lui).
+        static Bovin LaPlusChere()
+        {
+            Bovin choisie = null;
+            foreach (var b in Bovin.Toutes)
+            {
+                if (!b || !b.Paturage || b.Sauvage || b.AvecLeJoueur || !b.Paturage.Contient(b.transform.position)) continue;
+                if (!choisie || Valeur(b) > Valeur(choisie)) choisie = b;
+            }
+            return choisie;
+        }
+
+        string LancerSaisie()
+        {
+            if (enCours) return "un vol est déjà en cours";
+            var r = Reglages;
+            if (!r.prefabVolDesHill) return "ReglagesRanch > Prefab Vol Des Hill est vide";
+            var bete = LaPlusChere();
+            if (!bete) { saisiesDemandees = 0; return "aucune bête à saisir (la saisie est oubliée)"; }
+            var route = RouteVol.Trouver(bete.Paturage, out string refus);
+            if (route == null) return $"« {bete.Paturage.name} » : {refus}";
+            var objet = Instantiate(r.prefabVolDesHill, route.naissance, route.sens);
+            objet.name = "Saisie des Hill";
+            var vol = objet.GetComponent<VolDeBetes>();
+            vol.Preparer(bete.Paturage, route);
+            vol.Visee = bete;
+            vol.Evenement += Noter;
+            if (!vol.Lancer()) { vol.Retirer(); return "la saisie n'a pas démarré"; }
+            enCours = vol;
+            prevenu = false;
+            saisiesDemandees--;
+            saisieEnCours = true;
+            saisieComptee = false;
+            valeurSaisie = Valeur(bete);
+            nomSaisie = bete.Nom;
+            dernierVol = temps ? temps.Jour : 0;
+            Noter($"SAISIE : ils viennent prendre {bete.Nom} (valeur {Valeur(bete)} $) à « {bete.Paturage.name} »");
+            return null;
+        }
+
+        // Essai ([F8]) : une saisie tout de suite.
+        public string EssaiSaisie()
+        {
+            if (!temps) temps = FindAnyObjectByType<Temps>();
+            saisiesDemandees++;
+            string refus = LancerSaisie();
+            if (refus != null) saisiesDemandees = Mathf.Max(0, saisiesDemandees - 1);
+            etat = refus == null ? "saisie (essai)" : $"saisie refusée : {refus}";
+            Noter(etat);
+            return refus;
+        }
+
         // Le vol commence. Null : ils viennent ; sinon pourquoi non.
         string Lancer()
         {
@@ -162,6 +254,9 @@ namespace Ranch
                 dernierVol = temps ? temps.Jour : 0;
                 Noter($"ils viennent à « {p.name} » ({n} bêtes) : partent de ({route.naissance.x:0},{route.naissance.z:0}), s'arrêtent en ({route.arret.x:0},{route.arret.z:0}), "
                       + $"hors route {route.versArret.Count * 2} m à l'aller, {route.versRoute.Count * 2} m au retour ; recherche {route.duree} ms");
+                // (mesure du 2026-11-29 : le pick-up restait coincé dans un portail) ce que le pick-up toucherait sur son chemin hors route
+                Noter($"(mesure) chemin hors route, aller ({route.versArret[0].x:0},{route.versArret[0].z:0}) → ({route.arret.x:0},{route.arret.z:0}) ; il toucherait :\n    {RouteVol.ObstaclesLe(route.versArret)}");
+                Noter($"(mesure) retour ; il toucherait :\n    {RouteVol.ObstaclesLe(route.versRoute)}");
                 return null;
             }
             return refus;
@@ -265,13 +360,14 @@ namespace Ranch
 
         // ───── La sauvegarde (un vol en cours n'est pas sauvé : ses bêtes le sont, il ne reprend pas) ─────
 
-        // jour du dernier vol, jour du dernier tirage, un vol en cours (1 : il reprend au chargement, par la route)
+        // jour du dernier vol, jour du dernier tirage, un vol en cours (1 : il reprend au chargement, par la route ; 2 : une saisie en cours,
+        // redemandée), les saisies en attente
         public static int[] Instantane()
         {
             if (!instance) return null;
             var v = instance.enCours;
             bool enRoute = v && v.EtapeEnCours != VolDeBetes.Etape.Parti && v.EtapeEnCours != VolDeBetes.Etape.Repousse && v.EtapeEnCours != VolDeBetes.Etape.Attend;
-            return new[] { instance.dernierVol, instance.dernierTirage, enRoute ? 1 : 0 };
+            return new[] { instance.dernierVol, instance.dernierTirage, enRoute ? (v.EstUneSaisie ? 2 : 1) : 0, instance.saisiesDemandees };
         }
 
         // Une bête du joueur au moment de sauvegarder : 0 rien de spécial ; 1 volée (partis avec elle : pas sauvée) ; 2 dans leur remorque,
@@ -292,6 +388,8 @@ namespace Ranch
             instance.dernierVol = valeurs[0];
             instance.dernierTirage = valeurs[1];
             if (valeurs.Length > 2 && valeurs[2] == 1) instance.reprendreA = Time.time + 4f;
+            instance.saisiesDemandees = valeurs.Length > 3 ? valeurs[3] : 0;
+            if (valeurs.Length > 2 && valeurs[2] == 2) instance.saisiesDemandees++;   // la saisie en cours revient (elle repart de la route)
         }
     }
 }

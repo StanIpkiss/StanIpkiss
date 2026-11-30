@@ -68,6 +68,7 @@ namespace Ranch
             vie.Touche += Touche;
             vie.KoDebut += TomberKO;
             vie.KoFin += Relever;
+            vie.Meurt += Mourir;
         }
 
         Animator Anim => animator ? animator : animator = GetComponentInChildren<Animator>();
@@ -76,16 +77,17 @@ namespace Ranch
 
         // ───── ce que les autres demandent ─────
 
-        // Le joueur le frappe.
-        public void PrendreCoup(float degats, Transform frappeur, Mains mains)
+        // Le joueur le frappe (arme : une balle, 2026-11-30 : elle peut TUER, Vie.Mort ; un K.O. au sol peut encore être tué).
+        public void PrendreCoup(float degats, Transform frappeur, Mains mains, bool arme = false)
         {
-            if (etatActuel == Etat.KO) return;
-            // une agression (un délit que les autres voient), une fois toutes les 2 s
+            if (vie.Mort || (etatActuel == Etat.KO && !arme)) return;
+            // une agression (un délit que les autres voient), une fois toutes les 2 s ; une balle s'entend de loin
             if (Time.time - derniereAgression > 2f)
             {
                 derniereAgression = Time.time;
                 var clan = StatutSocial.ClanIci(this);
-                Delits.Ponctuel(new Delit(GenreDelit.Agression, clan, clan == Clan.Aucun ? 0f : 5f, 10f), frappeur, 1.5f, transform);
+                Delits.Ponctuel(arme ? new Delit(GenreDelit.Agression, clan, clan == Clan.Aucun ? 0f : 10f, 40f)
+                                     : new Delit(GenreDelit.Agression, clan, clan == Clan.Aucun ? 0f : 5f, 10f), frappeur, 1.5f, transform);
             }
             // il s'en souvient : il a peur du joueur, il s'en méfie (sa mémoire ; ses dialogues le lisent)
             var dialogue = GetComponentInChildren<DialoguePnj>();
@@ -97,16 +99,22 @@ namespace Ranch
             }
             dernierFrappeur = frappeur;
             // en combat, il pare parfois (selon son caractère)
-            bool pare = EnCombat && Random.value < ChanceGarde;
+            bool pare = EnCombat && !arme && Random.value < ChanceGarde;
             vie.Garde = pare;
-            vie.Encaisser(degats, frappeur);
+            vie.Encaisser(degats, frappeur, arme);
             vie.Garde = false;
-            if (vie.EstKO || etatActuel != Etat.Rien) return;
+            if (vie.EstKO) return;
+            // (2026-11-30) il tient une arme (ArmePnj) : il encaisse, mais ne part ni aux poings ni en courant ; c'est celui qui le
+            // commande (le racket) qui décide
+            if (ArmePnj.Tient(transform)) return;
+            // une balle : on ne charge pas un homme armé à mains nues ; il fuit (sauf ceux qui ne fuient jamais)
+            if (arme && !NeFuitPas && etatActuel == Etat.Combat) { Fuir(frappeur); return; }
+            if (etatActuel != Etat.Rien) return;
             // un témoin qui appelait lâche son appel
             var temoin = TemoinPnj.De(transform);
             if (temoin) temoin.Interrompre();
-            // il se défend, ou il fuit
-            if (NeFuitPas || Random.value < Mathf.Clamp01(Caractere.ChanceSeBattre * 1.3f)) Engager(frappeur, mains);
+            // il se défend, ou il fuit (une balle : il fuit)
+            if (NeFuitPas || (!arme && Random.value < Mathf.Clamp01(Caractere.ChanceSeBattre * 1.3f))) Engager(frappeur, mains);
             else Fuir(frappeur);
         }
 
@@ -228,11 +236,29 @@ namespace Ranch
             enGarde = false;
             PrendreCorps();
             Jouer(EtatDeplacement, 0.2f);
+            // (2026-11-30, Benjamin : « l'employé s'en va, ce n'est pas bon : il faut qu'il ait peur, mais qu'il reste dans le magasin ») :
+            // l'employé d'une boutique du joueur ne sort pas en courant : il recule d'un pas ou deux, face au danger, et reste à son poste
+            if (CommerceAVendre.EstEmployeDuJoueur(Corps ? Corps.transform : transform))
+            {
+                etat = "a peur : recule, reste dans la boutique";
+                Corps.Courir(false);
+                if (loinDe)
+                {
+                    var loin = Vector3.ProjectOnPlane(transform.position - loinDe.position, Vector3.up);
+                    if (loin.sqrMagnitude < 0.0001f) loin = -transform.forward;
+                    Corps.AllerA(transform.position + loin.normalized * 1.4f, -loin);   // deux pas en arrière, puis face au danger
+                }
+                Debug.Log($"Ranch : {name} (employé du joueur) a peur : il recule et reste dans la boutique.");
+                return;
+            }
             var dir = Vector3.ProjectOnPlane(transform.position - (loinDe ? loinDe.position : transform.position - transform.forward), Vector3.up).normalized;
             var p = QuartierResidentiel.AuSol(transform.position + dir * 15f, transform.position.y);
             Corps.Courir(true);
             Corps.AllerA(p);
         }
+
+        // Il arrête de se battre aux poings (il sort une arme : ArmePnj).
+        public void Cesser(string pourquoi) { if (etatActuel == Etat.Combat || etatActuel == Etat.Fuite) Finir(pourquoi); }
 
         void Finir(string pourquoi)
         {
@@ -266,8 +292,8 @@ namespace Ranch
         {
             etatActuel = Etat.KO;
             etat = "K.O.";
-            // le joueur l'a mis K.O. : une bagarre gagnée, ça se sait (la renommée)
-            if (dernierFrappeur && dernierFrappeur.GetComponentInParent<Joueur>())
+            // le joueur l'a mis K.O. : une bagarre gagnée, ça se sait (la renommée) ; pas un mort (ce n'est pas une bagarre)
+            if (!vie.Mort && dernierFrappeur && dernierFrappeur.GetComponentInParent<Joueur>())
                 Renommee.Changer(dernierFrappeur, R ? R.renommeeBagarreGagnee : 1f);
             impactA = -1f;
             PrendreCorps();
@@ -275,6 +301,31 @@ namespace Ranch
             Corps.Courir(false);
             Jouer(EtatKO, 0.1f);
         }
+
+        // MORT (2026-11-30, l'arme de poing) : il reste au sol (Dying_1, joué au K.O.) ; plus rien ne le fait bouger, parler ni regarder ;
+        // c'est un MEURTRE (les témoins le voient et l'entendent de loin ; le shérif, plus tard).
+        void Mourir()
+        {
+            if (etatActuel != Etat.KO) TomberKO();
+            etat = "mort";
+            Debug.Log($"Ranch : {name} est mort.", this);
+            if (dernierFrappeur && dernierFrappeur.GetComponentInParent<Joueur>())
+            {
+                var clan = StatutSocial.ClanIci(this);
+                Delits.Ponctuel(new Delit(GenreDelit.Meurtre, clan, clan == Clan.Aucun ? 0f : 30f, 40f), dernierFrappeur, 3f, transform);
+            }
+            var racine = DialoguePnj.RacineDe(transform);
+            eteints.Clear();
+            foreach (var b in racine.GetComponentsInChildren<MonoBehaviour>(true))
+                if (b.enabled && (b is RegardConversation || b is TemoinPnj || b is CerveauPnj || b is FlanerPnj || b is DialoguePnj || b is RoutineCommercant))
+                {
+                    b.enabled = false;
+                    eteints.Add(b);
+                }
+        }
+
+        // ce que sa mort a éteint (l'essai le relève : Remettre)
+        readonly System.Collections.Generic.List<MonoBehaviour> eteints = new System.Collections.Generic.List<MonoBehaviour>();
 
         void Relever()
         {
@@ -334,6 +385,8 @@ namespace Ranch
         public void Remettre()
         {
             vie.Remettre();
+            foreach (var b in eteints) if (b) b.enabled = true;
+            eteints.Clear();
             Finir("calme");
         }
     }

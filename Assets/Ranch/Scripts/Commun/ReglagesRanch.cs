@@ -423,6 +423,24 @@ namespace Ranch
 
         // (2026-11-14, Benjamin : « le PNJ doit vraiment se battre, donc il faut un système de combat ; le joueur peut attaquer aussi avec ses
         // poings » ; K.O. sans mort, garde au clic droit ; Docs/Combat.md)
+        [Section("Armes")]
+        [Tooltip("Le prefab du pistolet (Objets/Pistolet, « Créer le prefab du pistolet ») : ses dégâts, son chargeur et sa tenue se règlent dessus.")]
+        public Pistolet prefabPistolet;
+        // LES ARMES DES PNJ (2026-11-30, Benjamin : « l'employé armé braque les clans et se défend ; arme aussi ceux qui rackettent ; je veux
+        // voir une situation où ça dégénère » ; ArmePnj). Valeurs PROPOSÉES, à juger en jeu.
+        [Tooltip("PNJ armé : secondes entre deux tirs.")]
+        [Min(0.1f)] public float cadenceTirPnj = 0.9f;
+        [Tooltip("PNJ armé : il ne tire qu'une fois le bras levé, puis attend encore tant de secondes avant son premier tir.")]
+        [Min(0f)] public float delaiPremierTirPnj = 0.4f;
+        [Tooltip("PNJ armé : la chance de toucher sa cible de près (3 m) et de loin (25 m).")]
+        [Range(0f, 1f)] public float precisionPnjPres = 0.6f, precisionPnjLoin = 0.15f;
+        [Tooltip("PNJ armé, une balle qui touche : la chance qu'elle soit dans la tête.")]
+        [Range(0f, 1f)] public float chanceTetePnj = 0.1f;
+        [Tooltip("Une balle d'un PNJ sur un autre PNJ : vie enlevée au corps (100 = une vie pleine) et à la tête.")]
+        [Min(0f)] public float degatsBallePnj = 40f, degatsTetePnj = 100f;
+        [Tooltip("Une balle d'un PNJ sur le JOUEUR : vie enlevée. Le joueur tombe K.O. à 0 (il ne meurt pas : pas encore de mort du joueur).")]
+        [Min(0f)] public float degatsBalleJoueur = 25f;
+
         [Section("Combat à mains nues")]
         [Tooltip("Vie qu'enlève un coup de poing du joueur.")]
         [Min(0f)] public float degatsPoingJoueur = 15f;
@@ -456,8 +474,21 @@ namespace Ranch
         // (2026-11-13, Benjamin : « il faut que le joueur soit proche du PNJ pour avoir une conversation »)
         [Tooltip("Distance (m) jusqu'à laquelle le joueur peut lancer une conversation avec un PNJ.")]
         [Min(0.5f)] public float distanceConversation = 2.5f;
-        [Tooltip("Pendant une conversation, le joueur s'éloigne plus loin que ça (m) : elle s'arrête.")]
+        [Tooltip("Distance (m) de référence du face-à-face d'un PNJ qui aborde le joueur (le chef du racket lui parle à 1 m de moins).")]
         [Min(1f)] public float distanceFinConversation = 6f;
+        // (2026-11-30, Benjamin : « quand le joueur ne peut pas choisir, qu'il puisse se déplacer dans une zone autour de l'interlocuteur ;
+        // s'il s'éloigne, le dialogue disparaît, quand il se rapproche, il réapparaît ») ; une réplique sans choix passe toute seule
+        // (2026-11-30, Benjamin : « il faut vraiment s'éloigner pour qu'il s'enlève ; 2 mètres, ça suffit ») : remplace distanceZoneDialogue (6 m)
+        [Tooltip("Pendant une conversation, le joueur s'éloigne de tant de mètres DE PLUS qu'au début de la conversation : le dialogue se cache (il revient quand il se rapproche).")]
+        [Min(0.5f)] public float metresZoneDialogue = 2f;
+        [Tooltip("Plus loin que ça (m) : la conversation se termine (on pourra lui reparler).")]
+        [Min(2f)] public float distanceAbandonDialogue = 20f;
+        [Tooltip("Un coup ou un tir à moins de tant de mètres du joueur : la conversation en cours se termine (2026-11-30).")]
+        [Min(0f)] public float distanceCombatDialogue = 25f;
+        [Tooltip("Après un combat près du joueur, aucune conversation ne commence pendant tant de secondes.")]
+        [Min(0f)] public float secondesSansDialogueApresCombat = 6f;
+        [Tooltip("Une réplique sans choix reste au moins ce temps (s) avant la suivante (puis selon sa longueur, jusqu'au maximum de lecture).")]
+        [Min(0.5f)] public float lectureRepliqueSeule = 1.8f;
 
         [Section("Terrains")]
         [Tooltip("Nombre max de terrains (pâturages) de la propriété au niveau 1, celui de départ compris.")]
@@ -598,15 +629,58 @@ namespace Ranch
         [Tooltip("Les modèles (prefabs Prefabs/Poulailler/PoulaillerPetit, PoulaillerMoyen, PoulaillerGrand) des poulaillers vendus chez Reed, " +
                  "installés depuis le PC (Propriete.ModeleDePoulailler : quand la scène n'a pas de Propriete). Remplis tout seuls dans l'éditeur.")]
         public Poulailler[] modelesPoulailler;
+        [Tooltip("Les modèles (prefabs Prefabs/Paturage/TerrainNiveau1 à 4) des pâturages vendus par le vendeur de pâturages, installés depuis le PC " +
+                 "(Propriete.ModeleDeTerrain : quand la scène n'a pas de Propriete, comme la carte principale). Remplis tout seuls dans l'éditeur.")]
+        public Paturage[] modelesTerrain;
+        [Tooltip("La grange vendue chez Reed (2026-11-29, prix PROVISOIRE, pas validé) : livrée au stock du terrain du joueur, posée depuis son PC, vide.")]
+        public int prixGrange = 800;
+        [Tooltip("Le modèle de la grange vendue (prefab Prefabs/Ferme/Grange). Rempli tout seul dans l'éditeur.")]
+        public Grange modeleGrange;
+        [Tooltip("Son image au PC et dans la boutique (facultatif).")]
+        public Sprite imageGrange;
+        [Tooltip("Le prefab des bêtes (Prefabs/Animaux/Bovin) : une bête achetée au marché attend dans le stock du terrain, et le PC la crée " +
+                 "dans le pâturage choisi. Rempli tout seul dans l'éditeur.")]
+        public Bovin modeleBovin;
 
 #if UNITY_EDITOR
         // Les modèles des poulaillers, remplis une fois depuis leurs prefabs (2026-11-18 : vendus chez Reed dans la carte principale).
+        // Aussi (2026-11-29) les modèles des pâturages et le foin vendu chez Reed.
         public void RemplirModelesPoulailler()
         {
             if (!prefabVehiculeJoueur)
             {
                 prefabVehiculeJoueur = UnityEditor.AssetDatabase.LoadAssetAtPath<Vehicule>("Assets/Ranch/Prefabs/Vehicules/PickUp4x4.prefab");
                 if (prefabVehiculeJoueur) UnityEditor.EditorUtility.SetDirty(this);
+            }
+            if (!modeleBovin)
+            {
+                modeleBovin = UnityEditor.AssetDatabase.LoadAssetAtPath<Bovin>("Assets/Ranch/Prefabs/Animaux/Bovin.prefab");
+                if (modeleBovin) UnityEditor.EditorUtility.SetDirty(this);
+            }
+            if (!modeleGrange)
+            {
+                modeleGrange = UnityEditor.AssetDatabase.LoadAssetAtPath<Grange>("Assets/Ranch/Prefabs/Ferme/Grange.prefab");
+                if (modeleGrange) UnityEditor.EditorUtility.SetDirty(this);
+            }
+            if (!foinVendu)
+            {
+                foinVendu = UnityEditor.AssetDatabase.LoadAssetAtPath<Nourriture>("Assets/Ranch/Nourritures/FoinMoyen.asset");
+                if (foinVendu) UnityEditor.EditorUtility.SetDirty(this);
+            }
+            if (modelesTerrain == null || modelesTerrain.Length < 4 || !System.Array.TrueForAll(modelesTerrain, m => m))
+            {
+                var terrains = new Paturage[4];
+                bool tous = true;
+                for (int i = 0; i < terrains.Length; i++)
+                {
+                    terrains[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<Paturage>($"Assets/Ranch/Prefabs/Paturage/TerrainNiveau{i + 1}.prefab");
+                    if (!terrains[i]) tous = false;
+                }
+                if (tous)
+                {
+                    modelesTerrain = terrains;
+                    UnityEditor.EditorUtility.SetDirty(this);
+                }
             }
             if (modelesPoulailler != null && modelesPoulailler.Length == 3 && System.Array.TrueForAll(modelesPoulailler, m => m)) return;
             string[] noms = { "PoulaillerPetit", "PoulaillerMoyen", "PoulaillerGrand" };
@@ -813,11 +887,68 @@ namespace Ranch
         [Tooltip("Ramasseur : secondes pour dégager et ramasser un œuf.")]
         [Min(0.1f)] public float secondesParOeufEmploye = 1.2f;
 
+        [Section("Commerces possédés")]
+        [Tooltip("La LOYAUTÉ qu'il faut à un employé pour qu'on puisse l'ARMER (2026-11-29, Benjamin : « le seuil de loyauté, c'est le mieux » ; " +
+                 "le même pour les boutiques et, plus tard, le ranch). FICTIF.")]
+        [Range(0f, 100f)] public float loyautePourArmer = 60f;
+        [Tooltip("Loyauté d'un employé de boutique : gagnée à chaque salaire payé ; gagnée quand le joueur défend sa boutique avec lui ; perdue " +
+                 "par jour quand on lui doit plus d'une semaine ; perdue quand sa boutique est saccagée sans que le joueur la défende. FICTIFS.")]
+        public float loyautePaye = 5f, loyauteDefendu = 10f, loyauteParJourImpaye = 5f, loyauteSaccage = 15f;
+        [Tooltip("Ce que coûte d'armer un employé ($). FICTIF (le vrai prix viendra avec le système des armes).")]
+        [Min(0)] public int prixArmerEmploye = 300;
+        // LE PROFIL DE L'EMPLOYÉ ARMÉ (2026-11-30, Benjamin : c'est SON CARACTÈRE qui décide ce qu'il fait face au racket ; profils validés :
+        // peureux, prudent, dur ; pas assez fidèle, même un dur fait comme un peureux). Seuils PROPOSÉS.
+        [Tooltip("Employé armé : à partir de cette PEUR (son caractère, 0-100), il est PEUREUX : il braque en tremblant, baisse son arme dès qu'ils sortent les leurs et les laisse prendre la caisse ; il ne tire jamais.")]
+        [Range(0, 100)] public int peurPeureux = 65;
+        [Tooltip("Employé armé : à partir de ce TEMPÉRAMENT, et avec une peur au plus `peurMaxDur`, il est DUR : s'ils sortent une arme, il tire le premier. Entre les deux : PRUDENT (il braque, ne tire que si on lui tire dessus).")]
+        [Range(0, 100)] public int temperamentDur = 60;
+        [Range(0, 100)] public int peurMaxDur = 40;
+        [Tooltip("Employé armé : sous cette LOYAUTÉ envers le joueur, il ne risque pas sa vie pour sa caisse (il fait comme un peureux).")]
+        [Range(0f, 100f)] public float loyautePourRisquerSaVie = 60f;
+        [Tooltip("Le joueur absent, face à l'employé armé : la chance que le clan recule sans sortir ses armes, selon son profil (peureux, prudent, dur).")]
+        [Range(0f, 1f)] public float clanReculePeureux = 0f;
+        [Range(0f, 1f)] public float clanReculePrudent = 0.5f;
+        [Range(0f, 1f)] public float clanReculeDur = 0.8f;
+        [Tooltip("Ce qu'un LOCAL VIDE acheté peut devenir (Docs/CommercesPossedes.md) : nom, coût d'installation, recette par semaine, avantage. " +
+                 "Chiffres et avantages FICTIFS (les avantages ne sont pas encore appliqués en jeu).")]
+        public TypeCommerce[] typesCommerce =
+        {
+            new TypeCommerce("Garage", 3000, 450, "Tes véhicules réparés gratuitement"),
+            new TypeCommerce("Bar", 2500, 500, "Les rumeurs de la ville"),
+            new TypeCommerce("Boutique de vêtements", 4000, 350, "Tes vêtements à prix coûtant"),
+            new TypeCommerce("Épicerie", 2000, 300, "Tes œufs rachetés plus cher"),
+        };
+
+        [Tooltip("Les candidats qu'on peut recruter au PC d'une boutique (choix A) : nom, personnage, salaire demandé, qualité. FICTIFS ; leurs " +
+                 "personnages sont créés par la scène d'essai de l'achat d'un commerce.")]
+        public CandidatCommerce[] candidatsCommerce =
+        {
+            new CandidatCommerce("Dale Porter", 120, 0.8f, 30f),
+            new CandidatCommerce("Rita Gomez", 170, 1f, 45f),
+            new CandidatCommerce("Hank Ellison", 240, 1.25f, 35f),
+        };
+
+        public CandidatCommerce TrouverCandidat(string nom)
+        {
+            if (candidatsCommerce == null || string.IsNullOrEmpty(nom)) return null;
+            foreach (var c in candidatsCommerce) if (c != null && c.nom == nom) return c;
+            return null;
+        }
+
+        public TypeCommerce TrouverTypeCommerce(string nom)
+        {
+            if (typesCommerce == null || string.IsNullOrEmpty(nom)) return null;
+            foreach (var t in typesCommerce) if (t != null && t.nom == nom) return t;
+            return null;
+        }
+
         [Section("Achat de foin (marchand)")]
         [Tooltip("Prix d'un stock de foin chez le marchand.")]
         public int prixStockFoin = 10;
         [Tooltip("Quantité d'un stock acheté (200 = une benne pleine).")]
         public float foinParAchat = 200f;
+        [Tooltip("Le foin vendu chez Reed Feed & Supply (carte principale), livré dans la grange du terrain du joueur. Rempli tout seul (foin moyen).")]
+        public Nourriture foinVendu;
 
         [Section("Véhicules (conduite)")]
         [Tooltip("Vitesse max (m/s).")]

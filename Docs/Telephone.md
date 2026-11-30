@@ -1,6 +1,6 @@
 # Le téléphone de John
 
-Relu le 2026-11-27 (message du 2e pâturage) ; 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
+Relu le 2026-11-29 (employés des boutiques : contacts et messages du racket) ; 2026-11-27 (message du 2e pâturage) ; 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
 compile ; pas vu en jeu.
 
 ## Ce que Benjamin a décidé (2026-11-18)
@@ -75,6 +75,16 @@ trois bulles sont écrites par le code (`BullesRetardBanque`), pas dans l'édite
 `TelephoneJoueur.Contacts` : Stanley, la banque, puis **chaque employé recruté** (son `Nom`) ; renvoyé ou démissionnaire, il n'y est plus (ses anciens
 messages reviennent s'il est repris). La page se refait quand la liste change ; au-delà de 6 contacts, les lignes se serrent. Message « les Hill volent »
 d'un employé : clé `vol_hill|nom|jour|loyal|bêtes`, bulles par le code (`BullesVolHill`) ; qui l'envoie : `VolDeBetes.md`, « Prévenir ».
+
+## Les employés des boutiques (2026-11-29)
+
+Benjamin : « les messages, je t'ai dit que ça va dans le téléphone ; quand on recrute un employé, on a le contact ; je ne veux pas juste
+un message en interface, je veux un message dans les messages des contacts ». `Contacts` : aussi **chaque employé d'une boutique du
+joueur** (`CommerceAVendre.Equipe` des commerces achetés, pas en route ; le commerçant d'origine compris). Messages du racket
+(`RacketClan.Prevenir`) : `EnvoyerBoutique(employé, sorte, clan, montant)`, clé `boutique|nom|numéro|sorte|clan|montant` (le numéro
+rend chaque message unique), bulles par le code (`BullesBoutique`) : « arrivent » (le clan est là, joueur loin), « caisse » (ils ont
+vidé la caisse : combien), « part » (la part de la semaine prise : combien), « arme » (il les a fait partir). Sauvés avec les autres
+messages. **Règle : un PNJ qui prévient le joueur lui écrit sur le téléphone, jamais une ligne à l'écran.**
 
 ## Préparer (une fois)
 

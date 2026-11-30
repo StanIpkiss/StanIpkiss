@@ -67,10 +67,43 @@ namespace Ranch
         {
             var r = reglages;
             var liste = new List<Produit>();
+            // 2026-11-29 (Benjamin : « la bête va dans le stock, puis le PC ») : achetée, elle attend dans le stock du terrain du joueur
+            // (ZoneRanch.RecevoirBete) ; depuis le PC, il clique sur le pâturage où la mettre. Le tutoriel (prix des veaux imposé) garde
+            // l'ancien geste : la bête devant l'étal, au licol (ses étapes la suivent jusqu'au ranch).
+            // (2026-11-29, ensuite : « il faut une fenêtre qui dit où les envoyer, et les options ce sont mes terrains ») : après « Oui »,
+            // « Où envoyer … ? » avec un bouton par propriété du joueur (ZoneRanch.DuJoueurToutes) ; la bête va dans le stock de celle-là.
+            bool tutoriel = prixVeauImpose >= 0;
+            var terrains = tutoriel ? new List<ZoneRanch>() : ZoneRanch.DuJoueurToutes();
             for (int i = 0; i < Offres.Length; i++)
             {
                 var (nom, sexe, veau, description) = Offres[i];
-                int offre = i;
+                if (terrains.Count > 0)
+                {
+                    var lieux = new List<Destination>();
+                    foreach (var z in terrains) lieux.Add(new Destination { nom = z.Nom, annonce = $"{nom} : livré à {z.Nom}" });
+                    var cibles = new List<ZoneRanch>(terrains);
+                    liste.Add(new Produit
+                    {
+                        groupe = veau ? "Veaux" : "Adultes (reproducteurs)",
+                        nom = nom,
+                        image = i < images.Length ? images[i] : null,
+                        prix = Prix(i),
+                        limite = 99,
+                        details = DetailsBete(sexe, veau),
+                        description = description,
+                        livraisons = lieux,
+                        questionLivraison = "Où envoyer {0} ?",
+                        demanderLieu = true,
+                        livrerA = lieu => { if (lieu >= 0 && lieu < cibles.Count && cibles[lieu]) cibles[lieu].RecevoirBete(sexe, veau); },
+                        donnerOuEchoue = () =>
+                        {
+                            if (!cibles[0]) return false;
+                            cibles[0].RecevoirBete(sexe, veau);
+                            return true;
+                        },
+                    });
+                    continue;
+                }
                 liste.Add(new Produit
                 {
                     groupe = veau ? "Veaux" : "Adultes (reproducteurs)",

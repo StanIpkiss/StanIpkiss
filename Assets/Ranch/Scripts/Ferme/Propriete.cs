@@ -45,7 +45,19 @@ namespace Ranch
             return modeles != null && modeles.Length > 0 ? modeles[Mathf.Clamp(rang, 1, modeles.Length) - 1] : null;
         }
 
-        public Paturage ModeleTerrain(int niveau) => modelesTerrain[Mathf.Clamp(niveau, 1, modelesTerrain.Length) - 1];
+        public Paturage ModeleTerrain(int niveau) => modelesTerrain != null && modelesTerrain.Length > 0 ? modelesTerrain[Mathf.Clamp(niveau, 1, modelesTerrain.Length) - 1] : null;
+
+        // Le modèle d'un pâturage acheté (niveau 1 à 4), où qu'il soit réglé : la Propriete de la scène, sinon ReglagesRanch.modelesTerrain
+        // (2026-11-29 : la carte principale n'a pas de Propriete ; les pâturages s'achètent au vendeur de pâturages). Null : aucun modèle.
+        public static Paturage ModeleDeTerrain(int niveau, Propriete propriete = null)
+        {
+            if (!propriete) propriete = FindAnyObjectByType<Propriete>();
+            var modele = propriete ? propriete.ModeleTerrain(niveau) : null;
+            if (modele) return modele;
+            var r = ReglagesRanch.Charges;
+            var modeles = r ? r.modelesTerrain : null;
+            return modeles != null && modeles.Length > 0 ? modeles[Mathf.Clamp(niveau, 1, modeles.Length) - 1] : null;
+        }
 
         // Raison pour laquelle on ne peut plus acheter de terrain (null : on peut).
         public string Refus() => Terrains >= TerrainsMax ? $"Maximum de pâturages atteint ({TerrainsMax})" : null;

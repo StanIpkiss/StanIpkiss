@@ -98,6 +98,33 @@ namespace Ranch
             Cursor.visible = true;
         }
 
+        // À l'écran SANS bloquer le jeu (le dialogue sans choix, 2026-11-30) : ni souris, ni regard arrêté, ni flou ; [E] et Échap ne le
+        // ferment pas (ToucheFerme).
+        protected void AfficherSansBloquer(Mains mains)
+        {
+            Mains = mains;
+            Panneau.gameObject.SetActive(true);
+            transform.SetAsLastSibling();
+            frameOuverture = Time.frameCount;
+        }
+
+        // Rend le jeu au joueur (souris prise, regard, mains libres) sans fermer le panneau : il reste affiché, sans bloquer.
+        protected void Relacher()
+        {
+            FlouDeFond.Activer(false, null);
+            if (!Mains) return;
+            Mains.MiniJeuEnCours = false;
+            Mains.MenuOuvert = false;
+            Mains.Joueur.RegardBloque = false;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            imagesAReverrouiller = 3;
+            if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
+        }
+
+        // [E] et Échap le ferment-ils ? (faux : un panneau affiché sans bloquer, [E] sert au jeu)
+        protected virtual bool ToucheFerme => true;
+
         // Sans joueur (l'aperçu d'un menu dans une scène d'essai) : le panneau, la souris libre, rien d'autre.
         protected void OuvrirSansJoueur()
         {
@@ -140,7 +167,7 @@ namespace Ranch
                 return;
             }
             var clavier = Keyboard.current;
-            bool fermer = Time.frameCount != frameOuverture && clavier != null
+            bool fermer = ToucheFerme && Time.frameCount != frameOuverture && clavier != null
                 && (clavier.eKey.wasPressedThisFrame || clavier.escapeKey.wasPressedThisFrame);
             if (fermer || !Rafraichir()) Fermer();
         }

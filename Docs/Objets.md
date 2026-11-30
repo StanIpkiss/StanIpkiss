@@ -9,7 +9,8 @@ Relu le 2026-11-12 (fiche allégée : historique retiré).
 
 - `TypeObjet` : Seau, Bonbonne, Brouette, BrouetteMoyenne, AbreuvoirDouble, AbreuvoirSource, GrandRatelier, Terrain,
   AbreuvoirSimple, Panier, SacGraines5, SacGraines10, SacGraines20, AbreuvoirPouleSimple/Moyen/Grand,
-  MangeoireSimple/Moyenne/Grande, Cigarette, Lasso, Coffre/CoffrePetit/CoffreGrand, Selle, TuyauArrosage, Brosse.
+  MangeoireSimple/Moyenne/Grande, Cigarette, Lasso, Coffre/CoffrePetit/CoffreGrand, Selle, TuyauArrosage, Brosse, Licol, Longe, Affaire,
+  Pistolet (2026-11-30 : l'arme de poing, `Armes.md`).
   **Toujours ajouter à la fin** (les scènes enregistrent le numéro ; la sauvegarde enregistre le nom).
 - `IObjetInventaire` : `Type`, `Niveau` (d'un terrain ; 0 sinon), `Sortir(mains)`, `Ranger()`.
 - Trois familles :

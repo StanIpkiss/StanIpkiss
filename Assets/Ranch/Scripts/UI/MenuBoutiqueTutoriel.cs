@@ -12,7 +12,7 @@ namespace Ranch
     public class MenuBoutiqueTutoriel : MenuMagasin
     {
         // Ajoutés à la fin : l'ordre est enregistré dans les scènes (champ « vend »).
-        public enum Objet { Poule, Sac, Panier, Seau, Oeuf, Bonbonne, Brouette, Poulailler }
+        public enum Objet { Poule, Sac, Panier, Seau, Oeuf, Bonbonne, Brouette, Poulailler, Foin }
 
         [Header("Le terrain")]
         [Tooltip("La pancarte « À VENDRE » : on y achète le terrain (pas ici). Tant qu'il n'est pas acheté, la boutique est grisée.")]
@@ -59,7 +59,7 @@ namespace Ranch
         // Les poulaillers (2026-11-18, Benjamin : « mets-le dans Reed Feed ») : vendus là où l'on vend la poule (chez Reed), de même.
         bool Vendu(Objet objet) => vend == null || vend.Length == 0 || System.Array.IndexOf(vend, objet) >= 0
                                    || ((objet == Objet.Bonbonne || objet == Objet.Brouette) && System.Array.IndexOf(vend, Objet.Seau) >= 0)
-                                   || (objet == Objet.Poulailler && System.Array.IndexOf(vend, Objet.Poule) >= 0);
+                                   || ((objet == Objet.Poulailler || objet == Objet.Foin) && System.Array.IndexOf(vend, Objet.Poule) >= 0);
 
         Mains Joueur => mains ? mains : (mains = FindAnyObjectByType<Mains>());
 
@@ -104,6 +104,7 @@ namespace Ranch
                 "Pour porter le foin jusqu'aux râteliers.", RefusDe(Objet.Brouette), limite,
                 Joueur ? Joueur.Inventaire.ImageDe(TypeObjet.Brouette) : null));
             if (Vendu(Objet.Poulailler)) AjouterPoulaillers(liste, RefusDe(Objet.Poulailler));
+            if (Vendu(Objet.Foin) && reglages.foinVendu && !restreint) AjouterFoin(liste);
             // Le rachat des œufs des paniers (chez Reed) : pendant le tutoriel, seulement à l'étape de la vente.
             if (Vendu(Objet.Oeuf) && Joueur)
             {
@@ -162,6 +163,80 @@ namespace Ranch
                     },
                 });
             }
+        }
+
+        // ───── Le foin (2026-11-29, Benjamin : « le foin chez Reed Feed ») ─────
+        // Un stock (ReglagesRanch.foinParAchat, prixStockFoin, foinVendu) livré tout de suite dans la GRANGE du terrain du joueur (la grange posée
+        // dans sa propriété, ZoneRanch.DuJoueur, sinon dans une autre de ses propriétés) : la carte principale n'a pas de tas à charger à la
+        // fourche. Grisé : pas de grange chez lui, sa grange contient une autre nourriture, ou pas la place pour un stock entier. Sauvé avec
+        // la grange (son stock).
+        void AjouterFoin(List<Produit> liste)
+        {
+            var foin = reglages.foinVendu;
+            var grange = GrangeDuJoueur();
+            var zone = ZoneDuJoueur();
+            // la grange elle-même (2026-11-29, Benjamin : « réponse B ») : livrée au stock du terrain, posée depuis le PC, vide
+            if (reglages.modeleGrange)
+                liste.Add(new Produit
+                {
+                    groupe = "Foin",
+                    nom = "Grange",
+                    image = reglages.imageGrange,
+                    prix = reglages.prixGrange,
+                    limite = 99,
+                    refus = zone ? null : "Aucune propriété où l'installer",
+                    details = $"Stock : {reglages.modeleGrange.CapacitePlace:0}",
+                    description = "Le stock de foin, avec la place de la brouette et celle du pick-up.",
+                    annonce = zone ? $"Grange : livré à {zone.Nom}" : null,
+                    donnerOuEchoue = () =>
+                    {
+                        var z = ZoneDuJoueur();
+                        if (!z) return false;
+                        z.RecevoirGrange();
+                        return true;
+                    },
+                });
+            float place = grange ? grange.Contenu.QuantiteMax(foin, grange.CapacitePlace) : 0f;
+            float stock = reglages.foinParAchat;
+            bool grangeAPoser = false;
+            foreach (var z in ZoneRanch.Toutes) if (z && z.GrangesEnAttente > 0) grangeAPoser = true;
+            string refus = !grange ? (grangeAPoser ? "Pose d'abord ta grange depuis le PC" : "Pas de grange sur ton terrain")
+                : !grange.Accepte(foin) ? $"Ta grange contient du {grange.Contenu.Nom}"
+                : place < stock - 0.5f ? "Pas assez de place dans ta grange" : null;
+            liste.Add(new Produit
+            {
+                groupe = "Foin",
+                nom = $"Stock de {foin.Nom}",
+                prix = reglages.prixStockFoin,
+                limite = grange && refus == null ? Mathf.Max(1, Mathf.FloorToInt((place + 0.5f) / Mathf.Max(1f, stock))) : 1,
+                refus = refus,
+                details = grange ? $"Quantité : {stock:0} · dans ta grange : {grange.Contenu.quantite:0}" : $"Quantité : {stock:0}",
+                description = "Livré dans la grange de ton terrain.",
+                annonce = $"Stock de {foin.Nom} : livré dans ta grange",
+                donnerOuEchoue = () =>
+                {
+                    var g = GrangeDuJoueur();
+                    if (!g || !g.Accepte(foin) || g.Contenu.QuantiteMax(foin, g.CapacitePlace) < stock - 0.5f) return false;
+                    g.AjouterAuStock(foin, stock, 0f);
+                    return true;
+                },
+            });
+        }
+
+        // La grange du joueur : dans la propriété de son PC, sinon dans une autre de ses propriétés. Null : aucune.
+        static Grange GrangeDuJoueur()
+        {
+            var principale = ZoneRanch.DuJoueur();
+            Grange ailleurs = null;
+            foreach (var g in FindObjectsByType<Grange>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (!g) continue;
+                if (principale && principale.Contient(g.transform.position)) return g;
+                if (!ailleurs)
+                    foreach (var z in ZoneRanch.Toutes)
+                        if (z && z.Contient(g.transform.position) && ZoneRanch.EstAuJoueur(z)) { ailleurs = g; break; }
+            }
+            return ailleurs;
         }
 
         // La propriété dont le PC montrera le poulailler (la zone du PC de Ton terrain : ZoneRanch.DuJoueur).

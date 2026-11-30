@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_NedCollins.asset ».
+title: Essai_NedCollins
+---
+<<oublier_cartes>>
+<<jump Essai_NedCollins__normal>>
+===
+title: Essai_NedCollins__normal
+---
+<<jump Essai_NedCollins_c6>>
+===
+title: Essai_NedCollins_c3
+---
+<<retenir_carte "Essai_NedCollins_c3">>
+Ned Collins: Bonjour patron. La boutique tourne. #qui:9006696e3d1c
+-> Bon travail.
+    <<jump Essai_NedCollins_c5>>
+-> À plus tard.
+    <<jump Essai_NedCollins_c4>>
+===
+title: Essai_NedCollins_c4
+---
+<<stop>>
+===
+title: Essai_NedCollins_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_NedCollins_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_NedCollins_c7>>
+<<else>>
+    <<jump Essai_NedCollins_c3>>
+<<endif>>
+===
+title: Essai_NedCollins_c7
+---
+<<retenir_carte "Essai_NedCollins_c7">>
+Ned Collins: Re-bonjour {nom_joueur()}. Tout va bien ici. #qui:9006696e3d1c
+-> Parfait.
+    <<jump Essai_NedCollins_c9>>
+-> À plus tard.
+    <<jump Essai_NedCollins_c8>>
+===
+title: Essai_NedCollins_c8
+---
+<<stop>>
+===
+title: Essai_NedCollins_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_NedCollins__fin
+---
+<<stop>>
+===

@@ -3,7 +3,7 @@
 Dossier : `Assets/Ranch/Scripts/Foin/` (`Nourriture` (+ `Lot`), `Grange`, `Fournisseur`, `MiniJeuFourche`, `Brouette`,
 `IReceptacleFoin`, `SonsFoin`). Fiches : `Assets/Ranch/Nourritures/` (Herbe, FoinFaible, FoinMoyen, FoinEleve, Graines).
 Prefabs : Ferme/Grange, Objets/Brouette. Le tas du fournisseur est construit dans la scène.
-Relu le 2026-10-16.
+Relu le 2026-11-29 (foin vendu chez Reed Feed, livré dans la grange du joueur : `Commerces.md`) ; avant : 2026-10-16.
 
 ## Nourriture — une fiche par nourriture (ScriptableObject, Create > Ranch > Nourriture)
 

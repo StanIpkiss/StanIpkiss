@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/AgentFoxCommerce.asset ».
+title: AgentFoxCommerce
+---
+<<oublier_cartes>>
+<<jump AgentFoxCommerce__normal>>
+===
+title: AgentFoxCommerce__normal
+---
+<<jump AgentFoxCommerce_c6>>
+===
+title: AgentFoxCommerce_c3
+---
+<<retenir_carte "AgentFoxCommerce_c3">>
+Agent des Fox: Bonjour. Le {nom_commerce()} est à vendre : {prix_commerce()} $, et il rapporte environ {recette_commerce()} $ par semaine. Il vous intéresse ? #qui:b7452f963785
+-> Je le prends. <<if peut_acheter_commerce()>> #visible:commerce_a_vendre
+    <<jump AgentFoxCommerce_c5>>
+-> Je vais réfléchir.
+    <<jump AgentFoxCommerce_c4>>
+===
+title: AgentFoxCommerce_c4
+---
+<<stop>>
+===
+title: AgentFoxCommerce_c5
+---
+<<acheter_commerce>>
+<<stop>>
+===
+title: AgentFoxCommerce_c6
+---
+<<if connait_nom()>>
+    <<jump AgentFoxCommerce_c7>>
+<<else>>
+    <<jump AgentFoxCommerce_c3>>
+<<endif>>
+===
+title: AgentFoxCommerce_c7
+---
+<<retenir_carte "AgentFoxCommerce_c7">>
+Agent des Fox: Re-bonjour {nom_joueur()}. Toujours intéressé par le {nom_commerce()} ? {prix_commerce()} $ pour vous. #qui:b7452f963785
+-> Je le prends. <<if peut_acheter_commerce()>> #visible:commerce_a_vendre
+    <<jump AgentFoxCommerce_c9>>
+-> Pas encore.
+    <<jump AgentFoxCommerce_c8>>
+===
+title: AgentFoxCommerce_c8
+---
+<<stop>>
+===
+title: AgentFoxCommerce_c9
+---
+<<acheter_commerce>>
+<<stop>>
+===
+title: AgentFoxCommerce__fin
+---
+<<stop>>
+===

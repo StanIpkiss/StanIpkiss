@@ -80,9 +80,23 @@ chaque Play.
 se COCHE (2026-11-13, Benjamin : un retour au joueur qu'il ne doit plus rien aux Hill) ;
 « Selon la dette… » → sortie « Rachetée par les Fox » ; les paiements disparaissent des choix.
 
+## Les saisies (validées le 2026-11-13, codées le 2026-11-29 ; compile, pas vues en jeu)
+
+Benjamin : « appliquer les saisies dans la carte principale » ; une saisie se passe **comme un vol** (son choix 3) : payer, se battre,
+laisser faire. `manquesDeSuite` compte les échéances manquées DE SUITE (une semaine payée le remet à 0 ; sauvé : 8e valeur) ; dès la 2e,
+**une saisie par semaine manquée** (`VolsDesHill.DemanderSaisie`) : les Hill viennent en journée (`heuresVolBetes`, une tentative par jour
+si la route manque) prendre **la bête la plus chère** du joueur (`VolsDesHill.LaPlusChere`, valeur = prix d'achat adulte, sinon veau),
+avec le vol de bêtes (`VolDeBetes.Visee` : une seule bête, cette bête-là, même sous le troupeau minimum d'un vol). **Partis avec elle :
+sa valeur est retirée de la dette** (`Dette.RetirerSaisie` ; et de ce qui reste à payer cette semaine si elle dépasse le reste) ; payés
+ou repoussés : rien. Saisies en attente et saisie en cours : sauvées (`volsHill`, 4e valeur ; une saisie en cours revient par la route).
+Essai : « TOUT LANCER : la saisie des Hill » (la scène du vol complet, la dette en plus) ; [F8] > Missions > Hill : « Semaine suivante
+sans payer », « Saisie maintenant ».
+
 ## Pas encore
 
-- Les **saisies de bêtes** (2e conséquence d'un retard) ; ce que la dette payée ouvre (prêt de la banque ?).
+- Ce que la dette payée ouvre (prêt de la banque ?).
+- **Pas de message de la banque** pour une saisie ou un vol des Hill (Benjamin, 2026-11-29 : « n'ajoute aucun message de la banque par
+  rapport au vol de bêtes des Hill ») : le joueur le découvre quand ils arrivent (ou par un employé qui le prévient).
 - Les **sorties Reed et Fox** : faites (`ContratFox.md` : rachat ; `VolReed.md` : `Dette.EffacerParReed`, `EffaceeParReed`, 7e valeur
   sauvée, sortie « Effacée par les Reed » de « Selon la dette… »).
 - Un vrai banquier habillé et son dialogue (Benjamin) ; l'intérieur de la banque.

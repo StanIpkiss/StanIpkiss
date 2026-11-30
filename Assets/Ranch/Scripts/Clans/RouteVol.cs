@@ -231,6 +231,41 @@ namespace Ranch
             return true;
         }
 
+        // MESURE (2026-11-29, « ils rentrent dans le portail et se bloquent ») : ce que la caisse du pick-up (2,2 m de large, de 0,15 à
+        // 2 m du sol) toucherait le long de ces points ; chaque objet une fois, avec où, sa hauteur au-dessus du sol, et si la grille le
+        // compte comme obstacle (Gene). Pour le journal du vol.
+        public static string ObstaclesLe(List<Vector3> points)
+        {
+            var vus = new HashSet<Collider>();
+            var lignes = new List<string>();
+            var tampon = new Collider[32];
+            for (int i = 0; i + 1 < points.Count; i++)
+            {
+                Vector3 a = points[i], b = points[i + 1], dir = Plat(b - a);
+                if (dir.sqrMagnitude < 0.01f) continue;
+                float sol = TrajetVoiture.HauteurSol(a, a.y);
+                var rot = Quaternion.LookRotation(dir);
+                int k = Physics.OverlapBoxNonAlloc(new Vector3(a.x, sol + 1.075f, a.z), new Vector3(1.1f, 0.925f, 1.2f), tampon, rot, ~0, QueryTriggerInteraction.Ignore);
+                for (int j = 0; j < k; j++)
+                {
+                    var c = tampon[j];
+                    if (!c || c is TerrainCollider || c.GetComponentInParent<VolDeBetes>() || !vus.Add(c)) continue;
+                    var bo = c.bounds;
+                    lignes.Add($"{Chemin(c.transform)} ({c.GetType().Name}) en ({a.x:0},{a.z:0}) : de {bo.min.y - sol:0.00} à {bo.max.y - sol:0.00} m du sol, "
+                               + (Ranch.Chemin.Gene(c, null) ? "obstacle pour la grille" : "IGNORÉ par la grille"));
+                    if (lignes.Count >= 20) return string.Join("\n    ", lignes);
+                }
+            }
+            return lignes.Count == 0 ? "rien" : string.Join("\n    ", lignes);
+        }
+
+        public static string Chemin(Transform t)
+        {
+            string s = t.name;
+            for (var p = t.parent; p && s.Length < 90; p = p.parent) s = p.name + "/" + s;
+            return s;
+        }
+
         // Un point tous les 2 m, les coins arrondis.
         static List<Vector3> Lisser(List<Vector3> points)
         {
@@ -259,13 +294,18 @@ namespace Ranch
         static readonly Collider[] touches = new Collider[32];
         static readonly int[] DX = { 1, -1, 0, 0, 1, 1, -1, -1 }, DZ = { 0, 0, 1, -1, 1, -1, 1, -1 };
 
-        public GrilleVehicule(ReseauRoutier reseau, Vector3 centre, float rayon)
+        // (2026-11-29) ce qui ne compte pas comme obstacle : le véhicule lui-même et ce qu'il tire (pour un détour en roulant)
+        readonly Transform[] ignores;
+
+        public GrilleVehicule(ReseauRoutier reseau, Vector3 centre, float rayon, Transform[] ignores = null)
         {
+            this.ignores = ignores;
             n = Mathf.CeilToInt(rayon * 2f / Pas) + 1;
             origine = centre - new Vector3(rayon, 0f, rayon);
             hauteurs = new float[n * n];
             etats = new sbyte[n * n];
             route = new int[n * n];
+            if (reseau)
             for (int t = 0; t < reseau.troncons.Count; t++)
             {
                 var axe = reseau.troncons[t].axe;
@@ -310,12 +350,16 @@ namespace Ranch
         {
             if (etats[c] == 0)
             {
-                int k = Physics.OverlapBoxNonAlloc(Centre(c) + Vector3.up * 1.1f, new Vector3(DemiLargeur, 0.5f, DemiLargeur), touches, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+                // de 0,2 à 2 m au-dessus du sol (2026-11-29 : avant, de 0,6 à 1,6 m ; le bas d'un portail ou une lisse basse passait pour
+                // libre, le pick-up montait dessus et restait coincé)
+                int k = Physics.OverlapBoxNonAlloc(Centre(c) + Vector3.up * 1.1f, new Vector3(DemiLargeur, 0.9f, DemiLargeur), touches, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
                 etats[c] = 1;
-                for (int i = 0; i < k; i++) if (Chemin.Gene(touches[i], null)) { etats[c] = 2; break; }
+                for (int i = 0; i < k; i++) if (Chemin.Gene(touches[i], ignores)) { etats[c] = 2; break; }
             }
             return etats[c] == 1;
         }
+
+        static Vector3 Plat(Vector3 v) => Vector3.ProjectOnPlane(v, Vector3.up);
 
         bool SegmentLibre(Vector3 a, Vector3 b)
         {
@@ -324,12 +368,20 @@ namespace Ranch
             return true;
         }
 
+        // Le chemin le plus court de « debut » (en partant vers « dir ») jusqu'à « but » (à 2 m près) ; null : aucun. Pour CONTOURNER un
+        // obstacle en roulant (PiloteTrajet, 2026-11-29). La case de départ peut toucher l'obstacle : on en part quand même.
+        public List<Vector3> Vers(Vector3 debut, Vector3 dir, Vector3 but) => Chercher(debut, dir, but, out _, true);
+
         // Le chemin le plus court de « debut » (en partant vers « dir ») jusqu'à une route ; null : aucun. Les points, du début à la route.
-        public List<Vector3> VersLaRoute(Vector3 debut, Vector3 dir, out int troncon)
+        public List<Vector3> VersLaRoute(Vector3 debut, Vector3 dir, out int troncon) => Chercher(debut, dir, null, out troncon, false);
+
+        List<Vector3> Chercher(Vector3 debut, Vector3 dir, Vector3? but, out int troncon, bool departToleré)
         {
             troncon = -1;
             int depart = Case(debut);
-            if (depart < 0 || !Libre(depart)) return null;
+            if (depart < 0 || (!departToleré && !Libre(depart))) return null;
+            int caseBut = but.HasValue ? Case(but.Value) : -1;
+            if (but.HasValue && (caseBut < 0 || !Libre(caseBut))) return null;
             var cumul = new Dictionary<int, float> { [depart] = 0f };
             var parent = new Dictionary<int, int>();
             var ferme = new HashSet<int>();
@@ -340,19 +392,21 @@ namespace Ranch
             {
                 int c = tas.Retirer();
                 if (!ferme.Add(c)) continue;
-                if (route[c] > 0) { trouve = c; break; }
+                if (but.HasValue ? (c == caseBut || Plat(Centre(c) - but.Value).magnitude < 2f) : route[c] > 0) { trouve = c; break; }
                 int cx = c % n, cz = c / n;
                 for (int k = 0; k < 8; k++)
                 {
                     int x = cx + DX[k], z = cz + DZ[k];
                     if (x < 0 || z < 0 || x >= n || z >= n) continue;
                     int v = x + z * n;
-                    if (ferme.Contains(v) || !Libre(v)) continue;
-                    float l = DX[k] != 0 && DZ[k] != 0 ? 1.4142f : 1f;
+                    if (ferme.Contains(v)) continue;
                     Vector3 p = Centre(v);
-                    // il ne fait pas demi-tour sur place
                     Vector3 ecart = Vector3.ProjectOnPlane(p - debut, Vector3.up);
-                    if (ecart.magnitude < 9f && ecart.magnitude > 0.5f && Vector3.Dot(ecart.normalized, dir) < 0.35f) continue;
+                    // (un détour en roulant : les cases sous le véhicule, tout près de l'obstacle, sont permises pour en sortir)
+                    if (!Libre(v) && !(departToleré && ecart.magnitude < 2.5f)) continue;
+                    float l = DX[k] != 0 && DZ[k] != 0 ? 1.4142f : 1f;
+                    // il ne fait pas demi-tour sur place (un détour peut partir de côté)
+                    if (ecart.magnitude < 9f && ecart.magnitude > 0.5f && Vector3.Dot(ecart.normalized, dir) < (departToleré ? -0.05f : 0.35f)) continue;
                     if (Mathf.Abs(p.y - Centre(c).y) > PenteMax * l * Pas) continue;
                     float g = cumul[c] + l * Pas;
                     if (cumul.TryGetValue(v, out float deja) && g >= deja) continue;
@@ -362,7 +416,7 @@ namespace Ranch
                 }
             }
             if (trouve < 0) return null;
-            troncon = route[trouve] - 1;
+            troncon = but.HasValue ? -1 : route[trouve] - 1;
             var brut = new List<Vector3>();
             for (int c = trouve; ; c = parent[c])
             {

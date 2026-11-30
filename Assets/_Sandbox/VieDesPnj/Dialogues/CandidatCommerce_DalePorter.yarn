@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/CandidatCommerce_DalePorter.asset ».
+title: CandidatCommerce_DalePorter
+---
+<<oublier_cartes>>
+<<jump CandidatCommerce_DalePorter__normal>>
+===
+title: CandidatCommerce_DalePorter__normal
+---
+<<jump CandidatCommerce_DalePorter_c6>>
+===
+title: CandidatCommerce_DalePorter_c3
+---
+<<retenir_carte "CandidatCommerce_DalePorter_c3">>
+Dale Porter: Bonjour. Je tiens la boutique, patron. #qui:ae0693b368d0
+-> Bon travail.
+    <<jump CandidatCommerce_DalePorter_c5>>
+-> À plus tard.
+    <<jump CandidatCommerce_DalePorter_c4>>
+===
+title: CandidatCommerce_DalePorter_c4
+---
+<<stop>>
+===
+title: CandidatCommerce_DalePorter_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: CandidatCommerce_DalePorter_c6
+---
+<<if connait_nom()>>
+    <<jump CandidatCommerce_DalePorter_c7>>
+<<else>>
+    <<jump CandidatCommerce_DalePorter_c3>>
+<<endif>>
+===
+title: CandidatCommerce_DalePorter_c7
+---
+<<retenir_carte "CandidatCommerce_DalePorter_c7">>
+Dale Porter: Re-bonjour {nom_joueur()}. Tout va bien ici. #qui:ae0693b368d0
+-> Parfait.
+    <<jump CandidatCommerce_DalePorter_c9>>
+-> À plus tard.
+    <<jump CandidatCommerce_DalePorter_c8>>
+===
+title: CandidatCommerce_DalePorter_c8
+---
+<<stop>>
+===
+title: CandidatCommerce_DalePorter_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: CandidatCommerce_DalePorter__fin
+---
+<<stop>>
+===

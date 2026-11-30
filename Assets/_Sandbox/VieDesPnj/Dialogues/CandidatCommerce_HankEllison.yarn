@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/CandidatCommerce_HankEllison.asset ».
+title: CandidatCommerce_HankEllison
+---
+<<oublier_cartes>>
+<<jump CandidatCommerce_HankEllison__normal>>
+===
+title: CandidatCommerce_HankEllison__normal
+---
+<<jump CandidatCommerce_HankEllison_c6>>
+===
+title: CandidatCommerce_HankEllison_c3
+---
+<<retenir_carte "CandidatCommerce_HankEllison_c3">>
+Hank Ellison: Bonjour. Je tiens la boutique, patron. #qui:81b684e288c7
+-> Bon travail.
+    <<jump CandidatCommerce_HankEllison_c5>>
+-> À plus tard.
+    <<jump CandidatCommerce_HankEllison_c4>>
+===
+title: CandidatCommerce_HankEllison_c4
+---
+<<stop>>
+===
+title: CandidatCommerce_HankEllison_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: CandidatCommerce_HankEllison_c6
+---
+<<if connait_nom()>>
+    <<jump CandidatCommerce_HankEllison_c7>>
+<<else>>
+    <<jump CandidatCommerce_HankEllison_c3>>
+<<endif>>
+===
+title: CandidatCommerce_HankEllison_c7
+---
+<<retenir_carte "CandidatCommerce_HankEllison_c7">>
+Hank Ellison: Re-bonjour {nom_joueur()}. Tout va bien ici. #qui:81b684e288c7
+-> Parfait.
+    <<jump CandidatCommerce_HankEllison_c9>>
+-> À plus tard.
+    <<jump CandidatCommerce_HankEllison_c8>>
+===
+title: CandidatCommerce_HankEllison_c8
+---
+<<stop>>
+===
+title: CandidatCommerce_HankEllison_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: CandidatCommerce_HankEllison__fin
+---
+<<stop>>
+===

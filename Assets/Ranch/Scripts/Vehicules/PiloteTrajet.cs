@@ -4,7 +4,18 @@ using UnityEngine;
 namespace Ranch
 {
     // Un PNJ au volant qui suit des POINTS donnés (pas le réseau routier) : le pick-up des voleurs de bêtes, qui roule à travers champs. La
-    // vraie voiture (VehiculeAMoteur : poussée, freinage, braquage) reçoit ses pédales et son volant. Il freine si le joueur est devant.
+    // vraie voiture (VehiculeAMoteur : poussée, freinage, braquage) reçoit ses pédales et son volant.
+    //
+    // Il CONDUIT PRUDEMMENT (2026-11-29, Benjamin : « il doit bien conduire, c'est pas juste une exception ; faut qu'il fasse attention aux
+    // collisions » ; avant, il fonçait dans un portail et montait dessus) :
+    //  - il REGARDE DEVANT LUI le long de son trajet : des boîtes de sa largeur, de 0,2 à 2 m au-dessus du sol, tous les 1,5 m, d'autant
+    //    plus loin qu'il va vite (regardDevant + 1,5 s de route). Pas compté : lui-même et ce qu'il tire, le sol, une route, une bête dans sa
+    //    remorque ;
+    //  - il FREINE à temps : sa vitesse permet de s'arrêter à « arretAvant » m de ce qu'il va toucher ;
+    //  - il CONTOURNE un obstacle fixe (portail, clôture, mur, véhicule garé) : dès qu'il le voit sur son trajet, il cherche un chemin
+    //    autour (GrilleVehicule, la même que pour préparer le vol) jusqu'au premier point libre après lui, et le prend. Rien trouvé : il
+    //    attend (Bloque), et celui qui l'a envoyé décide (le vol : « coincé » au bout de 5 s) ;
+    //  - devant une bête ou une personne (le joueur compris), il s'arrête et attend qu'elle passe.
     public class PiloteTrajet : MonoBehaviour, IPiloteVehicule
     {
         readonly List<Vector3> points = new List<Vector3>();
@@ -12,8 +23,26 @@ namespace Ranch
         float vitesseVoulue = 6f;
         VehiculeAMoteur vehicule;
 
+        [Tooltip("Distance (m) de base où il regarde devant lui ; s'y ajoute 1,5 s de route à sa vitesse.")]
+        [SerializeField] float regardDevant = 6f;
+        [Tooltip("Il s'arrête à cette distance (m) de ce qu'il va toucher.")]
+        [SerializeField] float arretAvant = 1.2f;
+        [Tooltip("Freinage qu'il s'autorise pour s'arrêter devant un obstacle (m/s²).")]
+        [SerializeField] float freinageConfort = 2.5f;
+        [Tooltip("Demi-largeur (m) regardée devant lui (le pick-up fait ~2 m de large : 1,1 laisse 10 cm de chaque côté).")]
+        [SerializeField] float demiLargeur = 1.1f;
+        [Tooltip("Du centre du véhicule à son avant (m).")]
+        [SerializeField] float avant = 2.6f;
+
         public bool Arrive { get; private set; } = true;
         public bool Bloque { get; private set; }
+        // Arrêté pour une bête ou une personne devant lui (elle va passer) ; faux : arrêté devant un obstacle fixe qu'il n'a pas pu contourner.
+        public bool AttendQuelquun { get; private set; }
+        // Ce qui le gêne devant (nom) et à quelle distance de son avant (m) ; null : rien.
+        public string Obstacle { get; private set; }
+        public float DistanceObstacle { get; private set; } = float.MaxValue;
+        // Le journal de celui qui l'a envoyé (le vol de bêtes) : obstacles vus, détours.
+        public System.Action<string> Noter;
 
         public static PiloteTrajet De(VehiculeAMoteur v)
         {
@@ -31,6 +60,8 @@ namespace Ranch
             vitesseVoulue = vitesse;
             Arrive = points.Count == 0;
             vehicule.Pilote = this;
+            dernierDetour = -10f;
+            detoursRates = 0;
         }
 
         static Vector3 Plat(Vector3 v) => Vector3.ProjectOnPlane(v, Vector3.up);
@@ -40,6 +71,7 @@ namespace Ranch
             gaz = tourner = 0f;
             frein = 1f;
             Bloque = false;
+            AttendQuelquun = false;
             if (Arrive) return true;
             var t = v.transform;
             // (un point passé de côté, tout près derrière lui : au suivant, il ne tourne pas autour)
@@ -57,17 +89,130 @@ namespace Ranch
             tourner = Mathf.Clamp(angle / Mathf.Max(5f, v.BraquagePossible), -1f, 1f);
             float voulue = Mathf.Lerp(vitesseVoulue, 2.2f, Mathf.Clamp01(Mathf.Abs(angle) / 45f));
             if (dernier) voulue = Mathf.Min(voulue, Mathf.Sqrt(Mathf.Max(0f, distance - 0.4f) * 2f * 1.8f) + 0.4f);
-            // le joueur devant le capot : il s'arrête
-            var joueur = Joueur.Actuel;
-            if (joueur)
+
+            // ── ce qu'il y a devant lui, sur son trajet ──
+            float libre = DevantLibre(t, Mathf.Abs(v.Vitesse), out var gene, out bool vivant);
+            if (libre < float.MaxValue)
             {
-                var local = t.InverseTransformPoint(joueur.transform.position);
-                if (local.z > 1.5f && local.z < 7f && Mathf.Abs(local.x) < 1.6f) { voulue = 0f; Bloque = true; }
+                // un obstacle FIXE : il cherche à le contourner (une fois toutes les 2 s au plus)
+                if (!vivant && Time.time - dernierDetour > 2f) Contourner(t, gene, libre);
+                // la vitesse qui lui permet de s'arrêter à « arretAvant » m
+                float marge = Mathf.Max(0f, libre - arretAvant);
+                voulue = Mathf.Min(voulue, Mathf.Sqrt(2f * freinageConfort * marge));
+                if (voulue < 0.3f) { voulue = 0f; Bloque = true; AttendQuelquun = vivant; }
             }
-            if (v.Vitesse > voulue + 0.3f) { frein = Mathf.Clamp01((v.Vitesse - voulue) / 3f + 0.15f); return true; }
+            if (v.Vitesse > voulue + 0.3f || (voulue == 0f && v.Vitesse > 0.05f)) { frein = Mathf.Clamp01((v.Vitesse - voulue) / 3f + 0.15f); if (voulue == 0f) frein = 1f; return true; }
+            if (voulue == 0f) return true;
             frein = 0f;
             gaz = Mathf.Clamp01((voulue - v.Vitesse) / 2f);
             return true;
+        }
+
+        // La distance (m, depuis son avant) jusqu'à ce qui le gêne SUR SON TRAJET ; MaxValue : rien. « vivant » : une bête ou une personne
+        // (il attend, il ne contourne pas).
+        static readonly Collider[] touches = new Collider[24];
+        float DevantLibre(Transform t, float vitesse, out Collider gene, out bool vivant)
+        {
+            gene = null;
+            vivant = false;
+            Obstacle = null;
+            DistanceObstacle = float.MaxValue;
+            float portee = regardDevant + vitesse * 1.5f;
+            var demi = new Vector3(demiLargeur, 0.9f, 0.75f);
+            // le trajet devant lui : sa position, puis les points qui restent
+            Vector3 precedent = t.position;
+            float parcouru = 0f;
+            int i = index;
+            Vector3 suivant = points[i];
+            // la première boîte juste devant le capot, dans son axe
+            for (float d = avant + 0.75f; d <= avant + portee;)
+            {
+                Vector3 centre, dir;
+                if (d <= avant + 1.5f) { centre = t.position + t.forward * d; dir = t.forward; }
+                else
+                {
+                    // le long des points
+                    float reste = d - parcouru;
+                    while (true)
+                    {
+                        float seg = Plat(suivant - precedent).magnitude;
+                        if (reste <= seg || i >= points.Count - 1) break;
+                        reste -= seg;
+                        parcouru += seg;
+                        precedent = suivant;
+                        suivant = points[++i];
+                    }
+                    Vector3 s = Plat(suivant - precedent);
+                    if (s.sqrMagnitude < 1e-4f) break;
+                    dir = s.normalized;
+                    if (reste > s.magnitude + 0.5f) break;   // au-delà du dernier point : rien à regarder
+                    centre = precedent + dir * reste;
+                }
+                float sol = TrajetVoiture.HauteurSol(centre, t.position.y);
+                var rot = Quaternion.LookRotation(Plat(dir).sqrMagnitude > 1e-4f ? Plat(dir) : t.forward);
+                int n = Physics.OverlapBoxNonAlloc(new Vector3(centre.x, sol + 1.1f, centre.z), demi, touches, rot, ~0, QueryTriggerInteraction.Ignore);
+                for (int k = 0; k < n; k++)
+                {
+                    var c = touches[k];
+                    if (!Gene(c, t)) continue;
+                    gene = c;
+                    vivant = c.GetComponentInParent<Animal>() || c.GetComponentInParent<Joueur>() || c.GetComponentInParent<HommeDeMain>()
+                             || c is CharacterController || c.GetComponentInParent<Employe>();
+                    Obstacle = c.name;
+                    DistanceObstacle = Mathf.Max(0f, d - avant - 0.75f);
+                    return DistanceObstacle;
+                }
+                d += 1.5f;
+            }
+            return float.MaxValue;
+        }
+
+        // Ce qui compte comme obstacle devant lui.
+        static bool Gene(Collider c, Transform lui)
+        {
+            if (!c || c is TerrainCollider || c.transform.IsChildOf(lui)) return false;
+            if (c.GetComponent<SolMarchable>()) return false;
+            var bete = c.GetComponentInParent<Bovin>();
+            if (bete && bete.Transportee) return false;   // dans sa remorque
+            // un petit objet libre (seau, sac…) qu'il pousserait : pas un obstacle ; une bête, une personne : oui
+            if (c.attachedRigidbody && !c.attachedRigidbody.isKinematic && !c.GetComponentInParent<Animal>() && c.bounds.size.y < 0.6f) return false;
+            return true;
+        }
+
+        // ── le détour ──
+        float dernierDetour = -10f;
+        int detoursRates;
+
+        void Contourner(Transform t, Collider gene, float libre)
+        {
+            dernierDetour = Time.time;
+            // le but : le premier point du trajet à au moins 6 m après l'obstacle, et libre
+            Vector3 obstacle = t.position + t.forward * (avant + libre + 0.75f);
+            int cible = -1;
+            for (int i = index; i < points.Count; i++)
+            {
+                if (Plat(points[i] - t.position).magnitude < Plat(obstacle - t.position).magnitude + 6f) continue;
+                cible = i;
+                break;
+            }
+            if (cible < 0) cible = points.Count - 1;
+            Vector3 but = points[cible];
+            float rayon = Mathf.Clamp(Plat(but - t.position).magnitude * 0.75f + 12f, 15f, 45f);
+            var grille = new GrilleVehicule(null, (t.position + but) / 2f, rayon, new[] { t });
+            var detour = grille.Vers(t.position, Plat(t.forward).normalized, but);
+            if (detour == null || detour.Count < 2)
+            {
+                detoursRates++;
+                Noter?.Invoke($"(conduite) « {gene.name} » à {libre:0.0} m devant : aucun détour trouvé ({detoursRates}) ; il attend");
+                return;
+            }
+            // le détour remplace le trajet jusqu'au but
+            var nouveaux = new List<Vector3>(detour);
+            for (int i = cible + 1; i < points.Count; i++) nouveaux.Add(points[i]);
+            points.Clear();
+            points.AddRange(nouveaux);
+            index = 0;
+            Noter?.Invoke($"(conduite) « {gene.name} » à {libre:0.0} m devant : détour de {detour.Count} points jusqu'en ({but.x:0},{but.z:0})");
         }
     }
 }

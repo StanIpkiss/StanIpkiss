@@ -8,12 +8,17 @@ using Yarn.Unity;
 namespace Ranch
 {
     // Montre les dialogues Yarn dans le rectangle de dialogue du jeu (MenuDialogue : en bas, le nom, la réplique, les choix numérotés).
-    //  - un COMMERÇANT (2026-11-11) : toute réplique reste seule à l'écran jusqu'au clic gauche, aucun temps ; avant des choix, le clic les
-    //    fait apparaître ;
-    //  - les autres PNJ : une réplique seule : « … » pour continuer (clic) ; juste avant des choix (« lastline ») : seule le temps de la
-    //    lire, puis les choix ;
-    //  - une durée choisie dans la carte (#duree:<s>) passe avant tout : la réplique reste seule ce temps, puis les choix ou la suite ;
-    //  - [E] ou Échap ferment la conversation : le dialogue s'arrête.
+    // LE JEU LIBRE SANS CHOIX (2026-11-30, Benjamin : « quand le joueur ne peut pas choisir, qu'il puisse se déplacer, que ça ne bloque pas
+    // le gameplay ; quand il y a des questions qu'il peut choisir, là on bloque ; s'il s'éloigne, le dialogue disparaît, quand il se
+    // rapproche, il réapparaît » ; choisi : les répliques passent TOUTES SEULES ; trop loin, la conversation finit) :
+    //  - une RÉPLIQUE SEULE (et des choix qui ne sont que « … ») : affichée SANS bloquer (le joueur marche, regarde, frappe), le temps de la
+    //    lire (`lectureRepliqueSeule` au moins, puis selon sa longueur ; ou la durée de sa carte, #duree:<s>), puis la suite toute seule ;
+    //    le joueur plus loin que `distanceZoneDialogue` de celui qui parle : cachée (le temps s'arrête), elle revient quand il revient ;
+    //    plus loin que `distanceAbandonDialogue` : la conversation se termine. (Remplace le clic gauche des commerçants du 2026-11-11 et le
+    //    « … » à cliquer des autres PNJ.)
+    //  - des CHOIX : bloqué (souris libre, on clique) ; la réplique juste avant passe d'abord seule, sans bloquer ; « Choix tout de suite »
+    //    (#direct) : la phrase et les choix ensemble ;
+    //  - [E] ou Échap ferment la conversation quand elle bloque.
     // Le nom affiché vient TOUJOURS de la fiche de celui qui parle, lue au moment où il parle (2026-11-09, demande de Benjamin : on ne
     // change pas ce nom à la main, mais un personnage renommé l'est aussi dans ses dialogues) : l'éditeur écrit « #qui:<identifiant> »
     // sur chaque réplique ; « PNJ: » = le PNJ à qui l'on parle ; le nom écrit dans le .yarn ne sert que si la fiche est introuvable.
@@ -86,55 +91,64 @@ namespace Ranch
                 return;
             }
 
-            // UNE DURÉE CHOISIE dans la carte (2026-11-13, Benjamin) : pour tout PNJ, commerçant compris, elle passe avant le reste.
+            // LA RÉPLIQUE JUSTE AVANT DES CHOIX (« lastline ») : rien ici, elle arrive EN MÊME TEMPS que les réponses (RunOptionsAsync)
+            // (2026-11-30, Benjamin : « quand le joueur doit répondre, il faut que la phrase soit en même temps que les réponses, direct ; pas
+            // la phrase, puis attendre, puis les questions »)
+            if (tags.Contains("lastline")) return;
+
+            // UNE RÉPLIQUE SEULE : affichée sans bloquer, le temps de la lire (ou la durée de sa carte), puis la suite toute seule ([E] la passe)
             float duree = DureeDe(tags);
-            if (duree > 0f)
-            {
-                MenuDialogue.Afficher(Mains!, nom, replique, Array.Empty<string>(), null);
-                float fin = UnityEngine.Time.unscaledTime + duree;
-                await YarnTask.WaitUntil(() => UnityEngine.Time.unscaledTime >= fin || !MenuDialogue.Ouverte, CancellationToken.None);
-                if (!MenuDialogue.Ouverte) Arreter();
-                return;
-            }
-
-            // UN COMMERÇANT : plus aucun temps (2026-11-11, Benjamin : « pour les commerçants, il n'y a plus de secondes : quand il parle, le
-            // dialogue reste à l'écran tant que le joueur ne fait pas clic gauche pour passer ») : toute réplique sans durée (avant des choix ou non)
-            // reste seule, avec le signe de la suite (MenuDialogue.SigneSuite), jusqu'au clic gauche ; avant des choix, le clic les fait apparaître.
-            if (Commercant)
-            {
-                MenuDialogue.Afficher(Mains!, nom, replique, Array.Empty<string>(), null);
-                MenuDialogue.SigneSuite(true);
-                int image = UnityEngine.Time.frameCount;
-                await YarnTask.WaitUntil(() => !MenuDialogue.Ouverte || token.NextContentToken.IsCancellationRequested
-                                               || (UnityEngine.Time.frameCount > image + 1 && ClicGauche()), CancellationToken.None);
-                MenuDialogue.SigneSuite(false);
-                if (!MenuDialogue.Ouverte) Arreter();
-                return;
-            }
-
-            // LES AUTRES PNJ (comme avant) :
-            // les choix arrivent juste après (2026-11-10, « d'abord le PNJ parle, ensuite il donne le choix au joueur ») : la réplique seule, le
-            // temps de la lire (selon sa longueur), puis les choix s'ajoutent sous elle (RunOptionsAsync).
-            if (tags.Contains("lastline"))
-            {
-                MenuDialogue.Afficher(Mains!, nom, replique, Array.Empty<string>(), null);
-                float fin = UnityEngine.Time.unscaledTime + TempsDeLecture(replique);
-                await YarnTask.WaitUntil(() => UnityEngine.Time.unscaledTime >= fin || !MenuDialogue.Ouverte, CancellationToken.None);
-                if (!MenuDialogue.Ouverte) Arreter();
-                return;
-            }
-            bool suivant = false;
-            MenuDialogue.Afficher(Mains!, nom, replique, new[] { Continuer }, _ => suivant = true);
-            await YarnTask.WaitUntil(() => suivant || !MenuDialogue.Ouverte || token.NextContentToken.IsCancellationRequested, CancellationToken.None);
-            if (!MenuDialogue.Ouverte) Arreter();
+            await RepliqueLibre(duree > 0f ? duree : TempsRepliqueSeule(replique));
         }
 
-        // Le PNJ à qui l'on parle est-il un commerçant (posé par DialoguePnj à chaque conversation) ?
+        // La réplique à l'écran sans bloquer pendant « duree » secondes de jeu où le joueur est dans la zone ; loin : cachée (le temps
+        // s'arrête) ; trop loin : la conversation finit. Faux : elle s'est arrêtée (fermée, ou le joueur est parti).
+        async YarnTask<bool> RepliqueLibre(float duree)
+        {
+            MenuDialogue.Afficher(Mains!, nom, replique, Array.Empty<string>(), null);
+            MenuDialogue.MontrerSuite(true);   // « [E] Suivant » (2026-11-30)
+            float reste = duree;
+            bool parti = false;
+            await YarnTask.WaitUntil(() =>
+            {
+                if (!MenuDialogue.Ouverte) return true;
+                float distance = DistanceInterlocuteur();
+                var r = ReglagesRanch.Charges;
+                if (distance > (r ? r.distanceAbandonDialogue : 20f)) { parti = true; return true; }
+                bool loin = distance > DialoguePnj.LimiteZone;
+                MenuDialogue.Pause(loin);
+                if (!loin && MenuDialogue.SuiteDemandee()) return true;   // [E] : la suite tout de suite
+                if (!loin) reste -= UnityEngine.Time.deltaTime;
+                return reste <= 0f;
+            }, CancellationToken.None);
+            MenuDialogue.MontrerSuite(false);
+            if (parti || !MenuDialogue.Ouverte)
+            {
+                if (parti) UnityEngine.Debug.Log($"Ranch : dialogue : le joueur est parti loin de {NomParDefaut} : la conversation se termine.");
+                MenuDialogue.FermerMaintenant();
+                Arreter();
+                return false;
+            }
+            return true;
+        }
+
+        // La distance (à plat) du joueur à celui à qui il parle (0 : inconnue).
+        static float DistanceInterlocuteur()
+        {
+            var mains = PontYarn.MainsEnCours;
+            var pnj = PontYarn.PnjObjetEnCours;
+            if (!mains || !pnj) return 0f;
+            var joueur = mains.Joueur ? mains.Joueur.transform.position : mains.transform.position;
+            return UnityEngine.Vector3.ProjectOnPlane(joueur - DialoguePnj.RacineDe(pnj).position, UnityEngine.Vector3.up).magnitude;
+        }
+
+        // Le PNJ à qui l'on parle est-il un commerçant (posé par DialoguePnj à chaque conversation) ? (Plus de différence depuis le
+        // 2026-11-30 : toutes les répliques seules passent toutes seules.)
         public bool Commercant;
         const string Continuer = "…";
 
-        // Le temps de lire une réplique avant que les choix du joueur apparaissent (ReglagesRanch, section Dialogues) : le minimum + une
-        // seconde par « lettres par seconde » lettres, au plus le maximum (une phrase courte ≈ 1,5 s, une longue ≈ 3,5 s). Pas les commerçants.
+        // Le temps de lire une réplique (ReglagesRanch, section Dialogues) : le minimum + une seconde par « lettres par seconde » lettres, au
+        // plus le maximum.
         float TempsDeLecture(string texte)
         {
             var r = ReglagesRanch.Charges;
@@ -143,10 +157,11 @@ namespace Ranch
             return UnityEngine.Mathf.Clamp(min + lettres / UnityEngine.Mathf.Max(1f, vitesse), min, UnityEngine.Mathf.Max(min, max));
         }
 
-        static bool ClicGauche()
+        // Une réplique seule (qui passe toute seule) : au moins `lectureRepliqueSeule`.
+        float TempsRepliqueSeule(string texte)
         {
-            var souris = UnityEngine.InputSystem.Mouse.current;
-            return souris != null && souris.leftButton.wasPressedThisFrame;
+            var r = ReglagesRanch.Charges;
+            return UnityEngine.Mathf.Max(r ? r.lectureRepliqueSeule : 1.8f, TempsDeLecture(texte));
         }
 
         public override async YarnTask<DialogueOption?> RunOptionsAsync(DialogueOption[] options, LineCancellationToken token)
@@ -155,13 +170,37 @@ namespace Ranch
             // un choix qui n'a plus de sens (#visible faux : dette déjà payée…) est CACHÉ ; un choix impossible pour l'instant (sa condition
             // est fausse : pas assez d'argent) reste montré, GRISÉ (2026-11-13, Benjamin)
             var dispo = options.Where(o => PontYarn.Visible(o.Line.Metadata)).ToArray();
-            if (dispo.Length == 0) { Arreter(); return null; }   // plus aucun choix qui ait un sens : la conversation s'arrête
+            if (dispo.Length == 0)
+            {
+                // plus aucun choix qui ait un sens : la réplique (pas encore montrée, « lastline »), puis la conversation s'arrête
+                if (!string.IsNullOrEmpty(replique)) await RepliqueLibre(TempsRepliqueSeule(replique));
+                Arreter();
+                return null;
+            }
+            // des choix qui ne sont que « … » (fermer une réplique) : ce n'est pas un vrai choix : la réplique seule (RunLineAsync ne l'a pas
+            // montrée : « lastline »), le temps de la lire ou [E], puis la suite
+            if (dispo.All(o => o.Line.TextWithoutCharacterName.Text.Trim() == Continuer))
+            {
+                if (string.IsNullOrEmpty(replique)) return dispo[0];
+                return await RepliqueLibre(TempsRepliqueSeule(replique)) ? dispo[0] : null;
+            }
             int choisi = -1;
             MenuDialogue.Afficher(Mains!, nom, replique, dispo.Select(o => o.Line.TextWithoutCharacterName.Text).ToArray(), i => choisi = i,
                 dispo.Select(o => o.IsAvailable).ToArray());
-            await YarnTask.WaitUntil(() => choisi >= 0 || !MenuDialogue.Ouverte || token.NextContentToken.IsCancellationRequested, CancellationToken.None);
-            if (choisi < 0 || choisi >= dispo.Length)
+            // le jeu reste libre ([1]…[9] choisissent) : loin, caché ; trop loin, la conversation finit (2026-11-30)
+            bool parti = false;
+            await YarnTask.WaitUntil(() =>
             {
+                if (choisi >= 0 || !MenuDialogue.Ouverte || token.NextContentToken.IsCancellationRequested) return true;
+                float distance = DistanceInterlocuteur();
+                var r = ReglagesRanch.Charges;
+                if (distance > (r ? r.distanceAbandonDialogue : 20f)) { parti = true; return true; }
+                MenuDialogue.Pause(distance > DialoguePnj.LimiteZone);
+                return false;
+            }, CancellationToken.None);
+            if (parti || choisi < 0 || choisi >= dispo.Length)
+            {
+                MenuDialogue.FermerMaintenant();
                 Arreter();
                 return null;
             }

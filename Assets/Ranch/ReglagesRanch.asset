@@ -144,6 +144,7 @@ MonoBehaviour:
     quantite: 1
   semainesContratFox: 8
   joursContratClans: 3
+  gainContratClans: 15
   perteAnnulerContrat: 10
   gainReedParService: 3
   perteReedParServiceManque: 10
@@ -207,6 +208,7 @@ MonoBehaviour:
   confianceFrappe: 20
   renommeeDelitDenonce: 1
   renommeeBagarreGagnee: 1
+  prefabPistolet: {fileID: 6333587671651640863, guid: efb332c1c7d5b174ea6712beb558a6ed, type: 3}
   degatsPoingJoueur: 15
   degatsPoingPnj: 12
   reductionGarde: 0.7
@@ -277,6 +279,15 @@ MonoBehaviour:
   - {fileID: 1150508143874688050, guid: bbe340c55960dfb44a2913c78377cdbe, type: 3}
   - {fileID: 9041312197240831915, guid: 950d3235292a4784a8f44d2785670491, type: 3}
   - {fileID: 32030475362085305, guid: b58a17c99d91c4941b68c4376007f1c8, type: 3}
+  modelesTerrain:
+  - {fileID: 159619194901259812, guid: 61a7991b7aa83c04aa3cfd6524ee3cb2, type: 3}
+  - {fileID: 943970632465480942, guid: cd903901120517346b6fc1f683566fce, type: 3}
+  - {fileID: 4510650988056710387, guid: adbf5491d56bfc2488069fb164967217, type: 3}
+  - {fileID: 3573984015437571416, guid: 153ad5d628720054a8815518ccaebad0, type: 3}
+  prixGrange: 800
+  modeleGrange: {fileID: 0}
+  imageGrange: {fileID: 0}
+  modeleBovin: {fileID: 4790092158145831146, guid: 782892a55c88a2049833d33fef3850f3, type: 3}
   coffresAchetes:
   - {fileID: 2261386426554508273, guid: ab454fea1e608c14789b988428958181, type: 3}
   - {fileID: 8070957436933293520, guid: 35a2e4fa3ba14984b87ecc071d91a3d8, type: 3}
@@ -357,8 +368,48 @@ MonoBehaviour:
   seuilMangeoireEmploye: 0.4
   grainesParSecondeEmploye: 2
   secondesParOeufEmploye: 2.2
+  loyautePourArmer: 60
+  loyautePaye: 5
+  loyauteDefendu: 10
+  loyauteParJourImpaye: 5
+  loyauteSaccage: 15
+  prixArmerEmploye: 300
+  typesCommerce:
+  - nom: Garage
+    coutInstallation: 3000
+    recetteParSemaine: 450
+    avantage: "Tes v\xE9hicules r\xE9par\xE9s gratuitement"
+  - nom: Bar
+    coutInstallation: 2500
+    recetteParSemaine: 500
+    avantage: Les rumeurs de la ville
+  - nom: "Boutique de v\xEAtements"
+    coutInstallation: 4000
+    recetteParSemaine: 350
+    avantage: "Tes v\xEAtements \xE0 prix co\xFBtant"
+  - nom: "\xC9picerie"
+    coutInstallation: 2000
+    recetteParSemaine: 300
+    avantage: "Tes \u0153ufs rachet\xE9s plus cher"
+  candidatsCommerce:
+  - nom: Dale Porter
+    prefab: {fileID: 4845095189318740514, guid: 935b210c06b89e449ae037f8e9a90487, type: 3}
+    salaire: 120
+    qualite: 0.8
+    loyaute: 30
+  - nom: Rita Gomez
+    prefab: {fileID: 4845095189318740514, guid: 0e131587e9405dc4abc3f623dcaa3e3d, type: 3}
+    salaire: 170
+    qualite: 1
+    loyaute: 45
+  - nom: Hank Ellison
+    prefab: {fileID: 4845095189318740514, guid: 51b3e1e3cfda78e4295ab34a242c8e3c, type: 3}
+    salaire: 240
+    qualite: 1.25
+    loyaute: 35
   prixStockFoin: 10
   foinParAchat: 300
+  foinVendu: {fileID: 11400000, guid: 54753ac9ba7cf5842a89499f9146941c, type: 2}
   vitesseCamionnette: 12
   vitesseRotationCamionnette: 70
   paliersBoucher:

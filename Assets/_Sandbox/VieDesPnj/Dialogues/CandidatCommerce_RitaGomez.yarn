@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/CandidatCommerce_RitaGomez.asset ».
+title: CandidatCommerce_RitaGomez
+---
+<<oublier_cartes>>
+<<jump CandidatCommerce_RitaGomez__normal>>
+===
+title: CandidatCommerce_RitaGomez__normal
+---
+<<jump CandidatCommerce_RitaGomez_c6>>
+===
+title: CandidatCommerce_RitaGomez_c3
+---
+<<retenir_carte "CandidatCommerce_RitaGomez_c3">>
+Rita Gomez: Bonjour. Je tiens la boutique, patron. #qui:2f2de86f3d8a
+-> Bon travail.
+    <<jump CandidatCommerce_RitaGomez_c5>>
+-> À plus tard.
+    <<jump CandidatCommerce_RitaGomez_c4>>
+===
+title: CandidatCommerce_RitaGomez_c4
+---
+<<stop>>
+===
+title: CandidatCommerce_RitaGomez_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: CandidatCommerce_RitaGomez_c6
+---
+<<if connait_nom()>>
+    <<jump CandidatCommerce_RitaGomez_c7>>
+<<else>>
+    <<jump CandidatCommerce_RitaGomez_c3>>
+<<endif>>
+===
+title: CandidatCommerce_RitaGomez_c7
+---
+<<retenir_carte "CandidatCommerce_RitaGomez_c7">>
+Rita Gomez: Re-bonjour {nom_joueur()}. Tout va bien ici. #qui:2f2de86f3d8a
+-> Parfait.
+    <<jump CandidatCommerce_RitaGomez_c9>>
+-> À plus tard.
+    <<jump CandidatCommerce_RitaGomez_c8>>
+===
+title: CandidatCommerce_RitaGomez_c8
+---
+<<stop>>
+===
+title: CandidatCommerce_RitaGomez_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: CandidatCommerce_RitaGomez__fin
+---
+<<stop>>
+===

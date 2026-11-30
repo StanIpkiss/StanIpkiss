@@ -145,9 +145,12 @@ namespace Ranch
             if (!mains) return;
             // le joueur s'en va : la conversation s'arrête
             var r = ReglagesRanch.Charges;
-            float fin = r ? r.distanceFinConversation : 6f;
+            // (2026-11-30 : le jeu libre pendant une réplique sans choix ; caché au-delà de la zone par le présentateur, fini plus loin)
+            float fin = r ? r.distanceAbandonDialogue : 20f;
             var ecart = Vector3.ProjectOnPlane(PositionJoueur(mains) - (racine ? racine.position : transform.position), Vector3.up);
             if (ecart.magnitude > fin && MenuDialogue.Ouverte) MenuDialogue.FermerMaintenant();
+            // plus loin que la zone : le dialogue se cache, il revient quand le joueur revient (tous les dialogues, employés compris)
+            else if (MenuDialogue.Ouverte) MenuDialogue.Pause(ecart.magnitude > DialoguePnj.LimiteZone);
         }
 
         // Après l'animation : le buste, le cou et la tête se partagent l'angle vers les yeux du joueur, dans le repère du corps.

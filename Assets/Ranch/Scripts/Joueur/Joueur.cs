@@ -139,6 +139,12 @@ namespace Ranch
         // qui secoue la remet à zéro quand il a fini.
         public Vector2 SecousseCamera { get; set; }
 
+        // La VISÉE d'une arme (Pistolet, 2026-11-30) : degrés de champ de vision en moins (0 : rien), remis à zéro par l'arme rangée.
+        public float ZoomVisee { get; set; }
+
+        // Le RECUL d'un tir : le regard monte de « degres » (il y reste : au joueur de redescendre, comme une vraie arme).
+        public void Recul(float degres) => inclinaisonCamera = Mathf.Clamp(inclinaisonCamera - degres, -85f, 85f);
+
         // Le joueur de la scène (celui que les bêtes fuient quand il les pousse : voir Bovin).
         public static Joueur Actuel { get; private set; }
 
@@ -324,7 +330,7 @@ namespace Ranch
             if (vue)
             {
                 float sprint = Mathf.InverseLerp(vitesseMarche, vitesseSprint, vitesse);
-                float champ = champDeBase + (tenue ? sprint * champSprint + ChampPorte : 0f);
+                float champ = champDeBase + (tenue ? sprint * champSprint + ChampPorte - ZoomVisee : 0f);
                 vue.fieldOfView = tenue ? Mathf.Lerp(vue.fieldOfView, champ, 1f - Mathf.Exp(-6f * dt)) : champDeBase;
             }
             if (!tenue) return;

@@ -22,8 +22,13 @@ namespace Ranch
         [Header("Marche")]
         [Tooltip("Vitesse de marche (m/s ; le clip de marche avance à 1,53).")]
         [SerializeField] float vitesseMarche = 1.35f;
-        [Tooltip("Vitesse quand il court (m/s ; un témoin qui fuit). La course du contrôleur avance à 4.")]
-        [SerializeField] float vitesseCourse = 3.6f;
+        // (2026-11-30, Benjamin : « les PNJ, il faudrait qu'ils puissent courir plus vite ; on dirait qu'ils font du sur place ») : 3,6 → 5,2 m/s,
+        // et ils prennent leur élan vite (avant : 1,8 m/s², 2 s pour arriver à la course, en marche accélérée sur place)
+        [Tooltip("Vitesse quand il court (m/s ; un témoin qui fuit, un combat). La course du contrôleur avance à 4 (lue jusqu'à 1,4 fois plus vite).")]
+        [SerializeField] float vitesseCourse = 5.2f;
+        [Tooltip("En courant : accélération au départ et freinage (m/s²).")]
+        [SerializeField] float accelerationCourse = 7f;
+        [SerializeField] float freinageCourse = 8f;
         [Tooltip("Accélération au départ (m/s²).")]
         [SerializeField] float acceleration = 1.8f;
         [Tooltip("Freinage (m/s²) : il ralentit à temps pour s'arrêter pile.")]
@@ -195,6 +200,10 @@ namespace Ranch
         public bool Court { get; private set; }
         public void Courir(bool oui) => Court = oui;
 
+        // Son allure de marche à lui (m/s ; 0 : celle du corps). 2026-11-29 : les hommes d'un clan qui rackettent marchent vite, « pressés et
+        // sûrs d'eux » (Benjamin : « ils sont trop lents, trop calmes »).
+        public float AllureMarche { get; set; }
+
         // Une prise rend la main ; seule la dernière relance l'ordre gardé (les autres prises commandent encore).
         public void Reprendre()
         {
@@ -355,11 +364,12 @@ namespace Ranch
             transform.rotation = Quaternion.AngleAxis(pas, Vector3.up) * transform.rotation;
 
             // la vitesse voulue : ralentir dans un virage serré et pour s'arrêter pile au bout
-            float vMax = (Court ? vitesseCourse : vitesseMarche) * facteur;
+            float vMax = (Court ? vitesseCourse : AllureMarche > 0f ? AllureMarche : vitesseMarche) * facteur;
             float virage = Mathf.Clamp01(1f - Mathf.Max(0f, Mathf.Abs(angle) - angleRalentir) / 60f);
             float voulue = vMax * Mathf.Lerp(0.25f, 1f, virage);
-            voulue = Mathf.Min(voulue, Mathf.Sqrt(2f * freinage * Mathf.Max(0f, reste)));
-            vitesse = Mathf.MoveTowards(vitesse, voulue, (voulue > vitesse ? acceleration : freinage) * facteur * dt);
+            float frein = Court ? freinageCourse : freinage, elan = Court ? accelerationCourse : acceleration;
+            voulue = Mathf.Min(voulue, Mathf.Sqrt(2f * frein * Mathf.Max(0f, reste)));
+            vitesse = Mathf.MoveTowards(vitesse, voulue, (voulue > vitesse ? elan : frein) * facteur * dt);
 
             // avancer face à soi ; tout près du but, droit dessus (pas de tour autour)
             var avance = Avant * vitesse * dt;

@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/VendeurPaturages.asset ».
+title: VendeurPaturages
+---
+<<oublier_cartes>>
+<<jump VendeurPaturages__normal>>
+===
+title: VendeurPaturages__normal
+---
+<<jump VendeurPaturages_c6>>
+===
+title: VendeurPaturages_c3
+---
+<<retenir_carte "VendeurPaturages_c3">>
+Vendeur de pâturages: Bonjour {nom_joueur()}. Il vous faut de la place pour vos bêtes ? J'ai des pâturages clôturés, de toutes les tailles. #qui:2f4e56270ab4
+-> Voir les pâturages
+    <<jump VendeurPaturages_c5>>
+-> Non, au revoir.
+    <<jump VendeurPaturages_c4>>
+===
+title: VendeurPaturages_c4
+---
+<<stop>>
+===
+title: VendeurPaturages_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: VendeurPaturages_c6
+---
+<<if connait_nom()>>
+    <<jump VendeurPaturages_c7>>
+<<else>>
+    <<jump VendeurPaturages_c3>>
+<<endif>>
+===
+title: VendeurPaturages_c7
+---
+<<retenir_carte "VendeurPaturages_c7">>
+Vendeur de pâturages: Re-bonjour {nom_joueur()}. Encore un pâturage ? #qui:2f4e56270ab4
+-> Voir les pâturages
+    <<jump VendeurPaturages_c9>>
+-> Pas aujourd'hui.
+    <<jump VendeurPaturages_c8>>
+===
+title: VendeurPaturages_c8
+---
+<<stop>>
+===
+title: VendeurPaturages_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: VendeurPaturages__fin
+---
+<<stop>>
+===

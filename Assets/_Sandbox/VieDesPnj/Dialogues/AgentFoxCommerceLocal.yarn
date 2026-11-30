@@ -1,0 +1,94 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/AgentFoxCommerceLocal.asset ».
+title: AgentFoxCommerceLocal
+---
+<<oublier_cartes>>
+<<jump AgentFoxCommerceLocal__normal>>
+===
+title: AgentFoxCommerceLocal__normal
+---
+<<jump AgentFoxCommerceLocal_c10>>
+===
+title: AgentFoxCommerceLocal_c3
+---
+<<retenir_carte "AgentFoxCommerceLocal_c3">>
+Agent des Fox (locaux): Bonjour. Ce local est vide : à vous d'en faire ce que vous voulez. {prix_commerce()} $. Il vous intéresse ? #qui:18eaf731352b
+-> Je le prends. <<if peut_acheter_commerce()>> #visible:commerce_a_vendre
+    <<jump AgentFoxCommerceLocal_c5>>
+-> Je vais réfléchir.
+    <<jump AgentFoxCommerceLocal_c4>>
+===
+title: AgentFoxCommerceLocal_c4
+---
+<<stop>>
+===
+title: AgentFoxCommerceLocal_c5
+---
+<<acheter_commerce>>
+<<stop>>
+===
+title: AgentFoxCommerceLocal_c6
+---
+<<if connait_nom()>>
+    <<jump AgentFoxCommerceLocal_c7>>
+<<else>>
+    <<jump AgentFoxCommerceLocal_c3>>
+<<endif>>
+===
+title: AgentFoxCommerceLocal_c7
+---
+<<retenir_carte "AgentFoxCommerceLocal_c7">>
+Agent des Fox (locaux): Re-bonjour {nom_joueur()}. Le local vous attend toujours : {prix_commerce()} $. #qui:18eaf731352b
+-> Je le prends. <<if peut_acheter_commerce()>> #visible:commerce_a_vendre
+    <<jump AgentFoxCommerceLocal_c9>>
+-> Pas encore.
+    <<jump AgentFoxCommerceLocal_c8>>
+===
+title: AgentFoxCommerceLocal_c8
+---
+<<stop>>
+===
+title: AgentFoxCommerceLocal_c9
+---
+<<acheter_commerce>>
+<<stop>>
+===
+title: AgentFoxCommerceLocal_c10
+---
+<<if local_a_amenager()>>
+    <<jump AgentFoxCommerceLocal_c11>>
+<<else>>
+    <<jump AgentFoxCommerceLocal_c6>>
+<<endif>>
+===
+title: AgentFoxCommerceLocal_c11
+---
+<<retenir_carte "AgentFoxCommerceLocal_c11">>
+Agent des Fox (locaux): Le local est à vous. Qu'est-ce que vous voulez en faire ? #qui:18eaf731352b
+-> Voir ce qu'on peut en faire. #visible:local_a_amenager
+    <<jump AgentFoxCommerceLocal_c12>>
+-> Je verrai plus tard.
+    <<jump AgentFoxCommerceLocal_c14>>
+===
+title: AgentFoxCommerceLocal_c12
+---
+<<choisir_amenagement>>
+<<stop>>
+===
+title: AgentFoxCommerceLocal_c13
+---
+<<stop>>
+===
+title: AgentFoxCommerceLocal_c14
+---
+Agent des Fox (locaux): Je reste dans le coin. Revenez me voir quand vous aurez décidé. #qui:18eaf731352b
+<<jump AgentFoxCommerceLocal_c15>>
+===
+title: AgentFoxCommerceLocal_c15
+---
+<<stop>>
+===
+title: AgentFoxCommerceLocal__fin
+---
+<<stop>>
+===

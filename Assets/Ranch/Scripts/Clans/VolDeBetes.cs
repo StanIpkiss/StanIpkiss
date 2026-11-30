@@ -205,16 +205,43 @@ namespace Ranch
             pilote.Arreter();
         }
 
+        // MESURE (2026-11-29) : ce qui touche le pick-up et sa remorque (leurs boîtes, 0,3 m de marge), hors eux-mêmes et le sol.
+        string CeQuiLeTouche()
+        {
+            var lignes = new List<string>();
+            var vus = new HashSet<Collider>();
+            foreach (var corps in new[] { pickUp ? pickUp.transform : null, remorque ? remorque.transform : null })
+            {
+                if (!corps) continue;
+                var boite = new Bounds(corps.position, Vector3.zero);
+                foreach (var r in corps.GetComponentsInChildren<Renderer>()) boite.Encapsulate(r.bounds);
+                boite.Expand(0.6f);
+                foreach (var c in Physics.OverlapBox(boite.center, boite.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (!c || c is TerrainCollider || c.transform.IsChildOf(transform) || (pickUp && c.transform.IsChildOf(pickUp.transform))
+                        || (remorque && c.transform.IsChildOf(remorque.transform)) || c.GetComponentInParent<HommeDeMain>() || !vus.Add(c)) continue;
+                    lignes.Add($"{RouteVol.Chemin(c.transform)} ({c.GetType().Name}, haut {c.bounds.max.y:0.0}, {(Chemin.Gene(c, null) ? "obstacle" : "ignoré")} pour la grille)");
+                }
+            }
+            return lignes.Count == 0 ? "rien" : string.Join(" ; ", lignes);
+        }
+
         IEnumerator RoulerHorsRoute(List<Vector3> points, float allure)
         {
             var pilote = PiloteTrajet.De(pickUp);
+            pilote.Noter = Dire;
             pilote.Aller(points, vitesse * allure);
             Vector3 derniere = pickUp.transform.position;
             float immobileDepuis = Time.time;
             for (float limite = Time.time + 90f; !pilote.Arrive && Time.time < limite;)
             {
-                if (pilote.Bloque || Vector3.Distance(derniere, pickUp.transform.position) > 0.5f) { derniere = pickUp.transform.position; immobileDepuis = Time.time; }
-                if (Time.time - immobileDepuis > 5f) { Dire($"le pick-up est coincé en {pickUp.transform.position:0}"); break; }
+                // (2026-11-29) arrêté pour quelqu'un devant (une bête, le joueur) : il attend ; arrêté devant un obstacle fixe sans détour : coincé
+                if (pilote.AttendQuelquun || Vector3.Distance(derniere, pickUp.transform.position) > 0.5f) { derniere = pickUp.transform.position; immobileDepuis = Time.time; }
+                if (Time.time - immobileDepuis > 5f)
+                {
+                    Dire($"le pick-up est coincé en {pickUp.transform.position:0} ; devant : {(pilote.Obstacle != null ? $"« {pilote.Obstacle} » à {pilote.DistanceObstacle:0.0} m" : "rien vu")} ; contre : {CeQuiLeTouche()}");
+                    break;
+                }
                 yield return null;
             }
             pilote.Aller(System.Array.Empty<Vector3>(), vitesse);   // il s'arrête là
@@ -321,11 +348,22 @@ namespace Ranch
 
         // ───── Le déroulé ─────
 
+        // LA SAISIE (2026-11-29, Benjamin : la dette pas payée deux semaines de suite ; « comme un vol ») : ils ne viennent que pour CETTE
+        // bête (la plus chère du joueur) ; une seule ; même sans le troupeau minimum d'un vol. Null : un vol ordinaire.
+        public Bovin Visee { get; set; }
+        public bool EstUneSaisie => Visee;
+
         public bool Lancer()
         {
             if (EtapeEnCours != Etape.Attend) return false;
             int troupeau = 0;
             foreach (var b in Bovin.Toutes) if (b && b.Paturage && !b.Sauvage) troupeau++;
+            if (Visee)
+            {
+                Quota = 1;
+                StartCoroutine(Derouler(troupeau));
+                return true;
+            }
             Quota = ReglagesRanch.Charges ? ReglagesRanch.Charges.BetesVolees(troupeau) : 1;
             if (Quota <= 0) { Dire($"aucun vol : {troupeau} bêtes, il en faut au moins {ReglagesRanch.Charges.betesMinVol}"); return false; }
             StartCoroutine(Derouler(troupeau));
@@ -336,6 +374,7 @@ namespace Ranch
         {
             Passer(Etape.Arrive, $"le pick-up arrive ({troupeau} bêtes, ils en veulent {Quota})");
             var pilote = PiloteTrajet.De(pickUp);
+            pilote.Noter = Dire;
             if (route != null)
             {
                 yield return ArriverParLaRoute();
@@ -472,6 +511,8 @@ namespace Ranch
 
         Bovin BeteLaPlusProche()
         {
+            // une saisie : la bête visée seulement (encore dans le pâturage, pas avec le joueur)
+            if (Visee) return Visee.Paturage == cible && !Visee.AvecLeJoueur && cible.Contient(Visee.transform.position) ? Visee : null;
             Bovin choisie = null;
             foreach (var b in Bovin.Toutes)
             {

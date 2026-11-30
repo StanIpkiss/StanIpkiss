@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_LouReyes.asset ».
+title: Essai_LouReyes
+---
+<<oublier_cartes>>
+<<jump Essai_LouReyes__normal>>
+===
+title: Essai_LouReyes__normal
+---
+<<jump Essai_LouReyes_c6>>
+===
+title: Essai_LouReyes_c3
+---
+<<retenir_carte "Essai_LouReyes_c3">>
+Lou Reyes: Bonjour patron. La boutique tourne. #qui:fc9dc0475b37
+-> Bon travail.
+    <<jump Essai_LouReyes_c5>>
+-> À plus tard.
+    <<jump Essai_LouReyes_c4>>
+===
+title: Essai_LouReyes_c4
+---
+<<stop>>
+===
+title: Essai_LouReyes_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_LouReyes_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_LouReyes_c7>>
+<<else>>
+    <<jump Essai_LouReyes_c3>>
+<<endif>>
+===
+title: Essai_LouReyes_c7
+---
+<<retenir_carte "Essai_LouReyes_c7">>
+Lou Reyes: Re-bonjour {nom_joueur()}. Tout va bien ici. #qui:fc9dc0475b37
+-> Parfait.
+    <<jump Essai_LouReyes_c9>>
+-> À plus tard.
+    <<jump Essai_LouReyes_c8>>
+===
+title: Essai_LouReyes_c8
+---
+<<stop>>
+===
+title: Essai_LouReyes_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_LouReyes__fin
+---
+<<stop>>
+===

@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Hank Ellison
+  m_EditorClassIdentifier: 
+  nom: Hank Ellison
+  identifiant: 81b684e288c7
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: d37a07bb419846841b1287c694bc9fb5, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: 51b3e1e3cfda78e4295ab34a242c8e3c, type: 3}
+  clan: 0
+  tete: {fileID: 919132149155446097, guid: 45ccbd9c4b637ac448cb9877307179fd, type: 3}
+  haut: {fileID: 919132149155446097, guid: 819d141ef1f51e44597ff3626541e7b4, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: f9aa9cb660ac70f4d8e83860e81b7c2d, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: da906f1e3f993894f826b2084e636dc0, type: 3}
+  chapeau: {fileID: 0}
+  cheveux: {fileID: 919132149155446097, guid: c0120b229f5dce94bac4c3d85d97a7c0, type: 3}
+  barbe: {fileID: 0}
+  lunettes: {fileID: 0}
+  peau: 5
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.16470589, g: 0.12941177, b: 0.10980392, a: 1}
+  couleurHaut: {r: 0.78431374, g: 0.7058824, b: 0.54901963, a: 1}
+  couleurPantalon: {r: 0.7254902, g: 0.654902, b: 0.49803922, a: 1}
+  couleurChaussures: {r: 0.13333334, g: 0.13333334, b: 0.13333334, a: 1}
+  couleurChapeau: {r: 0.5411765, g: 0.23137255, b: 0.18039216, a: 1}
+  taille: 0.98380315
+  corpulence: 0.39897168
+  carrure: 0.682611
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

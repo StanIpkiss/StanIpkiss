@@ -51,19 +51,28 @@ namespace Ranch
             if (valeur < 0f) valeur = maximum;
         }
 
-        public void Encaisser(float degats, Transform frappeur)
+        // MORT (2026-11-30, l'arme de poing ; Benjamin : « ça tue ») : un coup MORTEL (une balle) qui met la vie à 0 tue ; il ne se relève
+        // jamais (le corps reste au sol). Les poings ne tuent pas (K.O.). Une balle sur quelqu'un déjà K.O. le tue aussi.
+        public bool Mort { get; private set; }
+        public event System.Action Meurt;
+
+        public void Encaisser(float degats, Transform frappeur, bool mortel = false)
         {
-            if (ko || degats <= 0f) return;
-            if (Garde) degats *= 1f - (R ? R.reductionGarde : 0.7f);
+            if (Mort || degats <= 0f || (ko && !mortel)) return;
+            if (Garde && !mortel) degats *= 1f - (R ? R.reductionGarde : 0.7f);
             valeur = Mathf.Max(0f, Valeur - degats);
             dernierCoup = Time.time;
             Touche?.Invoke(degats, frappeur);
+            DialoguePnj.Combat(transform.position, $"{name} touché");   // un combat près du joueur coupe la conversation (2026-11-30)
             if (valeur <= 0f)
             {
+                bool etaitKO = ko;
                 ko = true;
                 Garde = false;
                 finKO = Time.time + (R ? R.dureeKO : 6f);
-                KoDebut?.Invoke();
+                if (mortel) { Mort = true; ResteAuSol = true; }
+                if (!etaitKO) KoDebut?.Invoke();
+                if (Mort) Meurt?.Invoke();
             }
         }
 
@@ -87,6 +96,7 @@ namespace Ranch
         // Essai : la vie pleine, debout.
         public void Remettre()
         {
+            if (Mort) { Mort = false; ResteAuSol = false; }
             ko = false;
             valeur = maximum;
             Garde = false;

@@ -11,10 +11,12 @@ namespace Ranch
         [Tooltip("Texte de l'invite quand on le regarde.")]
         [SerializeField] string invite = "Acheter";
 
+        // Il a un dialogue : [E] lui parle (rien pendant une conversation en cours : depuis le 2026-11-30 le joueur peut marcher pendant une
+        // réplique ; avant, [E] sur lui ouvrait sa boutique tout de suite parce qu'il ne « pouvait pas parler »).
         public string Decrire(Mains mains, out bool peutAgir)
         {
             var dialogue = Dialogue();
-            if (dialogue && dialogue.PeutParler) { peutAgir = dialogue.Proche(mains); return "Parler"; }   // il faut être près de lui
+            if (dialogue && dialogue.Projet) { peutAgir = dialogue.PeutParler && dialogue.Proche(mains); return "Parler"; }   // il faut être près de lui
             peutAgir = true;
             return invite;
         }
@@ -22,13 +24,15 @@ namespace Ranch
         public void Interagir(Mains mains)
         {
             var dialogue = Dialogue();
-            if (dialogue && dialogue.PeutParler) { if (dialogue.Proche(mains)) dialogue.Interagir(mains); }
+            if (dialogue && dialogue.Projet) { if (dialogue.PeutParler && dialogue.Proche(mains)) dialogue.Interagir(mains); }
             else OuvrirMenu(mains);
         }
 
         // C'est LUI qui commence la conversation (le patron des Fox quand on entre dans son bureau) : pas besoin que le joueur soit tout près.
+        // (2026-11-30) pas pendant que le joueur vise avec une arme : la conversation lui prendrait la souris en plein jeu
         public void Aborder(Mains mains)
         {
+            if (Pistolet.JoueurVise) return;
             var dialogue = Dialogue();
             if (dialogue && dialogue.PeutParler) dialogue.Interagir(mains);
         }

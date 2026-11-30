@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Agent des Fox
+  m_EditorClassIdentifier: 
+  nom: Agent des Fox
+  identifiant: b7452f963785
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: 15b6791ceb278fa4da2cfb5d4d045dda, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: e185e31ed9a21b54fa2cb92bbbaf3b23, type: 3}
+  clan: 0
+  tete: {fileID: 919132149155446097, guid: 1386297937753814c8ff78009a239b95, type: 3}
+  haut: {fileID: 919132149155446097, guid: b682a858361368f4bbea7e12338c3eb4, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: f9aa9cb660ac70f4d8e83860e81b7c2d, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: 81155d46a28900f46ba286ddf367ad19, type: 3}
+  chapeau: {fileID: 0}
+  cheveux: {fileID: 919132149155446097, guid: 20f9e15ff2a535a43bc82034320204fb, type: 3}
+  barbe: {fileID: 919132149155446097, guid: 94ca898e65004dd40853341f1f68f071, type: 3}
+  lunettes: {fileID: 0}
+  peau: 6
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.11764706, g: 0.101960786, b: 0.09411765, a: 1}
+  couleurHaut: {r: 0.41960785, g: 0.16470589, b: 0.18039216, a: 1}
+  couleurPantalon: {r: 0.16470589, g: 0.16470589, b: 0.16470589, a: 1}
+  couleurChaussures: {r: 0.13333334, g: 0.13333334, b: 0.13333334, a: 1}
+  couleurChapeau: {r: 0.5411765, g: 0.23137255, b: 0.18039216, a: 1}
+  taille: 0.97821057
+  corpulence: 0.3183139
+  carrure: -0.037577733
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

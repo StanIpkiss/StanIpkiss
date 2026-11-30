@@ -475,6 +475,89 @@ namespace Ranch
         // « Ouvrir sa boutique » (2026-11-11, Benjamin : « au lieu de mettre ouvrir son menu boucher etc., juste ouvrir sa boutique ») :
         // la boutique du PNJ, quel qu'il soit : un marchand (VendeurMenu) → ce qu'il vend ; un acheteur de bêtes (boucher, abattoir) →
         // son menu de vente (rien sans bête amenée).
+        // ───── Acheter un commerce (CommerceAVendre, 2026-11-29 : prototype « Acheter un commerce ») : dans le dialogue de l'AGENT DES FOX
+        // qui le vend, devant le commerce ─────
+        static CommerceAVendre CommerceEnVente => PnjObjetEnCours ? CommerceAVendre.DeAgent(PnjObjetEnCours) : null;
+
+        [YarnFunction("commerce_a_vendre"), ConditionDialogue("Son commerce est encore à vendre", Categorie = "Commerce")]
+        public static bool CommerceAVendreEncore() => CommerceEnVente && !CommerceEnVente.Achete && !CommerceEnVente.AchatEnCours;
+
+        [YarnFunction("peut_acheter_commerce"), ConditionDialogue("Le joueur a de quoi acheter son commerce", Categorie = "Commerce")]
+        public static bool PeutAcheterCommerce() => CommerceEnVente && MainsEnCours && CommerceEnVente.PeutAcheter(MainsEnCours);
+
+        [YarnCommand("acheter_commerce"), ActionDialogue("Le joueur achète son commerce (signature, puis son nom sur la façade)", Termine = true, Categorie = "Commerce",
+            Visible = "commerce_a_vendre", Possible = "peut_acheter_commerce")]
+        public static void AcheterCommerce()
+        {
+            MenuDialogue.FermerMaintenant();
+            var commerce = CommerceEnVente;
+            if (commerce && MainsEnCours) commerce.LancerAchat(MainsEnCours);
+        }
+
+        // (2026-11-29, Benjamin : « c'est l'agent des Fox qui demande, pas une boîte ») : le local vide acheté, l'agent demande ce qu'il devient
+        [YarnFunction("local_a_amenager"), ConditionDialogue("Son local vide est acheté, pas encore aménagé", Categorie = "Commerce")]
+        public static bool LocalAAmenager() => CommerceEnVente && CommerceEnVente.AAmenager;
+
+        [YarnCommand("choisir_amenagement"), ActionDialogue("Ouvrir le choix « Que devient ce local ? »", Termine = true, Categorie = "Commerce", Visible = "local_a_amenager")]
+        public static void ChoisirAmenagement()
+        {
+            MenuDialogue.FermerMaintenant();
+            var commerce = CommerceEnVente;
+            if (commerce && MainsEnCours && commerce.AAmenager) ChoixAmenagement.Ouvrir(MainsEnCours, commerce);
+        }
+
+        // ───── Le RACKET d'une boutique (RacketClan, 2026-11-29) : dans le dialogue du chef des hommes du clan ─────
+        static RacketClan RacketEnCours => RacketClan.De(PnjObjetEnCours);
+
+        [YarnFunction("racket_demande"), ConditionDialogue("Il vient réclamer sa part au joueur (racket)", Categorie = "Le racket")]
+        public static bool RacketDemande() => RacketEnCours && RacketEnCours.Demande;
+
+        [YarnFunction("racket_peut_payer"), ConditionDialogue("Le joueur a de quoi payer la part du racket", Categorie = "Le racket")]
+        public static bool RacketPeutPayer() => RacketEnCours && RacketEnCours.PeutPayer;
+
+        [YarnCommand("racket_payer"), ActionDialogue("Le joueur paie sa part (racket)", Categorie = "Le racket", Visible = "racket_demande", Possible = "racket_peut_payer")]
+        public static void RacketPayer() => RacketEnCours?.Payer();
+
+        [YarnCommand("racket_refuser"), ActionDialogue("Le joueur refuse sèchement (la bagarre)", Categorie = "Le racket", Visible = "racket_demande")]
+        public static void RacketRefuser() => RacketEnCours?.Refuser();
+
+        [YarnCommand("racket_tenir_tete"), ActionDialogue("Le joueur leur tient tête (connu ou employé armé : ils reculent ; sinon ça explose)", Categorie = "Le racket", Visible = "racket_demande")]
+        public static void RacketTenirTete() => RacketEnCours?.TenirTete();
+
+        [YarnFunction("racket_recule"), ConditionDialogue("Il recule devant le joueur (« on reviendra »)", Categorie = "Le racket")]
+        public static bool RacketRecule() => RacketEnCours && RacketEnCours.ARepliquer == RacketClan.Replique.Recule;
+
+        [YarnFunction("racket_enerve"), ConditionDialogue("Le joueur l'a refusé ou défié : ça va exploser", Categorie = "Le racket")]
+        public static bool RacketEnerve() => RacketEnCours && RacketEnCours.ARepliquer == RacketClan.Replique.Enerve;
+
+        [YarnFunction("racket_recule_arme"), ConditionDialogue("Il recule devant l'employé armé", Categorie = "Le racket")]
+        public static bool RacketReculeArme() => RacketEnCours && RacketEnCours.ARepliquer == RacketClan.Replique.ReculeArme;
+
+        // (les fonctions du « racket des Fox » sont retirées le 2026-11-29 : les Fox ne rackettent pas les boutiques)
+
+        [YarnFunction("part_racket"), MotDialogue("PartRacket", "la part réclamée par semaine ($)")]
+        public static string PartRacket() => RacketEnCours ? Dette.Montant(RacketEnCours.partParSemaine) : "?";
+
+        // (2026-11-29) le COMMERÇANT d'un commerce racheté : il travaille pour le joueur
+        [YarnFunction("commerce_au_joueur"), ConditionDialogue("Son commerce est au joueur (il travaille pour lui)", Categorie = "Commerce")]
+        public static bool CommerceAuJoueur() => CommerceEnVente && CommerceEnVente.Achete;
+
+        [YarnFunction("salaire_commercant"), MotDialogue("SalaireCommercant", "le salaire par semaine du commerçant de ce commerce ($)")]
+        public static string SalaireCommercant()
+        {
+            var e = CommerceEnVente ? CommerceEnVente.EmployeDe(PnjObjetEnCours) : null;
+            return e != null ? Dette.Montant(e.salaire) : CommerceEnVente ? Dette.Montant(CommerceEnVente.salaireParSemaine) : "?";
+        }
+
+        [YarnFunction("prix_commerce"), MotDialogue("PrixCommerce", "le prix de son commerce pour le joueur ($, selon son respect chez les Fox)")]
+        public static string PrixCommerce() => CommerceEnVente && MainsEnCours ? Dette.Montant(CommerceEnVente.Prix(MainsEnCours)) : "?";
+
+        [YarnFunction("nom_commerce"), MotDialogue("NomCommerce", "le nom de son commerce")]
+        public static string NomCommerce() => CommerceEnVente ? CommerceEnVente.nomCommerce : "?";
+
+        [YarnFunction("recette_commerce"), MotDialogue("RecetteCommerce", "ce que son commerce rapporte par semaine ($)")]
+        public static string RecetteCommerce() => CommerceEnVente ? Dette.Montant(CommerceEnVente.recetteParSemaine) : "?";
+
         [YarnCommand("boutique"), ActionDialogue("Ouvrir sa boutique", Termine = true, Categorie = "Commerce")]
         public static void Boutique()
         {

@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_JesseReed.asset ».
+title: Essai_JesseReed
+---
+<<oublier_cartes>>
+<<jump Essai_JesseReed__normal>>
+===
+title: Essai_JesseReed__normal
+---
+<<jump Essai_JesseReed_c6>>
+===
+title: Essai_JesseReed_c3
+---
+<<retenir_carte "Essai_JesseReed_c3">>
+Jesse Reed: Tu parles au chef, pas à moi. #qui:63c61fca438f
+-> D'accord.
+    <<jump Essai_JesseReed_c5>>
+-> …
+    <<jump Essai_JesseReed_c4>>
+===
+title: Essai_JesseReed_c4
+---
+<<stop>>
+===
+title: Essai_JesseReed_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_JesseReed_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_JesseReed_c7>>
+<<else>>
+    <<jump Essai_JesseReed_c3>>
+<<endif>>
+===
+title: Essai_JesseReed_c7
+---
+<<retenir_carte "Essai_JesseReed_c7">>
+Jesse Reed: Quoi encore ? #qui:63c61fca438f
+-> Rien.
+    <<jump Essai_JesseReed_c9>>
+-> …
+    <<jump Essai_JesseReed_c8>>
+===
+title: Essai_JesseReed_c8
+---
+<<stop>>
+===
+title: Essai_JesseReed_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_JesseReed__fin
+---
+<<stop>>
+===

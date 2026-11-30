@@ -537,6 +537,8 @@ anciens menus « Circulation ». Quatre parties repliables, chacune avec une phr
   `Vitesse`, `Avant` — et le corps fait toujours pareil :
   - il marche face à où il va (son **avant réel**, ci-dessous), en visant un point à `distanceVisee` (0,9 m) devant lui sur son chemin :
     les **virages s'arrondissent** (virage borné à `vitesseVirage` 160°/s, plus vif à basse vitesse) ;
+  - **en courant** (2026-11-30, Benjamin : « on dirait qu'ils font du sur place ») : `vitesseCourse` 5,2 m/s (avant 3,6),
+    `accelerationCourse` 7 et `freinageCourse` 8 m/s² (avant 1,8 et 2,2 : 2 s en marche accélérée avant de vraiment courir) ;
   - sa vitesse **accélère** (`acceleration` 1,8 m/s²) et **freine** (`freinage` 2,2 m/s²) en douceur, ralentit dans un virage plus serré
     que `angleRalentir` (35°) et pour s'arrêter pile au bout ; tout près du but, il y va droit ; arrivé : posé pile, vitesse 0 ;
   - à l'arrêt, un angle de plus de `anglePasDeRotation` (55°) : des **pas de rotation** Turn_L / Turn_R (contrôleur du joueur, rotation de
@@ -590,7 +592,41 @@ anciens menus « Circulation ». Quatre parties repliables, chacune avec une phr
   **Distance** (ReglagesRanch > Dialogues) : on ne lui parle qu'à `distanceConversation` (2,5 m) ou moins (`DialoguePnj.Proche`, aussi par
   `VendeurMenu` et `Acheteur`) ; plus loin que `distanceFinConversation` (6 m) pendant la conversation : elle s'arrête. Un PNJ qui parle
   le premier (le patron des Fox, `VendeurMenu.Aborder`) n'a pas besoin que le joueur soit tout près.
-- **`PresentateurDialogueRanch`** → `MenuDialogue.Afficher` (rectangle du jeu en bas) :
+- **LE JEU LIBRE PENDANT UN DIALOGUE SANS CHOIX** (2026-11-30, Benjamin : « quand le joueur ne peut pas choisir, qu'il puisse se
+  déplacer, que ça ne bloque pas le gameplay ; quand il y a des questions qu'il peut choisir, là on bloque ; s'il s'éloigne de
+  l'interlocuteur, le dialogue disparaît ; quand il se rapproche, il réapparaît » ; choisi : les répliques passent TOUTES SEULES ; trop
+  loin, la conversation se termine) — **remplace les règles de passage ci-dessous (clic gauche des commerçants, « … » à cliquer)** :
+  - une **réplique seule** (aussi celle juste avant des choix, et des choix qui ne sont que « … ») : à l'écran SANS bloquer (le joueur
+    marche, regarde, frappe, tire, sort son téléphone ; [E] sert au jeu), le temps de la lire (au moins `lectureRepliqueSeule` 1,8 s,
+    puis selon sa longueur, jusqu'à `lectureMaxDialogue` ; ou la durée de sa carte), puis la suite toute seule ;
+  - le joueur à plus de `distanceZoneDialogue` (6 m) de celui qui parle : le rectangle se **cache** et le temps s'arrête ; il revient
+    quand il revient ; à plus de `distanceAbandonDialogue` (20 m) : la conversation **se termine** (on pourra lui reparler) ;
+  - **un combat coupe la conversation** (même jour, Benjamin : « quand je tire sur l'interlocuteur, le dialogue reste ; dès qu'il y a
+    un combat, il faut que le dialogue disparaisse ») : un coup reçu par n'importe qui (`Vie.Encaisser`) ou un tir (`Pistolet`) à moins
+    de `distanceCombatDialogue` (25 m) du joueur → `DialoguePnj.Combat` ferme le rectangle et arrête la conversation ; aucune ne
+    commence pendant `secondesSansDialogueApresCombat` (6 s ; `CombatRecent`, dans `PeutParler` et `Interagir`) ;
+  - des **choix** : **2e version du même jour** (Benjamin : « qu'on arrête de bloquer la caméra ; et les touches 1, 2, 3, 4 pour choisir
+    les réponses ») : PLUS JAMAIS BLOQUÉ, même avec des choix ; les réponses se choisissent avec **[1]…[9]** (chiffres du haut ou du
+    pavé ; grisée : son de refus) ; l'inventaire ne lit pas les chiffres pendant ce temps (`MenuDialogue.ChoixAuClavier`) ; la distance
+    joue aussi pendant les choix (caché loin, fini très loin ; `RegardConversation` le fait pour tous, employés compris) ;
+  - **la phrase ET les réponses ensemble** (même jour, Benjamin : « quand le joueur doit répondre, il faut que la phrase soit en même
+    temps que les réponses, direct ; pas la phrase, attendre, puis les questions ») : la réplique juste avant des choix (« lastline »)
+    n'est plus montrée seule : elle arrive avec les réponses, tout de suite (sa durée de carte, s'il y en a une, ne compte plus) ; des
+    choix qui ne sont que « … » : la réplique seule, puis la suite ; tous les choix cachés : la réplique, puis la fin ;
+  - **[E] passe la réplique** (même jour, Benjamin : « pour passer les dialogues, appuyer sur E, et le marquer : E suivant ») : « [E]
+    Suivant » en haut à droite du rectangle tant qu'une réplique seule attend (`MenuDialogue.MontrerSuite`, `SuiteDemandee`,
+    `SuiteAffichee` ; pas l'image où elle apparaît) ; sinon elle passe toute seule ; pendant ce temps [E] n'utilise rien dans le monde
+    (`Interaction`) ;
+  - **la zone** (même jour, « 2 mètres, ça suffit ») : le dialogue se cache dès que le joueur est à plus de **sa distance au début de la
+    conversation + `metresZoneDialogue` (2 m)** (`DialoguePnj.LimiteZone`) ; un total fixe de 2 m le cacherait dès le début (on parle
+    jusqu'à 2,5 m, le chef du racket aborde à 5 m) ; `distanceZoneDialogue` (6 m) est retiré ;
+  - **une seule parole à l'écran** : une phrase courte (`SousTitre`, le bras de fer du racket) ne s'affiche jamais pendant une
+    conversation, et une conversation qui s'ouvre l'efface ; viser pendant une conversation n'ouvre pas la colonne de l'arme ;
+  - `MenuDialogue.Bloque` (des choix à l'écran), `Pause(loin)` ; `DialoguePnj.DialogueBloquant` (les poings, l'arme et le téléphone ne
+    sont arrêtés que par un dialogue qui bloque) ; libre, le rectangle est au-dessus de la barre d'inventaire ; `VendeurMenu` : [E] sur
+    un PNJ déjà en conversation ne fait rien (avant : sa boutique s'ouvrait).
+- **`PresentateurDialogueRanch`** → `MenuDialogue.Afficher` (rectangle du jeu en bas) — (règles d'avant le 2026-11-30, gardées pour
+  l'histoire ; voir juste au-dessus) :
   - **Commerçant** (`DialoguePnj.EstCommercant` : RoutineCommercant, Acheteur, MenuPnj ou HorairesOuverture ; décision : seulement pour
     eux) : aucun temps, chaque réplique reste avec une pastille or qui respire (`MenuDialogue.SigneSuite`) jusqu'au clic gauche ;
     avant des choix, le clic les montre.
@@ -601,8 +637,7 @@ anciens menus « Circulation ». Quatre parties repliables, chacune avec une phr
     jusqu'à sa réécriture.
   - **Choix tout de suite** (2026-11-25, case sur la carte Réplique, `Carte.choixDirects`, `#direct`) : la phrase et ses choix
     ensemble, sans attente ni clic, pour tous ; passe avant la durée. Sans texte (`#sans_texte`) : les choix seuls. Décochée au départ.
-  - [E]/Échap ferment ; fin du dialogue → rectangle fermé (`FermerDans`, `FermerMaintenant`).
-- **Ce que le PNJ sait du joueur** : `rencontre_joueur` (« **L'a déjà rencontré aujourd'hui** » : une RENCONTRE, pas une connaissance —
+  - [E]/Échap ferment ; fin du dialogue → rectangle fermé (`FermerDans`, `FermerMaintenant`).- **Ce que le PNJ sait du joueur** : `rencontre_joueur` (« **L'a déjà rencontré aujourd'hui** » : une RENCONTRE, pas une connaissance —
   vrai s'il lui a déjà parlé CE jour de jeu, le lendemain non ; Benjamin, 2026-11-13 ; `MemoirePnj.JoursDepuis(...) == 0`) ; `nom_joueur` (« Connaît le nom du joueur »), seulement
   par l'action « Il apprend le nom du joueur » (jamais oublié ; plus tard aussi par rumeurs). **@NomJoueur** (`IdentiteJoueur`, coop) : dit
   par le PNJ = son nom s'il le connaît, sinon l'appellation (« monsieur ») ; dans un choix du joueur = son vrai nom (`nom_joueur_vrai`).

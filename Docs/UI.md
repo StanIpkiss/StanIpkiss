@@ -1,7 +1,7 @@
 # Interface : HUD, menus, fiches, boussole
 
 Dossier : `Assets/Ranch/Scripts/UI/`. Textes en TextMeshPro, tous passés par `Langue.T` (voir `Langue.md`).
-Relu le 2026-11-18 (tâches suivies : objectifs avec un lieu, boussole) ; avant : 2026-11-17 (audit : sons manquants, textes d'aide retirés, canvas des menus).
+Relu le 2026-11-30 (dialogue fermé par un combat ; sa taille à retravailler) ; 2026-11-29 (paroles en jeu essayées et retirées) ; avant : 2026-11-18 (tâches suivies : objectifs avec un lieu, boussole) ; avant : 2026-11-17 (audit : sons manquants, textes d'aide retirés, canvas des menus).
 
 ## Règles de Benjamin (toujours valables)
 
@@ -94,6 +94,19 @@ dans leur fichier). L'« État » des bêtes est supprimé (Benjamin : « on peu
 
 ## MenuDialogue (MenuFlottant)
 
+- **(2026-11-30) Deux façons d'être à l'écran** : avec des CHOIX, il bloque (`OuvrirPour` : souris libre, regard arrêté, interface cachée,
+  [E] / Échap ferment) ; une RÉPLIQUE SEULE, il est affiché SANS bloquer (`MenuFlottant.AfficherSansBloquer`, `Relacher` ; `ToucheFerme`
+  faux : [E] sert au jeu), un peu plus haut (au-dessus de la barre d'inventaire) ; `Pause(loin)` le cache le temps que le joueur revienne
+  (`Ouverte` reste vrai). `Bloque` : des choix à l'écran. Voir `Pnj.md` « Le jeu libre pendant un dialogue sans choix ».
+  **2e version du même jour** : il ne bloque PLUS JAMAIS ; réponses aux touches [1]…[9] (`ChoixAuClavier`, l'inventaire ne lit pas les
+  chiffres pendant ce temps) ; une réplique seule montre « [E] Suivant » en haut à droite (exception accordée par Benjamin, CLAUDE.md),
+  [E] la fait passer. Un coup ou un tir près du joueur le ferme (`DialoguePnj.Combat`).
+  **À RETRAVAILLER** (2026-11-30, Benjamin : « le dialogue prend beaucoup trop de place sur l'écran, ce n'est pas agréable ; c'est juste
+  l'interface, pas important pour l'instant, mais il faut le noter ») : un rectangle plus petit, plus discret (maquette d'abord).
+
+- **Refusé le 2026-11-29** : des « paroles en jeu » (sous-titre + choix aux touches [1] [2] [3], sans arrêter le jeu) pour le racket ;
+  essayées puis retirées par Benjamin (« j'aime pas, remets comme avant »). Ne pas les refaire sans qu'il le demande.
+
 - `MenuDialogue.Ouvrir(mains, qui, texte, (réponse, suite)…)` : rectangle en bas, nom, réplique, réponses numérotées. Une réponse avec `suite` remplace la réplique par ce que rend la suite et disparaît ; sans suite, elle ferme. Utilisé par l'employé et les PNJ.
 - `FermerDans(secondes)` (depuis une suite : réponses retirées, fermeture après le délai, ex. « Au revoir ! » 2 s) ; `FermerMaintenant()` (une réponse qui ouvre autre chose, ex. la cabine d'essayage).
 - **Clic seulement** : les touches 1–9 ne choisissent PAS (Benjamin) ; le numéro n'est qu'un repère.
@@ -110,6 +123,9 @@ dans leur fichier). L'« État » des bêtes est supprimé (Benjamin : « on peu
 - Pendant la conversation, l'interface du joueur est cachée (`InterfaceJeu.Masquer`) ; le dialogue a son propre canvas (« Dialogue (canvas) », tri +10).
 
 ## Le choix des actions (`ChoixActions`, 2026-11-14 ; VALIDÉ par Benjamin, remplace la roue)
+
+- (2026-11-30) **Sous la menace** : en VISANT quelqu'un avec l'arme, la colonne s'ouvre TOUT DE SUITE (pas de [E] pour l'ouvrir) avec ses
+  options ; molette, [E] fait l'option (`Menace`, `Pistolet.GererMenace`, voir `Armes.md`).
 
 Benjamin : « quand le joueur veut interagir et qu'il a plusieurs choix : la touche E et, à côté, en colonne, chaque interaction avec son
 nom ; il choisit avec la molette ». Ses choix : seulement à partir de 2 actions (une seule : le viseur, comme avant) ; d'abord une scène

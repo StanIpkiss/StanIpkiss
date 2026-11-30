@@ -16,6 +16,8 @@ namespace Ranch
         [SerializeField] Employe employe;
         [Tooltip("La loyauté de l'employé au début de l'essai.")]
         [SerializeField, Range(0f, 100f)] float loyaute = 70f;
+        [Tooltip("Coché : une SAISIE de la banque (la bête la plus chère, sa valeur retirée de la dette) au lieu d'un vol (le bouton TOUT LANCER le règle).")]
+        [SerializeField] bool saisie;
 
         ReseauRoutier reseau;
         bool lance, embauche;
@@ -99,7 +101,7 @@ namespace Ranch
             }
             if (lance || !embauche || Time.timeSinceLevelLoad < departAuto) return;
             lance = true;
-            string refus = VolsDesHill.Instance.EssaiLancer();
+            string refus = saisie ? VolsDesHill.Instance.EssaiSaisie() : VolsDesHill.Instance.EssaiLancer();
             if (refus != null) Debug.LogError($"Essai du vol : {refus}.", this);
         }
     }

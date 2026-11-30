@@ -37,14 +37,16 @@ namespace Ranch
         int onglet;
         string recherche = "";
         Vector2 defilement;
-        Rect fenetre = new Rect(20f, 20f, 460f, 640f);
+        Rect fenetre = new Rect(20f, 20f, 560f, 640f);   // (560 : les lignes de l'onglet Commerces)
         readonly List<(string groupe, string nom, Transform cible)> lieux = new List<(string, string, Transform)>();
         string dernier = "";
         float heureVoulue = 8f;
         CursorLockMode verrouAvant;
         bool curseurAvant;
 
-        static readonly string[] Onglets = { "Aller", "Missions", "Partie" };
+        // (2026-11-29, Benjamin : « ajoute une catégorie et mets le commerce dedans ») : « Commerces » (l'essai de l'achat d'un commerce et le racket)
+        // (2026-11-30) « Arme » : l'essai du pistolet
+        static readonly string[] Onglets = { "Aller", "Missions", "Partie", "Commerces", "Arme" };
         // Les lieux nommés de la carte (s'ils existent dans la scène).
         static readonly string[] NomsLieux = { "HILL NATIONAL BANK", "REED FEED & SUPPLY", "GENERAL STORE", "STOCKMAN DINER" };
 
@@ -98,7 +100,9 @@ namespace Ranch
             defilement = GUILayout.BeginScrollView(defilement);
             if (onglet == 0) OngletAller();
             else if (onglet == 1) OngletMissions();
-            else OngletPartie();
+            else if (onglet == 2) OngletPartie();
+            else if (onglet == 3) EssaiAchatCommerce.DessinerOnglet();
+            else EssaiArme.DessinerOnglet();
             GUILayout.EndScrollView();
             if (!string.IsNullOrEmpty(dernier)) GUILayout.Label(dernier);
             GUI.DragWindow();
@@ -205,6 +209,17 @@ namespace Ranch
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Payer l'échéance")) { Argent.Ajouter(Dette.ResteCetteSemaine); Dette.PayerEcheance(); Marquer("Échéance payée."); }
             if (GUILayout.Button("Tout rembourser")) { Argent.Ajouter(Dette.Restant); Dette.ToutRembourser(); Marquer("Dette remboursée."); }
+            GUILayout.EndHorizontal();
+
+            // les Hill : les saisies (2026-11-29 : dès la 2e échéance manquée de suite, ils viennent prendre la bête la plus chère)
+            GUILayout.Label($"Hill : échéances manquées de suite {Dette.ManquesDeSuite} ; saisies en attente {VolsDesHill.SaisiesDemandees}"
+                            + (VolsDesHill.Instance && VolsDesHill.Instance.EnCours ? $" ; en cours : {VolsDesHill.Instance.Etat}" : ""));
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Semaine suivante sans payer")) { Dette.EssaiSemaineSuivanteSansPayer(); Marquer("Dette : semaine suivante, échéance manquée."); }
+            GUI.enabled = VolsDesHill.Instance && !VolsDesHill.Instance.EnCours;
+            if (GUILayout.Button("Saisie maintenant")) { string refus = VolsDesHill.Instance.EssaiSaisie(); Marquer(refus == null ? "Hill : saisie lancée." : $"Hill : saisie refusée ({refus})."); }
+            if (GUILayout.Button("Vol maintenant")) { string refus = VolsDesHill.Instance.EssaiLancer(); Marquer(refus == null ? "Hill : vol lancé." : $"Hill : vol refusé ({refus})."); }
+            GUI.enabled = true;
             GUILayout.EndHorizontal();
 
             // les Reed : leur ramener la voiture (VolReed, refaite simple le 2026-11-29)

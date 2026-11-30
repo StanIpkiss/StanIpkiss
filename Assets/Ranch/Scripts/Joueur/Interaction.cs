@@ -185,6 +185,21 @@ namespace Ranch
             if (cible != null && !ActionsJoueur.PeutUtiliser(cible)) cible = null;
             // Un véhicule exposé à vendre (parking d'un concessionnaire) : rien tant qu'il n'est pas acheté.
             if (cible != null && VehiculeEnVitrine.Bloque(cible)) cible = null;
+            // (2026-11-30) quelqu'un tenu en joue : la colonne est celle de l'arme (Menace : intimider…) ; [E] fait l'option, pas « parler »
+            if (Menace.EnCours)
+            {
+                interfaceJeu.AfficherConsigne(null);
+                interfaceJeu.Viser(false);
+                return;
+            }
+            // (2026-11-30) une réplique affiche « [E] Suivant » : [E] fait passer la réplique, il n'utilise rien dans le monde
+            if (MenuDialogue.SuiteAffichee)
+            {
+                interfaceJeu.AfficherConsigne(null);
+                interfaceJeu.Viser(false);
+                ChoixActions.Cacher();
+                return;
+            }
             // la colonne des actions (ChoixActions) disparaît dès qu'on ne vise plus ce qui la proposait, ou qu'on a les mains prises
             if (cible is not IActionsColonne || mains.Occupe || mains.PouleTenue || mains.Porte) ChoixActions.Cacher();
 

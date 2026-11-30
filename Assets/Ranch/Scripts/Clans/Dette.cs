@@ -131,9 +131,9 @@ namespace Ranch
         // ───── La sauvegarde ─────
 
         // Ce que la sauvegarde garde : restant, à payer cette semaine, payé cette semaine, semaine, retards, rachetée par les Fox (1),
-        // effacée par les Reed (1) (null : pas de dette ici).
+        // effacée par les Reed (1), échéances manquées de suite (null : pas de dette ici).
         public static int[] Instantane() => instance
-            ? new[] { instance.restant, instance.aPayerSemaine, instance.payeSemaine, instance.semaine, instance.retards, instance.rachetee ? 1 : 0, instance.effacee ? 1 : 0 }
+            ? new[] { instance.restant, instance.aPayerSemaine, instance.payeSemaine, instance.semaine, instance.retards, instance.rachetee ? 1 : 0, instance.effacee ? 1 : 0, instance.manquesDeSuite }
             : null;
 
         // valeurs null ou incomplètes : une sauvegarde d'avant la dette.
@@ -150,6 +150,7 @@ namespace Ranch
                 instance.retards = valeurs[4];
                 instance.rachetee = valeurs.Length >= 6 && valeurs[5] == 1;
                 instance.effacee = valeurs.Length >= 7 && valeurs[6] == 1;
+                instance.manquesDeSuite = valeurs.Length >= 8 ? valeurs[7] : 0;
             }
             else
             {
@@ -213,6 +214,11 @@ namespace Ranch
             if (manque > 0)
             {
                 retards++;
+                // LES SAISIES (validé le 2026-11-13, codé le 2026-11-29 : « appliquer les saisies dans la carte principale ») : 1re échéance
+                // manquée = la pénalité seulement ; dès la 2e DE SUITE, une saisie par semaine manquée : les Hill viennent prendre sa bête la
+                // plus chère (VolsDesHill, comme un vol) ; sa valeur est retirée de la dette si elle part avec eux
+                manquesDeSuite++;
+                if (manquesDeSuite >= 2) VolsDesHill.DemanderSaisie();
                 int penalite = Mathf.RoundToInt(manque * (reglages ? reglages.penaliteRetard : 10f) / 100f);
                 restant += penalite;
                 aPayerSemaine = Mathf.Min(Echeance + manque + penalite, restant);
@@ -224,8 +230,25 @@ namespace Ranch
                 etatObjectif = EtatObjectif.Aucun;
                 return;
             }
+            manquesDeSuite = 0;   // payée : plus de saisie tant qu'il ne manque pas deux fois de suite
             aPayerSemaine = Mathf.Min(Echeance, restant);
             MettreAJourObjectif();
+        }
+
+        [Tooltip("Échéances manquées DE SUITE (à partir de 2 : une saisie par semaine manquée ; une semaine payée le remet à 0).")]
+        [SerializeField] int manquesDeSuite;
+        public static int ManquesDeSuite => instance ? instance.manquesDeSuite : 0;
+
+        // Une bête saisie est partie avec les Hill : sa valeur est retirée de la dette (et de ce qui reste à payer cette semaine, si elle
+        // dépasse ce qui reste en tout).
+        public static void RetirerSaisie(int valeur, string nomBete)
+        {
+            if (!instance || instance.restant <= 0 || valeur <= 0) return;
+            int retire = Mathf.Min(valeur, instance.restant);
+            instance.restant -= retire;
+            instance.aPayerSemaine = Mathf.Min(instance.aPayerSemaine, instance.restant);
+            Debug.Log($"Ranch : saisie : {nomBete} (valeur {retire} $) retirée de la dette : il reste {instance.restant} $.");
+            instance.MettreAJourObjectif();
         }
 
         // Le lieu de la tâche (la boussole, 2026-11-18) : la banque des Hill, le bâtiment « HILL NATIONAL BANK » de Beckwood.
@@ -285,6 +308,9 @@ namespace Ranch
 
         // ───── Essais (clic droit sur le composant, en Play) ─────
 
+        // (fenêtre de debug [F8]) la semaine suivante, sans rien payer de plus
+        public static void EssaiSemaineSuivanteSansPayer() { if (instance) instance.EssaiSemaineSuivante(); }
+
         [ContextMenu("Essai : passer à la semaine suivante")]
         void EssaiSemaineSuivante()
         {
@@ -305,6 +331,7 @@ namespace Ranch
             instance.semaine = instance.SemaineActuelle;
             instance.aPayerSemaine = Mathf.Min(instance.Echeance, instance.restant);
             instance.payeSemaine = 0;
+            instance.manquesDeSuite = 0;
             instance.reafficherA = -1f;
             instance.etatObjectif = EtatObjectif.Aucun;
             instance.MettreAJourObjectif();

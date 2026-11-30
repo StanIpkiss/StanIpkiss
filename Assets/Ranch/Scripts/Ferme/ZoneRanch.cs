@@ -82,6 +82,70 @@ namespace Ranch
             poulaillersEnAttente.AddRange(rangs);
         }
 
+        // Les granges achetées chez Reed pour cette propriété, pas encore posées (2026-11-29).
+        int grangesEnAttente;
+        public int GrangesEnAttente => grangesEnAttente;
+        public void RecevoirGrange() => grangesEnAttente++;
+        public void RetirerGrange() => grangesEnAttente = Mathf.Max(0, grangesEnAttente - 1);
+        public void RestaurerGranges(int nombre) => grangesEnAttente = Mathf.Max(0, nombre);
+
+        // Les bêtes achetées au marché, pas encore mises dans un pâturage (2026-11-29, Benjamin : « la bête va dans le stock, puis le PC ») :
+        // le PC les crée dans le pâturage choisi.
+        [System.Serializable]
+        public struct BeteEnStock
+        {
+            public int sexe;   // (Bovin.Sexe)
+            public bool veau;
+            public string Nom => veau ? ((Bovin.Sexe)sexe == Bovin.Sexe.Vache ? "Veau femelle" : "Veau mâle")
+                                      : ((Bovin.Sexe)sexe == Bovin.Sexe.Vache ? "Vache adulte" : "Taureau adulte");
+        }
+        readonly List<BeteEnStock> betesEnAttente = new List<BeteEnStock>();
+        public IReadOnlyList<BeteEnStock> BetesEnAttente => betesEnAttente;
+        public void RecevoirBete(Bovin.Sexe sexe, bool veau) => betesEnAttente.Add(new BeteEnStock { sexe = (int)sexe, veau = veau });
+        public void RetirerBete(int index) { if (index >= 0 && index < betesEnAttente.Count) betesEnAttente.RemoveAt(index); }
+        public void RestaurerBetes(IEnumerable<BeteEnStock> betes)
+        {
+            betesEnAttente.Clear();
+            if (betes != null) betesEnAttente.AddRange(betes);
+        }
+
+        // Les propriétés du joueur, une fois chacune (la carte a des copies de « Zone de ton terrain » : la vraie, celle du PC), la sienne
+        // d'abord. Pour « où envoyer » une bête achetée (2026-11-29).
+        public static List<ZoneRanch> DuJoueurToutes()
+        {
+            var liste = new List<ZoneRanch>();
+            var principale = DuJoueur();
+            if (principale && EstAuJoueur(principale)) liste.Add(principale);
+            var noms = new HashSet<string>();
+            if (principale) noms.Add(principale.name);
+            foreach (var z in toutes)
+            {
+                if (!z || noms.Contains(z.name) || !EstAuJoueur(z)) continue;
+                var vraie = Principale(z.name);
+                if (!vraie) continue;
+                noms.Add(z.name);
+                liste.Add(vraie);
+            }
+            return liste;
+        }
+
+        // Ce pâturage est-il au joueur ? Acheté (posé au PC), ou dans une de ses propriétés (son terrain, ceux achetés aux Fox).
+        public static bool PaturageAuJoueur(Paturage p)
+        {
+            if (!p) return false;
+            if (p.Achete) return true;
+            foreach (var z in toutes)
+                if (z && z.Contient(p.transform.position) && EstAuJoueur(z)) return true;
+            return false;
+        }
+
+        public static int BetesDans(Paturage p)
+        {
+            int n = 0;
+            foreach (var b in Bovin.Toutes) if (b && b.Paturage == p) n++;
+            return n;
+        }
+
         // Les éléments de départ rangés dans le stock : cachés, jusqu'à ce qu'on les réinstalle.
         readonly List<Deplacable> elementsEnStock = new List<Deplacable>();
         public IReadOnlyList<Deplacable> ElementsEnStock => elementsEnStock;
@@ -99,6 +163,8 @@ namespace Ranch
             if (rangement && rangement.Occupees > 0) return "il contient des objets : vide-le d'abord";
             var poulailler = element.GetComponent<Poulailler>();
             if (poulailler && poulailler.NombreDePoules + poulailler.NombreDeCouvaisons > 0) return "il y a des poules dedans";
+            var grange = element.GetComponent<Grange>();
+            if (grange && grange.Achetee && !grange.Contenu.Vide) return "il y a du foin dedans";
             return null;
         }
 
@@ -109,6 +175,13 @@ namespace Ranch
             if (poulailler && poulailler.Rang > 0)
             {
                 RecevoirPoulailler(poulailler.Rang);
+                Destroy(element.gameObject);
+                return;
+            }
+            var grange = element.GetComponent<Grange>();
+            if (grange && grange.Achetee)
+            {
+                RecevoirGrange();
                 Destroy(element.gameObject);
                 return;
             }

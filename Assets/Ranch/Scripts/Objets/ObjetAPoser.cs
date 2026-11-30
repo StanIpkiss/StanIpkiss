@@ -22,6 +22,8 @@ namespace Ranch
         Longe,
         // Une affaire qu'on transporte (carton, meuble : ObjetTransportable), dans le coffre d'un véhicule.
         Affaire,
+        // L'arme de poing (2026-11-30, Pistolet).
+        Pistolet,
     }
 
     // Un objet de l'inventaire.
@@ -83,6 +85,7 @@ namespace Ranch
             TypeObjet.CoffrePetit => "Petit coffre",
             TypeObjet.Coffre => "Coffre moyen",
             TypeObjet.CoffreGrand => "Grand coffre",
+            TypeObjet.Pistolet => "Pistolet",
             _ => $"Pâturage niveau {niveau}",
         };
 

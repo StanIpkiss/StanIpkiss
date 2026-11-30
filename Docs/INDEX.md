@@ -28,6 +28,7 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 | [Mission des Reed](VolReed.md) | les Reed effacent la dette contre une voiture qu'on leur ramène (refaite simple le 2026-11-29 : le pick-up posé devant une maison au hasard, le ramener dans l'anneau devant le chef ; plus de vol ni de témoin) ; cartes « Les Reed » | `Clans`, `Vehicules` |
 | [Loi : délits et témoins](Loi.md) | `Delits` (un délit déclaré par sa source), `TemoinPnj` (un PNJ voit et réagit selon son caractère : appeler, fuir, confronter, s'en ficher), `CaracterePnj` ; promeneur `FlanerPnj` ; scène d'essai ; plus tard le shérif, les armes | `Loi` |
 | [Vol de bêtes](VolDeBetes.md) | premier essai : deux hommes des Hill viennent la nuit charger des bêtes (pick-up, remorque, guetteur, bagarre) ; scène d'essai | `Clans`, `Animaux`, `Vehicules` |
+| [Armes](Armes.md) | PROTOTYPE (2026-11-30) : le pistolet (M1911 du pack) : case d'inventaire, clic droit viser, clic gauche tirer, [R] recharger, ça tue (Vie.Mort), bruit et meurtre déclarés ; scène d'essai | `Objets`, `Combat`, `UI` |
 | [Combat](Combat.md) | combat à mains nues : `Vie` (K.O. sans mort), `PoingsJoueur` (clic gauche, garde au clic droit), `CombattantPnj`, `EcranCombat` ; vraies animations du pack | `Combat`, `UI` |
 | [Clans : gagner et perdre](ClansMecaniques.md) | CONCEPTION à décider avec Benjamin : ce que chaque clan tient, ce que le joueur gagne et perd par palier, faveurs, progression vers l'empire | — |
 | [Objets](Objets.md) | types d'objets, objets tenus (panier, sac, cigarette, lasso), pose des abreuvoirs/mangeoires | `Objets` |
@@ -52,6 +53,7 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 | [Maisons](Maisons.md) | maisons et mobilier faits dans Blender : export FBX, import, prefabs, un matériau et des couleurs par zone (`CouleursPersonnalisables`) | `Ferme`, `Editor/Outils` |
 | [Exterieur](Exterieur.md) | pierres, cactus, sapins, herbe faits dans Blender : export FBX, import, prefabs, shaders `Ranch/Pierre` et `Ranch/Sapin`, saisons | `Editor/Outils`, `Shaders` |
 | [Commerces](Commerces.md) | magasins, vente des bêtes (abattoir, boucher), horaires | `Commerces`, `UI` |
+| [Commerces possédés](CommercesPossedes.md) | PROTOTYPE (2026-11-29) : acheter un commerce : pancarte « À VENDRE », agent des Fox, signature à la souris, son nom sur la façade, la caisse ; scène d'essai | `Commerces`, `UI` |
 | [Vehicules](Vehicules.md) | conduite, pick-up et benne, remorque à bétail, quad | `Vehicules` |
 | [Systeme](Systeme.md) | horloge et heure, jour/nuit, pause, sauvegarde (ce qui est sauvé ou non) | `Systeme` |
 | [Playtest](Playtest.md) | suivi de partie pour les playtests du Bac à sable : argent, achats, ventes, temps (JSON + CSV) | `Systeme` |

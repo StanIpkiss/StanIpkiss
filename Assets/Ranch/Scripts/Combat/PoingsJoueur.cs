@@ -70,7 +70,7 @@ namespace Ranch
         bool Libre =>
             mains && mains.Inventaire && mains.Inventaire.EnMain == null && !mains.Brouette && !mains.BeteMenee && !mains.PouleTenue && !mains.Porte && !mains.Pancarte
             && !mains.Vehicule && !mains.Monture && !mains.Siege && !mains.Tuyau && !mains.Occupe && !mains.MenuOuvert
-            && Cursor.lockState == CursorLockMode.Locked && !DialoguePnj.UnDialogueEnCours && !vie.EstKO;
+            && Cursor.lockState == CursorLockMode.Locked && !DialoguePnj.DialogueBloquant && !vie.EstKO;   // (une réplique seule laisse frapper, 2026-11-30)
 
         void Update()
         {

@@ -5,7 +5,32 @@ Dossier : `Assets/Ranch/Scripts/Commerces/` (`Acheteur`, `Abattoir`, `Boucher`, 
 `MenuMarche`, `MenuTerrains`, `MenuVente`).
 PNJ : `Prefabs/NPC/Pnj*`. Le rôle du PNJ et ses horaires sont sur **son prefab** ; seuls les liens vers la scène (menu,
 tas…) sont sur l'instance (`Editor/OutilsPnj.cs`, `RoleDuPnj<T>`).
-Relu le 2026-10-19 (poule au marché aux bêtes) ; avant : 2026-10-16 (panier au magasin de matériel).
+Relu le 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
+
+**Carte principale (2026-11-29, codé, compile, pas vu en jeu)** :
+- **Vendeur de pâturages** (`VentePaturages`, prefab `PnjVendeurPaturages`, outil « Poser le vendeur de pâturages ici ») : les 4 niveaux
+  de `ReglagesRanch.niveauxTerrain` (300 / 1 200 / 2 000 / 2 600 $), livrés dans le stock de `ZoneRanch.DuJoueur` et posés depuis son PC.
+  Modèles : `Propriete.ModeleDeTerrain` (Propriete de la scène, sinon `ReglagesRanch.modelesTerrain`, remplis tout seuls avec
+  `Prefabs/Paturage/TerrainNiveau1-4`) ; le PC et la sauvegarde s'en servent aussi. Pas de maximum de pâturages ici (la place au PC décide).
+- **Foin chez Reed Feed** (`MenuBoutiqueTutoriel`, `Objet.Foin`, vendu là où l'on vend la poule) : un stock (`foinParAchat`,
+  `prixStockFoin`, `foinVendu` = foin moyen) livré dans la **grange** de la propriété du joueur ; grisé sans grange, si elle contient une
+  autre nourriture ou n'a pas la place d'un stock entier.
+- **Marché aux bêtes : la bête va dans le STOCK, puis le PC** (Benjamin : « stock, puis PC », puis « une fenêtre qui dit où les
+  envoyer, les options ce sont mes terrains ») : après « Oui », « Où envoyer … ? » (`MenuCommerce`, un bouton par lieu qui n'est pas
+  sur la carte ; `Produit.questionLivraison`, `demanderLieu` : posée même avec un seul terrain) avec ses propriétés
+  (`ZoneRanch.DuJoueurToutes` : la sienne d'abord, puis celles achetées aux Fox, sans les copies). Elle attend dans le stock
+  de ce terrain (`BetesEnAttente`, sauvé : `ProprieteSauvee.betesEnAttente`) ; au PC, onglet Stock, catégorie « Bêtes » : on
+  la prend et on clique sur un de SES pâturages (`ZoneRanch.PaturageAuJoueur`) : vert s'il a de la place, rouge s'il est plein ; elle y
+  apparaît à un point au hasard, à lui (`Bovin.PreparerAchatAuPaturage`, modèle `ReglagesRanch.modeleBovin`). Plus de limite d'une à la
+  fois. Le tutoriel (prix des veaux imposé) garde l'ancien geste (devant l'étal, au licol).
+- **Grange chez Reed** (Benjamin : « réponse B ») : `prixGrange` (800 $, PROVISOIRE), `modeleGrange` (Prefabs/Ferme/Grange). Livrée au
+  stock de la propriété (`ZoneRanch.RecevoirGrange`), posée au PC (entrée « Grange », catégorie Bâtiments ; emprise calculée sur ses
+  maillages, `Grange.EmpriseDe`, Deplacable ajouté à la pose : `MarquerAchetee`), **vide**. Rangeable au stock si elle est vide.
+  Sauvée : posée (`grangesAchetees` : place + stock) et en attente (`ProprieteSauvee.grangesEnAttente`).
+- **« Commerçants : les mettre devant leur bâtiment »** (`CommercantsDevantBatiment`) : chaque PNJ qui vend ou achète et qui est sous
+  un toit part vers la route la plus proche (`ReseauRoutier.PlusProche`) et s'arrête 1,5 m après le bord du toit, tourné vers la rue
+  (1er essai avec les portes : 0 déplacé, les bâtiments de la carte n'en ont pas). Pas touchés : banque, agence des Fox, chef des
+  Reed, ceux qui ont un `CerveauPnj`. Copie de la scène avant, Ctrl+Z, puis Ctrl+S.
 
 ## Qui vend quoi
 

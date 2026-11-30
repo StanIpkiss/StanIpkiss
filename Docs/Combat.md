@@ -1,6 +1,6 @@
 # Le combat à mains nues
 
-Relu le 2026-11-17 (audit : `PoingsJoueur` reposé à chaque scène chargée) ; avant : 2026-11-14 (création). Codé, compile ; pas vu en jeu. Benjamin : « le PNJ doit vraiment se battre, donc il faut un système de
+Relu le 2026-11-30 (la mort par arme : `Vie.Mort`, voir `Armes.md` ; l'employé du joueur ne fuit pas dehors) ; 2026-11-17 (audit : `PoingsJoueur` reposé à chaque scène chargée) ; avant : 2026-11-14 (création). Codé, compile ; pas vu en jeu. Benjamin : « le PNJ doit vraiment se battre, donc il faut un système de
 combat ; le joueur peut attaquer aussi avec ses poings ». **Validé** : clic gauche les mains vides pour frapper ; clic droit tenu = garde ;
 K.O. sans mort aux poings (la mort viendra avec les armes).
 
@@ -27,7 +27,9 @@ alternance), `Hit` (coup reçu), `Dying_1` (au sol, K.O.). Plus de coup de poing
 - **`CombattantPnj`** (`_Sandbox/VieDesPnj/Scripts`, posé tout seul sur un PNJ frappé ou qui attaque) :
   - **frappé** par le joueur : il perd de la vie (il pare selon son caractère : 15 % + peur/400 + tempérament/500) ; c'est une
     **agression** (`Delits.Ponctuel` : clan du territoire −5, bruit 10 m ; les autres témoins réagissent, la victime non) ; s'il ne se
-    battait pas : il se défend (`ChanceSeBattre` × 1,3) ou il fuit ; un témoin qui appelait lâche son appel ;
+    battait pas : il se défend (`ChanceSeBattre` × 1,3) ou il fuit ; un témoin qui appelait lâche son appel ; **l'employé d'une
+    boutique du joueur ne fuit jamais dehors** (2026-11-30, Benjamin : « il faut qu'il ait peur, mais qu'il reste dans le magasin ») :
+    il recule de 1,4 m en marchant, face au danger, et reste à son poste (`CommerceAVendre.EstEmployeDuJoueur`, comme `TemoinPnj`) ;
   - **en combat** (`Engager`) : il court jusqu'au joueur, se met en garde, frappe toutes les 1,8 s (calme) à 1 s (sanguin) ; le coup
     touche si le joueur est encore à moins de 2 m (`degatsPoingPnj` 12) ; il **fuit** sous `0,15 + peur/400` de sa vie ; il abandonne
     si le joueur s'éloigne (15 m), monte en voiture, ou après 45 s ; joueur K.O. : il a gagné, il s'en va ;
@@ -60,5 +62,7 @@ chaque habitant sur « Essai des témoins ».
 
 ## Pas encore
 
-- Esquiver, coups de pied (`Leg_kick` existe), se battre à plusieurs, les bêtes ; les armes et la mort (à concevoir).
+- Esquiver, coups de pied (`Leg_kick` existe), se battre à plusieurs, les bêtes.
+- **Les armes et la mort** : le pistolet est fait (2026-11-30, `Armes.md`) : `Vie.Encaisser(…, mortel)` → `Vie.Mort`, il reste au sol ;
+  `CombattantPnj.PrendreCoup(…, arme)` → il fuit, mort = meurtre déclaré. Les poings ne tuent toujours pas.
 - Ce que coûte une bagarre au-delà du statut (shérif, blessures, argent perdu au K.O.).

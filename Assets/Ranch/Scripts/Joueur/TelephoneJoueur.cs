@@ -46,10 +46,44 @@ namespace Ranch
                 contacts.Add(ContactBanque);
                 foreach (var e in Employe.Tous)
                     if (e && e.Recrute && !string.IsNullOrEmpty(e.Nom) && !contacts.Contains(e.Nom)) contacts.Add(e.Nom);
+                // et les employés de ses BOUTIQUES (2026-11-29, Benjamin : « quand on recrute un employé, on a le contact dans son téléphone »)
+                foreach (var c in CommerceAVendre.Tous)
+                    if (c && c.Achete)
+                        foreach (var e in c.Equipe)
+                            if (!e.enRoute && !string.IsNullOrEmpty(e.nom) && !contacts.Contains(e.nom)) contacts.Add(e.nom);
                 return contacts;
             }
         }
         static readonly List<string> contacts = new List<string>();
+
+        // ───── Un employé de BOUTIQUE prévient (le racket, 2026-11-29, Benjamin : « les messages, je t'ai dit que ça va dans le téléphone…
+        // je veux un message dans les messages des contacts ») : « boutique|nom|numéro|sorte|clan|montant » ─────
+        // sorte : « arrivent » (le clan est là), « caisse » (ils ont vidé la caisse), « part » (la part de la semaine prise), « arme » (il
+        // les a fait partir, arme en main). Le numéro rend chaque message unique (un racket peut revenir le même jour).
+        const string PrefixeBoutique = "boutique|";
+
+        public static bool EnvoyerBoutique(string employe, string sorte, Clan clan, int montant = 0)
+        {
+            if (string.IsNullOrEmpty(employe)) return false;
+            return Recevoir($"{PrefixeBoutique}{employe}|{recus.Count}|{sorte}|{clan}|{montant}");
+        }
+
+        static bool BullesBoutique(string cle, List<string> bulles)
+        {
+            if (!cle.StartsWith(PrefixeBoutique)) return false;
+            var v = cle.Substring(PrefixeBoutique.Length).Split('|');
+            if (v.Length < 5) return true;
+            string clan = v[3];
+            string montant = int.TryParse(v[4], out int m) ? Dette.Montant(m) : v[4];
+            switch (v[2])
+            {
+                case "arrivent": bulles.Add(Langue.T($"Patron, les {clan} sont là, à la boutique. Viens vite.")); break;
+                case "caisse": bulles.Add(Langue.T($"Les {clan} ont vidé la caisse de la boutique : {montant} $ de perdus.")); break;
+                case "part": bulles.Add(Langue.T($"Les {clan} sont passés prendre leur part : {montant} $ pris dans la caisse de la boutique.")); break;
+                case "arme": bulles.Add(Langue.T($"Les {clan} sont venus à la boutique. Je les ai fait partir.")); break;
+            }
+            return true;
+        }
 
         // ───── Un employé prévient : les Hill volent des bêtes (VolsDesHill, 2026-11-25) : « vol_hill|nom|jour|loyal|bêtes » ─────
         const string PrefixeVolHill = "vol_hill|";
@@ -107,7 +141,8 @@ namespace Ranch
         // Le contact d'un message et le graphe de ses bulles (un seul message pour l'instant).
         static string ContactDe(string cle) => cle == CleMessageStanley || cle == CleMessageRecrutement || cle == CleMessagePaturage ? ContactStanley
             : cle.StartsWith(PrefixeRetardBanque) ? ContactBanque
-            : cle.StartsWith(PrefixeVolHill) ? cle.Substring(PrefixeVolHill.Length).Split('|')[0] : null;
+            : cle.StartsWith(PrefixeVolHill) ? cle.Substring(PrefixeVolHill.Length).Split('|')[0]
+            : cle.StartsWith(PrefixeBoutique) ? cle.Substring(PrefixeBoutique.Length).Split('|')[0] : null;
         static GrapheDialogue GrapheDe(string cle)
         {
             var r = ReglagesRanch.Charges;
@@ -211,7 +246,7 @@ namespace Ranch
             foreach (var cle in recus)
             {
                 if (ContactDe(cle) != contact) continue;
-                if (BullesRetardBanque(cle, bulles) || BullesVolHill(cle, bulles)) continue;
+                if (BullesRetardBanque(cle, bulles) || BullesVolHill(cle, bulles) || BullesBoutique(cle, bulles)) continue;
                 var g = GrapheDe(cle);
                 if (!g) continue;
                 var c = g.Destination(g.Debut?.suivante);
@@ -323,7 +358,8 @@ namespace Ranch
             var clavier = Keyboard.current;
             if (clavier != null && clavier[reglages.toucheTelephone].wasPressedThisFrame) Basculer();
             // Quelque chose d'autre prend la main (un mini-jeu, un dialogue) : le téléphone se range.
-            if (sorti && (mains.MiniJeuEnCours || DialoguePnj.UnDialogueEnCours || MenuDialogue.Ouverte)) Ranger();
+            // (2026-11-30 : un dialogue qui ne fait que parler laisse le jeu libre : seulement quand il bloque, des choix à l'écran)
+            if (sorti && (mains.MiniJeuEnCours || MenuDialogue.Bloque)) Ranger();
         }
 
         // Après le mouvement de la caméra, avant le corps (CorpsJoueur, ordre 200, lit la main libre).
@@ -339,7 +375,7 @@ namespace Ranch
         void Basculer()
         {
             if (sorti) { Ranger(); return; }
-            bool occupe = mains.MiniJeuEnCours || mains.MenuOuvert || DialoguePnj.UnDialogueEnCours || MenuDialogue.Ouverte;
+            bool occupe = mains.MiniJeuEnCours || mains.MenuOuvert || MenuDialogue.Bloque;
             bool sansMain = corps && !corps.MainLibreDisponible && !(mains.Monture || mains.Vehicule || mains.Siege);
             if (occupe || sansMain)
             {

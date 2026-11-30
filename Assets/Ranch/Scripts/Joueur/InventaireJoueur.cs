@@ -256,6 +256,8 @@ namespace Ranch
         {
             var clavier = Keyboard.current;
             if (clavier == null) return;
+            // (2026-11-30) des réponses de dialogue à l'écran : les chiffres choisissent la réponse, pas la case
+            if (MenuDialogue.ChoixAuClavier) return;
             for (int i = 0; i < NombreCases; i++)
                 if (clavier[Touches[i]].wasPressedThisFrame || clavier[TouchesPave[i]].wasPressedThisFrame)
                 {
@@ -401,6 +403,15 @@ namespace Ranch
         public Lasso NouveauLasso() => NouveauDepuisLaScene(Lasso.Tous, "Lasso", l => l.Copier(),
             "Ranch : aucun lasso dans la scène pour en créer un autre (pose le prefab Prefabs/Objets/Lasso, avec « Ranch > Mettre à jour les prefabs et les scènes »).");
 
+        // Un pistolet neuf, chargeur plein (prefab Prefabs/Objets/Pistolet, « Créer le prefab du pistolet » ; ou ReglagesRanch.prefabPistolet
+        // dans un jeu construit, où l'on ne cherche pas dans les dossiers).
+        public Pistolet NouveauPistolet()
+        {
+            if (reglages && reglages.prefabPistolet) return reglages.prefabPistolet.Copier();
+            return NouveauDepuisLaScene(Pistolet.Tous, "Pistolet", p => p.Copier(),
+                "Ranch : aucun pistolet pour en créer un (Outils et debug › « Créer le prefab du pistolet »).");
+        }
+
         // Un sac de graines neuf de ce type : le prefab des réglages, sinon un sac de ce type déjà dans la scène,
         // sinon (dans l'éditeur seulement, pour le débogage) son prefab dans Assets/Ranch/Prefabs. Null s'il n'y en a pas.
         public SacGraines NouveauSac(TypeObjet type)
@@ -433,6 +444,7 @@ namespace Ranch
             TypeObjet.Cigarette => NouvelleCigarette(),
             TypeObjet.Lasso => NouveauLasso(),
             TypeObjet.Selle or TypeObjet.TuyauArrosage or TypeObjet.Brosse or TypeObjet.Licol or TypeObjet.Longe => NouvelObjetTenu(type),
+            TypeObjet.Pistolet => NouveauPistolet(),
             _ => new ObjetAPoser(type, niveau),
         };
 

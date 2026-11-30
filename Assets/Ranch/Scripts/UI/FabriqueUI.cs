@@ -62,6 +62,8 @@ namespace Ranch
         // Un contour sombre autour des lettres (lisible sur n'importe quel fond).
         public static void Contourer(TMP_Text texte, Color couleur, float epaisseur = 0.2f)
         {
+            // (2026-11-29 : sans matériau de police, TMP plante dans outlineWidth : l'achat au marché s'arrêtait là ; le texte reste sans contour)
+            if (!texte || !texte.font || !texte.fontSharedMaterial) return;
             texte.outlineWidth = epaisseur;
             texte.outlineColor = couleur;
         }

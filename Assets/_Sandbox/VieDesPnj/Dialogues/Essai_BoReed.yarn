@@ -1,0 +1,167 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_BoReed.asset ».
+title: Essai_BoReed
+---
+<<oublier_cartes>>
+<<jump Essai_BoReed__normal>>
+===
+title: Essai_BoReed__normal
+---
+<<jump Essai_BoReed_c33>>
+===
+title: Essai_BoReed_c3
+---
+<<retenir_carte "Essai_BoReed_c3">>
+Bo Reed: Tu parles au chef, pas à moi. #qui:2b8e35339010
+-> D'accord.
+    <<jump Essai_BoReed_c5>>
+-> …
+    <<jump Essai_BoReed_c4>>
+===
+title: Essai_BoReed_c4
+---
+<<stop>>
+===
+title: Essai_BoReed_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_BoReed_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_BoReed_c7>>
+<<else>>
+    <<jump Essai_BoReed_c3>>
+<<endif>>
+===
+title: Essai_BoReed_c7
+---
+<<retenir_carte "Essai_BoReed_c7">>
+Bo Reed: Quoi encore ? #qui:2b8e35339010
+-> Rien.
+    <<jump Essai_BoReed_c9>>
+-> …
+    <<jump Essai_BoReed_c8>>
+===
+title: Essai_BoReed_c8
+---
+<<stop>>
+===
+title: Essai_BoReed_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_BoReed_c18
+---
+<<if racket_demande()>>
+    <<jump Essai_BoReed_c19>>
+<<else>>
+    <<jump Essai_BoReed_c6>>
+<<endif>>
+===
+title: Essai_BoReed_c19
+---
+<<retenir_carte "Essai_BoReed_c19">>
+Bo Reed: Belle boutique. Les Reed tiennent ce coin. {part_racket()} $ par semaine, et il ne lui arrivera rien. À lui non plus. #qui:2b8e35339010
+-> Je paie. <<if racket_peut_payer()>> #visible:racket_demande
+    <<jump Essai_BoReed_c22>>
+-> Sortez de ma boutique. #visible:racket_demande
+    <<jump Essai_BoReed_c24>>
+-> Je ne paierai rien. #visible:racket_demande
+    <<jump Essai_BoReed_c26>>
+===
+title: Essai_BoReed_c20
+---
+<<stop>>
+===
+title: Essai_BoReed_c21
+---
+Bo Reed: Voilà. C'était pas si dur. #qui:2b8e35339010
+<<jump Essai_BoReed_c20>>
+===
+title: Essai_BoReed_c22
+---
+<<racket_payer>>
+<<jump Essai_BoReed_c21>>
+===
+title: Essai_BoReed_c23
+---
+<<stop>>
+===
+title: Essai_BoReed_c24
+---
+<<racket_tenir_tete>>
+<<jump Essai_BoReed_c23>>
+===
+title: Essai_BoReed_c25
+---
+<<stop>>
+===
+title: Essai_BoReed_c26
+---
+<<racket_refuser>>
+<<jump Essai_BoReed_c25>>
+===
+title: Essai_BoReed_c27
+---
+<<if racket_recule()>>
+    <<jump Essai_BoReed_c28>>
+<<else>>
+    <<jump Essai_BoReed_c18>>
+<<endif>>
+===
+title: Essai_BoReed_c28
+---
+<<retenir_carte "Essai_BoReed_c28">>
+Bo Reed: D'accord… D'accord. On reviendra. #qui:2b8e35339010
+-> …
+    <<jump Essai_BoReed_c29>>
+===
+title: Essai_BoReed_c29
+---
+<<stop>>
+===
+title: Essai_BoReed_c30
+---
+<<if racket_enerve()>>
+    <<jump Essai_BoReed_c31>>
+<<else>>
+    <<jump Essai_BoReed_c27>>
+<<endif>>
+===
+title: Essai_BoReed_c31
+---
+<<retenir_carte "Essai_BoReed_c31">>
+Bo Reed: T'aurais pas dû dire ça. #qui:2b8e35339010
+-> …
+    <<jump Essai_BoReed_c32>>
+===
+title: Essai_BoReed_c32
+---
+<<stop>>
+===
+title: Essai_BoReed_c33
+---
+<<if racket_recule_arme()>>
+    <<jump Essai_BoReed_c34>>
+<<else>>
+    <<jump Essai_BoReed_c30>>
+<<endif>>
+===
+title: Essai_BoReed_c34
+---
+<<retenir_carte "Essai_BoReed_c34">>
+Bo Reed: Doucement… Doucement. On repassera quand ton patron sera là. #qui:2b8e35339010
+-> …
+    <<jump Essai_BoReed_c35>>
+===
+title: Essai_BoReed_c35
+---
+<<stop>>
+===
+title: Essai_BoReed__fin
+---
+<<stop>>
+===

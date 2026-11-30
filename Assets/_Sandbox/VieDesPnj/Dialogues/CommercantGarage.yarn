@@ -1,0 +1,83 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/CommercantGarage.asset ».
+title: CommercantGarage
+---
+<<oublier_cartes>>
+<<jump CommercantGarage__normal>>
+===
+title: CommercantGarage__normal
+---
+<<jump CommercantGarage_c10>>
+===
+title: CommercantGarage_c3
+---
+<<retenir_carte "CommercantGarage_c3">>
+Garagiste: Bienvenue au garage. Le propriétaire le vend, vous savez ? Si vous l'achetez, moi je reste. #qui:2aba0b699cad
+-> Bon à savoir.
+    <<jump CommercantGarage_c5>>
+-> Au revoir.
+    <<jump CommercantGarage_c4>>
+===
+title: CommercantGarage_c4
+---
+<<stop>>
+===
+title: CommercantGarage_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: CommercantGarage_c6
+---
+<<if connait_nom()>>
+    <<jump CommercantGarage_c7>>
+<<else>>
+    <<jump CommercantGarage_c3>>
+<<endif>>
+===
+title: CommercantGarage_c7
+---
+<<retenir_carte "CommercantGarage_c7">>
+Garagiste: Re-bonjour {nom_joueur()}. Une panne ? #qui:2aba0b699cad
+-> Non, je passais.
+    <<jump CommercantGarage_c9>>
+-> Au revoir.
+    <<jump CommercantGarage_c8>>
+===
+title: CommercantGarage_c8
+---
+<<stop>>
+===
+title: CommercantGarage_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: CommercantGarage_c10
+---
+<<if commerce_au_joueur()>>
+    <<jump CommercantGarage_c11>>
+<<else>>
+    <<jump CommercantGarage_c6>>
+<<endif>>
+===
+title: CommercantGarage_c11
+---
+<<retenir_carte "CommercantGarage_c11">>
+Garagiste: Bonjour patron. Le garage tourne : {recette_commerce()} $ par semaine, moins mon salaire de {salaire_commercant()} $. #qui:2aba0b699cad
+-> Continue comme ça.
+    <<jump CommercantGarage_c13>>
+===
+title: CommercantGarage_c12
+---
+<<stop>>
+===
+title: CommercantGarage_c13
+---
+Garagiste: Comptez sur moi. #qui:2aba0b699cad
+<<jump CommercantGarage_c12>>
+===
+title: CommercantGarage__fin
+---
+<<stop>>
+===

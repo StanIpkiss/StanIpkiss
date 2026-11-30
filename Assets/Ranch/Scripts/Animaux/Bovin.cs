@@ -251,6 +251,16 @@ namespace Ranch
             acheteur.BeteMenee = this;
         }
 
+        // Appelé juste après Instantiate (avant Start) pour une bête achetée au marché et LIVRÉE dans un pâturage du joueur
+        // (2026-11-29, Benjamin : « on choisit où la mettre dans son terrain et elle va direct dans le pâturage »).
+        public void PreparerAchatAuPaturage(Sexe sexeAchete, bool veau, Paturage destination)
+        {
+            if (veau) PreparerNaissance(sexeAchete);
+            else sexe = sexeAchete;
+            AuJoueur = true;
+            paturage = destination;
+        }
+
         Mains meneurAuDepart;
         BeteSauvee restauree;
         // Au joueur (2026-11-26, sauvegarde) : achetée, apprivoisée, ou dans un de ses pâturages ; même sans pâturage (la carte principale avant
