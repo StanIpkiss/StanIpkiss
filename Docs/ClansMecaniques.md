@@ -151,6 +151,78 @@ proposées, dont beaucoup ont été changées ou refusées depuis. En cas de dou
     du shérif, leur domaine ; Reed → REED FEED, la casse, leur ranch du désert, leurs hommes. Les hommes du clan restent avec lui.
   - **Avant 100** : il **perd tous ses points** chez ce clan (**retour à 0**, pas de malus en plus) et **un autre chef le remplace**.
 
+### ★★ LE CŒUR DU JEU : ÉLEVER ET DRESSER (validé le 2026-12-01) ★★
+Benjamin, devant le prototype des commandes : « donc le jeu, c'est un jeu de livraison ? ». Question posée : « qu'est-ce que le joueur fait
+LE PLUS SOUVENT, avec le plus de plaisir ? » → **élever et dresser** : le ranch d'abord (un troupeau, des chevaux à dresser, les soigner,
+les faire progresser, gagner des compétitions) ; **les clans et la ville sont la PRESSION AUTOUR** (ils veulent ses terres, ses bêtes).
+(Pas choisi comme cœur : se battre et défendre ; bâtir un empire ; un mélange des trois.) **Tout le reste se règle sur ce cœur** : la
+boucle des quartiers ci-dessous (et son prototype de livraisons) est à revoir à partir de lui.
+**Le BUT d'une partie reste : CONTRÔLER BECKWOOD** (même jour ; pas choisis : le plus grand ranch, le champion, sauver le ranch de
+Stanley) ; l'élevage et le dressage en sont le moteur. Les clans, autour du ranch : les Hill veulent ses bêtes (vol, saisies, le shérif),
+les Fox ses terres (rachats autour de lui, offres), les Reed sa marchandise (ils braquent ses convois) ; la ville : là où il vend (boucher,
+marché, abattoir) et où il concourt (rodéo, compétitions) (proposé, à confirmer).
+
+### Le pouvoir des clans : la boucle des QUARTIERS (validé le 2026-12-01, brainstorm « il manque le fond » ; À REVOIR depuis le cœur ci-dessus)
+Une question à la fois ; seulement ses réponses. Rien de codé.
+- **Le manque n° 1** : « je ne sens pas leur pouvoir » (on ne voit pas qui domine Beckwood ni comment ça bouge). Les autres manques
+  (les clans qui vivent sans lui, un but, des choix difficiles) viennent après.
+- **Le sentir en jouant** : **dans la ville** et **dans leurs coups** (pas par des prix ni par une jauge). Dans la ville : **leurs
+  hommes dans les rues**, **leurs véhicules**, **les habitants qui réagissent** (baissent les yeux, évitent, en parlent ; osent plus
+  quand le clan faiblit) ; nombreux quand le clan est fort, moins quand il faiblit. (Pas leur marque sur les lieux.)
+- **La boucle : le quartier, rue par rue** : la ville est découpée en quartiers tenus par les clans ; le joueur en prend un à la fois ;
+  là, les hommes du clan disparaissent et les habitants changent ; le clan contre-attaque ; tenu, il est à lui, au suivant.
+  - **Prendre pied** : **racheter des lieux** (commerces, maisons, terrains du quartier), **gagner les habitants** (leur rendre service :
+    ils lui font confiance, le préviennent, refusent de payer le clan), **chasser leurs hommes** (par la force).
+  - **Un quartier est À LUI** : une **emprise** par quartier (le clan part à 100 %) ; chaque lieu racheté, habitant gagné, homme chassé
+    la fait passer de son côté ; **au-dessus de la moitié, le quartier est à lui** ; les hommes et les voitures du clan y diminuent au fur
+    et à mesure.
+  - **La contre-attaque** : le clan **frappe ses lieux** (racket, saccage, caisse vidée : repoussé, l'emprise monte ; sinon elle baisse)
+    et **revient en force** (plus d'hommes que d'habitude pour reprendre la rue : gagné, l'emprise tient ; perdu ou absent, elle
+    redescend).
+  - **Ce qu'un quartier à lui rapporte** : **de l'argent** (les commerces du quartier lui versent leur part chaque semaine : c'est lui
+    qui protège) et **ce que le clan y donnait** (ses avantages passent à lui : prêt de la banque, prix de Reed Feed, terrains de
+    l'agence…).
+- **Un clan TOMBE quand tous ses quartiers sont à lui** (soumis ou chassé) ; **tous les clans tombés : Beckwood est à lui, et le jeu
+  continue**.
+- **Le découpage (validé le 2026-12-01, « c'est bien comme ça »)**, dessiné sur la photo vue du ciel de la vraie carte (outil « Photo
+  de la carte vue du ciel », page https://claude.ai/artifact/Mqe53ikjXmJ3gXfS9wSQtk) : **12 quartiers**.
+  - **Hill (5)** : 1 Main Street (avec FOX REALTY), 2 2nd Street (avec REED FEED), 3 Route commerciale, 4 Équipements et rodéo (église,
+    école, sports, arène, shérif), 5 leur domaine.
+  - **Fox (4)** : 6 Résidences nord, 7 Résidences sud, 8 la colline des Fox (villa, agence, ranchs autour), 9 la vallée de l'ouest.
+  - **Reed (3)** : le désert en trois bandes : 10 nord (le hameau), 11 milieu (leur ranch, la casse), 12 sud (les mesas).
+  - **À personne** : la ferme de Stanley et son terrain, la zone industrielle, le ranch du fleuve.
+  Limites en coordonnées de la scène (rectangles x0, z0 → x1, z1 ; à reprendre dans l'outil qui les posera, puis à ajuster à la souris) :
+  1 (50, −50 → 212, 14) ; 2 (50, −106 → 212, −50) ; 3 (−62, −71 → 47, 38) ; 4 polygone (250, 130) (352, 130) (352, −182) (205, −182)
+  (205, −112) (250, −112) ; 5 (197, 189 → 352, 310) ; 6 (58, 105 → 239, 178) ; 7 (58, 32 → 239, 105) ; 8 (−360, 95 → −120, 420) ;
+  9 (−750, 100 → −362, 420) ; 10, 11, 12 : le territoire « désert » des Reed coupé en bandes de z (−100 → −330, −330 → −500, −500 → −800).
+- **Un univers de cowboy, pas de gangster** (même jour, Benjamin : « je ne sais pas, c'est ça qui bloque ; on est dans l'univers de
+  Yellowstone, on est un cowboy, je n'ai pas d'idée de comment conquérir une ville ») : le joueur gagne la ville parce que **la vallée
+  dépend de son ranch**. Choisi : **le bétail fait vivre la ville** et **tes hommes, ta loi** (embaucher les gars du coin ; assez de
+  soutien → faire élire SON shérif, SON maire). (Pas choisi : le rodéo et la foire ; la terre et l'eau.)
+- **LA BOUCLE : « LE RANCH NOURRIT LA VILLE »** (même jour, choisie parmi trois : « faut trouver une vraie boucle ») :
+  1. **produire** au ranch (bêtes, foin, œufs) ;
+  2. **livrer** les commerces du quartier : chacun a SA demande de la semaine (le boucher veut 3 bêtes, le diner 20 œufs…) → de l'argent,
+     et le commerce passe à lui (l'emprise monte) ;
+  3. **le clan riposte** (le racket du commerce, le vol de ses bêtes) ;
+  4. **ses hommes défendent** (embauchés dans le quartier, armés) ;
+  5. **il grandit** → le quartier suivant ; assez de quartiers : **son shérif est élu**.
+  (Pas choisies : « le ranch contre les clans », « le cowboy qui fait la loi ».) Les trois façons de prendre pied (racheter, gagner les
+  habitants, chasser leurs hommes) passent maintenant par cette boucle : le détail reste à faire avec lui.
+- **Comment chaque clan attaque (validé le même jour, « ça me parle, on valide »)** : c'est ce qui les rend différents à jouer.
+  **Les Hill : la force et la loi**, ils viennent chez toi (vol de bêtes, racket de tes commerces, saisies, le shérif qui te contrôle).
+  **Les Fox : l'argent**, jamais de racket (ils rachètent sous ton nez les lieux que tu vises, font monter les loyers, refusent de te
+  vendre). **Les Reed : la route** (le racket de tes commerces, et ils braquent tes livraisons sur la route).
+  Proposé, pas encore validé : ce que demandent leurs quartiers (Hill : viande et œufs pour le diner, le boucher, l'épicerie ; Fox :
+  produits livrés à domicile ; Reed : foin et bêtes pour Reed Feed et leurs voisins éleveurs).
+- Benjamin, à la fin de ce brainstorm : « c'est encore flou, le but du jeu, la boucle » (il n'arrive pas à visualiser le gameplay).
+  Un petit prototype (commandes de caisses à livrer, emprise d'un quartier, hommes du clan dans la rue, riposte) a été codé puis
+  **RETIRÉ le même jour** (Benjamin : « donc le jeu c'est un jeu de livraison ? », puis « le proto n'a rien à voir avec mon jeu ») : il
+  venait de MES propositions, pas de son jeu. Benjamin, sur sa vision : « c'est ce qu'on a presque » (le jeu actuel est déjà proche de ce
+  qu'il veut). **Les choix de cette section (quartiers, emprise, « le ranch nourrit la ville ») sont donc à reprendre avec lui, depuis le
+  cœur (élever et dresser) et depuis le jeu tel qu'il est.**
+- **Pas encore décidé** : la demande de chaque commerce et ce que veut dire « le commerce passe à toi » ; les enclaves (FOX REALTY, REED
+  FEED) ; les zones à personne ; l'élection du shérif ; les chiffres de l'emprise ; le rythme des ripostes.
+
 ### Les armes et la loi
 - Pas à la GTA, mais **stylé et cohérent** : sortir une arme fait réagir les PNJ, on ne peut pas la sortir partout ; tuer devant un
   **témoin** → il **appelle le shérif**, qui **arrive**.
