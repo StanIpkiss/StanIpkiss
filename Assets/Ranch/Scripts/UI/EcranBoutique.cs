@@ -43,8 +43,8 @@ namespace Ranch
         {
             public CommerceAVendre.EmployeBoutique employe;
             public GameObject racine;
-            public TMP_Text etat, salaire, du, loyaute, libelleRenvoyer, libelleArme;
-            public Button payer, renvoyer, arme;
+            public TMP_Text etat, salaire, du, loyaute, libelleRenvoyer, libelleArme, libelleAuto;
+            public Button payer, renvoyer, arme, auto;
             public bool confirmer;
         }
         // la bulle d'un bouton grisé (« Doit être loyal minimum 60 ») et la fenêtre « Arme de … »
@@ -248,9 +248,17 @@ namespace Ranch
             foreach (var c in liste)
             {
                 if (c == null) continue;
+                // (2026-12-01, validé) son CARACTÈRE (tiré de sa fiche) et « Loyal » sous son nom s'il arrive déjà assez fidèle pour être armé ;
+                // son salaire en découle (CommerceAVendre.SalaireDe)
+                // (2026-12-01, Benjamin : « "Loyal" n'est pas du tout lisible ; au lieu de "Vend", ce que le PNJ est ») : une colonne
+                // « Loyauté » à la place de « Vend » (sa vente ne s'affiche plus ; elle compte toujours dans la recette et le salaire)
                 var rangee = LigneDePersonne(pile, c.nom, out _);
-                Colonne(rangee, "Salaire demandé", $"{Dette.Montant(c.salaire)} $ / semaine", KitPC.Or, 180f);
-                Colonne(rangee, "Vend", Vend(c.qualite), c.qualite >= 1.15f ? KitPC.Vert : c.qualite < 0.95f ? KitPC.Orange : KitPC.Encre, 140f);
+                bool loyal = CommerceAVendre.CandidatLoyal(c);
+                Colonne(rangee, "Salaire demandé", $"{Dette.Montant(Mathf.Max(1, Mathf.RoundToInt(CommerceAVendre.SalaireDe(c) / 7f)))} $ / jour", KitPC.Or, 180f);
+                Colonne(rangee, "Loyauté", loyal ? "Loyal" : "Pas loyal", loyal ? KitPC.Vert : KitPC.Brun, 120f);
+                var caractere = CommerceAVendre.CaractereDe(c);
+                Colonne(rangee, "Caractère", caractere == CommerceAVendre.ProfilEmploye.Peureux ? "Peureux" : caractere == CommerceAVendre.ProfilEmploye.Courageux ? "Courageux" : "Prudent",
+                    caractere == CommerceAVendre.ProfilEmploye.Peureux ? KitPC.Orange : caractere == CommerceAVendre.ProfilEmploye.Courageux ? KitPC.Vert : KitPC.Encre, 120f);
                 var (embaucher, _) = KitPC.Bouton(rangee, "Embaucher", "Embaucher", KitPC.Vert, 16f, 44f, 150f);
                 var candidat = c;
                 embaucher.onClick.AddListener(() => commerce.Embaucher(candidat));
@@ -307,6 +315,9 @@ namespace Ranch
             survol.sort = CacherBulle;
             (l.payer, _) = KitPC.Bouton(rangee, "Payer", "Payer", KitPC.Vert, 16f, 44f, 110f);
             l.payer.onClick.AddListener(() => commerce.PayerSalaire(e));
+            // (2026-12-01) la paie automatique : chaque jour, sans passer au PC
+            (l.auto, l.libelleAuto) = KitPC.Bouton(rangee, "Paie auto", "Paie auto", KitPC.Papier, 14f, 44f, 130f);
+            l.auto.onClick.AddListener(() => commerce.BasculerPayeAuto(e));
             (l.renvoyer, l.libelleRenvoyer) = KitPC.Bouton(rangee, "Renvoyer", "Renvoyer", KitPC.Rouge, 16f, 44f, 130f);
             l.renvoyer.onClick.AddListener(() =>
             {
@@ -501,7 +512,9 @@ namespace Ranch
                 if (l.loyaute.color != cl) l.loyaute.color = cl;
                 l.arme.interactable = e.arme || CommerceAVendre.AssezLoyal(e);
                 KitPC.Ecrire(l.libelleArme, e.arme ? "Armé" : "Arme");
-                KitPC.Ecrire(l.salaire, $"{Dette.Montant(e.salaire)} $ / semaine");
+                KitPC.Ecrire(l.salaire, $"{Dette.Montant(e.SalaireJour)} $ / jour");
+                KitPC.Ecrire(l.libelleAuto, e.payeAuto ? "Paie auto : oui" : "Paie auto : non");
+                KitPC.Teinter(l.auto, e.payeAuto ? KitPC.VertClair : KitPC.Papier);
                 KitPC.Ecrire(l.du, $"{Dette.Montant(e.Du)} $");
                 l.payer.interactable = e.Du > 0 && Argent.Solde >= e.Du;
                 l.renvoyer.interactable = commerce.PeutRenvoyer(e);

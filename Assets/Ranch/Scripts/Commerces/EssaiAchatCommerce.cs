@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -22,17 +23,24 @@ namespace Ranch
         StreamWriter journal;
         Mains mains;
 
+        // (2026-12-01) SUR LA CARTE PRINCIPALE : posé tout seul quand on ouvre [F8] > Commerces dans une scène qui a des commerces sans
+        // essai ; le même panneau et le même journal, mais rien n'est donné d'office (ni argent, ni boutiques, ni pistolet : un bouton).
+        public bool surLaCarte;
+
         void Start()
         {
             debut = Time.time;
             if (!commerce) commerce = FindAnyObjectByType<CommerceAVendre>();
             mains = FindAnyObjectByType<Mains>();
-            int ecart = argentDepart - Argent.Solde;
-            if (ecart > 0) Argent.Ajouter(ecart);
             CommerceAVendre.Evenement += Noter;
             Pistolet.Evenement += NoterArme;   // (2026-11-30 : chaque tir dans le journal : ce qu'il touche, tête ou corps, vie avant → après)
-            if (possedesAuDebut != null)
-                foreach (var c in possedesAuDebut) if (c) c.Restaurer(true, caisseAuDebut);
+            if (!surLaCarte)
+            {
+                int ecart = argentDepart - Argent.Solde;
+                if (ecart > 0) Argent.Ajouter(ecart);
+                if (possedesAuDebut != null)
+                    foreach (var c in possedesAuDebut) if (c) c.Restaurer(true, caisseAuDebut);
+            }
 #if UNITY_EDITOR
             try
             {
@@ -42,8 +50,8 @@ namespace Ranch
             }
             catch (System.Exception e) { Debug.LogWarning($"Ranch : essai de l'achat : journal impossible ({e.Message})."); }
 #endif
-            Noter($"début : {Argent.Solde} $, respect Fox {StatutSocial.ValeurDe(mains, Clan.Fox):0}, prix pour lui {(commerce ? commerce.Prix(mains) : 0)} $");
-            StartCoroutine(DonnerPistolet());
+            Noter($"début{(surLaCarte ? " (carte principale)" : "")} : {Argent.Solde} $, respect Fox {StatutSocial.ValeurDe(mains, Clan.Fox):0}, prix pour lui {(commerce ? commerce.Prix(mains) : 0)} $ ; {CommerceAVendre.Tous.Count} commerce(s), {RacketClan.Tous.Count} racket(s)");
+            if (!surLaCarte) StartCoroutine(DonnerPistolet());
         }
 
         // (2026-11-30, « sous la menace » : tenir les hommes du racket en joue) : le pistolet dans une case libre (sa touche le sort)
@@ -89,7 +97,16 @@ namespace Ranch
 
         public static void DessinerOnglet()
         {
-            if (!actuel || !actuel.commerce) { GUILayout.Label("Aucun essai de commerce dans cette scène (« TOUT LANCER : acheter un commerce »)."); return; }
+            if (!actuel && CommerceAVendre.Tous.Count > 0)
+            {
+                // une scène avec des commerces, sans essai (la carte principale) : le panneau se pose tout seul, sans rien donner
+                var debug = new GameObject("Debug des commerces (carte)").AddComponent<EssaiAchatCommerce>();
+                debug.surLaCarte = true;
+                foreach (var c in CommerceAVendre.Tous) if (c) { debug.commerce = c; break; }
+                GUILayout.Label("…");
+                return;
+            }
+            if (!actuel || !actuel.commerce) { GUILayout.Label("Aucun commerce dans cette scène (« TOUT LANCER : acheter un commerce », ou « Commerces achetables sur la carte »)."); return; }
             actuel.Dessiner();
         }
 
@@ -156,6 +173,60 @@ namespace Ranch
             if (v) v.Remettre();
         }
 
+        // ───── Les commerces vus de loin, et y aller (debug, 2026-12-01) ─────
+
+        public static bool Faisceaux;
+        readonly Dictionary<CommerceAVendre, LineRenderer> faisceaux = new Dictionary<CommerceAVendre, LineRenderer>();
+        static Material materiauFaisceau;
+        static readonly Color VertFaisceau = new Color(0.35f, 0.9f, 0.4f, 0.55f), OrFaisceau = new Color(1f, 0.78f, 0.25f, 0.55f);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OublierFaisceaux() => Faisceaux = false;
+
+        void Update()
+        {
+            if (!Faisceaux)
+            {
+                if (faisceaux.Count > 0) { foreach (var l in faisceaux.Values) if (l) Destroy(l.gameObject); faisceaux.Clear(); }
+                return;
+            }
+            foreach (var c in CommerceAVendre.Tous)
+            {
+                if (!c) continue;
+                if (!faisceaux.TryGetValue(c, out var l) || !l)
+                {
+                    l = new GameObject($"Faisceau ({c.nomCommerce})").AddComponent<LineRenderer>();
+                    if (!materiauFaisceau) materiauFaisceau = new Material(Shader.Find("Sprites/Default"));
+                    l.sharedMaterial = materiauFaisceau;
+                    l.positionCount = 2;
+                    l.widthMultiplier = 0.8f;
+                    l.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    l.receiveShadows = false;
+                    faisceaux[c] = l;
+                }
+                // devant sa porte (le côté de la rue), du sol jusqu'à 70 m
+                Vector3 pied = c.transform.position - c.transform.forward * 2f;
+                l.SetPosition(0, pied);
+                l.SetPosition(1, pied + Vector3.up * 70f);
+                var couleur = c.Achete ? OrFaisceau : VertFaisceau;
+                l.startColor = couleur;
+                l.endColor = new Color(couleur.r, couleur.g, couleur.b, 0f);
+            }
+        }
+
+        // Le joueur posé devant sa porte, face à la façade.
+        void AllerDevant(CommerceAVendre c)
+        {
+            if (!mains || !c) return;
+            var cc = mains.GetComponent<CharacterController>();
+            if (cc) cc.enabled = false;
+            Vector3 dehors = -Vector3.ProjectOnPlane(c.transform.forward, Vector3.up).normalized;
+            mains.transform.position = c.transform.position + dehors * 5f + Vector3.up * 0.2f;
+            mains.transform.rotation = Quaternion.LookRotation(-dehors);
+            if (cc) cc.enabled = true;
+            Noter($"essai : le joueur va devant « {c.nomCommerce} »");
+        }
+
         // (essai) une caisse presque vide ne montrerait aucune perte s'il ne vient pas : une semaine de recette d'abord
         void RemplirCaisse(RacketClan r)
         {
@@ -170,11 +241,19 @@ namespace Ranch
             GUILayout.Label($"Étape : {derniere}");
             GUILayout.Label($"Argent : {Argent.Solde} $   ·   Respect Fox : {StatutSocial.ValeurDe(mains, Clan.Fox):0}   ·   Renommée : {Renommee.ValeurDe(mains):0}");
             // tous les commerces de la scène (le garage, le local vide)
+            // (2026-12-01, Benjamin : « je ne sais pas où ils sont ; que je puisse les voir visuellement quand je joue ») : un faisceau au-dessus
+            // de chacun (vert : à vendre ; or : à toi), visible de loin ; et « Aller voir » devant sa porte
+            bool voir = GUILayout.Toggle(Faisceaux, "  Montrer les commerces de loin (un faisceau vert : à vendre ; or : à toi)");
+            if (voir != Faisceaux) { Faisceaux = voir; Noter(voir ? "essai : faisceaux des commerces montrés" : "essai : faisceaux cachés"); }
             foreach (var c in CommerceAVendre.Tous)
             {
                 if (!c) continue;
                 string etat = !c.Achete ? (c.AchatEnCours ? "achat en cours" : "à vendre") : c.AAmenager ? "À TOI, vide (à aménager)" : c.localVide ? $"À TOI : {c.Amenagement}" : "À TOI";
-                GUILayout.Label($"{c.nomCommerce} : {etat}   ·   prix pour toi {c.Prix(mains)} $ (base {c.prixDeBase} $)");
+                GUILayout.BeginHorizontal();
+                float loin = mains ? Vector3.Distance(mains.transform.position, c.transform.position) : 0f;
+                GUILayout.Label($"{c.nomCommerce} : {etat}   ·   prix pour toi {c.Prix(mains)} $ (base {c.prixDeBase} $)   ·   à {loin:0} m");
+                if (GUILayout.Button("Aller voir", GUILayout.Width(90f))) AllerDevant(c);
+                GUILayout.EndHorizontal();
                 if (c.Caisse && c.Achete && !c.AAmenager)
                     GUILayout.Label(c.ACommercant
                         ? $"     caisse {c.Caisse.Argent:0} $ ; {c.Equipe.Count} / {c.employesMax} employés : recette {c.RecetteParSemaine} $, salaires {c.SalairesParSemaine} $ par semaine, dus {c.SalairesDus} $"
@@ -182,6 +261,7 @@ namespace Ranch
             }
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("+5 000 $")) { Argent.Ajouter(5000); Noter("essai : +5 000 $"); }
+            if (surLaCarte && GUILayout.Button("Donner un pistolet")) StartCoroutine(DonnerPistolet());
             if (GUILayout.Button("Respect Fox +30")) { StatutSocial.Changer(mains, Clan.Fox, 30f); Noter($"essai : respect Fox → {StatutSocial.ValeurDe(mains, Clan.Fox):0}"); }
             if (GUILayout.Button("Respect Fox −30")) { StatutSocial.Changer(mains, Clan.Fox, -30f); Noter($"essai : respect Fox → {StatutSocial.ValeurDe(mains, Clan.Fox):0}"); }
             GUILayout.EndHorizontal();
@@ -280,13 +360,13 @@ namespace Ranch
                 GUILayout.Label("     Toi ABSENT, employé :", GUILayout.Width(150f));
                 if (GUILayout.Button("peureux")) LancerProfil(r, CommerceAVendre.ProfilEmploye.Peureux, false);
                 if (GUILayout.Button("prudent")) LancerProfil(r, CommerceAVendre.ProfilEmploye.Prudent, false);
-                if (GUILayout.Button("dur")) LancerProfil(r, CommerceAVendre.ProfilEmploye.Dur, false);
+                if (GUILayout.Button("dur")) LancerProfil(r, CommerceAVendre.ProfilEmploye.Courageux, false);
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("     Toi LÀ, employé :", GUILayout.Width(150f));
                 if (GUILayout.Button("peureux")) LancerProfil(r, CommerceAVendre.ProfilEmploye.Peureux, true);
                 if (GUILayout.Button("prudent")) LancerProfil(r, CommerceAVendre.ProfilEmploye.Prudent, true);
-                if (GUILayout.Button("dur")) LancerProfil(r, CommerceAVendre.ProfilEmploye.Dur, true);
+                if (GUILayout.Button("dur")) LancerProfil(r, CommerceAVendre.ProfilEmploye.Courageux, true);
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("     Toi seul (vise-les) :", GUILayout.Width(130f));

@@ -11,7 +11,7 @@ namespace Ranch
         public string nom = "Candidat";
         [Tooltip("Son personnage (Prefabs/NPC/PnjCandidatCommerce…), créé par la scène d'essai de l'achat d'un commerce.")]
         public GameObject prefab;
-        [Tooltip("Le salaire qu'il demande par semaine ($).")]
+        [Tooltip("(Plus utilisé depuis le 2026-12-01 : son salaire est calculé, CommerceAVendre.SalaireDe : base × vente × courage × loyal ; seulement sans ReglagesRanch.)")]
         [Min(0)] public int salaire = 150;
         [Tooltip("Sa qualité : la recette du commerce est multipliée par elle (1 = normale).")]
         [Range(0.5f, 1.5f)] public float qualite = 1f;

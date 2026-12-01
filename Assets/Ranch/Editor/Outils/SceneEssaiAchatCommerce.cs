@@ -50,6 +50,7 @@ namespace Ranch.Editeur
             }
             if ((!aUnLocalVide || sansGaragiste || sansPC || sansRacket || GameObject.Find("Table aux plans")) && !ConstruireEssaiAchatCommerce()) return;
             AjouterQuestionDuLocal();
+            VoirCommercesPossiblesDansLeDialogue(GrapheAgentCommerce.Replace(".asset", "Local.asset"));   // (2026-12-01)
             PreparerCandidats(ChargerOuCreerReglages());
             var essai = Object.FindAnyObjectByType<EssaiAchatCommerce>();
             if (essai) Selection.activeGameObject = essai.gameObject;
@@ -446,6 +447,30 @@ namespace Ranch.Editeur
                 liste.GetArrayElementAtIndex(i).FindPropertyRelative("prefab").objectReferenceValue = prefab;
                 change = true;
             }
+            // (2026-12-01, les profils au recrutement) un caractère différent pour chacun : le 1er peureux, le 2e prudent (et déjà loyal),
+            // le 3e courageux ; SEULEMENT là où rien n'a été réglé (le caractère par défaut 50 / 50 de sa fiche ; la loyauté de départ de mes
+            // chiffres d'avant, 45) : un réglage de Benjamin n'est jamais écrasé
+            var caracteres = new (int peur, int temperament)[] { (80, 30), (50, 45), (25, 75) };
+            for (int i = 0; i < reglages.candidatsCommerce.Length && i < liste.arraySize && i < caracteres.Length; i++)
+            {
+                var c = reglages.candidatsCommerce[i];
+                var apparence = c != null && c.prefab ? c.prefab.GetComponentInChildren<ApparencePnj>(true) : null;
+                var fiche = apparence ? apparence.Profil : null;
+                if (fiche && fiche.caractere != null && fiche.caractere.peur == 50 && fiche.caractere.temperament == 50)
+                {
+                    fiche.caractere.peur = caracteres[i].peur;
+                    fiche.caractere.temperament = caracteres[i].temperament;
+                    EditorUtility.SetDirty(fiche);
+                    AssetDatabase.SaveAssetIfDirty(fiche);
+                    Debug.Log($"Ranch : candidat {c.nom} : caractère posé (peur {caracteres[i].peur}, tempérament {caracteres[i].temperament}) — il était encore par défaut.");
+                }
+                if (i == 1 && Mathf.Approximately(c.loyaute, 45f))
+                {
+                    liste.GetArrayElementAtIndex(i).FindPropertyRelative("loyaute").floatValue = 65f;
+                    change = true;
+                    Debug.Log($"Ranch : candidat {c.nom} : loyauté de départ 45 → 65 (un candidat déjà loyal, pour voir l'étiquette « Loyal »).");
+                }
+            }
             if (!change) return;
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(reglages);
@@ -483,7 +508,7 @@ namespace Ranch.Editeur
             string cheminFiche = localVide ? FicheAgentCommerce.Replace(".asset", "Local.asset") : FicheAgentCommerce;
             string cheminGraphe = localVide ? GrapheAgentCommerce.Replace(".asset", "Local.asset") : GrapheAgentCommerce;
             var deja = AssetDatabase.LoadAssetAtPath<GameObject>(cheminPrefab);
-            if (deja) return deja;
+            if (deja) { if (localVide) VoirCommercesPossiblesDansLeDialogue(cheminGraphe); return deja; }
             var fiche = localVide
                 ? FicheDeMarchand(cheminFiche, "Agent des Fox (locaux)", cheminGraphe, "AgentFoxCommerceLocal", new[]
                 {
@@ -512,8 +537,59 @@ namespace Ranch.Editeur
                     ExportYarn.Ecrire(graphe);   // (la forme du modèle est gardée : les cartes ne bougent pas)
                 }
             }
+            if (localVide) VoirCommercesPossiblesDansLeDialogue(cheminGraphe);
             return PrefabDeMarchand(cheminPrefab, localVide ? "PnjAgentFoxCommerceLocal" : "PnjAgentFoxCommerce", fiche,
                 localVide ? "Agent des Fox (locaux vides)" : "Agent des Fox (commerces)", contenu => null);
+        }
+
+        // LE DIALOGUE DE L'AGENT D'UN LOCAL VIDE (2026-12-01, Benjamin : « tu peux changer le dialogue et proposer une option pour voir les
+        // marchés » ; un seul prix, le choix à l'achat) : le choix « Je le prends. » (acheter_commerce) devient « Voir les commerces
+        // possibles. » (voir_commerces_possibles : le choix « Que devient ce local ? », chacun à son prix) ; « … @PrixCommerce $ » devient
+        // « … à partir de @PrixCommerce $ ». Seulement mes textes d'origine (s'il les a retouchés dans sa fenêtre des dialogues, rien) ;
+        // une fois (plus d'acheter_commerce : rien) ; copie du dialogue avant ; les cartes ne bougent pas.
+        // (même jour, Benjamin : « arrête de dire le prix du local dans le dialogue, vu que différents prix sont annoncés ») : ses phrases ne
+        // disent plus AUCUN prix (ni « @PrixCommerce $ », ni « à partir de ») ; les prix sont dans le choix.
+        static readonly (string avant, string apres)[] PhrasesSansPrix =
+        {
+            ("à vous d'en faire ce que vous voulez. @PrixCommerce $. Il vous intéresse ?", "à vous d'en faire ce que vous voulez. Il vous intéresse ?"),
+            ("à vous d'en faire ce que vous voulez, à partir de @PrixCommerce $. Il vous intéresse ?", "à vous d'en faire ce que vous voulez. Il vous intéresse ?"),
+            ("Le local vous attend toujours : @PrixCommerce $.", "Le local vous attend toujours."),
+            ("Le local vous attend toujours, à partir de @PrixCommerce $.", "Le local vous attend toujours."),
+        };
+
+        static void VoirCommercesPossiblesDansLeDialogue(string cheminGraphe)
+        {
+            var g = AssetDatabase.LoadAssetAtPath<GrapheDialogue>(cheminGraphe);
+            if (!g) return;
+            bool aFaire = g.cartes.Exists(c => c.type == GrapheDialogue.TypeCarte.Faire && c.lignes.Exists(l => l.fonction == "acheter_commerce"))
+                          || g.cartes.Exists(c => c.type == GrapheDialogue.TypeCarte.Replique && !string.IsNullOrEmpty(c.texte) && System.Linq.Enumerable.Any(PhrasesSansPrix, p => c.texte.Contains(p.avant)));
+            if (!aFaire) return;
+            const string Copie = "Sauvegardes/Dialogues-avant-voir-commerces/";
+            Directory.CreateDirectory(Copie);
+            if (!File.Exists(Copie + Path.GetFileName(cheminGraphe))) File.Copy(cheminGraphe, Copie + Path.GetFileName(cheminGraphe));
+            int actions = 0, choix = 0, phrases = 0;
+            var faires = new System.Collections.Generic.HashSet<string>();
+            foreach (var carte in g.cartes)
+            {
+                if (carte.type == GrapheDialogue.TypeCarte.Faire)
+                    foreach (var ligne in carte.lignes)
+                        if (ligne.fonction == "acheter_commerce") { ligne.fonction = "voir_commerces_possibles"; faires.Add(carte.id); actions++; }
+                if (carte.type == GrapheDialogue.TypeCarte.Replique && !string.IsNullOrEmpty(carte.texte))
+                {
+                    string avant = carte.texte;
+                    foreach (var (vieux, neuf) in PhrasesSansPrix) carte.texte = carte.texte.Replace(vieux, neuf);
+                    if (carte.texte != avant) phrases++;
+                }
+            }
+            foreach (var carte in g.cartes)
+                if (carte.choix != null)
+                    foreach (var c in carte.choix)
+                        if (faires.Contains(c.suivante) && c.texte == "Je le prends.") { c.texte = "Voir les commerces possibles."; choix++; }
+            EditorUtility.SetDirty(g);
+            AssetDatabase.SaveAssetIfDirty(g);
+            ExportYarn.Ecrire(g);
+            Debug.Log($"Dialogue {Path.GetFileNameWithoutExtension(cheminGraphe)} : {actions} action(s) « Je le prends » → « voir les commerces possibles », {choix} choix renommé(s), " +
+                      $"{phrases} phrase(s) sans prix (copie d'avant : {Copie}).");
         }
     }
 }

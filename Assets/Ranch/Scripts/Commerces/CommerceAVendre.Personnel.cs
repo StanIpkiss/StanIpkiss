@@ -29,8 +29,13 @@ namespace Ranch
             public bool arme;
             // sa LOYAUTÉ (0 à 100 ; 2026-11-29 : c'est elle qui permet de l'armer, ReglagesRanch.loyautePourArmer)
             public float loyaute = 50f;
+            // (2026-12-01) la paie PAR JOUR : le dernier jour compté (-1 : pas encore), et la paie automatique (cochée au PC)
+            public int jourCompte = -1;
+            public bool payeAuto;
             public bool AuPoste => pnj && pnj.gameObject.activeInHierarchy && !enRoute;
             public int Du => Mathf.CeilToInt(du - 0.001f);
+            // son salaire d'une journée (le salaire est gardé par semaine : 7 jours)
+            public int SalaireJour => Mathf.Max(1, Mathf.RoundToInt(salaire / 7f));
         }
 
         readonly List<EmployeBoutique> equipe = new List<EmployeBoutique>();
@@ -102,18 +107,37 @@ namespace Ranch
             StartCoroutine(PartirAPied(e.pnj, PointArrivee()));
         }
 
+        // LA PAIE PAR JOUR (2026-12-01, Benjamin : « pour payer l'employé, c'est une fois par jour ; on ne peut pas le payer continuellement,
+        // ce n'est pas logique ; avec un prix X, le payer chaque jour ; et un bouton qu'on peut activer : ça paye automatiquement tous les
+        // jours ») : chaque nouveau jour de jeu où il était à son poste, son salaire d'une journée lui est DÛ (avant : il montait en continu,
+        // et chaque clic sur « Payer » donnait de la loyauté) ; « Payer » règle ce qui est dû (une fois la journée payée, rien jusqu'au
+        // lendemain) ; la paie automatique le paie elle-même chaque jour (s'il y a l'argent). On lui doit plus d'une semaine : il perd
+        // confiance, chaque jour.
         void Update()
         {
             if (!Achete) return;
-            float minutesParJour = R ? Mathf.Max(1f, R.minutesParJour) : 15f;
-            float jours = Temps.MinutesEcoulees / minutesParJour;
+            int jour = Temps.JourActuel;
             foreach (var e in Equipe)
             {
                 if (!e.AuPoste) continue;
-                e.du += e.salaire / 7f * jours;
-                // on lui doit plus d'une semaine : il perd confiance, jour après jour
-                if (e.du > e.salaire && R) ChangerLoyaute(e, -R.loyauteParJourImpaye * jours, null);
+                if (e.jourCompte < 0) { e.jourCompte = jour; continue; }   // (il commence : sa première journée sera due demain)
+                while (e.jourCompte < jour)
+                {
+                    e.jourCompte++;
+                    e.du += e.SalaireJour;
+                    if (e.du > e.salaire && R) ChangerLoyaute(e, -R.loyauteParJourImpaye, null);
+                    if (e.payeAuto) PayerSalaire(e, true);
+                }
             }
+        }
+
+        // La paie automatique de cet employé, activée ou non (le PC de la boutique).
+        public void BasculerPayeAuto(EmployeBoutique e)
+        {
+            if (e == null) return;
+            e.payeAuto = !e.payeAuto;
+            Noter($"paie automatique de {e.nom} : {(e.payeAuto ? "activée" : "coupée")}");
+            if (e.payeAuto && e.Du > 0) PayerSalaire(e, true);   // (ce qui est déjà dû part tout de suite)
         }
 
         public void ChangerLoyaute(EmployeBoutique e, float ecart, string pourquoi)
@@ -123,15 +147,22 @@ namespace Ranch
             if (pourquoi != null) Noter($"loyauté de {e.nom} {(ecart >= 0 ? "+" : "")}{ecart:0} ({pourquoi}) → {e.loyaute:0}");
         }
 
-        public void PayerSalaire(EmployeBoutique e)
+        public void PayerSalaire(EmployeBoutique e) => PayerSalaire(e, false);
+
+        public void PayerSalaire(EmployeBoutique e, bool auto)
         {
             if (e == null || e.Du <= 0) return;
             int somme = e.Du;
-            if (!Argent.Depenser(somme)) { SonsInterface.Sons.commun.refus.Jouer(); return; }
+            if (!Argent.Depenser(somme))
+            {
+                if (auto) Noter($"paie automatique de {e.nom} : pas assez d'argent ({somme} $ dus)");
+                else SonsInterface.Sons.commun.refus.Jouer();
+                return;
+            }
             e.du = 0f;
             PlaytestTracker.NoterAchat($"Salaire : {e.nom}", 1, somme);
-            MenuBoucher.JouerSonVente();
-            Noter($"salaire payé à {e.nom} : {somme} $");
+            if (!auto) MenuBoucher.JouerSonVente();
+            Noter($"salaire payé à {e.nom}{(auto ? " (paie automatique)" : "")} : {somme} $");
             if (R) ChangerLoyaute(e, R.loyautePaye, "payé");
         }
 
@@ -146,15 +177,39 @@ namespace Ranch
 
         // SON PROFIL face au racket (2026-11-30, Benjamin : « c'est son caractère qui décide » ; profils validés) : d'après la peur et le
         // tempérament de son caractère (CaracterePnj), et sa loyauté envers le joueur (pas assez fidèle : il fait comme un peureux).
-        public enum ProfilEmploye { Peureux, Prudent, Dur }
+        public enum ProfilEmploye { Peureux, Prudent, Courageux }
 
         public static ProfilEmploye ProfilDe(EmployeBoutique e)
         {
             if (e == null || !e.pnj) return ProfilEmploye.Peureux;
-            var c = CaracterePnj.De(e.pnj);
-            if (e.loyaute < (R ? R.loyautePourRisquerSaVie : 60f) || c.peur >= (R ? R.peurPeureux : 65)) return ProfilEmploye.Peureux;
-            if (c.temperament >= (R ? R.temperamentDur : 60) && c.peur <= (R ? R.peurMaxDur : 40)) return ProfilEmploye.Dur;
+            if (e.loyaute < (R ? R.loyautePourRisquerSaVie : 60f)) return ProfilEmploye.Peureux;
+            return CaractereDe(e.pnj);
+        }
+
+        // SON CARACTÈRE seul (sa peur et son tempérament, sans la loyauté) : ce qui se voit au recrutement (2026-12-01).
+        public static ProfilEmploye CaractereDe(Transform pnj)
+        {
+            var c = CaracterePnj.De(pnj);
+            if (c.peur >= (R ? R.peurPeureux : 65)) return ProfilEmploye.Peureux;
+            if (c.temperament >= (R ? R.temperamentDur : 60) && c.peur <= (R ? R.peurMaxDur : 40)) return ProfilEmploye.Courageux;
             return ProfilEmploye.Prudent;
+        }
+
+        // LE SALAIRE D'UN CANDIDAT (2026-12-01, validé par Benjamin : « un plus peureux, on peut le payer bas, l'inverse pour un
+        // courageux » ; « Loyal = plus cher ») : `salaireBaseCandidat` × sa vente (qualité) × son courage (`salairePeureux`,
+        // `salairePrudent`, `salaireCourageux`) × `salaireLoyal` s'il arrive déjà assez fidèle pour être armé.
+        public static bool CandidatLoyal(CandidatCommerce c) => c != null && c.loyaute >= SeuilArmer;
+
+        public static ProfilEmploye CaractereDe(CandidatCommerce c) => c != null && c.prefab ? CaractereDe(c.prefab.transform) : ProfilEmploye.Prudent;
+
+        public static int SalaireDe(CandidatCommerce c)
+        {
+            if (c == null) return 0;
+            if (!R) return c.salaire;
+            var caractere = CaractereDe(c);
+            float courage = caractere == ProfilEmploye.Peureux ? R.salairePeureux : caractere == ProfilEmploye.Courageux ? R.salaireCourageux : R.salairePrudent;
+            float s = R.salaireBaseCandidat * c.qualite * courage * (CandidatLoyal(c) ? R.salaireLoyal : 1f);
+            return Mathf.Max(1, Mathf.RoundToInt(s / 5f) * 5);   // (arrondi à 5 $)
         }
 
         // Pourquoi ce profil (le journal, l'essai).
@@ -245,9 +300,10 @@ namespace Ranch
             var depart = PointArrivee();
             var pnj = Instantiate(c.prefab, depart, Quaternion.LookRotation(Vector3.ProjectOnPlane(poste - depart, Vector3.up)));
             pnj.name = c.nom;
-            var e = new EmployeBoutique { pnj = pnj.transform, nom = c.nom, recrute = true, salaire = c.salaire, qualite = c.qualite, loyaute = c.loyaute, enRoute = true };
+            int salaire = SalaireDe(c);   // (2026-12-01 : selon sa vente, son caractère et sa loyauté)
+            var e = new EmployeBoutique { pnj = pnj.transform, nom = c.nom, recrute = true, salaire = salaire, qualite = c.qualite, loyaute = c.loyaute, enRoute = true };
             equipe.Add(e);
-            Noter($"{c.nom} embauché ({c.salaire} $ par semaine, qualité {c.qualite:0.00}) : il arrive ({equipe.Count} / {employesMax})");
+            Noter($"{c.nom} embauché ({salaire} $ par semaine : qualité {c.qualite:0.00}, {CaractereDe(c)}{(CandidatLoyal(c) ? ", loyal" : "")}) : il arrive ({equipe.Count} / {employesMax})");
             StartCoroutine(VenirAuPoste(e, poste, face));
         }
 
@@ -255,7 +311,7 @@ namespace Ranch
         {
             yield return null;
             var corps = e.pnj ? CorpsPnj.De(e.pnj) : null;
-            if (corps) corps.AllerA(poste, face);
+            if (corps) corps.SuivreChemin(Chemin(e.pnj.position, poste), face);   // (par la porte, sur la carte principale)
             for (float limite = Time.time + 90f; e.pnj && corps && !corps.Arrive && Time.time < limite;) yield return new WaitForSeconds(0.25f);
             if (e.pnj && corps && !corps.Arrive) corps.Teleporter(poste, face);   // coincé en route : posé à son poste
             e.enRoute = false;
@@ -266,7 +322,7 @@ namespace Ranch
         {
             if (!pnj) yield break;
             var corps = CorpsPnj.De(pnj);
-            if (corps) corps.AllerA(but);
+            if (corps) corps.SuivreChemin(Chemin(pnj.position, but));
             for (float limite = Time.time + 60f; pnj && pnj.gameObject.activeInHierarchy && Time.time < limite;)
             {
                 if ((!corps || corps.Arrive) && !VuParLeJoueur(pnj.position)) break;
@@ -309,12 +365,16 @@ namespace Ranch
             public float du, qualite;
             public bool arme;
             public float loyaute = -1f;   // -1 : ancienne sauvegarde (celle de départ)
+            // (2026-12-01) la paie par jour : le dernier jour compté (-1 : ancienne sauvegarde, il recommence à compter) et la paie automatique
+            public int jourCompte = -1;
+            public bool payeAuto;
         }
 
         public List<EmployeSauve> SauverEquipe()
         {
             var liste = new List<EmployeSauve>();
-            foreach (var e in Equipe) liste.Add(new EmployeSauve { nom = e.nom, recrute = e.recrute, salaire = e.salaire, du = e.du, qualite = e.qualite, arme = e.arme, loyaute = e.loyaute });
+            foreach (var e in Equipe) liste.Add(new EmployeSauve { nom = e.nom, recrute = e.recrute, salaire = e.salaire, du = e.du, qualite = e.qualite, arme = e.arme, loyaute = e.loyaute,
+                jourCompte = e.jourCompte, payeAuto = e.payeAuto });
             return liste;
         }
 
@@ -335,6 +395,8 @@ namespace Ranch
                     origine.du = sauveOrigine.du;
                     origine.arme = sauveOrigine.arme;
                     if (sauveOrigine.loyaute >= 0f) origine.loyaute = sauveOrigine.loyaute;
+                    origine.jourCompte = sauveOrigine.jourCompte;
+                    origine.payeAuto = sauveOrigine.payeAuto;
                     equipe.Add(origine);
                 }
                 else if (origine.pnj)
@@ -351,7 +413,8 @@ namespace Ranch
                 var poste = PostePosition(equipe.Count, out var face);
                 var pnj = Instantiate(c.prefab, poste, Quaternion.LookRotation(face));
                 pnj.name = c.nom;
-                equipe.Add(new EmployeBoutique { pnj = pnj.transform, nom = c.nom, recrute = true, salaire = s.salaire, qualite = s.qualite > 0f ? s.qualite : c.qualite, du = s.du, arme = s.arme, loyaute = s.loyaute >= 0f ? s.loyaute : c.loyaute });
+                equipe.Add(new EmployeBoutique { pnj = pnj.transform, nom = c.nom, recrute = true, salaire = s.salaire, qualite = s.qualite > 0f ? s.qualite : c.qualite, du = s.du, arme = s.arme, loyaute = s.loyaute >= 0f ? s.loyaute : c.loyaute,
+                    jourCompte = s.jourCompte, payeAuto = s.payeAuto });
             }
         }
     }

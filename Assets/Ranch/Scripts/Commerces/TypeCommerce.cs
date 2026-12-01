@@ -10,7 +10,7 @@ namespace Ranch
     {
         [Tooltip("Son nom (enseigne : « GARAGE MORGAN » ; liste du choix).")]
         public string nom = "Garage";
-        [Tooltip("Ce que coûte l'installation ($), payée au moment du choix.")]
+        [Tooltip("Son PRIX ($), le local compris (2026-12-01 : un seul prix, payé à l'achat chez l'agent des Fox ; selon le respect chez les Fox).")]
         [Min(0)] public int coutInstallation = 3000;
         [Tooltip("Ce qu'il rapporte par semaine ($), dans sa caisse.")]
         [Min(0)] public int recetteParSemaine = 450;

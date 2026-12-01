@@ -41,7 +41,7 @@ MonoBehaviour:
     position: {x: 1000, y: 1028}
     qui: {fileID: 0}
     texte: "Bonjour. Ce local est vide : \xE0 vous d'en faire ce que vous voulez.
-      @PrixCommerce $. Il vous int\xE9resse ?"
+      Il vous int\xE9resse ?"
     auto: 0
     duree: 0
     selon: 
@@ -49,7 +49,7 @@ MonoBehaviour:
     appel: 
     suivante: 
     choix:
-    - texte: Je le prends.
+    - texte: Voir les commerces possibles.
       suivante: c5
     - texte: "Je vais r\xE9fl\xE9chir."
       suivante: c4
@@ -87,7 +87,7 @@ MonoBehaviour:
     choix: []
     sinon: 
     lignes:
-    - fonction: acheter_commerce
+    - fonction: voir_commerces_possibles
       valeurs: []
     menu: 0
     choixDirects: 0
@@ -113,8 +113,7 @@ MonoBehaviour:
     type: 1
     position: {x: 1000, y: 714}
     qui: {fileID: 0}
-    texte: 'Re-bonjour @NomJoueur. Le local vous attend toujours : @PrixCommerce
-      $.'
+    texte: Re-bonjour @NomJoueur. Le local vous attend toujours.
     auto: 0
     duree: 0
     selon: 
@@ -122,7 +121,7 @@ MonoBehaviour:
     appel: 
     suivante: 
     choix:
-    - texte: Je le prends.
+    - texte: Voir les commerces possibles.
       suivante: c9
     - texte: Pas encore.
       suivante: c8
@@ -160,7 +159,7 @@ MonoBehaviour:
     choix: []
     sinon: 
     lignes:
-    - fonction: acheter_commerce
+    - fonction: voir_commerces_possibles
       valeurs: []
     menu: 0
     choixDirects: 0

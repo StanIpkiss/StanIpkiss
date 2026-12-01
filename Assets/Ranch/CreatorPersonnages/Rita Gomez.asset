@@ -41,5 +41,5 @@ MonoBehaviour:
   caractere:
     civisme: 50
     peur: 50
-    temperament: 50
+    temperament: 45
     loyaute: 50

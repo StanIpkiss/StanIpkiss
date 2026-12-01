@@ -27,6 +27,22 @@ gardes, ni les armes).
 
 ## Le local vide : choisir ce qu'il devient (choix B, 2026-11-29)
 
+**CHANGÉ LE 2026-12-01 : UN SEUL PRIX, LE CHOIX À L'ACHAT** (Benjamin : « on ne paye plus un local avec un prix plus un autre prix avec
+ce qu'on veut en faire ; quand on s'adresse à l'agent des Fox, il y a direct le menu où on choisit ce qu'on veut faire de notre local ;
+un seul prix, sinon ça revient trop cher »). « Je le prends » chez l'agent (`acheter_commerce`) ouvre tout de suite **« Que devient ce
+local ? »** (`ChoixAmenagement` en mode achat) : chaque carte a SON prix (`TypeCommerce.coutInstallation`, le local compris, selon le
+respect chez les Fox : `CommerceAVendre.PrixDe`) ; « Acheter : … $ » (grisé s'il n'a pas de quoi) → la signature (« Bar · Local de … »)
+→ payé une fois → le local devient aussitôt ce type (enseigne « BAR MORGAN », caisse ouverte, renommée d'achat + d'ouverture) → l'agent
+s'en va. La pancarte d'un local vide dit « Prix : à partir de … $ » (le moins cher) ; « Je le prends » possible dès qu'il peut payer le
+moins cher. `prixDeBase` d'un local vide ne sert plus. **Le dialogue de l'agent** (même jour, Benjamin : « change le dialogue et
+propose une option pour voir les marchés ») : « Je le prends. » devient **« Voir les commerces possibles. »** (`voir_commerces_possibles` :
+toujours possible, les prix trop chers sont grisés dans le choix) et ses phrases ne disent plus AUCUN prix (Benjamin : « arrête de dire
+le prix du local dans le dialogue, vu que différents prix sont annoncés » : « Ce local est vide : à vous d'en faire ce que vous voulez.
+Il vous intéresse ? », « Le local vous attend toujours. »)
+(`VoirCommercesPossiblesDansLeDialogue`, appliqué au lancement de l'essai et par l'outil de la carte ; mes textes d'origine seulement ;
+copie avant dans `Sauvegardes/Dialogues-avant-voir-commerces/`). Le paragraphe ci-dessous (la question de l'agent APRÈS l'achat) ne joue plus que
+pour une partie d'avant (un local acheté sans choix).
+
 Un commerce marqué `localVide` (« Local de Main Street », 3 500 $, son agent à lui : `AgentFoxCommerceLocal`) s'achète de la même
 façon ; la fiche dit « Local vide : à toi de choisir ce qu'il devient », l'enseigne est vide, la caisse fermée. Une fois à lui,
 **c'est l'agent des Fox qui demande** (Benjamin : « l'agent des Fox qui demande, pas une boîte » ; la table aux plans du 1er jet est
@@ -263,7 +279,23 @@ Clic droit sur `CommerceAVendre` en Play : « Essai : remettre à vendre ».
 8. Le clan revient **plus nombreux** après une humiliation (`Humiliations` est compté, pas encore utilisé).
 9. **La part de la semaine** prise toute seule chaque semaine de jeu (aujourd'hui : bouton « Une semaine » de l'essai).
 10. **La sauvegarde du racket** (règle « tout est sauvegardé ») : payé ou non, humiliations ; pas encore sauvé.
-11. Le racket et les commerces **sur la carte principale**.
+11. Le racket et les commerces **sur la carte principale** : **codé le 2026-12-01, pas vu en jeu** (Benjamin : « n'importe quel
+    bâtiment sauf une boutique occupée ; la carte est en proto, on verra avec les assets »). Migration « Ranch > Migrations >
+    Commerces achetables sur la carte (carte ouverte) » (`Editor/Migrations/CommercesSurLaCarte.cs`) : parmi les pièces de
+    rez-de-chaussée des commerces de Beckwood (`PieceRdc` : `PorteDehors`, `PorteDedans`, `PlaceCommercant`, `Comptoir`), les LIBRES
+    (pas de `RoutineCommercant` qui y travaille, aucun personnage dedans, pas un rôle : banque, shérif, mairie, Fox Realty, poste,
+    quincaillerie, boucherie, sellerie, Reed Feed…), au plus 2 par clan (Reed puis Hill, d'après `TerritoireClan`), les petits d'abord
+    (barbier, boulangerie, antiquaire, tailleur, librairie…) ; chacun : un objet « Commerces achetables / <nom> » à la porte (son avant
+    vers l'intérieur) avec `CommerceAVendre` (local vide, 3 500 $ ; pancarte À VENDRE, caisse et PC sur le comptoir, agent des Fox
+    (locaux) devant, vue de la façade, arrivée des candidats sur le trottoir) et `RacketClan` (hommes des essais, pick-up, arrivée 45 m
+    plus loin dans la rue, **repères** déplaçables : chef, gros bras, guetteur, caisse, arrêt de la voiture). Copie de la scène avant,
+    Ctrl+Z, relançable. Le code se sert des repères quand ils existent (`RacketClan.repere…`) et fait passer par la porte ceux qui
+    entrent ou sortent (`CommerceAVendre.Chemin`, `porteDehors` / `porteDedans`) ; l'essai ne change pas. En jeu : [F8] > Commerces
+    marche aussi sur la carte (`EssaiAchatCommerce.surLaCarte` : ni argent, ni boutiques, ni pistolet donnés ; bouton « Donner un
+    pistolet ») ; (même jour, « je ne sais pas où ils sont ») une case « Montrer les commerces de loin » : un faisceau de 70 m
+    au-dessus de chaque commerce (vert : à vendre ; or : à toi), et « Aller voir » sur chaque ligne (devant sa porte, à 5 m). Debug
+    seulement. À voir : la voie où la voiture s'arrête, l'arrivée 45 m plus loin (un carrefour ?), un local Reed (seul Reed Feed est
+    dans leur enclave : sans local libre chez eux, seulement des racket des Hill).
 
 **Les armes**
 12. ~~Le joueur tient une arme~~ : **fait en prototype le 2026-11-30** (le pistolet, `Armes.md` : case d'inventaire, viser, tirer,
@@ -272,10 +304,17 @@ Clic droit sur `CommerceAVendre` en Play : « Essai : remettre à vendre ».
 13 ter. **Le vrai système des armes** pour la case « Arme » du PC (2026-11-30 : « le système, tout ça, on le fera prochainement ») :
     plusieurs armes au choix, celle de l'employé gardée telle quelle (aujourd'hui : un seul modèle, le pistolet ; reprise = un pistolet
     neuf).
-13 bis. **Les profils au recrutement** (2026-11-30, Benjamin : « au moment du recrutement il y aura différents profils
-    Peureux / Courageux / Loyauté ; un plus peureux va moins se défendre mais on peut le payer bas, l'inverse pour un courageux ») :
-    le caractère du candidat se voit et fait son salaire. **Question ouverte** : « quand il arrive à un seuil de loyauté, c'est
+13 bis. ~~Les profils au recrutement~~ : **codés le 2026-12-01** (validé : colonne « Caractère » Peureux / Prudent / Courageux tirée
+    de sa fiche, « Loyal » sous son nom s'il arrive à `loyautePourArmer` ; salaire = `salaireBaseCandidat` 170 × sa vente × courage
+    (`salairePeureux` 0,7, `salairePrudent` 1, `salaireCourageux` 1,4) × `salaireLoyal` 1,2 s'il est loyal, arrondi à 5 $ ;
+    `CommerceAVendre.SalaireDe`, `CaractereDe` ; le salaire écrit sur chaque candidat ne sert plus). L'essai donne un caractère aux 3
+    candidats s'ils ont encore celui par défaut (Dale peureux, Rita prudente et loyale à 65, Hank courageux) : environ 95 $, 205 $,
+    300 $. « Dur » s'appelle maintenant « Courageux » partout. Même jour (Benjamin : « "Loyal" n'est pas du tout lisible ; au lieu de
+    "Vend", ce que le PNJ est ») : la colonne « Vend » est remplacée par **« Loyauté »** (Loyal en vert / Pas loyal), plus de petit mot
+    sous le nom ; la vente ne s'affiche plus (elle compte toujours dans la recette et le salaire). **Question ouverte** : « quand il arrive à un seuil de loyauté, c'est
     différent pour payer, etc. » (à lui faire préciser).
+13 quater. **Pas cette session** (2026-12-01, choix de Benjamin) : le calendrier automatique (visite et part de la semaine) et la
+    sauvegarde du racket et des PNJ tués ; à reprendre.
 
 **Les commerces**
 14. **Gérer toutes ses boutiques depuis le PC de la maison** (appli « Commerces », maquette d'abord).
@@ -289,7 +328,22 @@ Clic droit sur `CommerceAVendre` en Play : « Essai : remettre à vendre ».
     dans le téléphone ?
 20. « Quand il y a un client qui arrive… » (phrase coupée le 2026-11-29) : un message quand un client entre dans la boutique ?
 
+**La paie des employés : par jour** (codé le 2026-12-01, Benjamin : « payer l'employé, c'est une fois par jour ; on ne peut pas le
+payer continuellement ; avec un prix X, le payer chaque jour ; et un bouton qu'on peut activer : ça paye automatiquement tous les
+jours ») : avant, ce qu'on lui devait montait en continu et chaque clic sur « Payer » donnait +5 de loyauté. Maintenant : son salaire
+d'une JOURNÉE (`SalaireJour` = salaire de la semaine ÷ 7, affiché « X $ / jour », aussi au recrutement) lui est dû à chaque nouveau jour de
+jeu passé à son poste (`jourCompte`) ; « Payer » règle ce qui est dû (puis rien jusqu'au lendemain) ; **« Paie auto : oui / non »**
+(`payeAuto`, `BasculerPayeAuto`) le paie tout seul chaque jour (pas assez d'argent : noté au journal, la dette reste) ; plus d'une semaine
+due : −5 de loyauté par jour. Sauvé (`EmployeSauve.jourCompte`, `payeAuto` ; ancienne partie : il recommence à compter).
+
+**Les chiffres (game design)**
+22. **Des prix et des chiffres cohérents** (2026-12-01, Benjamin : « pour les chiffres, il faut qu'on note pour mettre des prix
+    cohérents, pour le game design ») : tout est FICTIF aujourd'hui (prix des commerces 3 500 / 5 000 / 6 000 $, recettes, salaires des
+    candidats 95 à 300 $, part du racket 50 $, seuils de renommée et de loyauté) ; à régler ensemble avec le tableau Google des prix.
+
 **L'interface**
+23. **Le PC de la boutique à retravailler** (2026-12-01, Benjamin : « l'interface, il faudra vraiment qu'on la retravaille, mais ce
+    n'est pas le but principal ») : recrutement, employés, arme ; maquette d'abord, après le prototype.
 21. **Le rectangle de dialogue prend trop de place** à l'écran (2026-11-30, Benjamin : « pas du tout agréable » ; juste l'interface,
     pas important pour l'instant) : le refaire plus petit et discret, maquette d'abord (`UI.md`, MenuDialogue).
 

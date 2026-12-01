@@ -213,6 +213,8 @@ namespace Ranch.Editeur
             ("Migrations/Agence des Fox : retirer l'accès par la porte (carte ouverte)", "10. Migrations (à lancer une fois)", "Agence des Fox", "Retirer l'accès par la porte", ""),
             ("Migrations/Agence des Fox : terrains à vendre (carte ouverte)", "10. Migrations (à lancer une fois)", "Agence des Fox", "Terrains à vendre", ""),
             ("Migrations/Territoires des clans (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Territoires des clans", ""),
+            ("Migrations/Commerces achetables sur la carte (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Commerces achetables sur la carte",
+                "Dans la carte ouverte : des locaux libres de Beckwood deviennent achetables (pancarte, agent des Fox, caisse, PC) avec le racket du clan de leur territoire. Copie avant ; Ctrl+Z défait."),
             ("Migrations/Retracer les territoires des Hill (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Retracer les territoires des Hill", ""),
             ("Migrations/Retracer les territoires des Reed (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Retracer les territoires des Reed", ""),
             ("Migrations/Retracer les territoires des Fox (carte ouverte)", "10. Migrations (à lancer une fois)", "Clans et lieux", "Retracer les territoires des Fox", ""),
@@ -346,6 +348,9 @@ namespace Ranch.Editeur
         // outil, ou un outil qui a changé, s'ajoute ici en première ligne ; au-delà de 8 lignes, les plus vieilles s'enlèvent.
         static readonly (string date, string chemin, string quoi)[] Nouveautes =
         {
+            ("01/12", "Ranch/Essais/TOUT LANCER : acheter un commerce", "Changé : un local vide s'achète EN UN SEUL PRIX : l'agent des Fox propose « Voir les commerces possibles. », chaque choix avec son prix, puis la signature."),
+            ("01/12", "Ranch/Migrations/Commerces achetables sur la carte (carte ouverte)", "Nouveau : la carte principale ouverte, un clic : des locaux libres de Beckwood deviennent achetables, avec le racket de leur clan. En jeu : [F8] > Commerces (faisceaux pour les voir de loin, « Aller voir »)."),
+            ("01/12", "Ranch/Essais/TOUT LANCER : acheter un commerce", "Nouveau : au PC de la boutique, onglet Recrutement : le CARACTÈRE de chaque candidat (peureux, prudent, courageux), « Loyal », et un salaire qui en dépend."),
             ("30/11", "Ranch/Essais/TOUT LANCER : acheter un commerce", "Nouveau : au PC de la boutique, onglet Employés, le bouton « Arme » (grisé sous 60 de loyauté, bulle au survol) : une fenêtre pour lui donner une arme de ton inventaire, ou la reprendre."),
             ("30/11", "Ranch/Essais/TOUT LANCER : acheter un commerce", "Nouveau : l'employé armé agit selon SON CARACTÈRE (peureux, prudent, dur) ; [F8] > Commerces : « Toi absent / Toi là, employé : peureux, prudent, dur »."),
             ("30/11", "Ranch/Essais/TOUT LANCER : acheter un commerce", "Nouveau : ILS SONT ARMÉS (le clan et l'employé armé : braquage, fusillade) ; [F8] > Commerces : un bouton par moment (ils cèdent, braquage, ça dégénère, ils te tirent dessus…)."),
@@ -386,6 +391,7 @@ namespace Ranch.Editeur
                 "# Posséder : acheter un commerce (prototype)",
                 "Ranch/Essais/TOUT LANCER : acheter un commerce",
                 "Ranch/Essais/Refaire la scène de l'achat d'un commerce",
+                "Ranch/Migrations/Commerces achetables sur la carte (carte ouverte)",
                 "# Les Hill",
                 "Ranch/Essais/TOUT LANCER : la saisie des Hill (dette pas payée)",
                 "# Missions des Reed",

@@ -24,6 +24,8 @@ namespace Ranch
         // L'heure du jour, jusqu'à 24 (minuit, où elle reste bloquée jusqu'à ce qu'on dorme).
         public float Heure { get; private set; }
         public int Jour { get; private set; } = 1;
+        // Le jour de jeu de l'horloge de la scène (sans horloge : 1).
+        public static int JourActuel => horloge ? horloge.Jour : 1;
         public bool Minuit => Heure >= 24f;
 
         // Vrai : l'heure n'avance plus (le tutoriel la fige pour que les commerces restent ouverts).

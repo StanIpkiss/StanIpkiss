@@ -48,6 +48,26 @@ namespace Ranch
         [SerializeField] Transform posteCommercant;
         [Tooltip("D'où arrive un candidat embauché (au bout de la rue). Vide : 28 m le long de la façade.")]
         [SerializeField] Transform arriveeCandidat;
+        [Tooltip("(Carte principale) La porte : un repère dehors sur le trottoir et un dedans ; ceux qui entrent ou sortent passent par elle. Vides : en ligne droite (l'essai).")]
+        [SerializeField] Transform porteDehors;
+        [SerializeField] Transform porteDedans;
+
+        // Ce point est-il dedans (du côté de la porte du dedans, par rapport au mur de façade) ? Sans repères : non.
+        public bool Dedans(Vector3 p)
+        {
+            if (!porteDehors || !porteDedans) return false;
+            Vector3 n = porteDedans.position - porteDehors.position;
+            return Vector3.Dot(p - (porteDedans.position + porteDehors.position) * 0.5f, n) > 0f;
+        }
+
+        // Le chemin de « depuis » à « but » : par la porte s'il faut entrer ou sortir ; sinon (ou sans repères : l'essai) tout droit.
+        public Vector3[] Chemin(Vector3 depuis, Vector3 but)
+        {
+            if (!porteDehors || !porteDedans) return new[] { but };
+            bool a = Dedans(depuis), b = Dedans(but);
+            if (a == b) return new[] { but };
+            return a ? new[] { porteDedans.position, porteDehors.position, but } : new[] { porteDehors.position, porteDedans.position, but };
+        }
 
         [Header("Sur place")]
         [Tooltip("L'enseigne de la façade (texte) : son nom y est écrit à l'achat.")]
@@ -96,13 +116,32 @@ namespace Ranch
         static ReglagesRanch R => ReglagesRanch.Charges;
 
         // Le prix pour ce joueur : ce sont les Fox qui vendent, leur prix suit son respect chez eux (le même calcul que leurs terrains).
+        // UN LOCAL VIDE : UN SEUL PRIX (2026-12-01, Benjamin : « on ne paye plus un local avec un prix plus un autre prix avec ce qu'on veut
+        // en faire ; quand on s'adresse à l'agent des Fox, il y a direct le menu où on choisit ce qu'on veut faire de notre local ; un seul
+        // prix, sinon ça revient trop cher ») : le prix d'un local vide est celui de ce qu'il devient (TypeCommerce.prix, le local compris),
+        // selon le respect chez les Fox ; « Prix » d'un local vide : le moins cher (« à partir de »).
         public int Prix(Component joueur)
         {
+            if (localVide && R && R.typesCommerce != null && R.typesCommerce.Length > 0)
+            {
+                int moins = int.MaxValue;
+                foreach (var t in R.typesCommerce) if (t != null) moins = Mathf.Min(moins, PrixDe(t, joueur));
+                if (moins < int.MaxValue) return moins;
+            }
+            return PrixFox(prixDeBase, joueur);
+        }
+
+        // Le prix d'un local vide qui devient ce type (le local compris), pour ce joueur.
+        public int PrixDe(TypeCommerce t, Component joueur) => t == null ? Prix(joueur) : PrixFox(t.coutInstallation, joueur);
+
+        static int PrixFox(int base_, Component joueur)
+        {
             float respect = StatutSocial.ValeurDe(joueur, Clan.Fox);
-            return R ? R.PrixTerrainFox(prixDeBase, respect) : prixDeBase;
+            return R ? R.PrixTerrainFox(base_, respect) : base_;
         }
 
         public bool PeutAcheter(Component joueur) => !Achete && !AchatEnCours && Argent.Solde >= Prix(joueur);
+        public bool PeutAcheter(TypeCommerce t, Component joueur) => !Achete && !AchatEnCours && t != null && Argent.Solde >= PrixDe(t, joueur);
 
         static bool Meme(Transform pnj, Transform t) => t && (pnj == t || pnj.IsChildOf(t) || t.IsChildOf(pnj));
 
@@ -136,6 +175,10 @@ namespace Ranch
                 prix < prixDeBase ? $"\nPour toi : {Dette.Montant(prix)} $ (les Fox t'apprécient)" : $"\nPour toi : {Dette.Montant(prix)} $ (les Fox te voient mal)";
             string rapporte = localVide ? "Local vide : à toi de choisir ce qu'il devient"
                 : $"Rapporte : {Dette.Montant(recetteParSemaine)} $ par semaine\nSalaire du commerçant : {Dette.Montant(salaireParSemaine)} $ par semaine";
+            // un local vide : son prix dépend de ce qu'il devient (2026-12-01 : un seul prix) : « à partir de » le moins cher, pour lui
+            if (localVide)
+                return $"<b>À VENDRE</b>\n<size=24>{nomCommerce}</size>\n\nPrix : à partir de {Dette.Montant(prix)} $\n"
+                       + $"{rapporte}\nQuartier : {Clans.Nom(clanDuQuartier)}\n\nVendu par l'agence des Fox";
             return $"<b>À VENDRE</b>\n<size=24>{nomCommerce}</size>\n\nPrix : {Dette.Montant(prixDeBase)} ${ligneRespect}\n"
                    + $"{rapporte}\nQuartier : {Clans.Nom(clanDuQuartier)}\n\nVendu par l'agence des Fox";
         }
@@ -143,21 +186,28 @@ namespace Ranch
         // ───── L'achat ─────
 
         // « Je le prends » (le dialogue de l'agent) : la signature, puis l'argent, puis la scène.
-        public void LancerAchat(Mains mains)
+        // (2026-12-01) un local vide s'achète AVEC ce qu'il devient (le choix « Que devient ce local ? » ouvert par l'agent) : un seul prix
+        TypeCommerce typeAchete;
+        int PrixAchat(Mains mains) => typeAchete != null ? PrixDe(typeAchete, mains) : Prix(mains);
+
+        public void LancerAchat(Mains mains, TypeCommerce type = null)
         {
             if (!mains || Achete || AchatEnCours) return;
             AchatEnCours = true;
-            Noter("le joueur dit « Je le prends » : signature");
-            SignatureContrat.Ouvrir(mains, nomCommerce, Prix(mains), () => StartCoroutine(ApresSignature(mains)), () =>
+            typeAchete = localVide ? type : null;
+            string quoi = typeAchete != null ? $"{Langue.T(typeAchete.nom)} · {nomCommerce}" : nomCommerce;
+            Noter($"le joueur dit « Je le prends »{(typeAchete != null ? $" ({typeAchete.nom}, {PrixAchat(mains)} $)" : "")} : signature");
+            SignatureContrat.Ouvrir(mains, quoi, PrixAchat(mains), () => StartCoroutine(ApresSignature(mains)), () =>
             {
                 AchatEnCours = false;
+                typeAchete = null;
                 Noter("signature abandonnée : rien n'est acheté");
             });
         }
 
         IEnumerator ApresSignature(Mains mains)
         {
-            int prix = Prix(mains);
+            int prix = PrixAchat(mains);
             if (!Argent.Depenser(prix))
             {
                 AchatEnCours = false;
@@ -195,13 +245,15 @@ namespace Ranch
             // l'enseigne change : SON nom
             Achete = true;
             AchatEnCours = false;
+            if (typeAchete != null) { Amenagement = typeAchete.nom; typeAchete = null; }   // (un local vide : il devient tout de suite ce qu'il a choisi)
             if (pancarteAVendre) pancarteAVendre.SetActive(false);
             EcrireEnseigne(mains);
             if (enseigne) StartCoroutine(Sauter(enseigne.transform));
             if (sonVictoire.clip) sonVictoire.Jouer(); else MenuBoucher.JouerSonVente();
             if (renommeeAchat > 0f) Renommee.Changer(mains, renommeeAchat);
-            if (caisse && !localVide) caisse.Ouvrir(this);   // un local vide : la caisse ouvre avec son commerce
-            mains.Inventaire.Annoncer($"{nomCommerce} : il est à toi");
+            if (localVide && Type != null && renommeeOuverture > 0f) Renommee.Changer(mains, renommeeOuverture);
+            if (caisse && !AAmenager) caisse.Ouvrir(this);   // (un local pas encore aménagé : la caisse ouvre avec son commerce)
+            mains.Inventaire.Annoncer(localVide && Type != null ? $"{Langue.T(Type.nom)} : il est à toi" : $"{nomCommerce} : il est à toi");
             Noter($"l'enseigne affiche « {(enseigne ? enseigne.text : "?")} » ; renommée +{renommeeAchat:0}");
             yield return new WaitForSeconds(dureeFacade);
 
@@ -218,7 +270,7 @@ namespace Ranch
             if (!agent) yield break;
             // un local vide : l'agent reste et vient lui demander ce qu'il en fait (son dialogue : local_a_amenager → choisir_amenagement) ;
             // il partira une fois le commerce ouvert (Amenager)
-            if (localVide)
+            if (AAmenager)   // (une ancienne partie : un local acheté sans rien choisir)
             {
                 yield return new WaitForSeconds(0.4f);
                 var vendeur = agent.GetComponentInChildren<VendeurMenu>();

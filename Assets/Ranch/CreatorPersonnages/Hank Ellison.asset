@@ -40,6 +40,6 @@ MonoBehaviour:
   tailleTete: 1
   caractere:
     civisme: 50
-    peur: 50
-    temperament: 50
+    peur: 25
+    temperament: 75
     loyaute: 50

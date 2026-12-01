@@ -12,8 +12,8 @@ title: AgentFoxCommerceLocal__normal
 title: AgentFoxCommerceLocal_c3
 ---
 <<retenir_carte "AgentFoxCommerceLocal_c3">>
-Agent des Fox (locaux): Bonjour. Ce local est vide : à vous d'en faire ce que vous voulez. {prix_commerce()} $. Il vous intéresse ? #qui:18eaf731352b
--> Je le prends. <<if peut_acheter_commerce()>> #visible:commerce_a_vendre
+Agent des Fox (locaux): Bonjour. Ce local est vide : à vous d'en faire ce que vous voulez. Il vous intéresse ? #qui:18eaf731352b
+-> Voir les commerces possibles. #visible:commerce_a_vendre
     <<jump AgentFoxCommerceLocal_c5>>
 -> Je vais réfléchir.
     <<jump AgentFoxCommerceLocal_c4>>
@@ -24,7 +24,7 @@ title: AgentFoxCommerceLocal_c4
 ===
 title: AgentFoxCommerceLocal_c5
 ---
-<<acheter_commerce>>
+<<voir_commerces_possibles>>
 <<stop>>
 ===
 title: AgentFoxCommerceLocal_c6
@@ -38,8 +38,8 @@ title: AgentFoxCommerceLocal_c6
 title: AgentFoxCommerceLocal_c7
 ---
 <<retenir_carte "AgentFoxCommerceLocal_c7">>
-Agent des Fox (locaux): Re-bonjour {nom_joueur()}. Le local vous attend toujours : {prix_commerce()} $. #qui:18eaf731352b
--> Je le prends. <<if peut_acheter_commerce()>> #visible:commerce_a_vendre
+Agent des Fox (locaux): Re-bonjour {nom_joueur()}. Le local vous attend toujours. #qui:18eaf731352b
+-> Voir les commerces possibles. #visible:commerce_a_vendre
     <<jump AgentFoxCommerceLocal_c9>>
 -> Pas encore.
     <<jump AgentFoxCommerceLocal_c8>>
@@ -50,7 +50,7 @@ title: AgentFoxCommerceLocal_c8
 ===
 title: AgentFoxCommerceLocal_c9
 ---
-<<acheter_commerce>>
+<<voir_commerces_possibles>>
 <<stop>>
 ===
 title: AgentFoxCommerceLocal_c10

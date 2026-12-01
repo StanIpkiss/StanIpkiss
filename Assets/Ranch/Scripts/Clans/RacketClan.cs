@@ -414,21 +414,29 @@ namespace Ranch
         void Noter(string quoi) { if (commerce) commerce.Noter($"racket ({Clans.Nom(Clan)}) [{Time.time - debut:0.0} s] : {quoi}"); }
 
         // ───── les places ─────
+        // (2026-12-01, les commerces sur la carte principale) des REPÈRES posés dans la scène par « Commerces achetables sur la carte » :
+        // les boutiques de Beckwood n'ont ni le sens ni la taille de celle de l'essai ; vides (l'essai), les places d'avant. On les déplace
+        // à la main dans la scène si besoin.
+        [Header("Repères (carte principale ; vides : la boutique de l'essai)")]
+        [SerializeField] Transform repereChef;
+        [SerializeField] Transform repereGrosBras, repereGuetteur, repereArretVoiture, repereCaisse;
+
         Vector3 Local(float x, float z) => transform.TransformPoint(new Vector3(x, 0.12f, z));
-        Vector3 PlaceChef => Local(-2.2f, 4.1f);         // au comptoir, face à l'employé
-        Vector3 PlaceGrosBras => Local(-0.4f, 5.9f);     // passé derrière le bout du comptoir, collé à l'employé
-        Vector3 PlaceGuetteur => Local(1.2f, 1.1f);      // juste après la porte, dedans
+        Vector3 PlaceChef => repereChef ? repereChef.position : Local(-2.2f, 4.1f);             // au comptoir, face à l'employé
+        Vector3 PlaceGrosBras => repereGrosBras ? repereGrosBras.position : Local(-0.4f, 5.9f); // passé derrière le bout du comptoir, collé à l'employé
+        Vector3 PlaceGuetteur => repereGuetteur ? repereGuetteur.position : Local(1.2f, 1.1f);  // juste après la porte, dedans
+        Vector3 PlaceCaisse => repereCaisse ? repereCaisse.position : Local(-2.6f, 4.6f);       // devant la caisse (le chef qui la vide)
         Vector3[] Places => new[] { PlaceChef, PlaceGrosBras, PlaceGuetteur };
-        Vector3 ArretVoiture => new Vector3(transform.position.x + 1.5f, 0.05f, transform.position.z - 8.3f);
+        Vector3 ArretVoiture => repereArretVoiture ? repereArretVoiture.position : new Vector3(transform.position.x + 1.5f, 0.05f, transform.position.z - 8.3f);
         Vector3 DepartVoiture => arrivee ? arrivee.position : ArretVoiture - transform.right * 40f;
         Quaternion SensArrivee => Quaternion.LookRotation(Vector3.ProjectOnPlane(ArretVoiture - DepartVoiture, Vector3.up).normalized);
-        // ils repartent dans le même sens (30 m plus loin, sans sortir de ±44 m : le sol des essais)
+        // ils repartent dans le même sens, 30 m plus loin (dans l'essai, sans sortir de ±44 m : son sol)
         Vector3 FinDeRue
         {
             get
             {
                 Vector3 p = ArretVoiture + (SensArrivee * Vector3.forward) * 30f;
-                p.x = Mathf.Clamp(p.x, -44f, 44f);
+                if (!repereArretVoiture) p.x = Mathf.Clamp(p.x, -44f, 44f);
                 return p;
             }
         }
@@ -492,7 +500,7 @@ namespace Ranch
                 var c = Corps(enJeu[i]);
                 if (!c) continue;
                 c.AllureMarche = allure;
-                c.AllerA(places[i], Regard(i));
+                c.SuivreChemin(commerce.Chemin(enJeu[i].position, places[i]), Regard(i));
             }
             StartCoroutine(MesurerMiseEnPlace(places));
             // (étape 2) en chemin, le joueur tout près : ils le remarquent tout de suite (plus besoin d'être à leur place)
@@ -737,7 +745,7 @@ namespace Ranch
                 {
                     EtatActuel = Etat.EnPlace;
                     var places = Places;
-                    for (int i = 0; i < enJeu.Count; i++) { var c = Corps(enJeu[i]); if (c) { c.AllureMarche = allure; c.AllerA(places[Mathf.Min(i, 2)], Regard(i)); } }
+                    for (int i = 0; i < enJeu.Count; i++) { var c = Corps(enJeu[i]); if (c) { c.AllureMarche = allure; c.SuivreChemin(commerce.Chemin(enJeu[i].position, places[Mathf.Min(i, 2)]), Regard(i)); } }
                     Noter($"le joueur s'en va (à {DistanceJoueur(Chef):0} m) : ils reprennent leur place");
                 }
                 else if (present || EtatActuel == Etat.FaceAFace)
@@ -777,7 +785,7 @@ namespace Ranch
                             var c = Corps(Guetteur);
                             Vector3 vers = joueur.transform.position - Guetteur.position;
                             vers.y = 0f;
-                            c.AllerA(joueur.transform.position - vers.normalized * 1.3f, vers);
+                            c.SuivreChemin(commerce.Chemin(Guetteur.position, joueur.transform.position - vers.normalized * 1.3f), vers);
                             Noter("le guetteur s'approche du joueur");
                         }
                         if (Tension >= 1f) { Bagarre("sans réponse, ça explose"); yield break; }
@@ -857,7 +865,7 @@ namespace Ranch
                 but.y = enJeu[i].position.y;
                 c.Courir(false);
                 c.AllureMarche = allure;
-                c.AllerA(but, p - but);
+                c.SuivreChemin(commerce.Chemin(enJeu[i].position, but), p - but);
             }
         }
 
@@ -868,7 +876,7 @@ namespace Ranch
             if (e && GrosBras && Vector3.Distance(e.position, GrosBras.position) < 2.5f) { Bousculer(); return; }
             if (!GrosBras || !joueur) return;
             Vector3 vers = Vector3.ProjectOnPlane(joueur.transform.position - GrosBras.position, Vector3.up);
-            Corps(GrosBras)?.AllerA(joueur.transform.position - vers.normalized * 1.2f, vers);
+            Corps(GrosBras)?.SuivreChemin(commerce.Chemin(GrosBras.position, joueur.transform.position - vers.normalized * 1.2f), vers);
             Noter("le gros bras vient coller le joueur");
         }
 
@@ -1010,7 +1018,7 @@ namespace Ranch
             {
                 var c = Corps(chef);
                 c.Courir(false);
-                c.AllerA(Local(-2.6f, 4.6f), transform.forward);
+                c.SuivreChemin(commerce.Chemin(chef.position, PlaceCaisse), transform.forward);
                 for (float t = 0f; t < 10f && !c.Arrive; t += 0.2f) yield return new WaitForSeconds(0.2f);
                 yield return new WaitForSeconds(1f);
             }
@@ -1060,7 +1068,7 @@ namespace Ranch
             else
             {
                 var r = ReglagesRanch.Charges;
-                float chance = profil == CommerceAVendre.ProfilEmploye.Dur ? (r ? r.clanReculeDur : 0.8f)
+                float chance = profil == CommerceAVendre.ProfilEmploye.Courageux ? (r ? r.clanReculeDur : 0.8f)
                              : profil == CommerceAVendre.ProfilEmploye.Prudent ? (r ? r.clanReculePrudent : 0.5f) : (r ? r.clanReculePeureux : 0f);
                 cedent = !hommesArmes || Random.value < chance;
             }
@@ -1114,7 +1122,7 @@ namespace Ranch
                 yield return FaceAFaceOuAttente();
                 yield break;
             }
-            if (profil == CommerceAVendre.ProfilEmploye.Dur)
+            if (profil == CommerceAVendre.ProfilEmploye.Courageux)
             {
                 Noter("DUR : ils sortent leurs armes, il tire le premier");
                 if (e && Chef) ArmeDe(e).Feu(Chef);
@@ -1194,7 +1202,7 @@ namespace Ranch
                         ArmePnj.Sur(h)?.Ranger();
                         var c = Corps(h);
                         c.Courir(true);
-                        c.AllerA(auto ? auto.transform.position + (auto.transform.position - transform.position).normalized * 6f : DepartVoiture);
+                        c.SuivreChemin(commerce.Chemin(h.position, auto ? auto.transform.position + (auto.transform.position - transform.position).normalized * 6f : DepartVoiture));
                         Noter($"{CommerceAVendre.NomPnj(h)} s'enfuit");
                         continue;
                     }
@@ -1325,7 +1333,7 @@ namespace Ranch
                 c.AllureMarche = allure;
                 Vector3 but = auto ? auto.transform.TransformPoint(new Vector3(debout.Count % 2 == 1 ? -1.7f : 1.7f, 0f, debout.Count <= 2 ? 0.4f : -1.2f)) : DepartVoiture;
                 but.y = 0.1f;
-                c.AllerA(but);
+                c.SuivreChemin(commerce.Chemin(h.position, but));
             }
             for (float t = 0f; t < 25f; t += 0.2f)
             {

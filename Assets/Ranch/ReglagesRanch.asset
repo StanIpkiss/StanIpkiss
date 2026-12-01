@@ -209,6 +209,14 @@ MonoBehaviour:
   renommeeDelitDenonce: 1
   renommeeBagarreGagnee: 1
   prefabPistolet: {fileID: 6333587671651640863, guid: efb332c1c7d5b174ea6712beb558a6ed, type: 3}
+  cadenceTirPnj: 0.9
+  delaiPremierTirPnj: 0.4
+  precisionPnjPres: 0.6
+  precisionPnjLoin: 0.15
+  chanceTetePnj: 0.1
+  degatsBallePnj: 40
+  degatsTetePnj: 100
+  degatsBalleJoueur: 25
   degatsPoingJoueur: 15
   degatsPoingPnj: 12
   reductionGarde: 0.7
@@ -227,6 +235,11 @@ MonoBehaviour:
   lettresParSecondeDialogue: 25
   distanceConversation: 2.5
   distanceFinConversation: 6
+  metresZoneDialogue: 2
+  distanceAbandonDialogue: 20
+  distanceCombatDialogue: 25
+  secondesSansDialogueApresCombat: 6
+  lectureRepliqueSeule: 1.8
   terrainsMaxNiveau1: 2
   niveauxTerrain:
   - nom: Niveau 1
@@ -374,6 +387,18 @@ MonoBehaviour:
   loyauteParJourImpaye: 5
   loyauteSaccage: 15
   prixArmerEmploye: 300
+  peurPeureux: 65
+  temperamentDur: 60
+  peurMaxDur: 40
+  loyautePourRisquerSaVie: 60
+  clanReculePeureux: 0
+  clanReculePrudent: 0.5
+  clanReculeDur: 0.8
+  salaireBaseCandidat: 170
+  salairePeureux: 0.7
+  salairePrudent: 1
+  salaireCourageux: 1.4
+  salaireLoyal: 1.2
   typesCommerce:
   - nom: Garage
     coutInstallation: 3000
@@ -401,7 +426,7 @@ MonoBehaviour:
     prefab: {fileID: 4845095189318740514, guid: 0e131587e9405dc4abc3f623dcaa3e3d, type: 3}
     salaire: 170
     qualite: 1
-    loyaute: 45
+    loyaute: 65
   - nom: Hank Ellison
     prefab: {fileID: 4845095189318740514, guid: 51b3e1e3cfda78e4295ab34a242c8e3c, type: 3}
     salaire: 240

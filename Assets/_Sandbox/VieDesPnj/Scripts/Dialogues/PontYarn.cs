@@ -491,7 +491,22 @@ namespace Ranch
         {
             MenuDialogue.FermerMaintenant();
             var commerce = CommerceEnVente;
-            if (commerce && MainsEnCours) commerce.LancerAchat(MainsEnCours);
+            if (!commerce || !MainsEnCours) return;
+            // (2026-12-01, Benjamin : « quand on s'adresse à l'agent des Fox, il y a direct le menu où on choisit ce qu'on veut faire de notre
+            // local ; un seul prix ») : un local vide → le choix « Que devient ce local ? », chaque choix à son prix, puis la signature
+            if (commerce.localVide) ChoixAmenagement.Ouvrir(MainsEnCours, commerce);
+            else commerce.LancerAchat(MainsEnCours);
+        }
+
+        // (2026-12-01, Benjamin : « change le dialogue et propose une option pour voir les marchés ») : l'agent d'un local vide montre ce
+        // qu'il peut devenir, chacun à son prix (on l'achète de là) ; toujours possible (les prix trop chers sont grisés dans le choix)
+        [YarnCommand("voir_commerces_possibles"), ActionDialogue("Voir ce que le local vide peut devenir, chacun à son prix (et l'acheter)", Termine = true, Categorie = "Commerce",
+            Visible = "commerce_a_vendre")]
+        public static void VoirCommercesPossibles()
+        {
+            MenuDialogue.FermerMaintenant();
+            var commerce = CommerceEnVente;
+            if (commerce && MainsEnCours) ChoixAmenagement.Ouvrir(MainsEnCours, commerce);
         }
 
         // (2026-11-29, Benjamin : « c'est l'agent des Fox qui demande, pas une boîte ») : le local vide acheté, l'agent demande ce qu'il devient

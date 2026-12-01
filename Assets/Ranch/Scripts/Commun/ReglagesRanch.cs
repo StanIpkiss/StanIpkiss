@@ -909,6 +909,15 @@ namespace Ranch
         [Range(0f, 1f)] public float clanReculePeureux = 0f;
         [Range(0f, 1f)] public float clanReculePrudent = 0.5f;
         [Range(0f, 1f)] public float clanReculeDur = 0.8f;
+        // LE SALAIRE D'UN CANDIDAT (2026-12-01, validé : un peureux se paie peu, un courageux cher, un loyal +20 %)
+        [Tooltip("Recrutement : le salaire de base d'un candidat ($ / semaine) ; multiplié par sa vente (qualité), son courage, et `salaireLoyal` s'il arrive déjà assez fidèle pour être armé. Remplace le salaire écrit sur chaque candidat.")]
+        [Min(0)] public int salaireBaseCandidat = 170;
+        [Tooltip("Recrutement : le salaire selon son caractère (peureux, prudent, courageux).")]
+        [Min(0f)] public float salairePeureux = 0.7f;
+        [Min(0f)] public float salairePrudent = 1f;
+        [Min(0f)] public float salaireCourageux = 1.4f;
+        [Tooltip("Recrutement : un candidat déjà loyal (assez pour être armé) coûte tant de fois plus.")]
+        [Min(0f)] public float salaireLoyal = 1.2f;
         [Tooltip("Ce qu'un LOCAL VIDE acheté peut devenir (Docs/CommercesPossedes.md) : nom, coût d'installation, recette par semaine, avantage. " +
                  "Chiffres et avantages FICTIFS (les avantages ne sont pas encore appliqués en jeu).")]
         public TypeCommerce[] typesCommerce =

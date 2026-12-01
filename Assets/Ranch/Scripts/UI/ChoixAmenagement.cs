@@ -78,7 +78,8 @@ namespace Ranch
                 FabriqueUI.Placer(rect, new Vector2(0.5f, 0.5f), new Vector2(x0 + i * (lc + ecart), 10f), new Vector2(lc, hc));
                 var fond = zone.GetComponent<Image>();
                 var lignes = $"<size=34><b>{Langue.T(t.nom)}</b></size>\n\n"
-                             + string.Format(Langue.T("Installation : {0} $"), Dette.Montant(t.coutInstallation)) + "\n"
+                             + (Achat ? string.Format(Langue.T("Prix : {0} $"), Dette.Montant(commerce.PrixDe(t, mains)))
+                                      : string.Format(Langue.T("Installation : {0} $"), Dette.Montant(t.coutInstallation))) + "\n"
                              + string.Format(Langue.T("Rapporte : {0} $ par semaine"), Dette.Montant(t.recetteParSemaine)) + "\n\n"
                              + $"<i>{Langue.T(t.avantage)}</i>";
                 var texte = zone.GetComponentInChildren<TextMeshProUGUI>();
@@ -94,7 +95,7 @@ namespace Ranch
                 cartes.Add((fond, t));
             }
 
-            ouvrir = FabriqueUI.Bouton(f, "Ouvrir", Langue.T("Ouvrir"), 28, new Color(0.26f, 0.42f, 0.2f));
+            ouvrir = FabriqueUI.Bouton(f, "Ouvrir", Langue.T(Achat ? "Acheter" : "Ouvrir"), 28, new Color(0.26f, 0.42f, 0.2f));
             FabriqueUI.Placer((RectTransform)ouvrir.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -245f), new Vector2(360f, 66f));
             texteOuvrir = ouvrir.GetComponentInChildren<TextMeshProUGUI>();
             if (texteOuvrir && StyleRanch.Grasse) texteOuvrir.font = StyleRanch.Grasse;
@@ -129,21 +130,29 @@ namespace Ranch
             Rafraichir();
         }
 
+        // (2026-12-01) LE CHOIX À L'ACHAT : ouvert par l'agent des Fox quand on prend un local vide (« Je le prends ») : chaque choix a UN
+        // seul prix (le local compris) ; « Acheter : … $ » → la signature. Sinon (un local acheté sans choix, partie d'avant) : l'aménagement.
+        bool Achat => commerce && !commerce.Achete;
+        bool Possible(TypeCommerce t) => t != null && (Achat ? commerce.PeutAcheter(t, mains) : commerce.PeutAmenager(t));
+
         void Rafraichir()
         {
             if (!ouvrir) return;
-            ouvrir.interactable = choisi != null && commerce.PeutAmenager(choisi);
+            ouvrir.interactable = Possible(choisi);
             if (texteOuvrir)
-                texteOuvrir.text = choisi == null ? Langue.T("Ouvrir")
-                    : string.Format(Langue.T("Ouvrir : {0} $"), Dette.Montant(choisi.coutInstallation));
+                texteOuvrir.text = choisi == null ? Langue.T(Achat ? "Acheter" : "Ouvrir")
+                    : Achat ? string.Format(Langue.T("Acheter : {0} $"), Dette.Montant(commerce.PrixDe(choisi, mains)))
+                            : string.Format(Langue.T("Ouvrir : {0} $"), Dette.Montant(choisi.coutInstallation));
         }
 
         void Valider()
         {
-            if (choisi == null || !commerce.PeutAmenager(choisi)) { SonsInterface.Sons.commun.refus.Jouer(); return; }
+            if (!Possible(choisi)) { SonsInterface.Sons.commun.refus.Jouer(); return; }
             var t = choisi;
+            bool achat = Achat;
             Fermer(false);
-            commerce.Amenager(t, mains);
+            if (achat) commerce.LancerAchat(mains, t);
+            else commerce.Amenager(t, mains);
         }
 
         void Update()
