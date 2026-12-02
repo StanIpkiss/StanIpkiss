@@ -41,6 +41,12 @@ concourir) → grandir → les clans mettent la pression → se défendre ou s'a
    Essayés par Benjamin le 2026-12-02 : un terrain acheté aux Fox reçoit sa maison (lit + PC) ; un seul stock pour toutes ses
    propriétés (le PC ouvert reprend tout) ; [F8] > Aller > Terrains à vendre. « Ça marche. »
 3. **Prochaine étape : Benjamin joue la boucle complète** et signale en [F11] ; on corrige d'après ses retours, groupés.
+   Validé en jeu le 2026-12-02 : écurie achetée et posée au PC, cheval acheté et dressé depuis la fiche du box ; après corrections :
+   maison des terrains des Fox (place plate et libre, socle), objets posés au PC sur une pente, vue du PC en hauteur (« ça marche »).
+   **Boucle complète jouée et validée le 2026-12-02** (Benjamin : « j'ai tout testé, ça fonctionne ») : remorque (cheval transporté et
+   vendu), bétail, grandir, pression des clans, carte du téléphone.
+4. Ensuite (à choisir avec Benjamin) : Reed sur la route (étape 3 du moteur des clans), le but de fin (contrôler Beckwood), les vraies
+   habitudes des habitants à la place des clients qui apparaissent, prix cohérents, ses icônes de la carte.
 
 ## État au 2026-12-02 (d'après les fiches, pas vérifié en jeu)
 
