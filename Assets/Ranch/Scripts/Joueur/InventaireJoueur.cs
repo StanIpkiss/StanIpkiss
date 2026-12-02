@@ -454,7 +454,13 @@ namespace Ranch
         ObjetTenu NouvelObjetTenu(TypeObjet type)
         {
             ObjetTenu modele = null;
+            // (audit 2026-12-02) d'abord les modèles des réglages (ReglagesRanch.modelesObjetsTenus) : hors de l'éditeur, il n'y a pas
+            // d'AssetDatabase, et un achat dépendait d'un exemplaire posé dans la scène
+            var r = ReglagesRanch.Charges;
+            if (r && r.modelesObjetsTenus != null)
+                foreach (var m in r.modelesObjetsTenus) if (m && m.Type == type) { modele = m; break; }
 #if UNITY_EDITOR
+            if (!modele)
             foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Ranch/Prefabs/Objets" }))
             {
                 var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<ObjetTenu>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));

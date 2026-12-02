@@ -89,6 +89,10 @@ namespace Ranch
                 arme.transform.localScale = new Vector3(0.04f, 0.1f, 0.22f);
             }
             arme.name = "Arme du PNJ";
+            // (audit 2026-12-02) DANS la main : accrochée à l'os de sa main droite (elle suit le bras même si LateUpdate ne la replace pas) ;
+            // LateUpdate l'oriente toujours vers la cible
+            var os = Os(HumanBodyBones.RightHand);
+            if (os) arme.transform.SetParent(os, true);
             CreerEclair();
             Dire("sort son arme");
         }
@@ -298,12 +302,12 @@ namespace Ranch
         {
             if (!t) return "?";
             if (t.GetComponentInParent<Joueur>()) return "le joueur";
-            return CommerceAVendre.NomPnj(DialoguePnj.RacineDe(t));
+            return ProfilPnj.NomDe(DialoguePnj.RacineDe(t));
         }
 
         void Dire(string quoi)
         {
-            string ligne = $"{CommerceAVendre.NomPnj(transform)} {quoi}";
+            string ligne = $"{ProfilPnj.NomDe(transform)} {quoi}";
             if (Journal != null) Journal(ligne);
             else Debug.Log($"Ranch : arme d'un PNJ : {ligne}");
         }

@@ -24,12 +24,15 @@ namespace Ranch.Editeur
         [Serializable] class PhotoCiel { public string fichier; public float minX, maxX, minZ, maxZ; public int largeur, hauteur; }
         [Serializable] class PointNomme { public string nom; public float x, z; }
         [Serializable] class ZoneNommee { public string nom, clan; public List<float> xs = new List<float>(), zs = new List<float>(); }
+        // (2026-12-02) un rectangle nommé : un terrain à vendre (acheté ou non), une propriété du joueur, un commerce achetable
+        [Serializable] class RectNomme { public string nom, etat; public float x, z, largeur, profondeur; }
         [Serializable] class CarteCiel
         {
             public string scene, date;
             public List<PhotoCiel> photos = new List<PhotoCiel>();
             public List<PointNomme> reperes = new List<PointNomme>(), enseignes = new List<PointNomme>();
             public List<ZoneNommee> territoires = new List<ZoneNommee>();
+            public List<RectNomme> terrains = new List<RectNomme>(), proprietes = new List<RectNomme>(), commercesAchetables = new List<RectNomme>();
         }
 
         [OutilRanch("Ranch/Carte/Photo de la carte vue du ciel (carte ouverte)")]
@@ -42,14 +45,14 @@ namespace Ranch.Editeur
 
             // toute la carte JOUÉE : ses lieux (repères) et les territoires, avec une marge (1er essai : les terrains entiers, 6 km de
             // montagnes, la vallée y était minuscule) ; sinon les terrains, sinon tout ce qui se dessine
-            Bounds? lieux = null;
-            void Ajouter(Vector3 p) { if (lieux == null) lieux = new Bounds(p, Vector3.zero); else { var b = lieux.Value; b.Encapsulate(p); lieux = b; } }
-            foreach (var r in UnityEngine.Object.FindObjectsByType<RepereCarte>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Ajouter(r.transform.position);
-            foreach (var t in UnityEngine.Object.FindObjectsByType<TerritoireClan>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                for (int i = 0; i < t.points.Count; i++) Ajouter(t.Monde(i));
+            // (2026-12-02, Benjamin : « la carte, c'est TOUT, la colline en haut à gauche » : les repères et territoires s'arrêtaient à x −750 et
+            // z 420, la vallée de l'ouest va jusqu'à x −960 et z 660, avec ses terrains à vendre) : aussi chaque terrain à vendre, chaque
+            // propriété et la zone de l'agence des Fox ; 100 m autour des repères. Le calcul est commun avec la carte du téléphone et la
+            // carte illustrée (ZoneDuMonde, audit 2026-12-02).
             Bounds tout;
             var terrains = Terrain.activeTerrains;
-            if (lieux != null) { tout = lieux.Value; tout.Expand(new Vector3(200f, 0f, 200f)); }
+            if (ZoneDuMonde.Calculer(100f, true, out var zoneJouee))
+                tout = new Bounds(new Vector3(zoneJouee.center.x, 0f, zoneJouee.center.y), new Vector3(zoneJouee.width, 0f, zoneJouee.height));
             else if (terrains.Length > 0)
             {
                 tout = new Bounds(terrains[0].GetPosition() + terrains[0].terrainData.size / 2f, terrains[0].terrainData.size);
@@ -113,6 +116,13 @@ namespace Ranch.Editeur
                 for (int i = 0; i < t.points.Count; i++) { var p = t.Monde(i); z.xs.Add(p.x); z.zs.Add(p.z); }
                 carte.territoires.Add(z);
             }
+            // (2026-12-02) les terrains à vendre de l'agence, les propriétés, les commerces achetables : leurs vraies places et tailles
+            foreach (var t in UnityEngine.Object.FindObjectsByType<TerrainAVendre>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                carte.terrains.Add(new RectNomme { nom = t.nomTerrain, etat = t.gameObject.activeInHierarchy ? "à vendre" : "caché (acheté ?)", x = t.Centre.x, z = t.Centre.z, largeur = t.taille.x, profondeur = t.taille.y });
+            foreach (var z in UnityEngine.Object.FindObjectsByType<ZoneRanch>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                carte.proprietes.Add(new RectNomme { nom = $"{z.Nom} ({z.name})", etat = z.gameObject.activeInHierarchy ? "active" : "cachée", x = z.transform.position.x, z = z.transform.position.z, largeur = z.Taille.x, profondeur = z.Taille.y });
+            foreach (var c in UnityEngine.Object.FindObjectsByType<CommerceAVendre>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                carte.commercesAchetables.Add(new RectNomme { nom = c.nomCommerce, etat = c.localVide ? "local vide" : "commerce", x = c.transform.position.x, z = c.transform.position.z });
             File.WriteAllText(Path.Combine(DossierVueDuCiel, "carte.json"), JsonUtility.ToJson(carte, true));
             EditorUtility.RevealInFinder(Path.Combine(DossierVueDuCiel, "ville.jpg"));
             Debug.Log($"Ranch : photo de la carte vue du ciel : {DossierVueDuCiel}/ (ensemble.jpg, ville.jpg, carte.json : {carte.reperes.Count} repères, " +

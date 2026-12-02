@@ -275,10 +275,6 @@ namespace Ranch
             if (cible == null)
             {
                 interfaceJeu.Viser(false);
-                // (mesure provisoire, 2026-11-29 : « l'interaction avec la secrétaire ne marche pas » : [E] ne trouvait rien) : ce que touche le rayon
-                if (clavier != null && clavier[toucheInteraction].wasPressedThisFrame)
-                    Debug.Log(vise ? $"Ranch : [E] sur rien d'utilisable : le rayon touche « {impact.collider.name} » ({impact.collider.GetType().Name}, sous « {(impact.collider.transform.parent ? impact.collider.transform.parent.name : "-")} ») à {impact.distance:0.00} m"
-                                   : $"Ranch : [E] sur rien : le rayon ne touche rien à moins de {porteeInteraction:0.0} m");
                 return;
             }
 
@@ -300,9 +296,6 @@ namespace Ranch
             }
             interfaceJeu.AfficherInvite(texte, peutAgir);
 
-            // (mesure provisoire, 2026-11-26 : « l'interaction avec un PNJ n'affiche rien »)
-            if (clavier != null && clavier[toucheInteraction].wasPressedThisFrame)
-                Debug.Log($"Ranch : [E] sur {((Component)cible).name} ({cible.GetType().Name}) « {texte} » : {(peutAgir ? "possible" : "PAS possible")}");
             if (peutAgir && clavier != null && clavier[toucheInteraction].wasPressedThisFrame)
                 cible.Interagir(mains);
         }

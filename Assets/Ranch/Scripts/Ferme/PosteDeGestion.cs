@@ -24,6 +24,16 @@ namespace Ranch
         // La propriété que gère ce PC (ProprietesJoueur : où livrer).
         public ZoneRanch Zone => zone;
         [SerializeField] ReglagesRanch reglages;
+
+        // (2026-12-02) Un PC posé EN JEU (la maison d'un terrain acheté aux Fox, TerrainAVendre) : sa propriété et l'étiquette de survol
+        // (celle d'un autre PC de la scène : un seul PC est ouvert à la fois). À appeler avant son Awake (instance sous un parent inactif).
+        public void Brancher(ZoneRanch propriete, TMP_Text etiquetteSurvol)
+        {
+            zone = propriete;
+            if (etiquetteSurvol) etiquette = etiquetteSurvol;
+            if (!reglages) reglages = ReglagesRanch.Charges;
+        }
+        public TMP_Text Etiquette => etiquette;
         [Tooltip("Distance de la caméra (en mètres) quand la vue iso s'ouvre.")]
         [SerializeField] float hauteurDepart = 55f;
         [Tooltip("Distance de la caméra au plus près et au plus loin (vue iso).")]
@@ -96,9 +106,12 @@ namespace Ranch
         bool modeRanger;
         int terrainAPoser;
         int poulaillerAPoser;
-        bool grangeAPoser;
+        // un bâtiment acheté à poser (grange, écurie, carrière… : la table de BatimentAchete) ; null : aucun
+        TypeBatiment? batimentAPoser;
         // la bête du stock à mettre dans un pâturage (son rang dans ZoneRanch.BetesEnAttente + 1 ; 0 : aucune)
         int beteAPoser;
+        // (2026-12-02) le cheval du stock à mettre dans une écurie (son rang dans ZoneRanch.ChevauxEnAttente + 1 ; 0 : aucun)
+        int chevalAPoser;
         float rotationFantome;
         Vector2 centreFantome, tailleFantome;
         // L'aperçu de ce qu'on pose, à sa future place.
@@ -107,7 +120,7 @@ namespace Ranch
         public bool Ouvert => mains;
         // Le joueur a ouvert ce PC au moins une fois (pour le tutoriel : « regarder le PC »).
         public bool AEteOuvert { get; private set; }
-        bool EnPose => selection || terrainAPoser > 0 || poulaillerAPoser > 0 || grangeAPoser || beteAPoser > 0;
+        bool EnPose => selection || terrainAPoser > 0 || poulaillerAPoser > 0 || batimentAPoser.HasValue || beteAPoser > 0 || chevalAPoser > 0;
         // La caméra de la vue iso : la sienne, qui ne dessine que dans l'écran du moniteur (EcranPC.ContenuEcran).
         Camera cameraVue;
         public Camera CameraVue => cameraVue;
@@ -118,6 +131,12 @@ namespace Ranch
         Quaternion departRotation;
         public Mains Mains => mains;
         public ReglagesRanch Reglages => reglages;
+
+        // Les PC actifs de la scène (audit 2026-12-02 : ZoneRanch les cherchait dans la scène à chaque appel, plusieurs fois par image).
+        static readonly List<PosteDeGestion> actifs = new List<PosteDeGestion>();
+        public static IReadOnlyList<PosteDeGestion> Actifs => actifs;
+        void OnEnable() { if (!actifs.Contains(this)) actifs.Add(this); }
+        void OnDisable() => actifs.Remove(this);
 
         void Awake()
         {
@@ -229,6 +248,8 @@ namespace Ranch
         public void Interagir(Mains mainsDuJoueur)
         {
             if (!zone || !etiquette) return;
+            // (2026-12-02) le stock de toutes ses propriétés vient dans ce PC (ZoneRanch.ReprendreStock)
+            if (ZoneRanch.EstAuJoueur(zone)) ZoneRanch.RassemblerStockDans(zone);
             mains = mainsDuJoueur;
             AEteOuvert = true;
             frameOuverture = Time.frameCount;
@@ -244,6 +265,7 @@ namespace Ranch
             // la caméra de la vue iso attend au-dessus de la propriété ; elle ne dessine que dans l'écran du moniteur
             PreparerCameraVue(cameraJoueur.GetComponent<Camera>());
             focus = zone.transform.position;
+            hauteurVuePrete = false;   // (la hauteur du sol est reprise d'un coup à l'ouverture)
             lacet = LacetDeBase;
             lacetVoulu = null;
             distance = Mathf.Clamp(hauteurDepart, limitesHauteur.x, DistanceMax);
@@ -301,8 +323,9 @@ namespace Ranch
             selection = null;
             terrainAPoser = 0;
             poulaillerAPoser = 0;
-            grangeAPoser = false;
+            batimentAPoser = null;
             beteAPoser = 0;
+            chevalAPoser = 0;
             selectionDuStock = false;
             modeRanger = false;
             apercu.Cacher();
@@ -399,10 +422,12 @@ namespace Ranch
             var camera = CameraVue;
             Vector2 positionSouris = souris.position.ReadValue();
             bool dansLaVue = cadre.Contains(positionSouris);
+            // (2026-12-02, Benjamin : « ce que j'ajoute dans mon terrain passe sous le sol, mon terrain est sur une pente ») : le vrai relief,
+            // plus le plan y = 0
             Ray rayon = camera.ScreenPointToRay(positionSouris - cadreVue.min);
-            new Plane(Vector3.up, Vector3.zero).Raycast(rayon, out float d);
-            Vector3 solExact = rayon.GetPoint(d);
+            SolSous(camera, positionSouris - cadreVue.min, out Vector3 solExact);
             Vector3 sol = new Vector3(Mathf.Round(solExact.x * 2f) / 2f, 0f, Mathf.Round(solExact.z * 2f) / 2f);
+            sol.y = HauteurSol(sol);
             bool surUI = !dansLaVue || (EventSystem.current && EventSystem.current.IsPointerOverGameObject());
             bool clic = souris.leftButton.wasPressedThisFrame && !surUI && Time.frameCount != frameClicUI;
 
@@ -454,13 +479,15 @@ namespace Ranch
 
         // ───── Le stock : ce que le joueur possède et peut poser ─────
 
-        // Une chose du stock : un terrain acheté (son niveau), un poulailler acheté (son rang), ou un élément rangé.
+        // Une chose du stock : un terrain acheté (son niveau), un poulailler acheté (son rang), un bâtiment acheté (son type), une bête, un
+        // cheval, ou un élément rangé.
         public struct EntreeStock
         {
             public int terrain;
             public int poulailler;
-            public bool grange;
+            public TypeBatiment? batiment;   // (audit 2026-12-02 : grange, écurie, carrière… ; null : pas un bâtiment acheté)
             public int bete;   // rang dans ZoneRanch.BetesEnAttente + 1 (0 : pas une bête)
+            public int cheval;   // (2026-12-02) rang dans ZoneRanch.ChevauxEnAttente + 1 (0 : pas un cheval)
             public Deplacable element;
         }
 
@@ -469,8 +496,10 @@ namespace Ranch
             var liste = new List<EntreeStock>();
             foreach (int niveau in zone.TerrainsEnAttente) liste.Add(new EntreeStock { terrain = niveau });
             foreach (int rang in zone.PoulaillersEnAttente) liste.Add(new EntreeStock { poulailler = rang });
-            for (int i = 0; i < zone.GrangesEnAttente; i++) liste.Add(new EntreeStock { grange = true });
+            foreach (var fiche in BatimentAchete.Fiches)
+                for (int i = 0; i < zone.BatimentsEnAttente(fiche.type); i++) liste.Add(new EntreeStock { batiment = fiche.type });
             for (int i = 0; i < zone.BetesEnAttente.Count; i++) liste.Add(new EntreeStock { bete = i + 1 });
+            for (int i = 0; i < zone.ChevauxEnAttente.Count; i++) liste.Add(new EntreeStock { cheval = i + 1 });
             foreach (var element in zone.ElementsEnStock) liste.Add(new EntreeStock { element = element });
             return liste;
         }
@@ -478,19 +507,28 @@ namespace Ranch
         // Son nom, sa description, son image et sa catégorie (pour l'onglet Stock).
         public void Decrire(EntreeStock entree, out string nom, out string description, out Sprite image, out string categorie)
         {
-            if (entree.bete > 0 && entree.bete <= zone.BetesEnAttente.Count)
+            if (entree.cheval > 0 && entree.cheval <= zone.ChevauxEnAttente.Count)
+            {
+                var s = zone.ChevauxEnAttente[entree.cheval - 1];
+                image = null;
+                nom = s.nom;
+                description = EleveurChevaux.NomRace((RaceCheval)s.race);
+                categorie = "Chevaux";
+            }
+            else if (entree.bete > 0 && entree.bete <= zone.BetesEnAttente.Count)
             {
                 image = null;
                 nom = zone.BetesEnAttente[entree.bete - 1].Nom;
                 description = "";
                 categorie = "Bêtes";
             }
-            else if (entree.grange)
+            else if (entree.batiment.HasValue && BatimentAchete.FicheDe(entree.batiment.Value) != null)
             {
-                image = reglages.imageGrange;
-                nom = "Grange";
-                description = Grange.DescriptionAuPC;
-                categorie = "Bâtiments";
+                var fiche = BatimentAchete.FicheDe(entree.batiment.Value);
+                image = fiche.Image(reglages);
+                nom = fiche.nom;
+                description = fiche.description;
+                categorie = fiche.categorie;
             }
             else if (entree.poulailler > 0)
             {
@@ -530,20 +568,27 @@ namespace Ranch
         bool PreparerPose(EntreeStock entree)
         {
             frameClicUI = Time.frameCount;
+            if (entree.cheval > 0)
+            {
+                if (entree.cheval > zone.ChevauxEnAttente.Count || !reglages.modeleCheval) return false;
+                chevalAPoser = entree.cheval;
+                return true;
+            }
             if (entree.bete > 0)
             {
                 if (entree.bete > zone.BetesEnAttente.Count || !reglages.modeleBovin) return false;
                 beteAPoser = entree.bete;
                 return true;
             }
-            if (entree.grange)
+            if (entree.batiment.HasValue)
             {
-                if (!reglages.modeleGrange) return false;
-                Grange.EmpriseDe(reglages.modeleGrange.gameObject, out var centreGrange, out var tailleGrange);
-                grangeAPoser = true;
+                var modeleBatiment = BatimentAchete.FicheDe(entree.batiment.Value)?.Modele(reglages);
+                if (!modeleBatiment) return false;
+                Deplacable.EmpriseDe(modeleBatiment, out var centreBatiment, out var tailleBatiment);
+                batimentAPoser = entree.batiment.Value;
                 rotationFantome = AngleAligne(0f);
-                centreFantome = centreGrange;
-                tailleFantome = tailleGrange;
+                centreFantome = centreBatiment;
+                tailleFantome = tailleBatiment;
                 return true;
             }
             if (entree.poulailler > 0)
@@ -649,33 +694,35 @@ namespace Ranch
         void Poser(Vector3 sol, bool clic, bool tourner)
         {
             if (beteAPoser > 0) { MettreBete(sol, clic); return; }
+            if (chevalAPoser > 0) { MettreCheval(sol, clic); return; }
             if (tourner) rotationFantome = (rotationFantome + 90f) % 360f;
             var rotation = Quaternion.Euler(0f, rotationFantome, 0f);
             // La souris tient le centre de l'emprise : l'objet est placé en conséquence.
             Vector3 position = sol - rotation * new Vector3(centreFantome.x, 0f, centreFantome.y);
             var rectangle = Deplacable.EmpriseDe(position, rotationFantome, centreFantome, tailleFantome);
+            position.y = HauteurDePose(rectangle, sol, out float ecartPente);
             bool valide = EstValide(rectangle);
-            nomAffiche = selection ? selection.Nom : grangeAPoser ? Grange.NomAuPC : poulaillerAPoser > 0 ? NomPoulailler(poulaillerAPoser) : $"le pâturage niveau {terrainAPoser}";
+            var ficheBatiment = batimentAPoser.HasValue ? BatimentAchete.FicheDe(batimentAPoser.Value) : null;
+            nomAffiche = selection ? selection.Nom : ficheBatiment != null ? ficheBatiment.nomAuPC : poulaillerAPoser > 0 ? NomPoulailler(poulaillerAPoser) : $"le pâturage niveau {terrainAPoser}";
             contour.enabled = true;
             Tracer(rectangle, valide ? couleurValide : couleurInvalide);
             var modele = selection ? selection.gameObject
-                : grangeAPoser ? (reglages.modeleGrange ? reglages.modeleGrange.gameObject : null)
+                : ficheBatiment != null ? ficheBatiment.Modele(reglages)
                 : poulaillerAPoser > 0 ? (Propriete.ModeleDePoulailler(poulaillerAPoser, propriete) ? Propriete.ModeleDePoulailler(poulaillerAPoser, propriete).gameObject : null)
                 : Propriete.ModeleDeTerrain(terrainAPoser, propriete) ? Propriete.ModeleDeTerrain(terrainAPoser, propriete).gameObject : null;
             apercu.Montrer(modele, position, rotation);
             if (!clic || !valide) return;
+            Debug.Log($"Ranch : PC : {nomAffiche} posé à ({position.x:0.0}, {position.y:0.00}, {position.z:0.0}) ; sol sous lui : {ecartPente:0.00} m de différence (le côté bas est au-dessus du sol d'autant).", this);
 
             if (selection)
             {
                 if (selectionDuStock) zone.Sortir(selection);
                 selection.Poser(position, rotationFantome);
             }
-            else if (grangeAPoser)
+            else if (ficheBatiment != null)
             {
-                var grange = Instantiate(reglages.modeleGrange, position, rotation);
-                grange.name = NomLibre("Grange");
-                grange.MarquerAchetee();
-                zone.RetirerGrange();
+                BatimentAchete.Creer(ficheBatiment.type, reglages, position, rotation, NomLibre(ficheBatiment.nom));
+                zone.RetirerBatiment(ficheBatiment.type);
             }
             else if (poulaillerAPoser > 0)
             {
@@ -726,6 +773,45 @@ namespace Ranch
             Annuler();
         }
 
+        // Un cheval du stock (acheté chez l'éleveur, 2026-12-02) : l'écurie sous la souris est entourée en vert si elle a un box libre, en
+        // rouge sinon ; un clic l'y met (dans le box libre, tourné vers sa porte, débourré, à lui).
+        void MettreCheval(Vector3 sol, bool clic)
+        {
+            apercu.Cacher();
+            if (chevalAPoser > zone.ChevauxEnAttente.Count) { Annuler(); return; }
+            var enStock = zone.ChevauxEnAttente[chevalAPoser - 1];
+            var survole = ElementSous(sol);
+            var ecurie = survole ? survole.GetComponent<EcurieAchetee>() : null;
+            if (!ecurie)
+            {
+                contour.enabled = false;
+                nomAffiche = enStock.nom;
+                return;
+            }
+            var box = ecurie.BoxLibre();
+            int total = ecurie.Box.Length, libres = 0;
+            foreach (var b in ecurie.Box)
+            {
+                bool occupe = false;
+                foreach (var c in Cheval.Tous) if (c && b.Contient(c.transform.position)) { occupe = true; break; }
+                if (!occupe) libres++;
+            }
+            contour.enabled = true;
+            Tracer(survole.EmpriseActuelle, box ? couleurValide : couleurInvalide);
+            nomAffiche = box ? $"Mettre {enStock.nom} dans {survole.name} ({total - libres}/{total})" : $"{survole.name} : plus de box libre";
+            if (!clic || !box) return;
+            var position = box.PointAuHasard(1.2f);
+            var cheval = Instantiate(reglages.modeleCheval, position, Quaternion.LookRotation(box.transform.forward));
+            cheval.name = enStock.nom;
+            cheval.MarquerAchete((RaceCheval)enStock.race);
+            var sauvage = cheval.GetComponent<BeteSauvage>();
+            if (sauvage) sauvage.PoserSauvage(false);
+            zone.RetirerCheval(chevalAPoser - 1);
+            Debug.Log($"Ranch : PC : « {cheval.name} » mis dans le box {box.name} de {survole.name}.", this);
+            contour.enabled = false;
+            Annuler();
+        }
+
         // Dans la propriété, sans chevaucher un autre élément (se toucher est permis).
         bool EstValide(EmpriseOrientee rectangle)
         {
@@ -770,7 +856,8 @@ namespace Ranch
             for (int i = 0; i < 4; i++)
             {
                 Vector2 coin = rectangle.Coin(i);
-                coins[i] = new Vector3(coin.x, y, coin.y);
+                // (2026-12-02) au-dessus du relief, plus à y = 0.4 (sous le sol d'une colline)
+                coins[i] = new Vector3(coin.x, HauteurSol(new Vector3(coin.x, 0f, coin.y)) + y, coin.y);
             }
             contour.SetPositions(coins);
             contour.material.color = couleur;
@@ -808,10 +895,19 @@ namespace Ranch
 
         Quaternion RotationVue => Quaternion.Euler(inclinaisonVue, lacet, 0f);
 
+        // (2026-12-02, Benjamin : « écran gris sur le terrain via le PC ») : le point visé est AU SOL sous le focus, pas à y = 0 (le Ranch du
+        // col est en hauteur : la caméra se retrouvait sous la colline). La hauteur suit le relief en douceur quand on glisse la vue.
+        float hauteurVue;
+        bool hauteurVuePrete;
+
         void PlacerCamera()
         {
             var rotation = RotationVue;
-            cameraVue.transform.SetPositionAndRotation(focus - rotation * Vector3.forward * distance, rotation);
+            float sol = HauteurSol(focus);
+            hauteurVue = hauteurVuePrete ? Mathf.Lerp(hauteurVue, sol, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime)) : sol;
+            hauteurVuePrete = true;
+            var vise = new Vector3(focus.x, hauteurVue, focus.z);
+            cameraVue.transform.SetPositionAndRotation(vise - rotation * Vector3.forward * distance, rotation);
         }
 
         // La caméra au-dessus de ce point, assez loin pour voir « taille » mètres (elle y glisse). « partCachee » : la part de la vue
@@ -912,16 +1008,49 @@ namespace Ranch
             }
         }
 
-        // Le point du sol (y = 0) sous ce point de l'écran.
-        static bool SolSous(Camera camera, Vector2 ecran, out Vector3 point)
+        // Le point du sol sous ce point de l'écran : le relief (le terrain de la carte) ; sinon le plan à la hauteur de la propriété.
+        // (2026-12-02 : avant, toujours le plan y = 0 : sur une pente, ce qu'on posait était enterré)
+        readonly RaycastHit[] impactsSol = new RaycastHit[32];
+
+        bool SolSous(Camera camera, Vector2 ecran, out Vector3 point)
         {
             Ray rayon = camera.ScreenPointToRay(ecran);
             point = default;
+            int n = Physics.RaycastNonAlloc(rayon, impactsSol, 5000f, ~0, QueryTriggerInteraction.Ignore);
+            float meilleure = float.MaxValue;
+            for (int i = 0; i < n; i++)
+                if (impactsSol[i].collider is TerrainCollider && impactsSol[i].distance < meilleure)
+                {
+                    meilleure = impactsSol[i].distance;
+                    point = impactsSol[i].point;
+                }
+            if (meilleure < float.MaxValue) return true;
+            float y = zone ? zone.transform.position.y : 0f;
             if (Mathf.Abs(rayon.direction.y) < 0.0001f) return false;
-            float t = -rayon.origin.y / rayon.direction.y;
+            float t = (y - rayon.origin.y) / rayon.direction.y;
             if (t <= 0f) return false;
             point = rayon.origin + rayon.direction * t;
             return true;
+        }
+
+        // La hauteur du sol (le relief de la carte) en ce point ; sans terrain : celle de la propriété.
+        // (les terrains de décor « Fond », 3 m sous le relief, ne comptent pas : TerrainJeu.Sol)
+        float HauteurSol(Vector3 p) => TerrainJeu.Sol(p, zone ? zone.transform.position.y : 0f);
+
+        // La hauteur où poser un élément : le plus HAUT du sol sous ses quatre coins et son centre (rien ne s'enfonce ; sur une pente, le
+        // côté bas est un peu au-dessus du sol). « ecart » : la différence de hauteur sous lui (m), pour le journal.
+        float HauteurDePose(EmpriseOrientee rectangle, Vector3 centre, out float ecart)
+        {
+            float haut = HauteurSol(centre), bas = haut;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 c = rectangle.Coin(i);
+                float h = HauteurSol(new Vector3(c.x, 0f, c.y));
+                haut = Mathf.Max(haut, h);
+                bas = Mathf.Min(bas, h);
+            }
+            ecart = haut - bas;
+            return haut;
         }
     }
 }

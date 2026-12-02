@@ -15,6 +15,10 @@ namespace Ranch
         [SerializeField] Vector3 positionDansLaVue = new Vector3(0.11f, -0.13f, 0.34f);
         [Tooltip("Rotation dans la vue (degrés), main droite : l'écran tourné vers les yeux, un peu penché.")]
         [SerializeField] Vector3 rotationDansLaVue = new Vector3(-28f, -12f, 0f);
+        [Tooltip("(La carte, 2026-12-02) Place dans la vue quand il est COUCHÉ (l'appli Carte), main droite ; la gauche en miroir.")]
+        [SerializeField] Vector3 positionHorizontale = new Vector3(0.04f, -0.12f, 0.32f);
+        [Tooltip("Rotation dans la vue quand il est couché (l'appli Carte) : un quart de tour sur lui-même.")]
+        [SerializeField] Vector3 rotationHorizontale = new Vector3(-28f, -4f, 90f);
         [Tooltip("Temps (s) pour le lever ou le baisser.")]
         [SerializeField, Min(0.01f)] float dureeGeste = 0.25f;
         [Tooltip("Distance (m) sous la vue d'où il monte (et où il redescend avant d'être rangé).")]
@@ -38,12 +42,14 @@ namespace Ranch
             if (!montre) return;
 
             bool gauche = corps && corps.MainLibreGauche;
-            Vector3 p = positionDansLaVue;
-            Vector3 r = rotationDansLaVue;
-            if (gauche) { p.x = -p.x; r.y = -r.y; r.z = -r.z; }
+            // debout, ou couché quand l'écran montre la carte (EcranTelephone.Horizontal, 0 à 1)
+            float h = EcranTelephone.Horizontal;
+            Vector3 p = Vector3.Lerp(positionDansLaVue, positionHorizontale, h);
+            Vector3 r = rotationDansLaVue, rh = rotationHorizontale;
+            if (gauche) { p.x = -p.x; r.y = -r.y; r.z = -r.z; rh.y = -rh.y; rh.z = -rh.z; }
             float k = Mathf.SmoothStep(0f, 1f, sorti);
             p.y -= descente * (1f - k);
-            transform.SetPositionAndRotation(camera.TransformPoint(p), camera.rotation * Quaternion.Euler(r));
+            transform.SetPositionAndRotation(camera.TransformPoint(p), camera.rotation * Quaternion.Slerp(Quaternion.Euler(r), Quaternion.Euler(rh), h));
 
             // La main libre dessus (rien avec un objet à deux mains : le téléphone n'est alors pas sorti, voir TelephoneJoueur).
             if (!corps || !corpsVisible || !corps.MainLibreDisponible) return;

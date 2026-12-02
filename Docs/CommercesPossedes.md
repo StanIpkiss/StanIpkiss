@@ -1,6 +1,35 @@
 # Les commerces que le joueur possède (PROTOTYPE : l'achat)
 
-Relu le 2026-11-30 (essai : renommée par seuils, minute affichée, rythme mesuré) ; 2026-11-29 (création). Codé, compile ; **pas encore vu en jeu**. La conception validée : `ClansMecaniques.md`, bloc ★, « L'empire » :
+**2026-12-02 : « LOCAL À LOUER »** (Benjamin : « ne mets pas des noms comme Barber : le joueur doit comprendre qu'il peut LOUER des
+locaux » ; choisi : juste le nom, l'achat ne change pas) : `CommerceAVendre.NomAffiche` = « Local à louer » pour un local vide pas
+encore à lui, puis ce qu'il en a fait (« Bar ») ou « Ton local » ; jamais l'ancienne enseigne. Partout où le joueur le voit : la carte du
+téléphone, la fiche de la pancarte (« À LOUER », « Local à louer », « Par l'agence des Fox »), la pancarte de la façade (son texte « À
+VENDRE » devient « À LOUER » au lancement ; la migration écrit « À LOUER »), la signature, le PC de la boutique, « Que devient ce
+local ? », la caisse vidée, le mot `@NomCommerce` des dialogues (« local à louer »). `nomCommerce` reste l'identifiant (sauvegarde, debug).
+
+**2026-12-02 : LES CLIENTS FONT LA RECETTE** (Benjamin : « il n'y a pas de clients qui viennent, comment rendre ça plus vivant ? » →
+choisi : « les clients font la recette » ; pas choisis : les habitants qui font leurs courses par le cerveau des PNJ, du passage pour
+l'ambiance). `CommerceAVendre.Clients.cs` : la recette ne coule plus toute seule dans la caisse (`CaisseCommerce` n'a plus d'Update ;
+`Encaisser`). La recette de la semaine (`RecetteParSemaine` : type, employés au comptoir, qualité) se fait pendant `heuresClients` (8 h –
+20 h) ; un client dépense `panierClient` (6 $ ± 50 %, FICTIF) : il en vient d'autant plus que la recette est grosse (400 $ / semaine ≈ 10
+clients par jour, un toutes les 45 s réelles). Un vrai PNJ (`ReglagesRanch.clientsCommerce` : 6 personnages `PnjClientCommerce_…`, fiche +
+corps + dialogue de base, créés par « Créer les clients des commerces » ou TOUT LANCER : acheter un commerce) apparaît au bout de la rue
+(`PointArrivee`, hors de la vue du joueur ; **PROVISOIRE**, Benjamin : « ils ne vont pas du tout spawn, ce n'est pas le jeu que je veux
+faire ; une vraie vie dans la ville, des PNJ à routines simples » : à refaire avec le chantier des PNJ de la ville), entre par la porte
+(`Chemin`), **flâne** d'abord (Benjamin : « qu'ils se baladent un peu, regardent les produits, et après ils paient » : `arretsClient` 1 à
+3 arrêts dans la salle devant le comptoir, dans `rayonFlanerBoutique` 2,5 m, sans mur ni meuble entre lui et l'espace des clients,
+`secondesParArret` 2 à 4 s, tourné au hasard vers la salle), puis fait la queue devant le comptoir (`distanceClientComptoir` 1,6 m
+devant la place du commerçant, la file tous les 0,9 m, `clientsMaxEnBoutique` 3), paie VITE (`secondesPourPayer` 0,8 s), PAIE (l'argent
+entre, le son de la caisse si le joueur est à moins de 10 m ; diminué de la hausse des Fox), repart et n'est plus là une fois hors de vue.
+Personne au comptoir ou la nuit : pas de client. **Racket en cours** : aucun client, ceux qui sont là s'enfuient en courant sans payer.
+**Sans corps** (la vente compte quand même) : le joueur à plus de `distanceClientsVisibles` (120 m), la boutique pleine, ou le bout de la
+rue en vue trop longtemps (3 paniers d'attente). Coincé 90 s en route : il renonce (vente perdue, au journal). Pas sauvé : les clients en
+route (l'argent payé est dans la caisse, sauvée). Debug [F8] > Commerces : par boutique, l'état des clients, venus aujourd'hui (+ sans
+corps), encaissé, « Un client ». Journal `Logs/Tests/clients_commerce.txt`. Pas encore vu en jeu.
+
+**2026-12-01 : la hausse des Fox** (`MoteurClans`, `ClansMecaniques.md` « ÉTAPE 2 ») : pendant une hausse, chaque commerce paie en plus
+30 % de sa recette à ses fournisseurs (`HausseFoxParSemaine`, retiré de ce qui entre dans la caisse ; case « Hausse des Fox » au PC).
+Relu le 2026-12-02 (audit : les commerces ne connaissent plus les clans, `MenacesCommerce` ; `Armer` retiré) ; 2026-11-30 (essai : renommée par seuils, minute affichée, rythme mesuré) ; 2026-11-29 (création). Codé, compile ; **pas encore vu en jeu**. La conception validée : `ClansMecaniques.md`, bloc ★, « L'empire » :
 la boucle **Gagner → Posséder → Défendre** ; on avance petit à petit, et ce prototype ne fait que l'ACHAT (pas les attaques, ni les
 gardes, ni les armes).
 
@@ -40,7 +69,8 @@ toujours possible, les prix trop chers sont grisés dans le choix) et ses phrase
 le prix du local dans le dialogue, vu que différents prix sont annoncés » : « Ce local est vide : à vous d'en faire ce que vous voulez.
 Il vous intéresse ? », « Le local vous attend toujours. »)
 (`VoirCommercesPossiblesDansLeDialogue`, appliqué au lancement de l'essai et par l'outil de la carte ; mes textes d'origine seulement ;
-copie avant dans `Sauvegardes/Dialogues-avant-voir-commerces/`). Le paragraphe ci-dessous (la question de l'agent APRÈS l'achat) ne joue plus que
+UNE SEULE FOIS par dialogue, retenu dans EditorPrefs (audit 2026-12-02, règle « dialogues jamais retouchés » : ce que Benjamin y écrit
+ensuite n'est plus jamais réécrit) ; copie avant dans `Sauvegardes/Dialogues-avant-voir-commerces/`). Le paragraphe ci-dessous (la question de l'agent APRÈS l'achat) ne joue plus que
 pour une partie d'avant (un local acheté sans choix).
 
 Un commerce marqué `localVide` (« Local de Main Street », 3 500 $, son agent à lui : `AgentFoxCommerceLocal`) s'achète de la même
@@ -49,7 +79,7 @@ façon ; la fiche dit « Local vide : à toi de choisir ce qu'il devient », l'e
 retirée) : après la scène de l'enseigne, il reste et vient lui parler (`VendeurMenu.Aborder`) ; son dialogue commence par une carte Si…
 `local_a_amenager` → « Le local est à vous. Qu'est-ce que vous voulez en faire ? » : « Voir ce qu'on peut en faire. » (Faire…
 `choisir_amenagement`) ou « Je verrai plus tard. » (il attend devant ; lui reparler repose la question ; cartes ajoutées par
-`AjouterQuestionDuLocal`, copie d'avant dans `Sauvegardes/Dialogues-avant-question-du-local/`). Le commerce ouvert, **il s'en va**. Le choix
+`AjouterQuestionDuLocal`, une seule fois, retenu dans EditorPrefs : retirées par Benjamin, elles ne reviennent pas ; copie d'avant dans `Sauvegardes/Dialogues-avant-question-du-local/`). Le commerce ouvert, **il s'en va**. Le choix
 **« Que devient ce local ? »** (`ChoixAmenagement`) :
 une carte par type (`ReglagesRanch.typesCommerce`, section « Commerces possédés » : nom, coût d'installation, recette par semaine,
 avantage) ; on clique une carte, puis « Ouvrir : … $ » (grisé s'il n'a pas de quoi) ; Échap / [E] : rien. Ouvert
@@ -114,7 +144,7 @@ aller voir les boutiques et demander de l'argent ; on n'en a jamais parlé ; il 
 définitivement (à sa demande) ; `RacketClan.Possible` : Hill et Reed seulement ; une scène d'essai qui a encore la boutique des
 Fox est refaite par « TOUT LANCER ». **Dès qu'ils arrivent** (2026-11-29, Benjamin : « dès que les clans arrivent, l'employé envoie
 un message ; pendant 1 minute, si le joueur n'est pas venu à la boutique, il s'est fait racketter, et le clan part »), son employé lui
-écrit sur le TÉLÉPHONE (« Patron, les Hill sont là, à la boutique. Viens vite. » ; `Prevenir` → `TelephoneJoueur.EnvoyerBoutique`,
+écrit sur le TÉLÉPHONE (« Patron, les Hill sont là, à la boutique. Viens vite. » ; `Prevenir` → `MessagesBoutique.Envoyer`,
 `Telephone.md`), où qu'il soit ; il a **`secondesPourVenir` (60 s, depuis le message)** pour entrer dans la boutique (le face-à-face) ;
 passé ce temps : le chef vide la caisse, ils repartent, l'employé lui écrit combien ils ont pris (`distanceLoin` et
 `attenteSansJoueur` sont retirés ; le journal note la distance du joueur au message et le temps qu'il lui restait en arrivant).
@@ -231,7 +261,7 @@ bagarre les prend tous ; au sol, ils y restent ; debout après la bagarre, ils r
 il réagissait en témoin d'une bagarre (TemoinPnj : fuir, appeler…) ; l'employé d'une boutique du joueur reste maintenant à son poste
 (`CommerceAVendre.EstEmployeDuJoueur`).
 **Armer un employé** (2026-11-29 ; d'abord un seuil de renommée, puis, le même jour, Benjamin : « le seuil de LOYAUTÉ, c'est le
-mieux ») : il faut que CET employé ait `ReglagesRanch.loyautePourArmer` (60, FICTIF) ; `prixArmerEmploye` (300 $, FICTIF). **Sa
+mieux ») : il faut que CET employé ait `ReglagesRanch.loyautePourArmer` (60, FICTIF). **Sa
 loyauté** (`EmployeBoutique.loyaute`, 0 à 100 ; au départ : 50 le commerçant d'origine, celle du candidat sinon — Dale 30, Rita 45,
 Hank 35) : + `loyautePaye` (5) à chaque salaire payé ; + `loyauteDefendu` (10) quand le joueur défend la boutique avec lui ;
 − `loyauteParJourImpaye` (5) par jour quand on lui doit plus d'une semaine ; − `loyauteSaccage` (15) quand la boutique est saccagée
@@ -243,11 +273,25 @@ son survol montre la bulle « Doit être loyal minimum 60 » (`SurvolBouton`, `M
 … » (voile, panneau, « Fermer » ; Échap / [E] la ferment d'abord) : « Tes armes », une ligne par arme de l'inventaire (image, nom,
 « Donner » : elle quitte son inventaire, `DonnerArme`) ou « Aucune arme dans ton inventaire. » ; armé, le bouton dit « Armé » et la
 fenêtre montre « Son arme » avec « Reprendre » (dans une case libre : un pistolet neuf, chargeur plein, `ReprendreArme`). Plus de
-paiement (`Armer` et `prixArmerEmploye` ne servent plus au PC). « · armé » sous son nom. Un employé armé à son poste : ceux qui viennent
+paiement (`Armer`, `PeutArmer`, `PrixArmer` retirés à l'audit du 2026-12-02, avec le réglage `prixArmerEmploye`). « · armé » sous son nom. Un employé armé à son poste : ceux qui viennent
 casser repartent sans rien toucher ; il ne démissionne jamais. Sauvé (`EmployeSauve.arme`, `loyaute`). L'essai : « Loyauté +20 (tous
 les employés) » (la case « Employés armés » est retirée). Pas encore : une arme visible dans sa main (le système des armes), les employés du ranch. 1er essai corrigé aussi : « ils cassent » partait avant qu'ils aient marché jusqu'à la boutique.
 Pas encore : la carte principale, le jour annoncé, le respect chez le clan (qui rackette, qui protège ; ce que coûte de les rosser),
 les vraies armes et le seuil.
+
+## Le code : les commerces ne connaissent pas les clans (audit du 2026-12-02)
+
+Le sens est **Clans → Commerces** (un clan agit sur un commerce). `CommerceAVendre*.cs` ne cite ni `RacketClan` ni `MoteurClans` ; il lit
+`Commerces/MenacesCommerce.cs`, que les clans remplissent :
+- `IMenaceCommerce` (`Commerce`, `MenaceEnCours`) : `RacketClan` l'implémente et s'inscrit (`MenacesCommerce.Inscrire`, dans son
+  `Awake`) ; `MenacesCommerce.EnCoursSur(commerce)` (la première menace inscrite pour lui décide) : les clients ne viennent pas, ceux
+  qui sont là s'enfuient. `RacketClan.AuCalme` (calme, payé, défendu, puni, reculé) sert aussi au moteur des clans.
+- `IHausseFournisseurs` (`PartHausse`) : `MoteurClans` s'inscrit (`DonnerHausse`, dans son `Awake`) ; `MenacesCommerce.HausseFournisseurs`
+  = `MoteurClans.HausseFox` (0 sans moteur) : retiré de chaque panier et compté dans `HausseFoxParSemaine`.
+- Restent côté commerces : `Clan` (le quartier, `clanDuQuartier`) et `Clans.Nom` (la fiche de la pancarte), le vocabulaire commun.
+- Le nom d'un PNJ (sous-titres, journaux, cible visée, employés) : `ProfilPnj.NomDe(pnj)` (sa fiche, sinon le nom de l'objet ; avant :
+  `CommerceAVendre.NomPnj`).
+- L'essai (`EssaiAchatCommerce`, debug [F8]) lit encore `RacketClan` directement : c'est l'outil d'essai, pas le jeu.
 
 ## Sauvegarde
 
@@ -278,13 +322,15 @@ Clic droit sur `CommerceAVendre` en Play : « Essai : remettre à vendre ».
 7. Un homme s'en prend à l'employé pendant la bagarre.
 8. Le clan revient **plus nombreux** après une humiliation (`Humiliations` est compté, pas encore utilisé).
 9. **La part de la semaine** prise toute seule chaque semaine de jeu (aujourd'hui : bouton « Une semaine » de l'essai).
-10. **La sauvegarde du racket** (règle « tout est sauvegardé ») : payé ou non, humiliations ; pas encore sauvé.
+10. ~~**La sauvegarde du racket**~~ FAIT (audit 2026-12-02) : `CommerceSauve.racket` (l'état qui dure : payé, défendu, puni, reculé ; une visite en cours repart au calme) et `racketHumiliations` (voir `Systeme.md`).
 11. Le racket et les commerces **sur la carte principale** : **codé le 2026-12-01, pas vu en jeu** (Benjamin : « n'importe quel
     bâtiment sauf une boutique occupée ; la carte est en proto, on verra avec les assets »). Migration « Ranch > Migrations >
     Commerces achetables sur la carte (carte ouverte) » (`Editor/Migrations/CommercesSurLaCarte.cs`) : parmi les pièces de
     rez-de-chaussée des commerces de Beckwood (`PieceRdc` : `PorteDehors`, `PorteDedans`, `PlaceCommercant`, `Comptoir`), les LIBRES
     (pas de `RoutineCommercant` qui y travaille, aucun personnage dedans, pas un rôle : banque, shérif, mairie, Fox Realty, poste,
-    quincaillerie, boucherie, sellerie, Reed Feed…), au plus 2 par clan (Reed puis Hill, d'après `TerritoireClan`), les petits d'abord
+    quincaillerie, boucherie, sellerie, Reed Feed…), **TOUS** (2026-12-02, Benjamin : « tous les locaux libres » ; avant : au plus 2 par
+    clan, il n'y en avait que 2, Barber et Bakery chez les Hill), dans tous les quartiers (le racket chez les Hill et les Reed seulement ;
+    le bilan de la console compte par quartier et dit pourquoi les autres n'ont pas été pris), les petits d'abord
     (barbier, boulangerie, antiquaire, tailleur, librairie…) ; chacun : un objet « Commerces achetables / <nom> » à la porte (son avant
     vers l'intérieur) avec `CommerceAVendre` (local vide, 3 500 $ ; pancarte À VENDRE, caisse et PC sur le comptoir, agent des Fox
     (locaux) devant, vue de la façade, arrivée des candidats sur le trottoir) et `RacketClan` (hommes des essais, pick-up, arrivée 45 m

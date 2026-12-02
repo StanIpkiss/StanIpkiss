@@ -25,7 +25,7 @@ namespace Ranch
             if (mains.Brouette) return mains.LibererBrouette;
             if (mains.BeteMenee) return $"Les mains sont prises par le licol de {mains.BeteMenee.Nom}";
             peutAgir = true;
-            return $"Lire la pancarte ({commerce.nomCommerce})";
+            return $"Lire la pancarte ({commerce.NomAffiche})";
         }
 
         public override void Interagir(Mains mains)

@@ -28,5 +28,58 @@ namespace Ranch
                 return Terrain.activeTerrain;
             }
         }
+
+        // LE SOL OÙ L'ON MARCHE sous ce point (2026-12-02, Benjamin : « la maison n'est pas en accord avec le terrain », « la remorque reste en
+        // l'air ») : le plus haut des terrains AVEC collision (le relief, l'alpage) touché par un rayon vertical. Les terrains de décor « Fond »
+        // passent 3 m sous le relief et n'ont pas de collision : Terrain.activeTerrains / SampleHeight pouvait tomber sur eux. Aucun
+        // bâtiment, toit ni objet n'est compté. Faux : aucun terrain sous ce point.
+        static TerrainCollider[] collisions;
+        static float collisionsLues = float.NegativeInfinity;
+
+        public static bool Sol(Vector3 point, out float hauteur)
+        {
+            hauteur = point.y;
+            float maintenant = Time.unscaledTime;
+            if (collisions == null || !Application.isPlaying || maintenant < collisionsLues || maintenant - collisionsLues > 5f)
+            {
+                collisions = Object.FindObjectsByType<TerrainCollider>(FindObjectsSortMode.None);
+                collisionsLues = maintenant;
+            }
+            bool trouve = false;
+            var rayon = new Ray(new Vector3(point.x, 5000f, point.z), Vector3.down);
+            foreach (var c in collisions)
+            {
+                if (!c || !c.enabled || !c.gameObject.activeInHierarchy) continue;
+                if (!c.Raycast(rayon, out var impact, 10000f)) continue;
+                if (!trouve || impact.point.y > hauteur) hauteur = impact.point.y;
+                trouve = true;
+            }
+            if (trouve) return true;
+            var terrain = Principal;
+            if (!terrain) return false;
+            hauteur = terrain.SampleHeight(point) + terrain.transform.position.y;
+            return true;
+        }
+
+        // La même, avec une valeur si aucun terrain n'est là.
+        public static float Sol(Vector3 point, float parDefaut) => Sol(point, out float h) ? h : parDefaut;
+
+        // Le sol ou la ROUTE (un maillage posé un peu au-dessus du relief) sous ce point : le relief (Sol), puis ce qu'un rayon lancé de
+        // 60 cm au-dessus touche jusqu'à 1 m plus bas (pas les personnages, ni « sauf » et ses enfants : le véhicule ou la remorque posés).
+        static readonly RaycastHit[] impactsRoute = new RaycastHit[16];
+
+        public static float SolOuRoute(Vector3 point, float parDefaut, Transform sauf = null)
+        {
+            float sol = Sol(point, parDefaut);
+            int n = Physics.RaycastNonAlloc(new Vector3(point.x, sol + 0.6f, point.z), Vector3.down, impactsRoute, 1.6f, ~0, QueryTriggerInteraction.Ignore);
+            float haut = sol;
+            for (int i = 0; i < n; i++)
+            {
+                var c = impactsRoute[i].collider;
+                if (c is CharacterController || c is CapsuleCollider || (sauf && c.transform.IsChildOf(sauf))) continue;
+                haut = Mathf.Max(haut, impactsRoute[i].point.y);
+            }
+            return haut;
+        }
     }
 }

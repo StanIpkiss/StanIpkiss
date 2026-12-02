@@ -59,6 +59,32 @@ namespace Ranch
             return texte;
         }
 
+        // Un texte centré, dans cette police (null : celle par défaut), posé à cette place et cette taille depuis le centre de son parent
+        // (audit 2026-12-02 : recopié dans ChoixAmenagement et SignatureContrat).
+        public static TextMeshProUGUI TexteCentre(RectTransform parent, string nom, string contenu, int taille, Color couleur, TMP_FontAsset police, Vector2 position, Vector2 dimension)
+        {
+            var t = Texte(parent, nom, contenu, taille, TextAnchor.MiddleCenter, couleur);
+            if (police) t.font = police;
+            Placer(t.rectTransform, new Vector2(0.5f, 0.5f), position, dimension);
+            return t;
+        }
+
+        // Une ligne de texte des menus de commerce (sans retour à la ligne, sans marge, pas cliquable) ; les titres (StyleRanch.Titre) en gras ;
+        // traduite par Langue.T sauf « traduire » faux (audit 2026-12-02 : recopié dans MenuBoucher, MenuCommerce, CarteAgenceFox,
+        // MenuRappelVehicule).
+        public static TMP_Text Ligne(Transform parent, string texte, int taille, Color couleur, TMP_FontAsset police, TextAlignmentOptions alignement, bool traduire = true)
+        {
+            var t = Texte(parent, "Texte", "", taille, TextAnchor.MiddleCenter, couleur);
+            if (police) t.font = police;
+            if (police == StyleRanch.Titre) t.fontStyle = FontStyles.Bold;   // les titres plus gras (Benjamin, 2026-11-10)
+            t.alignment = alignement;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.raycastTarget = false;
+            t.margin = Vector4.zero;
+            t.text = !traduire ? texte : string.IsNullOrEmpty(texte) ? "" : Langue.T(texte);
+            return t;
+        }
+
         // Un contour sombre autour des lettres (lisible sur n'importe quel fond).
         public static void Contourer(TMP_Text texte, Color couleur, float epaisseur = 0.2f)
         {

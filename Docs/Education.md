@@ -1,12 +1,20 @@
 # Éducation des chevaux : compétences de compétition et de particulier
 
-Relu le 2026-11-17 (objectif unique de la séance de la corde) ; avant : 2026-11-12
+Relu le 2026-12-02 (audit : vente refusée d'un cheval sellé, cheval vendu retiré au chargement, gardes des séances communes `RefusCommun`) ; 2026-11-17 (objectif unique de la séance de la corde) ; avant : 2026-11-12
 
 Voir aussi : `Elevage.md` (du sauvage au cheval monté : approche, rodéo, licol, longe, races), `Peur.md` (désensibilisation, peur en jeu), `Chevaux.md` (le cheval, l'écurie, les soins), `MiniJeux.md`.
 
 ## En bref
 
-- Le joueur **spécialise** un cheval (Compétition ou Particulier ; Centre équestre pas encore) par des **séances actives** (un geste par compétence), lancées depuis la **fiche du box**. Le but final : le vendre à l'acheteur de son profil (vente pas codée).
+- Le joueur **spécialise** un cheval (Compétition ou Particulier ; Centre équestre pas encore) par des **séances actives** (un geste par compétence), lancées depuis la **fiche du box**. Le but final : le vendre à l'acheteur de son profil.
+- **La vente (2026-12-02, compile, pas vue en jeu)** : `Commerces/AcheteurChevaux`, deux acheteurs posés par Benjamin (« Poser l'acheteur
+  de chevaux de compétition / de particulier ici »). Sa boutique montre les chevaux du joueur à moins de `rayonAcheteurChevaux` (30 m) ;
+  prix = (`prixBaseChevalVendu` 1 500 + `prixParCompetence` 2 000 × compétences ACQUISES de son profil) × l'état (`facteurEtatCheval` 0,5
+  à 1,15 : moyenne des jauges marquées « état », Jauge.etat : faim, soif, santé, propreté, pas l'endurance ; et pelage brossé) ; FICTIFS.
+  Refusé : monté dessus, sellé (« Enlève d'abord la selle de … » : la selle partait avec lui), ou en séance. Vendu : longe détachée, le
+  cheval part ; un cheval DE LA SCÈNE vendu est noté (`Sauvegarde.NoterChevalVendu`, `Partie.chevauxVendus`) et retiré au chargement (il
+  revenait à son état de départ). Décidé par Benjamin : plusieurs acheteurs selon le profil ; le prix suit les compétences et l'état (pas la race,
+  pas les stats).
 - **Une compétence est acquise à 100 %, jamais avant** (Benjamin, 2026-11-05 : le seuil de 70 % n'existe plus, `EducationCheval.Seuil` = 100). Barre toujours verte.
 - Sans compétence, le cheval fait quand même le mouvement, **mal** (il ne refuse jamais) ; le niveau 0-100 améliore la qualité du mouvement.
 - Pas de condition d'élevage : tout cheval non sauvage peut faire des séances.

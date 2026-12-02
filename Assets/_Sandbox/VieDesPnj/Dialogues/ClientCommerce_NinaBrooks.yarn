@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/ClientCommerce_NinaBrooks.asset ».
+title: ClientCommerce_NinaBrooks
+---
+<<oublier_cartes>>
+<<jump ClientCommerce_NinaBrooks__normal>>
+===
+title: ClientCommerce_NinaBrooks__normal
+---
+<<jump ClientCommerce_NinaBrooks_c6>>
+===
+title: ClientCommerce_NinaBrooks_c3
+---
+<<retenir_carte "ClientCommerce_NinaBrooks_c3">>
+Nina Brooks: Bonjour. Je fais juste mes courses. #qui:f3de2a71efbb
+-> Bonne journée.
+    <<jump ClientCommerce_NinaBrooks_c5>>
+-> …
+    <<jump ClientCommerce_NinaBrooks_c4>>
+===
+title: ClientCommerce_NinaBrooks_c4
+---
+<<stop>>
+===
+title: ClientCommerce_NinaBrooks_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: ClientCommerce_NinaBrooks_c6
+---
+<<if connait_nom()>>
+    <<jump ClientCommerce_NinaBrooks_c7>>
+<<else>>
+    <<jump ClientCommerce_NinaBrooks_c3>>
+<<endif>>
+===
+title: ClientCommerce_NinaBrooks_c7
+---
+<<retenir_carte "ClientCommerce_NinaBrooks_c7">>
+Nina Brooks: Encore vous ? Belle journée, hein ? #qui:f3de2a71efbb
+-> Oui.
+    <<jump ClientCommerce_NinaBrooks_c9>>
+-> …
+    <<jump ClientCommerce_NinaBrooks_c8>>
+===
+title: ClientCommerce_NinaBrooks_c8
+---
+<<stop>>
+===
+title: ClientCommerce_NinaBrooks_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: ClientCommerce_NinaBrooks__fin
+---
+<<stop>>
+===

@@ -3,7 +3,7 @@
 Dossier : `Assets/Ranch/Scripts/Foin/` (`Nourriture` (+ `Lot`), `Grange`, `Fournisseur`, `MiniJeuFourche`, `Brouette`,
 `IReceptacleFoin`, `SonsFoin`). Fiches : `Assets/Ranch/Nourritures/` (Herbe, FoinFaible, FoinMoyen, FoinEleve, Graines).
 Prefabs : Ferme/Grange, Objets/Brouette. Le tas du fournisseur est construit dans la scène.
-Relu le 2026-11-29 (foin vendu chez Reed Feed, livré dans la grange du joueur : `Commerces.md`) ; avant : 2026-10-16.
+Relu le 2026-12-02 (audit : la grange achetée porte `GrangeAchetee`, voir `Ferme.md` « Bâtiments achetés ») ; 2026-11-29 (foin vendu chez Reed Feed, livré dans la grange du joueur : `Commerces.md`) ; avant : 2026-10-16.
 
 ## Nourriture — une fiche par nourriture (ScriptableObject, Create > Ranch > Nourriture)
 
@@ -58,6 +58,7 @@ grange → râtelier avec sa brouette.
   `tempsRemplissage` → `DebitEntree` (vitesse à laquelle la benne s'y vide).
 - `emplacementBrouette` : n'importe quelle brouette garée là est le réceptacle de la fourche.
 - `Contenu`, `CapacitePlace`, `Accepte(n)`, `AjouterAuStock(n, q, age)`.
+- Achetée chez Reed et posée au PC : elle porte le petit composant `GrangeAchetee` (`Foin/GrangeAchetee.cs`, base commune `BatimentAchete`) ; `Grange.Achetee` le lit. Son emprise : `Deplacable.EmpriseDe` (audit 2026-12-02).
 
 ## Fournisseur (un tas)
 

@@ -112,6 +112,14 @@ namespace Ranch.Editeur
             else { Debug.LogError($"{quoi} : sélectionner un objet dans la scène (ou ouvrir la vue Scene) pour dire où le poser."); return null; }
             ici = Sol(ici);
             Vector3 regarde = vueScene ? vueScene.camera.transform.position - ici : Vector3.forward;
+            return PoserMarchandA(scene, prefab, nom, sauvegarde, quoi, ici, regarde, ou);
+        }
+
+        // (2026-12-02) Pose le marchand à cet endroit précis, tourné vers « regarde » (l'éleveur et les acheteurs autour de la carrière publique).
+        static GameObject PoserMarchandA(UnityEngine.SceneManagement.Scene scene, GameObject prefab, string nom, string sauvegarde, string quoi,
+            Vector3 ici, Vector3 regarde, string ou)
+        {
+            var vueScene = SceneView.lastActiveSceneView;
             regarde.y = 0f;
             if (regarde.sqrMagnitude < 0.01f) regarde = Vector3.forward;
 

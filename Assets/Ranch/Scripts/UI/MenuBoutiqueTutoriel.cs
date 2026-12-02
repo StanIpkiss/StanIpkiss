@@ -57,6 +57,9 @@ namespace Ranch
         // Cet objet est-il en vente ici ?
         // La bonbonne et la brouette (2026-11-11) : vendues là où l'on vend le seau (la quincaillerie), sans rien à régler sur le PNJ.
         // Les poulaillers (2026-11-18, Benjamin : « mets-le dans Reed Feed ») : vendus là où l'on vend la poule (chez Reed), de même.
+        // Un magasin d'alimentation (poules, graines ; Reed) : la carte du téléphone le classe ainsi (audit 2026-12-02 : plus par son titre).
+        public bool VendDeLaNourriture => Vendu(Objet.Poule) || Vendu(Objet.Sac);
+
         bool Vendu(Objet objet) => vend == null || vend.Length == 0 || System.Array.IndexOf(vend, objet) >= 0
                                    || ((objet == Objet.Bonbonne || objet == Objet.Brouette) && System.Array.IndexOf(vend, Objet.Seau) >= 0)
                                    || ((objet == Objet.Poulailler || objet == Objet.Foin) && System.Array.IndexOf(vend, Objet.Poule) >= 0);

@@ -20,7 +20,7 @@ namespace Ranch
     //  4. LA BAGARRE (le joueur refuse, ou frappe l'un d'eux à N'IMPORTE quel moment) : ils foncent TOUS, en courant, jusqu'au K.O. ; tous au
     //     sol : DÉFENDU (renommée + `renommeeDefense`, ses employés plus fidèles ; le clan s'en souviendra : `humiliations`) ; le joueur au sol :
     //     le chef vide la caisse et ils repartent.
-    //  5. L'EMPLOYÉ ARMÉ (sa loyauté le permet, CommerceAVendre.Armer) : il sort son arme (un objet dans sa main, en attendant le pack d'armes),
+    //  5. L'EMPLOYÉ ARMÉ (sa loyauté le permet ; le joueur lui donne une de ses armes, CommerceAVendre.DonnerArme) : il sort son arme (un objet dans sa main, en attendant le pack d'armes),
     //     tout le monde se fige, le chef : « Doucement… On repassera quand ton patron sera là » (s'il est là ; sinon le joueur est prévenu), ils
     //     reculent et repartent.
     // LES FOX NE RACKETTENT JAMAIS (2026-11-29, Benjamin : « les Fox ne vont jamais aller voir les boutiques et demander de l'argent ; on
@@ -32,7 +32,8 @@ namespace Ranch
     //  à la Red Dead » ; options choisies : « Intimider », « Ordonner de partir ») : le joueur tient l'un d'eux en joue (Menace) : ils ne
     //  parlent plus et la tension s'arrête ; « Ordonner de partir » : ils s'en vont (« On reviendra. ») ; « Intimider » : selon sa renommée
     //  (`chanceIntimider` + renommée), ils détalent humiliés (renommée + `renommeeIntimider`), sinon ça explose (la bagarre).
-    public class RacketClan : MonoBehaviour, IMenacable
+    // (audit 2026-12-02) Une menace sur son commerce (IMenaceCommerce, inscrite dans MenacesCommerce) : le commerce ne connaît pas les clans.
+    public class RacketClan : MonoBehaviour, IMenacable, IMenaceCommerce
     {
         public enum Etat { Calme, Arrivent, EnPlace, FaceAFace, Bagarre, Repartent, Paye, Defendu, Puni, Recules, Braquage, Fusillade }
         // ce que le chef a à dire quand il aborde le joueur (une carte Si… de son dialogue par cas)
@@ -221,8 +222,13 @@ namespace Ranch
         public static readonly List<RacketClan> Tous = new List<RacketClan>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Oublier() => Tous.Clear();
-        void Awake() { if (!commerce) commerce = GetComponent<CommerceAVendre>(); Tous.Add(this); Menace.Inscrire(this); }
-        void OnDestroy() { Tous.Remove(this); Menace.Retirer(this); }
+        void Awake() { if (!commerce) commerce = GetComponent<CommerceAVendre>(); Tous.Add(this); Menace.Inscrire(this); MenacesCommerce.Inscrire(this); }
+        void OnDestroy() { Tous.Remove(this); Menace.Retirer(this); MenacesCommerce.Retirer(this); }
+
+        // Au calme : pas de visite en cours (personne n'est venu, ou c'est fini : payé, défendu, puni, reculé).
+        public bool AuCalme => EtatActuel == Etat.Calme || EtatActuel == Etat.Paye || EtatActuel == Etat.Defendu || EtatActuel == Etat.Puni || EtatActuel == Etat.Recules;
+        // (IMenaceCommerce) une visite en cours : les clients ne viennent pas, ceux qui sont là s'enfuient
+        public bool MenaceEnCours => !AuCalme;
 
         // ───── Sous la menace (l'arme du joueur sur l'un d'eux) ─────
 
@@ -256,8 +262,8 @@ namespace Ranch
             var qui = Chef && !Chef.GetComponent<HommeDeMain>().AuSol ? Chef : null;
             if (!qui) foreach (var h in enJeu) if (h && !h.GetComponent<HommeDeMain>().AuSol) { qui = h; break; }
             if (!qui || string.IsNullOrEmpty(phrase)) return;
-            SousTitre.Dire(CommerceAVendre.NomPnj(qui), phrase);
-            Noter($"{CommerceAVendre.NomPnj(qui)} : « {phrase} »");
+            SousTitre.Dire(ProfilPnj.NomDe(qui), phrase);
+            Noter($"{ProfilPnj.NomDe(qui)} : « {phrase} »");
         }
 
         static string AuHasard(string[] phrases) => phrases == null || phrases.Length == 0 ? null : phrases[Random.Range(0, phrases.Length)];
@@ -459,8 +465,7 @@ namespace Ranch
 
         public void Lancer()
         {
-            if (!commerce || !commerce.Achete || (EtatActuel != Etat.Calme && EtatActuel != Etat.Paye && EtatActuel != Etat.Defendu
-                && EtatActuel != Etat.Puni && EtatActuel != Etat.Recules)) return;
+            if (!commerce || !commerce.Achete || !AuCalme) return;
             if (!Possible) { Debug.LogWarning($"Ranch : racket : {Clans.Nom(Clan)} ne rackette pas les boutiques (seuls les Hill et les Reed) : rien ne se passe.", this); return; }
             StopAllCoroutines();
             Nettoyer();
@@ -696,15 +701,15 @@ namespace Ranch
         }
 
         // Son employé lui écrit sur le TÉLÉPHONE (2026-11-29, Benjamin : « les messages, ça va dans le téléphone, dans les messages des
-        // contacts », pas une ligne à l'écran) : sorte = arrivent, caisse, part, arme (TelephoneJoueur.EnvoyerBoutique).
+        // contacts », pas une ligne à l'écran) : sorte = arrivent, caisse, part, arme (MessagesBoutique.Envoyer).
         void Prevenir(string sorte, int montant = 0)
         {
             string qui = null;
             var e = Employe;
-            if (e) qui = CommerceAVendre.NomPnj(e);
+            if (e) qui = ProfilPnj.NomDe(e);
             else foreach (var membre in commerce.Equipe) if (!membre.enRoute) { qui = membre.nom; break; }
             if (string.IsNullOrEmpty(qui)) { Noter($"personne pour prévenir le joueur ({sorte}) : aucun employé"); return; }
-            TelephoneJoueur.EnvoyerBoutique(qui, sorte, Clan, montant);
+            MessagesBoutique.Envoyer(qui, sorte, Clan, montant);
             Noter($"{qui} écrit au joueur sur le téléphone ({sorte}{(montant > 0 ? $", {montant} $" : "")})");
         }
 
@@ -1203,7 +1208,7 @@ namespace Ranch
                         var c = Corps(h);
                         c.Courir(true);
                         c.SuivreChemin(commerce.Chemin(h.position, auto ? auto.transform.position + (auto.transform.position - transform.position).normalized * 6f : DepartVoiture));
-                        Noter($"{CommerceAVendre.NomPnj(h)} s'enfuit");
+                        Noter($"{ProfilPnj.NomDe(h)} s'enfuit");
                         continue;
                     }
                     var cible = joueurAuSol ? null : MenaceLaPlusProche(h);
@@ -1378,6 +1383,20 @@ namespace Ranch
             enJeu.Clear();
             if (auto) Destroy(auto.gameObject);
             auto = null;
+        }
+
+        // ───── La sauvegarde (audit 2026-12-02 : le moteur des clans lance le racket tout seul, son état ne se perdait plus au chargement) ─────
+        // L'état qui dure (payé : la part chaque semaine ; défendu, puni, reculé) ; une visite en cours (arrivée, face-à-face, bagarre…) ne se
+        // reprend pas : elle repart au calme, la caisse telle qu'elle était sauvée.
+        static bool EtatQuiDure(Etat e) => e == Etat.Paye || e == Etat.Defendu || e == Etat.Puni || e == Etat.Recules;
+        public int EtatASauver => EtatQuiDure(EtatActuel) ? (int)EtatActuel : (int)Etat.Calme;
+
+        public void Restaurer(int etat, int humiliations)
+        {
+            var e = (Etat)etat;
+            EtatActuel = System.Enum.IsDefined(typeof(Etat), e) && EtatQuiDure(e) ? e : Etat.Calme;
+            Humiliations = Mathf.Max(0, humiliations);
+            Tension = 0f;
         }
 
         // ───── L'essai : la semaine ─────

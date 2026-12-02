@@ -76,12 +76,17 @@ dans la sauvegarde, c'est juste pour débuguer ». Posée toute seule dans chaqu
 marche plus et n'interagit plus tant qu'elle est ouverte). Une fenêtre qu'on déplace, trois onglets :
 - **Aller** : John (position) ; « Au point visé » (là où regarde la caméra) ; une recherche ; l'**agence des Fox (la secrétaire)**
   (`ContratFox.LieuDuBureau` ; pas la boutique FOX REALTY de Main Street) ; les lieux nommés (HILL NATIONAL BANK, REED FEED & SUPPLY, GENERAL STORE, STOCKMAN DINER, s'ils sont dans la scène), les maisons du quartier (sur leur trottoir),
+  les **terrains à vendre** de l'agence des Fox (2026-12-02 : devant leur pancarte, avec leur taille ; achetés : devant la porte de leur maison),
   les personnages qui parlent (nom de leur fiche), les véhicules (côté conducteur). Refusé au volant ou à cheval.
 - **Missions** : la dette (payer l'échéance, tout rembourser : l'argent est donné avant) ; le contrat des Fox (état, services, rachat,
   services donnés) ; pour chaque mission : « Une de faite » (pour « faire payer » : un vrai habitant paie, l'argent est porté,
   `ContratFox.EssaiFairePayerUn`) et ses maisons (y aller) ; l'étape finale « Voir la secrétaire pour les missions » (son état :
   affichée, pas d'argent porté, ou combien de services restent) ; l'argent des habitants (le remettre au patron, aller à la secrétaire).
-- **Partie** : +100 / +1 000 / +10 000 $ ; l'heure (curseur, « Régler ») ; jour suivant (comme une nuit au lit).
+- **Véhicules** (2026-12-02, Benjamin : « je dois pouvoir spawn n'importe quel véhicule ») : un bouton par prefab de
+  `Prefabs/Vehicules` (véhicules et remorque ; éditeur seulement) : posé devant John, dans son sens, sur le VRAI sol (relief ou route,
+  jamais un toit : `TerrainJeu.SolOuRoute`), à la première place libre (8, 12, 16, 5 m ; au milieu, puis 5 m à droite, à gauche).
+- **Partie** : +100 / +1 000 / +10 000 / +100 000 $ ; **les terrains de l'agence des Fox** (2026-12-02) : « Débloquer » (acheté sans
+  payer, sa maison livrée comme à l'agence) et « Y aller » ; l'heure (curseur, « Régler ») ; jour suivant (comme une nuit au lit).
 - **Pas dans la sauvegarde** : dès qu'une action change la partie (`DebugJeu.Utilise`), la sauvegarde ([F5] et le menu [F10]) est
   **refusée jusqu'à la fin du Play** (`Sauvegarde.Ecrire` : message « Sauvegarde bloquée : debug utilisé », l'ancienne reste) ; la
   fenêtre l'écrit en rouge. Chaque action est notée dans la console (« debug [F8] : … »).

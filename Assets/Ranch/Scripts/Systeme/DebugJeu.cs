@@ -46,7 +46,9 @@ namespace Ranch
 
         // (2026-11-29, Benjamin : « ajoute une catégorie et mets le commerce dedans ») : « Commerces » (l'essai de l'achat d'un commerce et le racket)
         // (2026-11-30) « Arme » : l'essai du pistolet
-        static readonly string[] Onglets = { "Aller", "Missions", "Partie", "Commerces", "Arme" };
+        // (2026-12-01) « Clans » : le moteur des clans (chaque jour, chaque clan tire s'il t'attaque)
+        // (2026-12-02, Benjamin : « dans le debug je dois pouvoir spawn n'importe quel véhicule ») « Véhicules »
+        static readonly string[] Onglets = { "Aller", "Missions", "Partie", "Commerces", "Arme", "Clans", "Véhicules" };
         // Les lieux nommés de la carte (s'ils existent dans la scène).
         static readonly string[] NomsLieux = { "HILL NATIONAL BANK", "REED FEED & SUPPLY", "GENERAL STORE", "STOCKMAN DINER" };
 
@@ -102,7 +104,9 @@ namespace Ranch
             else if (onglet == 1) OngletMissions();
             else if (onglet == 2) OngletPartie();
             else if (onglet == 3) EssaiAchatCommerce.DessinerOnglet();
-            else EssaiArme.DessinerOnglet();
+            else if (onglet == 4) EssaiArme.DessinerOnglet();
+            else if (onglet == 5) OngletClans();
+            else OngletVehicules();
             GUILayout.EndScrollView();
             if (!string.IsNullOrEmpty(dernier)) GUILayout.Label(dernier);
             GUI.DragWindow();
@@ -125,6 +129,15 @@ namespace Ranch
             }
             var lots = QuartierResidentiel.Lots();
             for (int i = 0; i < lots.Count; i++) lieux.Add(("Maisons du quartier", $"Maison {i} ({lots[i].name})", lots[i]));
+            // (2026-12-02, Benjamin : « ajoute tous les terrains vendables pour que je puisse me déplacer ») : devant leur pancarte ; achetés :
+            // devant leur maison
+            foreach (var t in TerrainAVendre.Tous)
+            {
+                if (!t) continue;
+                string taille = $"{t.taille.x:0} × {t.taille.y:0} m";
+                if (t.Achete && t.Maison) lieux.Add(("Terrains à vendre", $"{t.nomTerrain} ({taille}, acheté : sa maison)", t.Maison.transform));
+                else lieux.Add(("Terrains à vendre", $"{t.nomTerrain} ({taille}{(t.Achete ? ", acheté" : "")})", t.transform));
+            }
             foreach (var v in FindObjectsByType<VendeurMenu>(FindObjectsSortMode.None))
                 lieux.Add(("Personnages qui parlent", NomDe(v.transform), v.transform));
             foreach (var v in FindObjectsByType<Vehicule>(FindObjectsSortMode.None))
@@ -327,9 +340,30 @@ namespace Ranch
         {
             GUILayout.Label($"Argent : {Argent.Solde} $");
             GUILayout.BeginHorizontal();
-            foreach (int somme in new[] { 100, 1000, 10000 })
+            foreach (int somme in new[] { 100, 1000, 10000, 100000 })
                 if (GUILayout.Button($"+{somme} $")) { Argent.Ajouter(somme); Marquer($"+{somme} $"); }
             GUILayout.EndHorizontal();
+
+            // (2026-12-02, Benjamin : « débloquer un terrain, celui que je veux, plus rapidement ») : chaque terrain de l'agence des Fox,
+            // acheté d'un clic sans payer (sa maison est livrée comme à l'agence), et y aller.
+            GUILayout.Space(6f);
+            GUILayout.Label("Terrains de l'agence des Fox :");
+            foreach (var t in TerrainAVendre.Tous)
+            {
+                if (!t) continue;
+                GUILayout.BeginHorizontal();
+                GUILayout.Label($"{t.nomTerrain} ({t.taille.x:0} × {t.taille.y:0} m){(t.Achete ? " : à toi" : "")}");
+                if (!t.Achete && GUILayout.Button("Débloquer", GUILayout.Width(90f)))
+                {
+                    t.Acheter();
+                    ProprietesJoueur.Invalider();
+                    RelireLieux();
+                    Marquer($"Terrain débloqué : {t.nomTerrain}");
+                }
+                if (GUILayout.Button("Y aller", GUILayout.Width(70f)))
+                    AllerA(t.Achete && t.Maison ? t.Maison.transform : t.transform, t.nomTerrain);
+                GUILayout.EndHorizontal();
+            }
 
             var temps = FindAnyObjectByType<Temps>();
             GUILayout.Space(6f);
@@ -341,6 +375,108 @@ namespace Ranch
             if (GUILayout.Button("Régler", GUILayout.Width(60f))) { temps.Restaurer(temps.Jour, heureVoulue); Marquer($"Heure réglée : {heureVoulue:0.0} h"); }
             GUILayout.EndHorizontal();
             if (GUILayout.Button("Jour suivant (comme une nuit au lit)")) { temps.Dormir(); Marquer("Jour suivant."); }
+        }
+
+        // LE MOTEUR DES CLANS (2026-12-01) : pour chaque clan, ce qu'il pense de toi, sa chance de t'attaquer aujourd'hui et pourquoi, l'heure
+        // de son tirage, ce qui s'est passé ; régler son respect, tirer ou attaquer tout de suite.
+        void OngletClans()
+        {
+            var moteur = MoteurClans.Instance;
+            if (!moteur) { GUILayout.Label("Pas de moteur des clans dans cette scène (il est posé dans les scènes de la dette : la carte principale)."); return; }
+            var temps = FindAnyObjectByType<Temps>();
+            moteur.ActualiserChances();
+            float taille = MoteurClans.Taille(out string detail);
+            GUILayout.Label($"Ta taille : {taille:0.00} ({detail})   ·   Renommée : {Renommee.ValeurDe(Joueur.Actuel):0}   ·   Jour {(temps ? temps.Jour : 0)}, {(temps ? temps.HeureAffichee : "?")}");
+            foreach (var e in moteur.Etats)
+            {
+                GUILayout.Space(6);
+                float respect = Joueur.Actuel ? StatutSocial.ValeurDe(Joueur.Actuel, e.clan) : 0f;
+                GUILayout.Label($"{Clans.Nom(e.clan).ToUpperInvariant()} : respect {respect:0} ; chance de t'attaquer aujourd'hui {e.chance:P0}");
+                GUILayout.Label($"     pourquoi : {e.pourquoi}");
+                string tirage = e.dernierTirage == (temps ? temps.Jour : -1) ? "fait aujourd'hui" : e.heureDuTirage >= 0f ? $"vers {Temps.FormatHeure(e.heureDuTirage)}" : "pas encore fixé";
+                GUILayout.Label($"     tirage du jour : {tirage} ; dernière attaque : {(e.derniereAttaque < 0 ? "jamais" : $"jour {e.derniereAttaque}")}");
+                GUILayout.Label($"     dernier résultat : {e.dernierResultat}");
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Respect −30")) { StatutSocial.Changer(Joueur.Actuel, e.clan, -30f); Marquer($"respect {Clans.Nom(e.clan)} −30"); }
+                if (GUILayout.Button("Respect +30")) { StatutSocial.Changer(Joueur.Actuel, e.clan, 30f); Marquer($"respect {Clans.Nom(e.clan)} +30"); }
+                if (GUILayout.Button("Tirer maintenant")) { moteur.Tirer(e, false); Marquer($"tirage forcé ({Clans.Nom(e.clan)})"); }
+                if (GUILayout.Button("Attaque maintenant")) { moteur.Tirer(e, true); Marquer($"attaque forcée ({Clans.Nom(e.clan)})"); }
+                GUILayout.EndHorizontal();
+                if (e.clan == Clan.Fox)
+                {
+                    float h = MoteurClans.HausseFox;
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(h > 0f ? $"     hausse des fournisseurs : +{h:P0} jusqu'au jour {MoteurClans.JourFinHausseFox} (compris)" : "     hausse des fournisseurs : aucune");
+                    if (h > 0f && GUILayout.Button("Arrêter la hausse", GUILayout.Width(140))) { MoteurClans.ArreterHausseFox(); Marquer("hausse des Fox arrêtée"); }
+                    GUILayout.EndHorizontal();
+                    foreach (var c in CommerceAVendre.Tous)
+                        if (c && c.Achete)
+                            GUILayout.Label($"       {c.nomCommerce} : recette {c.RecetteParSemaine} $ / semaine, hausse − {c.HausseFoxParSemaine} $, caisse {(c.Caisse ? c.Caisse.Argent : 0f):0} $");
+                }
+            }
+        }
+
+        // ───── Véhicules ─────
+
+        // Tous les prefabs de Prefabs/Vehicules (véhicules, remorque), lus une fois ; un clic en pose un à 8 m devant John, dans son sens.
+        List<GameObject> modelesVehicules;
+
+        void OngletVehicules()
+        {
+#if UNITY_EDITOR
+            if (modelesVehicules == null)
+            {
+                modelesVehicules = new List<GameObject>();
+                foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Ranch/Prefabs/Vehicules" }))
+                {
+                    var p = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+                    if (p && (p.GetComponentInChildren<Vehicule>(true) || p.GetComponentInChildren<Remorque>(true))) modelesVehicules.Add(p);
+                }
+                modelesVehicules.Sort((a, b) => string.Compare(a.name, b.name, System.StringComparison.CurrentCultureIgnoreCase));
+            }
+            GUILayout.Label("Faire apparaître (8 m devant John) :");
+            foreach (var modele in modelesVehicules)
+                if (modele && GUILayout.Button(modele.name)) FaireApparaitre(modele);
+#else
+            GUILayout.Label("Seulement dans l'éditeur.");
+#endif
+        }
+
+        void FaireApparaitre(GameObject modele)
+        {
+            var j = Joueur.Actuel;
+            if (!j) { dernier = "Pas de joueur."; return; }
+            var mains = Mains;
+            if (mains && (mains.Vehicule || mains.Monture)) { dernier = "Descends d'abord du véhicule ou du cheval."; return; }
+            Vector3 avant = j.transform.forward;
+            avant.y = 0f;
+            avant = avant.sqrMagnitude > 0.01f ? avant.normalized : Vector3.forward;
+            // (2026-12-02 : la remorque était posée sur le toit de la maison, touché par un rayon lancé de 30 m) : sur le VRAI sol (relief,
+            // route : TerrainJeu.SolOuRoute, sous les toits), à la première place libre devant John (8, 12, 16, 5 m ; puis à côté)
+            var rotation = Quaternion.LookRotation(avant);
+            Vector3 droite = Vector3.Cross(Vector3.up, avant);
+            Vector3 ou = j.transform.position + avant * 8f;
+            bool trouve = false;
+            foreach (float d in new[] { 8f, 12f, 16f, 5f })
+            {
+                foreach (float cote in new[] { 0f, 5f, -5f })
+                {
+                    Vector3 p = j.transform.position + avant * d + droite * cote;
+                    p.y = TerrainJeu.SolOuRoute(p, j.transform.position.y);
+                    bool libre = true;
+                    foreach (var c in Physics.OverlapBox(p + Vector3.up * 1.4f, new Vector3(1.4f, 1.1f, 3f), rotation, ~0, QueryTriggerInteraction.Ignore))
+                        if (!(c is TerrainCollider) && !c.transform.IsChildOf(j.transform)) { libre = false; break; }
+                    if (!libre) continue;
+                    ou = p;
+                    trouve = true;
+                    break;
+                }
+                if (trouve) break;
+            }
+            if (!trouve) ou.y = TerrainJeu.SolOuRoute(ou, j.transform.position.y);
+            var v = Instantiate(modele, ou + Vector3.up * 0.1f, rotation);
+            v.name = modele.name;
+            Marquer($"Véhicule posé : {modele.name}");
         }
 
         // Une action a changé la partie : la sauvegarde est refusée jusqu'à la fin du Play.

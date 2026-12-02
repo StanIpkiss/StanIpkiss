@@ -24,7 +24,6 @@ namespace Ranch.Editeur
         static readonly string[] LocauxPreferes = { "BARBER", "BAKERY", "ANTIQUES", "TAILOR", "BOOKS", "PAWN SHOP", "TACKLE SHOP", "CAFE", "INSURANCE" };
         // jamais : ceux qui ont un rôle (banque, shérif, mairie, l'agence des Fox, la poste, le motel…)
         static readonly string[] LocauxInterdits = { "FOX", "BANK", "SHERIFF", "CITY HALL", "POST OFFICE", "LIBRARY", "HOTEL", "MOTEL", "GAS", "CAR WASH", "REED FEED", "HARDWARE", "BUTCHER", "SADDLE", "SELLERIE" };
-        const int CommercesParClan = 2;
 
         [OutilRanch("Ranch/Migrations/Commerces achetables sur la carte (carte ouverte)")]
         public static void CommercesAchetablesSurLaCarte()
@@ -68,12 +67,10 @@ namespace Ranch.Editeur
             }
             if (libres.Count == 0) { Debug.LogWarning($"Commerces sur la carte : aucun local libre dans la scène ouverte ({string.Join(" ; ", raisons)})."); return; }
 
-            // le choix : jusqu'à CommercesParClan chez les Reed, puis chez les Hill ; les préférés d'abord
+            // le choix : TOUS les locaux libres, dans tous les quartiers (2026-12-02, Benjamin : « tous les locaux libres » ; avant : 2 par clan,
+            // Reed puis Hill) ; le racket seulement chez les Hill et les Reed (EquiperLocal) ; les préférés d'abord (l'ordre du bilan)
             int Rang(string n) { int i = System.Array.FindIndex(LocauxPreferes, p => n.ToUpperInvariant().Contains(p)); return i < 0 ? 100 : i; }
-            var choisis = new List<(Transform piece, Transform batiment, string nom, Clan clan)>();
-            foreach (var clan in new[] { Clan.Reed, Clan.Hill })
-                choisis.AddRange(libres.Where(l => l.clan == clan).OrderBy(l => Rang(l.nom)).Take(CommercesParClan));
-            if (choisis.Count == 0) choisis.AddRange(libres.OrderBy(l => Rang(l.nom)).Take(CommercesParClan));
+            var choisis = libres.OrderBy(l => Rang(l.nom)).ToList();
 
             // la copie de sécurité, puis l'équipement
             string copie = SauvegardeAvant.Faire("commerces-carte", scene.path);
@@ -85,7 +82,8 @@ namespace Ranch.Editeur
             EditorSceneManager.MarkSceneDirty(scene);
             Selection.activeGameObject = racine;
             Debug.Log($"Ranch : commerces achetables sur la carte : {choisis.Count} équipé(s) : {string.Join(" ; ", bilan)}. " +
-                      $"{libres.Count} local(aux) libre(s) en tout (Reed : {libres.Count(l => l.clan == Clan.Reed)}, Hill : {libres.Count(l => l.clan == Clan.Hill)}). " +
+                      $"Par quartier : Hill {choisis.Count(l => l.clan == Clan.Hill)}, Reed {choisis.Count(l => l.clan == Clan.Reed)}, Fox {choisis.Count(l => l.clan == Clan.Fox)}, sans clan {choisis.Count(l => l.clan == Clan.Aucun)}. " +
+                      $"Pas pris : {string.Join(" ; ", raisons)}. " +
                       $"Copie de la scène avant : {copie}. Ctrl+Z défait tout ; enregistre la scène pour garder.");
         }
 
@@ -127,7 +125,7 @@ namespace Ranch.Editeur
             ecriteau.transform.localPosition = new Vector3(0f, 0f, -0.6f);
             ecriteau.transform.localScale = new Vector3(1f / 1.1f, 1f / 0.7f, 1f);
             var mots = ecriteau.AddComponent<TextMeshPro>();
-            mots.text = "À VENDRE";
+            mots.text = "À LOUER";   // (2026-12-02, Benjamin : « le joueur doit comprendre qu'il peut LOUER des locaux »)
             mots.font = StyleRanch.Titre ? StyleRanch.Titre : mots.font;
             mots.fontSize = 2.6f;
             mots.alignment = TextAlignmentOptions.Center;

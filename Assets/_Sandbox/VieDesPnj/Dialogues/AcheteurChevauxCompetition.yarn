@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/AcheteurChevauxCompetition.asset ».
+title: AcheteurChevauxCompetition
+---
+<<oublier_cartes>>
+<<jump AcheteurChevauxCompetition__normal>>
+===
+title: AcheteurChevauxCompetition__normal
+---
+<<jump AcheteurChevauxCompetition_c6>>
+===
+title: AcheteurChevauxCompetition_c3
+---
+<<retenir_carte "AcheteurChevauxCompetition_c3">>
+Acheteur de chevaux de compétition: Bonjour {nom_joueur()}. Je cherche des chevaux de compétition : saut, arrêt glissé, sprint. Amenez-les-moi. #qui:94e26ecddd95
+-> Vendre un cheval
+    <<jump AcheteurChevauxCompetition_c5>>
+-> Non, au revoir.
+    <<jump AcheteurChevauxCompetition_c4>>
+===
+title: AcheteurChevauxCompetition_c4
+---
+<<stop>>
+===
+title: AcheteurChevauxCompetition_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: AcheteurChevauxCompetition_c6
+---
+<<if connait_nom()>>
+    <<jump AcheteurChevauxCompetition_c7>>
+<<else>>
+    <<jump AcheteurChevauxCompetition_c3>>
+<<endif>>
+===
+title: AcheteurChevauxCompetition_c7
+---
+<<retenir_carte "AcheteurChevauxCompetition_c7">>
+Acheteur de chevaux de compétition: Vous m'amenez un cheval, {nom_joueur()} ? #qui:94e26ecddd95
+-> Vendre un cheval
+    <<jump AcheteurChevauxCompetition_c9>>
+-> Pas aujourd'hui.
+    <<jump AcheteurChevauxCompetition_c8>>
+===
+title: AcheteurChevauxCompetition_c8
+---
+<<stop>>
+===
+title: AcheteurChevauxCompetition_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: AcheteurChevauxCompetition__fin
+---
+<<stop>>
+===

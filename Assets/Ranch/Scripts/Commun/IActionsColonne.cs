@@ -23,6 +23,9 @@ namespace Ranch
         public Sprite icone;
         public Func<float> valeur;
         public float seuil;
+        // Faux : une jauge d'effort (l'endurance), pas de soin : elle ne compte pas dans l'état de la bête (le prix d'un cheval vendu ;
+        // audit 2026-12-02 : on la reconnaissait à son nom).
+        public bool etat = true;
     }
 
     // Ce qu'on vise et qui propose plusieurs actions : [E] ouvre leur colonne (l'habituelle d'abord, puis celles-ci), la molette choisit, [E]

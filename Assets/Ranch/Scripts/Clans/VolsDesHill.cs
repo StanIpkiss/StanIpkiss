@@ -102,6 +102,9 @@ namespace Ranch
                 Noter($"jour {temps.Jour} : {etat}");
                 return;
             }
+            // (2026-12-01) le MOTEUR DES CLANS tire désormais chaque jour pour les trois clans (respect + taille) : il lance lui-même les
+            // vols (LancerVolDuMoteur) ; les saisies ci-dessus restent ici
+            if (MoteurClans.Actif) { etat = "le moteur des clans décide"; return; }
             if (temps.HeureFigee || dernierTirage == temps.Jour) return;
             if (jourDuTirage != temps.Jour)
             {
@@ -220,6 +223,29 @@ namespace Ranch
             return refus;
         }
 
+        // (2026-12-01) Le moteur des clans : un vol peut-il partir aujourd'hui (pas de vol en cours, assez de bêtes, assez de jours depuis le
+        // dernier) ? Puis le lancer. Null : ils viennent ; sinon pourquoi non.
+        public bool PeutVoler(out string pourquoi)
+        {
+            var r = Reglages;
+            if (enCours) { pourquoi = "un vol est déjà en cours"; return false; }
+            if (!r) { pourquoi = "pas de réglages"; return false; }
+            int troupeau = Troupeau();
+            if (r.BetesVolees(troupeau) <= 0) { pourquoi = $"{troupeau} bête(s), il en faut {r.betesMinVol}"; return false; }
+            if (temps && temps.Jour - dernierVol < r.joursEntreVols) { pourquoi = $"dernier vol au jour {dernierVol}"; return false; }
+            pourquoi = null;
+            return true;
+        }
+
+        public string LancerVolDuMoteur()
+        {
+            if (!temps) temps = FindAnyObjectByType<Temps>();
+            string refus = Lancer();
+            etat = refus == null ? "ils viennent (moteur des clans)" : $"ils n'ont pas pu venir : {refus}";
+            Noter($"jour {(temps ? temps.Jour : 0)} : {etat}");
+            return refus;
+        }
+
         // Le vol commence. Null : ils viennent ; sinon pourquoi non.
         string Lancer()
         {
@@ -294,7 +320,7 @@ namespace Ranch
             {
                 bool loyal = e.Loyaute >= r.loyautePrevientToujours;
                 if (!loyal && Random.value >= e.Loyaute / 100f) { Noter($"{e.Nom} (loyauté {e.Loyaute:0}) ne dit rien"); continue; }
-                TelephoneJoueur.Recevoir(TelephoneJoueur.CleVolHill(e.Nom, temps ? temps.Jour : 0, loyal, enCours.Quota));
+                TelephoneJoueur.Recevoir(MessagesVolHill.Cle(e.Nom, temps ? temps.Jour : 0, loyal, enCours.Quota));
                 Noter($"{e.Nom} (loyauté {e.Loyaute:0}) prévient le joueur");
                 return;
             }
@@ -307,7 +333,7 @@ namespace Ranch
             var qui = essaiSurPlace;
             if (!qui) foreach (var e in Employe.Tous) if (e && e.Recrute) { qui = e; break; }
             if (!qui || !qui.Recrute) { Debug.LogWarning("Ranch : vols des Hill : aucun employé embauché pour envoyer le message."); return; }
-            TelephoneJoueur.EssaiRecevoir(TelephoneJoueur.CleVolHill(qui.Nom, temps ? temps.Jour : 0, qui.Loyaute >= Reglages.loyautePrevientToujours, enCours ? enCours.Quota : 1));
+            TelephoneJoueur.EssaiRecevoir(MessagesVolHill.Cle(qui.Nom, temps ? temps.Jour : 0, qui.Loyaute >= Reglages.loyautePrevientToujours, enCours ? enCours.Quota : 1));
             Noter($"{qui.Nom} envoie le message (bouton d'essai)");
         }
 

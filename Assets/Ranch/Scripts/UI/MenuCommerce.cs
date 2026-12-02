@@ -1239,17 +1239,7 @@ namespace Ranch
             return image;
         }
 
-        static TMP_Text Ecrire(Transform parent, string texte, int taille, Color couleur, TMP_FontAsset police, TextAlignmentOptions alignement)
-        {
-            var t = FabriqueUI.Texte(parent, "Texte", "", taille, TextAnchor.MiddleCenter, couleur);
-            if (police) t.font = police;
-            if (police == StyleRanch.Titre) t.fontStyle = FontStyles.Bold;
-            t.alignment = alignement;
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.raycastTarget = false;
-            t.margin = Vector4.zero;
-            t.text = string.IsNullOrEmpty(texte) ? "" : Langue.T(texte);
-            return t;
-        }
+        static TMP_Text Ecrire(Transform parent, string texte, int taille, Color couleur, TMP_FontAsset police, TextAlignmentOptions alignement) =>
+            FabriqueUI.Ligne(parent, texte, taille, couleur, police, alignement);
     }
 }

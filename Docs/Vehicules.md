@@ -10,7 +10,7 @@ supermarché, agence Fox, domaines des clans, épaves de la casse, Beckwood Truc
 1. les retirer de la scène ouverte » (CartePrincipale, Tutoriel, Essais/Temoins ; copie d'avant) puis « 2. supprimer leurs prefabs
 du projet » (refusé tant qu'une scène s'en sert ; copies dans `Sauvegardes/Voitures-decor/`). Les voitures viendront des PNJ, en vrais
 véhicules (`Pnj.md`, circulation). La voiture à voler de la scène des témoins : le modèle du pick-up 4x4.
-Relu le 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
+Relu le 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
 
 ## VehiculeAMoteur — un vrai moteur (2026-11-15)
 
@@ -118,6 +118,19 @@ de suite). Même façon que Stanley dans le tutoriel (`EtapeEnCamionnette`, pas 
   « Faire descendre » (`Decharger` : posée à côté, au licol).
 - `Betes` (les places), `Accrochee`, `CorpsPickUp` (le pick-up roule à travers sa remorque).
 - Les acheteurs prennent aussi une bête de la remorque si elle est à portée.
+- **Un cheval aussi** (2026-12-02, Benjamin : « je ne peux pas vendre un cheval, il lui faut une remorque ; on peut le faire avec une
+  remorque simple ? ») : mené à la longe, viser la remorque : « Faire monter X dans la remorque » (une place de bête ; la longe est
+  détachée, gardée en main). Dedans, il ne bouge plus (`Cheval.Remorque` : son corps est coupé, `Update` s'arrête après faim et soif ;
+  pas de peur ; on ne le monte pas). Le viser : « Faire descendre X » (`DechargerCheval` : à 2,5 m sur le côté, libre, son licol sur
+  le dos). L'acheteur de chevaux le voit dans la remorque garée près de lui (30 m) : il se vend sans descendre. Code :
+  `Chevaux/ChevalRemorque.cs`. **Pas sauvé dans la remorque** : au chargement, il est debout à côté d'elle.
+- **N'importe quel véhicule la tire** (2026-12-02, Benjamin : « je ne peux pas l'accrocher sur le véhicule, elle reste en l'air ») : le
+  pick-up 4x4 de John est un `VehiculeAMoteur`, pas une `Camionnette` : il n'avait pas d'attelage. Le tracteur : le véhicule (à 12 m au
+  plus) dont l'attelage est le plus près de son attache, à `distanceAccroche` (4 m) ; son attelage : celui de la Camionnette, sinon un
+  point « AttelageRemorque » créé à l'arrière de sa carrosserie (milieu, 55 cm du sol, 15 cm derrière le pare-chocs, mesuré sur ses
+  rendus). Pas un véhicule qui tire déjà une remorque. Accrochée : enfant du véhicule, elle **suit le relief** (`LateUpdate` : essieu au
+  sol, penchée de ±12°, comme celle des Hill). Décrochée, posée par le debug ou achetée : **au sol** (`PoserAuSol` :
+  `TerrainJeu.SolOuRoute` : le relief, ou la route juste au-dessus ; jamais un toit ; posée par [F8], elle tombait sur le toit de la maison).
 
 ## Quad et QuadFoin
 

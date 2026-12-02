@@ -1,6 +1,6 @@
 # Les armes : le pistolet (prototype)
 
-Relu le 2026-11-30 (création ; puis les PNJ armés : `ArmePnj`). Codé, compile ; les PNJ armés **pas encore vus en jeu**.
+Relu le 2026-12-02 (audit : l'arme d'un PNJ est accrochée à l'os de sa main) ; 2026-11-30 (création ; puis les PNJ armés : `ArmePnj`). Codé, compile ; les PNJ armés **pas encore vus en jeu**.
 
 Benjamin (2026-11-30) : « la possibilité de ranger, positionner l'arme dans la main, de tirer, mettre des dégâts ; pour le prototype,
 seulement l'arme de poing ». Le modèle est le **M1911 du pack « Low Poly Weapons VOL.1 »** (un prototype, remplacé plus tard).
@@ -99,7 +99,7 @@ Benjamin : « que l'employé qui a l'arme puisse braquer les clans et se défend
 sont armés et braquent ; ce qui change avec la renommée, c'est quand ils sont intimidés et quand ils peuvent tirer ; je veux voir une
 situation où ça dégénère ». `Combat/ArmePnj.cs`, posé par code (`ArmePnj.De`) ; il ne décide rien : celui qui le commande choisit.
 - `Sortir` / `Ranger` : une copie du pistolet du joueur (`ReglagesRanch.prefabPistolet`, ses scripts et collisions retirés, créée
-  inactive) placée chaque image sur l'os de la main droite, canon vers le sol.
+  inactive) ACCROCHÉE à l'os de sa main droite (enfant de l'os, audit 2026-12-02) et orientée chaque image : canon vers le sol, ou vers sa cible.
 - `Braquer(cible)` : le bras tendu par IK (`GestePnj.PoserBras`, épaule → poitrine de la cible), le canon sur elle ; il se tourne vers
   elle (pas pendant un pas qu'on lui fait faire) ; son corps est à lui (`CorpsPnj.Suspendre`) et il ne se bat plus aux poings
   (`CombattantPnj.Cesser`) ; touché, il encaisse sans fuir ni charger (`CombattantPnj.PrendreCoup` le laisse au commandant).

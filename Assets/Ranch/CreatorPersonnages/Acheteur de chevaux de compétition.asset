@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: "Acheteur de chevaux de comp\xE9tition"
+  m_EditorClassIdentifier: 
+  nom: "Acheteur de chevaux de comp\xE9tition"
+  identifiant: 94e26ecddd95
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: e43daa28063105944838ca5a9875f70f, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: 4bc8d1b446fcea746b8b37e78291c7e9, type: 3}
+  clan: 0
+  tete: {fileID: 919132149155446097, guid: 45ccbd9c4b637ac448cb9877307179fd, type: 3}
+  haut: {fileID: 919132149155446097, guid: ed500e09f6ad7c94f940e04c4b6aab09, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: b711b76c401456349b157eaabf649562, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: 996ae993364151a45bd2192f33723c4a, type: 3}
+  chapeau: {fileID: 919132149155446097, guid: b959a5f079d353f47a29d236c16cce2f, type: 3}
+  cheveux: {fileID: 0}
+  barbe: {fileID: 919132149155446097, guid: 76b4f544bf8ba6b48a0cbd1ec9afe78f, type: 3}
+  lunettes: {fileID: 0}
+  peau: 5
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.22745098, g: 0.16470589, b: 0.1254902, a: 1}
+  couleurHaut: {r: 0.5411765, g: 0.23137255, b: 0.18039216, a: 1}
+  couleurPantalon: {r: 0.24705882, g: 0.3529412, b: 0.47843137, a: 1}
+  couleurChaussures: {r: 0.13333334, g: 0.13333334, b: 0.13333334, a: 1}
+  couleurChapeau: {r: 0, g: 0, b: 0, a: 0}
+  taille: 0.95969874
+  corpulence: 0.24939588
+  carrure: 0.20440638
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

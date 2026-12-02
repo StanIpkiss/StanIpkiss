@@ -33,97 +33,61 @@ namespace Ranch
         static readonly HashSet<string> lus = new HashSet<string>();
         static TelephoneJoueur instance;
 
-        // Les contacts du téléphone (Benjamin : « un icône Contact avec dedans Stanley ») ; la banque (2026-11-18 : ses messages de retard).
-        public const string ContactBanque = "Hill National Bank";
-        // Et chaque EMPLOYÉ, tant qu'il travaille pour lui (2026-11-25, Benjamin : « au moment d'un recrutement le joueur a le contact de
-        // l'employé ; quand il démissionne ou est viré, il n'a plus son contact »).
+        // ───── LES SORTES DE MESSAGES ET LES CONTACTS, déclarés par leur système (audit 2026-12-02 : chaque système ajoutait ici son préfixe,
+        // sa clé et ses bulles ; le téléphone connaissait les boutiques, les Hill, la banque) ─────
+        // Une sorte de message : les clés qui commencent par « prefixe » ; le contact qui l'envoie ; ses bulles (déjà traduites). Chaque système
+        // la déclare au chargement du jeu ([RuntimeInitializeOnLoadMethod]) : MessagesBoutique (Commerces), MessagesVolHill et MessagesBanque
+        // (Clans). Les messages de Stanley, eux, sont des graphes de Ranch > Dialogues (GrapheDe).
+        public sealed class SorteMessage
+        {
+            public string prefixe;
+            public System.Func<string, string> contact;
+            public System.Action<string, List<string>> bulles;
+        }
+        static readonly List<SorteMessage> sortes = new List<SorteMessage>();
+        // Ceux qui ajoutent leurs contacts, par ordre croissant (la banque 10, les employés recrutés 20, ceux des boutiques 30…).
+        static readonly List<(int ordre, System.Action<List<string>> ajouter)> sourcesDeContacts = new List<(int, System.Action<List<string>>)>();
+
+        public static void Declarer(SorteMessage sorte)
+        {
+            if (sorte == null || string.IsNullOrEmpty(sorte.prefixe)) return;
+            sortes.RemoveAll(s => s.prefixe == sorte.prefixe);
+            sortes.Add(sorte);
+        }
+
+        public static void DeclarerContacts(int ordre, System.Action<List<string>> ajouter)
+        {
+            if (ajouter == null || sourcesDeContacts.Exists(x => x.ajouter == ajouter)) return;
+            sourcesDeContacts.Add((ordre, ajouter));
+            sourcesDeContacts.Sort((a, b) => a.ordre.CompareTo(b.ordre));
+        }
+
+        static SorteMessage SorteDe(string cle)
+        {
+            if (string.IsNullOrEmpty(cle)) return null;
+            foreach (var s in sortes) if (cle.StartsWith(s.prefixe)) return s;
+            return null;
+        }
+
+        // Les contacts du téléphone (Benjamin : « un icône Contact avec dedans Stanley ») ; puis ceux que les systèmes ajoutent (la banque, chaque
+        // employé tant qu'il travaille pour lui, ceux de ses boutiques…), une fois chacun.
         public static List<string> Contacts
         {
             get
             {
                 contacts.Clear();
                 contacts.Add(ContactStanley);
-                contacts.Add(ContactBanque);
-                foreach (var e in Employe.Tous)
-                    if (e && e.Recrute && !string.IsNullOrEmpty(e.Nom) && !contacts.Contains(e.Nom)) contacts.Add(e.Nom);
-                // et les employés de ses BOUTIQUES (2026-11-29, Benjamin : « quand on recrute un employé, on a le contact dans son téléphone »)
-                foreach (var c in CommerceAVendre.Tous)
-                    if (c && c.Achete)
-                        foreach (var e in c.Equipe)
-                            if (!e.enRoute && !string.IsNullOrEmpty(e.nom) && !contacts.Contains(e.nom)) contacts.Add(e.nom);
+                foreach (var (_, ajouter) in sourcesDeContacts)
+                {
+                    tampon.Clear();
+                    ajouter(tampon);
+                    foreach (var c in tampon) if (!string.IsNullOrEmpty(c) && !contacts.Contains(c)) contacts.Add(c);
+                }
                 return contacts;
             }
         }
         static readonly List<string> contacts = new List<string>();
-
-        // ───── Un employé de BOUTIQUE prévient (le racket, 2026-11-29, Benjamin : « les messages, je t'ai dit que ça va dans le téléphone…
-        // je veux un message dans les messages des contacts ») : « boutique|nom|numéro|sorte|clan|montant » ─────
-        // sorte : « arrivent » (le clan est là), « caisse » (ils ont vidé la caisse), « part » (la part de la semaine prise), « arme » (il
-        // les a fait partir, arme en main). Le numéro rend chaque message unique (un racket peut revenir le même jour).
-        const string PrefixeBoutique = "boutique|";
-
-        public static bool EnvoyerBoutique(string employe, string sorte, Clan clan, int montant = 0)
-        {
-            if (string.IsNullOrEmpty(employe)) return false;
-            return Recevoir($"{PrefixeBoutique}{employe}|{recus.Count}|{sorte}|{clan}|{montant}");
-        }
-
-        static bool BullesBoutique(string cle, List<string> bulles)
-        {
-            if (!cle.StartsWith(PrefixeBoutique)) return false;
-            var v = cle.Substring(PrefixeBoutique.Length).Split('|');
-            if (v.Length < 5) return true;
-            string clan = v[3];
-            string montant = int.TryParse(v[4], out int m) ? Dette.Montant(m) : v[4];
-            switch (v[2])
-            {
-                case "arrivent": bulles.Add(Langue.T($"Patron, les {clan} sont là, à la boutique. Viens vite.")); break;
-                case "caisse": bulles.Add(Langue.T($"Les {clan} ont vidé la caisse de la boutique : {montant} $ de perdus.")); break;
-                case "part": bulles.Add(Langue.T($"Les {clan} sont passés prendre leur part : {montant} $ pris dans la caisse de la boutique.")); break;
-                case "arme": bulles.Add(Langue.T($"Les {clan} sont venus à la boutique. Je les ai fait partir.")); break;
-            }
-            return true;
-        }
-
-        // ───── Un employé prévient : les Hill volent des bêtes (VolsDesHill, 2026-11-25) : « vol_hill|nom|jour|loyal|bêtes » ─────
-        const string PrefixeVolHill = "vol_hill|";
-
-        public static string CleVolHill(string employe, int jour, bool loyal, int betes) => $"{PrefixeVolHill}{employe}|{jour}|{(loyal ? 1 : 0)}|{betes}";
-
-        static bool BullesVolHill(string cle, List<string> bulles)
-        {
-            if (!cle.StartsWith(PrefixeVolHill)) return false;
-            var v = cle.Substring(PrefixeVolHill.Length).Split('|');
-            if (v.Length < 4) return true;
-            bool une = v[3] == "1";
-            if (v[2] == "1")
-            {
-                bulles.Add(Langue.T("Les Hill sont là !"));
-                bulles.Add(Langue.T(une ? "Ils sont venus voler une de tes bêtes. Viens vite." : "Ils sont venus voler tes bêtes. Viens vite."));
-            }
-            else bulles.Add(Langue.T(une ? "Les Hill sont venus voler une bête." : "Les Hill sont venus voler des bêtes."));
-            return true;
-        }
-
-        // ───── Les messages de la banque : une échéance manquée (Dette.NotifierRetards, 2026-11-18, Benjamin : « je n'ai aucun feedback
-        // de la dette ! ») ─────
-        // Les chiffres sont dans la clé (sauvée avec les messages) : « banque_retard|semaine|manqué|pénalité|à payer|jour limite ».
-        const string PrefixeRetardBanque = "banque_retard|";
-
-        public static string CleRetardBanque(int semaine, int manque, int penalite, int aPayer, int jourLimite) =>
-            $"{PrefixeRetardBanque}{semaine}|{manque}|{penalite}|{aPayer}|{jourLimite}";
-
-        static bool BullesRetardBanque(string cle, List<string> bulles)
-        {
-            if (!cle.StartsWith(PrefixeRetardBanque)) return false;
-            var v = cle.Substring(PrefixeRetardBanque.Length).Split('|');
-            if (v.Length < 5 || !int.TryParse(v[1], out int manque) || !int.TryParse(v[2], out int penalite)
-                || !int.TryParse(v[3], out int aPayer) || !int.TryParse(v[4], out int jour)) return true;
-            bulles.Add(Langue.T($"Votre échéance n'a pas été payée : {Dette.Montant(manque)} $ manquants."));
-            bulles.Add(Langue.T($"Pénalité de retard : {Dette.Montant(penalite)} $, ajoutée à votre dette."));
-            bulles.Add(Langue.T($"À payer avant {Temps.NomDuJour(jour)} : {Dette.Montant(aPayer)} $."));
-            return true;
-        }
+        static readonly List<string> tampon = new List<string>();
 
         public static bool Recu(string cle) => recus.Contains(cle);
         public static string[] MessagesRecus() => recus.ToArray();
@@ -138,11 +102,9 @@ namespace Ranch
             if (messagesLus != null) foreach (var m in messagesLus) if (!string.IsNullOrEmpty(m)) lus.Add(m);
         }
 
-        // Le contact d'un message et le graphe de ses bulles (un seul message pour l'instant).
+        // Le contact d'un message : Stanley pour ses graphes, sinon celui de sa sorte.
         static string ContactDe(string cle) => cle == CleMessageStanley || cle == CleMessageRecrutement || cle == CleMessagePaturage ? ContactStanley
-            : cle.StartsWith(PrefixeRetardBanque) ? ContactBanque
-            : cle.StartsWith(PrefixeVolHill) ? cle.Substring(PrefixeVolHill.Length).Split('|')[0]
-            : cle.StartsWith(PrefixeBoutique) ? cle.Substring(PrefixeBoutique.Length).Split('|')[0] : null;
+            : SorteDe(cle)?.contact?.Invoke(cle);
         static GrapheDialogue GrapheDe(string cle)
         {
             var r = ReglagesRanch.Charges;
@@ -186,19 +148,22 @@ namespace Ranch
         }
 
         int dernierCompte = -1;
+        float prochainCompte;
 
         void MessagePaturage()
         {
-            if (Recu(CleMessagePaturage) || Time.timeSinceLevelLoad < 3f) return;
+            // (audit 2026-12-02 : le compte parcourt toutes les propriétés ; il se faisait à chaque image, même sans dette : une fois par
+            // seconde, et seulement dans la partie principale)
+            if (Recu(CleMessagePaturage) || Time.timeSinceLevelLoad < 3f || !Dette.Existe || Sauvegarde.Reprise) return;
+            if (Time.unscaledTime < prochainCompte) return;
+            prochainCompte = Time.unscaledTime + 1f;
             // le compte, à chaque changement (2026-11-27 : « je n'ai pas de notif dans ma partie » : savoir ce qui manque)
             int compte = PaturagesDuJoueur(out string detail);
             if (compte != dernierCompte)
             {
                 dernierCompte = compte;
-                Debug.Log($"Ranch : téléphone : message des 2 enclos : {compte} enclos à John ({detail}) ; il en faut {reglages.paturagesPourMessage}" +
-                          $"{(!Dette.Existe ? " ; PAS de dette dans cette scène (pas de message hors de la partie principale)" : "")}{(Sauvegarde.Reprise ? " ; partie en cours de chargement" : "")}.", this);
+                Debug.Log($"Ranch : téléphone : message des 2 enclos : {compte} enclos à John ({detail}) ; il en faut {reglages.paturagesPourMessage}.", this);
             }
-            if (!Dette.Existe || Sauvegarde.Reprise) return;
             if (compte < Mathf.Max(1, reglages.paturagesPourMessage)) return;
             if (!reglages.messagePaturage)
             {
@@ -246,7 +211,8 @@ namespace Ranch
             foreach (var cle in recus)
             {
                 if (ContactDe(cle) != contact) continue;
-                if (BullesRetardBanque(cle, bulles) || BullesVolHill(cle, bulles) || BullesBoutique(cle, bulles)) continue;
+                var sorte = SorteDe(cle);
+                if (sorte != null) { sorte.bulles?.Invoke(cle, bulles); continue; }
                 var g = GrapheDe(cle);
                 if (!g) continue;
                 var c = g.Destination(g.Debut?.suivante);

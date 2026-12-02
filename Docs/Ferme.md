@@ -1,12 +1,12 @@
 # Ferme : le PC (appli + vue iso), la propriété, les éléments déplaçables, le lit, la chaise
 
 Dossier : `Assets/Ranch/Scripts/Ferme/` (`PosteDeGestion`, `EcranPC`, `VueTachesPC`, `KitPC` (voir aussi `Employes.md`), `ZoneRanch`,
-`Propriete`, `Deplacable`, `Lit`, `ChaiseABascule`, `MaisonDuTerrain`) ; `Scripts/UI/TraceurUI.cs` ; `Scripts/Commun/HerbeTerrain.cs` + `HerbeTerrainBroutage.cs`.
+`Propriete`, `Deplacable`, `BatimentAchete`, `Lit`, `ChaiseABascule`, `MaisonDuTerrain`) ; `Scripts/UI/TraceurUI.cs` ; `Scripts/Commun/HerbeTerrain.cs` + `HerbeTerrainBroutage.cs`.
 Prefabs : `Prefabs/Ferme/` : MaisonRanch (PC, armoire, lit ; niveau 1 et bac à sable), MaisonDepart (maison livrée avec un terrain), MaisonStanley
 (plus grande, avec porche ; carte principale), Grange, Source, Lit, ChaiseABascule ; et les maquettes des clans (GrandeMaison,
 GrandeMaisonHill, EcurieHill, ArenaRodeoHill, PoulaillerHill, PaturageHill, MaisonReed, GrangeDelavee, GrangeRouge,
 Eolienne, VillaFox, PortailFox, ArcheHill, ArcheReed : sans script de jeu).
-Relu le 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
+Relu le 2026-12-02 (audit : bâtiments achetés en une table, `BatimentAchete` ; carrière en séance pas rangeable ; maison livrée avec un terrain des Fox) ; 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
 
 ## PosteDeGestion : le PC du bureau (`[DefaultExecutionOrder(10)]`) — refait le 2026-11-22
 
@@ -25,12 +25,13 @@ vrais. Dans l'appli, [E] ou Échap ferme le PC ; dans la vue iso, Échap ou clic
 ouverte des tâches).
 - **Barre du haut** : « Ranch · nom de la propriété », jour et heure, argent, « Fermer ». **Barre de gauche** : les catégories **Stock** et
   **Salariés** (elles restent pendant la vue iso ; un clic y ramène à l'appli).
-- **Stock** : tout ce que le joueur possède et peut poser (terrains et poulaillers achetés, éléments rangés : `PosteDeGestion.Stock()`),
+- **Stock** : tout ce que le joueur possède et peut poser (terrains, poulaillers et bâtiments achetés, bêtes, chevaux, éléments rangés : `PosteDeGestion.Stock()`),
   regroupés par nom en cartes (image, nom, description, catégorie, quantité, « Poser »), filtres par catégorie (Bâtiments, Terrains,
   Rangements, Nourrir, Autres). **« Poser »** → mode `Poser` : la vue iso, l'objet suit la souris (contour vert / rouge, aperçu `Fantome`,
   [R] tourne), un clic le pose et l'on revient au Stock ; bandeau « Poser : X » + « Annuler ». **« Réorganiser le ranch »** → mode
   `Reorganiser` : clic sur un élément posé pour le déplacer ; bouton « Ranger un élément » / « Ranger dans le stock » (refus :
-  `ZoneRanch.RefusStock`, la maison, un pâturage où vivent des bêtes).
+  `ZoneRanch.RefusStock` : la maison, un pâturage où vivent des bêtes, un rangement plein, un poulailler habité, et ce que refuse un
+  bâtiment acheté : du foin dans la grange, des chevaux dans l'écurie, un cheval en séance dans la carrière).
 - **Salariés** : « À payer aujourd'hui » + « Tout payer », puis une carte par salarié (avatar, salaire, état en couleur, loyauté,
   tâches en puces, « Payer », « Gérer »). **« Gérer »** → mode `Taches` : la vue iso et `VueTachesPC` (voir `Employes.md`).
 - **Les toits** (2026-11-24) : pendant la vue iso, le toit et la charpente des granges et des écuries sont presque transparents (`ToitsPC`, opacité
@@ -51,10 +52,38 @@ ouverte des tâches).
 - Les trois prefabs sont `Deplacable` : déplacer ou ranger (refus s'il y a des poules ou des œufs qui couvent ; rangé, il redevient un achat en attente) ; déplacé, ses poules le suivent (`Poulailler.SuivreDeplacement`, `Poule.Teleporter`).
 - Mise en place : `ConstruirePropriete` (et `LierModelesPoulailler` dans `Editor/AjoutPoulaillersEnVente.cs` ; l'ancienne commande `AjouterPoulaillersEnVente` est retirée le 2026-11-17). Pas sauvegardés pour l'instant.
 
+## Bâtiments achetés : `BatimentAchete` (audit du 2026-12-02)
+
+La grange (chez Reed), l'écurie et la carrière (chez l'éleveur) sont des **bâtiments achetés** : livrés au stock d'une propriété, posés
+au PC, rangés au stock (ils redeviennent « en attente »), sauvés. Tout passe par `Ferme/BatimentAchete.cs` :
+- `TypeBatiment` (enum sérialisé : **toujours ajouter à la fin**) : `Grange`, `Ecurie`, `Carriere`.
+- **La table** `BatimentAchete.Fiches` (une `Fiche` par type) : `nom` au stock du PC et nom de l'objet posé (« Grange » → « Grange1 »),
+  `nomAuPC` au survol (« la grange »), `description`, `categorie` (« Bâtiments »), `composant` (sa classe), `modele` et `image`
+  (dans `ReglagesRanch` : `modeleGrange` + `imageGrange`, `modeleEcurie`, `modeleCarriere`). Le PC (stock, pose), `ZoneRanch` et la
+  sauvegarde ne lisent qu'elle.
+- **La classe de base** `BatimentAchete` (abstraite) : `Type`, registre `Tous`, `RefusRanger()` (pourquoi on ne peut pas le ranger),
+  `SuivreDeplacement(suivre, tour)` (appelé par `Deplacable.Poser` avant qu'il bouge) ; `Creer(type, réglages, place, rotation, nom)`
+  (le modèle instancié puis `Marquer`) ; `Marquer(objet, type)` pose le composant de son type et, s'il n'en a pas, un `Deplacable`
+  (emprise mesurée sur ses maillages : `Deplacable.EmpriseDe`). Posé EN JEU seulement (aucun prefab ni scène ne le porte).
+- Les classes : `GrangeAchetee` (`Foin`, à côté du composant `Grange` ; refus : « il y a du foin dedans » ; `Grange.Achetee` = elle est
+  là : pas de stock de départ), `EcurieAchetee` (`Chevaux` ; ses box, `BoxLibre`, `UnBoxLibre` ; refus : « il y a des chevaux dedans » ;
+  déplacée, elle emmène les chevaux de ses box), `CarriereAchetee` (`Chevaux` ; refus : « un cheval y est en séance » : un cheval en séance
+  (`EducationCheval` : `EnSeance`, `EnDesensibilisation`, `EnCorde`, `EnTroupeau`) dans son emprise, ou en séance de carrière (sprint,
+  désensibilisation, corde, troupeau) dont c'est la carrière la plus proche, `Carriere.LaPlusProche` : les séances ne disent pas quelle
+  carrière elles utilisent).
+- **Ajouter un type** : une valeur à la fin de `TypeBatiment`, une ligne dans `fiches`, sa classe (hérite de `BatimentAchete`), son prefab
+  (et son champ de modèle dans `ReglagesRanch`), et la boutique qui le livre (`ZoneRanch.RecevoirBatiment(type)`). Rien d'autre.
+- **Sauvegarde** : `Partie.batimentsAchetes` (type, nom, place, rotation ; le stock d'une grange) et `ProprieteSauvee.batimentsEnAttente`
+  (un type par bâtiment). Les anciennes parties (`grangesAchetees`, `ecuriesAchetees`, `carrieresAchetees`, `grangesEnAttente`,
+  `ecuriesEnAttente`, `carrieresEnAttente`) sont relues telles quelles, plus écrites.
+
 ## ZoneRanch : une propriété
 
 - Rectangle `taille` (56 × 54 par défaut), `nom`, orientation quelconque (tracé jaune et `Contient` tournés) ; `Contient(position)` ; tracé (LineRenderer) visible seulement au PC.
 - `TerrainsEnAttente` : niveaux des terrains achetés à l'agence pour cette propriété (`RecevoirTerrain`, `RetirerTerrain`, `RestaurerTerrains`).
+- Les bâtiments achetés en attente, un compteur par type (`BatimentsEnAttente(type)`, `RecevoirBatiment`, `RetirerBatiment`,
+  `RestaurerBatiments`) ; raccourcis gardés pour les boutiques : `RecevoirGrange/Ecurie/Carriere`, `GrangesEnAttente`… Aussi
+  `PoulaillersEnAttente`, `BetesEnAttente`, `ChevauxEnAttente`. `ReprendreStock` rassemble le tout dans la propriété du PC ouvert.
 - `ElementsEnStock` : `Stocker(element)` (un terrain acheté redevient un terrain en attente et est détruit ; un élément de départ est caché), `Sortir(element)`.
 - Liste statique `Toutes` (l'agence propose d'envoyer le terrain dans l'une d'elles).
 
@@ -67,7 +96,9 @@ bac à sable), `ModeleTerrain(niveau)` (prefabs Paturage/TerrainNiveau1…4), `R
 
 - Sur la maison, la grange, la source, la niche, les pâturages, les poulaillers… : `nom`, `centreEmprise` et `emprise` (rectangle au sol, en local), `image` (photo prise par le générateur), `description`. Le générateur les remplit avec `RendreDeplacable` ; l'emprise se mesure sur la boîte de ses meshes (`MesurerEmprise`, éditeur), pas sur la boîte du monde (trop grande pour un objet tourné).
 - `Rectangle(position, rotY, centre, taille)` (quarts de tour), `RectangleActuel`.
-- `Poser(position, rotY)` emmène ce qu'il contient : les bœufs de son pâturage (`Teleporter`), le joueur s'il est dedans ; puis recale les brouettes garées (`Recaler`) et les véhicules garés (`SuivrePlace`). Liste `Tous`.
+- `EmpriseDe(modele, out centre, out taille)` : l'emprise d'un objet créé en jeu dont le prefab n'en a pas (boîte de ses maillages dans
+  son repère + 0,5 m tout autour ; 6 × 6 m sans maillage) : bâtiments achetés, maison d'un terrain des Fox, outil de l'éleveur.
+- `Poser(position, rotY)` emmène ce qu'il contient : les bœufs de son pâturage (`Teleporter`), les poules d'un poulailler, ce que suit un bâtiment acheté (`BatimentAchete.SuivreDeplacement` : les chevaux des box d'une écurie), le joueur s'il est dedans ; puis recale les brouettes garées (`Recaler`) et les véhicules garés (`SuivrePlace`). Liste `Tous`.
 
 ## La maison livrée avec un terrain acheté : `MaisonDuTerrain`
 
@@ -77,6 +108,38 @@ Règle de jeu : **un terrain acheté a toujours une petite maison, avec un lit e
 - Posée par `Editor/Tutoriel/AjoutMaisonTerrain.cs`, via « Ranch > Mettre à jour la carte ouverte » et « Construire la carte principale » (plus de menu à part) ; relançable, ne fait que ce qui manque : le repère (jamais déplacé s'il existe ; ramené au fond s'il est hors du terrain), l'instance cachée, la `ZoneRanch` « Zone de ton terrain » (même orientation et taille que le rectangle des barrières : le trait jaune du PC suit les barrières blanches), le panneau de stock du PC, `Deplacable` sur la maison et la source (emprises remesurées), l'herbe dégagée sous tout ce qui est posé sur la propriété (`DegagerHerbeDans`).
 - **Piège** : le rectangle du terrain se lit sur le pied VISIBLE des piquets, pas sur l'origine du groupe « Piquets » (décalée de ~5,6 m).
 - Le lit se branche tout seul sur l'horloge et l'écran du bilan (`Lit.Awake`). Maison et éléments posés : pas sauvegardés.
+- **Le sol, partout : `TerrainJeu.Sol`** (2026-12-02) : le plus haut des terrains AVEC collision (relief, alpage) sous un point. Les
+  terrains de décor « Fond » passent 3 m SOUS le relief, sans collision : `Terrain.activeTerrains`/`SampleHeight` pouvait tomber sur eux
+  (objets 3 m trop bas). Toits et objets ne comptent pas.
+- **Le relief au PC** (2026-12-02, Benjamin : « ce que j'ajoute dans mon terrain passe sous le sol, mon terrain est sur une pente ») :
+  la vue iso visait le plan y = 0. Maintenant `SolSous` touche le terrain de la carte (`TerrainCollider`), sinon le plan à la hauteur de
+  la propriété ; un élément posé est à la hauteur du sol le plus HAUT sous ses quatre coins et son centre (`HauteurDePose` : rien ne
+  s'enfonce ; l'écart est écrit dans la console à chaque pose) ; le contour et le trait jaune de la propriété (`ZoneRanch`, un point
+  tous les 3 m) suivent le relief. Les clôtures des pâturages ne suivent pas encore la pente. **La caméra de la vue** vise le SOL sous
+  son point (`PlacerCamera` : `HauteurSol(focus)`, suivi en douceur, repris d'un coup à l'ouverture) : `CadrerSur` visait y = 0 et, sur
+  le Ranch du col (en hauteur), la caméra était sous la colline (« écran gris sur le terrain via le PC »).
+- **Le socle** (`Deplacable.AjusterSocle`, même jour, « la maison n'est pas du tout en accord avec le terrain ») : sur une pente, le côté
+  bas d'un bâtiment flottait ; un socle de béton (`ReglagesRanch.couleurSocle`) sous son emprise (× 0,88) descend jusqu'au sol le plus
+  bas. Refait à chaque pose et au démarrage ; rien sous 12 cm ; pas pour un pâturage ; en jeu seulement (rien dans la scène).
+  Déplacer une écurie emmène les chevaux de ses box.
+- **Terrains achetés à l'agence des Fox** (2026-12-02, Benjamin : « quand j'achète un terrain j'ai aucun lit avec le PC et la petite
+  cabane ») : `TerrainAVendre.Acheter` → `LivrerMaison`, EN JEU (pas de maison cachée posée d'avance) :
+  - sa propriété `ZoneRanch.Creer` « Zone (nom du terrain) » : le rectangle de ses PIQUETS (« Piquets <nom> », au pied du bois, tourné
+    comme le groupe : `Rectangle`), sinon centre et taille alignés sur la carte ; une zone de la scène qui couvre déjà le terrain est
+    gardée (et si elle a déjà un PC, rien n'est livré) ;
+  - la maison `ReglagesRanch.modeleMaisonTerrain` (= MaisonDepart, rempli tout seul) « Maison du terrain <nom> », alignée sur le terrain,
+    porte vers la route (le côté qui regarde la pancarte), sur la place la plus PLATE et LIBRE (`ChoisirPlace` : grille tous les 3 m à
+    4 m des bords, sur 60 m de profondeur ; pas de collider autre que le sol ni d'arbre du relief sous elle ; score = pente × 10 + écart au
+    recul voulu `reculMaisonTerrain` × 0,15 + écart au milieu × 0,05) ; plancher au plus haut du sol, socle dessous ; `Deplacable`.
+    Journal : place, pente, places essayées. (1re version, même jour : alignée sur la carte, au bord, sans regarder la pente ni ce qui
+    était là, sur un sol lu parfois sur le décor : refusée ; renommée pour que la place sauvée de l'ancienne ne lui soit pas remise) ;
+  - son PC branché (`PosteDeGestion.Brancher` : la zone, l'étiquette de survol empruntée à un autre PC, sinon créée), instancié sous un
+    parent inactif pour être branché avant son `Awake`.
+  - **Un seul stock pour toutes ses propriétés** (même jour, « sur celui-là rien ne se trouve dans le stock du PC ») : les achats
+    (éleveur, Reed, marché…) arrivent au stock de Ton terrain (`ZoneRanch.DuJoueur`) ; le PC qu'on ouvre reprend tout ce qui attend
+    dans les autres propriétés du joueur (`ZoneRanch.RassemblerStockDans` → `ReprendreStock`) et le pose chez lui.
+  - Sauvé : le terrain est racheté au chargement AVANT la disposition (la maison retrouve sa place si elle a été déplacée) ; le stock de
+    sa zone est sauvé par son nom comme les autres propriétés.
 
 ## Lit (prefab Ferme/Lit)
 

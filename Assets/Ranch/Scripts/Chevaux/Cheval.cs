@@ -326,6 +326,12 @@ namespace Ranch
                 peutAgir = false;
                 return null;
             }
+            // (2026-12-02) dans la remorque : seulement le faire descendre
+            if (Remorque)
+            {
+                peutAgir = true;
+                return $"Faire descendre {nom}";
+            }
             string refus = Refus(mains);
             peutAgir = refus == null && !cavalier;
             if (refus != null) return refus;
@@ -522,7 +528,7 @@ namespace Ranch
             var jauges = base.Jauges();
             jauges.Add(new Jauge { nom = "Propreté", icone = IconesDessinees.Etincelles(), valeur = () => Proprete, seuil = SeuilBienNourri });
             // L'endurance (2026-11-02) : se vide au galop ; orange quand il ne pourrait pas regaloper.
-            if (stats) jauges.Add(new Jauge { nom = "Endurance", icone = IconesDessinees.Eclair(), valeur = () => stats.EndurancePourcent, seuil = 25f });
+            if (stats) jauges.Add(new Jauge { nom = "Endurance", icone = IconesDessinees.Eclair(), valeur = () => stats.EndurancePourcent, seuil = 25f, etat = false });
             return jauges;
         }
 
@@ -783,6 +789,7 @@ namespace Ranch
         public void Interagir(Mains mains)
         {
             if (EnChute) return;
+            if (Remorque && !Sauvage) { Remorque.DechargerCheval(this); return; }
             if (Sauvage || cavalier || Refus(mains) != null) return;
             // La selle visée, à pied : poser la corde ou la reprendre.
             if (ManierCorde(mains)) return;
@@ -1623,6 +1630,8 @@ namespace Ranch
             }
             // Il a faim, soif, et sa santé suit (lentement).
             EvoluerAvecLeTemps(Temps.MinutesEcoulees);
+            // (2026-12-02) dans la remorque : il ne bouge plus (ChevalRemorque)
+            if (Remorque) return;
             if (desensibilisation.EnCours) desensibilisation.Suivre(this, dt);
             if (seanceCorde.EnCours) seanceCorde.Suivre(dt);
             if (seanceTroupeau.EnCours) seanceTroupeau.Suivre(dt);

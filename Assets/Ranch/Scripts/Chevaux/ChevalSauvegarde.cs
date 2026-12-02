@@ -31,6 +31,8 @@ namespace Ranch
         public int seanceA, seanceB;
         public bool[] manches = new bool[0];
         public float seanceTemps;
+        // (2026-12-02) un cheval ACHETÉ chez l'éleveur : il n'est pas dans la scène, la sauvegarde le recrée (le modèle des réglages)
+        public bool achete;
     }
 
     public partial class Cheval
@@ -39,9 +41,10 @@ namespace Ranch
         {
             var s = new ChevalSauve
             {
-                chemin = Sauvegarde.CheminDe(transform), nom = name, position = transform.position, rotationY = transform.eulerAngles.y,
+                // (dans la remorque : remis à côté d'elle, au sol ; son chemin sous la remorque ne se retrouverait pas)
+                chemin = Remorque ? name : Sauvegarde.CheminDe(transform), nom = name, position = PlaceHorsRemorque, rotationY = transform.eulerAngles.y,
                 faim = faim, soif = soif, sante = sante, sauvage = Sauvage,
-                race = (int)race, sexe = (int)Sexe, age = AgeAns,
+                race = (int)race, sexe = (int)Sexe, age = AgeAns, achete = Achete,
             };
             var stats = GetComponent<StatsCheval>();
             if (stats) s.endurance = stats.EnduranceSauvee;
@@ -79,8 +82,9 @@ namespace Ranch
             if (stats && s.endurance >= 0f) stats.RestaurerEndurance(s.endurance);
             var morpho = GetComponentInChildren<MorphologieCheval>(true);
             if (morpho) morpho.Regler(s.athletique, s.robuste);
-            var education = GetComponent<EducationCheval>();
-            if (education) education.Restaurer(s);
+            // (2026-12-02) son éducation, même si elle n'est pas encore posée sur lui (un cheval recréé : elle se serait perdue)
+            Education.Restaurer(s);
+            Achete = s.achete;
             var sale = GetComponent<Salissure>();
             if (sale) sale.Restaurer(s);
             var poil = GetComponent<Pelage>();

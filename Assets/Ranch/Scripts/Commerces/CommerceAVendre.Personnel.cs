@@ -49,15 +49,7 @@ namespace Ranch
             if (equipePrete) return;
             equipePrete = true;
             if (commercant && commercant.gameObject.activeInHierarchy)
-                equipe.Add(new EmployeBoutique { pnj = commercant, nom = NomDe(commercant), salaire = salaireParSemaine, qualite = 1f });
-        }
-
-        public static string NomPnj(Transform pnj) => NomDe(pnj);
-
-        static string NomDe(Transform pnj)
-        {
-            var apparence = pnj.GetComponentInChildren<ApparencePnj>();
-            return apparence && apparence.Profil && !string.IsNullOrEmpty(apparence.Profil.nom) ? apparence.Profil.nom : pnj.name;
+                equipe.Add(new EmployeBoutique { pnj = commercant, nom = ProfilPnj.NomDe(commercant), salaire = salaireParSemaine, qualite = 1f });
         }
 
         public bool ACommercant => Equipe.Count > 0;
@@ -99,13 +91,9 @@ namespace Ranch
             }
         }
 
-        // Il a peur (le racket, un commerçant pas armé) : il part, sans demander son reste.
-        public void Demissionner(EmployeBoutique e)
-        {
-            if (e == null || !equipe.Remove(e)) return;
-            if (e.pnj == commercant) commercant = null;
-            StartCoroutine(PartirAPied(e.pnj, PointArrivee()));
-        }
+        // Ce qu'il paie EN PLUS à ses fournisseurs pendant une hausse des Fox (MoteurClans, étape 2 ; lue par MenacesCommerce), par semaine ;
+        // pris sur la recette.
+        public int HausseFoxParSemaine => Achete ? Mathf.RoundToInt(RecetteParSemaine * MenacesCommerce.HausseFournisseurs) : 0;
 
         // LA PAIE PAR JOUR (2026-12-01, Benjamin : « pour payer l'employé, c'est une fois par jour ; on ne peut pas le payer continuellement,
         // ce n'est pas logique ; avec un prix X, le payer chaque jour ; et un bouton qu'on peut activer : ça paye automatiquement tous les
@@ -129,6 +117,7 @@ namespace Ranch
                     if (e.payeAuto) PayerSalaire(e, true);
                 }
             }
+            MettreAJourClients();   // (2026-12-02) les clients font la recette : CommerceAVendre.Clients.cs
         }
 
         // La paie automatique de cet employé, activée ou non (le PC de la boutique).
@@ -166,11 +155,10 @@ namespace Ranch
             if (R) ChangerLoyaute(e, R.loyautePaye, "payé");
         }
 
-        // ───── Armer un employé (sa loyauté : 2026-11-29, « le seuil de loyauté, c'est le mieux ») ─────
+        // ───── Armer un employé (sa loyauté : 2026-11-29, « le seuil de loyauté, c'est le mieux » ; le joueur lui donne une de ses armes :
+        // DonnerArme, plus de paiement) ─────
         public static float SeuilArmer => R ? R.loyautePourArmer : 60f;
-        public static int PrixArmer => R ? R.prixArmerEmploye : 300;
         public static bool AssezLoyal(EmployeBoutique e) => e != null && e.loyaute >= SeuilArmer;
-        public bool PeutArmer(EmployeBoutique e) => e != null && !e.arme && AssezLoyal(e) && Argent.Solde >= PrixArmer;
         public bool EmployeArme { get { foreach (var e in Equipe) if (e.arme && e.AuPoste) return true; return false; } }
         // L'employé armé à son poste (le premier), ou null.
         public EmployeBoutique EmployeArmeAuPoste { get { foreach (var e in Equipe) if (e.arme && e.AuPoste) return e; return null; } }
@@ -219,16 +207,6 @@ namespace Ranch
             var c = CaracterePnj.De(e.pnj);
             bool infidele = e.loyaute < (R ? R.loyautePourRisquerSaVie : 60f);
             return $"peur {c.peur}, tempérament {c.temperament}, loyauté {e.loyaute:0}{(infidele ? " (pas assez fidèle)" : "")}";
-        }
-
-        public void Armer(EmployeBoutique e)
-        {
-            if (!PeutArmer(e)) { SonsInterface.Sons.commun.refus.Jouer(); return; }
-            Argent.Depenser(PrixArmer);
-            e.arme = true;
-            PlaytestTracker.NoterAchat($"Arme : {e.nom}", 1, PrixArmer);
-            MenuBoucher.JouerSonVente();
-            Noter($"{e.nom} est armé ({PrixArmer} $)");
         }
 
         // DONNER UNE DE SES ARMES (2026-11-30, Benjamin : « je ne suis pas fan de payer pour armer l'employé ; une case où on peut ajouter

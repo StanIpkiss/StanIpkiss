@@ -2,7 +2,7 @@
 
 Dossier : `Assets/Ranch/Scripts/Systeme/` (`Temps`, `CycleJourNuit`, `Pause`, `Sauvegarde`).
 Générateur : `ConstructeurJourNuit` (soleil, lune, ciel procédural, lit, bilan, heure).
-Relu le 2026-11-18 (messages du téléphone sauvés, nom des jours) ; avant : 2026-11-17 (corrections de l'audit : terrains Fox, véhicules achetés, coffres posés, équipement du cheval, garde-robe, prêt, passage tutoriel → carte ;
+Relu le 2026-12-02 (audit : chevaux de la scène vendus, racket des commerces) ; 2026-11-18 (messages du téléphone sauvés, nom des jours) ; avant : 2026-11-17 (corrections de l'audit : terrains Fox, véhicules achetés, coffres posés, équipement du cheval, garde-robe, prêt, passage tutoriel → carte ;
 puis relecture : copie de la partie de la carte avant celle du tutoriel, reprise coupée, John déjà placé, clé d'EditorPrefs morte retirée).
 
 ## LatenceAudio (tampon audio)
@@ -186,7 +186,10 @@ de tout ce qui compte.
 - **Chevaux** (`ChevalSauve`, `Chevaux/ChevalSauvegarde.cs`) : place, faim, soif, santé, endurance, sauvage ou non, morphologie, race, sexe,
   âge, compétences et fatigue (`EducationCheval.Sauver`), saleté et humidité par zone (`Salissure.Sauver`), pelage (`Pelage.Restaurer`), licol,
   selle (celle de la scène reprise sur son support, ou une achetée refaite). Chacun retrouvé par chemin et nom, sinon nom au plus près.
-  Joueur sauvé en selle : posé à côté de son cheval.
+  Joueur sauvé en selle : posé à côté de son cheval. Les chevaux DE LA SCÈNE vendus (`Partie.chevauxVendus`, « chemin|nom », audit
+  2026-12-02) sont retirés au chargement ; un cheval acheté vendu n'est simplement plus dans la sauvegarde.
+- **Le racket de chaque commerce** (`CommerceSauve.racket`, `racketHumiliations` ; audit 2026-12-02) : l'état qui dure (payé, défendu,
+  puni, reculé) et les humiliations ; une visite en cours repart au calme (la caisse telle qu'elle était) ; -1 = ancienne partie.
   **La séance d'éducation en cours** (Benjamin : « très important ») reprend au chargement (`EducationCheval.ReprendreSeance`) : il faut
   retourner sur son lieu ; ce qui était fait est gardé (manches et leurs résultats ; objets atteints et erreurs ; prises et erreurs ; ballons
   rentrés, remis dans l'enclos, et le temps restant). Pas gardé : un cabrage ou un lancer en plein milieu (refait), les cabrages tirés au sort.

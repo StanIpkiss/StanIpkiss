@@ -22,6 +22,14 @@ namespace Ranch
 
         public RaceCheval Race => race;
 
+        // (2026-12-02) un cheval ACHETÉ chez l'éleveur (EleveurChevaux) : sa race choisie, il est au joueur ; la sauvegarde le recrée.
+        public bool Achete { get; set; }
+        public void MarquerAchete(RaceCheval r)
+        {
+            race = r;
+            Achete = true;
+        }
+
         public SexeCheval Sexe
         {
             get

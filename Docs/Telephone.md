@@ -1,6 +1,6 @@
 # Le téléphone de John
 
-Relu le 2026-11-29 (employés des boutiques : contacts et messages du racket) ; 2026-11-27 (message du 2e pâturage) ; 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
+Relu le 2026-12-02 (audit : zone de la carte commune `ZoneDuMonde`, boutiques classées par ce qu'elles vendent, `CarteIllustree` dans `Editor/`) ; 2026-11-29 (employés des boutiques : contacts et messages du racket) ; 2026-11-27 (message du 2e pâturage) ; 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
 compile ; pas vu en jeu.
 
 ## Ce que Benjamin a décidé (2026-11-18)
@@ -64,27 +64,96 @@ Console, à chaque changement : « message des 2 enclos : N enclos à John (pât
 « Si tu vois que tu t'en sors pas trop tout seul, tu peux aller recruter une personne pour ton terrain. » ; bouton « Téléphone : écrire
 le message du 2e pâturage ». Sauvé avec les autres messages reçus. Console : « message de Stanley au 2e pâturage (N pâturages à John) ».
 
+## Les sortes de messages et les contacts : déclarés par leur système (audit 2026-12-02)
+
+`TelephoneJoueur` ne connaît plus les boutiques, les Hill ni la banque. Chaque système déclare au chargement du jeu
+(`[RuntimeInitializeOnLoadMethod]`) sa **sorte de message** (`TelephoneJoueur.Declarer(new SorteMessage { prefixe, contact, bulles })` :
+les clés qui commencent par ce préfixe, qui l'envoie, ses bulles) et ses **contacts** (`DeclarerContacts(ordre, ajouter)`). Déclarés :
+`MessagesBanque` (Clans : `banque_retard|…`, contact « Hill National Bank », ordre 10), `ContactsEmployes` (Employes : chaque employé
+recruté, 20), `MessagesVolHill` (Clans : `vol_hill|…`), `MessagesBoutique` (Commerces : `boutique|…`, `Envoyer`, et les employés des
+boutiques, 30). Stanley reste le premier contact ; ses messages sont des graphes (`GrapheDe`). **Un nouveau message** : une petite classe
+statique dans le dossier de son système, qui déclare sa sorte ; rien à changer dans le téléphone. Les clés déjà sauvées ne changent pas.
+
 ## Les messages de la banque (2026-11-18)
 
-Contact **« Hill National Bank »** (`ContactBanque`) : un message à chaque échéance manquée (voir `Dette.md`, « Le retour d'une échéance
+Contact **« Hill National Bank »** (`MessagesBanque.Contact`) : un message à chaque échéance manquée (voir `Dette.md`, « Le retour d'une échéance
 manquée »). Clé `banque_retard|semaine|manqué|pénalité|à payer|jour limite` (les chiffres y sont gardés, sauvés avec les messages) ; ses
-trois bulles sont écrites par le code (`BullesRetardBanque`), pas dans l'éditeur de dialogues.
+trois bulles sont écrites par le code (`MessagesBanque`), pas dans l'éditeur de dialogues.
 
 ## Les employés (2026-11-25)
 
 `TelephoneJoueur.Contacts` : Stanley, la banque, puis **chaque employé recruté** (son `Nom`) ; renvoyé ou démissionnaire, il n'y est plus (ses anciens
 messages reviennent s'il est repris). La page se refait quand la liste change ; au-delà de 6 contacts, les lignes se serrent. Message « les Hill volent »
-d'un employé : clé `vol_hill|nom|jour|loyal|bêtes`, bulles par le code (`BullesVolHill`) ; qui l'envoie : `VolDeBetes.md`, « Prévenir ».
+d'un employé : clé `vol_hill|nom|jour|loyal|bêtes`, bulles par le code (`MessagesVolHill`) ; qui l'envoie : `VolDeBetes.md`, « Prévenir ».
 
 ## Les employés des boutiques (2026-11-29)
 
 Benjamin : « les messages, je t'ai dit que ça va dans le téléphone ; quand on recrute un employé, on a le contact ; je ne veux pas juste
 un message en interface, je veux un message dans les messages des contacts ». `Contacts` : aussi **chaque employé d'une boutique du
 joueur** (`CommerceAVendre.Equipe` des commerces achetés, pas en route ; le commerçant d'origine compris). Messages du racket
-(`RacketClan.Prevenir`) : `EnvoyerBoutique(employé, sorte, clan, montant)`, clé `boutique|nom|numéro|sorte|clan|montant` (le numéro
-rend chaque message unique), bulles par le code (`BullesBoutique`) : « arrivent » (le clan est là, joueur loin), « caisse » (ils ont
+(`RacketClan.Prevenir`) : `MessagesBoutique.Envoyer(employé, sorte, clan, montant)`, clé `boutique|nom|numéro|sorte|clan|montant` (le numéro
+rend chaque message unique), bulles par le code (`MessagesBoutique`) : « arrivent » (le clan est là, joueur loin), « caisse » (ils ont
 vidé la caisse : combien), « part » (la part de la semaine prise : combien), « arme » (il les a fait partir). Sauvés avec les autres
 messages. **Règle : un PNJ qui prévient le joueur lui écrit sur le téléphone, jamais une ligne à l'écran.**
+
+## L'appli Carte (2026-12-02, compile, pas vue en jeu)
+
+Benjamin : « que je voie tous les commerces d'un coup d'œil, pour y aller facilement » → une appli du téléphone (`Docs/BoucleJouable.md`).
+3e icône de l'accueil, « Carte » (vert, trois plis et une épingle). **Le téléphone passe à l'HORIZONTALE au milieu de l'écran**
+(Benjamin, 1er essai : « il faut que le téléphone se mette horizontal et qu'on voie la map au milieu de l'écran ») : l'écran est couché
+(largeur et hauteur échangées) et agrandi ×2,6 (`AgrandiCarte`), il tourne d'un quart de tour depuis le coin jusqu'au milieu en 0,35 s
+(`DureeTourner`) ; la flèche de retour le redresse, puis l'accueil. Le téléphone tenu se couche aussi (`Telephone.positionHorizontale`,
+`rotationHorizontale`, sur le prefab, suivant `EcranTelephone.Horizontal`). `CarteTelephone` (`Scripts/UI`) : **TOUTE la carte au
+départ** (Benjamin, deux fois : « la carte, c'est TOUT : la colline en haut à gauche, le désert ; arrête de me faire le centre-ville » ;
+2e essai raté : seuls les repères ACTIFS comptaient, la colline des Fox et ses terrains sortaient du cadre) : `ZoneDuJeu` = l'union,
+objets inactifs compris, des `RepereCarte` et des territoires des clans + 200 m (la photo vue du ciel validée : x −750 à 452, z −890 à
+420), de la zone de l'agence des Fox (`MenuAgenceFox.ZoneCarte`, validée), de chaque terrain à vendre, chaque propriété et chaque lieu
++ 80 m (calcul commun avec la carte illustrée et la photo vue du ciel : `ZoneDuMonde.Calculer`, `Scripts/UI`) ; la console l'écrit à chaque ouverture (« carte du téléphone : toute la carte x … à …, z … à … ; N lieux (à toi, à vendre, dont
+terrains) ») ; la carte de l'agence des Fox si elle couvre tout, sinon dessinée en
+jeu (`CarteDessinee`, elle apparaît au fur et à mesure) ; **glisser (clic gauche maintenu) déplace, la molette zoome** autour de la souris
+(jusqu'à 0,35 m par pixel ; jamais plus loin que toute la carte). **Chaque lieu : un BADGE** (3e version, Benjamin : « les icônes, on
+n'arrive pas à comprendre ce que c'est ; quand on clique, on ne sait pas ce que c'est ») : un disque cerclé de blanc, de la couleur de sa
+catégorie, avec le PICTOGRAMME de ce qu'il est (dessinés par code, `IconesBoucher` / `IconesCarte`, vérifiés en image avant) : cuisse
+(boucher), couperet (abattoir), tête de bœuf (marché aux bêtes), sac de grain (Reed, magasin d'alimentation), marteau (quincaillerie),
+fer à cheval (sellerie), seau (matériel agricole), voiture (Beckwood Trucks), clé (agence des Fox), clôture (pâturages), colonnes
+(banque), boutique (commerces achetables), maison (ton ranch), clôture aussi pour les terrains de l'agence, drapeau (clans) ; **ce qui
+est À TOI a UNE couleur** (orange : ton ranch, tes terrains, tes commerces ; Benjamin : « un commerce à lui, la même couleur qu'un terrain
+à lui ») et **ce qui est À VENDRE une autre** (bleu-vert : les terrains de l'agence des Fox, `TerrainAVendre`, et les commerces
+achetables ; leur fiche dit la taille et le prix pour toi, ou « les Fox refusent ») ; **son nom dans une étiquette sombre** (Benjamin : « pas de liste à droite, les noms en haut de l'icône »),
+sur un calque au-dessus de TOUS les badges, au-dessus du sien, sinon dessous, à droite, à gauche : jamais sur un badge ni sur une autre
+étiquette ; sans place : cachée, elle revient en zoomant ; par importance (à toi, vendre, acheter, nourriture, banque, terrains,
+matériel, clans, à vendre) ; survolé : le badge grossit et son étiquette est toujours là. Vue de loin, les badges sont un peu plus petits. John : une flèche bleue tournée là où il regarde. **Un clic sur un badge (sans
+glisser) ouvre sa FICHE** en bas à gauche : le pictogramme en grand, la catégorie, le nom, ce qu'on y fait (« Achète tes bêtes selon leur
+qualité. » ; ton commerce : ce qu'il y a dans la caisse ; à vendre : son prix pour toi), la distance, et **« Y aller »** (vert) qui pose
+le REPÈRE (l'icône de la boussole comme une tâche suivie, un anneau orange sur la carte) ; « Enlever le repère » (rouge) le retire ; un
+clic ailleurs sur la carte ferme la fiche ; à moins de 15 m du repère : effacé. Les lieux sont trouvés dans la scène à chaque ouverture
+(`CarteTelephone.Lister`) ; chaque boutique est classée par CE QU'ELLE VEND (`Boutique.Vend` : selle, licol, longe, brosse → sellerie ;
+abreuvoirs, râtelier → matériel agricole ; des véhicules → Beckwood Trucks ; `MenuBoutiqueTutoriel.VendDeLaNourriture` → Reed), plus par
+son titre (audit 2026-12-02 : renommée, elle perdait son icône) : acheteurs de bêtes (boucher, abattoir : « Vendre tes bêtes »), marchands à boutique (`VendeurMenu` : marché aux
+bêtes, Reed et magasin d'alimentation : « Nourriture et graines », quincaillerie, sellerie, matériel agricole, Beckwood Trucks : « Matériel
+et véhicules », agence des Fox et vendeur de pâturages : « Terrains »), la banque (`Dette.NomBanque`), les commerces achetables (« Tes
+commerces » / « Commerces à vendre »), les clans (bureau des Fox, ranch des Reed). Sauvé : `Partie.repereCarte` / `repereCarteNom`.
+
+### La carte au niveau de la maquette validée (2026-12-02, compile, pas vue en jeu)
+
+Maquette : https://claude.ai/artifact/3dXkExXvEZ4Q1Vz6MxxkXb (style de sa référence « Hampshire College », couleurs un peu moins vives).
+- **Le fond : la carte ILLUSTRÉE** (`CarteIllustree`, `Editor/Outils` : jamais appelée en jeu, le jeu lit l'image), dessinée UNE FOIS par « Ranch > Carte > **Dessiner la carte
+  illustrée (carte ouverte)** » (`Editor/Outils/DessinCarteIllustree.cs`, 3 072 px, `Genere/Carte/CarteIllustree.png`, relié à
+  `ReglagesRanch > Carte du téléphone` : `carteIllustree`, `zoneCarteIllustree`). Toute la vallée (repères et territoires + 100 m, terrains
+  à vendre, propriétés, zone de l'agence ; objets cachés compris). Le sol d'après la peinture du terrain (palette douce, léger relief, PAS
+  de courbes de niveau) ; les sous-bois (la densité d'arbres, floutée, assombrit) ; l'eau, les routes grises (bord plus foncé), le béton, la
+  terre (classés comme la carte de l'agence : `CarteDessinee.Classer`) ; chaque bâtiment en léger relief (toit de la couleur de son
+  matériau, mur de face au sud, ombre au sud-est) ; un DESSIN sur chaque arbre planté (arbres du terrain d'après le nom de leur prefab :
+  feuillu, sapin, cactus ; sapins posés en objets), un par case de 8 m ; des montagnes dessinées (neige sur les plus hautes) au-dessus de
+  la médiane + 60 m. Sans image : la carte de l'agence, sinon dessinée en jeu.
+- **Les terrains en PARCELLES** à leur taille : `TerrainAVendre` (à vendre : bleu-vert, bords en pointillés ; achetés : orange) et tes
+  propriétés (`ZoneRanch.DuJoueurToutes`, orange) ; un piquet blanc à chaque coin. Leur badge : « Terrain B · 85 × 58 m ».
+- **Les panneaux des lieux** : chaque `RepereCarte`, sur un petit panneau vert à poteau (les clans : « Villa des Fox », « Domaine des
+  Hill », « Ranch des Reed ») ; **Beckwood sur une banderole rouge** ; cachés s'ils gênent un badge ou une étiquette (reviennent en zoomant).
+- **Nouveaux badges** : la **maison de Stanley** (catégorie Famille, au repère de sa ferme), les clans à leurs repères (drapeau).
+- **Les pictogrammes centrés** dans leur rond (`Cadrage` : leur vraie forme mesurée une fois). **John : sa flèche seule** (liseré blanc).
+- Couleurs des catégories : celles de la maquette (Vendre, Acheter, Nourriture, Matériel, Terrains, Banque, Famille, À toi, À louer /
+  à vendre, Clans).
 
 ## Préparer (une fois)
 

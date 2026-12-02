@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: ClientCommerce_EarlDawson
+  m_EditorClassIdentifier: 
+  nom: Earl Dawson
+  identifiant: 50e3df722b3c
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: 3d19098f38bdcb44e854ef48fd906fbd, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: e7dc4ada3bc9dd443abcbd0668ba24c0, type: 3}
+  clan: 0
+  tete: {fileID: 919132149155446097, guid: 45ccbd9c4b637ac448cb9877307179fd, type: 3}
+  haut: {fileID: 919132149155446097, guid: 59ce01a3378c51741bd0bf243fa68584, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: 2305b2bf70045974e9825e3b9b078670, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: 81155d46a28900f46ba286ddf367ad19, type: 3}
+  chapeau: {fileID: 919132149155446097, guid: 2c8118e9c7c852f4eaa7f88152227e39, type: 3}
+  cheveux: {fileID: 0}
+  barbe: {fileID: 0}
+  lunettes: {fileID: 0}
+  peau: 2
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.5411765, g: 0.5294118, b: 0.50980395, a: 1}
+  couleurHaut: {r: 0.18039216, g: 0.22745098, b: 0.33333334, a: 1}
+  couleurPantalon: {r: 0.24705882, g: 0.3529412, b: 0.47843137, a: 1}
+  couleurChaussures: {r: 0.5411765, g: 0.39215687, b: 0.2509804, a: 1}
+  couleurChapeau: {r: 0, g: 0, b: 0, a: 0}
+  taille: 1.0481195
+  corpulence: 0.4426453
+  carrure: -0.17394534
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

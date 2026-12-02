@@ -16,9 +16,21 @@ namespace Ranch
     // Créé tout seul (un canvas par-dessus le jeu) ; polices et formes de StyleRanch ; sons de l'interface (survol, clic).
     public class EcranTelephone : MonoBehaviour
     {
-        enum Page { Accueil, Taches, Contacts, Conversation }
+        enum Page { Accueil, Taches, Contacts, Conversation, Carte }
 
         const float Largeur = 330f, Hauteur = 560f, Marge = 40f, DureeFondu = 0.2f;
+        // (2026-12-02) la page Carte : le téléphone passe à l'HORIZONTALE, au milieu de l'écran, en grand (Benjamin : « il faut que le
+        // téléphone se mette horizontal et qu'on voie la map sur le téléphone, au milieu de l'écran ») : l'écran est retourné (largeur et
+        // hauteur échangées) et agrandi de `AgrandiCarte` ; il tourne d'un quart de tour en venant du coin (DureeTourner).
+        const float AgrandiCarte = 2.6f, DureeTourner = 0.35f;
+        static readonly Color CouleurCarte = new Color(0.36f, 0.7f, 0.42f, 1f);
+        CarteTelephone carte;
+        Image coque;
+        float horizontal;      // 0 : debout dans le coin ; 1 : couché au milieu
+        bool veutHorizontal;
+
+        // Le téléphone tenu se couche avec l'écran (Telephone) : 0 à 1, adouci.
+        public static float Horizontal => instance && instance.visible && instance.page == Page.Carte ? Mathf.SmoothStep(0f, 1f, instance.horizontal) : 0f;
         static readonly Color Fond = new Color(0.07f, 0.08f, 0.09f, 0.97f), FondHaut = new Color(0.13f, 0.14f, 0.16f, 0.97f);
         static readonly Color Bord = new Color(0.02f, 0.02f, 0.02f, 1f), Blanc = new Color(1f, 1f, 1f, 0.95f), Gris = new Color(1f, 1f, 1f, 0.55f);
         static readonly Color Vert = new Color(0.3f, 0.78f, 0.45f, 1f), Rouge = new Color(0.9f, 0.27f, 0.25f, 1f);
@@ -90,11 +102,28 @@ namespace Ranch
         void Aller(Page p)
         {
             page = p;
+            // la carte : l'écran couché et agrandi (il tourne en venant du coin : Update) ; ailleurs, debout, sa taille normale
+            var taille = p == Page.Carte ? new Vector2(Hauteur, Largeur) * AgrandiCarte : new Vector2(Largeur, Hauteur);
+            veutHorizontal = p == Page.Carte;
+            if (p != Page.Carte) horizontal = 0f;
+            if (panneau.sizeDelta != taille)
+            {
+                panneau.sizeDelta = taille;
+                coque.sprite = StyleRanch.Relief(taille.x, taille.y, 38f, FondHaut, Fond, Bord, 0.18f);
+                titre.rectTransform.sizeDelta = new Vector2(taille.x - 120f, 44f);
+                heure.rectTransform.sizeDelta = new Vector2(taille.x - 40f, 30f);
+            }
             foreach (var kv in pages) kv.Value.gameObject.SetActive(kv.Key == p);
             barre.gameObject.SetActive(p != Page.Accueil);
-            titre.text = p == Page.Taches ? Langue.T("Tâches") : p == Page.Contacts ? Langue.T("Contacts") : p == Page.Conversation ? contact : "";
+            titre.text = p == Page.Taches ? Langue.T("Tâches") : p == Page.Contacts ? Langue.T("Contacts") : p == Page.Conversation ? contact
+                : p == Page.Carte ? Langue.T("Carte") : "";
             bullesAffichees = -1;
             if (p == Page.Contacts) RemplirContacts();
+            if (p == Page.Carte && carte)
+            {
+                Canvas.ForceUpdateCanvases();   // (la page à sa nouvelle taille avant la mise en page de la carte)
+                carte.Ouvrir();
+            }
         }
 
         void OuvrirConversation(string qui)
@@ -105,6 +134,7 @@ namespace Ranch
 
         void Retour()
         {
+            if (page == Page.Carte) { veutHorizontal = false; return; }   // il se redresse, puis l'accueil (Update)
             if (page == Page.Conversation) Aller(Page.Contacts);
             else Aller(Page.Accueil);
         }
@@ -114,11 +144,12 @@ namespace Ranch
         void Construire()
         {
             panneau = FabriqueUI.Rect("Téléphone", transform);
-            FabriqueUI.Placer(panneau, new Vector2(1f, 0f), new Vector2(-Marge, Marge), new Vector2(Largeur, Hauteur));
+            // (2026-12-02) placé par son centre (Update : dans le coin debout, au milieu couché pour la carte)
+            FabriqueUI.Placer(panneau, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(Largeur, Hauteur));
             groupe = panneau.gameObject.AddComponent<CanvasGroup>();
             groupe.alpha = 0f;
             groupe.blocksRaycasts = false;
-            var coque = panneau.gameObject.AddComponent<Image>();
+            coque = panneau.gameObject.AddComponent<Image>();
             coque.sprite = StyleRanch.Relief(Largeur, Hauteur, 38f, FondHaut, Fond, Bord, 0.18f);
 
             heure = FabriqueUI.Texte(panneau, "Heure", "", 20, TextAnchor.MiddleCenter, Blanc);
@@ -145,6 +176,9 @@ namespace Ranch
             pages[Page.Taches] = NouvellePage("Tâches", -104f);
             ConstruireContacts();
             pages[Page.Conversation] = NouvellePage("Conversation", -104f);
+            pages[Page.Carte] = NouvellePage("Carte", -104f);
+            carte = pages[Page.Carte].gameObject.AddComponent<CarteTelephone>();
+            carte.Construire(pages[Page.Carte]);
             Aller(Page.Accueil);
 
             // L'icône d'un message non lu, téléphone rangé : une bulle blanche sur un carré vert.
@@ -193,6 +227,17 @@ namespace Ranch
             FabriqueUI.Placer(epaules.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -16f), new Vector2(46f, 22f));
             pastilleContacts = Pastille(contacts.transform, new Vector2(42f, 42f));
             contacts.onClick.AddListener(() => Aller(Page.Contacts));
+            // Carte (2026-12-02) : un pli de carte (trois bandes) et une épingle.
+            var appCarte = Application(accueil, "Carte", CouleurCarte, new Vector2(-62f, -170f));
+            for (int i = 0; i < 3; i++)
+            {
+                var bande = FabriqueUI.Panneau(appCarte.transform, "Pli", new Color(1f, 1f, 1f, i == 1 ? 0.75f : 0.95f));
+                FabriqueUI.Placer(bande.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-18f + i * 18f, -4f), new Vector2(16f, 40f));
+            }
+            var epingle = FabriqueUI.Panneau(appCarte.transform, "Epingle", Rouge);
+            epingle.sprite = StyleRanch.Relief(18f, 18f, 9f, Color.white, new Color(0.85f, 0.85f, 0.85f), new Color(0f, 0f, 0f, 0.5f), 0.3f);
+            FabriqueUI.Placer(epingle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(8f, 18f), new Vector2(18f, 18f));
+            appCarte.onClick.AddListener(() => Aller(Page.Carte));
         }
 
         // Une icône d'application : un carré arrondi coloré (cliquable) et son nom dessous.
@@ -310,7 +355,28 @@ namespace Ranch
             montre = Mathf.MoveTowards(montre, visible ? 1f : 0f, dt / DureeFondu);
             groupe.alpha = montre;
             groupe.blocksRaycasts = groupe.interactable = visible;
-            panneau.anchoredPosition = new Vector2(-Marge, Marge - (1f - Mathf.SmoothStep(0f, 1f, montre)) * 60f);
+            // la place : debout dans le coin en bas à droite ; pour la carte, il tourne d'un quart de tour jusqu'au milieu, en grand
+            var ecran = ((RectTransform)transform).rect.size;
+            var coin = new Vector2(ecran.x / 2f - Marge - Largeur / 2f, -ecran.y / 2f + Marge + Hauteur / 2f);
+            float monte = (1f - Mathf.SmoothStep(0f, 1f, montre)) * 60f;
+            if (page == Page.Carte)
+            {
+                horizontal = Mathf.MoveTowards(horizontal, veutHorizontal ? 1f : 0f, dt / DureeTourner);
+                if (!veutHorizontal && horizontal <= 0f) Aller(Page.Accueil);   // redressé : l'accueil
+            }
+            if (page == Page.Carte)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, horizontal);
+                panneau.anchoredPosition = Vector2.Lerp(coin, Vector2.zero, t) - new Vector2(0f, monte);
+                panneau.localRotation = Quaternion.Euler(0f, 0f, 90f * (1f - t));
+                panneau.localScale = Vector3.one * Mathf.Lerp(1f / AgrandiCarte, 1f, t);
+            }
+            else
+            {
+                panneau.anchoredPosition = coin - new Vector2(0f, monte);
+                panneau.localRotation = Quaternion.identity;
+                panneau.localScale = Vector3.one;
+            }
 
             bool iconeVue = notifie && montre < 0.01f;
             if (icone.gameObject.activeSelf != iconeVue) icone.gameObject.SetActive(iconeVue);
@@ -339,6 +405,7 @@ namespace Ranch
             else if (page == Page.Conversation && !TelephoneJoueur.Contacts.Contains(contact)) Aller(Page.Contacts);
             if (page == Page.Taches) MettreAJourTaches();
             else if (page == Page.Conversation) MettreAJourConversation();
+            else if (page == Page.Carte && carte) carte.MettreAJour();
         }
 
         // Une ligne par tâche en cours : sa phrase (sur deux lignes au besoin) et, à droite, l'interrupteur « suivie » (Benjamin : « que le

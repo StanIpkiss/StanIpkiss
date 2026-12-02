@@ -9,7 +9,7 @@ namespace Ranch
     // courte scène). Une feuille de contrat devant lui (style des fiches : papier, Merriweather + Source Sans 3) ; il trace sa signature à
     // la souris sur la ligne « Signature » (bouton gauche maintenu) ; « Effacer » : il recommence ; « Valider » (allumé quand il y a assez
     // d'encre) : la signature est faite ; Échap ou [E] : il renonce (rien n'est acheté). Aucun texte d'aide : la ligne et les boutons suffisent.
-    public class SignatureContrat : MonoBehaviour
+    public class SignatureContrat : FenetreModale
     {
         const int Largeur = 640, Hauteur = 170;          // la zone d'encre (pixels de sa texture)
         const float EncreMin = 260f;                     // longueur tracée (pixels de la zone) pour que ça compte
@@ -20,7 +20,6 @@ namespace Ranch
         static SignatureContrat ouverte;
         public static bool Ouverte => ouverte;
 
-        Mains mains;
         System.Action signe, abandonne;
         RectTransform zone;
         Texture2D encre;
@@ -103,13 +102,7 @@ namespace Ranch
             valider.interactable = false;
             FabriqueUI.AssurerClics(canvas);
 
-            mains.MiniJeuEnCours = true;
-            mains.MenuOuvert = true;
-            mains.Joueur.RegardBloque = true;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-            InterfaceJeu.Masquer(true);
-            SonsInterface.Ouverture();
+            PrendreLaMain(mains);
         }
 
         Button effacer, valider;
@@ -147,13 +140,8 @@ namespace Ranch
             if (valider) valider.interactable = false;
         }
 
-        static TextMeshProUGUI Ecrire(RectTransform parent, string nom, string contenu, int taille, TMP_FontAsset police, Vector2 position, Vector2 dimension)
-        {
-            var t = FabriqueUI.Texte(parent, nom, contenu, taille, TextAnchor.MiddleCenter, Brun);
-            if (police) t.font = police;
-            FabriqueUI.Placer(t.rectTransform, new Vector2(0.5f, 0.5f), position, dimension);
-            return t;
-        }
+        static TextMeshProUGUI Ecrire(RectTransform parent, string nom, string contenu, int taille, TMP_FontAsset police, Vector2 position, Vector2 dimension) =>
+            FabriqueUI.TexteCentre(parent, nom, contenu, taille, Brun, police, position, dimension);
 
         void Update()
         {
@@ -219,16 +207,7 @@ namespace Ranch
         void Terminer(bool ok)
         {
             if (ouverte == this) ouverte = null;
-            if (mains)
-            {
-                mains.MiniJeuEnCours = false;
-                mains.MenuOuvert = false;
-                mains.Joueur.RegardBloque = false;
-            }
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-            InterfaceJeu.Masquer(false);
-            if (!ok) SonsInterface.Fermeture();
+            RendreLaMain(!ok);
             var fait = ok ? signe : abandonne;
             Destroy(gameObject);
             if (encre) Destroy(encre);

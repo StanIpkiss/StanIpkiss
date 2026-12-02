@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/ClientCommerce_GusTurner.asset ».
+title: ClientCommerce_GusTurner
+---
+<<oublier_cartes>>
+<<jump ClientCommerce_GusTurner__normal>>
+===
+title: ClientCommerce_GusTurner__normal
+---
+<<jump ClientCommerce_GusTurner_c6>>
+===
+title: ClientCommerce_GusTurner_c3
+---
+<<retenir_carte "ClientCommerce_GusTurner_c3">>
+Gus Turner: Bonjour. Je fais juste mes courses. #qui:fa94166bcb41
+-> Bonne journée.
+    <<jump ClientCommerce_GusTurner_c5>>
+-> …
+    <<jump ClientCommerce_GusTurner_c4>>
+===
+title: ClientCommerce_GusTurner_c4
+---
+<<stop>>
+===
+title: ClientCommerce_GusTurner_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: ClientCommerce_GusTurner_c6
+---
+<<if connait_nom()>>
+    <<jump ClientCommerce_GusTurner_c7>>
+<<else>>
+    <<jump ClientCommerce_GusTurner_c3>>
+<<endif>>
+===
+title: ClientCommerce_GusTurner_c7
+---
+<<retenir_carte "ClientCommerce_GusTurner_c7">>
+Gus Turner: Encore vous ? Belle journée, hein ? #qui:fa94166bcb41
+-> Oui.
+    <<jump ClientCommerce_GusTurner_c9>>
+-> …
+    <<jump ClientCommerce_GusTurner_c8>>
+===
+title: ClientCommerce_GusTurner_c8
+---
+<<stop>>
+===
+title: ClientCommerce_GusTurner_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: ClientCommerce_GusTurner__fin
+---
+<<stop>>
+===

@@ -1,7 +1,7 @@
 # Interface : HUD, menus, fiches, boussole
 
 Dossier : `Assets/Ranch/Scripts/UI/`. Textes en TextMeshPro, tous passés par `Langue.T` (voir `Langue.md`).
-Relu le 2026-11-30 (dialogue fermé par un combat ; sa taille à retravailler) ; 2026-11-29 (paroles en jeu essayées et retirées) ; avant : 2026-11-18 (tâches suivies : objectifs avec un lieu, boussole) ; avant : 2026-11-17 (audit : sons manquants, textes d'aide retirés, canvas des menus).
+Relu le 2026-12-02 (audit : `FenetreModale`, `FabriqueUI.Ligne` et `TexteCentre`) ; 2026-11-30 (dialogue fermé par un combat ; sa taille à retravailler) ; 2026-11-29 (paroles en jeu essayées et retirées) ; avant : 2026-11-18 (tâches suivies : objectifs avec un lieu, boussole) ; avant : 2026-11-17 (audit : sons manquants, textes d'aide retirés, canvas des menus).
 
 ## Règles de Benjamin (toujours valables)
 
@@ -151,7 +151,8 @@ d'essai pour voir le rendu, puis le cheval ; validé, elle a remplacé la roue p
 
 ## Les autres écrans
 
-- **FabriqueUI** (statique) : `Rect`, `Placer`, `Etirer`, `Texte`, `Contourer`, `Panneau`, `Bouton`, `Alignement`, `AssurerClics`.
+- **FabriqueUI** (statique) : `Rect`, `Placer`, `Etirer`, `Texte`, `TexteCentre` (texte centré, police, place et taille), `Ligne` (la ligne de texte des menus de commerce : sans retour, titres en gras ; MenuBoucher, MenuCommerce, CarteAgenceFox, MenuRappelVehicule), `Contourer`, `Panneau`, `Bouton`, `Alignement`, `AssurerClics`.
+- **FenetreModale** (base, audit 2026-12-02) : une fenêtre créée par code qui prend la main (`PrendreLaMain(mains)` : souris libre, regard arrêté, `MiniJeuEnCours`, `MenuOuvert`, HUD caché par `InterfaceJeu.Masquer`, son d'ouverture) et la rend une fois (`RendreLaMain(son)`), même détruite sans être fermée (`OnDestroy`, un changement de scène : le HUD restait caché). `ChoixAmenagement` et `SignatureContrat` en héritent ; une nouvelle fenêtre de ce genre aussi.
 - **CouleursTexte** : couleurs des textes enrichis (Ok vert, Manque rouge clair, Danger, Attention orange, Libelle beige, Or).
 - **Pancartes** : toute pancarte tenue se lit pareil (caméra en plongée, interface cachée, planche qui flotte) : voir `Pancartes.md`. **FichePancarte** : pâturage (nom, niveau, occupants/max, bêtes ; `betesVisibles` à la fois, la molette fait défiler : seuls « 1–4 sur 9 » et les flèches ▲ ▼ l'écrivent, plus « molette pour défiler ») ; poulailler (poules/max, œufs, niveau des mangeoires et abreuvoirs, poules).
 - **MenuStockage** + **CaseGlissable** : voir `Stockage.md`.

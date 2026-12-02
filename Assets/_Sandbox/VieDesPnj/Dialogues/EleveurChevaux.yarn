@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/EleveurChevaux.asset ».
+title: EleveurChevaux
+---
+<<oublier_cartes>>
+<<jump EleveurChevaux__normal>>
+===
+title: EleveurChevaux__normal
+---
+<<jump EleveurChevaux_c6>>
+===
+title: EleveurChevaux_c3
+---
+<<retenir_carte "EleveurChevaux_c3">>
+Éleveur de chevaux: Bonjour {nom_joueur()}. Mes chevaux sont débourrés, prêts à monter. Et j'ai des écuries pour les loger. #qui:89742dd952f6
+-> Voir les chevaux
+    <<jump EleveurChevaux_c5>>
+-> Non, au revoir.
+    <<jump EleveurChevaux_c4>>
+===
+title: EleveurChevaux_c4
+---
+<<stop>>
+===
+title: EleveurChevaux_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: EleveurChevaux_c6
+---
+<<if connait_nom()>>
+    <<jump EleveurChevaux_c7>>
+<<else>>
+    <<jump EleveurChevaux_c3>>
+<<endif>>
+===
+title: EleveurChevaux_c7
+---
+<<retenir_carte "EleveurChevaux_c7">>
+Éleveur de chevaux: Ah, {nom_joueur()}. Un autre cheval ? #qui:89742dd952f6
+-> Voir les chevaux
+    <<jump EleveurChevaux_c9>>
+-> Pas aujourd'hui.
+    <<jump EleveurChevaux_c8>>
+===
+title: EleveurChevaux_c8
+---
+<<stop>>
+===
+title: EleveurChevaux_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: EleveurChevaux__fin
+---
+<<stop>>
+===

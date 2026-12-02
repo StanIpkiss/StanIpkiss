@@ -110,6 +110,32 @@ namespace Ranch
 
         public EmpriseOrientee EmpriseActuelle => EmpriseDe(transform.position, transform.eulerAngles.y, centreEmprise, emprise);
 
+        // L'emprise au sol d'un modèle (dans son repère, en X et Z) : la boîte de ses maillages, plus 0,5 m tout autour ; sans maillage,
+        // 6 × 6 m. Pour un bâtiment créé en jeu, dont le prefab n'a pas d'emprise (bâtiments achetés, maison d'un terrain acheté) ; avant
+        // l'audit du 2026-12-02 : Grange.EmpriseDe.
+        public static void EmpriseDe(GameObject modele, out Vector2 centre, out Vector2 taille)
+        {
+            var racine = modele.transform.worldToLocalMatrix;
+            bool vide = true;
+            var boite = new Bounds();
+            foreach (var filtre in modele.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (!filtre.sharedMesh) continue;
+                var b = filtre.sharedMesh.bounds;
+                var m = racine * filtre.transform.localToWorldMatrix;
+                for (int i = 0; i < 8; i++)
+                {
+                    var coin = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    var p = m.MultiplyPoint3x4(coin);
+                    if (vide) { boite = new Bounds(p, Vector3.zero); vide = false; }
+                    else boite.Encapsulate(p);
+                }
+            }
+            if (vide) { centre = Vector2.zero; taille = new Vector2(6f, 6f); return; }
+            centre = new Vector2(boite.center.x, boite.center.z);
+            taille = new Vector2(boite.size.x + 1f, boite.size.z + 1f);
+        }
+
         // Pose l'élément ailleurs ; ce qu'il contient suit le même déplacement.
         public void Poser(Vector3 position, float rotationY)
         {
@@ -124,6 +150,9 @@ namespace Ranch
                     if (bete.Paturage == paturage && !bete.AvecLeJoueur) bete.Teleporter(Suivre(bete.transform.position), tour * bete.transform.rotation);
             var poulailler = GetComponent<Poulailler>();
             if (poulailler) poulailler.SuivreDeplacement(Suivre, tour);
+            // un bâtiment acheté emmène ce qu'il contient (une écurie : les chevaux de ses box ; BatimentAchete.SuivreDeplacement)
+            var batiment = GetComponent<BatimentAchete>();
+            if (batiment) batiment.SuivreDeplacement(Suivre, tour);
             var joueur = FindAnyObjectByType<Joueur>();
             if (joueur && avant.Contient(new Vector2(joueur.transform.position.x, joueur.transform.position.z)))
             {
@@ -139,6 +168,60 @@ namespace Ranch
             foreach (var vehicule in FindObjectsByType<Vehicule>(FindObjectsSortMode.None)) vehicule.SuivrePlace();
             // Un bâtiment posé ici : l'herbe ne traverse pas ses meshes (un pâturage, lui, garde son herbe).
             if (!paturage) HerbeTerrain.DegagerSous(transform);
+            AjusterSocle();
+        }
+
+        // ───── Le socle (2026-12-02, Benjamin : « mon terrain est sur une pente », « la maison n'est pas en accord avec le terrain ») ─────
+        // Un bâtiment est posé au plus HAUT du sol sous lui (rien ne s'enfonce) : sur une pente, son côté bas flotterait. Un socle de béton
+        // (ReglagesRanch.couleurSocle), sous son emprise, descend jusqu'au sol le plus bas : il est posé, pas suspendu. Pas pour un pâturage
+        // (ses clôtures). Refait à chaque pose ; rien sous 12 cm. Seulement en jeu (rien n'est ajouté à la scène).
+        Transform socle;
+        static Material materiauSocle;
+
+        void Start() => AjusterSocle();
+
+        public void AjusterSocle()
+        {
+            if (!Application.isPlaying || GetComponent<Paturage>()) return;
+            var e = EmpriseActuelle;
+            float bas = float.MaxValue;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 coin = e.Coin(i);
+                // un peu à l'intérieur : le socle est un peu plus petit que l'emprise (qui a une marge)
+                Vector2 dedans = Vector2.Lerp(coin, e.centre, 0.12f);
+                bas = Mathf.Min(bas, TerrainJeu.Sol(new Vector3(dedans.x, transform.position.y, dedans.y), transform.position.y));
+            }
+            bas = Mathf.Min(bas, TerrainJeu.Sol(new Vector3(e.centre.x, transform.position.y, e.centre.y), transform.position.y));
+            float profondeur = transform.position.y - bas;
+            if (profondeur < 0.12f)
+            {
+                if (socle) socle.gameObject.SetActive(false);
+                return;
+            }
+            if (!socle)
+            {
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cube.name = "Socle";
+                socle = cube.transform;
+                socle.SetParent(transform, false);
+                if (!materiauSocle)
+                {
+                    var r = ReglagesRanch.Charges;
+                    var shader = Shader.Find("Universal Render Pipeline/Lit");
+                    materiauSocle = shader ? new Material(shader) : new Material(cube.GetComponent<Renderer>().sharedMaterial);
+                    materiauSocle.color = r ? r.couleurSocle : new Color(0.55f, 0.53f, 0.5f);
+                }
+                cube.GetComponent<Renderer>().sharedMaterial = materiauSocle;
+            }
+            socle.gameObject.SetActive(true);
+            // dans le repère de l'objet (son échelle compensée) : sous l'emprise un peu réduite, du plancher (2 cm sous l'origine) au sol + 10 cm dedans
+            Vector3 echelle = transform.lossyScale;
+            Vector2 taille = emprise * 0.88f;
+            float hauteur = profondeur + 0.1f;
+            socle.localRotation = Quaternion.identity;
+            socle.localPosition = new Vector3(centreEmprise.x / echelle.x, (-0.02f - hauteur / 2f) / echelle.y, centreEmprise.y / echelle.z);
+            socle.localScale = new Vector3(taille.x / echelle.x, hauteur / echelle.y, taille.y / echelle.z);
         }
     }
 }

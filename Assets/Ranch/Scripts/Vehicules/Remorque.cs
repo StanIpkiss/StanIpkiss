@@ -5,9 +5,16 @@ namespace Ranch
     // La remorque à bétail (2 places). Elle est indépendante du pick-up : on recule le pick-up
     // devant elle et [E] l'accroche (elle suit alors le pick-up) ; [E] la décroche.
     // Accrochée ou non, on y fait monter les bêtes menées au licol, et descendre en les visant.
+    // (2026-12-02, Benjamin : « je ne peux pas l'accrocher sur le véhicule, elle reste en l'air ») : elle s'accroche à N'IMPORTE QUEL
+    // véhicule (le pick-up 4x4 de John n'est pas une Camionnette : il n'avait pas d'attelage) ; son attelage est le sien s'il en a un, sinon
+    // un point à l'arrière de sa carrosserie ; accrochée, elle suit le relief (essieu au sol, penchée) ; décrochée, elle se pose au sol.
     public class Remorque : MonoBehaviour, IInteractif, ITransportePoules
     {
+        [Tooltip("Le pick-up réglé d'avance (tutoriel). Vide : le véhicule garé devant elle.")]
         [SerializeField] Camionnette pickUp;
+        // Le véhicule devant elle (à qui elle s'accroche) ou auquel elle est accrochée.
+        Vehicule tracteur;
+        Transform attelageTracteur;
         [Tooltip("Point d'attache, à l'avant du timon : il vient se placer sur l'attelage du pick-up.")]
         [SerializeField] Transform attache;
         [Tooltip("Où se tiennent les bêtes transportées (une place par bête).")]
@@ -21,6 +28,8 @@ namespace Ranch
         [SerializeField, Min(0)] int poulesMax = 4;
 
         Bovin[] betes;
+        // (2026-12-02) les chevaux, une place de bête chacun (ChevalRemorque)
+        Cheval[] chevaux;
         Poule[] poules;
         Collider[] colliders;
 
@@ -29,7 +38,7 @@ namespace Ranch
         public int PlacesBetes => placesBetes != null ? placesBetes.Length : 0;
         // Les bêtes dans la remorque (cases vides : null).
         public Bovin[] Betes => betes;
-        public Collider CorpsPickUp => pickUp ? pickUp.Corps : corpsTracteur;
+        public Collider CorpsPickUp => tracteur ? tracteur.Corps : corpsTracteur;
         public Collider CorpsDuVehicule => CorpsPickUp;
 
         // Attelée pour de bon au véhicule de quelqu'un d'autre (les hommes des Hill : VolDeBetes) : elle en est l'enfant, le joueur ne la
@@ -52,6 +61,7 @@ namespace Ranch
         // Toutes les bêtes descendent, libres, derrière elle.
         public void ToutDecharger()
         {
+            for (int i = 0; i < chevaux.Length; i++) if (chevaux[i]) DechargerCheval(chevaux[i]);
             for (int i = 0; i < betes.Length; i++)
             {
                 if (!betes[i]) continue;
@@ -74,22 +84,63 @@ namespace Ranch
 
         void Awake()
         {
+            if (placesBetes == null) placesBetes = new Transform[0];   // (audit 2026-12-02 : une remorque sans places ne plante pas)
             betes = new Bovin[placesBetes.Length];
+            chevaux = new Cheval[placesBetes.Length];
             poules = new Poule[poulesMax];
             colliders = GetComponentsInChildren<Collider>();
         }
 
-        // Le pick-up roule à travers sa propre remorque sans s'y bloquer. Une remorque sans pick-up réglé (achetée chez Beckwood Trucks,
-        // 2026-11-14) prend celui de la scène.
+        // Le pick-up roule à travers sa propre remorque sans s'y bloquer. Sans pick-up réglé : le véhicule garé devant elle (ChercherPickUp).
         void Start()
         {
             if (corpsTracteur) return;
-            if (!pickUp) pickUp = FindAnyObjectByType<Camionnette>();
-            if (!pickUp) { Debug.LogWarning($"Ranch : la remorque {name} n'a aucun pick-up à qui s'accrocher.", this); return; }
-            foreach (var c in colliders) Physics.IgnoreCollision(c, pickUp.Corps, true);
+            if (pickUp) Choisir(pickUp);
+            // posée par le debug, achetée : au sol (elle restait en l'air, sur le toit qu'un rayon avait touché)
+            else if (!transform.parent) PoserAuSol();
         }
 
-        int PlaceLibre() => System.Array.FindIndex(betes, b => !b);
+        void Choisir(Vehicule v)
+        {
+            if (v == tracteur) return;
+            if (tracteur && tracteur.Corps) foreach (var c in colliders) Physics.IgnoreCollision(c, tracteur.Corps, false);
+            tracteur = v;
+            attelageTracteur = v ? AttelageDe(v) : null;
+            if (tracteur && tracteur.Corps) foreach (var c in colliders) Physics.IgnoreCollision(c, tracteur.Corps, true);
+        }
+
+        // L'attelage d'un véhicule : celui de la Camionnette ; sinon un point créé à l'arrière de sa carrosserie (au milieu, à 55 cm du sol,
+        // 15 cm derrière le pare-chocs), mesuré une fois sur ses rendus.
+        static Transform AttelageDe(Vehicule v)
+        {
+            if (v is Camionnette c && c.Attelage) return c.Attelage;
+            var existant = v.transform.Find("AttelageRemorque");
+            if (existant) return existant;
+            float arriere = 0f;
+            bool trouve = false;
+            foreach (var r in v.GetComponentsInChildren<MeshRenderer>())
+            {
+                var b = r.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var coin = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    float z = v.transform.InverseTransformPoint(coin).z;
+                    if (!trouve || z < arriere) arriere = z;
+                    trouve = true;
+                }
+            }
+            if (!trouve) arriere = -2.5f;
+            var point = new GameObject("AttelageRemorque").transform;
+            point.SetParent(v.transform, false);
+            point.localPosition = new Vector3(0f, 0.55f, arriere - 0.15f);
+            return point;
+        }
+
+        int PlaceLibre()
+        {
+            for (int i = 0; i < betes.Length; i++) if (!betes[i] && !chevaux[i]) return i;
+            return -1;
+        }
         int PlacePouleLibre() => System.Array.FindIndex(poules, p => !p);
 
         // Les poules dans la remorque.
@@ -124,8 +175,63 @@ namespace Ranch
             if (place >= 0) poules[place] = null;
         }
 
-        bool PickUpAPortee => pickUp && !pickUp.EstConduite &&
-            Vector3.Distance(pickUp.Attelage.position, attache.position) <= distanceAccroche;
+        bool PickUpAPortee
+        {
+            get
+            {
+                ChercherPickUp();
+                return tracteur && attelageTracteur && !tracteur.EstConduite &&
+                       Vector3.Distance(attelageTracteur.position, attache.position) <= distanceAccroche;
+            }
+        }
+
+        // Pas accrochée : le véhicule dont l'arrière (son attelage) est le plus près de son attache, à « distanceAccroche » au plus
+        // (cherché au plus deux fois par seconde). Pas un véhicule qui tire déjà une remorque.
+        float prochaineRecherche;
+        void ChercherPickUp()
+        {
+            if (Accrochee || corpsTracteur || Time.time < prochaineRecherche) return;
+            prochaineRecherche = Time.time + 0.5f;
+            Vehicule meilleur = null;
+            float meilleure = distanceAccroche;
+            foreach (var v in FindObjectsByType<Vehicule>(FindObjectsSortMode.None))
+            {
+                if (!v || !v.gameObject.activeInHierarchy || v.transform.IsChildOf(transform) || v.GetComponentInChildren<Remorque>() ) continue;
+                // (au plus près d'abord, sans créer d'attelage sur des véhicules lointains)
+                if ((v.transform.position - attache.position).sqrMagnitude > 12f * 12f) continue;
+                float d = Vector3.Distance(AttelageDe(v).position, attache.position);
+                if (d <= meilleure) { meilleure = d; meilleur = v; }
+            }
+            if (meilleur) Choisir(meilleur);
+        }
+
+        // Posée au sol (le vrai sol où l'on marche : relief, route), droite. Une remorque posée par le debug, achetée, ou décrochée.
+        void PoserAuSol()
+        {
+            Vector3 p = transform.position;
+            p.y = TerrainJeu.SolOuRoute(p, p.y, transform);
+            transform.SetPositionAndRotation(p, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
+            Physics.SyncTransforms();
+        }
+
+        // Accrochée : elle suit le relief, son essieu (son origine) au sol, penchée entre lui et l'attelage (comme celle des Hill, VolDeBetes).
+        float hauteurBase, hauteurRelief, penteRelief;
+        void LateUpdate()
+        {
+            if (!Accrochee || corpsTracteur || !tracteur || !attelageTracteur) return;
+            Vector3 avant = tracteur.transform.position;
+            float solAvant = TerrainJeu.SolOuRoute(avant, avant.y, tracteur.transform), solEssieu = TerrainJeu.SolOuRoute(transform.position, avant.y, tracteur.transform);
+            float longueur = Mathf.Max(1f, Vector3.ProjectOnPlane(attelageTracteur.position - transform.position, Vector3.up).magnitude);
+            float k = 1f - Mathf.Exp(-8f * Time.deltaTime);
+            hauteurRelief = Mathf.Lerp(hauteurRelief, Mathf.Clamp(solEssieu - solAvant, -1.5f, 1.5f), k);
+            penteRelief = Mathf.Lerp(penteRelief, Mathf.Clamp(Mathf.Atan2(solEssieu - solAvant, longueur) * Mathf.Rad2Deg, -12f, 12f), k);
+            var t = transform;
+            t.localPosition = new Vector3(t.localPosition.x, hauteurBase + hauteurRelief, t.localPosition.z);
+            t.localRotation = Quaternion.Euler(penteRelief, 0f, 0f);
+        }
+
+        // Le cheval mené à la longe (null : aucun).
+        static Cheval ChevalMene(Mains mains) => mains.Inventaire.EnMain is Longe longe && longe.Tenue ? longe.Cheval : null;
 
         public string Decrire(Mains mains, out bool peutAgir)
         {
@@ -142,13 +248,20 @@ namespace Ranch
                 peutAgir = true;
                 return $"Faire monter {mains.BeteMenee.Nom} dans la remorque";
             }
+            var cheval = ChevalMene(mains);
+            if (cheval)
+            {
+                if (PlaceLibre() < 0) return "La remorque est pleine";
+                peutAgir = true;
+                return $"Faire monter {cheval.Nom} dans la remorque";
+            }
             if (Accrochee)
             {
-                peutAgir = !pickUp.EstConduite;
+                peutAgir = !tracteur || !tracteur.EstConduite;
                 return "Décrocher la remorque";
             }
             if (!PickUpAPortee) return "Recule le pick-up devant la remorque pour l'accrocher";
-            if (pickUp.GareeAuStock) return "Éloigne d'abord le pick-up du stock pour accrocher la remorque";
+            if (tracteur is Camionnette c && c.GareeAuStock) return "Éloigne d'abord le pick-up du stock pour accrocher la remorque";
             peutAgir = true;
             return "Accrocher la remorque au pick-up";
         }
@@ -169,6 +282,14 @@ namespace Ranch
                 betes[place] = mains.BeteMenee;
                 betes[place].MonterDans(this, placesBetes[place]);
             }
+            else if (ChevalMene(mains) is Cheval cheval)
+            {
+                int place = PlaceLibre();
+                if (place < 0) return;
+                chevaux[place] = cheval;
+                cheval.MonterDans(this, placesBetes[place]);
+                Debug.Log($"Ranch : remorque {name} : {cheval.name} monte dedans (place {place}).", this);
+            }
             else if (Accrochee) Decrocher();
             else Accrocher();
         }
@@ -176,18 +297,44 @@ namespace Ranch
         // Alignée sur le pick-up, l'attache posée sur l'attelage, puis elle le suit.
         void Accrocher()
         {
-            transform.rotation = pickUp.transform.rotation;
-            transform.position += pickUp.Attelage.position - attache.position;
-            transform.SetParent(pickUp.transform, true);
+            if (!tracteur || !attelageTracteur) return;
+            transform.rotation = Quaternion.Euler(0f, tracteur.transform.eulerAngles.y, 0f);
+            transform.position += attelageTracteur.position - attache.position;
+            transform.SetParent(tracteur.transform, true);
+            hauteurBase = transform.localPosition.y;
+            hauteurRelief = penteRelief = 0f;
             Accrochee = true;
-            pickUp.RemorqueAccrochee = this;
+            if (tracteur is Camionnette c) c.RemorqueAccrochee = this;
+            Debug.Log($"Ranch : remorque {name} accrochée à {tracteur.name} (attelage {attelageTracteur.name}).", this);
         }
 
         void Decrocher()
         {
             transform.SetParent(null, true);
             Accrochee = false;
-            pickUp.RemorqueAccrochee = null;
+            if (tracteur is Camionnette c) c.RemorqueAccrochee = null;
+            PoserAuSol();
+        }
+
+        // Le cheval descend à côté de la remorque, libre (on lui rattache la longe).
+        public void DechargerCheval(Cheval cheval)
+        {
+            int place = System.Array.IndexOf(chevaux, cheval);
+            if (place < 0 || !cheval) return;
+            // (audit 2026-12-02) la place de descente AVANT de vider la case : sinon il descendait toujours à l'origine de la remorque
+            Vector3 descente = PlaceDescenteCheval(cheval);
+            chevaux[place] = null;
+            cheval.DescendreA(descente, transform.rotation);
+            Debug.Log($"Ranch : remorque {name} : {cheval.name} descend.", this);
+        }
+
+        // À 2,5 m sur le côté de sa place (comme une bête), au sol.
+        public Vector3 PlaceDescenteCheval(Cheval cheval)
+        {
+            int place = System.Array.IndexOf(chevaux, cheval);
+            Vector3 p = (place >= 0 ? placesBetes[place].position : transform.position) - transform.right * 2.5f;
+            p.y = transform.position.y;
+            return p;
         }
 
         // La bête descend à côté de la remorque, au licol du joueur.

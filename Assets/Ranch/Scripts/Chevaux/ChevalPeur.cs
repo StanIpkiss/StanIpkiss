@@ -63,7 +63,7 @@ namespace Ranch
         {
             get
             {
-                if (EnChute || Sauvage || EnSoin || Glisse || transition < 1f || rodeo.EnCours || sprint.Actif) return false;
+                if (EnChute || Sauvage || EnSoin || Remorque || Glisse || transition < 1f || rodeo.EnCours || sprint.Actif) return false;
                 var enEducation = GetComponent<EducationCheval>();
                 return !enEducation || !enEducation.EnSeance || enEducation.EnDesensibilisation;
             }

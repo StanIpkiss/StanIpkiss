@@ -11,7 +11,7 @@ namespace Ranch
     // l'installation, ce qu'il rapporte par semaine, son avantage. On clique une carte (elle se marque), puis « Ouvrir » (grisé s'il n'a
     // pas de quoi payer l'installation) ; Échap ou [E] : il ferme sans rien choisir. Sons : survol, clic, refus, ouverture, fermeture.
     // Plus tard : la même chose depuis l'appli « Commerces » du PC.
-    public class ChoixAmenagement : MonoBehaviour
+    public class ChoixAmenagement : FenetreModale
     {
         static readonly Color Papier = new Color(0.97f, 0.94f, 0.86f);
         static readonly Color Brun = new Color(0.28f, 0.2f, 0.13f);
@@ -21,7 +21,6 @@ namespace Ranch
         static ChoixAmenagement ouvert;
         public static bool Ouvert => ouvert;
 
-        Mains mains;
         CommerceAVendre commerce;
         readonly List<(Image fond, TypeCommerce type)> cartes = new List<(Image, TypeCommerce)>();
         TypeCommerce choisi;
@@ -66,7 +65,7 @@ namespace Ranch
             var f = feuille.rectTransform;
 
             Ecrire(f, "Titre", Langue.T("Que devient ce local ?"), 44, StyleRanch.Titre, new Vector2(0f, 255f), new Vector2(lf - 100f, 64f));
-            Ecrire(f, "Nom", Langue.T(commerce.nomCommerce), 24, StyleRanch.Moyenne, new Vector2(0f, 205f), new Vector2(lf - 100f, 34f));
+            Ecrire(f, "Nom", Langue.T(commerce.NomAffiche), 24, StyleRanch.Moyenne, new Vector2(0f, 205f), new Vector2(lf - 100f, 34f));
 
             float x0 = -(n - 1) * (lc + ecart) / 2f;
             for (int i = 0; i < types.Length; i++)
@@ -106,22 +105,11 @@ namespace Ranch
             ouvrir.onClick.AddListener(Valider);
             ouvrir.interactable = false;
 
-            mains.MiniJeuEnCours = true;
-            mains.MenuOuvert = true;
-            mains.Joueur.RegardBloque = true;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-            InterfaceJeu.Masquer(true);
-            SonsInterface.Ouverture();
+            PrendreLaMain(mains);
         }
 
-        static TextMeshProUGUI Ecrire(RectTransform parent, string nom, string contenu, int taille, TMP_FontAsset police, Vector2 position, Vector2 dimension)
-        {
-            var t = FabriqueUI.Texte(parent, nom, contenu, taille, TextAnchor.MiddleCenter, Brun);
-            if (police) t.font = police;
-            FabriqueUI.Placer(t.rectTransform, new Vector2(0.5f, 0.5f), position, dimension);
-            return t;
-        }
+        static TextMeshProUGUI Ecrire(RectTransform parent, string nom, string contenu, int taille, TMP_FontAsset police, Vector2 position, Vector2 dimension) =>
+            FabriqueUI.TexteCentre(parent, nom, contenu, taille, Brun, police, position, dimension);
 
         void Choisir(TypeCommerce t)
         {
@@ -170,16 +158,7 @@ namespace Ranch
         void Fermer(bool son)
         {
             if (ouvert == this) ouvert = null;
-            if (mains)
-            {
-                mains.MiniJeuEnCours = false;
-                mains.MenuOuvert = false;
-                mains.Joueur.RegardBloque = false;
-            }
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-            InterfaceJeu.Masquer(false);
-            if (son) SonsInterface.Fermeture();
+            RendreLaMain(son);
             Destroy(gameObject);
         }
     }

@@ -1,6 +1,8 @@
 # Le vol de bêtes par les Hill
 
-Relu le 2026-11-25 (création ; 1er essai de Benjamin : ni dialogue, ni second homme dans la bagarre → ajoutés, **pas revus en jeu**). La conception validée : `ClansMecaniques.md` bloc ★,
+**2026-12-01 : le tirage quotidien des vols est repris par le MOTEUR DES CLANS** (`MoteurClans`, `ClansMecaniques.md` « LE MOTEUR DES
+CLANS ») : la chance dépend maintenant du respect des Hill et de ta taille ; `VolsDesHill` ne tire plus seul (il garde les saisies de la
+banque et lance le vol : `LancerVolDuMoteur`). Relu le 2026-11-25 (création ; 1er essai de Benjamin : ni dialogue, ni second homme dans la bagarre → ajoutés, **pas revus en jeu**). La conception validée : `ClansMecaniques.md` bloc ★,
 « Les descentes ». Ici : ce qui est codé.
 
 ## Le déroulé (`Scripts/Clans/VolDeBetes`)

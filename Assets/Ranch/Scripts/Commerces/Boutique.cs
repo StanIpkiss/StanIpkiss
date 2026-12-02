@@ -377,6 +377,13 @@ namespace Ranch
         // Les véhicules à vendre (posés dans la scène par l'outil qui pose le magasin).
         public List<VehiculeEnVente> Vehicules => vehicules;
 
+        // Vend-il cet objet ? (la carte du téléphone classe la boutique par ce qu'elle vend : audit 2026-12-02, plus par son titre)
+        public bool Vend(TypeObjet objet)
+        {
+            foreach (var a in articles) if (a != null && a.objet == objet) return true;
+            return false;
+        }
+
         // L'image et le modèle de chaque article, trouvés tout seuls (jamais écrasés s'ils sont déjà remplis).
         void OnValidate()
         {

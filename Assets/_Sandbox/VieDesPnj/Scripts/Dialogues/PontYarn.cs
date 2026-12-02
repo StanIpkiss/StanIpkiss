@@ -568,7 +568,9 @@ namespace Ranch
         public static string PrixCommerce() => CommerceEnVente && MainsEnCours ? Dette.Montant(CommerceEnVente.Prix(MainsEnCours)) : "?";
 
         [YarnFunction("nom_commerce"), MotDialogue("NomCommerce", "le nom de son commerce")]
-        public static string NomCommerce() => CommerceEnVente ? CommerceEnVente.nomCommerce : "?";
+        // (2026-12-02, Benjamin : « pas des noms comme Barber ») : un local vide se dit « local à louer », jamais l'ancienne enseigne
+        public static string NomCommerce() => !CommerceEnVente ? "?"
+            : CommerceEnVente.localVide ? Langue.T(CommerceEnVente.NomAffiche).ToLowerInvariant() : Langue.T(CommerceEnVente.nomCommerce);
 
         [YarnFunction("recette_commerce"), MotDialogue("RecetteCommerce", "ce que son commerce rapporte par semaine ($)")]
         public static string RecetteCommerce() => CommerceEnVente ? Dette.Montant(CommerceEnVente.recetteParSemaine) : "?";

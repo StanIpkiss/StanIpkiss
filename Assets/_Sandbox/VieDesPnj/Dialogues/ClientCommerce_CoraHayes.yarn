@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/ClientCommerce_CoraHayes.asset ».
+title: ClientCommerce_CoraHayes
+---
+<<oublier_cartes>>
+<<jump ClientCommerce_CoraHayes__normal>>
+===
+title: ClientCommerce_CoraHayes__normal
+---
+<<jump ClientCommerce_CoraHayes_c6>>
+===
+title: ClientCommerce_CoraHayes_c3
+---
+<<retenir_carte "ClientCommerce_CoraHayes_c3">>
+Cora Hayes: Bonjour. Je fais juste mes courses. #qui:cc0b5e78872d
+-> Bonne journée.
+    <<jump ClientCommerce_CoraHayes_c5>>
+-> …
+    <<jump ClientCommerce_CoraHayes_c4>>
+===
+title: ClientCommerce_CoraHayes_c4
+---
+<<stop>>
+===
+title: ClientCommerce_CoraHayes_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: ClientCommerce_CoraHayes_c6
+---
+<<if connait_nom()>>
+    <<jump ClientCommerce_CoraHayes_c7>>
+<<else>>
+    <<jump ClientCommerce_CoraHayes_c3>>
+<<endif>>
+===
+title: ClientCommerce_CoraHayes_c7
+---
+<<retenir_carte "ClientCommerce_CoraHayes_c7">>
+Cora Hayes: Encore vous ? Belle journée, hein ? #qui:cc0b5e78872d
+-> Oui.
+    <<jump ClientCommerce_CoraHayes_c9>>
+-> …
+    <<jump ClientCommerce_CoraHayes_c8>>
+===
+title: ClientCommerce_CoraHayes_c8
+---
+<<stop>>
+===
+title: ClientCommerce_CoraHayes_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: ClientCommerce_CoraHayes__fin
+---
+<<stop>>
+===

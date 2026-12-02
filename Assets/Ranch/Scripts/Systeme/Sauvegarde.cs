@@ -203,9 +203,25 @@ namespace Ranch
             // equipeSauvee faux (ancienne sauvegarde) : l'équipe de la scène
             public bool equipeSauvee;
             public List<CommerceAVendre.EmployeSauve> equipe = new List<CommerceAVendre.EmployeSauve>();
+            // son racket (RacketClan, audit 2026-12-02) : l'état qui dure (payé, défendu, puni, reculé ; une visite en cours repart au
+            // calme) et les humiliations du clan ; -1 : absent (ancienne partie : le racket de la scène, au calme)
+            public int racket = -1;
+            public int racketHumiliations;
         }
 
-        // Une grange achetée chez Reed et posée au PC (2026-11-29) : recréée à sa place avec son stock.
+        // Un bâtiment acheté et posé au PC (grange, écurie, carrière… : la table de BatimentAchete), recréé à sa place ; une grange, avec son
+        // stock (audit 2026-12-02 : un seul format pour tous les types ; un nouveau type n'a rien à ajouter ici).
+        [Serializable]
+        class BatimentSauve
+        {
+            public TypeBatiment type;
+            public string nom;
+            public Vector3 position;
+            public float rotationY;
+            public LotSauve stock;   // (une grange : son foin ; vide sinon)
+        }
+
+        // ANCIEN FORMAT (avant l'audit du 2026-12-02 ; relu, plus écrit) : une grange achetée chez Reed et posée au PC (2026-11-29).
         [Serializable]
         class GrangeSauvee
         {
@@ -213,6 +229,15 @@ namespace Ranch
             public Vector3 position;
             public float rotationY;
             public LotSauve stock;
+        }
+
+        // ANCIEN FORMAT (relu, plus écrit) : une écurie (ou une carrière) achetée chez l'éleveur et posée au PC (2026-12-02).
+        [Serializable]
+        class EcurieSauvee
+        {
+            public string nom;
+            public Vector3 position;
+            public float rotationY;
         }
 
         // Un objet du joueur : dans une case de l'inventaire, ou posé dans le monde (case -1).
@@ -270,12 +295,19 @@ namespace Ranch
             public int[] contratReed;
             // Les vols de bêtes par les Hill (VolsDesHill.Instantane : jour du dernier vol, jour du dernier tirage) ; vide = rien.
             public int[] volsHill;
+            // Le moteur des clans (MoteurClans.Instantane, 2026-12-01 : par clan, le jour de la dernière attaque et du dernier tirage) ; vide = rien.
+            public int[] moteurClans;
+            // (2026-12-02) le repère posé sur la carte du téléphone (x, y, z ; null : aucun) et son nom
+            public float[] repereCarte;
+            public string repereCarteNom;
             // Les employés (EmployeSauve, 2026-11-25) ; employesSauves faux = ancienne sauvegarde (personne n'est embauché).
             public bool employesSauves;
             public List<EmployeSauve> employes = new List<EmployeSauve>();
             // Les chevaux (ChevalSauve, 2026-11-26) ; chevauxSauves faux = ancienne sauvegarde (ceux de la scène restent tels quels).
             public bool chevauxSauves;
             public List<ChevalSauve> chevaux = new List<ChevalSauve>();
+            // Les chevaux DE LA SCÈNE vendus à un acheteur (« chemin|nom », audit 2026-12-02) : retirés au chargement ; vide = aucun (ancienne partie).
+            public List<string> chevauxVendus = new List<string>();
             // Selles, brosses, licols, longes DE LA SCÈNE qui ne sont pas à leur place (le licol porté par un cheval) : cachés au chargement.
             public List<string> equipementsCaches = new List<string>();
             // La mémoire des PNJ (MemoirePnj.ToJson, 2026-11-26) ; faux = ancienne sauvegarde (ils ne se souviennent de rien).
@@ -334,8 +366,12 @@ namespace Ranch
             public float rotationCiterneY, eauCiterne;
             public List<ElementSauve> elements = new List<ElementSauve>();
             public List<TerrainSauve> terrainsPoses = new List<TerrainSauve>();
-            // Les granges achetées et posées (vide dans les anciennes sauvegardes : aucune).
+            // Les bâtiments achetés et posés (grange, écurie, carrière… ; audit 2026-12-02) ; vide = aucun, ou ancienne partie.
+            public List<BatimentSauve> batimentsAchetes = new List<BatimentSauve>();
+            // ANCIEN FORMAT (avant l'audit du 2026-12-02) : relu au chargement, plus écrit (vides dans les nouvelles parties).
             public List<GrangeSauvee> grangesAchetees = new List<GrangeSauvee>();
+            public List<EcurieSauvee> ecuriesAchetees = new List<EcurieSauvee>();
+            public List<EcurieSauvee> carrieresAchetees = new List<EcurieSauvee>();
             // Les commerces que le joueur peut posséder (vide dans les anciennes sauvegardes : tous à vendre, comme dans la scène).
             public List<CommerceSauve> commerces = new List<CommerceSauve>();
             // Ancien format : les terrains achetés, chargés dans le pick-up.
@@ -395,10 +431,16 @@ namespace Ranch
             public List<string> elementsEnStock = new List<string>();
             // Les poulaillers achetés pas encore posés (rangs).
             public List<int> poulaillersEnAttente = new List<int>();
-            // Les granges achetées pas encore posées (0 dans les anciennes sauvegardes).
+            // Les bâtiments achetés pas encore posés : un par bâtiment, son type (audit 2026-12-02) ; vide = aucun, ou ancienne partie.
+            public List<TypeBatiment> batimentsEnAttente = new List<TypeBatiment>();
+            // ANCIEN FORMAT (avant l'audit du 2026-12-02) : relu au chargement, plus écrit (0 dans les nouvelles parties).
             public int grangesEnAttente;
+            public int ecuriesEnAttente;
+            public int carrieresEnAttente;
             // Les bêtes achetées au marché pas encore mises dans un pâturage (vide dans les anciennes sauvegardes).
             public List<ZoneRanch.BeteEnStock> betesEnAttente = new List<ZoneRanch.BeteEnStock>();
+            // Les chevaux achetés pas encore mis dans une écurie (2026-12-02 ; vide dans les anciennes sauvegardes).
+            public List<ZoneRanch.ChevalEnStock> chevauxEnAttente = new List<ZoneRanch.ChevalEnStock>();
         }
 
         [SerializeField] ReglagesRanch reglages;
@@ -450,6 +492,7 @@ namespace Ranch
         IEnumerator Start()
         {
             Reprise = false;
+            chevauxVendus.Clear();   // (une nouvelle scène : rien de vendu ; une sauvegarde relue les remet)
             // Les selles, brosses, licols et longes de la scène (avant tout achat) : jamais sauvés, ils restent à leur place.
             NoterEquipementsDeDepart();
             // Le tutoriel (copie de la carte principale, qui a sa sauvegarde) : il a ses propres sauvegardes (SauvegardeTutoriel) ; celle-ci
@@ -905,6 +948,9 @@ namespace Ranch
                 volReed = VolReed.Instantane(),
                 contratReed = ContratReed.Instantane(),
                 volsHill = VolsDesHill.Instantane(),
+                moteurClans = MoteurClans.Instantane(),
+                repereCarte = CarteTelephone.Instantane(),
+                repereCarteNom = CarteTelephone.NomRepere,
                 messagesRecus = TelephoneJoueur.MessagesRecus(),
                 messagesLus = TelephoneJoueur.MessagesLus(),
                 tachesCachees = Objectifs.Cachees(),
@@ -950,13 +996,15 @@ namespace Ranch
                 var poulailler = element.GetComponent<Poulailler>();
                 if (poulailler && poulailler.Rang > 0) continue;
                 if (element.GetComponent<CoffrePose>()) continue;
-                var grangeAchetee = element.GetComponent<Grange>();
-                if (grangeAchetee && grangeAchetee.Achetee)
+                // un bâtiment acheté (grange, écurie, carrière… : BatimentAchete) : recréé au chargement ; une grange, avec son stock
+                var batiment = element.GetComponent<BatimentAchete>();
+                if (batiment)
                 {
-                    partie.grangesAchetees.Add(new GrangeSauvee
+                    var grangeAchetee = element.GetComponent<Grange>();
+                    partie.batimentsAchetes.Add(new BatimentSauve
                     {
-                        nom = element.name, position = element.transform.position, rotationY = element.transform.eulerAngles.y,
-                        stock = SauverLot(grangeAchetee.Contenu),
+                        type = batiment.Type, nom = element.name, position = element.transform.position, rotationY = element.transform.eulerAngles.y,
+                        stock = grangeAchetee ? SauverLot(grangeAchetee.Contenu) : null,
                     });
                     continue;
                 }
@@ -994,11 +1042,16 @@ namespace Ranch
             foreach (var terrain in FindObjectsByType<TerrainAVendre>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (terrain.Achete) partie.terrainsFox.Add(terrain.name);
             foreach (var commerce in CommerceAVendre.Tous)
-                if (commerce) partie.commerces.Add(new CommerceSauve
-                    {
-                        nom = commerce.nomCommerce, achete = commerce.Achete, caisse = commerce.Caisse ? commerce.Caisse.Argent : 0f, amenagement = commerce.Amenagement,
-                        equipeSauvee = true, equipe = commerce.SauverEquipe(),
-                    });
+            {
+                if (!commerce) continue;
+                var racket = commerce.GetComponent<RacketClan>();
+                partie.commerces.Add(new CommerceSauve
+                {
+                    nom = commerce.nomCommerce, achete = commerce.Achete, caisse = commerce.Caisse ? commerce.Caisse.Argent : 0f, amenagement = commerce.Amenagement,
+                    equipeSauvee = true, equipe = commerce.SauverEquipe(),
+                    racket = racket ? racket.EtatASauver : -1, racketHumiliations = racket ? racket.Humiliations : 0,
+                });
+            }
             // Tous les pâturages, même rangés au stock (inactifs) : le chargement les relit tous aussi.
             foreach (var paturage in FindObjectsByType<Paturage>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
@@ -1036,9 +1089,11 @@ namespace Ranch
                 {
                     nom = zone.name, terrainsEnAttente = new List<int>(zone.TerrainsEnAttente),
                     poulaillersEnAttente = new List<int>(zone.PoulaillersEnAttente),
-                    grangesEnAttente = zone.GrangesEnAttente,
                     betesEnAttente = new List<ZoneRanch.BeteEnStock>(zone.BetesEnAttente),
+                    chevauxEnAttente = new List<ZoneRanch.ChevalEnStock>(zone.ChevauxEnAttente),
                 };
+                foreach (var fiche in BatimentAchete.Fiches)
+                    for (int i = 0; i < zone.BatimentsEnAttente(fiche.type); i++) sauvee.batimentsEnAttente.Add(fiche.type);
                 foreach (var element in zone.ElementsEnStock)
                 {
                     if (!element) continue;
@@ -1170,6 +1225,8 @@ namespace Ranch
             ContratReed.Restaurer(partie.contratReed);   // (avant la voiture : elle fait partie du contrat)
             VolReed.Restaurer(partie.volReed);
             VolsDesHill.Restaurer(partie.volsHill);
+            MoteurClans.Restaurer(partie.moteurClans);
+            CarteTelephone.Restaurer(partie.repereCarte, partie.repereCarteNom);
             TelephoneJoueur.Restaurer(partie.messagesRecus, partie.messagesLus);
             Objectifs.RestaurerCachees(partie.tachesCachees);
 
@@ -1190,6 +1247,8 @@ namespace Ranch
                     if (!commerce) continue;
                     commerce.Restaurer(sauve.achete, sauve.caisse, sauve.amenagement);
                     if (sauve.achete && sauve.equipeSauvee) commerce.RestaurerEquipe(sauve.equipe);
+                    var racket = commerce.GetComponent<RacketClan>();
+                    if (racket && sauve.racket >= 0) racket.Restaurer(sauve.racket, sauve.racketHumiliations);
                 }
 
             // La disposition d'abord (elle emmène ce qu'elle contient), puis le reste à sa place.
@@ -1215,19 +1274,19 @@ namespace Ranch
                 terrain.name = sauve.nom;
                 terrain.MarquerAchete();
             }
-            // Les granges achetées (2026-11-29) : recréées à leur place, avec leur stock.
-            if (partie.grangesAchetees != null && partie.grangesAchetees.Count > 0)
+            // Les bâtiments achetés (grange, écurie, carrière… : BatimentAchete) : recréés à leur place (avant les chevaux, qui retrouvent leur
+            // box) ; une grange, avec son stock.
+            var reglagesBatiments = reglages ? reglages : ReglagesRanch.Charges;
+            foreach (var sauve in BatimentsAchetes(partie))
             {
-                var modeleGrange = reglages ? reglages.modeleGrange : ReglagesRanch.Charges ? ReglagesRanch.Charges.modeleGrange : null;
-                if (!modeleGrange) Debug.LogWarning($"Ranch : sauvegarde : pas de modèle de grange (ReglagesRanch.modeleGrange) : {partie.grangesAchetees.Count} grange(s) non recréée(s).", this);
-                else
-                    foreach (var sauve in partie.grangesAchetees)
-                    {
-                        var g = Instantiate(modeleGrange, sauve.position, Quaternion.Euler(0f, sauve.rotationY, 0f));
-                        g.name = sauve.nom;
-                        g.MarquerAchetee();
-                        RestaurerLot(g.Contenu, sauve.stock);
-                    }
+                var batiment = BatimentAchete.Creer(sauve.type, reglagesBatiments, sauve.position, Quaternion.Euler(0f, sauve.rotationY, 0f), sauve.nom);
+                if (!batiment)
+                {
+                    Debug.LogWarning($"Ranch : sauvegarde : pas de modèle pour le bâtiment acheté « {sauve.nom} » ({sauve.type} : ReglagesRanch) : non recréé.", this);
+                    continue;
+                }
+                var grangeRecreee = batiment.GetComponent<Grange>();
+                if (grangeRecreee) RestaurerLot(grangeRecreee.Contenu, sauve.stock);
             }
             // Plusieurs zones du même nom (2026-11-18 : 14 « Zone de ton terrain » en double dans la carte ; chaque ligne sauvée était
             // appliquée à TOUTES, la dernière, vide, effaçait le poulailler acheté) : les lignes d'un même nom sont réunies et vont dans la
@@ -1240,8 +1299,9 @@ namespace Ranch
                     parNom[sauvee.nom] = reunie = new ProprieteSauvee { nom = sauvee.nom };
                 reunie.terrainsEnAttente.AddRange(sauvee.terrainsEnAttente);
                 reunie.poulaillersEnAttente.AddRange(sauvee.poulaillersEnAttente);
-                reunie.grangesEnAttente += sauvee.grangesEnAttente;
+                reunie.batimentsEnAttente.AddRange(BatimentsEnAttente(sauvee));
                 if (sauvee.betesEnAttente != null) reunie.betesEnAttente.AddRange(sauvee.betesEnAttente);
+                if (sauvee.chevauxEnAttente != null) reunie.chevauxEnAttente.AddRange(sauvee.chevauxEnAttente);
                 foreach (var e in sauvee.elementsEnStock) if (!reunie.elementsEnStock.Contains(e)) reunie.elementsEnStock.Add(e);
             }
             foreach (var sauvee in parNom.Values)
@@ -1253,13 +1313,15 @@ namespace Ranch
                     {
                         autre.RestaurerTerrains(System.Array.Empty<int>());
                         if (partie.poulesSauvees) autre.RestaurerPoulaillers(System.Array.Empty<int>());
-                        autre.RestaurerGranges(0);
+                        autre.RestaurerBatiments(null);
                         autre.RestaurerBetes(null);
+                        autre.RestaurerChevaux(null);
                     }
                 zone.RestaurerTerrains(sauvee.terrainsEnAttente);
                 if (partie.poulesSauvees) zone.RestaurerPoulaillers(sauvee.poulaillersEnAttente);
-                zone.RestaurerGranges(sauvee.grangesEnAttente);
+                zone.RestaurerBatiments(sauvee.batimentsEnAttente);
                 zone.RestaurerBetes(sauvee.betesEnAttente);
+                zone.RestaurerChevaux(sauvee.chevauxEnAttente);
                 foreach (var element in FindObjectsByType<Deplacable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                     if (sauvee.elementsEnStock.Contains(element.name)) zone.Stocker(element);
             }
@@ -1454,9 +1516,19 @@ namespace Ranch
         string CleDepart(ObjetTenu o) =>
             o && equipementsDeDepart.TryGetValue(o, out var place) ? $"{(place.parent ? CheminDe(place.parent) : "")}/{o.name}" : null;
 
+        // Les chevaux DE LA SCÈNE vendus pendant la partie (audit 2026-12-02 : un cheval vendu, de départ ou capturé, revenait au chargement à
+        // son état de départ ; les chevaux achetés, eux, ne sont simplement plus dans la sauvegarde).
+        static readonly List<string> chevauxVendus = new List<string>();
+
+        public static void NoterChevalVendu(Cheval c)
+        {
+            if (c && !c.Achete) chevauxVendus.Add($"{CheminDe(c.transform)}|{c.name}");
+        }
+
         void SauverChevaux(Partie partie)
         {
             partie.chevauxSauves = true;
+            partie.chevauxVendus.AddRange(chevauxVendus);
             foreach (var c in FindObjectsByType<Cheval>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (!c) continue;
@@ -1490,6 +1562,17 @@ namespace Ranch
                     foreach (var x in libres)
                         if (x && x.name == s.nom && Vector3.Distance(x.transform.position, s.position) < meilleure) { meilleure = Vector3.Distance(x.transform.position, s.position); c = x; }
                 }
+                // (2026-12-02) un cheval ACHETÉ n'est pas dans la scène : recréé avec le modèle des réglages
+                if (!c && s.achete)
+                {
+                    var modeleCheval = reglages ? reglages.modeleCheval : ReglagesRanch.Charges ? ReglagesRanch.Charges.modeleCheval : null;
+                    if (modeleCheval)
+                    {
+                        c = Instantiate(modeleCheval, s.position, Quaternion.Euler(0f, s.rotationY, 0f));
+                        c.name = s.nom;
+                        c.MarquerAchete((RaceCheval)s.race);
+                    }
+                }
                 if (!c) { Debug.LogWarning($"Ranch : sauvegarde : le cheval « {s.nom} » n'est plus dans la scène.", this); continue; }
                 libres.Remove(c);
                 try
@@ -1518,6 +1601,20 @@ namespace Ranch
                     if (education) education.ReprendreSeance(s, joueur.GetComponent<Mains>());
                 }
                 catch (Exception erreur) { Debug.LogError($"Ranch : sauvegarde : le cheval « {s.nom} » n'est repris qu'en partie : {erreur}", c); }
+            }
+            // les chevaux de la scène vendus : retirés (parmi ceux que la sauvegarde n'a pas repris ; par leur chemin, sinon leur nom)
+            chevauxVendus.Clear();
+            if (partie.chevauxVendus != null) chevauxVendus.AddRange(partie.chevauxVendus);
+            foreach (var cle in chevauxVendus)
+            {
+                int barre = cle.LastIndexOf('|');
+                if (barre < 0) continue;
+                string cheminVendu = cle.Substring(0, barre), nomVendu = cle.Substring(barre + 1);
+                var vendu = libres.Find(x => x && x.name == nomVendu && CheminDe(x.transform) == cheminVendu) ?? libres.Find(x => x && x.name == nomVendu);
+                if (!vendu) continue;
+                libres.Remove(vendu);
+                Debug.Log($"Ranch : sauvegarde : « {vendu.name} » a été vendu : retiré de la scène.", this);
+                Destroy(vendu.gameObject);
             }
         }
 
@@ -2127,6 +2224,37 @@ namespace Ranch
         static void EnvoyerTerrainAuRanch(int niveau)
         {
             if (ZoneRanch.Toutes.Count > 0) ZoneRanch.Toutes[0].RecevoirTerrain(niveau);
+        }
+
+        // Les bâtiments achetés et posés d'une partie : l'ancien format d'abord (granges, écuries, carrières : avant l'audit du 2026-12-02),
+        // puis le nouveau (une partie n'a que l'un des deux).
+        static List<BatimentSauve> BatimentsAchetes(Partie partie)
+        {
+            var liste = new List<BatimentSauve>();
+            if (partie.grangesAchetees != null)
+                foreach (var g in partie.grangesAchetees)
+                    if (g != null) liste.Add(new BatimentSauve { type = TypeBatiment.Grange, nom = g.nom, position = g.position, rotationY = g.rotationY, stock = g.stock });
+            if (partie.ecuriesAchetees != null)
+                foreach (var e in partie.ecuriesAchetees)
+                    if (e != null) liste.Add(new BatimentSauve { type = TypeBatiment.Ecurie, nom = e.nom, position = e.position, rotationY = e.rotationY });
+            if (partie.carrieresAchetees != null)
+                foreach (var c in partie.carrieresAchetees)
+                    if (c != null) liste.Add(new BatimentSauve { type = TypeBatiment.Carriere, nom = c.nom, position = c.position, rotationY = c.rotationY });
+            if (partie.batimentsAchetes != null)
+                foreach (var b in partie.batimentsAchetes)
+                    if (b != null) liste.Add(b);
+            return liste;
+        }
+
+        // Les bâtiments achetés pas encore posés d'une propriété sauvée, un par bâtiment : l'ancien format (des nombres par type), puis le nouveau.
+        static List<TypeBatiment> BatimentsEnAttente(ProprieteSauvee p)
+        {
+            var liste = new List<TypeBatiment>();
+            for (int i = 0; i < p.grangesEnAttente; i++) liste.Add(TypeBatiment.Grange);
+            for (int i = 0; i < p.ecuriesEnAttente; i++) liste.Add(TypeBatiment.Ecurie);
+            for (int i = 0; i < p.carrieresEnAttente; i++) liste.Add(TypeBatiment.Carriere);
+            if (p.batimentsEnAttente != null) liste.AddRange(p.batimentsEnAttente);
+            return liste;
         }
 
         static LotSauve SauverLot(Lot lot) =>

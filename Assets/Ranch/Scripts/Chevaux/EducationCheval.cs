@@ -143,14 +143,21 @@ namespace Ranch
         public int Essais => essais;
         public int ReussitesDeLaSeance => reussitesSeance;
 
+        // Ce qui empêche TOUTE séance de commencer (audit 2026-12-02 : ces gardes étaient recopiées dans les quatre Demarrer…) ; null : rien.
+        // carriere : la séance se fait dans une carrière (celle où est le cheval, sinon la plus proche : Carriere.LaPlusProche).
+        string RefusCommun(bool carriere)
+        {
+            if (EnSeance) return "Une séance est déjà en cours";
+            if (fatigue > fatigueMax) return "Le cheval est trop fatigué : laisse-le se reposer";
+            if (carriere && Carriere.Tous.Count == 0) return "Il n'y a pas de carrière ici";
+            return null;
+        }
+
         // Lance une séance ; faux (avec la raison) si le cheval est trop fatigué ou déjà en séance.
         public bool DemarrerSeance(CompetenceCompetition c, out string refus)
         {
-            refus = null;
-            if (EnSeance) refus = "Une séance est déjà en cours";
-            else if (fatigue > fatigueMax) refus = "Le cheval est trop fatigué : laisse-le se reposer";
-            else if (c == CompetenceCompetition.Saut && !TrouverObstacle()) refus = "Il n'y a pas d'obstacle ici";
-            else if (c == CompetenceCompetition.Sprint && Carriere.Tous.Count == 0) refus = "Il n'y a pas de carrière ici";
+            refus = RefusCommun(c == CompetenceCompetition.Sprint);
+            if (refus == null && c == CompetenceCompetition.Saut && !TrouverObstacle()) refus = "Il n'y a pas d'obstacle ici";
             if (refus != null) return false;
             EnSeance = true;
             seanceCompetence = c;
@@ -160,7 +167,7 @@ namespace Ranch
             if (c == CompetenceCompetition.Sprint)
             {
                 if (!cheval) cheval = GetComponent<Cheval>();
-                cheval.Sprint.Commencer(Carriere.Tous[0]);
+                cheval.Sprint.Commencer(Carriere.LaPlusProche(cheval.transform.position));
             }
             // D'abord, où aller (Benjamin, 2026-11-02 : « il faut indiquer là où le joueur doit aller ») ; l'objectif des manches vient une fois arrivé.
             surLePlace = !LieuDeLExercice() && !obstacleSeance && c != CompetenceCompetition.Sprint;
@@ -307,16 +314,12 @@ namespace Ranch
         // Lance la séance : les objets sont posés dans la carrière ; faux (avec la raison) si elle ne peut pas commencer.
         public bool DemarrerDesensibilisation(out string refus)
         {
-            refus = null;
-            if (EnSeance) refus = "Une séance est déjà en cours";
-            else if (fatigue > fatigueMax) refus = "Le cheval est trop fatigué : laisse-le se reposer";
-            else if (Carriere.Tous.Count == 0) refus = "Il n'y a pas de carrière ici";
+            refus = RefusCommun(true);
             if (refus != null) return false;
             if (!cheval) cheval = GetComponent<Cheval>();
             EnSeance = EnDesensibilisation = true;
             bilan = null;
-            var ici = Carriere.Contenant(cheval.transform.position);
-            cheval.Desensibilisation.Commencer(ici ? ici : Carriere.Tous[0], Palier(desensibilisation));
+            cheval.Desensibilisation.Commencer(Carriere.LaPlusProche(cheval.transform.position), Palier(desensibilisation));
             return true;
         }
 
@@ -355,17 +358,13 @@ namespace Ranch
         // Lance la séance : le faux taureau est posé dans la carrière ; faux (avec la raison) si elle ne peut pas commencer.
         public bool DemarrerCorde(Mains mains, out string refus)
         {
-            refus = null;
-            if (EnSeance) refus = "Une séance est déjà en cours";
-            else if (fatigue > fatigueMax) refus = "Le cheval est trop fatigué : laisse-le se reposer";
-            else if (Carriere.Tous.Count == 0) refus = "Il n'y a pas de carrière ici";
-            else if (!mains.Inventaire.APlace) refus = "Inventaire plein";
+            refus = RefusCommun(true);
+            if (refus == null && !mains.Inventaire.APlace) refus = "Inventaire plein";
             if (refus != null) return false;
             if (!cheval) cheval = GetComponent<Cheval>();
             EnSeance = EnCorde = true;
             bilan = null;
-            var ici = Carriere.Contenant(cheval.transform.position);
-            cheval.SeanceCorde.Commencer(cheval, mains, ici ? ici : Carriere.Tous[0], Palier(tenirCorde));
+            cheval.SeanceCorde.Commencer(cheval, mains, Carriere.LaPlusProche(cheval.transform.position), Palier(tenirCorde));
             return true;
         }
 
@@ -388,16 +387,12 @@ namespace Ranch
         // Lance la séance : les ballons et l'enclos sont posés dans la carrière ; faux (avec la raison) si elle ne peut pas commencer.
         public bool DemarrerTroupeau(out string refus)
         {
-            refus = null;
-            if (EnSeance) refus = "Une séance est déjà en cours";
-            else if (fatigue > fatigueMax) refus = "Le cheval est trop fatigué : laisse-le se reposer";
-            else if (Carriere.Tous.Count == 0) refus = "Il n'y a pas de carrière ici";
+            refus = RefusCommun(true);
             if (refus != null) return false;
             if (!cheval) cheval = GetComponent<Cheval>();
             EnSeance = EnTroupeau = true;
             bilan = null;
-            var ici = Carriere.Contenant(cheval.transform.position);
-            cheval.SeanceTroupeau.Commencer(cheval, ici ? ici : Carriere.Tous[0], Palier(troupeau, SeancesTroupeau));
+            cheval.SeanceTroupeau.Commencer(cheval, Carriere.LaPlusProche(cheval.transform.position), Palier(troupeau, SeancesTroupeau));
             return true;
         }
 

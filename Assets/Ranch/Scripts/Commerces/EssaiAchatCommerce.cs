@@ -258,6 +258,14 @@ namespace Ranch
                     GUILayout.Label(c.ACommercant
                         ? $"     caisse {c.Caisse.Argent:0} $ ; {c.Equipe.Count} / {c.employesMax} employés : recette {c.RecetteParSemaine} $, salaires {c.SalairesParSemaine} $ par semaine, dus {c.SalairesDus} $"
                         : $"     caisse {c.Caisse.Argent:0} $ ; PAS DE COMMERÇANT : il ne rapporte rien (recruter au PC de la boutique)");
+                // (2026-12-02) LES CLIENTS : ce qui se passe, combien aujourd'hui, et un client tout de suite
+                if (c.Caisse && c.Achete && !c.AAmenager)
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label($"     clients : {c.EtatClients} ; aujourd'hui {c.ClientsDuJour} venus (+ {c.ClientsSansCorpsDuJour} sans corps), {c.VentesDuJour:0} $ encaissés");
+                    if (GUILayout.Button("Un client", GUILayout.Width(90f))) { c.EssaiClient(); Noter($"essai : un client pour « {c.nomCommerce} »"); }
+                    GUILayout.EndHorizontal();
+                }
             }
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("+5 000 $")) { Argent.Ajouter(5000); Noter("essai : +5 000 $"); }

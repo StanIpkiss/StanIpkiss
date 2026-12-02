@@ -5,7 +5,7 @@ Dossier : `Assets/Ranch/Scripts/Commerces/` (`Acheteur`, `Abattoir`, `Boucher`, 
 `MenuMarche`, `MenuTerrains`, `MenuVente`).
 PNJ : `Prefabs/NPC/Pnj*`. Le rôle du PNJ et ses horaires sont sur **son prefab** ; seuls les liens vers la scène (menu,
 tas…) sont sur l'instance (`Editor/OutilsPnj.cs`, `RoleDuPnj<T>`).
-Relu le 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
+Relu le 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
 
 **Carte principale (2026-11-29, codé, compile, pas vu en jeu)** :
 - **Vendeur de pâturages** (`VentePaturages`, prefab `PnjVendeurPaturages`, outil « Poser le vendeur de pâturages ici ») : les 4 niveaux
@@ -24,9 +24,11 @@ Relu le 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant l
   apparaît à un point au hasard, à lui (`Bovin.PreparerAchatAuPaturage`, modèle `ReglagesRanch.modeleBovin`). Plus de limite d'une à la
   fois. Le tutoriel (prix des veaux imposé) garde l'ancien geste (devant l'étal, au licol).
 - **Grange chez Reed** (Benjamin : « réponse B ») : `prixGrange` (800 $, PROVISOIRE), `modeleGrange` (Prefabs/Ferme/Grange). Livrée au
-  stock de la propriété (`ZoneRanch.RecevoirGrange`), posée au PC (entrée « Grange », catégorie Bâtiments ; emprise calculée sur ses
-  maillages, `Grange.EmpriseDe`, Deplacable ajouté à la pose : `MarquerAchetee`), **vide**. Rangeable au stock si elle est vide.
-  Sauvée : posée (`grangesAchetees` : place + stock) et en attente (`ProprieteSauvee.grangesEnAttente`).
+  stock de la propriété (`ZoneRanch.RecevoirGrange`), posée au PC (entrée « Grange », catégorie Bâtiments), **vide** : c'est un
+  bâtiment acheté comme l'écurie et la carrière (`BatimentAchete`, sa ligne dans la table ; `GrangeAchetee` posé à côté de `Grange` ;
+  emprise calculée sur ses maillages, `Deplacable.EmpriseDe` ; voir `Ferme.md`). Rangeable au stock si elle est vide.
+  Sauvée : posée (`batimentsAchetes` : type, place + stock ; une ancienne partie : `grangesAchetees`) et en attente
+  (`ProprieteSauvee.batimentsEnAttente` ; ancienne partie : `grangesEnAttente`).
 - **« Commerçants : les mettre devant leur bâtiment »** (`CommercantsDevantBatiment`) : chaque PNJ qui vend ou achète et qui est sous
   un toit part vers la route la plus proche (`ReseauRoutier.PlusProche`) et s'arrête 1,5 m après le bord du toit, tourné vers la rue
   (1er essai avec les portes : 0 déplacé, les bâtiments de la carte n'en ont pas). Pas touchés : banque, agence des Fox, chef des

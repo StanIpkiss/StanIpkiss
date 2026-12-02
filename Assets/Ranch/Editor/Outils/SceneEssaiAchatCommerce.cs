@@ -52,6 +52,7 @@ namespace Ranch.Editeur
             AjouterQuestionDuLocal();
             VoirCommercesPossiblesDansLeDialogue(GrapheAgentCommerce.Replace(".asset", "Local.asset"));   // (2026-12-01)
             PreparerCandidats(ChargerOuCreerReglages());
+            PreparerClients(ChargerOuCreerReglages());   // (2026-12-02) les clients font la recette
             var essai = Object.FindAnyObjectByType<EssaiAchatCommerce>();
             if (essai) Selection.activeGameObject = essai.gameObject;
             Debug.Log("Ranch : essai de l'achat d'un commerce : Play. Lis la pancarte « À VENDRE » du garage, parle à l'agent des Fox, signe ; l'état en haut à gauche, le journal dans Logs/Tests/achat_commerce.txt.");
@@ -266,8 +267,14 @@ namespace Ranch.Editeur
         // Une seule fois (une carte Si… avec cette condition existe déjà : rien), copie du dialogue avant, cartes rangées ensuite.
         static void AjouterBrancheAuDebut(string chemin, string condition, string texte, params (string choix, string fonction, string reponse)[] choix)
         {
+            // (audit 2026-12-02, règle « dialogues jamais retouchés » du 2026-11-23) UNE SEULE FOIS par dialogue et par branche, retenu dans
+            // EditorPrefs : si Benjamin retire la carte dans sa fenêtre des dialogues, l'outil ne la remet plus
+            string fait = $"Ranch.SceneEssaiAchatCommerce.Branche.{Path.GetFileName(chemin)}.{condition}";
+            if (EditorPrefs.GetBool(fait)) return;
             var g = AssetDatabase.LoadAssetAtPath<GrapheDialogue>(chemin);
-            if (!g || g.cartes.Exists(c => c.type == GrapheDialogue.TypeCarte.Si && c.lignes.Exists(l => l.fonction == condition))) return;
+            if (!g) return;
+            if (g.cartes.Exists(c => c.type == GrapheDialogue.TypeCarte.Si && c.lignes.Exists(l => l.fonction == condition))) { EditorPrefs.SetBool(fait, true); return; }
+            EditorPrefs.SetBool(fait, true);
             var debut = g.cartes.Find(c => c.type == GrapheDialogue.TypeCarte.Debut);
             if (debut == null || string.IsNullOrEmpty(debut.suivante)) { Debug.LogWarning($"Dialogue {chemin} : pas de carte de début : « {condition} » non ajouté."); return; }
             const string Copie = "Sauvegardes/Dialogues-avant-commerces/";
@@ -477,6 +484,55 @@ namespace Ranch.Editeur
             AssetDatabase.SaveAssetIfDirty(reglages);
         }
 
+        // LES CLIENTS DES COMMERCES (2026-12-02, choisi : « les clients font la recette ») : un vrai personnage chacun (fiche au hasard,
+        // corps, dialogue de base), Prefabs/NPC/PnjClientCommerce_<nom> (jamais écrasé) ; mis dans ReglagesRanch.clientsCommerce s'il n'y
+        // est pas encore (la liste de Benjamin n'est jamais vidée ni réordonnée).
+        static readonly string[] NomsClients = { "Ruth Miller", "Earl Dawson", "Nina Brooks", "Walt Jensen", "Cora Hayes", "Gus Turner" };
+
+        [OutilRanch("Ranch/Commerces/Créer les clients des commerces")]
+        static void CreerClientsCommerces()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Clients des commerces : sortir du mode Play d'abord."); return; }
+            PreparerClients(ChargerOuCreerReglages());
+        }
+
+        static void PreparerClients(ReglagesRanch reglages)
+        {
+            if (!reglages) return;
+            var so = new SerializedObject(reglages);
+            var liste = so.FindProperty("clientsCommerce");
+            if (liste == null) return;
+            int ajoutes = 0;
+            foreach (var nom in NomsClients)
+            {
+                string cle = System.Text.RegularExpressions.Regex.Replace(nom, "[^A-Za-z0-9]", "");
+                string cheminPrefab = $"Assets/Ranch/Prefabs/NPC/PnjClientCommerce_{cle}.prefab";
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(cheminPrefab);
+                if (!prefab)
+                {
+                    var fiche = FicheDeMarchand($"Assets/Ranch/CreatorPersonnages/ClientCommerce_{cle}.asset", nom,
+                        $"Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/ClientCommerce_{cle}.asset", $"ClientCommerce_{cle}", new[]
+                        {
+                            ("Bonjour. Je fais juste mes courses.", new[] { "Bonne journée.", "…" }),
+                            ("Encore vous ? Belle journée, hein ?", new[] { "Oui.", "…" }),
+                        });
+                    prefab = PrefabDeMarchand(cheminPrefab, $"PnjClientCommerce_{cle}", fiche, nom, contenu => null);
+                }
+                if (!prefab) { Debug.LogWarning($"Ranch : client {nom} : personnage pas créé."); continue; }
+                bool deja = false;
+                for (int i = 0; i < liste.arraySize; i++) if (liste.GetArrayElementAtIndex(i).objectReferenceValue == prefab) deja = true;
+                if (deja) continue;
+                liste.arraySize++;
+                liste.GetArrayElementAtIndex(liste.arraySize - 1).objectReferenceValue = prefab;
+                ajoutes++;
+            }
+            if (ajoutes == 0) { Debug.Log($"Ranch : clients des commerces : déjà prêts ({liste.arraySize} personnages)."); return; }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(reglages);
+            AssetDatabase.SaveAssetIfDirty(reglages);
+            Debug.Log($"Ranch : clients des commerces : {ajoutes} personnage(s) ajouté(s) à ReglagesRanch > Commerces possédés > Clients Commerce ({liste.arraySize} en tout).");
+        }
+
         // LE GARAGISTE (2026-11-29, validé : un commerce racheté garde son commerçant, qui travaille pour le joueur) : derrière son comptoir ;
         // son dialogue : avant l'achat, il parle du garage à vendre ; à toi (commerce_au_joueur) : « Bonjour patron », la recette et son salaire.
         const string PrefabCommercantGarage = "Assets/Ranch/Prefabs/NPC/PnjCommercantGarage.prefab";
@@ -559,8 +615,13 @@ namespace Ranch.Editeur
 
         static void VoirCommercesPossiblesDansLeDialogue(string cheminGraphe)
         {
+            // (audit 2026-12-02, règle « dialogues jamais retouchés » du 2026-11-23) UNE SEULE FOIS par dialogue, retenu dans EditorPrefs : ce
+            // qu'il écrit ensuite dans sa fenêtre des dialogues (même « Je le prends. » ou un prix) n'est plus jamais réécrit par l'outil
+            string fait = $"Ranch.SceneEssaiAchatCommerce.VoirCommerces.{Path.GetFileName(cheminGraphe)}";
+            if (EditorPrefs.GetBool(fait)) return;
             var g = AssetDatabase.LoadAssetAtPath<GrapheDialogue>(cheminGraphe);
             if (!g) return;
+            EditorPrefs.SetBool(fait, true);
             bool aFaire = g.cartes.Exists(c => c.type == GrapheDialogue.TypeCarte.Faire && c.lignes.Exists(l => l.fonction == "acheter_commerce"))
                           || g.cartes.Exists(c => c.type == GrapheDialogue.TypeCarte.Replique && !string.IsNullOrEmpty(c.texte) && System.Linq.Enumerable.Any(PhrasesSansPrix, p => c.texte.Contains(p.avant)));
             if (!aFaire) return;

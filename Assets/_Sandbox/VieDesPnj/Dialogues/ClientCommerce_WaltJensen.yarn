@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/ClientCommerce_WaltJensen.asset ».
+title: ClientCommerce_WaltJensen
+---
+<<oublier_cartes>>
+<<jump ClientCommerce_WaltJensen__normal>>
+===
+title: ClientCommerce_WaltJensen__normal
+---
+<<jump ClientCommerce_WaltJensen_c6>>
+===
+title: ClientCommerce_WaltJensen_c3
+---
+<<retenir_carte "ClientCommerce_WaltJensen_c3">>
+Walt Jensen: Bonjour. Je fais juste mes courses. #qui:71fb37eb6199
+-> Bonne journée.
+    <<jump ClientCommerce_WaltJensen_c5>>
+-> …
+    <<jump ClientCommerce_WaltJensen_c4>>
+===
+title: ClientCommerce_WaltJensen_c4
+---
+<<stop>>
+===
+title: ClientCommerce_WaltJensen_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: ClientCommerce_WaltJensen_c6
+---
+<<if connait_nom()>>
+    <<jump ClientCommerce_WaltJensen_c7>>
+<<else>>
+    <<jump ClientCommerce_WaltJensen_c3>>
+<<endif>>
+===
+title: ClientCommerce_WaltJensen_c7
+---
+<<retenir_carte "ClientCommerce_WaltJensen_c7">>
+Walt Jensen: Encore vous ? Belle journée, hein ? #qui:71fb37eb6199
+-> Oui.
+    <<jump ClientCommerce_WaltJensen_c9>>
+-> …
+    <<jump ClientCommerce_WaltJensen_c8>>
+===
+title: ClientCommerce_WaltJensen_c8
+---
+<<stop>>
+===
+title: ClientCommerce_WaltJensen_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: ClientCommerce_WaltJensen__fin
+---
+<<stop>>
+===

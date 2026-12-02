@@ -26,6 +26,8 @@ namespace Ranch
         public int Jour { get; private set; } = 1;
         // Le jour de jeu de l'horloge de la scène (sans horloge : 1).
         public static int JourActuel => horloge ? horloge.Jour : 1;
+        // L'horloge de la scène (null sans horloge).
+        public static Temps Horloge => horloge;
         public bool Minuit => Heure >= 24f;
 
         // Vrai : l'heure n'avance plus (le tutoriel la fige pour que les commerces restent ouverts).

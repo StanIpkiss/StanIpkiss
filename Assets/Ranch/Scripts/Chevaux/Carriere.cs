@@ -42,6 +42,22 @@ namespace Ranch
             return null;
         }
 
+        // (2026-12-02 : la carrière publique ET celles achetées chez l'éleveur) celle où est ce point, sinon la plus proche ; null : aucune.
+        public static Carriere LaPlusProche(Vector3 point)
+        {
+            var ici = Contenant(point);
+            if (ici) return ici;
+            Carriere meilleure = null;
+            float d = float.MaxValue;
+            foreach (var c in tous)
+            {
+                if (!c) continue;
+                float dc = (c.transform.position - point).sqrMagnitude;
+                if (dc < d) { d = dc; meilleure = c; }
+            }
+            return meilleure;
+        }
+
         // La piste de sprint : un ovale (deux droites et deux demi-cercles) le long de la lice.
         public float RayonPiste => taille.y / 2f - margeLice - largeurPiste / 2f;
         float DemiDroite => (taille.x - taille.y) / 2f;

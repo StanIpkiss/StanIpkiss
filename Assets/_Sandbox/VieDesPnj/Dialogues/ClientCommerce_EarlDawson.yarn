@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/ClientCommerce_EarlDawson.asset ».
+title: ClientCommerce_EarlDawson
+---
+<<oublier_cartes>>
+<<jump ClientCommerce_EarlDawson__normal>>
+===
+title: ClientCommerce_EarlDawson__normal
+---
+<<jump ClientCommerce_EarlDawson_c6>>
+===
+title: ClientCommerce_EarlDawson_c3
+---
+<<retenir_carte "ClientCommerce_EarlDawson_c3">>
+Earl Dawson: Bonjour. Je fais juste mes courses. #qui:50e3df722b3c
+-> Bonne journée.
+    <<jump ClientCommerce_EarlDawson_c5>>
+-> …
+    <<jump ClientCommerce_EarlDawson_c4>>
+===
+title: ClientCommerce_EarlDawson_c4
+---
+<<stop>>
+===
+title: ClientCommerce_EarlDawson_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: ClientCommerce_EarlDawson_c6
+---
+<<if connait_nom()>>
+    <<jump ClientCommerce_EarlDawson_c7>>
+<<else>>
+    <<jump ClientCommerce_EarlDawson_c3>>
+<<endif>>
+===
+title: ClientCommerce_EarlDawson_c7
+---
+<<retenir_carte "ClientCommerce_EarlDawson_c7">>
+Earl Dawson: Encore vous ? Belle journée, hein ? #qui:50e3df722b3c
+-> Oui.
+    <<jump ClientCommerce_EarlDawson_c9>>
+-> …
+    <<jump ClientCommerce_EarlDawson_c8>>
+===
+title: ClientCommerce_EarlDawson_c8
+---
+<<stop>>
+===
+title: ClientCommerce_EarlDawson_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: ClientCommerce_EarlDawson__fin
+---
+<<stop>>
+===

@@ -1,13 +1,31 @@
 # Élevage du cheval : du sauvage au cheval monté
 
-Relu le 2026-11-17 (`PeauAnimee` prend les morphologies) ; avant : 2026-11-12 (fiche allégée : historique retiré)
+Relu le 2026-12-02 (audit : écurie et carrière achetées = `BatimentAchete`, sauvegarde commune) ; 2026-11-17 (`PeauAnimee` prend les morphologies) ; avant : 2026-11-12 (fiche allégée : historique retiré)
 
 Voir aussi : `Education.md` (compétences de compétition et de particulier, fiche du box, stats), `Peur.md` (peur, désensibilisation), `Chevaux.md` (le cheval, l'écurie), `Animaux.md` (`BeteSauvage`, lasso), `Lavage.md` (lavage et brossage), `UI.md` (choix des actions).
 
 ## Le parcours aujourd'hui
 
 **Sauvage → approche (zone, tremblement, [H], caresse, tempérament) → rodéo → monté.**
-- Un cheval **acheté est déjà débourré** : il se monte tout de suite (règle de Benjamin, 2026-10-29). Pas encore de vendeur : les chevaux « achetés » sont ceux qu'on a (box, carrière).
+- Un cheval **acheté est déjà débourré** : il se monte tout de suite (règle de Benjamin, 2026-10-29).
+- **L'éleveur de chevaux (2026-12-02, compile, pas vu en jeu ; `Docs/BoucleJouable.md`)** : `Commerces/EleveurChevaux` (une boutique),
+  posé par Benjamin (« Poser l'éleveur de chevaux ici », `Editor/Pnj/PoserEleveurChevauxCarte.cs`, prefab `NPC/PnjEleveurChevaux`). Il
+  vend **l'écurie** (`ReglagesRanch.prixEcurie` 4 000 $, modèle `Prefabs/Chevaux/Ecurie`) : livrée au stock de la propriété
+  (`ZoneRanch.RecevoirEcurie`), posée depuis le PC (entrée « Écurie », Bâtiments ; `EcurieAchetee` : emprise calculée, déplaçable,
+  rangeable si vide) ; et **les chevaux** par race (`ReglagesRanch.chevauxEnVente` : Quarter Horse 2 500, Paint 2 800, Appaloosa 3 000,
+  Mustang 1 500, Shire 3 500 $, FICTIFS) : un par achat, débourré, un nom libre (Dakota, Scout…), **au STOCK du PC** (2e version, même
+  jour, Benjamin : « on doit acheter une écurie, revenir pour re-acheter un cheval… ça ne va pas » ; `ZoneRanch.ChevauxEnAttente`,
+  catégorie « Chevaux ») : « Poser » au PC, on survole une écurie (vert : un box libre ; rouge : pleine ; « Mettre X dans Écurie1
+  (occupés/total) »), un clic le crée dans son box libre (`PosteDeGestion.MettreCheval`). Plus besoin d'écurie pour l'acheter.
+  **Sauvés** : les écuries posées et au stock (comme tout bâtiment acheté, `BatimentAchete` : `batimentsAchetes`, `batimentsEnAttente` ;
+  une ancienne partie : `ecuriesAchetees`, `ecuriesEnAttente`, relus), les chevaux au stock (`chevauxEnAttente`, race et
+  nom), les chevaux achetés recréés au chargement (`ChevalSauve.achete`, `ReglagesRanch.modeleCheval`).
+- **La carrière (2026-12-02, Benjamin : « on peut en acheter chez l'éleveur, et aussi utiliser une carrière publique »)** : l'éleveur
+  vend une carrière (`prixCarriere` 2 500 $, modèle `Prefabs/Chevaux/Carriere`), livrée au stock, posée depuis le PC (`CarriereAchetee`,
+  comme l'écurie ; sauvée comme elle ; on ne la range pas pendant qu'un cheval y est en séance) ; et « Poser une carrière publique ici »
+  en pose une sur la carte.
+  Les séances de dressage se font dans la carrière où est le cheval, sinon la plus proche (`Carriere.LaPlusProche` ; avant : la première
+  trouvée).
 - Débourré, il monte, court et saute, **toutes ses stats au plus bas** (`StatsCheval.auPlusBas` : 20 s de galop, ×0,7, vie 40 ; saut au plus bas `sautMaladroit`). Mené à la longe, il suit sans lutter. Les compétences viennent ensuite (`Education.md`), sans autre condition.
 - `Cheval.EstDebourre` = `!Sauvage`. Tout cheval non sauvage se monte, avec ou sans selle ; une selle en main, [E] le selle d'abord.
 

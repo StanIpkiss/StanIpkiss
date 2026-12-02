@@ -37,7 +37,7 @@ namespace Ranch
         {
             var tonTerrain = Principale("Zone de ton terrain");
             if (tonTerrain && EstDunPC(tonTerrain)) return tonTerrain;
-            foreach (var poste in FindObjectsByType<PosteDeGestion>(FindObjectsSortMode.None))
+            foreach (var poste in PosteDeGestion.Actifs)
                 if (poste && poste.Zone) return poste.Zone;
             return tonTerrain ? tonTerrain : toutes.Count > 0 ? toutes[0] : null;
         }
@@ -52,10 +52,11 @@ namespace Ranch
             return false;
         }
 
-        // (les PC ACTIFS seulement : la carte a 13 copies cachées de la maison de Ton terrain, chacune avec son PC et sa zone)
+        // (les PC ACTIFS seulement : la carte a 13 copies cachées de la maison de Ton terrain, chacune avec son PC et sa zone ; registre
+        // PosteDeGestion.Actifs, plus de recherche dans la scène à chaque appel)
         static bool EstDunPC(ZoneRanch z)
         {
-            foreach (var poste in FindObjectsByType<PosteDeGestion>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (var poste in PosteDeGestion.Actifs)
                 if (poste && poste.Zone == z) return true;
             return false;
         }
@@ -82,12 +83,25 @@ namespace Ranch
             poulaillersEnAttente.AddRange(rangs);
         }
 
-        // Les granges achetées chez Reed pour cette propriété, pas encore posées (2026-11-29).
-        int grangesEnAttente;
-        public int GrangesEnAttente => grangesEnAttente;
-        public void RecevoirGrange() => grangesEnAttente++;
-        public void RetirerGrange() => grangesEnAttente = Mathf.Max(0, grangesEnAttente - 1);
-        public void RestaurerGranges(int nombre) => grangesEnAttente = Mathf.Max(0, nombre);
+        // Les BÂTIMENTS achetés pour cette propriété, pas encore posés (la grange chez Reed, l'écurie et la carrière chez l'éleveur… : la
+        // table de BatimentAchete) : combien par type (audit 2026-12-02 : un seul compteur pour tous les types).
+        readonly Dictionary<TypeBatiment, int> batimentsEnAttente = new Dictionary<TypeBatiment, int>();
+        public int BatimentsEnAttente(TypeBatiment type) => batimentsEnAttente.TryGetValue(type, out int n) ? n : 0;
+        public void RecevoirBatiment(TypeBatiment type) => batimentsEnAttente[type] = BatimentsEnAttente(type) + 1;
+        public void RetirerBatiment(TypeBatiment type) => batimentsEnAttente[type] = Mathf.Max(0, BatimentsEnAttente(type) - 1);
+        // Rechargés (la sauvegarde) : un par bâtiment, son type ; null : aucun.
+        public void RestaurerBatiments(IEnumerable<TypeBatiment> types)
+        {
+            batimentsEnAttente.Clear();
+            if (types != null) foreach (var t in types) RecevoirBatiment(t);
+        }
+        // (raccourcis des boutiques qui livrent : MenuBoutiqueTutoriel, EleveurChevaux)
+        public int GrangesEnAttente => BatimentsEnAttente(TypeBatiment.Grange);
+        public int EcuriesEnAttente => BatimentsEnAttente(TypeBatiment.Ecurie);
+        public int CarrieresEnAttente => BatimentsEnAttente(TypeBatiment.Carriere);
+        public void RecevoirGrange() => RecevoirBatiment(TypeBatiment.Grange);
+        public void RecevoirEcurie() => RecevoirBatiment(TypeBatiment.Ecurie);
+        public void RecevoirCarriere() => RecevoirBatiment(TypeBatiment.Carriere);
 
         // Les bêtes achetées au marché, pas encore mises dans un pâturage (2026-11-29, Benjamin : « la bête va dans le stock, puis le PC ») :
         // le PC les crée dans le pâturage choisi.
@@ -107,6 +121,25 @@ namespace Ranch
         {
             betesEnAttente.Clear();
             if (betes != null) betesEnAttente.AddRange(betes);
+        }
+
+        // Les CHEVAUX achetés chez l'éleveur, pas encore mis dans une écurie (2026-12-02, Benjamin : « on peut acheter un cheval, il est en
+        // attente dans le PC ; une fois qu'on a l'écurie, on le place dans l'écurie qu'on choisit ») : le PC le crée dans un box libre de
+        // l'écurie choisie.
+        [System.Serializable]
+        public struct ChevalEnStock
+        {
+            public int race;   // (RaceCheval)
+            public string nom;
+        }
+        readonly List<ChevalEnStock> chevauxEnAttente = new List<ChevalEnStock>();
+        public IReadOnlyList<ChevalEnStock> ChevauxEnAttente => chevauxEnAttente;
+        public void RecevoirCheval(RaceCheval race, string nomCheval) => chevauxEnAttente.Add(new ChevalEnStock { race = (int)race, nom = nomCheval });
+        public void RetirerCheval(int index) { if (index >= 0 && index < chevauxEnAttente.Count) chevauxEnAttente.RemoveAt(index); }
+        public void RestaurerChevaux(IEnumerable<ChevalEnStock> chevaux)
+        {
+            chevauxEnAttente.Clear();
+            if (chevaux != null) chevauxEnAttente.AddRange(chevaux);
         }
 
         // Les propriétés du joueur, une fois chacune (la carte a des copies de « Zone de ton terrain » : la vraie, celle du PC), la sienne
@@ -151,7 +184,9 @@ namespace Ranch
         public IReadOnlyList<Deplacable> ElementsEnStock => elementsEnStock;
 
         // Raison pour laquelle un élément posé ne peut pas aller dans le stock (null : il peut).
-        // Tout se range, sauf la maison (c'est là qu'est le PC) et un pâturage qui a des bêtes.
+        // Tout se range, sauf la maison (c'est là qu'est le PC), un pâturage qui a des bêtes, un rangement plein, un poulailler habité, et un
+        // bâtiment acheté qui le refuse (BatimentAchete.RefusRanger : du foin dans la grange, des chevaux dans l'écurie, une séance dans la
+        // carrière).
         public static string RefusStock(Deplacable element)
         {
             if (element.GetComponentInChildren<PosteDeGestion>(true)) return "la maison reste en place (c'est là qu'est le PC)";
@@ -163,12 +198,12 @@ namespace Ranch
             if (rangement && rangement.Occupees > 0) return "il contient des objets : vide-le d'abord";
             var poulailler = element.GetComponent<Poulailler>();
             if (poulailler && poulailler.NombreDePoules + poulailler.NombreDeCouvaisons > 0) return "il y a des poules dedans";
-            var grange = element.GetComponent<Grange>();
-            if (grange && grange.Achetee && !grange.Contenu.Vide) return "il y a du foin dedans";
+            var batiment = element.GetComponent<BatimentAchete>();
+            if (batiment) return batiment.RefusRanger();
             return null;
         }
 
-        // Range un élément posé : un terrain acheté redevient un terrain à installer ; un élément de départ est caché.
+        // Range un élément posé : un terrain, un poulailler ou un bâtiment achetés redeviennent « en attente » ; un élément de départ est caché.
         public void Stocker(Deplacable element)
         {
             var poulailler = element.GetComponent<Poulailler>();
@@ -178,10 +213,10 @@ namespace Ranch
                 Destroy(element.gameObject);
                 return;
             }
-            var grange = element.GetComponent<Grange>();
-            if (grange && grange.Achetee)
+            var batiment = element.GetComponent<BatimentAchete>();
+            if (batiment)
             {
-                RecevoirGrange();
+                RecevoirBatiment(batiment.Type);
                 Destroy(element.gameObject);
                 return;
             }
@@ -196,6 +231,32 @@ namespace Ranch
             element.gameObject.SetActive(false);
         }
 
+        // UN SEUL STOCK pour toutes les propriétés du joueur (2026-12-02, Benjamin : « j'ai tout acheté, un autre terrain aussi, et sur
+        // celui-là rien ne se trouve dans le stock du PC ») : les achats arrivent au stock de Ton terrain ; le PC qu'on ouvre reprend tout
+        // ce qui attend dans les autres propriétés du joueur (PosteDeGestion.Interagir), pour le poser chez lui.
+        public void ReprendreStock(ZoneRanch autre)
+        {
+            if (!autre || autre == this) return;
+            terrainsEnAttente.AddRange(autre.terrainsEnAttente);
+            autre.terrainsEnAttente.Clear();
+            poulaillersEnAttente.AddRange(autre.poulaillersEnAttente);
+            autre.poulaillersEnAttente.Clear();
+            foreach (var attente in autre.batimentsEnAttente) batimentsEnAttente[attente.Key] = BatimentsEnAttente(attente.Key) + attente.Value;
+            autre.batimentsEnAttente.Clear();
+            betesEnAttente.AddRange(autre.betesEnAttente);
+            autre.betesEnAttente.Clear();
+            chevauxEnAttente.AddRange(autre.chevauxEnAttente);
+            autre.chevauxEnAttente.Clear();
+            foreach (var e in autre.elementsEnStock) if (e && !elementsEnStock.Contains(e)) elementsEnStock.Add(e);
+            autre.elementsEnStock.Clear();
+        }
+
+        public static void RassemblerStockDans(ZoneRanch ici)
+        {
+            if (!ici) return;
+            foreach (var z in DuJoueurToutes()) if (z && z != ici) ici.ReprendreStock(z);
+        }
+
         // Réinstallé depuis le stock : il réapparaît (le PC le pose ensuite à sa nouvelle place).
         public void Sortir(Deplacable element)
         {
@@ -206,19 +267,62 @@ namespace Ranch
         public string Nom => nom;
         public Vector2 Taille => taille;
 
+        // (2026-12-02) Une propriété créée EN JEU (un terrain acheté aux Fox, TerrainAVendre) : le rectangle du terrain (tourné comme ses
+        // piquets), tracé jaune du même matériau que les autres zones de la scène.
+        public static ZoneRanch Creer(string nomObjet, string nomAffiche, Vector3 centre, Vector2 tailleZone, Quaternion rotation)
+        {
+            var objet = new GameObject(nomObjet);
+            objet.SetActive(false);   // (Awake trace la limite : les champs d'abord)
+            objet.transform.SetPositionAndRotation(centre, rotation);
+            var objetTrace = new GameObject("Limite");
+            objetTrace.transform.SetParent(objet.transform, false);
+            var ligne = objetTrace.AddComponent<LineRenderer>();
+            Material materiau = null;
+            foreach (var z in toutes) if (z && z.trace && z.trace.sharedMaterial) { materiau = z.trace.sharedMaterial; break; }
+            if (!materiau)
+            {
+                materiau = new Material(Shader.Find("Sprites/Default"));
+                materiau.color = new Color(1f, 0.85f, 0.1f);
+            }
+            ligne.sharedMaterial = materiau;
+            ligne.useWorldSpace = true;
+            ligne.widthMultiplier = 0.5f;
+            ligne.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var zone = objet.AddComponent<ZoneRanch>();
+            zone.nom = nomAffiche;
+            zone.taille = tailleZone;
+            zone.trace = ligne;
+            objet.SetActive(true);
+            return zone;
+        }
+
         void OnEnable() => toutes.Add(this);
         void OnDisable() => toutes.Remove(this);
 
         void Awake()
         {
             float x = taille.x / 2f, z = taille.y / 2f;
-            trace.positionCount = 4;
-            trace.loop = true;
-            trace.SetPositions(new[]
+            // (2026-12-02) le trait suit le relief, un point tous les 3 m (sur une pente, un trait droit passait sous le sol)
+            var coins = new[]
             {
-                transform.TransformPoint(-x, 0.3f, -z), transform.TransformPoint(x, 0.3f, -z),
-                transform.TransformPoint(x, 0.3f, z), transform.TransformPoint(-x, 0.3f, z),
-            });
+                transform.TransformPoint(-x, 0f, -z), transform.TransformPoint(x, 0f, -z),
+                transform.TransformPoint(x, 0f, z), transform.TransformPoint(-x, 0f, z),
+            };
+            var points = new List<Vector3>();
+            for (int c = 0; c < 4; c++)
+            {
+                Vector3 a = coins[c], b = coins[(c + 1) % 4];
+                int n = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a, b) / 3f));
+                for (int i = 0; i < n; i++)
+                {
+                    Vector3 p = Vector3.Lerp(a, b, i / (float)n);
+                    p.y = TerrainJeu.Sol(p, transform.position.y) + 0.3f;
+                    points.Add(p);
+                }
+            }
+            trace.positionCount = points.Count;
+            trace.loop = true;
+            trace.SetPositions(points.ToArray());
             Afficher(false);
         }
 

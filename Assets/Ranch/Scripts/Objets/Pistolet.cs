@@ -255,7 +255,7 @@ namespace Ranch
             // au-dessus de sa tête, une touche E discrète près du viseur ; [E] ouvre la colonne ; molette ; [E] fait l'option
             if (!ReferenceEquals(cible, menace)) { menace = cible; ChoixActions.Fermer(); }
             if (!vueCamera) vueCamera = mains.CameraJoueur ? mains.CameraJoueur.GetComponent<Camera>() : null;
-            MarqueCible.Montrer(TeteDe(cible), CommerceAVendre.NomPnj(cible), !ChoixActions.Visible, vueCamera);
+            MarqueCible.Montrer(TeteDe(cible), ProfilPnj.NomDe(cible), !ChoixActions.Visible, vueCamera);
             bool appui = clavier != null && clavier.eKey.wasPressedThisFrame;
             if (!ChoixActions.Visible)
             {

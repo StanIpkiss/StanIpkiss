@@ -1,6 +1,6 @@
 # Joueur : déplacement, corps, interaction, mains, inventaire, argent
 
-Relu le 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-12-02 (audit : modèles des objets tenus dans les réglages ; journaux provisoires de [E] retirés) ; 2026-11-12 (fiche allégée : historique retiré).
 
 - Code : `Assets/Ranch/Scripts/Joueur/` (`Joueur`, `CorpsJoueur`, `RacineCorps`, `Interaction`, `Mains`, `InventaireJoueur`, `Argent`, `ChuteJoueur`, `IdentiteJoueur`, `StatutSocial`, `VueDebug`).
 - Prefab : `Prefabs/Joueur/Joueur` (Joueur, Mains, Interaction, InventaireJoueur, PoseObjets, CorpsJoueur + « CorpsAnime », la caméra, le seau de départ). Modèle seul : `Prefabs/Joueur/JoueurModele`.
@@ -89,7 +89,7 @@ Une seule chose à la fois ; chaque objet décide de ce qu'il propose en lisant 
 
 - Touches 1 à 6 (et pavé). La touche de la case en main la range ; une autre range l'objet en main et sort le sien. `CaseEnMain`, `EnMain`, `Cases`.
 - API : `CasesLibres`, `APlace`, `Contient`, `Touche(objet)`, `Possede(type)` (inventaire, rangements, employés, monde), `Choisir(i)`, `Prendre(objet)`, `Ajouter(objet, eclairer)` (case verte 1,5 s), `Remplacer(i, objet)`, `Retirer(objet)`, `Restaurer(objets, enMain)`, `Annoncer(message)`.
-- Fabrique `Nouveau(type, niveau)` : seau, bonbonne, brouette → copie de `modeleSeau` / `modeleBonbonne` / `modeleBrouette` ; panier, cigarette, lasso → copie d'un exemplaire de la scène, sinon (éditeur) du prefab ; sac de graines → prefab des réglages ; selle, tuyau, brosse, licol, longe → `NouvelObjetTenu` (copie du prefab de `Prefabs/Objets` ou d'un exemplaire libre) ; le reste → `new ObjetAPoser(type, niveau)`.
+- Fabrique `Nouveau(type, niveau)` : seau, bonbonne, brouette → copie de `modeleSeau` / `modeleBonbonne` / `modeleBrouette` ; panier, cigarette, lasso → copie d'un exemplaire de la scène, sinon (éditeur) du prefab ; sac de graines → prefab des réglages ; selle, tuyau, brosse, licol, longe → `NouvelObjetTenu` (copie du modèle des réglages `ReglagesRanch.modelesObjetsTenus`, rempli tout seul depuis `Prefabs/Objets` dans l'éditeur — audit 2026-12-02 : hors éditeur, il n'y avait pas de prefab ; sinon d'un exemplaire libre de la scène) ; le reste → `new ObjetAPoser(type, niveau)`.
 - `Image(objet)` : image de l'`ObjetTenu`, sinon sprites du composant ou des réglages.
 - Barre visible si `ActionsJoueur.Inventaire`, pas au volant, pas pendant un geste (sauf menu ouvert). Utilisable à cheval (le lasso). **Aucun texte au-dessus de la barre** : l'image suffit.
 - Bloqué si les mains tiennent la pancarte, une poule ou le tuyau ; avec une bête menée, pas d'autre objet.

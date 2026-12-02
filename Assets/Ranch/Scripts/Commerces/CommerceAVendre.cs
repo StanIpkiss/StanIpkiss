@@ -113,6 +113,33 @@ namespace Ranch
         void Awake() { if (!Tous.Contains(this)) Tous.Add(this); }
         void OnDestroy() => Tous.Remove(this);
 
+        // (audit 2026-12-02) la scène de l'enseigne prend la main du joueur (HUD caché, regard arrêté) : interrompue (commerce désactivé,
+        // changement de scène), elle la rend quand même — InterfaceJeu.Masquer est un compteur, le HUD restait caché
+        Mains mainsPrises;
+        bool mainPrise;
+        void PrendreLaMain(Mains mains)
+        {
+            if (mainPrise || !mains) return;
+            mainPrise = true;
+            mainsPrises = mains;
+            mains.MiniJeuEnCours = true;
+            if (mains.Joueur) mains.Joueur.RegardBloque = true;
+            InterfaceJeu.Masquer(true);
+        }
+        void RendreLaMain()
+        {
+            if (!mainPrise) return;
+            mainPrise = false;
+            InterfaceJeu.Masquer(false);   // (même si le joueur n'existe plus : le compteur du HUD redescend)
+            if (mainsPrises)
+            {
+                mainsPrises.MiniJeuEnCours = false;
+                if (mainsPrises.Joueur) mainsPrises.Joueur.RegardBloque = false;
+            }
+            mainsPrises = null;
+        }
+        void OnDisable() => RendreLaMain();
+
         static ReglagesRanch R => ReglagesRanch.Charges;
 
         // Le prix pour ce joueur : ce sont les Fox qui vendent, leur prix suit son respect chez eux (le même calcul que leurs terrains).
@@ -167,6 +194,20 @@ namespace Ranch
             return null;
         }
 
+        // LE NOM QUE LE JOUEUR VOIT (2026-12-02, Benjamin : « ne mets pas des noms comme Barber : il faut que le joueur comprenne qu'il peut
+        // LOUER DES LOCAUX » ; choisi : juste le nom, l'achat ne change pas) : un local vide pas encore à lui, « Local à louer » (jamais le nom
+        // de l'ancienne enseigne) ; à lui, ce qu'il en a fait (« Bar »), ou « Ton local » s'il n'a rien choisi ; un commerce qui a déjà son
+        // commerçant (l'essai du garage) garde son nom. En français : traduit à l'affichage.
+        public string NomAffiche => !localVide ? nomCommerce : !Achete ? "Local à louer" : Type != null ? Type.nom : "Ton local";
+
+        // La pancarte de la façade d'un local vide dit « À LOUER » (le texte posé dans la scène, « À VENDRE », est remplacé au lancement).
+        void Start()
+        {
+            if (!localVide || !pancarteAVendre) return;
+            foreach (var t in pancarteAVendre.GetComponentsInChildren<TMP_Text>(true))
+                if (t.text == "À VENDRE") t.text = Langue.T("À LOUER");
+        }
+
         // La fiche de la pancarte (en français : traduite à l'affichage).
         public string Fiche(Component joueur)
         {
@@ -177,8 +218,8 @@ namespace Ranch
                 : $"Rapporte : {Dette.Montant(recetteParSemaine)} $ par semaine\nSalaire du commerçant : {Dette.Montant(salaireParSemaine)} $ par semaine";
             // un local vide : son prix dépend de ce qu'il devient (2026-12-01 : un seul prix) : « à partir de » le moins cher, pour lui
             if (localVide)
-                return $"<b>À VENDRE</b>\n<size=24>{nomCommerce}</size>\n\nPrix : à partir de {Dette.Montant(prix)} $\n"
-                       + $"{rapporte}\nQuartier : {Clans.Nom(clanDuQuartier)}\n\nVendu par l'agence des Fox";
+                return $"<b>À LOUER</b>\n<size=24>Local à louer</size>\n\nPrix : à partir de {Dette.Montant(prix)} $\n"
+                       + $"{rapporte}\nQuartier : {Clans.Nom(clanDuQuartier)}\n\nPar l'agence des Fox";
             return $"<b>À VENDRE</b>\n<size=24>{nomCommerce}</size>\n\nPrix : {Dette.Montant(prixDeBase)} ${ligneRespect}\n"
                    + $"{rapporte}\nQuartier : {Clans.Nom(clanDuQuartier)}\n\nVendu par l'agence des Fox";
         }
@@ -195,7 +236,8 @@ namespace Ranch
             if (!mains || Achete || AchatEnCours) return;
             AchatEnCours = true;
             typeAchete = localVide ? type : null;
-            string quoi = typeAchete != null ? $"{Langue.T(typeAchete.nom)} · {nomCommerce}" : nomCommerce;
+            // (2026-12-02 : jamais le nom de l'ancienne enseigne) « Bar · Local à louer »
+            string quoi = typeAchete != null ? $"{Langue.T(typeAchete.nom)} · {Langue.T(NomAffiche)}" : Langue.T(NomAffiche);
             Noter($"le joueur dit « Je le prends »{(typeAchete != null ? $" ({typeAchete.nom}, {PrixAchat(mains)} $)" : "")} : signature");
             SignatureContrat.Ouvrir(mains, quoi, PrixAchat(mains), () => StartCoroutine(ApresSignature(mains)), () =>
             {
@@ -217,9 +259,7 @@ namespace Ranch
             }
             PlaytestTracker.NoterAchat(nomCommerce, 1, prix);
             Noter($"signé et payé : {prix} $");
-            mains.MiniJeuEnCours = true;
-            mains.Joueur.RegardBloque = true;
-            InterfaceJeu.Masquer(true);
+            PrendreLaMain(mains);
 
             // le tampon de l'agent (il se tourne vers le joueur)
             if (agent)
@@ -262,9 +302,7 @@ namespace Ranch
             camera.SetParent(parent, true);
             camera.localPosition = positionLocale;
             camera.localRotation = rotationLocale;
-            InterfaceJeu.Masquer(false);
-            mains.MiniJeuEnCours = false;
-            mains.Joueur.RegardBloque = false;
+            RendreLaMain();
             Noter("fin de la scène : le joueur reprend la main");
             // (2026-11-29, Benjamin : « la personne à qui j'achète, il faudrait qu'elle s'en aille une fois acheté ») : l'agent s'en va à pied
             if (!agent) yield break;

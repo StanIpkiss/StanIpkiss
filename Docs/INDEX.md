@@ -30,6 +30,7 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 | [Vol de bêtes](VolDeBetes.md) | premier essai : deux hommes des Hill viennent la nuit charger des bêtes (pick-up, remorque, guetteur, bagarre) ; scène d'essai | `Clans`, `Animaux`, `Vehicules` |
 | [Armes](Armes.md) | PROTOTYPE (2026-11-30) : le pistolet (M1911 du pack) : case d'inventaire, clic droit viser, clic gauche tirer, [R] recharger, ça tue (Vie.Mort), bruit et meurtre déclarés ; scène d'essai | `Objets`, `Combat`, `UI` |
 | [Combat](Combat.md) | combat à mains nues : `Vie` (K.O. sans mort), `PoingsJoueur` (clic gauche, garde au clic droit), `CombattantPnj`, `EcranCombat` ; vraies animations du pack | `Combat`, `UI` |
+| [Boucle jouable (trailer)](BoucleJouable.md) | CONCEPTION 2026-12-02 : la boucle complète bétail + chevaux sur la carte principale pour le trailer ; décisions et état | — |
 | [Clans : gagner et perdre](ClansMecaniques.md) | CONCEPTION à décider avec Benjamin : ce que chaque clan tient, ce que le joueur gagne et perd par palier, faveurs, progression vers l'empire | — |
 | [Objets](Objets.md) | types d'objets, objets tenus (panier, sac, cigarette, lasso), pose des abreuvoirs/mangeoires | `Objets` |
 | [Animaux](Animaux.md) | bœufs (besoins, comportement, reproduction, évasion), poules, chien, bêtes sauvages | `Animaux` |
@@ -123,6 +124,8 @@ restent dans le plugin.
   sauvegardes) ; son prix dans `ReglagesRanch` ; le produit dans `MenuMateriel` (ou `MarchandFoin`).
 - **Un bruit qui fait peur** : un champ `Bruit` sur la source et `Bruits.Emettre(bruit, position)` ; une bête qui entend : `IEntendBruits` (`Peur.md`).
 - **Un objet à poser** (comme un abreuvoir) : `TypeObjet` + un cas dans `PoseObjets.Gerer`.
+- **Un bâtiment à acheter et poser au PC** (comme l'écurie) : une valeur à la fin de `TypeBatiment`, sa ligne dans la table de
+  `BatimentAchete`, sa classe (hérite de `BatimentAchete`), son prefab ; la boutique appelle `ZoneRanch.RecevoirBatiment` (`Ferme.md`).
 - **Un mini-jeu** : hériter de `MiniJeu` (`Decrire`, `PlacerOutil`, `Terminer`, `MettreAJour`) ; l'outil dans le plan
   YZ local du repère, la caméra regarde depuis -X.
 - **Un prix** : un champ dans `ReglagesRanch` (dans la bonne section), jamais sur un prefab.
@@ -134,7 +137,7 @@ restent dans le plugin.
   « absent » (les anciennes sauvegardes doivent se relire).
 - **Un nouveau prefab généré** : `InstancierPrefab` / `PrefabModele(nom, construire, dossier)` dans le générateur, et
   une migration (`Editor/Migrations`) pour les scènes déjà construites ; le générateur n'appelle jamais une migration.
-- **Un enum sérialisé** (`TypeObjet`, `TypeNourriture`, `RoleEmploye`, `GenreAbreuvoir`) : toujours ajouter à la fin.
+- **Un enum sérialisé** (`TypeObjet`, `TypeNourriture`, `RoleEmploye`, `GenreAbreuvoir`, `TypeBatiment`) : toujours ajouter à la fin.
 - **Renommer un champ réglé dans l'inspecteur** : `[FormerlySerializedAs("ancienNom")]` pour garder la valeur.
 
 ## Ce qui n'existe pas encore (vue d'ensemble)

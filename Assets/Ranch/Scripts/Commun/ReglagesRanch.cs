@@ -553,6 +553,8 @@ namespace Ranch
         public int prixBrosse = 15;
         [Tooltip("Le tuyau d'arrosage (lavage du cheval).")]
         public int prixTuyauArrosage = 60;
+        [Tooltip("Les modèles des objets tenus achetés (selle, licol, longe, brosse, tuyau : prefabs de Prefabs/Objets), copiés à l'achat. Remplis tout seuls dans l'éditeur.")]
+        public ObjetTenu[] modelesObjetsTenus;
 
         [Section("Vêtements (boutique d'habits, cabine d'essayage)")]
         [Tooltip("Prix des lunettes : du moins cher au plus cher, répartis sur les modèles du catalogue (2026-11-11, Benjamin : 15 à 20 €).")]
@@ -642,6 +644,47 @@ namespace Ranch
                  "dans le pâturage choisi. Rempli tout seul dans l'éditeur.")]
         public Bovin modeleBovin;
 
+        // ───── L'ÉLEVEUR DE CHEVAUX (2026-12-02, Docs/BoucleJouable.md : le cheval s'achète chez un éleveur, vit dans une écurie à acheter) ─────
+        [Tooltip("L'écurie vendue par l'éleveur (prix FICTIF) : livrée au stock du terrain du joueur, posée depuis son PC ; ses box accueillent les chevaux achetés.")]
+        public int prixEcurie = 4000;
+        [Tooltip("Le modèle de l'écurie (prefab Prefabs/Chevaux/Ecurie, avec ses box). Rempli tout seul dans l'éditeur.")]
+        public GameObject modeleEcurie;
+        [Tooltip("La carrière vendue par l'éleveur (prix FICTIF) : livrée au stock, posée depuis le PC ; les séances de dressage s'y font (ou dans la carrière publique).")]
+        public int prixCarriere = 2500;
+        [Tooltip("Le modèle de la carrière (prefab Prefabs/Chevaux/Carriere). Rempli tout seul dans l'éditeur.")]
+        public GameObject modeleCarriere;
+        [Tooltip("Le modèle d'un cheval acheté (prefab Prefabs/Chevaux/Cheval). Rempli tout seul dans l'éditeur.")]
+        public Cheval modeleCheval;
+        [Tooltip("Les chevaux de l'éleveur, par race (prix FICTIFS) : déjà débourrés ; livrés dans un box libre de l'écurie du joueur.")]
+        public ChevalEnVente[] chevauxEnVente =
+        {
+            new ChevalEnVente { race = RaceCheval.QuarterHorse, nom = "Quarter Horse", prix = 2500, description = "Vif et docile, le cheval du ranch." },
+            new ChevalEnVente { race = RaceCheval.Paint, nom = "Paint Horse", prix = 2800, description = "Robe tachetée, calme et solide." },
+            new ChevalEnVente { race = RaceCheval.Appaloosa, nom = "Appaloosa", prix = 3000, description = "Robuste et endurant, robe mouchetée." },
+            new ChevalEnVente { race = RaceCheval.Mustang, nom = "Mustang", prix = 1500, description = "Rustique et courageux, un peu sauvage." },
+            new ChevalEnVente { race = RaceCheval.Shire, nom = "Shire", prix = 3500, description = "Un géant de trait, très calme." },
+        };
+        // LA VENTE D'UN CHEVAL DRESSÉ (2026-12-02, Benjamin : « plusieurs acheteurs selon le profil » ; « le prix monte avec ses compétences
+        // dressées et son état ») : AcheteurChevaux. Prix = (base + chaque compétence ACQUISE du profil de l'acheteur) × l'état. FICTIFS.
+        [Tooltip("Ce qu'un acheteur paie pour un cheval sans aucune compétence de son profil ($).")]
+        [Min(0)] public int prixBaseChevalVendu = 1500;
+        [Tooltip("Ce qu'ajoute chaque compétence acquise (à 100 %) du profil de l'acheteur ($).")]
+        [Min(0)] public int prixParCompetence = 2000;
+        [Tooltip("L'état du cheval multiplie le prix : de ceci (négligé : sale, affamé, emmêlé) à cela (parfaitement tenu).")]
+        public Vector2 facteurEtatCheval = new Vector2(0.5f, 1.15f);
+        [Tooltip("L'acheteur ne voit que les chevaux à moins de tant de mètres de lui (le joueur les amène).")]
+        [Min(5f)] public float rayonAcheteurChevaux = 30f;
+
+        // ───── LA MAISON D'UN TERRAIN ACHETÉ AUX FOX (2026-12-02, Benjamin : « quand j'achète un terrain, aucun lit, ni PC, ni petite cabane ») ─────
+        [Tooltip("La petite maison livrée avec un terrain acheté à l'agence des Fox (prefab Prefabs/Ferme/MaisonDepart : lit + PC). Remplie toute seule dans l'éditeur.")]
+        public GameObject modeleMaisonTerrain;
+        [Tooltip("Distance (m) voulue entre la maison et le bord du terrain côté pancarte (la route) : la place la plus plate et libre est " +
+                 "cherchée autour, la pente comptant d'abord.")]
+        [Min(4f)] public float reculMaisonTerrain = 10f;
+        [Header("Socle sous les bâtiments posés sur une pente")]
+        [Tooltip("La couleur du socle (béton) qui comble le côté bas d'un bâtiment posé sur une pente.")]
+        public Color couleurSocle = new Color(0.55f, 0.53f, 0.5f);
+
 #if UNITY_EDITOR
         // Les modèles des poulaillers, remplis une fois depuis leurs prefabs (2026-11-18 : vendus chez Reed dans la carte principale).
         // Aussi (2026-11-29) les modèles des pâturages et le foin vendu chez Reed.
@@ -662,10 +705,49 @@ namespace Ranch
                 modeleGrange = UnityEditor.AssetDatabase.LoadAssetAtPath<Grange>("Assets/Ranch/Prefabs/Ferme/Grange.prefab");
                 if (modeleGrange) UnityEditor.EditorUtility.SetDirty(this);
             }
+            if (!modeleEcurie)
+            {
+                modeleEcurie = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Ranch/Prefabs/Chevaux/Ecurie.prefab");
+                if (modeleEcurie) UnityEditor.EditorUtility.SetDirty(this);
+            }
+            if (!modeleCarriere)
+            {
+                modeleCarriere = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Ranch/Prefabs/Chevaux/Carriere.prefab");
+                if (modeleCarriere) UnityEditor.EditorUtility.SetDirty(this);
+            }
+            if (!modeleMaisonTerrain)
+            {
+                modeleMaisonTerrain = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Ranch/Prefabs/Ferme/MaisonDepart.prefab");
+                if (modeleMaisonTerrain) UnityEditor.EditorUtility.SetDirty(this);
+            }
+            if (!modeleCheval)
+            {
+                modeleCheval = UnityEditor.AssetDatabase.LoadAssetAtPath<Cheval>("Assets/Ranch/Prefabs/Chevaux/Cheval.prefab");
+                if (modeleCheval) UnityEditor.EditorUtility.SetDirty(this);
+            }
             if (!foinVendu)
             {
                 foinVendu = UnityEditor.AssetDatabase.LoadAssetAtPath<Nourriture>("Assets/Ranch/Nourritures/FoinMoyen.asset");
                 if (foinVendu) UnityEditor.EditorUtility.SetDirty(this);
+            }
+            // (audit 2026-12-02) les modèles des objets tenus achetés : sans eux, hors de l'éditeur, un achat dépendait d'un exemplaire posé
+            // dans la scène
+            if (modelesObjetsTenus == null || modelesObjetsTenus.Length == 0 || !System.Array.TrueForAll(modelesObjetsTenus, m => m))
+            {
+                var objetsTenus = new System.Collections.Generic.List<ObjetTenu>();
+                foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Ranch/Prefabs/Objets" }))
+                {
+                    var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<ObjetTenu>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+                    if (!prefab) continue;
+                    var t = prefab.Type;
+                    if ((t == TypeObjet.Selle || t == TypeObjet.TuyauArrosage || t == TypeObjet.Brosse || t == TypeObjet.Licol || t == TypeObjet.Longe)
+                        && !objetsTenus.Exists(x => x.Type == t)) objetsTenus.Add(prefab);
+                }
+                if (objetsTenus.Count > 0)
+                {
+                    modelesObjetsTenus = objetsTenus.ToArray();
+                    UnityEditor.EditorUtility.SetDirty(this);
+                }
             }
             if (modelesTerrain == null || modelesTerrain.Length < 4 || !System.Array.TrueForAll(modelesTerrain, m => m))
             {
@@ -887,6 +969,36 @@ namespace Ranch
         [Tooltip("Ramasseur : secondes pour dégager et ramasser un œuf.")]
         [Min(0.1f)] public float secondesParOeufEmploye = 1.2f;
 
+        [Section("Carte du téléphone")]
+        // LA CARTE ILLUSTRÉE (2026-12-02, maquette validée : CarteIllustree) : dessinée une fois par « Ranch > Carte > Dessiner la carte
+        // illustrée (carte ouverte) », reliée ici ; vide : l'appli Carte prend la carte de l'agence, sinon la dessine en jeu.
+        [Tooltip("La carte illustrée de toute la vallée (dessinée par l'outil « Dessiner la carte illustrée »).")]
+        public Texture2D carteIllustree;
+        [Tooltip("La zone (m) que couvre la carte illustrée : x, z du coin sud-ouest, largeur, profondeur (posée par l'outil).")]
+        public Rect zoneCarteIllustree;
+
+        [Section("Moteur des clans")]
+        // LE MOTEUR DES CLANS (2026-12-01, validé : « respect + taille » ; MoteurClans) : chaque jour, chaque clan tire au sort s'il
+        // t'attaque. Chances PROPOSÉES.
+        [Tooltip("La chance qu'un clan t'attaque un jour donné, selon ce qu'il pense de toi (ton allié : jamais).")]
+        [Range(0f, 1f)] public float attaqueEnnemi = 0.35f, attaqueMalVu = 0.22f, attaqueInconnu = 0.12f, attaqueApprecie = 0.04f;
+        [Tooltip("Ta TAILLE (0 à 1) : ton troupeau, tes terrains et tes commerces, comparés à ces nombres (au-delà : le maximum).")]
+        [Min(1)] public int tailleTroupeauRef = 30, tailleTerrainsRef = 4, tailleCommercesRef = 4;
+        [Tooltip("Petit, la chance est multipliée par ceci ; plus tu grossis, plus elle monte jusqu'à ×1.")]
+        [Range(0f, 1f)] public float chanceQuandPetit = 0.3f;
+        [Tooltip("Ta renommée les fait hésiter : à 100 de renommée, la chance perd cette part (0,6 : −60 %).")]
+        [Range(0f, 1f)] public float dissuasionRenommee = 0.6f;
+        [Tooltip("Les Hill tes alliés te protègent : la chance des autres clans est multipliée par ceci.")]
+        [Range(0f, 1f)] public float protectionHill = 0.5f;
+        [Tooltip("Jamais deux attaques du même clan à moins de tant de jours.")]
+        [Min(0)] public int joursEntreAttaquesClan = 2;
+        // L'attaque des FOX (étape 2, validé : « ce que paient tes commerces ») : leurs fournisseurs augmentent ; chaque commerce paie en
+        // plus cette part de sa recette, pendant tant de jours (FICTIF).
+        [Tooltip("Les Fox t'attaquent : chaque commerce paie en plus cette part de sa recette à ses fournisseurs (0,3 = 30 %).")]
+        [Range(0f, 1f)] public float hausseFoxFournisseurs = 0.3f;
+        [Tooltip("Combien de jours dure la hausse des Fox (le jour de l'attaque compris).")]
+        [Min(1)] public int joursHausseFox = 3;
+
         [Section("Commerces possédés")]
         [Tooltip("La LOYAUTÉ qu'il faut à un employé pour qu'on puisse l'ARMER (2026-11-29, Benjamin : « le seuil de loyauté, c'est le mieux » ; " +
                  "le même pour les boutiques et, plus tard, le ranch). FICTIF.")]
@@ -894,8 +1006,6 @@ namespace Ranch
         [Tooltip("Loyauté d'un employé de boutique : gagnée à chaque salaire payé ; gagnée quand le joueur défend sa boutique avec lui ; perdue " +
                  "par jour quand on lui doit plus d'une semaine ; perdue quand sa boutique est saccagée sans que le joueur la défende. FICTIFS.")]
         public float loyautePaye = 5f, loyauteDefendu = 10f, loyauteParJourImpaye = 5f, loyauteSaccage = 15f;
-        [Tooltip("Ce que coûte d'armer un employé ($). FICTIF (le vrai prix viendra avec le système des armes).")]
-        [Min(0)] public int prixArmerEmploye = 300;
         // LE PROFIL DE L'EMPLOYÉ ARMÉ (2026-11-30, Benjamin : c'est SON CARACTÈRE qui décide ce qu'il fait face au racket ; profils validés :
         // peureux, prudent, dur ; pas assez fidèle, même un dur fait comme un peureux). Seuils PROPOSÉS.
         [Tooltip("Employé armé : à partir de cette PEUR (son caractère, 0-100), il est PEUREUX : il braque en tremblant, baisse son arme dès qu'ils sortent les leurs et les laisse prendre la caisse ; il ne tire jamais.")]
@@ -936,6 +1046,31 @@ namespace Ranch
             new CandidatCommerce("Rita Gomez", 170, 1f, 45f),
             new CandidatCommerce("Hank Ellison", 240, 1.25f, 35f),
         };
+
+        // LES CLIENTS DES COMMERCES (2026-12-02, Benjamin : « il n'y a pas de clients qui viennent » → choisi : « les clients font la
+        // recette ») : de vrais PNJ entrent, paient au comptoir, repartent ; l'argent entre dans la caisse quand ils paient. Chiffres FICTIFS.
+        [Tooltip("Les personnages des clients (Prefabs/NPC/PnjClientCommerce_…), pris au hasard ; créés par « TOUT LANCER : acheter un commerce » ou « Créer les clients des commerces ».")]
+        public GameObject[] clientsCommerce = new GameObject[0];
+        [Tooltip("Ce qu'un client dépense en moyenne ($) ; la recette de la semaine reste la même : moins il dépense, plus il en vient.")]
+        [Min(1)] public int panierClient = 6;
+        [Tooltip("Chaque client dépense entre (1 − écart) et (1 + écart) fois le panier moyen.")]
+        [Range(0f, 0.9f)] public float ecartPanierClient = 0.5f;
+        [Tooltip("Les heures où les clients viennent (ouverture, fermeture) : toute la recette du jour se fait pendant ces heures.")]
+        public Vector2 heuresClients = new Vector2(8f, 20f);
+        [Tooltip("Clients au plus en même temps dans une boutique (au comptoir et dans la file) ; au-delà, ceux qui ne trouvent pas de place paient quand même (comptés sans corps).")]
+        [Min(1)] public int clientsMaxEnBoutique = 3;
+        [Tooltip("Secondes au comptoir pour payer (Benjamin, 2026-12-02 : « il faut que le paiement soit rapide »).")]
+        [Min(0.2f)] public float secondesPourPayer = 0.8f;
+        [Tooltip("Avant de payer, il flâne dans la boutique : combien d'arrêts (au moins, au plus).")]
+        public Vector2Int arretsClient = new Vector2Int(1, 3);
+        [Tooltip("Secondes à chaque arrêt (il regarde les produits) : au moins, au plus.")]
+        public Vector2 secondesParArret = new Vector2(2f, 4f);
+        [Tooltip("Jusqu'où il flâne (m) autour de l'espace devant le comptoir.")]
+        [Min(0.5f)] public float rayonFlanerBoutique = 2.5f;
+        [Tooltip("À quelle distance devant la place du commerçant se met le client qui paie (m) ; la file s'allonge derrière, tous les 0,9 m.")]
+        [Min(0.5f)] public float distanceClientComptoir = 1.6f;
+        [Tooltip("Le joueur plus loin que ça de la boutique (m) : les clients ne viennent pas en vrai, leurs achats comptent quand même (la boutique tourne sans lui).")]
+        [Min(10f)] public float distanceClientsVisibles = 120f;
 
         public CandidatCommerce TrouverCandidat(string nom)
         {

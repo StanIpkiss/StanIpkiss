@@ -289,7 +289,7 @@ namespace Ranch
         }
 
         // Ce qu'est ce collider sur la carte : 1 route, 2 béton, 3 terre, 5 bâtiment, 0 rien (bêtes, véhicules, personnages, arbres, décor).
-        static byte Classer(Collider col)
+        public static byte Classer(Collider col)
         {
             if (col.attachedRigidbody) return 0;   // ce qui bouge (bêtes, véhicules, joueur)
             var t = col.transform;
@@ -322,7 +322,7 @@ namespace Ranch
 
         // De l'eau : nommée ou à matériau d'eau ; sinon une surface PLATE (moins de 1,5 m d'épaisseur) et bleue. (Jamais une vitre, une enseigne,
         // un drapeau : debout, ils ne sont pas plats — le gros bloc bleu du premier essai.)
-        static bool EstDeLEau(Renderer r)
+        internal static bool EstDeLEau(Renderer r)
         {
             string nom = r.name, mat = r.sharedMaterial ? r.sharedMaterial.name : "";
             if (nom.StartsWith("Eau") || nom.StartsWith("Fleuve") || nom.StartsWith("Mare") || nom.StartsWith("Etang") || nom.StartsWith("Étang") || nom.StartsWith("Lac") || nom.StartsWith("Piscine")) return true;
@@ -332,7 +332,7 @@ namespace Ranch
             return c.b > c.r * 1.3f && c.b > c.g * 1.05f && c.b > 0.3f;
         }
 
-        static Color CouleurDe(Material mat)
+        public static Color CouleurDe(Material mat)
         {
             if (!mat) return Color.gray;
             if (mat.HasProperty("_BaseColor")) return mat.GetColor("_BaseColor");

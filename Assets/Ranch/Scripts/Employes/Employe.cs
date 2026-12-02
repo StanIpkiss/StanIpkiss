@@ -473,7 +473,6 @@ namespace Ranch
             // Il a un dialogue (2026-11-18 : on embauche par le système de dialogue, « Est-ce que ça vous intéresserait de travailler pour
             // moi ? ») : c'est lui qui parle. Sinon, l'ancienne conversation codée (Marcel).
             var dialogue = GetComponentInChildren<DialoguePnj>();
-            Debug.Log($"Ranch : [E] employé {nom} : dialogue {(dialogue ? "oui" : "non")}, peut parler {(dialogue && dialogue.PeutParler)}");   // (mesure provisoire)
             if (dialogue && dialogue.PeutParler)
             {
                 dialogue.Interagir(mains);

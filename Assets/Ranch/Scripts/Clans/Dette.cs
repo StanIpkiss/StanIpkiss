@@ -280,7 +280,7 @@ namespace Ranch
         {
             if (retardsANotifier.Count == 0 || Time.timeScale <= 0f || Sauvegarde.Reprise || Time.time < notifierApres) return;
             foreach (var r in retardsANotifier)
-                TelephoneJoueur.Recevoir(TelephoneJoueur.CleRetardBanque(r.semaine, r.manque, r.penalite, r.aPayer, r.jourLimite));
+                TelephoneJoueur.Recevoir(MessagesBanque.CleRetard(r.semaine, r.manque, r.penalite, r.aPayer, r.jourLimite));
             retardsANotifier.Clear();
             Objectifs.Echouer(CleObjectif, "Échéance manquée");
             reafficherA = Time.time + 3.5f;   // la croix rouge s'efface, puis l'objectif de la nouvelle semaine

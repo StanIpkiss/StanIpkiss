@@ -34,7 +34,7 @@ namespace Ranch
         readonly List<(Onglet quoi, Button bouton, TMP_Text texte)> onglets = new List<(Onglet, Button, TMP_Text)>();
         GameObject pageBoutique, pageEmployes, pageRecrutement;
         // Boutique
-        TMP_Text sousBoutique, recette, salaires, benefice, caisse, nombreEmployes, aPayer;
+        TMP_Text sousBoutique, recette, hausseFox, salaires, benefice, caisse, nombreEmployes, aPayer;
         // Employés
         TMP_Text sousEmployes, aPayerTotal;
         Button toutPayer;
@@ -210,8 +210,10 @@ namespace Ranch
         {
             var pile = Page(racine, "Boutique", out var page, out sousBoutique);
             KitPC.Rubrique(pile, "Cette semaine", 20f);
-            var semaine = Grille(pile, "Semaine", 3, 90f);
+            var semaine = Grille(pile, "Semaine", 4, 90f);
             recette = Case(semaine, "Recette", KitPC.Carte, KitPC.Encre);
+            // ce que les fournisseurs prennent en plus quand les Fox attaquent (MoteurClans, étape 2)
+            hausseFox = Case(semaine, "Hausse des Fox", KitPC.Carte, KitPC.Rouge);
             salaires = Case(semaine, "Salaires", KitPC.Carte, KitPC.Rouge);
             benefice = Case(semaine, "Bénéfice", KitPC.VertClair, KitPC.Vert);
             KitPC.Rubrique(pile, "En ce moment", 20f);
@@ -396,8 +398,8 @@ namespace Ranch
             {
                 KitPC.Rubrique(contenuArme, "Son arme");
                 var modele = ReglagesRanch.Charges ? ReglagesRanch.Charges.prefabPistolet : null;
+                // (audit 2026-12-02 : plus de note « Elle revient dans ton inventaire. » : aucun texte qui explique une interaction, règle du 2026-10-28)
                 LigneArme(modele ? modele.Image : null, "Pistolet", "Reprendre", () => { if (commerce.ReprendreArme(e, mains)) FermerFenetreArme(); });
-                KitPC.Texte(contenuArme, "Note", "Elle revient dans ton inventaire.", 14f, KitPC.Brun, null, TextAlignmentOptions.Left, 22f);
             }
             else
             {
@@ -461,7 +463,8 @@ namespace Ranch
         {
             if (!commerce) { Fermer(false); return; }
             var equipe = commerce.Equipe;
-            string nomBoutique = commerce.localVide && commerce.Type != null ? $"{commerce.Type.nom} · {commerce.nomCommerce}" : commerce.nomCommerce;
+            // (2026-12-02) plus le nom de l'ancienne enseigne (« Barber ») : ce que le joueur en a fait (« Bar »)
+            string nomBoutique = Langue.T(commerce.NomAffiche);
             KitPC.Ecrire(titre, nomBoutique);
             KitPC.Ecrire(argent, $"Ton argent : {Dette.Montant(Argent.Solde)} $");
             foreach (var (quoi, bouton, texte) in onglets)
@@ -481,9 +484,15 @@ namespace Ranch
             // Boutique
             string quoiBoutique = commerce.localVide ? (commerce.Type != null ? commerce.Type.nom : "Local vide") : commerce.nomCommerce;
             KitPC.Ecrire(sousBoutique, $"{quoiBoutique} · quartier : {Clans.Nom(commerce.clanDuQuartier)}");
-            KitPC.Ecrire(recette, $"{Dette.Montant(r)} $");
+            // pendant une hausse des Fox, le pourcentage en rouge à côté de la recette (Benjamin : « qu'on voie sur le PC qu'il y a −30 % »)
+            float pctFox = MoteurClans.HausseFox;
+            KitPC.Ecrire(recette, pctFox > 0f && r > 0
+                ? $"{Dette.Montant(r)} $ <size=60%><color=#{ColorUtility.ToHtmlStringRGB(KitPC.Rouge)}>−{Mathf.RoundToInt(pctFox * 100f)} %</color></size>"
+                : $"{Dette.Montant(r)} $");
             KitPC.Ecrire(salaires, s > 0 ? $"− {Dette.Montant(s)} $" : "0 $");
-            KitPC.Ecrire(benefice, $"{Dette.Montant(r - s)} $");
+            int h = commerce.HausseFoxParSemaine;
+            KitPC.Ecrire(hausseFox, h > 0 ? $"− {Dette.Montant(h)} $" : "0 $");
+            KitPC.Ecrire(benefice, $"{Dette.Montant(r - h - s)} $");
             KitPC.Ecrire(caisse, $"{Dette.Montant(commerce.Caisse ? Mathf.FloorToInt(commerce.Caisse.Argent) : 0)} $");
             KitPC.Ecrire(nombreEmployes, $"{equipe.Count} / {commerce.employesMax}");
             KitPC.Ecrire(aPayer, $"{Dette.Montant(du)} $");

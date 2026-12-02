@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/ClientCommerce_RuthMiller.asset ».
+title: ClientCommerce_RuthMiller
+---
+<<oublier_cartes>>
+<<jump ClientCommerce_RuthMiller__normal>>
+===
+title: ClientCommerce_RuthMiller__normal
+---
+<<jump ClientCommerce_RuthMiller_c6>>
+===
+title: ClientCommerce_RuthMiller_c3
+---
+<<retenir_carte "ClientCommerce_RuthMiller_c3">>
+Ruth Miller: Bonjour. Je fais juste mes courses. #qui:6ac37b0e76d7
+-> Bonne journée.
+    <<jump ClientCommerce_RuthMiller_c5>>
+-> …
+    <<jump ClientCommerce_RuthMiller_c4>>
+===
+title: ClientCommerce_RuthMiller_c4
+---
+<<stop>>
+===
+title: ClientCommerce_RuthMiller_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: ClientCommerce_RuthMiller_c6
+---
+<<if connait_nom()>>
+    <<jump ClientCommerce_RuthMiller_c7>>
+<<else>>
+    <<jump ClientCommerce_RuthMiller_c3>>
+<<endif>>
+===
+title: ClientCommerce_RuthMiller_c7
+---
+<<retenir_carte "ClientCommerce_RuthMiller_c7">>
+Ruth Miller: Encore vous ? Belle journée, hein ? #qui:6ac37b0e76d7
+-> Oui.
+    <<jump ClientCommerce_RuthMiller_c9>>
+-> …
+    <<jump ClientCommerce_RuthMiller_c8>>
+===
+title: ClientCommerce_RuthMiller_c8
+---
+<<stop>>
+===
+title: ClientCommerce_RuthMiller_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: ClientCommerce_RuthMiller__fin
+---
+<<stop>>
+===

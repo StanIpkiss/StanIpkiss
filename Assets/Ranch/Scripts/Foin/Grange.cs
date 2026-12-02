@@ -49,21 +49,14 @@ namespace Ranch
         {
             base.Start();
             // une grange achetée arrive vide (et une grange rechargée garde le stock sauvé)
-            if (!achetee) stock.Ajouter(nourritureDepart, reglages.stockDepart, 0f, CapacitePlace);
+            if (!Achetee) stock.Ajouter(nourritureDepart, reglages.stockDepart, 0f, CapacitePlace);
         }
 
         // ───── Une grange ACHETÉE chez Reed (2026-11-29, Benjamin : « réponse B ») ─────
-        // Livrée dans le stock de la propriété du joueur (ZoneRanch.RecevoirGrange), posée depuis son PC comme un poulailler, vide.
-        // Le prefab n'a pas d'emprise au PC (les granges des anciennes scènes la recevaient du générateur) : elle est calculée sur ses
-        // maillages. Sauvée avec sa place et son stock (Sauvegarde : granges).
-        bool achetee;
-        public bool Achetee => achetee;
-
-        public void MarquerAchetee()
-        {
-            achetee = true;
-            RendreDeplacable(gameObject);
-        }
+        // Livrée dans le stock de la propriété du joueur (ZoneRanch, en attente), posée depuis son PC comme un poulailler, vide. C'est un
+        // bâtiment acheté (GrangeAchetee, posé à côté par BatimentAchete.Marquer : sa ligne dans la table, son emprise mesurée sur ses
+        // maillages). Sauvée avec sa place et son stock (Sauvegarde : bâtiments achetés).
+        public bool Achetee => GetComponent<GrangeAchetee>();
 
         // Le stock sauvé, remis tel quel.
         public void RestaurerStock(Nourriture nourriture, float quantite, float age)
@@ -71,44 +64,6 @@ namespace Ranch
             stock.nourriture = nourriture;
             stock.quantite = nourriture ? quantite : 0f;
             stock.age = age;
-        }
-
-        public const string NomAuPC = "la grange";
-        public const string DescriptionAuPC = "Le stock de foin, avec la place de la brouette et celle du pick-up.";
-
-        public static Deplacable RendreDeplacable(GameObject grange)
-        {
-            var d = grange.GetComponent<Deplacable>();
-            if (d) return d;
-            EmpriseDe(grange, out var centre, out var taille);
-            d = grange.AddComponent<Deplacable>();
-            var r = ReglagesRanch.Charges;
-            d.Configurer(NomAuPC, centre, taille, r ? r.imageGrange : null, DescriptionAuPC);
-            return d;
-        }
-
-        // L'emprise au sol d'un modèle de grange (dans son repère, en X et Z) : la boîte de ses maillages, plus 0,5 m tout autour.
-        public static void EmpriseDe(GameObject modele, out Vector2 centre, out Vector2 taille)
-        {
-            var racine = modele.transform.worldToLocalMatrix;
-            bool vide = true;
-            var boite = new Bounds();
-            foreach (var filtre in modele.GetComponentsInChildren<MeshFilter>(true))
-            {
-                if (!filtre.sharedMesh) continue;
-                var b = filtre.sharedMesh.bounds;
-                var m = racine * filtre.transform.localToWorldMatrix;
-                for (int i = 0; i < 8; i++)
-                {
-                    var coin = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                    var p = m.MultiplyPoint3x4(coin);
-                    if (vide) { boite = new Bounds(p, Vector3.zero); vide = false; }
-                    else boite.Encapsulate(p);
-                }
-            }
-            if (vide) { centre = Vector2.zero; taille = new Vector2(6f, 6f); return; }
-            centre = new Vector2(boite.center.x, boite.center.z);
-            taille = new Vector2(boite.size.x + 1f, boite.size.z + 1f);
         }
 
         public bool Accepte(Nourriture nourriture) => stock.Accepte(nourriture);

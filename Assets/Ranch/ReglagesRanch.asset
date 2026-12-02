@@ -276,6 +276,12 @@ MonoBehaviour:
   prixLonge: 30
   prixBrosse: 15
   prixTuyauArrosage: 60
+  modelesObjetsTenus:
+  - {fileID: 2949196701235720017, guid: 4b5e9168693038142941ac6853fbf2f7, type: 3}
+  - {fileID: 8146706998503951147, guid: 59c5fa261bc3471469e378cd0414fdf7, type: 3}
+  - {fileID: 4430920005426841671, guid: 65f8ab75dbe0cb747bfa5da9d4de79d9, type: 3}
+  - {fileID: 8468194979017000320, guid: 05309c14fab82fa4b8baed62c3b38797, type: 3}
+  - {fileID: 2095669381328806025, guid: 316fb35b9cf0d864b94d9a4abbca7b6a, type: 3}
   prixLunettes: {x: 15, y: 20}
   prixChapeaux: {x: 40, y: 50}
   prixPantalons: {x: 60, y: 70}
@@ -301,6 +307,39 @@ MonoBehaviour:
   modeleGrange: {fileID: 0}
   imageGrange: {fileID: 0}
   modeleBovin: {fileID: 4790092158145831146, guid: 782892a55c88a2049833d33fef3850f3, type: 3}
+  prixEcurie: 4000
+  modeleEcurie: {fileID: 2590497559258977698, guid: 64652e8e3b80e064f9846984aea38bf7, type: 3}
+  prixCarriere: 2500
+  modeleCarriere: {fileID: 2674300346318683339, guid: bef82f0aabee6234191cbcb50bfa6eaa, type: 3}
+  modeleCheval: {fileID: 4451201314019767900, guid: 4b7d77a23e27ac14eb73a9bb51cbcf16, type: 3}
+  chevauxEnVente:
+  - race: 0
+    nom: Quarter Horse
+    prix: 2500
+    description: Vif et docile, le cheval du ranch.
+  - race: 1
+    nom: Paint Horse
+    prix: 2800
+    description: "Robe tachet\xE9e, calme et solide."
+  - race: 2
+    nom: Appaloosa
+    prix: 3000
+    description: "Robuste et endurant, robe mouchet\xE9e."
+  - race: 3
+    nom: Mustang
+    prix: 1500
+    description: Rustique et courageux, un peu sauvage.
+  - race: 4
+    nom: Shire
+    prix: 3500
+    description: "Un g\xE9ant de trait, tr\xE8s calme."
+  prixBaseChevalVendu: 1500
+  prixParCompetence: 2000
+  facteurEtatCheval: {x: 0.5, y: 1.15}
+  rayonAcheteurChevaux: 30
+  modeleMaisonTerrain: {fileID: 344394132843578086, guid: 48ff1b6f1873f574d908e8d75e759a16, type: 3}
+  reculMaisonTerrain: 10
+  couleurSocle: {r: 0.55, g: 0.53, b: 0.5, a: 1}
   coffresAchetes:
   - {fileID: 2261386426554508273, guid: ab454fea1e608c14789b988428958181, type: 3}
   - {fileID: 8070957436933293520, guid: 35a2e4fa3ba14984b87ecc071d91a3d8, type: 3}
@@ -381,12 +420,31 @@ MonoBehaviour:
   seuilMangeoireEmploye: 0.4
   grainesParSecondeEmploye: 2
   secondesParOeufEmploye: 2.2
+  carteIllustree: {fileID: 2800000, guid: 90ab27c05742a744b862e13ddc7746fb, type: 3}
+  zoneCarteIllustree:
+    serializedVersion: 2
+    x: -1085
+    y: -961.75
+    width: 1700
+    height: 1700
+  attaqueEnnemi: 0.35
+  attaqueMalVu: 0.22
+  attaqueInconnu: 0.12
+  attaqueApprecie: 0.04
+  tailleTroupeauRef: 30
+  tailleTerrainsRef: 4
+  tailleCommercesRef: 4
+  chanceQuandPetit: 0.3
+  dissuasionRenommee: 0.6
+  protectionHill: 0.5
+  joursEntreAttaquesClan: 2
+  hausseFoxFournisseurs: 0.3
+  joursHausseFox: 3
   loyautePourArmer: 60
   loyautePaye: 5
   loyauteDefendu: 10
   loyauteParJourImpaye: 5
   loyauteSaccage: 15
-  prixArmerEmploye: 300
   peurPeureux: 65
   temperamentDur: 60
   peurMaxDur: 40
@@ -432,6 +490,23 @@ MonoBehaviour:
     salaire: 240
     qualite: 1.25
     loyaute: 35
+  clientsCommerce:
+  - {fileID: 4845095189318740514, guid: 076484f2de80c8c4daa3517bc207ab7d, type: 3}
+  - {fileID: 4845095189318740514, guid: e7dc4ada3bc9dd443abcbd0668ba24c0, type: 3}
+  - {fileID: 4845095189318740514, guid: 9a7b94eb6ee124d4ead27cb9a44750cc, type: 3}
+  - {fileID: 4845095189318740514, guid: 7e57b996f2bfb8d4691ef635bf8842c0, type: 3}
+  - {fileID: 4845095189318740514, guid: 5fba93a69ad0db94eaa4135d092d4ed5, type: 3}
+  - {fileID: 4845095189318740514, guid: e4514cec09a79934789eeb14dfce4116, type: 3}
+  panierClient: 6
+  ecartPanierClient: 0.5
+  heuresClients: {x: 8, y: 20}
+  clientsMaxEnBoutique: 3
+  secondesPourPayer: 0.8
+  arretsClient: {x: 1, y: 3}
+  secondesParArret: {x: 2, y: 4}
+  rayonFlanerBoutique: 2.5
+  distanceClientComptoir: 1.6
+  distanceClientsVisibles: 120
   prixStockFoin: 10
   foinParAchat: 300
   foinVendu: {fileID: 11400000, guid: 54753ac9ba7cf5842a89499f9146941c, type: 2}

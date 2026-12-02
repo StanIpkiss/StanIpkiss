@@ -1,6 +1,6 @@
 # Clans et territoires
 
-Relu le 2026-11-12 (création, demande de Benjamin). Codé, pas vu en jeu.
+Relu le 2026-12-02 (audit : les clans agissent sur les commerces par `MenacesCommerce` ; maison livrée avec un terrain acheté) ; 2026-11-12 (création, demande de Benjamin). Codé, pas vu en jeu.
 
 ## L'idée
 
@@ -20,6 +20,10 @@ rester mal vu d'un autre ; une source sans clan précis touche le clan du territ
 - **`TerritoireClanEditeur`** (`Editor/Outils`) : le tracé à la souris dans la vue Scene, objet sélectionné : glisser une boule (le coin
   reste posé sur le sol), cliquer un « + » au milieu d'un côté pour ajouter un coin, Ctrl + clic sur une boule pour le retirer (3 au
   minimum). Ctrl+Z défait. Hors sélection, les frontières se voient en lignes de couleur (gizmos).
+- **Clans → commerces, dans ce sens seulement** (audit du 2026-12-02) : un clan agit sur un commerce du joueur en s'inscrivant dans
+  `Commerces/MenacesCommerce` : le racket (`RacketClan`, une `IMenaceCommerce` : tant qu'il est en cours, pas de clients) et la hausse
+  des Fox (`MoteurClans`, `IHausseFournisseurs`). Le code des commerces ne cite aucune classe des clans (détail :
+  `CommercesPossedes.md`, « Le code »).
 
 ## Debug en jeu
 
@@ -166,8 +170,8 @@ Benjamin : « pour avoir des terres, il faut passer par les Fox », prix selon l
   retiré). Le barème des gains et pertes : `ClansMecaniques.md` § 0 bis.
 - **Migration** : **Ranch > Migrations > Agence des Fox : terrains à vendre (carte ouverte)** (aussi dans « Mettre à jour la carte
   ouverte ») ; relançable.
-- **Pas encore** : la clôture, la petite maison (lit + PC) et le PC qui gère le terrain acheté (2e étape) ; la sauvegarde des terrains
-  achetés (la carte principale n'a pas encore de `Sauvegarde`) ; l'allié qui voit les nouveaux terrains avant les autres ; les vrais
+- **À l'achat** (2026-12-02) : la petite maison (lit + PC qui gère le terrain) est livrée sur le terrain (`Docs/Ferme.md`, « Terrains
+  achetés à l'agence des Fox »). **Pas encore** : la clôture ; l'allié qui voit les nouveaux terrains avant les autres ; les vrais
   prix (tableau Google de Benjamin).
 
 ## Pas encore

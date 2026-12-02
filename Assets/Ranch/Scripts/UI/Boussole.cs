@@ -175,6 +175,10 @@ namespace Ranch
         void MontrerTaches(float cap, float demiLargeur, float demiChamp)
         {
             Objectifs.Taches(taches);
+            // (2026-12-02) le REPÈRE posé sur la carte du téléphone (CarteTelephone) : une icône de plus, avec sa distance ; arrivé, il s'efface
+            CarteTelephone.Verifier(vue.transform.position);
+            if (CarteTelephone.ARepere)
+                taches.Add(new Objectifs.Tache { cle = "repere_carte", texte = Langue.T(CarteTelephone.NomRepere), suivie = true, aUnLieu = true, lieu = CarteTelephone.Repere });
             int n = 0, regardee = -1;
             float meilleur = ecartTexteTache, xRegardee = 0f;
             for (int i = 0; i < taches.Count; i++)

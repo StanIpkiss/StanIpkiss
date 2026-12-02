@@ -249,6 +249,108 @@ namespace Ranch
         public static Sprite Exclamation() => Faire("exclamation", p =>
             Mathf.Min(Segment(p, new Vector2(64f, 104f), new Vector2(64f, 52f), 11f), Cercle(p, new Vector2(64f, 26f), 11f)));
 
+        // ───── LA CARTE DU TÉLÉPHONE (2026-12-02, Benjamin : « les icônes, on n'arrive pas à comprendre ce que c'est ») : un pictogramme
+        // par sorte de commerce (CarteTelephone) ─────
+
+        // le boucher : une cuisse (la viande ronde, l'os et ses deux bosses), penchée (le « steak » se lisait comme un œil)
+        public static Sprite Cuisse() => Faire("cuisse", p =>
+        {
+            var q = Tourner(p, -45f);
+            float viande = Ellipse(q, new Vector2(64f, 82f), new Vector2(30f, 38f));
+            float os = Boite(q, new Vector2(64f, 34f), new Vector2(7f, 22f), 4f);
+            float bosses = Mathf.Min(Cercle(q, new Vector2(55f, 14f), 9f), Cercle(q, new Vector2(73f, 14f), 9f));
+            return Mathf.Min(Mathf.Min(viande, os), bosses);
+        });
+
+        // la nourriture : un sac de grain fermé (le corps rond, le col noué, le haut qui s'évase)
+        public static Sprite SacGrain() => Faire("sacgrain", p =>
+        {
+            float corps = Boite(p, new Vector2(64f, 46f), new Vector2(40f, 36f), 22f);
+            float col = Boite(p, new Vector2(64f, 86f), new Vector2(13f, 8f), 3f);
+            float lien = Boite(p, new Vector2(64f, 80f), new Vector2(20f, 4f), 2f);
+            float haut = Polygone(p, new Vector2(40f, 112f), new Vector2(88f, 112f), new Vector2(74f, 90f), new Vector2(54f, 90f));
+            return Mathf.Max(Mathf.Min(Mathf.Min(corps, col), Mathf.Min(lien, haut)), -Boite(p, new Vector2(64f, 80f), new Vector2(22f, 1.2f), 0.5f));
+        });
+
+        // la quincaillerie : un marteau penché (tête et manche)
+        public static Sprite Marteau() => Faire("marteau", p =>
+        {
+            var q = Tourner(p, 40f);
+            float tete = Mathf.Min(Boite(q, new Vector2(64f, 96f), new Vector2(34f, 13f), 4f), Boite(q, new Vector2(34f, 96f), new Vector2(8f, 17f), 3f));
+            float manche = Boite(q, new Vector2(64f, 50f), new Vector2(8f, 40f), 6f);
+            return Mathf.Min(tete, manche);
+        });
+
+        // la sellerie : un fer à cheval (ouvert en bas) et ses trous de clous
+        public static Sprite FerACheval() => Faire("feracheval", p =>
+        {
+            var c = new Vector2(64f, 70f);
+            float anneau = Mathf.Abs(Vector2.Distance(p, c) - 36f) - 12f;
+            float ouvert = Mathf.Max(anneau, (c.y - 34f) - p.y);
+            float pattes = Mathf.Min(Boite(p, new Vector2(34f, 30f), new Vector2(12f, 10f), 4f), Boite(p, new Vector2(94f, 30f), new Vector2(12f, 10f), 4f));
+            float forme = Mathf.Min(ouvert, pattes);
+            float trous = float.MaxValue;
+            for (int i = 0; i < 6; i++)
+            {
+                float a = (200f - i * 44f) * Mathf.Deg2Rad;
+                trous = Mathf.Min(trous, Cercle(p, c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 36f, 3.6f));
+            }
+            return Mathf.Max(forme, -trous);
+        });
+
+        // le matériel agricole : un seau et son anse
+        public static Sprite Seau() => Faire("seau", p =>
+        {
+            float corps = Polygone(p, new Vector2(30f, 88f), new Vector2(98f, 88f), new Vector2(86f, 18f), new Vector2(42f, 18f));
+            float bord = Boite(p, new Vector2(64f, 90f), new Vector2(38f, 6f), 3f);
+            float anse = Mathf.Max(Mathf.Abs(Cercle(p, new Vector2(64f, 90f), 30f)) - 4.5f, 92f - p.y);
+            float cercle = Boite(p, new Vector2(64f, 52f), new Vector2(40f, 2.5f), 1f);
+            return Mathf.Max(Mathf.Min(Mathf.Min(corps, bord), anse), -cercle);
+        });
+
+        // les pâturages : une clôture (trois piquets pointus, deux lisses)
+        public static Sprite Cloture() => Faire("cloture", p =>
+        {
+            float piquets = float.MaxValue;
+            for (int i = 0; i < 3; i++)
+            {
+                float x = 28f + i * 36f;
+                piquets = Mathf.Min(piquets, Mathf.Min(Boite(p, new Vector2(x, 54f), new Vector2(9f, 40f), 2f),
+                    Polygone(p, new Vector2(x - 9f, 92f), new Vector2(x + 9f, 92f), new Vector2(x, 110f))));
+            }
+            float lisses = Mathf.Min(Boite(p, new Vector2(64f, 78f), new Vector2(56f, 6f), 2f), Boite(p, new Vector2(64f, 44f), new Vector2(56f, 6f), 2f));
+            return Mathf.Min(piquets, lisses);
+        });
+
+        // un commerce : une boutique (l'auvent rayé, la vitrine, la porte)
+        public static Sprite Boutique() => Faire("boutique", p =>
+        {
+            float auvent = Polygone(p, new Vector2(14f, 80f), new Vector2(114f, 80f), new Vector2(102f, 108f), new Vector2(26f, 108f));
+            float festons = float.MaxValue;
+            for (int i = 0; i < 4; i++) festons = Mathf.Min(festons, Cercle(p, new Vector2(26f + i * 25.3f, 80f), 12.6f));
+            float raies = float.MaxValue;
+            for (int i = 0; i < 3; i++) raies = Mathf.Min(raies, Boite(p, new Vector2(39f + i * 25.3f, 94f), new Vector2(2.5f, 16f), 1f));
+            float haut = Mathf.Max(Mathf.Min(auvent, festons), -raies);
+            float corps = Boite(p, new Vector2(64f, 40f), new Vector2(44f, 30f), 3f);
+            float porte = Boite(p, new Vector2(80f, 32f), new Vector2(11f, 22f), 2f);
+            float vitrine = Boite(p, new Vector2(42f, 44f), new Vector2(14f, 12f), 2f);
+            return Mathf.Min(haut, Mathf.Max(Mathf.Max(corps, -porte), -vitrine));
+        });
+
+        // un clan : un drapeau sur son mât
+        public static Sprite Drapeau() => Faire("drapeau", p =>
+        {
+            float mat = Boite(p, new Vector2(32f, 64f), new Vector2(5f, 52f), 3f);
+            float pied = Boite(p, new Vector2(32f, 14f), new Vector2(18f, 5f), 3f);
+            float toile = Polygone(p, new Vector2(37f, 114f), new Vector2(72f, 106f), new Vector2(110f, 112f), new Vector2(110f, 66f),
+                new Vector2(72f, 60f), new Vector2(37f, 68f));
+            return Mathf.Min(Mathf.Min(mat, pied), toile);
+        });
+
+        // John sur la carte : une flèche (là où il regarde)
+        public static Sprite Fleche() => Faire("fleche", p =>
+            Polygone(p, new Vector2(64f, 118f), new Vector2(106f, 16f), new Vector2(64f, 40f), new Vector2(22f, 16f)));
+
         // Un arc de cercle (centre, rayon, de a0 à a1 degrés, épaisseur), bouts arrondis.
         static float Arc(Vector2 p, Vector2 c, float r, float a0, float a1, float epaisseur)
         {
@@ -290,21 +392,21 @@ namespace Ranch
 
         static Vector2 Miroir(Vector2 p) => new Vector2(T - p.x, p.y);
 
-        static float Cercle(Vector2 p, Vector2 c, float r) => Vector2.Distance(p, c) - r;
+        public static float Cercle(Vector2 p, Vector2 c, float r) => Vector2.Distance(p, c) - r;
 
-        static float Ellipse(Vector2 p, Vector2 c, Vector2 r)
+        public static float Ellipse(Vector2 p, Vector2 c, Vector2 r)
         {
             Vector2 q = new Vector2((p.x - c.x) / r.x, (p.y - c.y) / r.y);
             return (q.magnitude - 1f) * Mathf.Min(r.x, r.y);   // approchée : assez pour un bord lisse
         }
 
-        static float Boite(Vector2 p, Vector2 c, Vector2 demi, float r)
+        public static float Boite(Vector2 p, Vector2 c, Vector2 demi, float r)
         {
             Vector2 q = new Vector2(Mathf.Abs(p.x - c.x), Mathf.Abs(p.y - c.y)) - demi + new Vector2(r, r);
             return new Vector2(Mathf.Max(q.x, 0f), Mathf.Max(q.y, 0f)).magnitude + Mathf.Min(Mathf.Max(q.x, q.y), 0f) - r;
         }
 
-        static float Segment(Vector2 p, Vector2 a, Vector2 b, float epaisseur)
+        public static float Segment(Vector2 p, Vector2 a, Vector2 b, float epaisseur)
         {
             Vector2 ab = b - a;
             float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
@@ -312,7 +414,7 @@ namespace Ranch
         }
 
         // Distance signée à un polygone (sommets dans l'ordre).
-        static float Polygone(Vector2 p, params Vector2[] v)
+        public static float Polygone(Vector2 p, params Vector2[] v)
         {
             float d = Vector2.SqrMagnitude(p - v[0]);
             float signe = 1f;
