@@ -1,6 +1,6 @@
 # Joueur : déplacement, corps, interaction, mains, inventaire, argent
 
-Relu le 2026-12-02 (audit : modèles des objets tenus dans les réglages ; journaux provisoires de [E] retirés) ; 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-12-03 (compteur d'œufs sur la case du panier) ; 2026-12-02 (audit : modèles des objets tenus dans les réglages ; journaux provisoires de [E] retirés) ; 2026-11-12 (fiche allégée : historique retiré).
 
 - Code : `Assets/Ranch/Scripts/Joueur/` (`Joueur`, `CorpsJoueur`, `RacineCorps`, `Interaction`, `Mains`, `InventaireJoueur`, `Argent`, `ChuteJoueur`, `IdentiteJoueur`, `StatutSocial`, `VueDebug`).
 - Prefab : `Prefabs/Joueur/Joueur` (Joueur, Mains, Interaction, InventaireJoueur, PoseObjets, CorpsJoueur + « CorpsAnime », la caméra, le seau de départ). Modèle seul : `Prefabs/Joueur/JoueurModele`.
@@ -87,6 +87,7 @@ Une seule chose à la fois ; chaque objet décide de ce qu'il propose en lisant 
 
 ## InventaireJoueur : 6 cases
 
+- Un panier montre ses œufs au centre de sa case, en blanc taille 23 sur une pastille foncée : « œufs/contenance » ; aussi dans les cases des coffres et rangements (`InventaireJoueur.MettreCompteur`, appelé par `MenuStockage`) (ex. 4/12), créé en jeu (2026-12-03).
 - Touches 1 à 6 (et pavé). La touche de la case en main la range ; une autre range l'objet en main et sort le sien. `CaseEnMain`, `EnMain`, `Cases`.
 - API : `CasesLibres`, `APlace`, `Contient`, `Touche(objet)`, `Possede(type)` (inventaire, rangements, employés, monde), `Choisir(i)`, `Prendre(objet)`, `Ajouter(objet, eclairer)` (case verte 1,5 s), `Remplacer(i, objet)`, `Retirer(objet)`, `Restaurer(objets, enMain)`, `Annoncer(message)`.
 - Fabrique `Nouveau(type, niveau)` : seau, bonbonne, brouette → copie de `modeleSeau` / `modeleBonbonne` / `modeleBrouette` ; panier, cigarette, lasso → copie d'un exemplaire de la scène, sinon (éditeur) du prefab ; sac de graines → prefab des réglages ; selle, tuyau, brosse, licol, longe → `NouvelObjetTenu` (copie du modèle des réglages `ReglagesRanch.modelesObjetsTenus`, rempli tout seul depuis `Prefabs/Objets` dans l'éditeur — audit 2026-12-02 : hors éditeur, il n'y avait pas de prefab ; sinon d'un exemplaire libre de la scène) ; le reste → `new ObjetAPoser(type, niveau)`.

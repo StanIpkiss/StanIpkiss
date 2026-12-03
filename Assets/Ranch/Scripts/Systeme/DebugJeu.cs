@@ -48,7 +48,8 @@ namespace Ranch
         // (2026-11-30) « Arme » : l'essai du pistolet
         // (2026-12-01) « Clans » : le moteur des clans (chaque jour, chaque clan tire s'il t'attaque)
         // (2026-12-02, Benjamin : « dans le debug je dois pouvoir spawn n'importe quel véhicule ») « Véhicules »
-        static readonly string[] Onglets = { "Aller", "Missions", "Partie", "Commerces", "Arme", "Clans", "Véhicules" };
+        // (2026-12-02) « Viande » : le prototype du marché de la viande des Hill (MarcheViande)
+        static readonly string[] Onglets = { "Aller", "Missions", "Partie", "Commerces", "Arme", "Clans", "Véhicules", "Viande", "Boucle", "Commandes" };
         // Les lieux nommés de la carte (s'ils existent dans la scène).
         static readonly string[] NomsLieux = { "HILL NATIONAL BANK", "REED FEED & SUPPLY", "GENERAL STORE", "STOCKMAN DINER" };
 
@@ -106,7 +107,10 @@ namespace Ranch
             else if (onglet == 3) EssaiAchatCommerce.DessinerOnglet();
             else if (onglet == 4) EssaiArme.DessinerOnglet();
             else if (onglet == 5) OngletClans();
-            else OngletVehicules();
+            else if (onglet == 6) OngletVehicules();
+            else if (onglet == 7) MarcheViande.DessinerOnglet();
+            else if (onglet == 8) BoucleClans.DessinerOnglet();
+            else CommandesOeufs.DessinerOnglet();
             GUILayout.EndScrollView();
             if (!string.IsNullOrEmpty(dernier)) GUILayout.Label(dernier);
             GUI.DragWindow();
@@ -381,6 +385,60 @@ namespace Ranch
         // de son tirage, ce qui s'est passé ; régler son respect, tirer ou attaquer tout de suite.
         void OngletClans()
         {
+            // (2026-12-03) la patrouille des Hill devant le commerce qui rachète les œufs (PatrouillesClans)
+            var patrouilles = PatrouillesClans.Instance;
+            if (patrouilles)
+            {
+                GUILayout.Label($"VOITURES DES HILL EN VILLE : {patrouilles.Etat}   ·   {(patrouilles.Heure ? "c'est leur heure" : "pas leur heure")}"
+                                + (PatrouilleClan.JoueurTranquille ? "   ·   tu es tranquille (racketté ou échappé : pas de racket pour l'instant)" : ""));
+                for (int k = 0; k < patrouilles.Voitures.Count; k++)
+                {
+                    var p = patrouilles.Voitures[k];
+                    GUILayout.BeginHorizontal();
+                    if (!p) GUILayout.Label($"     voiture {k + 1} : pas en ville");
+                    else
+                    {
+                        GUILayout.Label($"     voiture {k + 1} : {p.EtapeEnCours}, vers {(p.Commerce ? ProfilPnj.NomDe(p.Commerce) : "?")}{(p.Bloquee != null ? $", BLOQUÉE par {p.Bloquee}" : "")} ; paniers pris {p.PaniersPris}, œufs {p.OeufsPris}");
+                        if (p.Voiture && GUILayout.Button("Y aller", GUILayout.Width(70f))) AllerA(p.Voiture.transform, $"la voiture des Hill {k + 1}");
+                    }
+                    GUILayout.EndHorizontal();
+                }
+                for (int k = 0; k < patrouilles.Groupes.Count; k++)
+                {
+                    var g = patrouilles.Groupes[k];
+                    GUILayout.BeginHorizontal();
+                    if (!g) GUILayout.Label($"     à pied {k + 1} : pas en ville");
+                    else
+                    {
+                        GUILayout.Label($"     à pied {k + 1} : {g.EtapeEnCours}, vers {(g.Commerce ? ProfilPnj.NomDe(g.Commerce) : "?")} ; paniers pris {g.PaniersPris}, œufs {g.OeufsPris}");
+                        var chef = g.Chef;
+                        if (chef && GUILayout.Button("Y aller", GUILayout.Width(70f))) AllerA(chef.transform, $"les Hill à pied {k + 1}");
+                    }
+                    GUILayout.EndHorizontal();
+                }
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Les Hill en ville maintenant (voitures et à pied)"))
+                {
+                    string refus = patrouilles.EssaiLancer();
+                    Marquer(refus == null ? "les voitures des Hill arrivent" : $"pas de voiture : {refus}");
+                }
+                if (patrouilles.EnCours && GUILayout.Button("Les retirer")) { patrouilles.EssaiRetirer(); Marquer("voitures des Hill retirées"); }
+                // (2026-12-03) la poursuite tout de suite : les Hill les plus proches font comme s'il avait refusé (monte dans un véhicule pour
+                // la chasse en voiture)
+                if (PatrouilleClan.JoueurTranquille && GUILayout.Button("Racket possible tout de suite")) { PatrouilleClan.OublierLimite(); Marquer("limite du racket oubliée"); }
+                if (GUILayout.Button("Essai : chasse en voiture (au volant)"))
+                {
+                    string refus = patrouilles.EssaiChasse();
+                    Marquer(refus == null ? "chasse en voiture lancée : une voiture des Hill arrive derrière toi" : $"pas de chasse : {refus}");
+                }
+                if (GUILayout.Button("Essai : les plus proches me poursuivent"))
+                {
+                    string refus = patrouilles.EssaiPoursuite();
+                    Marquer(refus == null ? "poursuite lancée" : $"pas de poursuite : {refus}");
+                }
+                GUILayout.EndHorizontal();
+                GUILayout.Space(8);
+            }
             var moteur = MoteurClans.Instance;
             if (!moteur) { GUILayout.Label("Pas de moteur des clans dans cette scène (il est posé dans les scènes de la dette : la carte principale)."); return; }
             var temps = FindAnyObjectByType<Temps>();

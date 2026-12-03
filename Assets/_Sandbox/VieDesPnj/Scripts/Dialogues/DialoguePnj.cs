@@ -128,11 +128,17 @@ namespace Ranch
             }
         }
 
-        // Le nœud lancé : celui du dialogue relié à sa fiche (un personnage = sa fiche = son dialogue), sinon le champ « noeud ».
+        // Un dialogue de SYSTÈME imposé pour un moment (2026-12-03 : le chef de la patrouille des Hill parle « PatrouilleOeufs ») : il passe
+        // avant celui de sa fiche, sans toucher à sa fiche ni à son graphe. Vide : son dialogue habituel.
+        public string NoeudImpose { get; set; }
+
+        // Le nœud lancé : celui imposé par un système, sinon celui du dialogue relié à sa fiche (un personnage = sa fiche = son dialogue),
+        // sinon le champ « noeud ».
         public string Noeud
         {
             get
             {
+                if (!string.IsNullOrEmpty(NoeudImpose)) return NoeudImpose;
                 var apparence = GetComponent<ApparencePnj>();
                 var d = apparence && apparence.Profil ? apparence.Profil.dialogue : null;
                 return d ? d.Titre : noeud;
@@ -171,7 +177,9 @@ namespace Ranch
 
         // A-t-il de quoi parler (un projet et un dialogue), et le lecteur est-il libre ?
         // (pas pendant qu'il se bat, fuit ou est au sol : 2026-11-25)
-        public bool PeutParler => Projet && (!lecteur || !lecteur.IsDialogueRunning) && !CombattantPnj.OccupeDe(transform) && !CombatRecent;
+        // (2026-12-03) ni un Hill en bagarre ou en poursuite avec le joueur (PatrouilleClan.EmpecheDeParler)
+        public bool PeutParler => Projet && (!lecteur || !lecteur.IsDialogueRunning) && !CombattantPnj.OccupeDe(transform) && !CombatRecent
+                                  && !PatrouilleClan.EmpecheDeParler(transform) && !CombattantPnj.QuelquUnSeBatContreLeJoueur;
 
         public string Decrire(Mains mains, out bool peutAgir)
         {

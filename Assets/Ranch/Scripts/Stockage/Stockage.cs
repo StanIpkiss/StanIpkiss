@@ -62,6 +62,7 @@ namespace Ranch
         {
             var ancien = Cases[i];
             Cases[i] = objet;
+            if (objet != null) { LibererPour(objet); reservees.Remove(i); }   // (rangé : sa case gardée ne l'est plus)
             objet?.Ranger();
             return ancien;
         }
@@ -71,7 +72,57 @@ namespace Ranch
 
         // La case de cet objet (-1 : il n'y est pas), et la première case libre (-1 : plein).
         public int CaseDe(IObjetInventaire objet) => System.Array.IndexOf(Cases, objet);
-        public int CaseLibre => System.Array.IndexOf(Cases, null);
+        // (2026-12-03) une case RÉSERVÉE (ci-dessous) n'est pas libre
+        public int CaseLibre
+        {
+            get
+            {
+                for (int i = 0; i < Cases.Length; i++) if (Cases[i] == null && !Reservee(i)) return i;
+                return -1;
+            }
+        }
+
+        // ───── LA CASE D'UN OBJET PRIS PAR UN SALARIÉ (2026-12-03, Benjamin : « quand un employé prend quelque chose dans un stock,
+        // l'emplacement, je ne peux rien ranger dessus : il est grisé ») : elle lui reste gardée jusqu'à ce que cet objet soit rangé quelque
+        // part (ici ou ailleurs), qu'il n'existe plus (un sac vide), ou que le salarié ne travaille plus pour le joueur. Le menu la grise et
+        // refuse d'y poser quoi que ce soit (MenuStockage). Pas sauvé (ce que porte un salarié est sauvé dans son rangement). ─────
+        readonly Dictionary<int, (Object objet, Employe qui)> reservees = new Dictionary<int, (Object, Employe)>();
+
+        public bool Reservee(int i)
+        {
+            if (!reservees.TryGetValue(i, out var r)) return false;
+            if (!r.objet || !r.qui || !r.qui.Recrute || Cases[i] != null) { reservees.Remove(i); return false; }
+            return true;
+        }
+
+        // Qui garde cette case (null : personne).
+        public Employe ReserveePar(int i) => Reservee(i) ? reservees[i].qui : null;
+
+        public void Reserver(int i, IObjetInventaire objet, Employe qui)
+        {
+            if (i >= 0 && i < Cases.Length && objet is Object o && o) reservees[i] = (o, qui);
+        }
+
+        // La case où ranger cet objet : celle qui lui est gardée d'abord, sinon une case libre (-1 : plein).
+        public int CaseLibrePour(IObjetInventaire objet)
+        {
+            if (objet is Object o && o)
+                foreach (var r in reservees)
+                    if (r.Value.objet == o && Cases[r.Key] == null) return r.Key;
+            return CaseLibre;
+        }
+
+        static void LibererPour(IObjetInventaire objet)
+        {
+            if (!(objet is Object o) || !o) return;
+            foreach (var st in tous)
+            {
+                if (!st || st.reservees.Count == 0) continue;
+                var aRetirer = new List<int>();
+                foreach (var r in st.reservees) if (r.Value.objet == o) aRetirer.Add(r.Key);
+                foreach (int k in aRetirer) st.reservees.Remove(k);
+            }
+        }
 
         public bool Contient(TypeObjet type)
         {

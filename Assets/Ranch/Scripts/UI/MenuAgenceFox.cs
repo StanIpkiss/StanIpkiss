@@ -95,12 +95,17 @@ namespace Ranch
             return new Rect(centre.x - cote / 2f, centre.y - cote / 2f, cote, cote);
         }
 
+        public static System.Func<TerrainAVendre, float> FacteurPrix;
+
         // Le prix de ce terrain pour ce joueur (statut chez les Fox) ; -1 : les Fox refusent de vendre.
         public int Prix(TerrainAVendre terrain, Mains joueur)
         {
             if (!terrain) return -1;
             float statut = StatutSocial.ValeurDe(joueur, Clan.Fox);
-            return R ? R.PrixTerrainFox(terrain.PrixDeBase(R), statut) : terrain.PrixDeBase(null);
+            int prix = R ? R.PrixTerrainFox(terrain.PrixDeBase(R), statut) : terrain.PrixDeBase(null);
+            // (2026-12-03, boucle des clans : BoucleClans) un terrain que les Fox ont acheté se rachète plus cher
+            if (prix > 0 && FacteurPrix != null) prix = Mathf.RoundToInt(prix * FacteurPrix(terrain) / 100f) * 100;
+            return prix;
         }
 
         // Achète ce terrain : faux si les Fox refusent, s'il est déjà vendu ou si l'argent manque.

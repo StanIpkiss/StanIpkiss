@@ -297,6 +297,12 @@ namespace Ranch
             public int[] volsHill;
             // Le moteur des clans (MoteurClans.Instantane, 2026-12-01 : par clan, le jour de la dernière attaque et du dernier tirage) ; vide = rien.
             public int[] moteurClans;
+            // (2026-12-03) la boucle des clans (BoucleClans : permis, faveur aux Hill, terrains des Fox, prix du foin) ; vide : ancienne partie ou pas de boucle
+            public string boucleClans;
+            // (2026-12-03) déjà racketté aujourd'hui (jusqu'à ce qu'il dorme : une très grande valeur) ; -1 : non (ou ancienne partie)
+            public float racketHillLibreA = -1f;
+            // (2026-12-03) les commandes d'œufs (CommandesOeufs : offres, commandes, étoiles des clients) ; vide : ancienne partie
+            public string commandesOeufs;
             // (2026-12-02) le repère posé sur la carte du téléphone (x, y, z ; null : aucun) et son nom
             public float[] repereCarte;
             public string repereCarteNom;
@@ -949,6 +955,9 @@ namespace Ranch
                 contratReed = ContratReed.Instantane(),
                 volsHill = VolsDesHill.Instantane(),
                 moteurClans = MoteurClans.Instantane(),
+                boucleClans = BoucleClans.Sauver(),
+                racketHillLibreA = PatrouilleClan.RacketLibreA,
+                commandesOeufs = CommandesOeufs.Sauver(),
                 repereCarte = CarteTelephone.Instantane(),
                 repereCarteNom = CarteTelephone.NomRepere,
                 messagesRecus = TelephoneJoueur.MessagesRecus(),
@@ -1226,6 +1235,9 @@ namespace Ranch
             VolReed.Restaurer(partie.volReed);
             VolsDesHill.Restaurer(partie.volsHill);
             MoteurClans.Restaurer(partie.moteurClans);
+            BoucleClans.Restaurer(partie.boucleClans);
+            PatrouilleClan.RacketLibreA = partie.racketHillLibreA;
+            CommandesOeufs.Restaurer(partie.commandesOeufs);
             CarteTelephone.Restaurer(partie.repereCarte, partie.repereCarteNom);
             TelephoneJoueur.Restaurer(partie.messagesRecus, partie.messagesLus);
             Objectifs.RestaurerCachees(partie.tachesCachees);
@@ -1633,7 +1645,7 @@ namespace Ranch
             }
             // Les selles, brosses, licols et longes ACHETÉS, posés dans le monde (pas sur un cheval : les chevaux ne sont pas sauvés).
             foreach (var o in FindObjectsByType<ObjetTenu>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-                if (o && EstEquipementCheval(o.Type) && !equipementsDeDepart.ContainsKey(o) && o.EstPose && !inventaireJoueur.Contient(o)
+                if (o && EstEquipementCheval(o.Type) && !equipementsDeDepart.ContainsKey(o) && o.EstPose && !inventaireJoueur.Contient(o) && !DansUnRangement(o)
                     && !(o is Selle selle && selle.Porteur))   // (une longe lâchée, encore au licol : sauvée là, détachée au chargement)
                     partie.objets.Add(SauverObjet(o, -1));
             partie.equipementsSauves = true;
@@ -1641,23 +1653,36 @@ namespace Ranch
             var portes = new HashSet<IObjetInventaire>();
             foreach (var e in Employe.Tous)
                 if (e) foreach (var (o, _) in e.ObjetsPortes()) portes.Add(o);
+            // (2026-12-03, Benjamin : « les paniers que j'avais mis dans la benne du pick-up sont tous sur la carte, et je peux les doubler ») :
+            // ce qui est dans un RANGEMENT est sauvé avec lui (SauverStockages), jamais aussi comme posé dans le monde. Un coffre de véhicule
+            // MONTRE ses objets (actifs, pas en main : « posés » pour EstPose) : ils étaient sauvés deux fois.
+            foreach (var st in Stockage.Tous)
+                if (st) for (int i = 0; i < st.NombreCases; i++) if (st.Case(i) != null) portes.Add(st.Case(i));
             foreach (var r in Recipient.Tous)
                 if (r.EstPose && !portes.Contains(r)) partie.objets.Add(SauverObjet(r, -1));
             foreach (var b in Brouette.Toutes)
-                if (b.gameObject.activeSelf && !inventaireJoueur.Contient(b)) partie.objets.Add(SauverObjet(b, -1));
+                if (b.gameObject.activeSelf && !inventaireJoueur.Contient(b) && !portes.Contains(b)) partie.objets.Add(SauverObjet(b, -1));
             foreach (var p in Panier.Tous)
                 if (p.EstPose && !portes.Contains(p)) partie.objets.Add(SauverObjet(p, -1));
             foreach (var s in SacGraines.Tous)
                 if (s.EstPose && !portes.Contains(s)) partie.objets.Add(SauverObjet(s, -1));
             foreach (var c in Cigarette.Toutes)
-                if (c.EstPose) partie.objets.Add(SauverObjet(c, -1));
+                if (c.EstPose && !portes.Contains(c)) partie.objets.Add(SauverObjet(c, -1));
             foreach (var l in Lasso.Tous)
-                if (l.EstPose) partie.objets.Add(SauverObjet(l, -1));
+                if (l.EstPose && !portes.Contains(l)) partie.objets.Add(SauverObjet(l, -1));
             foreach (var p in Pistolet.Tous)
-                if (p && p.EstPose) partie.objets.Add(SauverObjet(p, -1));
+                if (p && p.EstPose && !portes.Contains(p)) partie.objets.Add(SauverObjet(p, -1));
             partie.paniersSauves = partie.sacsSauves = partie.cigarettesSauvees = partie.lassosSauves = partie.pistoletsSauves = true;
             SauverStockages(partie);
             SauverObjetsPortes(partie);
+        }
+
+        // Dans un rangement (sauvé avec lui) : jamais aussi comme posé dans le monde (2026-12-03, la benne du pick-up).
+        static bool DansUnRangement(IObjetInventaire objet)
+        {
+            foreach (var st in Stockage.Tous)
+                if (st) for (int i = 0; i < st.NombreCases; i++) if (st.Case(i) == objet) return true;
+            return false;
         }
 
         // Ce que porte un employé est sauvé dans le rangement où il l'a pris, s'il y a une case libre ; sinon au sol, à ses pieds.
@@ -1719,6 +1744,9 @@ namespace Ranch
         void RestaurerStockages(Partie partie)
         {
             if (!partie.stockagesSauves || partie.stockages == null) return;
+            // (2026-12-03) la benne d'un pick-up n'a son coffre qu'au premier besoin (CoffreVehicule.De) : il doit exister AVANT d'être
+            // rempli, sinon ce qu'on y avait rangé était perdu au chargement
+            foreach (var v in FindObjectsByType<Vehicule>(FindObjectsSortMode.None)) CoffreVehicule.De(v);
             var inventaireJoueur = joueur.GetComponent<Mains>().Inventaire;
             foreach (var sauve in partie.stockages)
             {

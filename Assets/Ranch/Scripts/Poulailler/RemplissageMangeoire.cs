@@ -101,6 +101,9 @@ namespace Ranch
             if (!mangeoire) return "";
             string etat = mangeoire.Etat;
             if (mainsDuJoueur.Inventaire.EnMain is not SacGraines sacEnMain) return etat;
+            // un salarié a prévu de la remplir (2026-12-03, Benjamin)
+            var employe = Employe.QuiFait(mangeoire);
+            if (employe) return $"{employe.Nom} remplit cette mangeoire";
             if (sacEnMain.Vide) return "Le sac est vide";
             if (!mangeoire.Accepte(sacEnMain.Graines)) return $"{etat} : d'autres graines, attends qu'elle soit vide";
             if (mangeoire.Pleine(sacEnMain.Graines)) return "Mangeoire pleine";

@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Dale Hill
+  m_EditorClassIdentifier: 
+  nom: Dale Hill
+  identifiant: 22f969eaa27b
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: be8fa3c5a724d8648824b768fd854efd, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: 0ec833b6851a74e4e8173b69a5982235, type: 3}
+  clan: 1
+  tenueDeClan: {fileID: 5111800326007051415, guid: 962ee41518e039243bfe34ccb0fd1796, type: 3}
+  tete: {fileID: 919132149155446097, guid: 2f56c165bfef2774ab1b28d2dcd821e0, type: 3}
+  haut: {fileID: 919132149155446097, guid: d11b2643fd808c04c9763a7389fb495b, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: 7c496b70fbebe3e41ba58fcef82d70c2, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: d76d9fa08cafe9b4991c7d86c0305a99, type: 3}
+  chapeau: {fileID: 0}
+  cheveux: {fileID: 919132149155446097, guid: c0120b229f5dce94bac4c3d85d97a7c0, type: 3}
+  barbe: {fileID: 0}
+  lunettes: {fileID: 0}
+  peau: 3
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.627451, g: 0.4862745, b: 0.30588236, a: 1}
+  couleurHaut: {r: 0.6901961, g: 0.5411765, b: 0.22745098, a: 1}
+  couleurPantalon: {r: 0.37254903, g: 0.37254903, b: 0.3647059, a: 1}
+  couleurChaussures: {r: 0.64705884, g: 0.5411765, b: 0.39215687, a: 1}
+  couleurChapeau: {r: 0.18039216, g: 0.22745098, b: 0.33333334, a: 1}
+  taille: 0.98740214
+  corpulence: 0.29232144
+  carrure: -0.036236547
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

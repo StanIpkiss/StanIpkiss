@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/EmployeeMairie.asset ».
+title: EmployeeMairie
+---
+<<oublier_cartes>>
+<<jump EmployeeMairie__normal>>
+===
+title: EmployeeMairie__normal
+---
+<<jump EmployeeMairie_c6>>
+===
+title: EmployeeMairie_c3
+---
+<<retenir_carte "EmployeeMairie_c3">>
+Grace Miller: Mairie de Beckwood, bonjour. Vous venez pour un permis ? #qui:6e990fd239b8
+-> Voir les permis
+    <<jump EmployeeMairie_c5>>
+-> Non, merci.
+    <<jump EmployeeMairie_c4>>
+===
+title: EmployeeMairie_c4
+---
+<<stop>>
+===
+title: EmployeeMairie_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: EmployeeMairie_c6
+---
+<<if connait_nom()>>
+    <<jump EmployeeMairie_c7>>
+<<else>>
+    <<jump EmployeeMairie_c3>>
+<<endif>>
+===
+title: EmployeeMairie_c7
+---
+<<retenir_carte "EmployeeMairie_c7">>
+Grace Miller: Re-bonjour {nom_joueur()}. Un autre permis ? #qui:6e990fd239b8
+-> Voir les permis
+    <<jump EmployeeMairie_c9>>
+-> Pas aujourd'hui.
+    <<jump EmployeeMairie_c8>>
+===
+title: EmployeeMairie_c8
+---
+<<stop>>
+===
+title: EmployeeMairie_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: EmployeeMairie__fin
+---
+<<stop>>
+===

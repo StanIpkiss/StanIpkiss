@@ -33,6 +33,9 @@ namespace Ranch
         public bool localVide;
         [Tooltip("La renommée gagnée en ouvrant un commerce dans un local vide.")]
         [Min(0f)] public float renommeeOuverture = 3f;
+        [Tooltip("(2026-12-02, prototype du marché de la viande) Une boutique TENUE PAR LE CLAN du quartier (la boucherie des Hill) : pas à " +
+                 "vendre, ses clients viennent quand même (sans employé du joueur ni caisse) ; ce qu'elle vend : CommerceAVendre.VenteEnStock.")]
+        public bool tenuParLeClan;
 
         [Header("Le personnel")]
         [Tooltip("Le COMMERÇANT d'origine (2026-11-29, validé : un commerce racheté garde son commerçant, qui travaille pour le joueur). Sans " +

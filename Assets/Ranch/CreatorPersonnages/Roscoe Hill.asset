@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Roscoe Hill
+  m_EditorClassIdentifier: 
+  nom: Roscoe Hill
+  identifiant: e86a47d08821
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: 6344e39b8caf50f48920fe57bfb73e8e, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: 4a4efc64390560f4689c10c39c5d0766, type: 3}
+  clan: 1
+  tenueDeClan: {fileID: 2435458817127082075, guid: 27f78f2108835eb42a5d103fd29a8e06, type: 3}
+  tete: {fileID: 919132149155446097, guid: 1386297937753814c8ff78009a239b95, type: 3}
+  haut: {fileID: 919132149155446097, guid: e3d719425aa6f9342bb4c1f5b90360ff, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: b711b76c401456349b157eaabf649562, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: 81155d46a28900f46ba286ddf367ad19, type: 3}
+  chapeau: {fileID: 919132149155446097, guid: 2c8118e9c7c852f4eaa7f88152227e39, type: 3}
+  cheveux: {fileID: 0}
+  barbe: {fileID: 919132149155446097, guid: 3090749b3ea17d04399e7a97a0023916, type: 3}
+  lunettes: {fileID: 0}
+  peau: 4
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.11764706, g: 0.101960786, b: 0.09411765, a: 1}
+  couleurHaut: {r: 0.5411765, g: 0.49803922, b: 0.3529412, a: 1}
+  couleurPantalon: {r: 0.17254902, g: 0.22745098, b: 0.30980393, a: 1}
+  couleurChaussures: {r: 0.64705884, g: 0.5411765, b: 0.39215687, a: 1}
+  couleurChapeau: {r: 0, g: 0, b: 0, a: 0}
+  taille: 0.9752952
+  corpulence: -0.38532463
+  carrure: 0.4440871
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

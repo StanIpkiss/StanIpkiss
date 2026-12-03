@@ -62,6 +62,9 @@ namespace Ranch
                 return "Laisser couver un œuf du panier (il éclora en poussin)";
             }
             string nombre = oeufs == 1 ? "1 œuf" : $"{oeufs} œufs";
+            // un salarié a prévu de ramasser les œufs de ce poulailler : ils sont à lui (2026-12-03, Benjamin)
+            var employe = Employe.QuiFait(poulailler);
+            if (employe) return $"{employe.Nom} ramasse ces œufs";
             var panierEnMain = mainsDuJoueur.Inventaire.EnMain as Panier;
             if (!panierEnMain) return $"{nombre} : il faut un panier pour les ramasser";
             if (panierEnMain.Plein) return $"Panier plein ({panierEnMain.Oeufs}/{panierEnMain.Contenance})";

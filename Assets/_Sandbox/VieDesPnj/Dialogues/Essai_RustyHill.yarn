@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_RustyHill.asset ».
+title: Essai_RustyHill
+---
+<<oublier_cartes>>
+<<jump Essai_RustyHill__normal>>
+===
+title: Essai_RustyHill__normal
+---
+<<jump Essai_RustyHill_c6>>
+===
+title: Essai_RustyHill_c3
+---
+<<retenir_carte "Essai_RustyHill_c3">>
+Rusty Hill: Tu vends ta viande ici ou nulle part. #qui:944631e5b7f8
+-> On verra.
+    <<jump Essai_RustyHill_c5>>
+-> …
+    <<jump Essai_RustyHill_c4>>
+===
+title: Essai_RustyHill_c4
+---
+<<stop>>
+===
+title: Essai_RustyHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_RustyHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_RustyHill_c7>>
+<<else>>
+    <<jump Essai_RustyHill_c3>>
+<<endif>>
+===
+title: Essai_RustyHill_c7
+---
+<<retenir_carte "Essai_RustyHill_c7">>
+Rusty Hill: Tu cherches quelque chose ? #qui:944631e5b7f8
+-> Non.
+    <<jump Essai_RustyHill_c9>>
+-> …
+    <<jump Essai_RustyHill_c8>>
+===
+title: Essai_RustyHill_c8
+---
+<<stop>>
+===
+title: Essai_RustyHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_RustyHill__fin
+---
+<<stop>>
+===

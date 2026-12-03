@@ -66,6 +66,11 @@ namespace Ranch
 
         static Vector3 Plat(Vector3 v) => Vector3.ProjectOnPlane(v, Vector3.up);
 
+        // ÉVITER (2026-12-03, voir PiloteVehicule.Evite) : un obstacle devant (même une personne) : il braque vers un côté libre au lieu
+        // d'attendre ; aucun : comme avant.
+        public bool Evite { get; set; }
+        float angleEvitement = float.NaN, finEvitement;
+
         public bool Commandes(VehiculeAMoteur v, out float gaz, out float frein, out float tourner)
         {
             gaz = tourner = 0f;
@@ -92,7 +97,17 @@ namespace Ranch
 
             // ── ce qu'il y a devant lui, sur son trajet ──
             float libre = DevantLibre(t, Mathf.Abs(v.Vitesse), out var gene, out bool vivant);
-            if (libre < float.MaxValue)
+            if (Evite && libre < 12f && !(Time.time < finEvitement))
+            {
+                float a = EvitementVehicule.DirectionLibre(t, avant, demiLargeur, Mathf.Max(6f, libre + 6f), angle);
+                if (!float.IsNaN(a)) { angleEvitement = a; finEvitement = Time.time + 1.2f; }
+            }
+            if (Evite && Time.time < finEvitement && !float.IsNaN(angleEvitement))
+            {
+                tourner = Mathf.Clamp(angleEvitement / Mathf.Max(5f, v.BraquagePossible), -1f, 1f);
+                voulue = Mathf.Min(voulue, Mathf.Max(vitesseVoulue * 0.6f, 4f));
+            }
+            else if (libre < float.MaxValue)
             {
                 // un obstacle FIXE : il cherche à le contourner (une fois toutes les 2 s au plus)
                 if (!vivant && Time.time - dernierDetour > 2f) Contourner(t, gene, libre);

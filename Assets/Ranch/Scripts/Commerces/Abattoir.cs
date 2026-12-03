@@ -9,7 +9,8 @@ namespace Ranch
         public override string NomAffiche => "l'abattoir";
         public override string Titre => "Abattoir";
 
-        protected override float PrixAuKg(Bovin bete) => bete.PrixKgAbattoir;
+        // (× le facteur du marché, 2026-12-03 : le jour où les Hill livrent leurs bêtes, BoucleClans ; 1 sinon)
+        protected override float PrixAuKg(Bovin bete) => bete.PrixKgAbattoir * Facteur;
 
         // Son menu (2026-11-11, Benjamin : « re fais le même que le boucher ») : MenuBoucher, un seul palier (il prend tout).
         protected override string NomBoutiqueParDefaut => "Abattoir de Beckwood";

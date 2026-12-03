@@ -52,6 +52,16 @@ namespace Ranch
             return false;
         }
 
+        // Sur une propriété DU JOUEUR (son terrain, un terrain acheté aux Fox) ? (2026-12-03, Benjamin : « pourquoi mon employé va chez
+        // Stanley remplir de l'eau ? Personne ne doit aller chez Stanley, son terrain, c'est son terrain » : les employés et le PC ne
+        // prennent que ce qui est chez le joueur.)
+        public static bool SurLesTerresDuJoueur(Vector3 position)
+        {
+            foreach (var z in toutes)
+                if (z && z.Contient(position) && EstAuJoueur(z)) return true;
+            return false;
+        }
+
         // (les PC ACTIFS seulement : la carte a 13 copies cachées de la maison de Ton terrain, chacune avec son PC et sa zone ; registre
         // PosteDeGestion.Actifs, plus de recherche dans la scène à chaque appel)
         static bool EstDunPC(ZoneRanch z)

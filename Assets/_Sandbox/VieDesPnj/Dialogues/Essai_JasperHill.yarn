@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_JasperHill.asset ».
+title: Essai_JasperHill
+---
+<<oublier_cartes>>
+<<jump Essai_JasperHill__normal>>
+===
+title: Essai_JasperHill__normal
+---
+<<jump Essai_JasperHill_c6>>
+===
+title: Essai_JasperHill_c3
+---
+<<retenir_carte "Essai_JasperHill_c3">>
+Jasper Hill: Tu parles au chef, pas à moi. #qui:183d429804f3
+-> D'accord.
+    <<jump Essai_JasperHill_c5>>
+-> …
+    <<jump Essai_JasperHill_c4>>
+===
+title: Essai_JasperHill_c4
+---
+<<stop>>
+===
+title: Essai_JasperHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_JasperHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_JasperHill_c7>>
+<<else>>
+    <<jump Essai_JasperHill_c3>>
+<<endif>>
+===
+title: Essai_JasperHill_c7
+---
+<<retenir_carte "Essai_JasperHill_c7">>
+Jasper Hill: Quoi encore ? #qui:183d429804f3
+-> Rien.
+    <<jump Essai_JasperHill_c9>>
+-> …
+    <<jump Essai_JasperHill_c8>>
+===
+title: Essai_JasperHill_c8
+---
+<<stop>>
+===
+title: Essai_JasperHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_JasperHill__fin
+---
+<<stop>>
+===

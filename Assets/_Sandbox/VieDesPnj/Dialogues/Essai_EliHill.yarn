@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_EliHill.asset ».
+title: Essai_EliHill
+---
+<<oublier_cartes>>
+<<jump Essai_EliHill__normal>>
+===
+title: Essai_EliHill__normal
+---
+<<jump Essai_EliHill_c6>>
+===
+title: Essai_EliHill_c3
+---
+<<retenir_carte "Essai_EliHill_c3">>
+Eli Hill: Tu parles au chef, pas à moi. #qui:20eaa1b02c62
+-> D'accord.
+    <<jump Essai_EliHill_c5>>
+-> …
+    <<jump Essai_EliHill_c4>>
+===
+title: Essai_EliHill_c4
+---
+<<stop>>
+===
+title: Essai_EliHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_EliHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_EliHill_c7>>
+<<else>>
+    <<jump Essai_EliHill_c3>>
+<<endif>>
+===
+title: Essai_EliHill_c7
+---
+<<retenir_carte "Essai_EliHill_c7">>
+Eli Hill: Quoi encore ? #qui:20eaa1b02c62
+-> Rien.
+    <<jump Essai_EliHill_c9>>
+-> …
+    <<jump Essai_EliHill_c8>>
+===
+title: Essai_EliHill_c8
+---
+<<stop>>
+===
+title: Essai_EliHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_EliHill__fin
+---
+<<stop>>
+===

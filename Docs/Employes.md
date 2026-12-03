@@ -4,7 +4,7 @@ Dossier : `Assets/Ranch/Scripts/Employes/` (`Employe`, `TacheEmploye`, `Chemin`)
 Prefab : `Prefabs/Employes/Ouvrier` (`ConstructeurEmployes` ; migrations `AjoutOuvrier`, `AjoutVisageOuvrier`).
 Un ouvrier est posé dans le niveau 1 et le bac à sable (près du départ du joueur) et dans la carte principale (en
 ville, devant le diner). Réglages : `ReglagesRanch`, section « Employés ».
-Relu le 2026-12-02 (audit : leur contact dans le téléphone est déclaré par `ContactsEmployes`, voir `Telephone.md`) ; 2026-11-27 (emmené en voiture à son terrain ; une tâche = une zone + 2 choses à remplir + les œufs en plus ; viser plus facilement au PC) ; 2026-11-24 (loyauté de départ) ; 2026-11-22 (règles de loyauté revues ; PC refait : tâches en 4 étapes sur la vue iso) ; 2026-11-21 (les rôles remplacés par 2 tâches, page Salariés refaite en cartes ; clics du PC dans la scène d'essai) ; 2026-11-18 (Stanley envoie un message au 2e poulailler acheté : on peut embaucher Marcel ; voir `Telephone.md`) ; avant : 2026-10-16.
+Relu le 2026-12-03 (il reste sur son terrain ; journal des activités ; râler seulement SOUS 50 ; le travail qu'un salarié a prévu est à lui : le joueur ne peut pas le faire) ; 2026-12-02 (audit : leur contact dans le téléphone est déclaré par `ContactsEmployes`, voir `Telephone.md`) ; 2026-11-27 (emmené en voiture à son terrain ; une tâche = une zone + 2 choses à remplir + les œufs en plus ; viser plus facilement au PC) ; 2026-11-24 (loyauté de départ) ; 2026-11-22 (règles de loyauté revues ; PC refait : tâches en 4 étapes sur la vue iso) ; 2026-11-21 (les rôles remplacés par 2 tâches, page Salariés refaite en cartes ; clics du PC dans la scène d'essai) ; 2026-11-18 (Stanley envoie un message au 2e poulailler acheté : on peut embaucher Marcel ; voir `Telephone.md`) ; avant : 2026-10-16.
 
 ## Le nouveau recrutement (validé par Benjamin le 2026-11-18 ; première version codée le même jour, compile, pas vue en jeu)
 
@@ -23,7 +23,7 @@ Relu le 2026-12-02 (audit : leur contact dans le téléphone est déclaré par `
 changement de jour : journée pas payée −`perteLoyauteJourNonPaye` (10) ; puis, **le matin**, tirages au sort (chance nulle au-dessus du
 seuil ; au seuil la chance « au seuil », puis elle monte jusqu'à la chance « à zéro » quand la loyauté descend à 0) :
 `DecideDeDemissionner` (≤ `seuilDemissionPossible` 25 : `chanceDemissionAuSeuil` 10 % → `chanceDemissionAZero` 50 %), puis `DecideDeRaler`
-(≤ `seuilRaleLoyaute` 50 : `chanceRaleAuSeuil` 15 % → `chanceRaleAZero` 75 %) ; il râle : `Empechement` « râle : il ne travaille pas
+(**sous** `seuilRaleLoyaute` 50, plus « 50 ou moins » depuis le 2026-12-03 — Benjamin : « pas du tout agréable », un salarié embauché à 50 et bien payé râlait par hasard ; `chanceRaleAuSeuil` 15 % → `chanceRaleAZero` 75 % ; remonté à 50 dans la journée, par une prime, il reprend le travail) ; il râle : `Empechement` « râle : il ne travaille pas
 aujourd'hui », sa réponse « J'en ai marre. Aujourd'hui, je ne fais rien. », au PC « Râle aujourd'hui » (rouge). ≥ `seuilVerrouLoyaute` (80) :
 verrouillée (les baisses sont ignorées). Prime : `primeEmploye` (20 $) → +`gainLoyautePrime` (5), au plus tous les `joursEntrePrimes` (2)
 jours (le choix du dialogue est grisé avant). Réglages : `ReglagesRanch` > Employés (les anciens `seuilGreveLoyaute`,
@@ -185,6 +185,20 @@ loyauté.
   - **Œufs** : panier pas plein pris dans le rangement de la tâche, nid par nid (`secondesParOeufEmploye` par œuf) ; **plein, il va le
     ranger dans le rangement choisi (`Depot`), reprend un panier vide et continue** tant qu'il reste des œufs ; plus d'œufs (ou fin de
     journée, ou une autre tâche plus urgente) : il range le panier commencé et passe à la suite.
+  - **Il reste sur SON terrain** (2026-12-03, Benjamin : « pourquoi mon employé va chez Stanley ? » puis « s'il est attribué à un terrain,
+    il reste que sur ce terrain-là ; s'il n'a plus de place, il ne va pas ranger à l'autre bout de la carte ») : il rangeait son seau dans
+    « l'armoire la plus proche » de TOUTE la carte (chez Stanley si elle était plus près), et le PC proposait tout ce qui existe sur la
+    carte. Maintenant : `Employe.TerrainDeTravail` (son terrain affecté, sinon celui du PC du joueur), `SurSonTerrain(c)` : son seau ne va
+    que dans le rangement de sa tâche ou une armoire de SON terrain (plus de place : il le garde) ; au PC, chaque étape ne propose que ce
+    qui est sur son terrain (`VueTachesPC.Possibles`). Une tâche déjà réglée ailleurs n'est pas changée : à refaire au PC.
+  - **Journal** `Logs/Tests/employes.txt` (éditeur) : chaque changement d'activité, l'heure du jeu, où il est (« sur son terrain » / « HORS DE SON
+    TERRAIN »), combien de temps a duré la précédente et combien de mètres il a faits : pour mesurer sa lenteur.
+  - **Ce qu'il prend garde sa place** (2026-12-03) : la case du rangement d'où il a pris un seau, un sac ou un panier est grisée pour le
+    joueur jusqu'à ce qu'il y remette l'objet (ou le range ailleurs) ; voir `Stockage.md`.
+  - **Le travail prévu est à lui** (2026-12-03, Benjamin : « s'il a décidé d'aller récupérer des œufs, je ne peux pas récupérer ces
+    œufs-là ») : tant qu'un salarié a choisi un lieu (`EnTrainDe` : il y va ou le fait), `Employe.QuiFait(lieu)` le nomme et le joueur
+    ne peut pas y faire le même geste : ramasser les œufs de ce poulailler, verser dans cet abreuvoir, remplir cette mangeoire, vider la
+    brouette dans ce râtelier (le viseur ne s'entoure pas). Il redevient libre dès que le salarié passe à autre chose.
   - Fin de journée (ou plus de tâche de l'eau) : son seau va dans le rangement de la tâche de l'eau ou l'armoire la plus proche.
 - Rien à faire : `Activite` dit pourquoi (« il manque un seau dans l'armoire », « attend : tout est fait »…).
 - Le simulateur (`Editor/Simulateur`) garde ses rôles (`stocksMaxSoigneur`, `poulaillersMaxRamasseur`).

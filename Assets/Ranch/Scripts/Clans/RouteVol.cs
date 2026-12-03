@@ -216,6 +216,71 @@ namespace Ranch
             return false;
         }
 
+        // ───── Pour une voiture sans remorque qui va se garer en ville (la patrouille des Hill, 2026-12-03) ─────
+
+        // D'où elle arrive pour aller à « but » : 130 à 700 m de route, loin du joueur et hors de sa vue, de préférence chez les Hill.
+        public static bool NaissancePour(ReseauRoutier reseau, ReseauRoutier.Place but, out Vector3 position, out Quaternion sens)
+        {
+            position = default; sens = Quaternion.identity;
+            if (!reseau || but == null) return false;
+            var joueur = Joueur.Actuel;
+            var choix = new List<Choix>();
+            for (int essai = 0; essai < 160; essai++)
+            {
+                int k = Random.Range(0, reseau.troncons.Count);
+                var tr = reseau.troncons[k];
+                if (tr.longueur < 30f) continue;
+                var ici = Place(reseau, k, Random.value < 0.5f, Random.Range(10f, tr.longueur - 10f));
+                float loin = Plat(ici.position - but.position).magnitude;
+                if (loin < 130f || loin > 600f) continue;
+                if (joueur && Plat(ici.position - joueur.transform.position).magnitude < 90f) continue;
+                if (HommeDeMain.Vu(ici.position, 250f)) continue;
+                choix.Add(new Choix { note = Mathf.Abs(loin - 220f) - (TerritoireClan.ClanEn(ici.position) == Clan.Hill ? 120f : 0f), ici = ici });
+            }
+            choix.Sort((a, b) => a.note.CompareTo(b.note));
+            var points = new List<Vector3>();
+            for (int i = 0; i < choix.Count && i < ItinerairesMax; i++)
+            {
+                var c = choix[i];
+                if (!Degage(c.ici) || !reseau.Itineraire(c.ici.position, c.ici.Rotation * Vector3.forward, but, points, null) || Longueur(points) > 900f) continue;
+                position = c.ici.position + Vector3.up * 0.1f;
+                sens = c.ici.Rotation;
+                return true;
+            }
+            return false;
+        }
+
+        // Une place au bord de la rue la plus proche de « lieu », sur la voie de son côté (la portière côté trottoir).
+        public static ReseauRoutier.Place PlaceDeRue(ReseauRoutier reseau, Vector3 lieu)
+        {
+            if (!reseau || !reseau.PlusProche(lieu, out int t, out _, out float s, out _)) return null;
+            var a = Place(reseau, t, true, s);
+            var b = Place(reseau, t, false, s);
+            return Plat(a.position - lieu).sqrMagnitude <= Plat(b.position - lieu).sqrMagnitude ? a : b;
+        }
+
+        // Où elle s'en va depuis « depuis » : une rue à 200-600 m, de préférence chez les Hill (elle disparaît dès qu'on ne la voit plus).
+        public static ReseauRoutier.Place DepartDepuis(ReseauRoutier reseau, Vector3 depuis, Vector3 avant)
+        {
+            if (!reseau) return null;
+            var choix = new List<Choix>();
+            for (int essai = 0; essai < 120; essai++)
+            {
+                int k = Random.Range(0, reseau.troncons.Count);
+                var tr = reseau.troncons[k];
+                if (tr.longueur < 30f) continue;
+                var place = Place(reseau, k, Random.value < 0.5f, Random.Range(15f, tr.longueur - 10f));
+                float loin = Plat(place.position - depuis).magnitude;
+                if (loin < 200f || loin > 600f) continue;
+                choix.Add(new Choix { note = Mathf.Abs(loin - 350f) - (TerritoireClan.ClanEn(place.position) == Clan.Hill ? 150f : 0f), place = place });
+            }
+            choix.Sort((a, b) => a.note.CompareTo(b.note));
+            var points = new List<Vector3>();
+            for (int i = 0; i < choix.Count && i < ItinerairesMax; i++)
+                if (reseau.Itineraire(depuis, avant, choix[i].place, points, null)) return choix[i].place;
+            return null;
+        }
+
         // L'itinéraire fait demi-tour quelque part (au bout d'une impasse) : pas avec une remorque.
         static bool DemiTour(List<Vector3> points)
         {

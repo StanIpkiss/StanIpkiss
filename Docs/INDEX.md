@@ -54,6 +54,9 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 | [Maisons](Maisons.md) | maisons et mobilier faits dans Blender : export FBX, import, prefabs, un matériau et des couleurs par zone (`CouleursPersonnalisables`) | `Ferme`, `Editor/Outils` |
 | [Exterieur](Exterieur.md) | pierres, cactus, sapins, herbe faits dans Blender : export FBX, import, prefabs, shaders `Ranch/Pierre` et `Ranch/Sapin`, saisons | `Editor/Outils`, `Shaders` |
 | [Commerces](Commerces.md) | magasins, vente des bêtes (abattoir, boucher), horaires | `Commerces`, `UI` |
+| [Les commandes d'œufs](Commandes.md) | 2026-12-03 : la ville commande des œufs (téléphone, appli « Commandes ») ; livrer avant l'heure ; renommée et 1 à 3 étoiles par client | `Economie`, `UI` |
+| [La boucle des clans](BoucleClans.md) | EN COURS (2026-12-03) : construire, vendre, défendre, sur la carte principale ; la patrouille des Hill devant Reed Feed (donner ses œufs ou se battre) ; la copie de la carte (permis, mairie, shérif) mise de côté | `Editor/Outils`, `Clans` |
+| [Marché de la viande](MarcheViande.md) | PROTOTYPE (2026-12-02) : la boucherie des Hill a un stock de viande (ferme vide), leur boucher paie selon le manque, ta boucherie vend ta viande et leur prend leurs clients, les Hill réagissent (offre, racket) ; scène d'essai | `Economie`, `Commerces` |
 | [Commerces possédés](CommercesPossedes.md) | PROTOTYPE (2026-11-29) : acheter un commerce : pancarte « À VENDRE », agent des Fox, signature à la souris, son nom sur la façade, la caisse ; scène d'essai | `Commerces`, `UI` |
 | [Vehicules](Vehicules.md) | conduite, pick-up et benne, remorque à bétail, quad | `Vehicules` |
 | [Systeme](Systeme.md) | horloge et heure, jour/nuit, pause, sauvegarde (ce qui est sauvé ou non) | `Systeme` |

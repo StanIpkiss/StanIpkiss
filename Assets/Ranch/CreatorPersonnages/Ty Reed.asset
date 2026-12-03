@@ -17,7 +17,8 @@ MonoBehaviour:
   catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
   dialogue: {fileID: 11400000, guid: 3f14820a58651b441af54e89538f0811, type: 2}
   porteur: {fileID: 4845095189318740514, guid: 19809d9a28a44d04297ecd0bc7c7b94d, type: 3}
-  clan: 0
+  clan: 2
+  tenueDeClan: {fileID: 8367127738593635435, guid: d08ca60888a4ef943a646e307d0b547f, type: 3}
   tete: {fileID: 919132149155446097, guid: 1386297937753814c8ff78009a239b95, type: 3}
   haut: {fileID: 919132149155446097, guid: 819d141ef1f51e44597ff3626541e7b4, type: 3}
   pantalon: {fileID: 919132149155446097, guid: f9aa9cb660ac70f4d8e83860e81b7c2d, type: 3}

@@ -126,6 +126,9 @@ namespace Ranch
             peutAgir = false;
             var charge = mains.Brouette ? mains.Brouette.Contenu : null;
             if (charge == null || charge.Vide) return "Il te faut la brouette pleine de nourriture";
+            // un salarié a prévu de le remplir (2026-12-03, Benjamin)
+            var employe = Employe.QuiFait(this);
+            if (employe) return $"{employe.Nom} remplit ce râtelier";
             if (!contenu.Accepte(charge.nourriture)) return $"Le râtelier contient du {contenu.Nom}";
             if (contenu.QuantiteMax(charge.nourriture, CapacitePlace) < 0.5f) return "Râtelier plein";
             peutAgir = true;

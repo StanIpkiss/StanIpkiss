@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_ZekeHill.asset ».
+title: Essai_ZekeHill
+---
+<<oublier_cartes>>
+<<jump Essai_ZekeHill__normal>>
+===
+title: Essai_ZekeHill__normal
+---
+<<jump Essai_ZekeHill_c6>>
+===
+title: Essai_ZekeHill_c3
+---
+<<retenir_carte "Essai_ZekeHill_c3">>
+Zeke Hill: Tu parles au chef, pas à moi. #qui:e852a9f775fe
+-> D'accord.
+    <<jump Essai_ZekeHill_c5>>
+-> …
+    <<jump Essai_ZekeHill_c4>>
+===
+title: Essai_ZekeHill_c4
+---
+<<stop>>
+===
+title: Essai_ZekeHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_ZekeHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_ZekeHill_c7>>
+<<else>>
+    <<jump Essai_ZekeHill_c3>>
+<<endif>>
+===
+title: Essai_ZekeHill_c7
+---
+<<retenir_carte "Essai_ZekeHill_c7">>
+Zeke Hill: Quoi encore ? #qui:e852a9f775fe
+-> Rien.
+    <<jump Essai_ZekeHill_c9>>
+-> …
+    <<jump Essai_ZekeHill_c8>>
+===
+title: Essai_ZekeHill_c8
+---
+<<stop>>
+===
+title: Essai_ZekeHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_ZekeHill__fin
+---
+<<stop>>
+===

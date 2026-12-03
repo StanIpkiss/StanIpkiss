@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_SilasHill.asset ».
+title: Essai_SilasHill
+---
+<<oublier_cartes>>
+<<jump Essai_SilasHill__normal>>
+===
+title: Essai_SilasHill__normal
+---
+<<jump Essai_SilasHill_c6>>
+===
+title: Essai_SilasHill_c3
+---
+<<retenir_carte "Essai_SilasHill_c3">>
+Silas Hill: Tu parles au chef, pas à moi. #qui:6100b455f3fe
+-> D'accord.
+    <<jump Essai_SilasHill_c5>>
+-> …
+    <<jump Essai_SilasHill_c4>>
+===
+title: Essai_SilasHill_c4
+---
+<<stop>>
+===
+title: Essai_SilasHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_SilasHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_SilasHill_c7>>
+<<else>>
+    <<jump Essai_SilasHill_c3>>
+<<endif>>
+===
+title: Essai_SilasHill_c7
+---
+<<retenir_carte "Essai_SilasHill_c7">>
+Silas Hill: Quoi encore ? #qui:6100b455f3fe
+-> Rien.
+    <<jump Essai_SilasHill_c9>>
+-> …
+    <<jump Essai_SilasHill_c8>>
+===
+title: Essai_SilasHill_c8
+---
+<<stop>>
+===
+title: Essai_SilasHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_SilasHill__fin
+---
+<<stop>>
+===

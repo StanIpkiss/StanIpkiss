@@ -111,6 +111,9 @@ namespace Ranch
         {
             peutAgir = false;
             if (abreuvoir.EstPlein) return "Abreuvoir plein";
+            // un salarié a prévu de le remplir (2026-12-03, Benjamin)
+            var employe = Employe.QuiFait(abreuvoir);
+            if (employe) return $"{employe.Nom} remplit cet abreuvoir";
             string nom = recipientDuJoueur.Nom;
             if (recipientDuJoueur.EstVide) return $"{char.ToUpper(nom[0])}{nom.Substring(1)} est vide · {abreuvoir.Etat}";
             peutAgir = true;

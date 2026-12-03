@@ -288,13 +288,21 @@ namespace Ranch
 
         // ───── Les choix ─────
 
+        // (2026-12-03, Benjamin : « s'il est attribué à un terrain, il reste que sur ce terrain-là ») : seulement ce qui est sur le terrain
+        // du salarié (Employe.SurSonTerrain)
         List<Component> Possibles(int etape)
         {
-            if (etape == EtapeZone) return TacheEmploye.ZonesPossibles();
-            if (etape == EtapeQuoi) return TacheEmploye.LieuxDe(Zone);
-            var t = TravailDe(etape);
-            if (t == null) return new List<Component>();
-            return EstProvision(etape) ? t.ProvisionsPossibles() : t.PrisesPossibles();
+            List<Component> liste;
+            if (etape == EtapeZone) liste = TacheEmploye.ZonesPossibles();
+            else if (etape == EtapeQuoi) liste = TacheEmploye.LieuxDe(Zone);
+            else
+            {
+                var t = TravailDe(etape);
+                if (t == null) return new List<Component>();
+                liste = EstProvision(etape) ? t.ProvisionsPossibles() : t.PrisesPossibles();
+            }
+            if (employe) liste.RemoveAll(c => !employe.SurSonTerrain(c));
+            return liste;
         }
 
         static Component Valeur(TacheEmploye t, int etape) => t == null ? null : EstProvision(etape) ? t.Etape4 : t.Prise;

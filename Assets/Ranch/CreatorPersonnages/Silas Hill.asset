@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Silas Hill
+  m_EditorClassIdentifier: 
+  nom: Silas Hill
+  identifiant: 6100b455f3fe
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: 7123d06e2687db1418a42f1da7effd15, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: 330b53ae9080f0847b2086f927a9d7fc, type: 3}
+  clan: 1
+  tenueDeClan: {fileID: 2435458817127082075, guid: 27f78f2108835eb42a5d103fd29a8e06, type: 3}
+  tete: {fileID: 919132149155446097, guid: 1386297937753814c8ff78009a239b95, type: 3}
+  haut: {fileID: 919132149155446097, guid: ed500e09f6ad7c94f940e04c4b6aab09, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: 2305b2bf70045974e9825e3b9b078670, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: 996ae993364151a45bd2192f33723c4a, type: 3}
+  chapeau: {fileID: 919132149155446097, guid: 0fa10df61ceee9e49a560ba3d57a319b, type: 3}
+  cheveux: {fileID: 0}
+  barbe: {fileID: 919132149155446097, guid: 94ca898e65004dd40853341f1f68f071, type: 3}
+  lunettes: {fileID: 0}
+  peau: 0
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.22745098, g: 0.16470589, b: 0.1254902, a: 1}
+  couleurHaut: {r: 0.41960785, g: 0.16470589, b: 0.18039216, a: 1}
+  couleurPantalon: {r: 0.37254903, g: 0.37254903, b: 0.3647059, a: 1}
+  couleurChaussures: {r: 0.35686275, g: 0.23137255, b: 0.14509805, a: 1}
+  couleurChapeau: {r: 0.35686275, g: 0.3882353, b: 0.21568628, a: 1}
+  taille: 0.95226866
+  corpulence: 0.53139216
+  carrure: -0.69661045
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

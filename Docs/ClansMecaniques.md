@@ -162,6 +162,154 @@ Stanley) ; l'élevage et le dressage en sont le moteur. Les clans, autour du ran
 les Fox ses terres (rachats autour de lui, offres), les Reed sa marchandise (ils braquent ses convois) ; la ville : là où il vend (boucher,
 marché, abattoir) et où il concourt (rodéo, compétitions) (proposé, à confirmer).
 
+**SON GDD MILANOTE (relu le 2026-12-03, résumé collé par Benjamin)** : SA source, avant mes idées.
+- **Fantasme** : « devenir le cowboy que personne ne peut plus écraser, et sentir ce que ça coûte ». **Ce qui rend le jeu unique** :
+  « l'argent, le statut social et les factions forment **un seul système**, et **l'argent seul ne te protège pas** ».
+- **3 piliers en boucle** : **CONSTRUIRE** (bétail, commerces, poids en ville → fierté ; plus tu as, plus tu es une cible) →
+  **PROTÉGER** (troupeau, alliés, réputation → tension ; une vache volée, une mauvaise réputation, et **plus personne ne fait affaire
+  avec toi**) → **CORROMPRE** (payer, menacer, rendre des faveurs : shérif, élus, factions → tentation et malaise ; tu avances plus vite,
+  mais tu as des dettes, et si ça se sait tu perds du statut).
+- Clans : **Hill** = shérif, police, **maire** ; Reed = foin, véhicules, armes moins chers ; Fox = toutes les terres, prix selon ta
+  notoriété. Systèmes déjà décidés : dette (bêtes, jamais le terrain), prendre un clan (100 de notoriété + tuer le chef), armes et loi
+  (témoins, shérif), territoires, commerces (argent + notoriété chez le clan propriétaire).
+- **Idée en attente : des ressources soumises à un PERMIS** (on l'obtient par le statut, l'argent, ou l'illégalité pour le contourner).
+- Encore à trancher (son GDD) : travaux de chaque clan, paliers de notoriété, chiffres de la dette, ce que fait un clan qui te déteste,
+  rivalité après la prise d'un clan, fidélité des employés. Incohérence relevée : pitch « apprenti / mentor » contre histoire « fils /
+  père endetté ».
+
+**SA VISION, DANS SES MOTS (2026-12-02, après l'échec du prototype de la viande ; « tu ne comprends toujours pas le jeu »)** :
+- « Un jeu à la **Yellowstone** : **créer un empire et le protéger**. » Les clans : « plusieurs clans avec des **besoins et des qualités**
+  que je peux **aller chercher chez eux** ; cette **dualité de clans sur la map** ».
+- La boucle de tous les jours : « copiée de *Schedule I* : des **mécaniques satisfaisantes** (remplir un abreuvoir, une mangeoire :
+  s'occuper des bêtes) » : il l'a.
+- Ce qui manque : « **la vente, grandir, protéger** : pas trouvé la boucle qui donne **un but**, qui est intéressante, où l'on grandit ».
+  « Les clans, l'immobilier, venir chercher chez eux, c'est **juste des mécaniques** : les Fox, on peut les changer par un PNJ lambda,
+  ce sera juste un vendeur. » « Je suis un peu déçu. »
+- Sur *Schedule I* : « la progression est sympa, mais à un moment **tu fais tout le temps la même chose** ; changer de drogue change
+  les gestes, c'est tout. Moi, j'ai envie de **vraiment grandir** : rien au départ, puis un **terrain plus grand**, puis **placer
+  beaucoup de choses**… » (c'est le côté élevage ; « pas encore l'aspect vente »).
+- Confirmé (« c'est exactement ça ») ; la renommée fait partie de son idée. Dans Yellowstone, ce qui le fait vibrer : « l'**Empire** :
+  ces **beaux chalets**, ces **énormes terrains**, le **personnel** ; **construire quelque chose et le protéger à tout prix**, je trouve
+  ça beau ; c'est ce sentiment-là que j'ai envie de transmettre ».
+- Pourquoi les clans : « protéger, contre quoi ? **D'où les clans** : sans adversaire, je ne me protège contre personne ; je les ai créés
+  pour qu'on ait des **ennemis**, tout simplement. » (« Bonne idée ? bien développée ? je ne sais pas. »)
+- **Ce que chaque clan veut te prendre** (ses mots) : **les Fox veulent tes ranchs** (« mais ce n'est pas logique qu'on puisse leur
+  acheter des ranchs : il y a un lapsus ») ; **les Hill ne veulent pas que tu te développes en ville : ils veulent rester à la tête de
+  Beckwood** ; **les Reed : « peut-être un point faible, je ne sais pas encore »**.
+- **RÈGLE (ses mots, même jour)** : **le joueur doit toujours pouvoir finir par acheter tous les terrains** : « s'il ne peut plus à un
+  moment donné, gros problème de game design » ; les Fox peuvent **bloquer**, mais il faut un design concret. (Pistes refusées telles
+  quelles : les voisins qui vendent et que les Fox prennent pour toujours ; les Fox qui vendent en piégeant.)
+- **Pas un copier-coller de la série** : « c'est le SENTIMENT que je veux transmettre » : **GRANDIR, PROTÉGER, SE SENTIR PUISSANT DANS
+  LA VILLE** (refusé : les terres des voisins gagnées en les aidant contre l'agent des Fox, trop « la série »).
+- **Se sentir puissant dans la ville** (ses mots) : « c'est **ce que je peux faire qui change** ; **à qui je peux vendre** ; avoir
+  **beaucoup de commerces**, beaucoup de **pouvoir dans la ville** » ; à la fin « t'as tout fait », mais avant « tout ce chemin de **je
+  suis personne et j'évolue** ». Reformulé (pas encore confirmé) : **être puissant = des portes qui s'ouvrent**. Son exemple de porte,
+  côté vente : « comme en vrai : **vendre tes bêtes à des entreprises, à des supermarchés** (noté au tout début, dans son GDD) ; vendre
+  plus, gagner plus ; je ne sais pas si c'est bien en jeu ».
+- **LES PORTES, triées par lui** (sur la liste de ce qui existe dans le jeu, 2026-12-02) :
+  - 🟢 **dès le début (« personne »)** : poules, petits terrains, véhicule très basique, la dette des Hill, un employé au minimum ;
+  - 🟡 **plus tard (« quelqu'un »)** : commerces en ville, pas mal de véhicules, grands terrains, employés, écuries, carrières ;
+  - 🔴 **à la fin (« puissant »)** : un **chalet immense**.
+  - Pas encore placés : le bétail (veaux, vaches, taureaux), les chevaux, les acheteurs (boucher, abattoir, chevaux, entreprises et
+    supermarchés), les pâturages, la grange, les employés armés, les contrats des clans.
+- **REFUSÉ** : « chaque porte est gardée par un clan ; on traite avec lui (services) ou on le fait plier » : « t'as rien compris ; c'est
+  pas faire des services, des missions et voilà ; il faut un vrai game design ».
+- **CE QU'IL VEUT (ses mots)** : « c'est vraiment un **système économique à faire des choses**, où tu le sens ; c'est vraiment ce
+  système-là que j'ai envie de faire ». **Pas GTA** (capturer les clans sur la map, voler des voitures, tuer en discrétion). Pas de
+  référence de jeu (« pas trop, voire pas du tout »). **Précisé juste après** : « pas QUE l'économie, ce n'est pas un jeu d'économie » :
+  **il veut aussi des armes, la force, comme à la Yellowstone** ; l'économie en fait partie.
+- **Les ingrédients** (récap validé : « oui c'est ça, on assemble la boucle ») : le sentiment, le chemin, la puissance, les gestes, les
+  clans ennemis, la rivalité économique ET par la force, la règle « rien n'est fermé pour de bon », les refus.
+- **Méthode (sa demande)** : partir d'**un but précis** plutôt que boucher les trous d'une boucle. **But final, piste qui lui plaît** :
+  **devenir le maire de Beckwood** (« une fois maire, on a toutes les clés de la ville et tout le pouvoir ») ; premier but déjà là : la
+  dette des Hill. La boucle est encore à trouver depuis ce but.
+- **LA BOUCLE DES VOIX (proposée le même jour ; « franchement ça me parle », « intéressant », mais « encore fragile »)** : chaque
+  habitant est une voix (penche Hill / personne / toi) ; ton ranch produit → tu te répands en ville (tu vends, tu emploies, tu ouvres des
+  commerces) → les gens basculent → les Hill contre-attaquent (argent, intimidation, force) → tu protèges tes gens et tes lieux → élection
+  → maire. Ce qui fait basculer : travailler pour toi, acheter chez toi, être protégé par toi ; les Fox font venir des habitants qui
+  votent pour leur candidat. Retour sans texte : des **pancartes électorales** devant les maisons et les commerces, la ville qui passe à
+  tes couleurs. **Ses questions ouvertes** : qu'est-ce qu'une élection concrètement (chaque fin de semaine ?) ; ce que jouent les Fox et
+  les Reed ; comment on protège son chez-soi.
+  - **LE NIVEAU DE CONCRET QU'IL VEUT** (« voilà ») : des règles chiffrées, ce que le joueur fait, ce que ça change. **Retiré** : le
+    conseil à 12 sièges (« du bullshit, le joueur ne le voit jamais »). **La règle des voix (proposée en chiffres, à régler en jouant)** :
+    - chaque habitant a un **soutien** −100 (Hill) … +100 (John) ; pancarte JOHN > +20, HILL < −20, rien entre ; départ vers −40 ;
+    - **toi** : embaucher +40 ; un achat dans ta boutique +2 (jusqu'à +30) ; chasser les Hill d'un racket ou d'une menace : +15 par
+      témoin ; payer tes employés +1/jour ; renvoyer ou ne pas payer −30 ;
+    - **les Hill** (moteur des clans, chaque jour) : intimidation d'un habitant à pancarte JOHN si tu n'es pas dans le quartier −20
+      (voisins −5) ; racket non repoussé −10 aux clients et témoins ; achat de voix −15 ; ×2 dans un quartier entre 40 et 60 % ;
+    - **le vote** (1er du mois, 8 h-18 h) : pancarte = vote, sans pancarte 1 chance sur 2 de rester chez soi ; devant la mairie, chaque
+      heure sans toi ni un employé armé, 10 % de tes électeurs en route rentrent chez eux ; par quartier, le camp le plus voté gagne ;
+    - **gagner** : un quartier → les Hill n'y rackettent, volent, intimident plus, leurs hommes n'y patrouillent plus, tout local s'y
+      achète au prix de base ; 7 quartiers sur 12 → **maire** (plus de saisies ni de contrôles du shérif, tu fixes ce que versent les
+      commerces, attaques des Hill divisées par deux).
+
+**Le but vu comme une PROGRESSION (Benjamin, 2026-12-02, après la boucle jouable validée)** : « au départ tu n'as rien, à la toute fin
+tu as tout ; entre les deux, une progression, et c'est ça qui fait que tout se joue au milieu ». Chaque clan a ses besoins (vus
+ensemble), et **tout doit s'imbriquer** pour faire la boucle. « Pour avoir des zones, il manque quelque chose » : la forme de cette
+progression est à trouver avec lui (en cours).
+- **Sa forme : les PALIERS DU RANCH** (choisi le même jour, référence Farming Simulator / Ranch Simulator) : le ranch grandit (terres,
+  bêtes, chevaux, employés), **chaque palier débloque de nouvelles choses**, et **les clans réagissent à sa taille**. (Pas choisis :
+  les territoires qui changent de couleur, les chapitres par clan, la chaîne de besoins.)
+- **On passe un palier avec L'ARGENT GAGNÉ** (choisi le même jour : la valeur du ranch ou le bénéfice total ; pas choisis : ce qu'on
+  possède, la réputation d'éleveur, des objectifs de palier).
+- **Un palier débloque** (choisi le même jour, plusieurs) : **de nouveaux achats** (terrains plus grands, bâtiments, races de chevaux,
+  véhicules), **des lieux des clans** (leurs commerces et terres deviennent achetables : il entre sur leur territoire), **des rôles en
+  ville** (siège au conseil, son shérif, puis maire : son pouvoir sur Beckwood monte palier par palier). (Pas choisi : le respect des
+  clans qui change avec le palier.)
+- **MAIS ce n'est pas la progression** (Benjamin, même jour, devant un brouillon de 5 paliers) : « les paliers du ranch, ça ne dit pas
+  quoi faire ; agrandir son ranch, débloquer des bêtes, gagner de l'argent, c'est juste une partie de la boucle ; avec les gangs, ça n'a
+  pas de rapport ». Débloquer au fur et à mesure : oui, sûr, on le fera. **Ce qui manque : la DUALITÉ ranch ↔ clans** (en cours).
+- **Relecture de game design (même jour)**, Benjamin d'accord : **les clans n'ont pas de BUT à eux** (des obstacles qui réagissent, pas
+  des rivaux qui avancent : « ils sont statiques, c'est nous qui venons ») ; vendre ne prend rien à personne ; on ne voit pas qui domine.
+  **Ne pas se fier au but de fin pour l'instant** (« faire tomber les trois clans : on ne sait pas, on ne l'a pas testé ») : d'abord
+  **trouver LA BOUCLE où tout s'imbrique**, puis tester. Prochaine étape : un but par clan, avec lui.
+  - **Les Hill** : « le pouvoir et l'argent, mais ça reste vague » (pas choisis tels quels : tenir la viande, le plus gros troupeau,
+    saisir les ranchs) : à rendre concret (d'où le tirent-ils ?). **Leurs sources (choisies)** : **le shérif et la mairie** (ils tiennent
+    la loi : qui est en règle, qui a un permis, qui est contrôlé) et **Main Street** (les commerces leur paient leur part). (Pas choisies :
+    la banque, le bétail.) Et Benjamin : « c'est vrai que pour l'instant **personne n'a de bétail** ; ça peut être intéressant » : des
+    clans éleveurs, rivaux du joueur (à creuser). **Choisi : les HILL sont éleveurs eux aussi** (leur domaine est un grand ranch :
+    rivaux directs du joueur sur les mêmes acheteurs). (Pas choisis : les Reed, les deux, d'autres éleveurs PNJ.) Comment ils se
+    marchent dessus : « vu que les Hill ont tous les commerces, normalement ils sont rois ! donc je pense c'est… » (réponse coupée).
+- **LA BOUCLE « TES COMMERCES VENDENT TA PRODUCTION » (« ça me parle beaucoup plus », 2026-12-02)** : les acheteurs de la ville (boucher,
+  abattoir) **appartiennent aux Hill** : au début on vend chez eux, à LEUR prix (ça marche, on en dépend) ; puis on loue un local et on en
+  fait SA boutique, qui vend SA production plus cher : Main Street passe de leurs mains aux siennes ; les Hill le sentent et ripostent
+  (leurs sources : le shérif, leurs hommes, les prix) ; on s'allie (Fox, Reed) ou on se défend ; la progression = passer de « je vends
+  chez les Hill » à « je vends chez moi » ; le milieu de partie, c'est quand les deux se chevauchent. La boutique n'est jamais obligatoire.
+  Rien de codé. **Ce qui manque encore** (Benjamin, même jour) : « qu'est-ce qui se passe dans le jeu ? est-ce que c'est difficile, est-ce
+  qu'il y a de l'enjeu ? qu'est-ce qu'ils font, les clans ? c'est un jeu solo, il faut ce truc-là ».
+  - **Refusé : « un plan / une action par semaine »** (rumeur, délai, braquage…) : « c'est pas une action par semaine qui va faire
+    changer le jeu ». Ce qu'il veut : **qu'il SE PASSE quelque chose** ; que les clans **s'occupent de quelque chose** (ils ont des
+    BESOINS) ; que la ville soit **ANIMÉE** quand il y va ; **un but concret, un vrai game design, « un truc de ouf »**.
+  - **Choisi : « LA VILLE EST UNE ÉCONOMIE »** (parmi trois directions de fond ; pas choisies : un grand enjeu qui arrive dans la vallée,
+    tout autour de la foire et du rodéo) : chaque clan fait tourner une affaire qui a des besoins ; la ville est animée par ces échanges ;
+    son ranch y est un maillon. Son idée de base : « la ville, avec les commerces, tout fonctionne ». Sa question : **« en jeu, qu'est-ce
+    qui va changer ? comment faire que les clans, tout s'imbrique entre eux ? »** (en cours).
+  - Proposé (pas validé) : la chaîne « chaque clan a besoin de ce qu'un autre produit, le ranch au milieu » (« sur le papier, ok, c'est
+    intéressant ; en jeu, comment on le sent ? ») ; un seul maillon à essayer (la viande des Hill) ; respect = comment un clan en manque
+    te traite, renommée = ton poids sur le marché. **Le retour au joueur** (vitrine vide, « Fermé », moins d'hommes, messages, prix) :
+    « ça me paraît encore faible ; juste une boutique "Fermé", le joueur ne va pas comprendre que les Hill sont faibles ; pas convaincu ».
+    Refusés ensuite : radio et gazette (« il n'y a pas de radio ; un détail, le joueur ne l'écoute jamais »). Ce qu'il veut : **le joueur
+    SAIT, sans effort, qu'un clan tombe ou pas** ; et sa piste : **les ZONES de chaque clan** (les 12 quartiers déjà découpés) : « faire
+    sentir que chaque zone est occupée » (en cours).
+  - **RÉCAP DU 2026-12-02 et tri par Benjamin** (« beaucoup d'idées, pas encore de concret ») :
+    - **VALIDÉ : LA CHAÎNE** : chaque clan a besoin de ce qu'un autre produit, le ranch du joueur au milieu (proposition de départ :
+      Fox → habitants → Main Street des Hill → viande des ranchs, le sien et celui des Hill → foin et grain des Reed → les ranchs).
+    - **Pas validés (à creuser ou à jeter)** : les clans qui agissent à cause de leurs manques ; les zones tenues par l'économie ;
+      respect = comment un clan en manque te traite / renommée = ton poids sur le marché ; des visages (un Hill nommé par affaire) ;
+      l'essai d'un seul maillon (la viande des Hill).
+    - **Suite choisie : CREUSER ENCORE sur papier** avant de coder (les buts des Fox et des Reed dans la chaîne…).
+    - **Les FOX dans la chaîne (choisi)** : **ils font venir du monde** : de nouvelles familles dans leurs résidences, les clients de
+      Main Street ; ils ont besoin de **terres et de maisons**, donc ils rachètent les ranchs autour. (Pas choisis : l'argent qui finance,
+      la vente des terres, l'export.)
+    - **PROTOTYPE LANCÉ le même jour** (Benjamin : « fais le prototype, carte blanche ; je te dis honnêtement si ça marche ») : un seul
+      maillon, **la viande des Hill** → `Docs/MarcheViande.md` (stock, prix selon le manque, ta boucherie, offre et racket des Hill, leur
+      force visible). Les Fox, les Reed, les zones et les visages : seulement si ce maillon marche.
+    - **Les REED dans la chaîne (choisi)** : **ils réparent et équipent** : la casse, le matériel, les pièces, les véhicules d'occasion ;
+      ils ont besoin que **les ranchs s'équipent**. (Pas choisis : nourrir les bêtes, transporter, fournir les bras.)
+    - Les Fox, en jeu (proposé, « ça devient concret ») : les résidences se remplissent (plus de clients dans les boutiques, recette qui
+      monte) ; les ranchs voisins rachetés par eux (pancarte, puis à eux) ; une offre pour une parcelle du joueur ; le choix : la ville qui
+      grandit (clients) contre la terre pour l'élevage. Benjamin : « il faut qu'en UNE boucle de gameplay, on comprenne ».
+
 ### LE MOTEUR DES CLANS (2026-12-01, validé pièce par pièce ; rien de codé de nouveau)
 Benjamin a validé le tableau de SA boucle (élever et dresser → vendre et concourir → grandir → les clans mettent la pression → se
 défendre ou s'allier → contrôler Beckwood ; « oui, c'est mon jeu ») ; le trou : « les clans ne font rien d'eux-mêmes ». Le moteur :

@@ -33,6 +33,8 @@ namespace Ranch.Editeur
             serializedObject.Update();
             EditorGUILayout.PropertyField(serializedObject.FindProperty("nom"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("catalogue"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("clan"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("tenueDeClan"), new GUIContent("Tenue de clan", "Remplie : il porte cette tenue complète (Prefabs/NPC/TenuesClans) à la place des pièces."));
             var cat = fiche.catalogue;
             if (!cat)
             {

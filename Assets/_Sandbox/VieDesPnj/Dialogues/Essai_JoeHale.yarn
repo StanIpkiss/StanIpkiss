@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_JoeHale.asset ».
+title: Essai_JoeHale
+---
+<<oublier_cartes>>
+<<jump Essai_JoeHale__normal>>
+===
+title: Essai_JoeHale__normal
+---
+<<jump Essai_JoeHale_c6>>
+===
+title: Essai_JoeHale_c3
+---
+<<retenir_carte "Essai_JoeHale_c3">>
+Joe Hale: Bonjour patron. La boutique tourne. #qui:a887976a77f5
+-> Bon travail.
+    <<jump Essai_JoeHale_c5>>
+-> À plus tard.
+    <<jump Essai_JoeHale_c4>>
+===
+title: Essai_JoeHale_c4
+---
+<<stop>>
+===
+title: Essai_JoeHale_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_JoeHale_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_JoeHale_c7>>
+<<else>>
+    <<jump Essai_JoeHale_c3>>
+<<endif>>
+===
+title: Essai_JoeHale_c7
+---
+<<retenir_carte "Essai_JoeHale_c7">>
+Joe Hale: Re-bonjour {nom_joueur()}. Tout va bien ici. #qui:a887976a77f5
+-> Parfait.
+    <<jump Essai_JoeHale_c9>>
+-> À plus tard.
+    <<jump Essai_JoeHale_c8>>
+===
+title: Essai_JoeHale_c8
+---
+<<stop>>
+===
+title: Essai_JoeHale_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_JoeHale__fin
+---
+<<stop>>
+===

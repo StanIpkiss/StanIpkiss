@@ -17,6 +17,8 @@ namespace Ranch
         const float HauteurTitre = 30f, EspaceSousTitre = 8f;
         // Opaque : le cadre blanc, dessous, ne se voit que sur le bord (même teinte qu'avant sur le panneau).
         static readonly Color FondCase = new Color(0.07f, 0.06f, 0.05f, 1f);
+        // (2026-12-03) la case d'un objet qu'un salarié a pris : grisée, on n'y pose rien
+        static readonly Color FondCaseGardee = new Color(0.32f, 0.32f, 0.32f, 1f), BordCaseGardee = new Color(1f, 1f, 1f, 0.08f);
         static readonly Color BordCase = new Color(1f, 1f, 1f, 0.3f);
         const float EpaisseurBord = 2f;
         static readonly Color ImageEstompee = new Color(1f, 1f, 1f, 0.3f);
@@ -164,6 +166,13 @@ namespace Ranch
                 imagesStockage[i].sprite = Inventaire.Image(objet);
                 imagesStockage[i].enabled = objet != null;
                 imagesStockage[i].color = depart && depart.duStockage && depart.index == i ? ImageEstompee : Color.white;
+                // la case gardée par un salarié (il a pris l'objet qui y était) : grisée
+                bool gardee = stockage.Reservee(i);
+                var cadre = casesStockage[i].GetComponent<Image>();
+                if (cadre) cadre.color = gardee ? BordCaseGardee : BordCase;
+                var fondCase = casesStockage[i].transform.Find("Fond");
+                if (fondCase && fondCase.TryGetComponent(out Image f)) f.color = gardee ? FondCaseGardee : FondCase;
+                InventaireJoueur.MettreCompteur(casesStockage[i].transform, objet);   // (les œufs d'un panier, 2026-12-03)
             }
             if (caseMains.gameObject.activeSelf)
             {
@@ -229,7 +238,8 @@ namespace Ranch
             if (objet == null) return;
             // une affaire portée à deux mains (carton, meuble) ne va jamais dans la barre d'inventaire (ni par échange) ; les mains ne
             // prennent qu'une affaire
-            if (!Permis(depart, arrivee))
+            // (2026-12-03) la case gardée par un salarié : on n'y pose rien
+            if (!Permis(depart, arrivee) || (arrivee.duStockage && stockage.Reservee(arrivee.index)))
             {
                 SonsInterface.Sons.commun.refus.Jouer();
                 return;

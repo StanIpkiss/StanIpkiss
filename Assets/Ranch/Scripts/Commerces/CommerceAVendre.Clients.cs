@@ -53,12 +53,31 @@ namespace Ranch
 
         static StreamWriter journalClients;
 
+        // ───── UNE MARCHANDISE EN STOCK (2026-12-02, prototype du marché de la viande : Economie/MarcheViande, Docs/MarcheViande.md) ─────
+        // Un commerce qui vend une marchandise en stock (la viande) : ses clients ne viennent plus de sa recette par semaine, mais de ce que
+        // décide le marché (combien par jour, leur panier) ; sans stock, il ferme ; chaque client vendu consomme le stock. Le commerce ne
+        // connaît pas le marché : le marché s'inscrit ici (même façon que MenacesCommerce).
+        public interface IVenteEnStock
+        {
+            bool Gere(CommerceAVendre commerce);
+            float ClientsParJour(CommerceAVendre commerce);
+            float Panier(CommerceAVendre commerce);
+            // Pourquoi il est fermé à cause du stock (null : ouvert).
+            string Fermeture(CommerceAVendre commerce);
+            void Vendu(CommerceAVendre commerce, float panier, bool avecCorps);
+        }
+        public static IVenteEnStock VenteEnStock;
+        IVenteEnStock Stock => VenteEnStock != null && VenteEnStock.Gere(this) ? VenteEnStock : null;
+
         // Les clients viennent-ils en ce moment ? (pourquoi pas, sinon)
         bool ClientsOuverts(out string pourquoi)
         {
-            if (!Achete || AAmenager) { pourquoi = "pas à toi (ou pas encore aménagé)"; return false; }
-            if (RecetteParSemaine <= 0) { pourquoi = "personne au comptoir"; return false; }
+            if (!(Achete || tenuParLeClan) || AAmenager) { pourquoi = "pas à toi (ou pas encore aménagé)"; return false; }
+            if (!tenuParLeClan && RecetteParSemaine <= 0) { pourquoi = "personne au comptoir"; return false; }
             if (RacketEnCours()) { pourquoi = "racket en cours : les clients ne viennent pas"; return false; }
+            var stock = Stock;
+            string rupture = stock != null ? stock.Fermeture(this) : null;
+            if (rupture != null) { pourquoi = rupture; return false; }
             var t = Temps.Horloge;
             if (t && R)
             {
@@ -88,7 +107,9 @@ namespace Ranch
                 // la recette de la semaine, répartie sur les heures des clients (minutes réelles : une journée = minutesParJour)
                 float fractionOuverte = Mathf.Clamp01((R.heuresClients.y - R.heuresClients.x) / 24f);
                 float minutesOuvertes = Mathf.Max(0.1f, R.minutesParJour * fractionOuverte);
-                attenteClients += RecetteParSemaine / 7f / minutesOuvertes * Temps.MinutesEcoulees;
+                var stock = Stock;
+                float parJour = stock != null ? stock.ClientsParJour(this) * stock.Panier(this) : RecetteParSemaine / 7f;
+                attenteClients += parJour / minutesOuvertes * Temps.MinutesEcoulees;
             }
             if (RacketEnCours() && file.Count > 0) FuirTous();
 
@@ -119,7 +140,12 @@ namespace Ranch
             }
         }
 
-        float TirerPanier() => R ? Mathf.Max(1f, R.panierClient * Random.Range(1f - R.ecartPanierClient, 1f + R.ecartPanierClient)) : 6f;
+        float TirerPanier()
+        {
+            var stock = Stock;
+            float panier = stock != null ? stock.Panier(this) : R ? R.panierClient : 6f;
+            return R ? Mathf.Max(1f, panier * Random.Range(1f - R.ecartPanierClient, 1f + R.ecartPanierClient)) : panier;
+        }
 
         bool JoueurLoin()
         {
@@ -256,7 +282,8 @@ namespace Ranch
 
         void Encaisser(float panier, Transform client)
         {
-            float hausse = MenacesCommerce.HausseFournisseurs;
+            Stock?.Vendu(this, panier, client != null);
+            float hausse = Achete ? MenacesCommerce.HausseFournisseurs : 0f;
             float paye = panier * (1f - hausse);
             if (caisse) caisse.Encaisser(paye);
             VentesDuJour += paye;

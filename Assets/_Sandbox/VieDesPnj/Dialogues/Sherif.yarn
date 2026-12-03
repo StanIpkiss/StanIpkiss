@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Sherif.asset ».
+title: Sherif
+---
+<<oublier_cartes>>
+<<jump Sherif__normal>>
+===
+title: Sherif__normal
+---
+<<jump Sherif_c6>>
+===
+title: Sherif_c3
+---
+<<retenir_carte "Sherif_c3">>
+Shérif Wade Hill: Shérif Hill. On peut toujours s'arranger, entre gens raisonnables. #qui:faaecf5929a2
+-> Parlons affaires
+    <<jump Sherif_c5>>
+-> Non, rien.
+    <<jump Sherif_c4>>
+===
+title: Sherif_c4
+---
+<<stop>>
+===
+title: Sherif_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Sherif_c6
+---
+<<if connait_nom()>>
+    <<jump Sherif_c7>>
+<<else>>
+    <<jump Sherif_c3>>
+<<endif>>
+===
+title: Sherif_c7
+---
+<<retenir_carte "Sherif_c7">>
+Shérif Wade Hill: Encore toi, {nom_joueur()}. Tu as réfléchi ? #qui:faaecf5929a2
+-> Parlons affaires
+    <<jump Sherif_c9>>
+-> Pas aujourd'hui.
+    <<jump Sherif_c8>>
+===
+title: Sherif_c8
+---
+<<stop>>
+===
+title: Sherif_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Sherif__fin
+---
+<<stop>>
+===

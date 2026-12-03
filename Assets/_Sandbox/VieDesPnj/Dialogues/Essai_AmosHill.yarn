@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_AmosHill.asset ».
+title: Essai_AmosHill
+---
+<<oublier_cartes>>
+<<jump Essai_AmosHill__normal>>
+===
+title: Essai_AmosHill__normal
+---
+<<jump Essai_AmosHill_c6>>
+===
+title: Essai_AmosHill_c3
+---
+<<retenir_carte "Essai_AmosHill_c3">>
+Amos Hill: Tu parles au chef, pas à moi. #qui:d336a9d41804
+-> D'accord.
+    <<jump Essai_AmosHill_c5>>
+-> …
+    <<jump Essai_AmosHill_c4>>
+===
+title: Essai_AmosHill_c4
+---
+<<stop>>
+===
+title: Essai_AmosHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_AmosHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_AmosHill_c7>>
+<<else>>
+    <<jump Essai_AmosHill_c3>>
+<<endif>>
+===
+title: Essai_AmosHill_c7
+---
+<<retenir_carte "Essai_AmosHill_c7">>
+Amos Hill: Quoi encore ? #qui:d336a9d41804
+-> Rien.
+    <<jump Essai_AmosHill_c9>>
+-> …
+    <<jump Essai_AmosHill_c8>>
+===
+title: Essai_AmosHill_c8
+---
+<<stop>>
+===
+title: Essai_AmosHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_AmosHill__fin
+---
+<<stop>>
+===

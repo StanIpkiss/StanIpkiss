@@ -132,8 +132,9 @@ namespace Ranch
         public static List<Component> ZonesPossibles()
         {
             var liste = new List<Component>();
-            foreach (var p in Poulailler.Tous) if (p) liste.Add(p);
-            foreach (var p in Paturage.Tous) if (p) liste.Add(p);
+            // (2026-12-03 : jamais chez Stanley ni ailleurs : seulement chez le joueur)
+            foreach (var p in Poulailler.Tous) if (p && ZoneRanch.SurLesTerresDuJoueur(p.transform.position)) liste.Add(p);
+            foreach (var p in Paturage.Tous) if (p && ZoneRanch.PaturageAuJoueur(p)) liste.Add(p);
             foreach (var b in BoxCheval.Tous)
                 if (b)
                     foreach (var z in ZoneRanch.Toutes)
@@ -145,7 +146,7 @@ namespace Ranch
         public List<Component> PrisesPossibles()
         {
             var liste = new List<Component>();
-            if (!TypeConnu || type != TypeTache.Foin) foreach (var s in Stockage.Tous) if (s) liste.Add(s);
+            if (!TypeConnu || type != TypeTache.Foin) foreach (var s in Stockage.Tous) if (s && ChezLeJoueur(s)) liste.Add(s);
             if (!TypeConnu || type == TypeTache.Foin) foreach (var b in Brouette.Toutes) if (b) liste.Add(b);
             return liste;
         }
@@ -167,14 +168,17 @@ namespace Ranch
             var liste = new List<Component>();
             if (AvecDepot)
             {
-                foreach (var s in Stockage.Tous) if (s) liste.Add(s);
+                foreach (var s in Stockage.Tous) if (s && ChezLeJoueur(s)) liste.Add(s);
                 return liste;
             }
             if (!AvecProvision) return liste;
-            if (type == TypeTache.Eau) foreach (var s in Object.FindObjectsByType<Source>(FindObjectsSortMode.InstanceID)) liste.Add(s);
-            else foreach (var g in Object.FindObjectsByType<Grange>(FindObjectsSortMode.InstanceID)) liste.Add(g);
+            if (type == TypeTache.Eau) foreach (var s in Object.FindObjectsByType<Source>(FindObjectsSortMode.InstanceID)) { if (ChezLeJoueur(s)) liste.Add(s); }
+            else foreach (var g in Object.FindObjectsByType<Grange>(FindObjectsSortMode.InstanceID)) if (ChezLeJoueur(g)) liste.Add(g);
             return liste;
         }
+
+        // Chez le joueur (son terrain, ses terrains achetés) ; un coffre de véhicule (le sien) aussi.
+        public static bool ChezLeJoueur(Component c) => c && (c is CoffreVehicule || ZoneRanch.SurLesTerresDuJoueur(c.transform.position));
 
         // Combien d'objets utiles attendent dans ce rangement (seaux, sacs pas vides, paniers pas pleins) ; travail inconnu : tous.
         public static int ObjetsDans(TypeTache? type, Stockage s)

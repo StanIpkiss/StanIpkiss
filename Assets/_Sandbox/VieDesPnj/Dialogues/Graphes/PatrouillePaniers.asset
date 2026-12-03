@@ -1,0 +1,315 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: PatrouillePaniers
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: PatrouillePaniers
+  personnage: {fileID: 0}
+  nomListe: 'La patrouille : les paniers'
+  aideListe: "Le chef aborde le joueur qui porte des \u0153ufs : lui donner 1, 2
+    ou 3 paniers, ou se battre."
+  rubriqueListe: Les Hill
+  cartes:
+  - id: c1
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c2
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c2
+    type: 4
+    position: {x: 240, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: c16
+    lignes:
+    - fonction: patrouille_demande
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c3
+    type: 1
+    position: {x: 620, y: 200}
+    qui: {fileID: 0}
+    texte: "Belle r\xE9colte. Les Hill prennent leur part."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Tenez, un panier.
+      suivante: c4
+    - texte: Tenez, deux paniers.
+      suivante: c7
+    - texte: Tenez, trois paniers.
+      suivante: c10
+    - texte: Venez les prendre.
+      suivante: c13
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c4
+    type: 5
+    position: {x: 1000, y: 290}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c5
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: patrouille_donner_1
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c5
+    type: 1
+    position: {x: 1380, y: 248}
+    qui: {fileID: 0}
+    texte: "\xC7a ira pour cette fois."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c6
+    type: 2
+    position: {x: 1760, y: 328}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c7
+    type: 5
+    position: {x: 1000, y: 472}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c8
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: patrouille_donner_2
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c8
+    type: 1
+    position: {x: 1380, y: 514}
+    qui: {fileID: 0}
+    texte: "Voil\xE0 qui est raisonnable."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c9
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c9
+    type: 2
+    position: {x: 1760, y: 594.001}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c10
+    type: 5
+    position: {x: 1000, y: 654}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c11
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: patrouille_donner_3
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c11
+    type: 1
+    position: {x: 1380, y: 780}
+    qui: {fileID: 0}
+    texte: Tu comprends vite.
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c12
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c12
+    type: 2
+    position: {x: 1760, y: 860.002}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c13
+    type: 5
+    position: {x: 1000, y: 836}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c14
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: patrouille_se_battre
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c14
+    type: 1
+    position: {x: 1380, y: 1046}
+    qui: {fileID: 0}
+    texte: Tu l'auras voulu.
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c15
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c15
+    type: 2
+    position: {x: 1760, y: 1126.003}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c16
+    type: 1
+    position: {x: 620, y: 562}
+    qui: {fileID: 0}
+    texte: Circule.
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c17
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c17
+    type: 2
+    position: {x: 1000, y: 1018}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 18

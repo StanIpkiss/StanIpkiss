@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_JedHill.asset ».
+title: Essai_JedHill
+---
+<<oublier_cartes>>
+<<jump Essai_JedHill__normal>>
+===
+title: Essai_JedHill__normal
+---
+<<jump Essai_JedHill_c6>>
+===
+title: Essai_JedHill_c3
+---
+<<retenir_carte "Essai_JedHill_c3">>
+Jed Hill: Tu parles au chef, pas à moi. #qui:21f425063685
+-> D'accord.
+    <<jump Essai_JedHill_c5>>
+-> …
+    <<jump Essai_JedHill_c4>>
+===
+title: Essai_JedHill_c4
+---
+<<stop>>
+===
+title: Essai_JedHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_JedHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_JedHill_c7>>
+<<else>>
+    <<jump Essai_JedHill_c3>>
+<<endif>>
+===
+title: Essai_JedHill_c7
+---
+<<retenir_carte "Essai_JedHill_c7">>
+Jed Hill: Quoi encore ? #qui:21f425063685
+-> Rien.
+    <<jump Essai_JedHill_c9>>
+-> …
+    <<jump Essai_JedHill_c8>>
+===
+title: Essai_JedHill_c8
+---
+<<stop>>
+===
+title: Essai_JedHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_JedHill__fin
+---
+<<stop>>
+===

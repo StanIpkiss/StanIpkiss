@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_HoytHill.asset ».
+title: Essai_HoytHill
+---
+<<oublier_cartes>>
+<<jump Essai_HoytHill__normal>>
+===
+title: Essai_HoytHill__normal
+---
+<<jump Essai_HoytHill_c6>>
+===
+title: Essai_HoytHill_c3
+---
+<<retenir_carte "Essai_HoytHill_c3">>
+Hoyt Hill: Tu parles au chef, pas à moi. #qui:ce994fc29e4d
+-> D'accord.
+    <<jump Essai_HoytHill_c5>>
+-> …
+    <<jump Essai_HoytHill_c4>>
+===
+title: Essai_HoytHill_c4
+---
+<<stop>>
+===
+title: Essai_HoytHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_HoytHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_HoytHill_c7>>
+<<else>>
+    <<jump Essai_HoytHill_c3>>
+<<endif>>
+===
+title: Essai_HoytHill_c7
+---
+<<retenir_carte "Essai_HoytHill_c7">>
+Hoyt Hill: Quoi encore ? #qui:ce994fc29e4d
+-> Rien.
+    <<jump Essai_HoytHill_c9>>
+-> …
+    <<jump Essai_HoytHill_c8>>
+===
+title: Essai_HoytHill_c8
+---
+<<stop>>
+===
+title: Essai_HoytHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_HoytHill__fin
+---
+<<stop>>
+===

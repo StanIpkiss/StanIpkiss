@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_CodyHill.asset ».
+title: Essai_CodyHill
+---
+<<oublier_cartes>>
+<<jump Essai_CodyHill__normal>>
+===
+title: Essai_CodyHill__normal
+---
+<<jump Essai_CodyHill_c6>>
+===
+title: Essai_CodyHill_c3
+---
+<<retenir_carte "Essai_CodyHill_c3">>
+Cody Hill: Tu parles au chef, pas à moi. #qui:e330dc4f82c0
+-> D'accord.
+    <<jump Essai_CodyHill_c5>>
+-> …
+    <<jump Essai_CodyHill_c4>>
+===
+title: Essai_CodyHill_c4
+---
+<<stop>>
+===
+title: Essai_CodyHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_CodyHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_CodyHill_c7>>
+<<else>>
+    <<jump Essai_CodyHill_c3>>
+<<endif>>
+===
+title: Essai_CodyHill_c7
+---
+<<retenir_carte "Essai_CodyHill_c7">>
+Cody Hill: Quoi encore ? #qui:e330dc4f82c0
+-> Rien.
+    <<jump Essai_CodyHill_c9>>
+-> …
+    <<jump Essai_CodyHill_c8>>
+===
+title: Essai_CodyHill_c8
+---
+<<stop>>
+===
+title: Essai_CodyHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_CodyHill__fin
+---
+<<stop>>
+===

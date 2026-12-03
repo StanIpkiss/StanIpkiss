@@ -241,6 +241,9 @@ namespace Ranch
             foreach (var cle in recus) if (ContactDe(cle) == contact) lus.Add(cle);
         }
 
+        // (2026-12-03) une offre de commande d'œufs : les deux bips, sans message (elle est dans l'appli « Commandes »)
+        public static void Sonner() { if (instance) instance.Bip(); }
+
         // Un message arrive (une seule fois par clé) : deux bips, l'icône qui bat jusqu'à ce qu'il soit lu.
         public static bool Recevoir(string cle)
         {
@@ -319,7 +322,7 @@ namespace Ranch
             MessageDuLendemain();
             // (l'ancien message du 2e poulailler n'est plus envoyé : 2026-11-27, Benjamin : un seul message, aux 2 enclos, pâturages ou poulaillers)
             MessagePaturage();
-            EcranTelephone.Notifier(!sorti && UnMessageNonLu);
+            EcranTelephone.Notifier(!sorti && (UnMessageNonLu || CommandesOeufs.NouvelleOffre));
 
             var clavier = Keyboard.current;
             if (clavier != null && clavier[reglages.toucheTelephone].wasPressedThisFrame) Basculer();

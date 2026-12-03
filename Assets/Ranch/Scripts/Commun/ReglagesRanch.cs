@@ -685,6 +685,188 @@ namespace Ranch
         [Tooltip("La couleur du socle (béton) qui comble le côté bas d'un bâtiment posé sur une pente.")]
         public Color couleurSocle = new Color(0.55f, 0.53f, 0.5f);
 
+        // ───── LA BOUCLE DES CLANS (2026-12-03, prototype dans la copie de la carte ; Docs/BoucleClans.md ; chiffres FICTIFS) ─────
+        [System.Serializable]
+        public class ReglePermis
+        {
+            public string nom = "Permis";
+            [Tooltip("La renommée qu'il faut pour l'obtenir honnêtement, au guichet de la mairie.")]
+            [Range(0f, 100f)] public float renommeeRequise = 20f;
+            [Tooltip("Son prix officiel ($).")]
+            [Min(0)] public int prix = 500;
+            [Tooltip("Ce qu'il autorise (affiché au guichet).")]
+            public string description = "";
+        }
+        [Header("Boucle des clans : les permis (mairie, shérif)")]
+        [Tooltip("Dans l'ordre : élevage, commerce, grand terrain, vente en gros.")]
+        public ReglePermis[] permis =
+        {
+            new ReglePermis { nom = "Permis d'élevage", renommeeRequise = 20f, prix = 500, description = "Plus de 10 bêtes sur tes terres." },
+            new ReglePermis { nom = "Permis de commerce", renommeeRequise = 35f, prix = 2000, description = "Tenir un commerce en ville." },
+            new ReglePermis { nom = "Permis de grand terrain", renommeeRequise = 50f, prix = 5000, description = "Posséder un terrain de plus d'un hectare." },
+            new ReglePermis { nom = "Permis de vente en gros", renommeeRequise = 70f, prix = 10000, description = "Vendre aux entreprises et aux supermarchés." },
+        };
+        [Tooltip("Combien de bêtes on a le droit d'avoir sans permis d'élevage.")]
+        [Min(0)] public int betesSansPermis = 10;
+        [Tooltip("La surface (m²) au-delà de laquelle un terrain est « grand » (permis de grand terrain).")]
+        [Min(100f)] public float surfaceGrandTerrain = 10000f;
+        [Tooltip("Ce que coûte un permis « arrangé » chez le shérif, en part du prix officiel.")]
+        [Range(0.1f, 1f)] public float partPrixCorruption = 0.5f;
+        [Tooltip("Tant que ta faveur n'est pas réglée, les Hill prennent cette part de chaque bête vendue.")]
+        [Range(0f, 0.5f)] public float partVentesHill = 0.1f;
+        [Tooltip("Tant que ta faveur n'est pas réglée : la chance, chaque semaine, que ça se sache.")]
+        [Range(0f, 1f)] public float risqueCorruptionParSemaine = 0.15f;
+        [Tooltip("La renommée perdue quand la magouille se sait (et les permis arrangés sont retirés).")]
+        [Min(0f)] public float perteRenommeeMagouille = 20f;
+        [Tooltip("L'amende d'un contrôle du shérif : ce nombre × le prix de chaque permis qui manque.")]
+        [Min(0f)] public float amendeFoisPrix = 2f;
+        [Tooltip("Tous les combien de jours le shérif contrôle.")]
+        [Min(1)] public int joursEntreControles = 2;
+        [Header("Boucle des clans : ce que font les clans chaque jour")]
+        [Tooltip("Les Fox réservent un terrain tous les tant de jours…")]
+        [Min(1)] public int joursEntreReservationsFox = 4;
+        [Tooltip("… et l'achètent tant de jours plus tard (si tu ne l'as pas acheté avant).")]
+        [Min(1)] public int joursReservationFox = 7;
+        [Tooltip("Un terrain des Fox se rachète à l'agence à ce facteur de son prix.")]
+        [Min(1f)] public float facteurPrixTerrainFox = 1.5f;
+        [Tooltip("Chance, chaque jour, que les Hill amènent leurs bêtes à l'abattoir (le boucher et l'abattoir paient moins ce jour-là).")]
+        [Range(0f, 1f)] public float chanceLivraisonHill = 0.3f;
+        [Tooltip("Le prix du boucher et de l'abattoir le jour où les Hill livrent.")]
+        [Range(0.3f, 1f)] public float prixJourLivraisonHill = 0.75f;
+        [Tooltip("Le prix du foin de Reed Feed change chaque semaine entre ces deux facteurs.")]
+        public Vector2 facteurFoinReed = new Vector2(0.8f, 1.5f);
+
+        [Header("Patrouilles des clans (carte principale)")]
+        [Tooltip("Décoché : les Hill ne patrouillent plus en ville.")]
+        public bool patrouillesActives = true;
+        [Tooltip("Combien de voitures des Hill tournent en ville en même temps (4 hommes chacune, pris dans « Hommes Patrouille »).")]
+        [Range(1, 4)] public int voituresHillEnVille = 2;
+        // (2026-12-03, Benjamin : « quand je démarre la journée et que je vais vendre mes œufs, il n'y a personne en ville : il faut qu'ils
+        // soient là plus tôt ») : dès 6 h (le réveil), jusqu'à 22 h ; remplace l'ancienne plage 8 h-19 h
+        [Tooltip("Chaque jour, les Hill (voitures et à pied) sont en ville de cette heure à celle-ci (de, à) ; le soir, ils s'en vont.")]
+        public Vector2 heuresHillEnVille = new Vector2(6f, 22f);
+        [Tooltip("La chance qu'ils s'arrêtent devant un commerce où ils passent (devant celui qui rachète les œufs : toujours).")]
+        [Range(0f, 1f)] public float chanceArretCommerce = 0.35f;
+        [Tooltip("Combien de secondes ils restent devant le commerce (hors conversation et bagarre).")]
+        [Min(3f)] public float secondesPatrouille = 20f;
+        [Tooltip("Le joueur à pied avec des œufs plus près que ça (m) de l'un d'eux : le chef vient le voir.")]
+        [Min(2f)] public float distancePatrouilleVoitOeufs = 9f;
+        [Tooltip("En roulant : le joueur à pied avec des œufs, devant ou à côté de leur voiture, plus près que ça (m) : ils s'arrêtent et descendent.")]
+        [Min(3f)] public float distanceVoitureVoitOeufs = 14f;
+        [Tooltip("Après avoir donné des paniers (ou une bagarre), aucune voiture des Hill n'arrête le joueur pendant ce temps (secondes).")]
+        [Min(0f)] public float secondesTranquilleApresPatrouille = 180f;
+        [Tooltip("Leur vitesse sur la route (km/h).")]
+        [Min(10f)] public float vitessePatrouilleKmh = 45f;
+        // ───── LA POURSUITE (2026-12-03, Benjamin : « s'il refuse, le clan le suit : une course-poursuite ; il essaie de les fuir ; s'il est à X
+        // mètres, c'est bon, il a réussi à fuir ») ; mesures : le joueur marche à 5 m/s, sprinte à 8 (sans endurance), un PNJ court à 5,2 ─────
+        [Tooltip("Pendant la poursuite, les Hill courent à cette vitesse (m/s). Le joueur : 5 en marchant, 8 en sprint.")]
+        // (même jour : 8,6 essayé puis retiré, Benjamin : « je parlais de la voiture, pas à pied ; jamais plus vite que le joueur, c'est un
+        // mauvais game design ») : moins vite que son sprint
+        [Min(1f)] public float vitessePoursuiteHill = 6.8f;
+        [Tooltip("Le joueur leur échappe quand le plus proche est à plus de ça (m).")]
+        [Min(5f)] public float distanceFuite = 25f;
+        [Tooltip("… ou quand aucun ne le voit (un mur, un bâtiment entre eux) pendant ça (s).")]
+        [Min(0.5f)] public float secondesHorsDeVueFuite = 3f;
+        [Tooltip("Au bout de ça (s), ils abandonnent (le joueur a fui).")]
+        [Min(5f)] public float dureeMaxPoursuite = 40f;
+        [Tooltip("Ils l'attrapent à moins de ça (m) : la bagarre.")]
+        [Min(0.5f)] public float distanceAttrape = 1.6f;
+        [Tooltip("Après avoir fui, aucun Hill ne l'arrête pendant ça (s).")]
+        [Min(0f)] public float secondesTranquilleApresFuite = 60f;
+        // (même jour : « je ne me suis jamais fait poursuivre en voiture ») : il s'enfuit en voiture, ceux d'une voiture des Hill y courent
+        // et le prennent en chasse
+        // (2026-12-03, Benjamin : « s'il y a un PNJ près de ma portière et que je suis à l'arrêt ou roule très doucement, il peut me sortir de
+        // la voiture »)
+        [Tooltip("Le joueur au volant roulant moins vite que ça (m/s ; 2,5 ≈ 9 km/h), près d'eux : l'un d'eux va à sa portière et l'en sort.")]
+        [Min(0f)] public float vitesseSortieVoiture = 2.5f;
+        [Tooltip("Il lui faut ça (s) à la portière (ouverte) pour le sortir ; s'il repart avant, raté.")]
+        [Min(0f)] public float secondesSortieVoiture = 1.5f;
+        [Tooltip("La voiture des Hill qui le poursuit roule à ça (km/h).")]
+        [Min(10f)] public float vitessePoursuiteVoitureKmh = 90f;
+        // (même jour, « impossible de les semer, il est carrément sur mon véhicule » ; mesure : eux 23 m/s, lui 19,4 au plus, collés à 4-6 m
+        // pendant 15 s) : même moteur que lui ; il les sème en ligne droite, ou en sortant de leur vue
+        // (même jour, « réduis un peu plus la vitesse du clan » : 1 → 0,88 ; puis, « il y aura différents véhicules avec différentes
+        // vitesses » : option A choisie, leur vitesse SUIT LE VÉHICULE DU JOUEUR, la difficulté reste la même quel qu'il soit)
+        [Tooltip("En chasse, leur vitesse max = celle du véhicule que conduit le joueur × ça (0,88 : un peu moins vite que lui, quel que soit son véhicule).")]
+        [Range(0.5f, 1.5f)] public float partVitesseJoueurChasse = 0.88f;
+        [Tooltip("En voiture, il leur échappe s'il sort de leur vue (un bâtiment entre eux) pendant ça (s).")]
+        [Min(0.5f)] public float secondesHorsDeVueVoiture = 3f;
+        [Tooltip("En voiture, il leur échappe à plus de ça (m) de leur voiture.")]
+        [Min(20f)] public float distanceFuiteVoiture = 70f;
+        [Tooltip("En voiture, ils abandonnent au bout de ça (s).")]
+        [Min(10f)] public float dureeMaxPoursuiteVoiture = 60f;
+        [Tooltip("Les hommes des voitures des Hill, 4 par voiture dans l'ordre (le 1er de chaque groupe de 4 est son chef). Rempli tout seul dans l'éditeur (les hommes des Hill).")]
+        public GameObject[] hommesPatrouille = new GameObject[0];
+        [Tooltip("Leur voiture (un véhicule qui roule). Rempli tout seul dans l'éditeur (PickUp4x4).")]
+        public GameObject voiturePatrouille;
+
+        // ───── LES COMMANDES D'ŒUFS (2026-12-03, Benjamin : « vendre, c'est chiant, il faut du jeu » ; validé : les commandes, la renommée,
+        // 1 à 3 étoiles par client ; CommandesOeufs, Docs/Commandes.md) : chiffres FICTIFS, à régler en jeu ─────
+        [System.Serializable]
+        public class ClientOeufs
+        {
+            [Tooltip("Son nom (dans le téléphone et l'objectif).")]
+            public string nom = "Client";
+            [Tooltip("Où livrer : le nom (ou un morceau du nom) d'un objet de la carte (« BatimentDiner », « Motel »…) ; « @voisine » : la maison du quartier la plus proche du ranch.")]
+            public string lieu = "";
+            [Tooltip("Il ne commande qu'à partir de cette renommée (les gros clients viennent avec la renommée).")]
+            [Range(0f, 100f)] public float renommeeRequise;
+            [Tooltip("Combien d'œufs il commande à 1, 2 et 3 étoiles.")]
+            public int[] quantiteParEtoiles = { 6, 12, 18 };
+            [Tooltip("Son prix de l'œuf à 3 étoiles ($) ; moins à 1 et 2 étoiles (Part Prix Par Etoiles).")]
+            [Min(0.5f)] public float prixOeufTroisEtoiles = 8f;
+            [Tooltip("Une fois acceptée, le temps pour livrer (heures du jeu).")]
+            [Min(1f)] public float heuresPourLivrer = 8f;
+        }
+        [Header("Commandes d'œufs")]
+        [Tooltip("Les clients qui commandent des œufs (le prix de Reed Feed reste 5 $ l'œuf, sans commande).")]
+        public ClientOeufs[] clientsOeufs =
+        {
+            new ClientOeufs { nom = "Mme Parker", lieu = "@voisine", renommeeRequise = 0f, quantiteParEtoiles = new[] { 6, 6, 12 }, prixOeufTroisEtoiles = 7f, heuresPourLivrer = 6f },
+            new ClientOeufs { nom = "L'épicerie", lieu = "BatimentGeneralStore", renommeeRequise = 0f, quantiteParEtoiles = new[] { 6, 12, 18 }, prixOeufTroisEtoiles = 7.5f, heuresPourLivrer = 8f },
+            new ClientOeufs { nom = "Le Stockman Diner", lieu = "BatimentDiner", renommeeRequise = 10f, quantiteParEtoiles = new[] { 12, 18, 24 }, prixOeufTroisEtoiles = 8.5f, heuresPourLivrer = 10f },
+            new ClientOeufs { nom = "Le motel", lieu = "Motel", renommeeRequise = 25f, quantiteParEtoiles = new[] { 18, 24, 36 }, prixOeufTroisEtoiles = 9f, heuresPourLivrer = 12f },
+            new ClientOeufs { nom = "Le fast-food", lieu = "FastFood", renommeeRequise = 25f, quantiteParEtoiles = new[] { 18, 30, 42 }, prixOeufTroisEtoiles = 9f, heuresPourLivrer = 12f },
+        };
+        [Tooltip("Les commandes arrivent de cette heure à celle-ci (de, à).")]
+        public Vector2 heuresCommandes = new Vector2(7f, 18f);
+        [Tooltip("Une nouvelle offre toutes les tant d'heures du jeu (1 h du jeu = 30 s).")]
+        [Min(0.25f)] public float heuresEntreCommandes = 2f;
+        [Tooltip("Au plus tant d'offres et de commandes en même temps.")]
+        [Min(1)] public int commandesMax = 3;
+        [Tooltip("Une offre pas acceptée en tant d'heures du jeu s'en va.")]
+        [Min(0.25f)] public float heuresPourAccepter = 3f;
+        [Tooltip("Le prix d'un client à 1, 2 et 3 étoiles : × ça.")]
+        public float[] partPrixParEtoiles = { 0.75f, 0.88f, 1f };
+        [Tooltip("Renommée gagnée pour une commande livrée complète, à l'heure.")]
+        [Min(0f)] public float renommeeCommandeReussie = 2f;
+        [Tooltip("Renommée perdue pour une commande ratée (l'heure passée sans tout livrer).")]
+        [Min(0f)] public float renommeeCommandeRatee = 3f;
+        // (2026-12-03, Benjamin : « sur certaines commandes, des Hill qui attendent, qui nous gênent ; quelque chose pour les contourner ») :
+        // l'entrée de derrière (trouvée toute seule, ou un objet « Livraison arrière » près du bâtiment) et ne pas se faire voir
+        [Tooltip("La chance qu'une commande soit GARDÉE par des Hill devant chez le client.")]
+        [Range(0f, 1f)] public float chanceCommandeGardee = 0.35f;
+        [Tooltip("Combien de Hill gardent une livraison (pris dans « Hommes Gardes »).")]
+        [Range(1, 4)] public int gardesParCommande = 2;
+        [Tooltip("Les Hill qui gardent les livraisons. Rempli tout seul dans l'éditeur (Hoyt, Lyle, Rhett, Zeke, Burl et Cash Hill).")]
+        public GameObject[] hommesGardes = new GameObject[0];
+        [Tooltip("Accroupi, il doit être à cette part de la distance habituelle pour qu'un Hill le repère (0,5 : deux fois plus près).")]
+        [Range(0.1f, 1f)] public float partVueAccroupi = 0.5f;
+        // (2026-12-03, Benjamin : « la ville est vide ; des petits groupes, pas tous au même endroit ») : 4 groupes, chacun son quartier
+        // (même jour : « je vois encore très peu de gens du clan des Hill » ; journal : 4 groupes de 2 sur 240 × 120 m) : 6 groupes de 3
+        [Tooltip("Combien de petits groupes de Hill MARCHENT en ville en même temps (pris dans « Hommes A Pied ») ; chacun a son quartier.")]
+        [Range(0, 8)] public int nombreGroupesHillAPied = 6;
+        [Tooltip("Combien d'hommes par groupe à pied.")]
+        [Range(1, 4)] public int hommesParGroupeAPied = 3;
+        [Tooltip("Les hommes des Hill à pied, par groupes dans l'ordre (le 1er de chaque groupe est le chef). Rempli tout seul dans l'éditeur (18 Hill : Cody, Wyatt, Travis… Emmett Hill).")]
+        public GameObject[] hommesAPied = new GameObject[0];
+        [Tooltip("La ville des groupes à pied : les commerces à moins de ça (m) de celui qui rachète les œufs.")]
+        [Min(30f)] public float rayonVilleAPied = 140f;
+        [Tooltip("Le quartier d'un groupe à pied : il marche à moins de ça (m) de son point de départ.")]
+        [Min(15f)] public float rayonQuartierAPied = 55f;
+        [Tooltip("Le groupe à pied du quartier de Reed Feed TIENT la boutique ce temps-là (s) à chaque passage de sa ronde, puis repart pour un tour.")]
+        [Min(5f)] public float secondesGardeHill = 45f;
+
 #if UNITY_EDITOR
         // Les modèles des poulaillers, remplis une fois depuis leurs prefabs (2026-11-18 : vendus chez Reed dans la carte principale).
         // Aussi (2026-11-29) les modèles des pâturages et le foin vendu chez Reed.
@@ -694,6 +876,69 @@ namespace Ranch
             {
                 prefabVehiculeJoueur = UnityEditor.AssetDatabase.LoadAssetAtPath<Vehicule>("Assets/Ranch/Prefabs/Vehicules/PickUp4x4.prefab");
                 if (prefabVehiculeJoueur) UnityEditor.EditorUtility.SetDirty(this);
+            }
+            // (2026-12-03) la patrouille des Hill : leur voiture et quatre de leurs hommes (le chef du racket en premier)
+            if (!voiturePatrouille)
+            {
+                voiturePatrouille = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Ranch/Prefabs/Vehicules/PickUp4x4.prefab");
+                if (voiturePatrouille) UnityEditor.EditorUtility.SetDirty(this);
+            }
+            // (même jour : plusieurs voitures ; les 4 du début, jamais changés, reçoivent les 3 autres hommes des Hill)
+            string[] clesHill = { "CarlVance", "WesTurner", "RoyMercer", "DaleHill", "BuckHill", "RustyHill", "EarlHill" };
+            bool premiersSeulement = hommesPatrouille != null && hommesPatrouille.Length == 4;
+            for (int i = 0; premiersSeulement && i < 4; i++)
+                if (!hommesPatrouille[i] || hommesPatrouille[i].name != $"PnjEssai_{clesHill[i]}") premiersSeulement = false;
+            if (hommesPatrouille == null || hommesPatrouille.Length == 0 || premiersSeulement)
+            {
+                var hommes = new System.Collections.Generic.List<GameObject>();
+                foreach (var cle in clesHill)
+                {
+                    var p = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Ranch/Prefabs/NPC/PnjEssai_{cle}.prefab");
+                    if (p) hommes.Add(p);
+                }
+                if (hommes.Count > 0)
+                {
+                    hommesPatrouille = hommes.ToArray();
+                    UnityEditor.EditorUtility.SetDirty(this);
+                }
+            }
+            // (2026-12-03) les Hill à pied (créés par l'éditeur : HommesDesHillAPied)
+            // (même jour : 18 hommes pour 6 groupes de 3 ; une liste qui n'a QUE les premiers de cette liste, dans l'ordre, jamais changés,
+            // reçoit les suivants qui existent)
+            string[] clesAPied = { "CodyHill", "WyattHill", "TravisHill", "ClayHill", "JedHill", "LukeHill", "BooneHill", "ColtHill", "AmosHill", "EliHill", "SilasHill", "OtisHill", "VirgilHill", "FloydHill", "RoscoeHill", "AbelHill", "JasperHill", "EmmettHill" };
+            bool debutDeLaListe = hommesAPied != null && hommesAPied.Length > 0 && hommesAPied.Length < clesAPied.Length;
+            for (int i = 0; debutDeLaListe && i < hommesAPied.Length; i++)
+                if (!hommesAPied[i] || hommesAPied[i].name != $"PnjEssai_{clesAPied[i]}") debutDeLaListe = false;
+            int existants = 0;
+            foreach (var cle in clesAPied) if (UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Ranch/Prefabs/NPC/PnjEssai_{cle}.prefab")) existants++;
+            if (hommesAPied == null || hommesAPied.Length == 0 || (debutDeLaListe && existants > hommesAPied.Length))
+            {
+                var aPied = new System.Collections.Generic.List<GameObject>();
+                foreach (var cle in clesAPied)
+                {
+                    var p = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Ranch/Prefabs/NPC/PnjEssai_{cle}.prefab");
+                    if (p) aPied.Add(p);
+                }
+                if (aPied.Count > 0)
+                {
+                    hommesAPied = aPied.ToArray();
+                    UnityEditor.EditorUtility.SetDirty(this);
+                }
+            }
+            // (2026-12-03) les gardes des livraisons (créés par l'éditeur : HommesDesHillAPied)
+            if (hommesGardes == null || hommesGardes.Length == 0)
+            {
+                var gardes = new System.Collections.Generic.List<GameObject>();
+                foreach (var cle in new[] { "HoytHill", "LyleHill", "RhettHill", "ZekeHill", "BurlHill", "CashHill" })
+                {
+                    var p = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Ranch/Prefabs/NPC/PnjEssai_{cle}.prefab");
+                    if (p) gardes.Add(p);
+                }
+                if (gardes.Count > 0)
+                {
+                    hommesGardes = gardes.ToArray();
+                    UnityEditor.EditorUtility.SetDirty(this);
+                }
             }
             if (!modeleBovin)
             {
@@ -859,9 +1104,11 @@ namespace Ranch
         [Range(0f, 100f)] public float seuilVerrouLoyaute = 80f;        // (2026-11-22, Benjamin : une journée payée ne rapporte plus de loyauté ; à 50 ou moins il peut râler et ne pas travailler même payé ;
         // à 25 ou moins il peut décider de démissionner ; une prime tous les 2 jours au plus. Les anciens seuils fixes, grève < 25 et
         // démission < 10, sont remplacés par ces chances tirées chaque matin.)
-        [Tooltip("À cette loyauté ou moins, chaque matin, il peut RÂLER : il ne travaille pas de la journée, même payé.")]
+        // (2026-12-03, Benjamin : « ce n'est pas du tout agréable » : embauché à 50, un salarié bien payé râlait par hasard) : SOUS ce seuil
+        // seulement, plus « ou moins ».
+        [Tooltip("SOUS cette loyauté (pas à 50 pile), chaque matin, il peut RÂLER : il ne travaille pas de la journée, même payé. Remonté à ce seuil (une prime), il reprend.")]
         [Range(0f, 100f)] public float seuilRaleLoyaute = 50f;
-        [Tooltip("Chance de râler un matin, à ce seuil (50) : plus la loyauté baisse, plus elle monte vers la chance à 0.")]
+        [Tooltip("Chance de râler un matin, juste sous ce seuil (50) : plus la loyauté baisse, plus elle monte vers la chance à 0.")]
         [Range(0f, 1f)] public float chanceRaleAuSeuil = 0.15f;
         [Tooltip("Chance de râler un matin, à une loyauté de 0.")]
         [Range(0f, 1f)] public float chanceRaleAZero = 0.75f;

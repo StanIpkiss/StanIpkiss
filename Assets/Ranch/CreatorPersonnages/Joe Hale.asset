@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Joe Hale
+  m_EditorClassIdentifier: 
+  nom: Joe Hale
+  identifiant: a887976a77f5
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: bceb2ade9a1d09e41acb1d43232a67be, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: 71edd738383073444977e1ccaccdf80b, type: 3}
+  clan: 0
+  tete: {fileID: 919132149155446097, guid: 2f56c165bfef2774ab1b28d2dcd821e0, type: 3}
+  haut: {fileID: 919132149155446097, guid: 819d141ef1f51e44597ff3626541e7b4, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: 2305b2bf70045974e9825e3b9b078670, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: 81155d46a28900f46ba286ddf367ad19, type: 3}
+  chapeau: {fileID: 919132149155446097, guid: b959a5f079d353f47a29d236c16cce2f, type: 3}
+  cheveux: {fileID: 0}
+  barbe: {fileID: 919132149155446097, guid: 20f657637edf05a44ab847065650b3ef, type: 3}
+  lunettes: {fileID: 0}
+  peau: 1
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.5411765, g: 0.5294118, b: 0.50980395, a: 1}
+  couleurHaut: {r: 0.18039216, g: 0.22745098, b: 0.33333334, a: 1}
+  couleurPantalon: {r: 0.7254902, g: 0.654902, b: 0.49803922, a: 1}
+  couleurChaussures: {r: 0.5411765, g: 0.39215687, b: 0.2509804, a: 1}
+  couleurChapeau: {r: 0, g: 0, b: 0, a: 0}
+  taille: 0.98780847
+  corpulence: -0.6982541
+  carrure: 0.020335555
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

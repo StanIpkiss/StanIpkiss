@@ -10,7 +10,7 @@ supermarché, agence Fox, domaines des clans, épaves de la casse, Beckwood Truc
 1. les retirer de la scène ouverte » (CartePrincipale, Tutoriel, Essais/Temoins ; copie d'avant) puis « 2. supprimer leurs prefabs
 du projet » (refusé tant qu'une scène s'en sert ; copies dans `Sauvegardes/Voitures-decor/`). Les voitures viendront des PNJ, en vrais
 véhicules (`Pnj.md`, circulation). La voiture à voler de la scène des témoins : le modèle du pick-up 4x4.
-Relu le 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
+Relu le 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
 
 ## VehiculeAMoteur — un vrai moteur (2026-11-15)
 
@@ -159,3 +159,11 @@ sauvegardés s'ils sont actifs ; la remorque à bétail ne l'est pas (voir `Syst
 - **Pièces mobiles** (pivot déjà au bon endroit) : `Door_L` / `Door_R` (rotation Z, charnière avant), `Tailgate` (rotation X, charnière basse), `GloveBox` (rotation X de 0 à −75°, charnière basse ; dedans un compartiment vide, rien d'autre), `SteerPivot_FL/FR` (braquage), `Wheel_*` (rotation X), `SteeringWheel`, `GearLever`.
 - **Animations de démonstration** (Blender seulement, frames 1-300) : actions `Demo_<pièce>` (portes, boîte à gants, hayon, volant, braquage, roues, levier) et `Demo_Personnage_Monter` (le personnage marche jusqu'à la portière, pose un pied, monte accroupi, pivote et s'assoit). Ses mains tiennent le volant et le suivent quand il tourne : IK vers deux repères `Grip_L/R` enfants de `SteeringWheel` (os d'aide `VolantAide_l/r` du personnage test, volant ±90°). Pneus tout-terrain : 18 crampons en chevron par côté, décalés, qui descendent sur le flanc. En jeu, ces pièces restent pilotées par le code.
 - **Gabarit conducteur** : vérifié avec `Modular_Man` (1,80 m, chapeau) assis côté conducteur, mains au volant, pieds aux pédales, ~20 cm sous le pavillon (monster truck vert, `D:\Blender\Projects\MyRanch\Vehicules`).
+
+## Poursuite et évitement (2026-12-03)
+- **`PilotePoursuite`** (`IPiloteVehicule`) : le pilote d'une chasse (les Hill) : vise la cible anticipée, tout droit sauf bâtiment (alors
+  le réseau routier), éventail de 15 capteurs pour dévier, freinage tard, recule s'il est coincé. Détail : `BoucleClans.md`.
+- **`EvitementVehicule.DirectionLibre`** : une direction libre (20°, 35°, 50° de chaque côté) pour `PiloteVehicule.Evite` /
+  `PiloteTrajet.Evite` (les voitures des Hill en tournée : elles dévient au lieu d'attendre).
+- **`VehiculeAMoteur.FacteurMoteur`** (1 : normal) : vitesse max et reprise multipliées (la voiture des Hill en chasse).
+

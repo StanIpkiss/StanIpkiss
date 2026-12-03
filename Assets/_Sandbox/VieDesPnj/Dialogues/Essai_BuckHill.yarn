@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_BuckHill.asset ».
+title: Essai_BuckHill
+---
+<<oublier_cartes>>
+<<jump Essai_BuckHill__normal>>
+===
+title: Essai_BuckHill__normal
+---
+<<jump Essai_BuckHill_c6>>
+===
+title: Essai_BuckHill_c3
+---
+<<retenir_carte "Essai_BuckHill_c3">>
+Buck Hill: Les Hill tiennent cette rue. #qui:c08a6b5c0030
+-> Je vois.
+    <<jump Essai_BuckHill_c5>>
+-> …
+    <<jump Essai_BuckHill_c4>>
+===
+title: Essai_BuckHill_c4
+---
+<<stop>>
+===
+title: Essai_BuckHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_BuckHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_BuckHill_c7>>
+<<else>>
+    <<jump Essai_BuckHill_c3>>
+<<endif>>
+===
+title: Essai_BuckHill_c7
+---
+<<retenir_carte "Essai_BuckHill_c7">>
+Buck Hill: Quoi ? #qui:c08a6b5c0030
+-> Rien.
+    <<jump Essai_BuckHill_c9>>
+-> …
+    <<jump Essai_BuckHill_c8>>
+===
+title: Essai_BuckHill_c8
+---
+<<stop>>
+===
+title: Essai_BuckHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_BuckHill__fin
+---
+<<stop>>
+===

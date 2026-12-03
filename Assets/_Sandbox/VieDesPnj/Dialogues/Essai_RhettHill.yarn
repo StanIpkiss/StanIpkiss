@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_RhettHill.asset ».
+title: Essai_RhettHill
+---
+<<oublier_cartes>>
+<<jump Essai_RhettHill__normal>>
+===
+title: Essai_RhettHill__normal
+---
+<<jump Essai_RhettHill_c6>>
+===
+title: Essai_RhettHill_c3
+---
+<<retenir_carte "Essai_RhettHill_c3">>
+Rhett Hill: Tu parles au chef, pas à moi. #qui:ef72357f0efc
+-> D'accord.
+    <<jump Essai_RhettHill_c5>>
+-> …
+    <<jump Essai_RhettHill_c4>>
+===
+title: Essai_RhettHill_c4
+---
+<<stop>>
+===
+title: Essai_RhettHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_RhettHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_RhettHill_c7>>
+<<else>>
+    <<jump Essai_RhettHill_c3>>
+<<endif>>
+===
+title: Essai_RhettHill_c7
+---
+<<retenir_carte "Essai_RhettHill_c7">>
+Rhett Hill: Quoi encore ? #qui:ef72357f0efc
+-> Rien.
+    <<jump Essai_RhettHill_c9>>
+-> …
+    <<jump Essai_RhettHill_c8>>
+===
+title: Essai_RhettHill_c8
+---
+<<stop>>
+===
+title: Essai_RhettHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_RhettHill__fin
+---
+<<stop>>
+===

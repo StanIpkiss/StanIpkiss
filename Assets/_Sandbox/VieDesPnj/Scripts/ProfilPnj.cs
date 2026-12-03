@@ -24,6 +24,9 @@ namespace Ranch
         public GameObject porteur;
         [Tooltip("Pour qui il travaille (2026-11-26, Benjamin : « les gens du clan des Hill, on ne peut pas les recruter ») : Aucun = un habitant libre.")]
         public Clan clan = Clan.Aucun;
+        [Tooltip("(2026-12-03) Sa TENUE DE CLAN (Prefabs/NPC/TenuesClans, faites par Benjamin dans Clans.fbx) : un personnage complet, de la tête "
+                 + "aux pieds, avec ses couleurs (et les tatouages des Reed). Remplie : il la porte à la place des pièces ci-dessous. Vide : les pièces.")]
+        public GameObject tenueDeClan;
 
         [Header("Pièces (vide = aucune)")]
         public GameObject tete;

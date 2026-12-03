@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_VirgilHill.asset ».
+title: Essai_VirgilHill
+---
+<<oublier_cartes>>
+<<jump Essai_VirgilHill__normal>>
+===
+title: Essai_VirgilHill__normal
+---
+<<jump Essai_VirgilHill_c6>>
+===
+title: Essai_VirgilHill_c3
+---
+<<retenir_carte "Essai_VirgilHill_c3">>
+Virgil Hill: Tu parles au chef, pas à moi. #qui:310ccf24b359
+-> D'accord.
+    <<jump Essai_VirgilHill_c5>>
+-> …
+    <<jump Essai_VirgilHill_c4>>
+===
+title: Essai_VirgilHill_c4
+---
+<<stop>>
+===
+title: Essai_VirgilHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_VirgilHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_VirgilHill_c7>>
+<<else>>
+    <<jump Essai_VirgilHill_c3>>
+<<endif>>
+===
+title: Essai_VirgilHill_c7
+---
+<<retenir_carte "Essai_VirgilHill_c7">>
+Virgil Hill: Quoi encore ? #qui:310ccf24b359
+-> Rien.
+    <<jump Essai_VirgilHill_c9>>
+-> …
+    <<jump Essai_VirgilHill_c8>>
+===
+title: Essai_VirgilHill_c8
+---
+<<stop>>
+===
+title: Essai_VirgilHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_VirgilHill__fin
+---
+<<stop>>
+===

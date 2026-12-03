@@ -115,6 +115,22 @@ namespace Ranch
 
         // Plus pressé que les autres (les Hill qui viennent voler) : sa vitesse en ligne droite ; 0 : celle de la ville.
         public float AllureKmh { get; set; }
+
+        // CONDUITE ÉNERVÉE (2026-12-03, Benjamin : « ils respectent le code de la route : je les sème en 2 secondes, ils s'arrêtent au stop ;
+        // une conduite plus énervée, plus sportive ») : ni arrêt aux bandes ni priorité à droite, virages pris `facteurVirageEnerve` fois
+        // plus vite, freinage `facteurFreinEnerve` fois plus tard (il freine fort au dernier moment). Les obstacles devant lui restent
+        // évités. Posée par la chasse des Hill (PatrouilleClan).
+        public bool Enerve { get; set; }
+        // ÉVITER (2026-12-03, Benjamin : « dès qu'il y a un obstacle, une personne, il s'arrête et attend ; l'IA doit prendre des initiatives,
+        // dévier l'obstacle ») : quelque chose devant à moins de 12 m : il braque vers un côté libre (EvitementVehicule) au lieu de s'arrêter,
+        // 1,2 s, puis reprend sa route ; aucun côté libre : il s'arrête comme avant. Les voitures des Hill.
+        public bool Evite { get; set; }
+        float angleEvitement = float.NaN, finEvitement;
+        [Header("Conduite énervée (une poursuite)")]
+        [Tooltip("Énervé : ses virages sont pris tant de fois plus vite.")]
+        [SerializeField] float facteurVirageEnerve = 2.5f;
+        [Tooltip("Énervé : il freine tant de fois plus fort (donc plus tard).")]
+        [SerializeField] float facteurFreinEnerve = 2.5f;
         public bool Actif => actif;
 
         // (2026-11-17, audit : une voiture bloquée devant laissait son PNJ assis pour toujours) Depuis combien de secondes il est ARRÊTÉ
@@ -185,6 +201,7 @@ namespace Ranch
         bool DoitReculer(ReseauRoutier reseau, ReseauRoutier.Place place, out Vector3 sens)
         {
             sens = transform.forward;
+            if (Enerve) return false;   // (en chasse : jamais de marche arrière ; 1er essai : −1,5 m/s, il reculait à chaque nouveau but)
             if (!reseau.Itineraire(transform.position, transform.forward, place, points, carrefours, noeudsArrets) || points.Count < 2) return false;
             // le point de l'itinéraire à 6 m : derrière lui ?
             Vector3 p = transform.position, cible = points[points.Count - 1];
@@ -325,16 +342,17 @@ namespace Ranch
             float vVille = (AllureKmh > 0f ? AllureKmh : vitesseVilleKmh) / 3.6f, voulue = vVille;
             float porteeVirage = anticipation + Mathf.Abs(vitesse) * 2f;
             float virage = AngleDevant(s, porteeVirage);
-            voulue = Mathf.Min(voulue, Mathf.Lerp(vVille, vitesseVirageKmh / 3.6f, Mathf.Clamp01(virage / angleVirageSerre)));
+            float vVirage = vitesseVirageKmh * (Enerve ? facteurVirageEnerve : 1f), freinVoulu = freinConfort * (Enerve ? facteurFreinEnerve : 1f);
+            voulue = Mathf.Min(voulue, Mathf.Lerp(vVille, vVirage / 3.6f, Mathf.Clamp01(virage / angleVirageSerre)));
             // la place : on s'arrête dessus (et on y entre doucement)
-            voulue = Mathf.Min(voulue, Mathf.Sqrt(2f * freinConfort * Mathf.Max(0f, reste - 0.3f)));
+            voulue = Mathf.Min(voulue, Mathf.Sqrt(2f * freinVoulu * Mathf.Max(0f, reste - 0.3f)));
             if (reste < 6f) voulue = Mathf.Min(voulue, Mathf.Max(vitesseManoeuvreKmh / 3.6f * Mathf.Clamp01(reste / 2f), reste > 0.4f ? 0.6f : 0f));
             // le carrefour : marquer l'arrêt, puis la priorité à droite
             etat = "roule";
             AttendALaBande = false;
             DistanceALaBande = float.MaxValue;
             if (NoeudEngage >= 0 && Plat(p - centreEngage) > rayonEngage + 3f) NoeudEngage = -1;   // sorti du carrefour
-            if (marquerArret && prochainArret < arrets.Count)
+            if (marquerArret && !Enerve && prochainArret < arrets.Count)
             {
                 var a = arrets[prochainArret];
                 float jusqua = a.s - s;
@@ -361,9 +379,27 @@ namespace Ranch
             }
             // devant lui
             float libre = DevantLibre(Mathf.Abs(vitesse));
-            if (libre < float.MaxValue)
+            bool evite = false;
+            if (Evite && libre < 12f)
             {
-                voulue = Mathf.Min(voulue, Mathf.Sqrt(2f * freinConfort * Mathf.Max(0f, libre - distanceSecurite)));
+                if (!(Time.time < finEvitement))
+                {
+                    float a = EvitementVehicule.DirectionLibre(transform, 2.7f, 1.0f, Mathf.Max(6f, libre + 6f), local.x);
+                    if (!float.IsNaN(a)) { angleEvitement = a; finEvitement = Time.time + 1.2f; }
+                }
+                evite = Time.time < finEvitement && !float.IsNaN(angleEvitement);
+            }
+            else if (Evite && Time.time < finEvitement && !float.IsNaN(angleEvitement)) evite = true;
+            if (evite)
+            {
+                // il braque vers le côté libre et garde de l'allure
+                tourner = Mathf.Clamp(angleEvitement * 0.9f / Mathf.Max(5f, v.BraquagePossible), -1f, 1f);
+                voulue = Mathf.Min(voulue, Mathf.Max(vVille * 0.6f, 5f));
+                etat = $"évite « {Obstacle} »";
+            }
+            else if (libre < float.MaxValue)
+            {
+                voulue = Mathf.Min(voulue, Mathf.Sqrt(2f * freinVoulu * Mathf.Max(0f, libre - distanceSecurite)));
                 if (libre < distanceSecurite + 0.5f) { voulue = 0f; etat = "attend (devant)"; }
             }
             // arrêté à attendre (devant lui, ou son tour au carrefour après l'arrêt marqué) : depuis quand

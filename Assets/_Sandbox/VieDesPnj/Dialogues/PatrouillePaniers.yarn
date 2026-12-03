@@ -1,0 +1,101 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/PatrouillePaniers.asset ».
+title: PatrouillePaniers
+---
+<<oublier_cartes>>
+<<jump PatrouillePaniers__normal>>
+===
+title: PatrouillePaniers__normal
+---
+<<jump PatrouillePaniers_c2>>
+===
+title: PatrouillePaniers_c2
+---
+<<if patrouille_demande()>>
+    <<jump PatrouillePaniers_c3>>
+<<else>>
+    <<jump PatrouillePaniers_c16>>
+<<endif>>
+===
+title: PatrouillePaniers_c3
+---
+<<retenir_carte "PatrouillePaniers_c3">>
+PNJ: Belle récolte. Les Hill prennent leur part.
+-> Tenez, un panier. <<if patrouille_peut_donner_1()>> #visible:patrouille_demande
+    <<jump PatrouillePaniers_c4>>
+-> Tenez, deux paniers. <<if patrouille_peut_donner_2()>> #visible:patrouille_demande
+    <<jump PatrouillePaniers_c7>>
+-> Tenez, trois paniers. <<if patrouille_peut_donner_3()>> #visible:patrouille_demande
+    <<jump PatrouillePaniers_c10>>
+-> Venez les prendre. #visible:patrouille_demande
+    <<jump PatrouillePaniers_c13>>
+===
+title: PatrouillePaniers_c4
+---
+<<patrouille_donner_1>>
+<<jump PatrouillePaniers_c5>>
+===
+title: PatrouillePaniers_c5
+---
+PNJ: Ça ira pour cette fois.
+<<jump PatrouillePaniers_c6>>
+===
+title: PatrouillePaniers_c6
+---
+<<stop>>
+===
+title: PatrouillePaniers_c7
+---
+<<patrouille_donner_2>>
+<<jump PatrouillePaniers_c8>>
+===
+title: PatrouillePaniers_c8
+---
+PNJ: Voilà qui est raisonnable.
+<<jump PatrouillePaniers_c9>>
+===
+title: PatrouillePaniers_c9
+---
+<<stop>>
+===
+title: PatrouillePaniers_c10
+---
+<<patrouille_donner_3>>
+<<jump PatrouillePaniers_c11>>
+===
+title: PatrouillePaniers_c11
+---
+PNJ: Tu comprends vite.
+<<jump PatrouillePaniers_c12>>
+===
+title: PatrouillePaniers_c12
+---
+<<stop>>
+===
+title: PatrouillePaniers_c13
+---
+<<patrouille_se_battre>>
+<<jump PatrouillePaniers_c14>>
+===
+title: PatrouillePaniers_c14
+---
+PNJ: Tu l'auras voulu.
+<<jump PatrouillePaniers_c15>>
+===
+title: PatrouillePaniers_c15
+---
+<<stop>>
+===
+title: PatrouillePaniers_c16
+---
+PNJ: Circule.
+<<jump PatrouillePaniers_c17>>
+===
+title: PatrouillePaniers_c17
+---
+<<stop>>
+===
+title: PatrouillePaniers__fin
+---
+<<stop>>
+===

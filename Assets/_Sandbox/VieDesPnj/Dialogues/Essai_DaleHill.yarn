@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_DaleHill.asset ».
+title: Essai_DaleHill
+---
+<<oublier_cartes>>
+<<jump Essai_DaleHill__normal>>
+===
+title: Essai_DaleHill__normal
+---
+<<jump Essai_DaleHill_c6>>
+===
+title: Essai_DaleHill_c3
+---
+<<retenir_carte "Essai_DaleHill_c3">>
+Dale Hill: C'est la boucherie des Hill. Achète ou circule. #qui:22f969eaa27b
+-> D'accord.
+    <<jump Essai_DaleHill_c5>>
+-> …
+    <<jump Essai_DaleHill_c4>>
+===
+title: Essai_DaleHill_c4
+---
+<<stop>>
+===
+title: Essai_DaleHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_DaleHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_DaleHill_c7>>
+<<else>>
+    <<jump Essai_DaleHill_c3>>
+<<endif>>
+===
+title: Essai_DaleHill_c7
+---
+<<retenir_carte "Essai_DaleHill_c7">>
+Dale Hill: Encore toi ? #qui:22f969eaa27b
+-> Je passais.
+    <<jump Essai_DaleHill_c9>>
+-> …
+    <<jump Essai_DaleHill_c8>>
+===
+title: Essai_DaleHill_c8
+---
+<<stop>>
+===
+title: Essai_DaleHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_DaleHill__fin
+---
+<<stop>>
+===

@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_BooneHill.asset ».
+title: Essai_BooneHill
+---
+<<oublier_cartes>>
+<<jump Essai_BooneHill__normal>>
+===
+title: Essai_BooneHill__normal
+---
+<<jump Essai_BooneHill_c6>>
+===
+title: Essai_BooneHill_c3
+---
+<<retenir_carte "Essai_BooneHill_c3">>
+Boone Hill: Tu parles au chef, pas à moi. #qui:58f0dcf4d2a0
+-> D'accord.
+    <<jump Essai_BooneHill_c5>>
+-> …
+    <<jump Essai_BooneHill_c4>>
+===
+title: Essai_BooneHill_c4
+---
+<<stop>>
+===
+title: Essai_BooneHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_BooneHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_BooneHill_c7>>
+<<else>>
+    <<jump Essai_BooneHill_c3>>
+<<endif>>
+===
+title: Essai_BooneHill_c7
+---
+<<retenir_carte "Essai_BooneHill_c7">>
+Boone Hill: Quoi encore ? #qui:58f0dcf4d2a0
+-> Rien.
+    <<jump Essai_BooneHill_c9>>
+-> …
+    <<jump Essai_BooneHill_c8>>
+===
+title: Essai_BooneHill_c8
+---
+<<stop>>
+===
+title: Essai_BooneHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_BooneHill__fin
+---
+<<stop>>
+===

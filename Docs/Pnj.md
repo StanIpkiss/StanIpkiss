@@ -177,6 +177,14 @@ Tirage au hasard pour le prototype ; plus tard un style par région (= un catalo
 - **`CataloguePiecesPnj`** : têtes 3, hauts 8, pantalons 5, chaussures 4, chapeaux 8, cheveux 5, barbes 15, lunettes 3 (les `_0` exclus).
   Chances : chapeau 0,35, chauve 0,1, barbe 0,5, lunettes 0,15, `partCowboy` 0,5 des chapeaux. Un chapeau du pack contient déjà des
   cheveux ; tous les cheveux du pack traversent les chapeaux de cowboy : **pas de cheveux sous un chapeau**.
+- **Tenues de clan** (2026-12-03, Benjamin : « je t'ai exporté toutes les tenues des clans ») : `Modeles/Clans/Clans.fbx` = 12 personnages
+  complets (tête aux pieds, matériaux de couleur, tatouages des Reed) `SM_Clans_<Hill|Fox|Reed>_01…04` sur `RIG_Clans_…`. « Ranch > PNJ >
+  Habiller les clans » (`Editor/Pnj/TenuesClans.cs`) : un prefab par tenue (`Prefabs/NPC/TenuesClans/TenueClan_<clan>_0N`, jamais écrasé)
+  et chaque fiche d'un clan (champ `clan`, sinon son nom « … Hill / Reed / Fox » ou Carl Vance, Wes Turner, Roy Mercer : le champ est
+  alors rempli) reçoit `ProfilPnj.tenueDeClan` (les 4 réparties par ordre de nom ; une tenue déjà choisie n'est jamais changée). **Lancé tout seul à la compilation** dès qu'un personnage d'un clan n'a pas de tenue (2026-12-03, Benjamin : « pourquoi les Hill ne sont pas habillés ? » : l'outil n'avait jamais été cliqué).
+  **Liaisons aux os** (2026-12-03, « complètement buggés » : dans `Clans.fbx` les 12 personnages sont en file, décalés de 0 à ~10 m sur le côté, certains plus petits ; recalculées sur le modèle, les tenues se tordaient) : une tenue de clan garde SES liaisons d'origine quand ses os sont orientés comme ceux du modèle (écart < 10°, même squelette de 86 os, mêmes positions de repos mesurées) ; sinon recalculées (console). Les nouveaux prefabs de tenue ont leur squelette ramené au centre.
+  `ApparencePnj.HabillerSelonFiche` : tenue de clan remplie → il porte CELLE-LÀ seule, telle quelle (`Porter(…, telleQuelle)` : pas
+  de recoloriage), à la place des pièces. Le champ est dans l'inspecteur de la fiche (« Tenue de clan »). Pas vu en jeu.
 - **`ApparencePnj`** (`[ExecuteAlways]`) : `graine` 0 = hasard à chaque Play ; colle chaque pièce sur les os par leur nom (86 os) ;
   `Habiller(graine)`. Recalcule les bindposes de chaque pièce sur le squelette au repos (échelles d'os différentes mètres/centimètres :
   sinon chaque morceau s'écrase sur son os). Le **repos** est calculé par le menu depuis les maillages du joueur (`osAuRepos`,
@@ -460,6 +468,11 @@ hauteur du premier impact de `RaycastAll` (dans le désordre). Maintenant le gé
 La console dit combien de routes sont sur la courbe posée.
 
 ### Circulation : priorité à droite, automobilistes, essais (2026-11-16)
+- **Conduite énervée** (`PiloteVehicule.Enerve`, 2026-12-03, la chasse des Hill : « ils s'arrêtent au stop, je les sème en 2 secondes ») :
+  ni arrêt aux bandes ni priorité à droite, virages × `facteurVirageEnerve` (2,5) plus vite, freinage × `facteurFreinEnerve` (2,5) plus
+  tard ; les obstacles devant restent évités. Coupée en dehors d'une poursuite.
+- **Éviter** (`PiloteVehicule.Evite`, `PiloteTrajet.Evite`, `EvitementVehicule`, 2026-12-03, les voitures des Hill) : un obstacle à moins de
+  12 m : il braque 1,2 s vers une direction libre (20°, 35°, 50°) au lieu d'attendre ; aucune : il s'arrête. Énervé : jamais de marche arrière.
 Benjamin : « une vraie circulation avec priorité à droite ; ajoute d'autres automobilistes, fais des tests ; un PNJ en face, il s'arrête ».
 - **Virages à droite élargis** (sa capture : les roues arrière montaient sur le trottoir du coin ; mesure : trajet bien suivi, c'est le
   virage qui serrait le coin) : le point de contrôle de la courbe est tiré vers le milieu du carrefour (`elargirVirageDroite` 0,5 sur
@@ -525,7 +538,8 @@ anciens menus « Circulation ». Quatre parties repliables, chacune avec une phr
   (catégorie « La dette », `Dette.md`). Attributs
   `[YarnFunction]` / `[YarnCommand]` + étiquettes de l'éditeur (`EtiquettesDialogue.cs`).
 - **`DialoguePnj`** (IInteractif, sur le PNJ) : un lecteur Yarn pour la scène, `PontYarn.PnjEnCours` = identifiant de la fiche, lance le
-  dialogue relié à la fiche (`Noeud` ; champ `noeud` seulement sans fiche) ; champ « Ce qu'il sait » (lecture en Play). Retient tout seul
+  dialogue relié à la fiche (`Noeud` ; champ `noeud` seulement sans fiche ; `NoeudImpose`, posé en jeu par un système, passe avant
+  tout sans toucher la fiche : le chef de la patrouille des Hill, 2026-12-03) ; champ « Ce qu'il sait » (lecture en Play). Retient tout seul
   `rencontre_joueur` (0,6) au début ; `connait()` regarde s'il le savait AVANT la conversation (`ConnaissaitAuDebut`).
   `DialogueCommercant` (l'ancienne version sans Yarn) est remplacé ; son fichier existe encore dans `Scripts/`.
 - **On ne monte pas sur les objets** (2026-11-25) : en suivant le sol, `CorpsPnj` ignore bacs, râteliers, brouettes, rangements, seaux, bêtes… (`EstUnObjet`) ;

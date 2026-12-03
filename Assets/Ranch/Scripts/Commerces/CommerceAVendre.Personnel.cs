@@ -103,7 +103,8 @@ namespace Ranch
         // confiance, chaque jour.
         void Update()
         {
-            if (!Achete) return;
+            // (2026-12-02) une boutique tenue par le clan : seulement ses clients (ni paie, ni employés du joueur)
+            if (!Achete) { if (tenuParLeClan) MettreAJourClients(); return; }
             int jour = Temps.JourActuel;
             foreach (var e in Equipe)
             {

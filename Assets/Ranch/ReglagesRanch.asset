@@ -340,6 +340,143 @@ MonoBehaviour:
   modeleMaisonTerrain: {fileID: 344394132843578086, guid: 48ff1b6f1873f574d908e8d75e759a16, type: 3}
   reculMaisonTerrain: 10
   couleurSocle: {r: 0.55, g: 0.53, b: 0.5, a: 1}
+  permis:
+  - nom: "Permis d'\xE9levage"
+    renommeeRequise: 20
+    prix: 500
+    description: "Plus de 10 b\xEAtes sur tes terres."
+  - nom: Permis de commerce
+    renommeeRequise: 35
+    prix: 2000
+    description: Tenir un commerce en ville.
+  - nom: Permis de grand terrain
+    renommeeRequise: 50
+    prix: 5000
+    description: "Poss\xE9der un terrain de plus d'un hectare."
+  - nom: Permis de vente en gros
+    renommeeRequise: 70
+    prix: 10000
+    description: "Vendre aux entreprises et aux supermarch\xE9s."
+  betesSansPermis: 10
+  surfaceGrandTerrain: 10000
+  partPrixCorruption: 0.5
+  partVentesHill: 0.1
+  risqueCorruptionParSemaine: 0.15
+  perteRenommeeMagouille: 20
+  amendeFoisPrix: 2
+  joursEntreControles: 2
+  joursEntreReservationsFox: 4
+  joursReservationFox: 7
+  facteurPrixTerrainFox: 1.5
+  chanceLivraisonHill: 0.3
+  prixJourLivraisonHill: 0.75
+  facteurFoinReed: {x: 0.8, y: 1.5}
+  patrouillesActives: 1
+  voituresHillEnVille: 2
+  heuresHillEnVille: {x: 6, y: 22}
+  chanceArretCommerce: 0.35
+  secondesPatrouille: 20
+  distancePatrouilleVoitOeufs: 9
+  distanceVoitureVoitOeufs: 14
+  secondesTranquilleApresPatrouille: 180
+  vitessePatrouilleKmh: 45
+  vitessePoursuiteHill: 6.8
+  distanceFuite: 25
+  secondesHorsDeVueFuite: 3
+  dureeMaxPoursuite: 40
+  distanceAttrape: 1.6
+  secondesTranquilleApresFuite: 60
+  vitesseSortieVoiture: 2.5
+  secondesSortieVoiture: 1.5
+  vitessePoursuiteVoitureKmh: 90
+  partVitesseJoueurChasse: 0.88
+  secondesHorsDeVueVoiture: 3
+  distanceFuiteVoiture: 70
+  dureeMaxPoursuiteVoiture: 60
+  hommesPatrouille:
+  - {fileID: 4845095189318740514, guid: e159a3166ba0e484c9e04373be023a57, type: 3}
+  - {fileID: 4845095189318740514, guid: 0233ff225e2ae3d41adc01fbbd5d642c, type: 3}
+  - {fileID: 4845095189318740514, guid: f3bc1da48d7729c4891e25878943f39f, type: 3}
+  - {fileID: 4845095189318740514, guid: 0ec833b6851a74e4e8173b69a5982235, type: 3}
+  - {fileID: 4845095189318740514, guid: 8770274a5bf27e04ba9170684a168b87, type: 3}
+  - {fileID: 4845095189318740514, guid: 0e6b48c37aeac8f4e8aa89f9f2a5ddb1, type: 3}
+  - {fileID: 4845095189318740514, guid: 99040ee5447e8d44c937d363a7294c78, type: 3}
+  voiturePatrouille: {fileID: 6612385771051555990, guid: ef6643e47daca66499c4f82aa669f305, type: 3}
+  clientsOeufs:
+  - nom: Mme Parker
+    lieu: '@voisine'
+    renommeeRequise: 0
+    quantiteParEtoiles: 06000000060000000c000000
+    prixOeufTroisEtoiles: 7
+    heuresPourLivrer: 6
+  - nom: "L'\xE9picerie"
+    lieu: BatimentGeneralStore
+    renommeeRequise: 0
+    quantiteParEtoiles: 060000000c00000012000000
+    prixOeufTroisEtoiles: 7.5
+    heuresPourLivrer: 8
+  - nom: Le Stockman Diner
+    lieu: BatimentDiner
+    renommeeRequise: 10
+    quantiteParEtoiles: 0c0000001200000018000000
+    prixOeufTroisEtoiles: 8.5
+    heuresPourLivrer: 10
+  - nom: Le motel
+    lieu: Motel
+    renommeeRequise: 25
+    quantiteParEtoiles: 120000001800000024000000
+    prixOeufTroisEtoiles: 9
+    heuresPourLivrer: 12
+  - nom: Le fast-food
+    lieu: FastFood
+    renommeeRequise: 25
+    quantiteParEtoiles: 120000001e0000002a000000
+    prixOeufTroisEtoiles: 9
+    heuresPourLivrer: 12
+  heuresCommandes: {x: 7, y: 18}
+  heuresEntreCommandes: 2
+  commandesMax: 3
+  heuresPourAccepter: 3
+  partPrixParEtoiles:
+  - 0.75
+  - 0.88
+  - 1
+  renommeeCommandeReussie: 2
+  renommeeCommandeRatee: 3
+  chanceCommandeGardee: 0.35
+  gardesParCommande: 2
+  hommesGardes:
+  - {fileID: 4845095189318740514, guid: d187a035f88284b4295223876d0b3870, type: 3}
+  - {fileID: 4845095189318740514, guid: 809644b1f9cb1004cbb8859c2abf73a2, type: 3}
+  - {fileID: 4845095189318740514, guid: 297f3a0cba4f2ae409c0836e5085422d, type: 3}
+  - {fileID: 4845095189318740514, guid: 2da2d4b9b4f7626489367565730e3283, type: 3}
+  - {fileID: 4845095189318740514, guid: b1e8386d91651ca49adbe2bc42c11efe, type: 3}
+  - {fileID: 4845095189318740514, guid: 724b965d332c2524ea8b154b1f3c10a6, type: 3}
+  partVueAccroupi: 0.5
+  nombreGroupesHillAPied: 6
+  hommesParGroupeAPied: 3
+  hommesAPied:
+  - {fileID: 4845095189318740514, guid: 9177bf39ed1adeb4e9537b996fbf413a, type: 3}
+  - {fileID: 4845095189318740514, guid: 61ad14f096a799045a9eefb56da0514d, type: 3}
+  - {fileID: 4845095189318740514, guid: d46f6e3dab13169468eacd9abcba5543, type: 3}
+  - {fileID: 4845095189318740514, guid: 0b0c97d77d1c20247a452710a83e6690, type: 3}
+  - {fileID: 4845095189318740514, guid: 8bb381d1332080041bc133a878235925, type: 3}
+  - {fileID: 4845095189318740514, guid: 5c6d5925e2ba30f47b16a3939b14068c, type: 3}
+  - {fileID: 4845095189318740514, guid: 5bc7010ea485eaf45b7dfc7b87713c07, type: 3}
+  - {fileID: 4845095189318740514, guid: bcbc52803fe24dd4aa358e9507196f60, type: 3}
+  - {fileID: 4845095189318740514, guid: 0bbc599c7f78c0c4fbdbd688510f3fe0, type: 3}
+  - {fileID: 4845095189318740514, guid: fd376403375d16d449285bd1e5f42f11, type: 3}
+  - {fileID: 4845095189318740514, guid: 330b53ae9080f0847b2086f927a9d7fc, type: 3}
+  - {fileID: 4845095189318740514, guid: 016dd0c84f8188e498b3bb5a5692b8dd, type: 3}
+  - {fileID: 4845095189318740514, guid: 44bea86322ea93a4c9e79e8fb50dc9f8, type: 3}
+  - {fileID: 4845095189318740514, guid: 98fdabe4b22e6314099a28894549a106, type: 3}
+  - {fileID: 4845095189318740514, guid: 4a4efc64390560f4689c10c39c5d0766, type: 3}
+  - {fileID: 4845095189318740514, guid: 5423abde11275344a807a2227318fe59, type: 3}
+  - {fileID: 4845095189318740514, guid: f94166870800d9f48b401114c47d8fe8, type: 3}
+  - {fileID: 4845095189318740514, guid: 3fabca3561fd49e428735e37beb6e174, type: 3}
+  rayonVilleAPied: 140
+  rayonQuartierAPied: 55
+  secondesGardeHill: 45
   coffresAchetes:
   - {fileID: 2261386426554508273, guid: ab454fea1e608c14789b988428958181, type: 3}
   - {fileID: 8070957436933293520, guid: 35a2e4fa3ba14984b87ecc071d91a3d8, type: 3}

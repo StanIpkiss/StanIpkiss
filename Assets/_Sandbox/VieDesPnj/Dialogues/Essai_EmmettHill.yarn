@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_EmmettHill.asset ».
+title: Essai_EmmettHill
+---
+<<oublier_cartes>>
+<<jump Essai_EmmettHill__normal>>
+===
+title: Essai_EmmettHill__normal
+---
+<<jump Essai_EmmettHill_c6>>
+===
+title: Essai_EmmettHill_c3
+---
+<<retenir_carte "Essai_EmmettHill_c3">>
+Emmett Hill: Tu parles au chef, pas à moi. #qui:60bb0606649b
+-> D'accord.
+    <<jump Essai_EmmettHill_c5>>
+-> …
+    <<jump Essai_EmmettHill_c4>>
+===
+title: Essai_EmmettHill_c4
+---
+<<stop>>
+===
+title: Essai_EmmettHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_EmmettHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_EmmettHill_c7>>
+<<else>>
+    <<jump Essai_EmmettHill_c3>>
+<<endif>>
+===
+title: Essai_EmmettHill_c7
+---
+<<retenir_carte "Essai_EmmettHill_c7">>
+Emmett Hill: Quoi encore ? #qui:60bb0606649b
+-> Rien.
+    <<jump Essai_EmmettHill_c9>>
+-> …
+    <<jump Essai_EmmettHill_c8>>
+===
+title: Essai_EmmettHill_c8
+---
+<<stop>>
+===
+title: Essai_EmmettHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_EmmettHill__fin
+---
+<<stop>>
+===

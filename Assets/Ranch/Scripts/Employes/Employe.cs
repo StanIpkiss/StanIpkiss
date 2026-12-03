@@ -59,8 +59,9 @@ namespace Ranch
             reglages.loyauteDepartBase + reglages.loyauteDepartCaractere * CaracterePnj.De(transform).loyaute / 100f +
             reglages.loyauteDepartRenommee * Mathf.Clamp01(RenommeeDuJoueur / 100f));
         public bool LoyauteVerrouillee => loyauteVerrouillee;
-        // Il râle aujourd'hui : il ne travaille pas, même payé.
-        public bool Rale => Recrute && jourRale == Jour;
+        // Il râle aujourd'hui : il ne travaille pas, même payé. (2026-12-03, Benjamin : « enlève ça, ce n'est pas du tout agréable » : un
+        // salarié embauché à 50 râlait par hasard sans aucune raison) seulement SOUS le seuil : remonté au-dessus (une prime), il reprend.
+        public bool Rale => Recrute && jourRale == Jour && loyaute < reglages.seuilRaleLoyaute;
 
         // Ce qui arrive à la loyauté et à l'embauche (le panneau d'essai l'écrit dans son journal).
         public static event Action<Employe, string> Evenement;
@@ -123,8 +124,9 @@ namespace Ranch
         }
 
         // La chance d'un matin : nulle au-dessus du seuil ; au seuil, « auSeuil » ; vers « aZero » quand la loyauté descend à 0.
-        float Chance(float seuil, float auSeuil, float aZero) =>
-            loyaute > seuil ? 0f : Mathf.Lerp(aZero, auSeuil, seuil > 0f ? Mathf.Clamp01(loyaute / seuil) : 1f);
+        // « strict » : rien AU seuil, seulement en dessous (râler, 2026-12-03).
+        float Chance(float seuil, float auSeuil, float aZero, bool strict = false) =>
+            (strict ? loyaute >= seuil : loyaute > seuil) ? 0f : Mathf.Lerp(aZero, auSeuil, seuil > 0f ? Mathf.Clamp01(loyaute / seuil) : 1f);
 
         bool DecideDeDemissionner()
         {
@@ -137,7 +139,7 @@ namespace Ranch
 
         void DecideDeRaler(int jour)
         {
-            float chance = Chance(reglages.seuilRaleLoyaute, reglages.chanceRaleAuSeuil, reglages.chanceRaleAZero);
+            float chance = Chance(reglages.seuilRaleLoyaute, reglages.chanceRaleAuSeuil, reglages.chanceRaleAZero, strict: true);
             if (chance <= 0f) return;
             bool rale = UnityEngine.Random.value < chance;
             if (rale) jourRale = jour;
@@ -315,7 +317,50 @@ namespace Ranch
             return null;
         }
         // Ce qu'il fait en ce moment (affiché dans son menu).
-        public string Activite { get; private set; } = "";
+        // (2026-12-03, Benjamin : « il met aussi longtemps à faire les tâches, il est lent » : chaque changement est écrit, avec l'heure du
+        // jeu et où il est, dans Logs/Tests/employes.txt : on voit où passe son temps)
+        public string Activite
+        {
+            get => activite;
+            private set
+            {
+                if (value == activite) return;
+                activite = value;
+                NoterActivite(value);
+            }
+        }
+        string activite = "";
+        float debutActivite;
+        Vector3 departActivite;
+
+#if UNITY_EDITOR
+        static bool journalEmployesOuvert;
+        const string JournalEmployes = "Logs/Tests/employes.txt";
+#endif
+
+        void NoterActivite(string nouvelle)
+        {
+#if UNITY_EDITOR
+            if (!Application.isPlaying) return;
+            try
+            {
+                if (!journalEmployesOuvert)
+                {
+                    journalEmployesOuvert = true;
+                    System.IO.Directory.CreateDirectory("Logs/Tests");
+                    System.IO.File.WriteAllText(JournalEmployes, $"Employés — {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}\n");
+                }
+                var p = transform.position;
+                float duree = Time.time - debutActivite, marche = Vector3.Distance(departActivite, p);
+                string chez = TerrainDeTravail && TerrainDeTravail.Contient(p) ? "sur son terrain" : "HORS DE SON TERRAIN";
+                System.IO.File.AppendAllText(JournalEmployes, $"[{Time.time:0.0} s, {(temps ? temps.HeureAffichee : "?")}] {nom} ({p.x:0},{p.z:0}, {chez}) : " +
+                    $"« {nouvelle} » (le précédent a duré {duree:0.0} s, {marche:0} m parcourus)\n");
+            }
+            catch (System.Exception) { }
+#endif
+            debutActivite = Time.time;
+            departActivite = transform.position;
+        }
 
         // Son salaire par jour : celui conclu à l'embauche (selon le statut social du joueur et la négociation) ; sinon celui des réglages.
         public int Salaire => salaireConclu > 0 ? salaireConclu : reglages.salaireEmploye;
@@ -511,6 +556,12 @@ namespace Ranch
         // terrain ; un terrain sans maison : en son milieu. Aucun terrain donné : devant le premier PC trouvé, comme avant. ─────
         ZoneRanch terrain;
         public ZoneRanch Terrain => terrain;
+
+        // IL RESTE SUR SON TERRAIN (2026-12-03, Benjamin : « s'il est attribué à un terrain, il reste que sur ce terrain-là ; s'il n'a plus de
+        // place, il ne va pas ranger à l'autre bout de la carte ») : tout ce qu'il prend, range ou remplit est sur le terrain où il est affecté
+        // (sans terrain donné : le terrain du joueur, celui de son PC).
+        public ZoneRanch TerrainDeTravail => terrain ? terrain : ZoneRanch.DuJoueur();
+        public bool SurSonTerrain(Component c) => c && TerrainDeTravail && TerrainDeTravail.Contient(c.transform.position);
 
         public void Affecter(ZoneRanch nouveau)
         {
@@ -893,10 +944,12 @@ namespace Ranch
 
         Stockage OuRanger(Stockage prefere)
         {
-            if (prefere && prefere.CaseLibre >= 0) return prefere;
+            if (prefere && prefere.CaseLibrePour(Seau) >= 0 && SurSonTerrain(prefere)) return prefere;
             Stockage choisi = null;
+            // (2026-12-03 : il allait ranger son seau dans l'armoire la plus proche de TOUTE la carte, chez Stanley : seulement sur SON
+            // terrain ; plus de place sur son terrain : il garde son seau)
             foreach (var a in Armoire.Toutes)
-                if (a.CaseLibre >= 0 && (!choisi || (a.Devant - transform.position).sqrMagnitude < (choisi.Devant - transform.position).sqrMagnitude))
+                if (a.CaseLibrePour(Seau) >= 0 && SurSonTerrain(a) && (!choisi || (a.Devant - transform.position).sqrMagnitude < (choisi.Devant - transform.position).sqrMagnitude))
                     choisi = a;
             return choisi;
         }
@@ -920,7 +973,9 @@ namespace Ranch
             yield return Attendre(0.5f, () => false);
             if (SeauDans(ou, out var seau))
             {
-                ou.Remplacer(ou.CaseDe(seau), null);
+                int pris = ou.CaseDe(seau);
+                ou.Remplacer(pris, null);
+                ou.Reserver(pris, seau, this);   // (sa case lui reste gardée : 2026-12-03)
                 seau.Porter(Main);
                 Seau = seau;
             }
@@ -943,9 +998,9 @@ namespace Ranch
             Regarder(ou.transform.position);
             ou.Ouvert = true;
             yield return Attendre(0.5f, () => false);
-            if (ou.CaseLibre >= 0 && Seau)
+            if (Seau && ou.CaseLibrePour(Seau) >= 0)
             {
-                ou.Remplacer(ou.CaseLibre, Seau);
+                ou.Remplacer(ou.CaseLibrePour(Seau), Seau);
                 Seau = null;
             }
             else prochainRangement = Time.time + 5f;
@@ -966,14 +1021,14 @@ namespace Ranch
                 var seau = Seau;
                 Seau = null;
                 var libre = OuRanger();
-                if (libre) libre.Remplacer(libre.CaseLibre, seau);
+                if (libre && libre.CaseLibrePour(seau) >= 0) libre.Remplacer(libre.CaseLibrePour(seau), seau);
                 else seau.PoserA(transform.position + transform.right * 0.6f, transform.eulerAngles.y);
             }
             // Son panier retourne dans son coffre, son sac de graines dans l'armoire (pleins : posés à ses pieds).
             if (panier)
             {
                 var coffre = coffreDuPanier;
-                if (coffre && coffre.CaseLibre >= 0) coffre.Remplacer(coffre.CaseLibre, panier);
+                if (coffre && coffre.CaseLibrePour(panier) >= 0) coffre.Remplacer(coffre.CaseLibrePour(panier), panier);
                 else panier.PoserA(transform.position - transform.right * 0.6f, transform.eulerAngles.y);
                 panier = null;
                 coffreDuPanier = null;
@@ -981,7 +1036,7 @@ namespace Ranch
             if (sac)
             {
                 var libre = OuRanger(RangementDe(TypeTache.Graines));
-                if (libre) libre.Remplacer(libre.CaseLibre, sac);
+                if (libre && libre.CaseLibrePour(sac) >= 0) libre.Remplacer(libre.CaseLibrePour(sac), sac);
                 else sac.PoserA(transform.position + transform.forward * 0.6f, transform.eulerAngles.y);
                 sac = null;
             }
@@ -1102,6 +1157,17 @@ namespace Ranch
 
         // Ce qu'il remplit en ce moment (l'abreuvoir, le râtelier, la mangeoire, le poulailler de la tâche en cours ; null : rien).
         public Component EnTrainDe { get; private set; }
+
+        // LE TRAVAIL PRÉVU EST À LUI (2026-12-03, Benjamin : « si un employé a prévu une tâche, je ne peux pas faire cette tâche ; s'il a décidé
+        // d'aller récupérer des œufs, je ne peux pas récupérer ces œufs-là ») : le salarié qui a choisi ce lieu (il y va ou le fait), sinon
+        // null. Le joueur ne peut alors pas y faire le même geste (RamassageOeufs, Versement, RemplissageMangeoire, Ratelier).
+        public static Employe QuiFait(Component lieu)
+        {
+            if (!lieu) return null;
+            foreach (var e in tous)
+                if (e && e.Recrute && e.EnTrainDe == lieu) return e;
+            return null;
+        }
 
         // La tâche complète qu'il peut faire maintenant et qui en a le plus besoin (null : rien ; « activite » et « reponse » disent
         // pourquoi : il manque quelque chose, ou tout est fait).
@@ -1239,6 +1305,7 @@ namespace Ranch
                 if (place >= 0)
                 {
                     armoire.Remplacer(place, null);
+                    armoire.Reserver(place, nouveau, this);   // (sa case lui reste gardée)
                     nouveau.Porter(Main);
                     sac = nouveau;
                 }
@@ -1314,6 +1381,7 @@ namespace Ranch
                 if (place >= 0)
                 {
                     coffre.Remplacer(place, null);
+                    coffre.Reserver(place, vide, this);   // (sa case lui reste gardée)
                     vide.Porter(Main);
                     panier = vide;
                     coffreDuPanier = coffre;
@@ -1359,15 +1427,15 @@ namespace Ranch
         // rangement d'une de ses tâches des œufs ; tous pleins : il le pose à ses pieds.
         IEnumerator RangerPanier()
         {
-            var coffre = depotDuPanier && depotDuPanier.CaseLibre >= 0 ? depotDuPanier : coffreDuPanier;
-            if (!coffre || coffre.CaseLibre < 0)
+            var coffre = depotDuPanier && depotDuPanier.CaseLibrePour(panier) >= 0 ? depotDuPanier : coffreDuPanier;
+            if (!coffre || coffre.CaseLibrePour(panier) < 0)
             {
                 coffre = null;
                 foreach (var t in taches)
                     if (t.TypeConnu && t.type == TypeTache.Oeufs)
                     {
-                        if (t.Depot && t.Depot.CaseLibre >= 0) { coffre = t.Depot; break; }
-                        if (t.Rangement && t.Rangement.CaseLibre >= 0) { coffre = t.Rangement; break; }
+                        if (t.Depot && t.Depot.CaseLibrePour(panier) >= 0) { coffre = t.Depot; break; }
+                        if (t.Rangement && t.Rangement.CaseLibrePour(panier) >= 0) { coffre = t.Rangement; break; }
                     }
             }
             if (!coffre)
@@ -1382,7 +1450,7 @@ namespace Ranch
             Regarder(coffre.transform.position);
             coffre.Ouvert = true;
             yield return Attendre(0.5f, () => false);
-            int place = coffre.CaseLibre;
+            int place = coffre.CaseLibrePour(panier);
             if (place >= 0 && panier)
             {
                 coffre.Remplacer(place, panier);

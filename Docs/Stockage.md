@@ -4,7 +4,7 @@ Dossier : `Assets/Ranch/Scripts/Stockage/` (`Stockage`, `Coffre`, `Armoire`) + `
 `Scripts/UI/CaseGlissable.cs`.
 Prefabs : `Prefabs/Stockage/Coffre` (un seul prefab pour tous les coffres), `Prefabs/Stockage/Armoire`.
 Générateur : `ConstructeurStockage` ; migrations `AjoutCoffresPoulaillers`, `AjoutCoffresPaturages`, `AjoutArmoire`.
-Relu le 2026-11-28 (coffre des véhicules) ; 2026-11-25 (coffre des box) ; 2026-11-18 (contenu des rangements sauvé) ; avant : 2026-10-16.
+Relu le 2026-12-03 (case gardée par un salarié, grisée ; benne du pick-up : contenu sauvé une seule fois, et retrouvé au chargement) ; 2026-11-28 (coffre des véhicules) ; 2026-11-25 (coffre des box) ; 2026-11-18 (contenu des rangements sauvé) ; avant : 2026-10-16.
 
 ## Stockage — base de tout rangement
 
@@ -42,6 +42,16 @@ reçoit seul sur sa « Benne », 6 cases, `Stockage.Configurer`). **Seulement en
 pour glisser ce qu'on porte à deux mains. (`Stockage.Interagir` est virtuel depuis : `CoffreVehicule` le change.) **Ce qui est dans un coffre de véhicule se
 voit** à la place de sa case (les autres rangements cachent toujours leurs objets). Il garde
 aussi les affaires portées à deux mains (`ObjetTransportable`) : jamais vers la barre d'inventaire, un clic les remet dans les mains.
+**La case d'un objet pris par un salarié est GARDÉE** (2026-12-03, Benjamin : « quand un employé prend quelque chose dans un stock,
+l'emplacement, je ne peux rien ranger dessus, il est grisé ») : `Stockage.Reserver(case, objet, salarié)` quand il prend un seau, un sac
+ou un panier ; la case n'est plus « libre » (`CaseLibre` la saute), le menu la grise (fond et cadre gris) et refuse d'y poser quoi que
+ce soit. Elle se libère quand cet objet est rangé n'importe où (`Remplacer`), qu'il n'existe plus (sac vide) ou que le salarié ne
+travaille plus pour le joueur. Le salarié range d'abord dans SA case (`CaseLibrePour(objet)`). Pas sauvé.
+**Sauvegarde du coffre d'un véhicule** (corrigé le 2026-12-03, Benjamin : « les paniers mis dans la benne sont tous sur la carte et je
+peux les doubler ») : ses objets visibles passaient pour « posés dans le monde » et étaient sauvés DEUX fois (avec la benne et au sol) ;
+et au chargement, la benne n'avait pas encore son coffre (créé au premier besoin), son contenu était perdu et les copies réapparaissaient
+libres. Maintenant : rien de ce qui est dans un rangement n'est sauvé comme posé (`Sauvegarde.SauverObjets`, `DansUnRangement`), et
+le coffre de chaque véhicule est créé avant de remplir les rangements (`RestaurerStockages`).
 Détail : `Demenagement.md`.
 
 ## MenuStockage (un MenuFlottant, voir `UI.md`)

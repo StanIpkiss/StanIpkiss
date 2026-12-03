@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_EarlHill.asset ».
+title: Essai_EarlHill
+---
+<<oublier_cartes>>
+<<jump Essai_EarlHill__normal>>
+===
+title: Essai_EarlHill__normal
+---
+<<jump Essai_EarlHill_c6>>
+===
+title: Essai_EarlHill_c3
+---
+<<retenir_carte "Essai_EarlHill_c3">>
+Earl Hill: Boucherie des Hill. Qu'est-ce que je vous sers ? #qui:31eb11226cb7
+-> Rien, merci.
+    <<jump Essai_EarlHill_c5>>
+-> …
+    <<jump Essai_EarlHill_c4>>
+===
+title: Essai_EarlHill_c4
+---
+<<stop>>
+===
+title: Essai_EarlHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_EarlHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_EarlHill_c7>>
+<<else>>
+    <<jump Essai_EarlHill_c3>>
+<<endif>>
+===
+title: Essai_EarlHill_c7
+---
+<<retenir_carte "Essai_EarlHill_c7">>
+Earl Hill: Encore vous ? #qui:31eb11226cb7
+-> Je regarde.
+    <<jump Essai_EarlHill_c9>>
+-> …
+    <<jump Essai_EarlHill_c8>>
+===
+title: Essai_EarlHill_c8
+---
+<<stop>>
+===
+title: Essai_EarlHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_EarlHill__fin
+---
+<<stop>>
+===

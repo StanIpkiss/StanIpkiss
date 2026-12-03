@@ -11,6 +11,9 @@ namespace Ranch
     // payer, pour passer l'étape avec [F9].
     public class MenuBoutiqueTutoriel : MenuMagasin
     {
+        // (2026-12-03, boucle des clans : BoucleClans) les Reed font varier le prix de leur foin chaque semaine ; 1 sans la boucle
+        public static float FacteurPrixFoin = 1f;
+
         // Ajoutés à la fin : l'ordre est enregistré dans les scènes (champ « vend »).
         public enum Objet { Poule, Sac, Panier, Seau, Oeuf, Bonbonne, Brouette, Poulailler, Foin }
 
@@ -59,6 +62,8 @@ namespace Ranch
         // Les poulaillers (2026-11-18, Benjamin : « mets-le dans Reed Feed ») : vendus là où l'on vend la poule (chez Reed), de même.
         // Un magasin d'alimentation (poules, graines ; Reed) : la carte du téléphone le classe ainsi (audit 2026-12-02 : plus par son titre).
         public bool VendDeLaNourriture => Vendu(Objet.Poule) || Vendu(Objet.Sac);
+        // Il rachète les œufs du joueur (la patrouille des Hill vient se poster devant : PatrouillesClans, 2026-12-03).
+        public bool AcheteLesOeufs => Vendu(Objet.Oeuf);
 
         bool Vendu(Objet objet) => vend == null || vend.Length == 0 || System.Array.IndexOf(vend, objet) >= 0
                                    || ((objet == Objet.Bonbonne || objet == Objet.Brouette) && System.Array.IndexOf(vend, Objet.Seau) >= 0)
@@ -210,7 +215,7 @@ namespace Ranch
             {
                 groupe = "Foin",
                 nom = $"Stock de {foin.Nom}",
-                prix = reglages.prixStockFoin,
+                prix = Mathf.RoundToInt(reglages.prixStockFoin * FacteurPrixFoin),
                 limite = grange && refus == null ? Mathf.Max(1, Mathf.FloorToInt((place + 0.5f) / Mathf.Max(1f, stock))) : 1,
                 refus = refus,
                 details = grange ? $"Quantité : {stock:0} · dans ta grange : {grange.Contenu.quantite:0}" : $"Quantité : {stock:0}",

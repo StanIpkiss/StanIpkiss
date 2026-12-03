@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_OtisHill.asset ».
+title: Essai_OtisHill
+---
+<<oublier_cartes>>
+<<jump Essai_OtisHill__normal>>
+===
+title: Essai_OtisHill__normal
+---
+<<jump Essai_OtisHill_c6>>
+===
+title: Essai_OtisHill_c3
+---
+<<retenir_carte "Essai_OtisHill_c3">>
+Otis Hill: Tu parles au chef, pas à moi. #qui:9ee61be34cbd
+-> D'accord.
+    <<jump Essai_OtisHill_c5>>
+-> …
+    <<jump Essai_OtisHill_c4>>
+===
+title: Essai_OtisHill_c4
+---
+<<stop>>
+===
+title: Essai_OtisHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_OtisHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_OtisHill_c7>>
+<<else>>
+    <<jump Essai_OtisHill_c3>>
+<<endif>>
+===
+title: Essai_OtisHill_c7
+---
+<<retenir_carte "Essai_OtisHill_c7">>
+Otis Hill: Quoi encore ? #qui:9ee61be34cbd
+-> Rien.
+    <<jump Essai_OtisHill_c9>>
+-> …
+    <<jump Essai_OtisHill_c8>>
+===
+title: Essai_OtisHill_c8
+---
+<<stop>>
+===
+title: Essai_OtisHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_OtisHill__fin
+---
+<<stop>>
+===

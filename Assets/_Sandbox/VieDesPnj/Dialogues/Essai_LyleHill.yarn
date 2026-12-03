@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_LyleHill.asset ».
+title: Essai_LyleHill
+---
+<<oublier_cartes>>
+<<jump Essai_LyleHill__normal>>
+===
+title: Essai_LyleHill__normal
+---
+<<jump Essai_LyleHill_c6>>
+===
+title: Essai_LyleHill_c3
+---
+<<retenir_carte "Essai_LyleHill_c3">>
+Lyle Hill: Tu parles au chef, pas à moi. #qui:de73cb9205ce
+-> D'accord.
+    <<jump Essai_LyleHill_c5>>
+-> …
+    <<jump Essai_LyleHill_c4>>
+===
+title: Essai_LyleHill_c4
+---
+<<stop>>
+===
+title: Essai_LyleHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_LyleHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_LyleHill_c7>>
+<<else>>
+    <<jump Essai_LyleHill_c3>>
+<<endif>>
+===
+title: Essai_LyleHill_c7
+---
+<<retenir_carte "Essai_LyleHill_c7">>
+Lyle Hill: Quoi encore ? #qui:de73cb9205ce
+-> Rien.
+    <<jump Essai_LyleHill_c9>>
+-> …
+    <<jump Essai_LyleHill_c8>>
+===
+title: Essai_LyleHill_c8
+---
+<<stop>>
+===
+title: Essai_LyleHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_LyleHill__fin
+---
+<<stop>>
+===

@@ -1,0 +1,69 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/PatrouilleOeufs.asset ».
+title: PatrouilleOeufs
+---
+<<oublier_cartes>>
+<<jump PatrouilleOeufs__normal>>
+===
+title: PatrouilleOeufs__normal
+---
+<<jump PatrouilleOeufs_c2>>
+===
+title: PatrouilleOeufs_c2
+---
+<<if patrouille_demande()>>
+    <<jump PatrouilleOeufs_c3>>
+<<else>>
+    <<jump PatrouilleOeufs_c10>>
+<<endif>>
+===
+title: PatrouilleOeufs_c3
+---
+<<retenir_carte "PatrouilleOeufs_c3">>
+PNJ: Belle récolte. Ces œufs, tu les laisses aux Hill.
+-> Tenez. Prenez-les. #visible:patrouille_demande
+    <<jump PatrouilleOeufs_c4>>
+-> Venez les prendre. #visible:patrouille_demande
+    <<jump PatrouilleOeufs_c7>>
+===
+title: PatrouilleOeufs_c4
+---
+<<patrouille_donner_oeufs>>
+<<jump PatrouilleOeufs_c5>>
+===
+title: PatrouilleOeufs_c5
+---
+PNJ: Voilà. Maintenant, circule.
+<<jump PatrouilleOeufs_c6>>
+===
+title: PatrouilleOeufs_c6
+---
+<<stop>>
+===
+title: PatrouilleOeufs_c7
+---
+<<patrouille_se_battre>>
+<<jump PatrouilleOeufs_c8>>
+===
+title: PatrouilleOeufs_c8
+---
+PNJ: Tu l'auras voulu.
+<<jump PatrouilleOeufs_c9>>
+===
+title: PatrouilleOeufs_c9
+---
+<<stop>>
+===
+title: PatrouilleOeufs_c10
+---
+PNJ: Circule.
+<<jump PatrouilleOeufs_c11>>
+===
+title: PatrouilleOeufs_c11
+---
+<<stop>>
+===
+title: PatrouilleOeufs__fin
+---
+<<stop>>
+===

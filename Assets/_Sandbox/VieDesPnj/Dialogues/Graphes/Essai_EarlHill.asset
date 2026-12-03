@@ -1,0 +1,166 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: Essai_EarlHill
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: Essai_EarlHill
+  personnage: {fileID: 11400000, guid: 472ac2437166917478c50396e48fdb8e, type: 2}
+  nomListe: 
+  aideListe: 
+  rubriqueListe: 
+  cartes:
+  - id: c1
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c3
+    type: 1
+    position: {x: 729, y: 429}
+    qui: {fileID: 0}
+    texte: Boucherie des Hill. Qu'est-ce que je vous sers ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Rien, merci.
+      suivante: c5
+    - texte: "\u2026"
+      suivante: c4
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c4
+    type: 2
+    position: {x: 1361, y: 581}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c5
+    type: 5
+    position: {x: 1361, y: 412}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: boutique
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c6
+    type: 4
+    position: {x: 253, y: 201}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c7
+    choix: []
+    sinon: c3
+    lignes:
+    - fonction: connait_nom
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c7
+    type: 1
+    position: {x: 729, y: 149}
+    qui: {fileID: 0}
+    texte: Encore vous ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Je regarde.
+      suivante: c9
+    - texte: "\u2026"
+      suivante: c8
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c8
+    type: 2
+    position: {x: 1361, y: 303}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c9
+    type: 5
+    position: {x: 1361, y: 134}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: boutique
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 10

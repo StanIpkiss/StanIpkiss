@@ -1,6 +1,6 @@
 # La renommée du joueur
 
-Relu le 2026-11-14 (création, étape 1 du plan). Codé, compile ; pas vu en jeu. La conception (validée) : `ClansMecaniques.md` bloc ★,
+Relu le 2026-12-03 (les commandes d'œufs la font bouger : `Commandes.md`) ; 2026-11-14 (création, étape 1 du plan). Codé, compile ; pas vu en jeu. La conception (validée) : `ClansMecaniques.md` bloc ★,
 « Respect des clans et renommée ».
 
 ## L'idée (validée par Benjamin le 2026-11-14)
@@ -9,6 +9,8 @@ Deux mesures : le **respect** de chaque clan (`StatutSocial.md` : ce que CE clan
 **renommée** : à quel point TOUTE la ville le connaît, sa puissance (« c'est ce que tu possèdes »). Une seule valeur, **0** (personne) à
 **100** (le boss de Beckwood). Elle vient des clans, de son empire, des exploits publics, des coups qui se savent ; jamais du travail de
 tous les jours. Elle décide si on peut ACHETER un commerce (le respect du clan propriétaire n'en change que le prix) ; ses autres
+**Exception validée le 2026-12-03** (Benjamin, la vente des œufs) : une **commande** livrée à l'heure donne de la renommée, ratée en retire
+(`ReglagesRanch.renommeeCommandeReussie` 2 / `renommeeCommandeRatee` 3 ; `Commandes.md`) : c'est par elles que viennent les gros clients.
 avantages et son revers : bloc ★.
 
 ## Les classes

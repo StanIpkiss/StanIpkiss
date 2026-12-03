@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_WyattHill.asset ».
+title: Essai_WyattHill
+---
+<<oublier_cartes>>
+<<jump Essai_WyattHill__normal>>
+===
+title: Essai_WyattHill__normal
+---
+<<jump Essai_WyattHill_c6>>
+===
+title: Essai_WyattHill_c3
+---
+<<retenir_carte "Essai_WyattHill_c3">>
+Wyatt Hill: Tu parles au chef, pas à moi. #qui:2f627624af03
+-> D'accord.
+    <<jump Essai_WyattHill_c5>>
+-> …
+    <<jump Essai_WyattHill_c4>>
+===
+title: Essai_WyattHill_c4
+---
+<<stop>>
+===
+title: Essai_WyattHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_WyattHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_WyattHill_c7>>
+<<else>>
+    <<jump Essai_WyattHill_c3>>
+<<endif>>
+===
+title: Essai_WyattHill_c7
+---
+<<retenir_carte "Essai_WyattHill_c7">>
+Wyatt Hill: Quoi encore ? #qui:2f627624af03
+-> Rien.
+    <<jump Essai_WyattHill_c9>>
+-> …
+    <<jump Essai_WyattHill_c8>>
+===
+title: Essai_WyattHill_c8
+---
+<<stop>>
+===
+title: Essai_WyattHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_WyattHill__fin
+---
+<<stop>>
+===

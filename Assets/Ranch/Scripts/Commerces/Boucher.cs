@@ -40,7 +40,8 @@ namespace Ranch
 
         // Le prix au kilo (Acheteur) est multiplié par celui du palier atteint.
         Palier[] Paliers => reglages.paliersBoucher;
-        protected override float PrixAuKg(Bovin bete) => bete.PrixKgBoucher;
+        // (× le facteur du marché de la viande, 2026-12-02 : 1 sans marché)
+        protected override float PrixAuKg(Bovin bete) => bete.PrixKgBoucher * Facteur;
 
         public override string NomAffiche => "le boucher";
         public override string Titre => "Boucher";

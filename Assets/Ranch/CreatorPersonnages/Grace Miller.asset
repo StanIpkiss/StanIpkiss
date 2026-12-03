@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Grace Miller
+  m_EditorClassIdentifier: 
+  nom: Grace Miller
+  identifiant: 6e990fd239b8
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: 58f16658b77bf4b4996128608e9ee319, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: 138412b200d0a8646be299e7b749b890, type: 3}
+  clan: 0
+  tete: {fileID: 919132149155446097, guid: 45ccbd9c4b637ac448cb9877307179fd, type: 3}
+  haut: {fileID: 919132149155446097, guid: b682a858361368f4bbea7e12338c3eb4, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: f9aa9cb660ac70f4d8e83860e81b7c2d, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: 81155d46a28900f46ba286ddf367ad19, type: 3}
+  chapeau: {fileID: 0}
+  cheveux: {fileID: 0}
+  barbe: {fileID: 0}
+  lunettes: {fileID: 0}
+  peau: 6
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.11764706, g: 0.101960786, b: 0.09411765, a: 1}
+  couleurHaut: {r: 0.78431374, g: 0.7058824, b: 0.54901963, a: 1}
+  couleurPantalon: {r: 0.17254902, g: 0.22745098, b: 0.30980393, a: 1}
+  couleurChaussures: {r: 0.5411765, g: 0.39215687, b: 0.2509804, a: 1}
+  couleurChapeau: {r: 0.89411765, g: 0.87058824, b: 0.8156863, a: 1}
+  taille: 1.0281551
+  corpulence: 0.6563828
+  carrure: -0.23597342
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

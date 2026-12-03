@@ -88,12 +88,19 @@ namespace Ranch
             peau = profil.Peau();
             cheveux = profil.couleurCheveux.a > 0f ? profil.couleurCheveux : catalogue.cheveuxDuPack;
             var noms = new List<string>();
-            foreach (var piece in profil.Pieces)
+            // (2026-12-03) un homme de clan : sa TENUE DE CLAN complète (tête comprise), telle qu'elle est (ses matériaux, ses tatouages)
+            if (profil.tenueDeClan)
             {
-                if (!piece) continue;
-                Porter(piece, profil.CouleurDe(piece));
-                noms.Add(piece.name);
+                Porter(profil.tenueDeClan, Color.clear, true);
+                noms.Add(profil.tenueDeClan.name);
             }
+            else
+                foreach (var piece in profil.Pieces)
+                {
+                    if (!piece) continue;
+                    Porter(piece, profil.CouleurDe(piece));
+                    noms.Add(piece.name);
+                }
             // hors Play (aperçu dans la scène ou le prefab) : les habits seulement ; la morphologie change l'échelle des os, qui serait
             // enregistrée avec la scène ou le prefab, elle attend le Play
             if (!Application.isPlaying) return;
@@ -172,7 +179,8 @@ namespace Ranch
         // Les repères de liaison (bindposes) sont RECALCULÉS sur les os du modèle au repos : le FBX du joueur (réexporté par Blender, en
         // mètres) et les pièces du pack (en centimètres) n'ont pas la même échelle d'os ; garder ceux de la pièce écrasait chaque
         // morceau sur son os (2026-11-09). Les deux squelettes ont les mêmes articulations au repos (vérifié sous Blender).
-        void Porter(GameObject modelePiece, Color habit)
+        // « telleQuelle » (une tenue de clan) : ses couleurs et matériaux d'origine, rien n'est recolorié.
+        void Porter(GameObject modelePiece, Color habit, bool telleQuelle = false)
         {
             // la copie est posée SOUS le modèle (même scène que lui : la scène d'aperçu des portraits n'écrit rien dans la scène ouverte),
             // à sa place de repère ; chaque maillage garde la place qu'il avait sous la racine de la pièce
@@ -197,6 +205,12 @@ namespace Ranch
                 var anciens = rendu.bones;
                 var nouveaux = new Transform[anciens.Length];
                 var liaisons = new Matrix4x4[anciens.Length];
+                // UNE TENUE DE CLAN (2026-12-03, Benjamin : « les personnages sont complètement buggés » ; mesure : dans Clans.fbx chaque
+                // personnage est décalé sur le côté, 4,1 m pour Hill_01, 8,2 m pour Reed_01…, et certains sont plus petits, bassin à 0,861 m
+                // au lieu de 0,907) : elle garde SES liaisons d'origine (chaque sommet dans le repère de son os : ni le décalage ni la taille
+                // ne comptent) quand ses os sont orientés comme ceux du modèle (même squelette, 86 os) ; sinon, recalculées comme une pièce.
+                var origine = telleQuelle && rendu.sharedMesh ? rendu.sharedMesh.bindposes : null;
+                int recalculees = 0;
                 int perdus = 0;
                 for (int i = 0; i < anciens.Length; i++)
                 {
@@ -204,6 +218,13 @@ namespace Ranch
                     {
                         nouveaux[i] = t;
                         liaisons[i] = reposOs[t].inverse * maillageVersModele;
+                        if (origine != null && i < origine.Length)
+                        {
+                            // la sienne place-t-elle le maillage dans le même sens que le modèle au repos ?
+                            float ecart = Quaternion.Angle((reposOs[t] * origine[i]).rotation, maillageVersModele.rotation);
+                            if (ecart < 10f) liaisons[i] = origine[i];
+                            else recalculees++;
+                        }
                     }
                     else
                     {
@@ -212,13 +233,15 @@ namespace Ranch
                     }
                 }
                 if (perdus > 0) Debug.LogWarning($"PNJ {name} : {perdus} os de {modelePiece.name} introuvables sur le modèle.", this);
+                if (recalculees > 0) Debug.LogWarning($"PNJ {name} : tenue {modelePiece.name} : {recalculees} os orientés autrement que ceux du modèle (liaisons recalculées).", this);
                 // une copie du maillage par pièce portée : on ne touche jamais au maillage du FBX
                 var maillage = Instantiate(rendu.sharedMesh);
                 maillage.name = rendu.sharedMesh.name;
                 maillage.bindposes = liaisons;
-                if (catalogue.EstCowboy(modelePiece)) GarderSesCouleurs(maillage, rendu, habit);   // couleurs propres dans ses sommets (feutre teint si une couleur est choisie)
+                if (telleQuelle) { }
+                else if (catalogue.EstCowboy(modelePiece)) GarderSesCouleurs(maillage, rendu, habit);   // couleurs propres dans ses sommets (feutre teint si une couleur est choisie)
                 else Colorier(maillage, rendu, catalogue.EstTete(modelePiece), habit);
-                if (catalogue.SurLeVisage(modelePiece))
+                if (!telleQuelle && catalogue.SurLeVisage(modelePiece))
                     rendu.shadowCastingMode = catalogue.ombreCheveuxBarbesChapeaux
                         ? UnityEngine.Rendering.ShadowCastingMode.On
                         : UnityEngine.Rendering.ShadowCastingMode.Off;

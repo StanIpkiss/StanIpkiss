@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_RoscoeHill.asset ».
+title: Essai_RoscoeHill
+---
+<<oublier_cartes>>
+<<jump Essai_RoscoeHill__normal>>
+===
+title: Essai_RoscoeHill__normal
+---
+<<jump Essai_RoscoeHill_c6>>
+===
+title: Essai_RoscoeHill_c3
+---
+<<retenir_carte "Essai_RoscoeHill_c3">>
+Roscoe Hill: Tu parles au chef, pas à moi. #qui:e86a47d08821
+-> D'accord.
+    <<jump Essai_RoscoeHill_c5>>
+-> …
+    <<jump Essai_RoscoeHill_c4>>
+===
+title: Essai_RoscoeHill_c4
+---
+<<stop>>
+===
+title: Essai_RoscoeHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_RoscoeHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_RoscoeHill_c7>>
+<<else>>
+    <<jump Essai_RoscoeHill_c3>>
+<<endif>>
+===
+title: Essai_RoscoeHill_c7
+---
+<<retenir_carte "Essai_RoscoeHill_c7">>
+Roscoe Hill: Quoi encore ? #qui:e86a47d08821
+-> Rien.
+    <<jump Essai_RoscoeHill_c9>>
+-> …
+    <<jump Essai_RoscoeHill_c8>>
+===
+title: Essai_RoscoeHill_c8
+---
+<<stop>>
+===
+title: Essai_RoscoeHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_RoscoeHill__fin
+---
+<<stop>>
+===

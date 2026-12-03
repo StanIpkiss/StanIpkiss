@@ -203,6 +203,8 @@ namespace Ranch
         // Son allure de marche à lui (m/s ; 0 : celle du corps). 2026-11-29 : les hommes d'un clan qui rackettent marchent vite, « pressés et
         // sûrs d'eux » (Benjamin : « ils sont trop lents, trop calmes »).
         public float AllureMarche { get; set; }
+        // Son allure de course à lui (m/s ; 0 : celle du corps). 2026-12-03 : les Hill qui poursuivent le joueur courent plus vite.
+        public float AllureCourse { get; set; }
 
         // Une prise rend la main ; seule la dernière relance l'ordre gardé (les autres prises commandent encore).
         public void Reprendre()
@@ -364,7 +366,7 @@ namespace Ranch
             transform.rotation = Quaternion.AngleAxis(pas, Vector3.up) * transform.rotation;
 
             // la vitesse voulue : ralentir dans un virage serré et pour s'arrêter pile au bout
-            float vMax = (Court ? vitesseCourse : AllureMarche > 0f ? AllureMarche : vitesseMarche) * facteur;
+            float vMax = (Court ? (AllureCourse > 0f ? AllureCourse : vitesseCourse) : AllureMarche > 0f ? AllureMarche : vitesseMarche) * facteur;
             float virage = Mathf.Clamp01(1f - Mathf.Max(0f, Mathf.Abs(angle) - angleRalentir) / 60f);
             float voulue = vMax * Mathf.Lerp(0.25f, 1f, virage);
             float frein = Court ? freinageCourse : freinage, elan = Court ? accelerationCourse : acceleration;

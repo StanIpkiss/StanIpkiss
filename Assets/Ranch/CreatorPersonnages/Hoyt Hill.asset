@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Hoyt Hill
+  m_EditorClassIdentifier: 
+  nom: Hoyt Hill
+  identifiant: ce994fc29e4d
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: b37b7f8abe34f484482cf31306c5bbbd, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: d187a035f88284b4295223876d0b3870, type: 3}
+  clan: 1
+  tenueDeClan: {fileID: 5111800326007051415, guid: 962ee41518e039243bfe34ccb0fd1796, type: 3}
+  tete: {fileID: 919132149155446097, guid: 45ccbd9c4b637ac448cb9877307179fd, type: 3}
+  haut: {fileID: 919132149155446097, guid: b682a858361368f4bbea7e12338c3eb4, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: b711b76c401456349b157eaabf649562, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: da906f1e3f993894f826b2084e636dc0, type: 3}
+  chapeau: {fileID: 919132149155446097, guid: db9870a26014fc94582427044ca40eec, type: 3}
+  cheveux: {fileID: 0}
+  barbe: {fileID: 919132149155446097, guid: 3090749b3ea17d04399e7a97a0023916, type: 3}
+  lunettes: {fileID: 0}
+  peau: 5
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.22745098, g: 0.16470589, b: 0.1254902, a: 1}
+  couleurHaut: {r: 0.6901961, g: 0.5411765, b: 0.22745098, a: 1}
+  couleurPantalon: {r: 0.16470589, g: 0.16470589, b: 0.16470589, a: 1}
+  couleurChaussures: {r: 0.35686275, g: 0.23137255, b: 0.14509805, a: 1}
+  couleurChapeau: {r: 0.18039216, g: 0.22745098, b: 0.33333334, a: 1}
+  taille: 0.9555167
+  corpulence: 0.66629
+  carrure: -0.326207
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

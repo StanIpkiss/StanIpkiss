@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_TravisHill.asset ».
+title: Essai_TravisHill
+---
+<<oublier_cartes>>
+<<jump Essai_TravisHill__normal>>
+===
+title: Essai_TravisHill__normal
+---
+<<jump Essai_TravisHill_c6>>
+===
+title: Essai_TravisHill_c3
+---
+<<retenir_carte "Essai_TravisHill_c3">>
+Travis Hill: Tu parles au chef, pas à moi. #qui:65ac7b7c240c
+-> D'accord.
+    <<jump Essai_TravisHill_c5>>
+-> …
+    <<jump Essai_TravisHill_c4>>
+===
+title: Essai_TravisHill_c4
+---
+<<stop>>
+===
+title: Essai_TravisHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_TravisHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_TravisHill_c7>>
+<<else>>
+    <<jump Essai_TravisHill_c3>>
+<<endif>>
+===
+title: Essai_TravisHill_c7
+---
+<<retenir_carte "Essai_TravisHill_c7">>
+Travis Hill: Quoi encore ? #qui:65ac7b7c240c
+-> Rien.
+    <<jump Essai_TravisHill_c9>>
+-> …
+    <<jump Essai_TravisHill_c8>>
+===
+title: Essai_TravisHill_c8
+---
+<<stop>>
+===
+title: Essai_TravisHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_TravisHill__fin
+---
+<<stop>>
+===

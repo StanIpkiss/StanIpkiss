@@ -64,6 +64,11 @@ namespace Ranch
 
         // Le PNJ qui conduit (PiloteVehicule) : lu quand le joueur n'est pas au volant. Ce que le pilote doit savoir de la voiture :
         public IPiloteVehicule Pilote { get; set; }
+        // (2026-12-03, la chasse des Hill : « en voiture, il faut qu'ils soient vraiment plus rapides ») : leur moteur, × ça (vitesse max et
+        // reprise) pendant une poursuite ; 1 : normal.
+        public float FacteurMoteur { get; set; } = 1f;
+        // Sa vitesse max d'origine (m/s, sans FacteurMoteur).
+        public float VitesseMaxMs => vitesseMaxKmh * KmhVersMs;
         public float Empattement => empattement;
         // Le braquage des roues possible à cette vitesse (degrés).
         public float BraquagePossible => braquageMax * Mathf.Lerp(1f, braquageAVitesseMax, Mathf.Clamp01(Mathf.Abs(vitesse) / (vitesseMaxKmh * KmhVersMs)));
@@ -153,7 +158,7 @@ namespace Ranch
                 tourner = Mathf.Clamp(t, -1f, 1f);
             }
 
-            float vMax = vitesseMaxKmh * KmhVersMs, vMaxArriere = vitesseMaxArriereKmh * KmhVersMs;
+            float vMax = vitesseMaxKmh * KmhVersMs * FacteurMoteur, vMaxArriere = vitesseMaxArriereKmh * KmhVersMs;
             float freinage = freinageKmh * KmhVersMs * dt * (frein ? partFrein : 1f);
             if (frein || (gaz && vitesse < -0.1f) || (recul && vitesse > 0.1f))
                 vitesse = Mathf.MoveTowards(vitesse, 0f, freinage);          // S en avançant (ou Z en reculant) freine d'abord
@@ -190,7 +195,7 @@ namespace Ranch
         float Poussee(float vitesseDansCeSens, float max)
         {
             float r = Mathf.Clamp01(vitesseDansCeSens / max);
-            return accelerationKmh * KmhVersMs * (1f - 0.7f * r * r);
+            return accelerationKmh * KmhVersMs * FacteurMoteur * (1f - 0.7f * r * r);
         }
 
         void AnimerPieces(float dt)

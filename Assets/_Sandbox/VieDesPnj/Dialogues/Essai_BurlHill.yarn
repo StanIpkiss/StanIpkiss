@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_BurlHill.asset ».
+title: Essai_BurlHill
+---
+<<oublier_cartes>>
+<<jump Essai_BurlHill__normal>>
+===
+title: Essai_BurlHill__normal
+---
+<<jump Essai_BurlHill_c6>>
+===
+title: Essai_BurlHill_c3
+---
+<<retenir_carte "Essai_BurlHill_c3">>
+Burl Hill: Tu parles au chef, pas à moi. #qui:a49eeed43594
+-> D'accord.
+    <<jump Essai_BurlHill_c5>>
+-> …
+    <<jump Essai_BurlHill_c4>>
+===
+title: Essai_BurlHill_c4
+---
+<<stop>>
+===
+title: Essai_BurlHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_BurlHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_BurlHill_c7>>
+<<else>>
+    <<jump Essai_BurlHill_c3>>
+<<endif>>
+===
+title: Essai_BurlHill_c7
+---
+<<retenir_carte "Essai_BurlHill_c7">>
+Burl Hill: Quoi encore ? #qui:a49eeed43594
+-> Rien.
+    <<jump Essai_BurlHill_c9>>
+-> …
+    <<jump Essai_BurlHill_c8>>
+===
+title: Essai_BurlHill_c8
+---
+<<stop>>
+===
+title: Essai_BurlHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_BurlHill__fin
+---
+<<stop>>
+===

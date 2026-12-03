@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_CashHill.asset ».
+title: Essai_CashHill
+---
+<<oublier_cartes>>
+<<jump Essai_CashHill__normal>>
+===
+title: Essai_CashHill__normal
+---
+<<jump Essai_CashHill_c6>>
+===
+title: Essai_CashHill_c3
+---
+<<retenir_carte "Essai_CashHill_c3">>
+Cash Hill: Tu parles au chef, pas à moi. #qui:1eec3180e74a
+-> D'accord.
+    <<jump Essai_CashHill_c5>>
+-> …
+    <<jump Essai_CashHill_c4>>
+===
+title: Essai_CashHill_c4
+---
+<<stop>>
+===
+title: Essai_CashHill_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_CashHill_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_CashHill_c7>>
+<<else>>
+    <<jump Essai_CashHill_c3>>
+<<endif>>
+===
+title: Essai_CashHill_c7
+---
+<<retenir_carte "Essai_CashHill_c7">>
+Cash Hill: Quoi encore ? #qui:1eec3180e74a
+-> Rien.
+    <<jump Essai_CashHill_c9>>
+-> …
+    <<jump Essai_CashHill_c8>>
+===
+title: Essai_CashHill_c8
+---
+<<stop>>
+===
+title: Essai_CashHill_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_CashHill__fin
+---
+<<stop>>
+===

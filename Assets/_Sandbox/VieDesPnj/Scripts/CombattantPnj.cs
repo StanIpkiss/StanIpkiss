@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Ranch
@@ -39,6 +40,19 @@ namespace Ranch
         Transform dernierFrappeur;
 
         public bool EnCombat => etatActuel == Etat.Combat;
+
+        // (2026-12-03, Benjamin : « dans une bagarre, il ne faut pas pouvoir parler et dialoguer ; là, tu ne peux plus riposter » : un
+        // dialogue ouvert bloque les poings) : quelqu'un se bat-il contre le joueur en ce moment ? (DialoguePnj : aucune conversation alors)
+        static readonly HashSet<CombattantPnj> engages = new HashSet<CombattantPnj>();
+        public static bool QuelquUnSeBatContreLeJoueur
+        {
+            get
+            {
+                engages.RemoveWhere(c => !c || !c.EnCombat || !c.mainsAdversaire);
+                return engages.Count > 0;
+            }
+        }
+
         public bool Occupe => etatActuel != Etat.Rien;
         // Il a perdu (il fuit, ou il est au sol).
         public bool Battu => etatActuel == Etat.Fuite || etatActuel == Etat.KO;
@@ -125,6 +139,7 @@ namespace Ranch
             adversaire = contre;
             mainsAdversaire = mains;
             etatActuel = Etat.Combat;
+            if (mains) engages.Add(this);
             debut = Time.time;
             prochainCoup = Time.time + 0.6f;
             enGarde = false;
@@ -368,6 +383,7 @@ namespace Ranch
         // comptées : sans ça, il restait suspendu pour toujours) et il n'est plus occupé (son cerveau attendait la fin du combat).
         void OnDisable()
         {
+            engages.Remove(this);
             etatActuel = Etat.Rien;
             etat = "calme";
             enGarde = false;

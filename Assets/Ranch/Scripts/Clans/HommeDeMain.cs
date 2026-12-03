@@ -135,6 +135,20 @@ namespace Ranch
             Corps.SuivreChemin(chemin);
         }
 
+        // En ville : par les trottoirs d'abord (le coût du sol des passants, ReseauRoutier.CoutPieton ; 2026-12-03, les Hill à pied). Faux : pas
+        // de chemin (il y va tout droit).
+        public bool MarcherEnVille(Vector3 but, bool courir = false)
+        {
+            but.y = transform.position.y;
+            Corps.Precis = false;
+            Corps.Courir(courir);
+            var reseau = ReseauRoutier.Charge;
+            bool trouve = Chemin.Trouver(transform.position, but, 0.35f, new[] { transform }, chemin, reseau ? reseau.CoutPieton : null);
+            if (!trouve) { chemin.Clear(); chemin.Add(but); }
+            Corps.SuivreChemin(chemin);
+            return trouve;
+        }
+
         public void Regarder(Vector3 point)
         {
             if (!Pris) Corps.FaireFace(point - transform.position);

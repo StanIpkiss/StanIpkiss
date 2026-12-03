@@ -225,7 +225,68 @@ namespace Ranch
                 fondsCases[i].color = Time.time < finEclat[i] ? FondCaseNouvelle : i == caseEnMain ? FondCaseEnMain : FondCase;
                 imagesCases[i].sprite = Image(cases[i]);
                 imagesCases[i].enabled = cases[i] != null;
+                if (fondsCases[i]) MettreCompteur(fondsCases[i].transform, cases[i]);
             }
+        }
+
+        // ───── Le compteur d'une case (2026-12-03, Benjamin : « le nombre d'œufs du panier sur son icône, genre x/x ») : au centre de la
+        // case, taille 23 (Benjamin), sur une PASTILLE foncée en travers de la case (« on ne voit rien » : le chiffre se perdait dans le dessin
+        // du panier) ; créé à la première utilisation ; caché pour les autres objets. Un nombre trop long se réduit (jusqu'à 14).
+        // Partout où un objet est dans une case : la barre d'inventaire, les coffres et rangements (MenuStockage). ─────
+        static readonly Color FondCompteur = new Color(0.12f, 0.08f, 0.05f, 0.82f);
+        const string NomCompteur = "Compteur";
+
+        // Ce que la case affiche par-dessus l'icône de cet objet (null : rien) : les œufs d'un panier.
+        public static string TexteCompteur(IObjetInventaire objet) => objet is Panier panier ? $"{panier.Oeufs}/{panier.Contenance}" : null;
+
+        public static void MettreCompteur(Transform caseFond, IObjetInventaire objet)
+        {
+            if (!caseFond) return;
+            string texte = TexteCompteur(objet);
+            var bloc = caseFond.Find(NomCompteur);
+            if (!bloc)
+            {
+                if (texte == null) return;
+                bloc = CreerCompteur(caseFond);
+            }
+            bool montre = texte != null;
+            if (bloc.gameObject.activeSelf != montre) bloc.gameObject.SetActive(montre);
+            if (!montre) return;
+            if (bloc.GetSiblingIndex() != caseFond.childCount - 1) bloc.SetAsLastSibling();   // (par-dessus l'icône)
+            var t = bloc.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (t && t.text != texte) t.text = texte;
+        }
+
+        static Transform CreerCompteur(Transform caseFond)
+        {
+            // la pastille : toute la largeur de la case, 30 de haut, au centre
+            var pastille = new GameObject(NomCompteur, typeof(RectTransform));
+            var rect = (RectTransform)pastille.transform;
+            rect.SetParent(caseFond, false);
+            rect.anchorMin = new Vector2(0f, 0.5f);
+            rect.anchorMax = new Vector2(1f, 0.5f);
+            rect.sizeDelta = new Vector2(-4f, 30f);
+            rect.anchoredPosition = Vector2.zero;
+            var fond = pastille.AddComponent<Image>();
+            fond.color = FondCompteur;
+            fond.raycastTarget = false;
+            var objet = new GameObject("Texte", typeof(RectTransform));
+            var rectTexte = (RectTransform)objet.transform;
+            rectTexte.SetParent(rect, false);
+            rectTexte.anchorMin = Vector2.zero;
+            rectTexte.anchorMax = Vector2.one;
+            rectTexte.offsetMin = new Vector2(2f, 0f);
+            rectTexte.offsetMax = new Vector2(-2f, 0f);
+            var t = objet.AddComponent<TextMeshProUGUI>();
+            t.font = StyleRanch.Grasse;
+            t.enableAutoSizing = true;
+            t.fontSizeMax = 23f;
+            t.fontSizeMin = 14f;
+            t.fontSize = 23f;
+            t.alignment = TextAlignmentOptions.Center;
+            t.color = Color.white;
+            t.raycastTarget = false;
+            return rect;
         }
 
         // L'image du seau (pour les boutiques).

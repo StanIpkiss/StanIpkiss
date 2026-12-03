@@ -16,7 +16,7 @@ namespace Ranch
     // Créé tout seul (un canvas par-dessus le jeu) ; polices et formes de StyleRanch ; sons de l'interface (survol, clic).
     public class EcranTelephone : MonoBehaviour
     {
-        enum Page { Accueil, Taches, Contacts, Conversation, Carte }
+        enum Page { Accueil, Taches, Contacts, Conversation, Carte, Commandes }
 
         const float Largeur = 330f, Hauteur = 560f, Marge = 40f, DureeFondu = 0.2f;
         // (2026-12-02) la page Carte : le téléphone passe à l'HORIZONTALE, au milieu de l'écran, en grand (Benjamin : « il faut que le
@@ -24,6 +24,10 @@ namespace Ranch
         // hauteur échangées) et agrandi de `AgrandiCarte` ; il tourne d'un quart de tour en venant du coin (DureeTourner).
         const float AgrandiCarte = 2.6f, DureeTourner = 0.35f;
         static readonly Color CouleurCarte = new Color(0.36f, 0.7f, 0.42f, 1f);
+        // (2026-12-03) l'appli des commandes d'œufs (CommandesOeufs) : couleur coquille
+        static readonly Color CouleurCommandes = new Color(0.86f, 0.62f, 0.34f, 1f), Etoile = new Color(1f, 0.8f, 0.25f, 1f), EtoileVide = new Color(1f, 1f, 1f, 0.18f);
+        Image pastilleCommandes;
+        int signatureCommandes = -1;
         CarteTelephone carte;
         Image coque;
         float horizontal;      // 0 : debout dans le coin ; 1 : couché au milieu
@@ -116,7 +120,8 @@ namespace Ranch
             foreach (var kv in pages) kv.Value.gameObject.SetActive(kv.Key == p);
             barre.gameObject.SetActive(p != Page.Accueil);
             titre.text = p == Page.Taches ? Langue.T("Tâches") : p == Page.Contacts ? Langue.T("Contacts") : p == Page.Conversation ? contact
-                : p == Page.Carte ? Langue.T("Carte") : "";
+                : p == Page.Carte ? Langue.T("Carte") : p == Page.Commandes ? Langue.T("Commandes") : "";
+            if (p == Page.Commandes) { signatureCommandes = -1; CommandesOeufs.OffresVues(); }
             bullesAffichees = -1;
             if (p == Page.Contacts) RemplirContacts();
             if (p == Page.Carte && carte)
@@ -177,6 +182,7 @@ namespace Ranch
             ConstruireContacts();
             pages[Page.Conversation] = NouvellePage("Conversation", -104f);
             pages[Page.Carte] = NouvellePage("Carte", -104f);
+            pages[Page.Commandes] = NouvellePage("Commandes", -104f);
             carte = pages[Page.Carte].gameObject.AddComponent<CarteTelephone>();
             carte.Construire(pages[Page.Carte]);
             Aller(Page.Accueil);
@@ -238,6 +244,20 @@ namespace Ranch
             epingle.sprite = StyleRanch.Relief(18f, 18f, 9f, Color.white, new Color(0.85f, 0.85f, 0.85f), new Color(0f, 0f, 0f, 0.5f), 0.3f);
             FabriqueUI.Placer(epingle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(8f, 18f), new Vector2(18f, 18f));
             appCarte.onClick.AddListener(() => Aller(Page.Carte));
+            // Commandes (2026-12-03) : un œuf (blanc) dans une caisse
+            var appCommandes = Application(accueil, "Commandes", CouleurCommandes, new Vector2(62f, -170f));
+            var caisse = FabriqueUI.Panneau(appCommandes.transform, "Caisse", new Color(0.45f, 0.28f, 0.14f, 1f));
+            caisse.sprite = StyleRanch.Relief(50f, 22f, 4f, Color.white, new Color(0.85f, 0.85f, 0.85f), new Color(0f, 0f, 0f, 0.4f), 0.2f);
+            FabriqueUI.Placer(caisse.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(50f, 22f));
+            for (int i = 0; i < 3; i++)
+            {
+                var oeuf = FabriqueUI.Panneau(appCommandes.transform, "Oeuf", new Color(0.98f, 0.95f, 0.88f, 1f));
+                oeuf.sprite = StyleRanch.Relief(16f, 21f, 8f, Color.white, new Color(0.9f, 0.88f, 0.84f), new Color(0f, 0f, 0f, 0.35f), 0.3f);
+                FabriqueUI.Placer(oeuf.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-16f + i * 16f, 4f + (i == 1 ? 3f : 0f)), new Vector2(16f, 21f));
+                oeuf.transform.SetSiblingIndex(caisse.transform.GetSiblingIndex());
+            }
+            pastilleCommandes = Pastille(appCommandes.transform, new Vector2(42f, 42f));
+            appCommandes.onClick.AddListener(() => Aller(Page.Commandes));
         }
 
         // Une icône d'application : un carré arrondi coloré (cliquable) et son nom dessous.
@@ -393,6 +413,8 @@ namespace Ranch
                 if (heure.text != texte) heure.text = texte;
             }
             else heure.text = "";
+            bool offre = CommandesOeufs.NouvelleOffre;
+            if (pastilleCommandes && pastilleCommandes.gameObject.activeSelf != offre) pastilleCommandes.gameObject.SetActive(offre);
             bool nonLu = TelephoneJoueur.UnMessageNonLu;
             if (pastilleContacts.gameObject.activeSelf != nonLu) pastilleContacts.gameObject.SetActive(nonLu);
             foreach (var kv in pastillesContacts)
@@ -406,6 +428,95 @@ namespace Ranch
             if (page == Page.Taches) MettreAJourTaches();
             else if (page == Page.Conversation) MettreAJourConversation();
             else if (page == Page.Carte && carte) carte.MettreAJour();
+            else if (page == Page.Commandes) MettreAJourCommandes();
+        }
+
+        // ───── L'appli Commandes (2026-12-03, Benjamin : « il faut du jeu dans la vente » ; validé : les commandes, la renommée, les
+        // étoiles) : une carte par offre ou commande : le client et ses étoiles, la quantité, le prix de l'œuf et le total, l'heure ; une
+        // offre : « Accepter » (vert) / « Refuser » ; acceptée : ce qui reste à livrer. Refaite quand quelque chose change. ─────
+        void MettreAJourCommandes()
+        {
+            var liste = CommandesOeufs.Commandes;
+            int signature = liste.Count * 7919;
+            foreach (var c in liste) signature = signature * 31 + c.id * 13 + c.livres * 7 + (c.acceptee ? 1 : 0) + (c.gardee ? 5 : 0) + CommandesOeufs.Etoiles(c.client) * 3;
+            if (signature == signatureCommandes) return;
+            signatureCommandes = signature;
+            var page = pages[Page.Commandes];
+            for (int i = page.childCount - 1; i >= 0; i--) Destroy(page.GetChild(i).gameObject);
+            if (liste.Count == 0)
+            {
+                var vide = FabriqueUI.Texte(page, "Vide", Langue.T("Aucune commande"), 20, TextAnchor.UpperCenter, Gris);
+                vide.font = StyleRanch.Courante;
+                FabriqueUI.Placer(vide.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(280f, 30f));
+                return;
+            }
+            float y = 0f;
+            foreach (var c in liste)
+            {
+                const float h = 118f;
+                var carte = FabriqueUI.Panneau(page, "Commande", c.acceptee ? new Color(0.18f, 0.24f, 0.2f, 1f) : Bulle);
+                carte.sprite = StyleRanch.Relief(290f, h, 14f, Color.white, Color.white, Color.white, 0f);
+                var r = carte.rectTransform;
+                r.anchorMin = new Vector2(0f, 1f); r.anchorMax = new Vector2(1f, 1f); r.pivot = new Vector2(0.5f, 1f);
+                r.anchoredPosition = new Vector2(0f, -y);
+                r.sizeDelta = new Vector2(0f, h);
+                // le client et ses étoiles
+                var nom = FabriqueUI.Texte(r, "Client", Langue.T(c.client), 21, TextAnchor.UpperLeft, Blanc);
+                nom.font = StyleRanch.Grasse;
+                FabriqueUI.Placer(nom.rectTransform, new Vector2(0f, 1f), new Vector2(12f, -8f), new Vector2(190f, 26f));
+                nom.rectTransform.pivot = new Vector2(0f, 1f);
+                int etoiles = CommandesOeufs.Etoiles(c.client);
+                for (int k = 0; k < 3; k++)
+                {
+                    var e = FabriqueUI.Panneau(r, "Etoile", k < etoiles ? Etoile : EtoileVide);
+                    e.sprite = IconesBoucher.Etoile();
+                    e.preserveAspect = true;
+                    FabriqueUI.Placer(e.rectTransform, new Vector2(1f, 1f), new Vector2(-14f - (2 - k) * 22f, -10f), new Vector2(20f, 20f));
+                    e.rectTransform.pivot = new Vector2(1f, 1f);
+                }
+                // (2026-12-03) gardée par des Hill : leur icône (un rond rouge, « H ») à côté des étoiles
+                if (c.gardee)
+                {
+                    var hill = FabriqueUI.Panneau(r, "Hill", Rouge);
+                    hill.sprite = StyleRanch.Relief(24f, 24f, 12f, Color.white, new Color(0.85f, 0.85f, 0.85f), new Color(0f, 0f, 0f, 0.4f), 0.2f);
+                    FabriqueUI.Placer(hill.rectTransform, new Vector2(1f, 1f), new Vector2(-84f, -8f), new Vector2(24f, 24f));
+                    hill.rectTransform.pivot = new Vector2(1f, 1f);
+                    var lettre = FabriqueUI.Texte(hill.transform, "H", "H", 15, TextAnchor.MiddleCenter, Blanc);
+                    lettre.font = StyleRanch.Grasse;
+                    FabriqueUI.Etirer(lettre.rectTransform);
+                }
+                // la quantité, le prix, le total
+                var detail = FabriqueUI.Texte(r, "Detail", string.Format(Langue.T("{0} œufs · {1} $ l'œuf · {2} $"), c.quantite, c.prixOeuf.ToString("0.#"), c.Total),
+                    18, TextAnchor.UpperLeft, Blanc);
+                detail.font = StyleRanch.Courante;
+                FabriqueUI.Placer(detail.rectTransform, new Vector2(0f, 1f), new Vector2(12f, -38f), new Vector2(270f, 24f));
+                detail.rectTransform.pivot = new Vector2(0f, 1f);
+                // l'heure : à accepter avant / à livrer avant
+                string quand = c.acceptee
+                    ? string.Format(Langue.T("Livré {0}/{1} · avant {2}"), c.livres, c.quantite, Temps.FormatHeure(c.echeance % 24f))
+                    : string.Format(Langue.T("Répondre avant {0}"), Temps.FormatHeure(c.offreJusqua % 24f));
+                var heureTexte = FabriqueUI.Texte(r, "Heure", quand, 17, TextAnchor.UpperLeft, c.acceptee ? Vert : Gris);
+                heureTexte.font = StyleRanch.Moyenne;
+                FabriqueUI.Placer(heureTexte.rectTransform, new Vector2(0f, 1f), new Vector2(12f, -62f), new Vector2(270f, 22f));
+                heureTexte.rectTransform.pivot = new Vector2(0f, 1f);
+                if (!c.acceptee)
+                {
+                    int id = c.id;
+                    var accepter = Bouton(r, "Accepter", Vert, 0f, 10f);
+                    FabriqueUI.Placer((RectTransform)accepter.transform, new Vector2(1f, 0f), new Vector2(-12f, 10f), new Vector2(110f, 30f));
+                    ((RectTransform)accepter.transform).pivot = new Vector2(1f, 0f);
+                    var ta = FabriqueUI.Texte(accepter.transform, "Texte", Langue.T("Accepter"), 17, TextAnchor.MiddleCenter, Blanc);
+                    ta.font = StyleRanch.Grasse; FabriqueUI.Etirer(ta.rectTransform);
+                    accepter.onClick.AddListener(() => { CommandesOeufs.Accepter(id); signatureCommandes = -1; });
+                    var refuser = Bouton(r, "Refuser", new Color(0.35f, 0.36f, 0.38f, 1f), 0f, 10f);
+                    FabriqueUI.Placer((RectTransform)refuser.transform, new Vector2(1f, 0f), new Vector2(-130f, 10f), new Vector2(100f, 30f));
+                    ((RectTransform)refuser.transform).pivot = new Vector2(1f, 0f);
+                    var tr = FabriqueUI.Texte(refuser.transform, "Texte", Langue.T("Refuser"), 17, TextAnchor.MiddleCenter, Blanc);
+                    tr.font = StyleRanch.Grasse; FabriqueUI.Etirer(tr.rectTransform);
+                    refuser.onClick.AddListener(() => { CommandesOeufs.Refuser(id); signatureCommandes = -1; });
+                }
+                y += h + 10f;
+            }
         }
 
         // Une ligne par tâche en cours : sa phrase (sur deux lignes au besoin) et, à droite, l'interrupteur « suivie » (Benjamin : « que le

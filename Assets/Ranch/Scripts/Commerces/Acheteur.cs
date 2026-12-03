@@ -200,10 +200,18 @@ namespace Ranch
         protected virtual bool AvecFicheDeVente => true;
 
         // `prixChoisi` : le prix d'un palier choisi par le joueur dans le menu du boucher (2026-11-10) ; sinon (-1) son prix habituel.
+        // (2026-12-02, prototype du marché de la viande : Economie/MarcheViande) une bête vendue (l'acheteur, la bête encore là, le prix) ; et
+        // le facteur du marché sur le prix au kilo (la viande vaut plus quand la ville en manque ; 1 sans marché). L'acheteur ne connaît pas
+        // le marché : il s'inscrit ici.
+        public static event System.Action<Acheteur, Bovin, int> BeteVendue;
+        public static System.Func<Acheteur, float> FacteurMarche;
+        protected float Facteur => FacteurMarche != null ? FacteurMarche(this) : 1f;
+
         public void Vendre(Bovin bete, int prixChoisi = -1)
         {
             if (!bete || RefusPour(bete) != null) return;
             int prix = prixChoisi >= 0 ? prixChoisi : Prix(bete);
+            BeteVendue?.Invoke(this, bete, prix);
             Argent.Ajouter(prix);
             // Pour le suivi de playtest : « Vente de vache », « Vente de taureau », « Vente de veau femelle »…
             string nature = bete.EstAdulte ? Genre(bete) : $"veau {(bete.SexeBete == Bovin.Sexe.Taureau ? "mâle" : "femelle")}";
