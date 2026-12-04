@@ -16,6 +16,16 @@ namespace Ranch
         public static Palier PalierDe(float statut) =>
             statut <= -60f ? Palier.Ennemi : statut < -20f ? Palier.MalVu : statut <= 20f ? Palier.Inconnu : statut < 60f ? Palier.Apprecie : Palier.Allie;
 
+        // Le nom affiché d'un palier (traduit).
+        public static string NomPalier(Palier p) => Langue.T(p switch
+        {
+            Palier.Ennemi => "Ennemi",
+            Palier.MalVu => "Mal vu",
+            Palier.Inconnu => "Inconnu",
+            Palier.Apprecie => "Apprécié",
+            _ => "Allié",
+        });
+
         public static readonly Clan[] Tous = { Clan.Hill, Clan.Reed, Clan.Fox };
 
         public static Color Couleur(Clan clan) => clan switch

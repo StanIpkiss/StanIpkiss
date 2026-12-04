@@ -1,6 +1,6 @@
 # Le téléphone de John
 
-Relu le 2026-12-02 (audit : zone de la carte commune `ZoneDuMonde`, boutiques classées par ce qu'elles vendent, `CarteIllustree` dans `Editor/`) ; 2026-11-29 (employés des boutiques : contacts et messages du racket) ; 2026-11-27 (message du 2e pâturage) ; 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
+Relu le 2026-12-04 (appli Réputation) ; 2026-12-02 (audit : zone de la carte commune `ZoneDuMonde`, boutiques classées par ce qu'elles vendent, `CarteIllustree` dans `Editor/`) ; 2026-11-29 (employés des boutiques : contacts et messages du racket) ; 2026-11-27 (message du 2e pâturage) ; 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
 compile ; pas vu en jeu.
 
 ## Ce que Benjamin a décidé (2026-11-18)
@@ -95,6 +95,16 @@ joueur** (`CommerceAVendre.Equipe` des commerces achetés, pas en route ; le com
 rend chaque message unique), bulles par le code (`MessagesBoutique`) : « arrivent » (le clan est là, joueur loin), « caisse » (ils ont
 vidé la caisse : combien), « part » (la part de la semaine prise : combien), « arme » (il les a fait partir). Sauvés avec les autres
 messages. **Règle : un PNJ qui prévient le joueur lui écrit sur le téléphone, jamais une ligne à l'écran.**
+
+## L'appli Réputation (2026-12-04, compile, pas vue en jeu)
+
+Benjamin : « une icône dans le téléphone avec les infos de la renommée et le respect des clans ». 5e icône de l'accueil (3e rangée, à
+gauche), « Réputation » (violet, une étoile d'or). La page (`EcranTelephone.MettreAJourReputation`, refaite quand une valeur change d'un
+point) : **la renommée** (« Renommée » en or, la valeur « 34 / 100 », le nom du palier en grand, le rail rempli en or avec un trait
+par palier `Renommee.Seuils`, puis « Prochain palier : Quelqu'un à 40 (encore 6) », rien au dernier palier) ; **le respect des clans**
+(une ligne par clan : son nom dans sa couleur, à droite son palier `Clans.NomPalier` et sa valeur « Apprécié · +25 », le rail de −100 à
++100 rempli depuis le milieu dans la couleur du clan). Rien de nouveau à sauver (renommée et respect le sont déjà). Traductions dans
+`anglais.txt`.
 
 ## L'appli Carte (2026-12-02, compile, pas vue en jeu)
 

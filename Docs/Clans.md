@@ -46,7 +46,8 @@ un avertissement) :
   (SHERIFF), la banque ; marge 8 m (rues et trottoirs) ;
 - **route commerciale** : motel, supermarché, fast-food, concessionnaire ; marge 10 m ;
 - **rodéo** : l'arène de la ville (`AreneRodeo`, quartier des équipements) ; marge 10 m ;
-- **domaine** : `Domaine des Hill` ; marge 15 m.
+- **domaine** : `Domaine des Hill` ; marge 15 m. Son repère « Clan des Hill » n'apparaît plus sur la carte du téléphone (2026-12-04 :
+  rien n'y est construit, le joueur voyait les Hill dans le désert vide ; `CarteTelephone` le saute).
 
 - **shérif** : le bâtiment SHERIFF, sa propre zone (marge 6 m). **Ranch > Migrations > Déplacer le bureau du shérif (carte ouverte)**
   (2026-11-12, Benjamin) : le hangar `Entrepot` de la zone industrielle (à côté de BECKWOOD CO-OP) est désactivé (pas supprimé),

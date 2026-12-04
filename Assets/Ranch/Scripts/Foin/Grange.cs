@@ -24,6 +24,13 @@ namespace Ranch
 
         readonly Lot stock = new Lot();
 
+        // (2026-12-04) Toutes les granges de la scène : une brouette se gare à la place de n'importe laquelle (une grange posée au PC
+        // n'est dans la liste d'aucune brouette ; Brouette.EmplacementLePlusProche).
+        static readonly System.Collections.Generic.List<Grange> toutes = new System.Collections.Generic.List<Grange>();
+        public static System.Collections.Generic.IReadOnlyList<Grange> Toutes => toutes;
+        void OnEnable() { if (!toutes.Contains(this)) toutes.Add(this); }
+        void OnDisable() => toutes.Remove(this);
+
         public Lot Contenu => stock;
         // Où l'on gare la brouette pour la charger à la fourche (les employés aussi).
         public Transform EmplacementBrouette => emplacementBrouette;
@@ -56,7 +63,7 @@ namespace Ranch
         // Livrée dans le stock de la propriété du joueur (ZoneRanch, en attente), posée depuis son PC comme un poulailler, vide. C'est un
         // bâtiment acheté (GrangeAchetee, posé à côté par BatimentAchete.Marquer : sa ligne dans la table, son emprise mesurée sur ses
         // maillages). Sauvée avec sa place et son stock (Sauvegarde : bâtiments achetés).
-        public bool Achetee => GetComponent<GrangeAchetee>();
+        public bool Achetee => GetComponentInParent<GrangeAchetee>(true);   // (posé sur la racine du prefab ; la Grange est sur son enfant « Stock »)
 
         // Le stock sauvé, remis tel quel.
         public void RestaurerStock(Nourriture nourriture, float quantite, float age)

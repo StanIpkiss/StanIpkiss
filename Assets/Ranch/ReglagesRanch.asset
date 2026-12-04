@@ -230,6 +230,25 @@ MonoBehaviour:
   - 40
   - 60
   - 80
+  plafondDepart: 20
+  plafondParTerrain:
+  - 5
+  - 8
+  - 10
+  - 12
+  plafondParPoulailler:
+  - 1
+  - 2
+  - 3
+  plafondGrange: 2
+  plafondCarriere: 4
+  plafondEcurie: 6
+  plafondPropriete: 10
+  plafondCommerce: 10
+  plafondParEmploye: 2
+  plafondEmployesMax: 10
+  betesParPointDePlafond: 10
+  plafondBetesMax: 10
   lectureMinDialogue: 2.5
   lectureMaxDialogue: 4
   lettresParSecondeDialogue: 25
@@ -303,9 +322,10 @@ MonoBehaviour:
   - {fileID: 943970632465480942, guid: cd903901120517346b6fc1f683566fce, type: 3}
   - {fileID: 4510650988056710387, guid: adbf5491d56bfc2488069fb164967217, type: 3}
   - {fileID: 3573984015437571416, guid: 153ad5d628720054a8815518ccaebad0, type: 3}
-  prixGrange: 800
-  modeleGrange: {fileID: 0}
+  prixGrange: 150
+  modeleGrange: {fileID: 5011606996648215749, guid: a5d6bdca2b6b48b42b1fde5217e6535f, type: 3}
   imageGrange: {fileID: 0}
+  modeleBrouette: {fileID: 2066326197301728134, guid: 88984fce76e4c6445adb977b8679c25f, type: 3}
   modeleBovin: {fileID: 4790092158145831146, guid: 782892a55c88a2049833d33fef3850f3, type: 3}
   prixEcurie: 4000
   modeleEcurie: {fileID: 2590497559258977698, guid: 64652e8e3b80e064f9846984aea38bf7, type: 3}
@@ -408,42 +428,126 @@ MonoBehaviour:
     renommeeRequise: 0
     quantiteParEtoiles: 06000000060000000c000000
     prixOeufTroisEtoiles: 7
-    heuresPourLivrer: 6
+    permisRequis: 
   - nom: "L'\xE9picerie"
     lieu: BatimentGeneralStore
     renommeeRequise: 0
     quantiteParEtoiles: 060000000c00000012000000
     prixOeufTroisEtoiles: 7.5
-    heuresPourLivrer: 8
+    permisRequis: 
   - nom: Le Stockman Diner
     lieu: BatimentDiner
     renommeeRequise: 10
     quantiteParEtoiles: 0c0000001200000018000000
     prixOeufTroisEtoiles: 8.5
-    heuresPourLivrer: 10
+    permisRequis: 
   - nom: Le motel
     lieu: Motel
     renommeeRequise: 25
     quantiteParEtoiles: 120000001800000024000000
     prixOeufTroisEtoiles: 9
-    heuresPourLivrer: 12
+    permisRequis: Permis de vente alimentaire
   - nom: Le fast-food
     lieu: FastFood
     renommeeRequise: 25
     quantiteParEtoiles: 120000001e0000002a000000
     prixOeufTroisEtoiles: 9
-    heuresPourLivrer: 12
+    permisRequis: Permis de vente alimentaire
+  - nom: "La coop\xE9rative"
+    lieu: Cooperative
+    renommeeRequise: 40
+    quantiteParEtoiles: 24000000300000003c000000
+    prixOeufTroisEtoiles: 9.5
+    permisRequis: Licence de grossiste
+  - nom: Les habitants
+    lieu: '@quartier'
+    renommeeRequise: 0
+    quantiteParEtoiles: 060000000c00000012000000
+    prixOeufTroisEtoiles: 7
+    permisRequis: 
+  - nom: La boulangerie
+    lieu: BAKERY
+    renommeeRequise: 0
+    quantiteParEtoiles: 060000000c00000012000000
+    prixOeufTroisEtoiles: 7.5
+    permisRequis: 
+  - nom: "Le caf\xE9"
+    lieu: CAFE
+    renommeeRequise: 5
+    quantiteParEtoiles: 060000000c00000018000000
+    prixOeufTroisEtoiles: 8
+    permisRequis: 
+  - nom: "La sup\xE9rette"
+    lieu: GROCERY
+    renommeeRequise: 10
+    quantiteParEtoiles: 0c0000001200000018000000
+    prixOeufTroisEtoiles: 7.5
+    permisRequis: 
+  - nom: La pizzeria
+    lieu: PIZZA
+    renommeeRequise: 10
+    quantiteParEtoiles: 0c0000001200000018000000
+    prixOeufTroisEtoiles: 8
+    permisRequis: 
+  - nom: Le saloon
+    lieu: SALOON
+    renommeeRequise: 10
+    quantiteParEtoiles: 060000000c00000012000000
+    prixOeufTroisEtoiles: 8.5
+    permisRequis: 
+  - nom: Le Mint Bar
+    lieu: MINT BAR
+    renommeeRequise: 15
+    quantiteParEtoiles: 060000000c00000012000000
+    prixOeufTroisEtoiles: 8.5
+    permisRequis: 
+  - nom: Le Grand Hotel
+    lieu: GRAND HOTEL
+    renommeeRequise: 25
+    quantiteParEtoiles: 120000001e0000002a000000
+    prixOeufTroisEtoiles: 9.5
+    permisRequis: Permis de vente alimentaire
+  permisVente:
+  - nom: Permis de vente alimentaire
+    prix: 800
+    renommeeRequise: 20
+    description: "Vendre tes \u0153ufs aux restaurants et aux h\xF4tels."
+  - nom: Licence de grossiste
+    prix: 3000
+    renommeeRequise: 40
+    description: "Vendre en gros aux magasins et \xE0 la coop\xE9rative."
+  lieuBureauComte: CITY HALL
+  employeBureauComte: {fileID: 4845095189318740514, guid: cc62f6f2188272448bcb867c70869c24, type: 3}
   heuresCommandes: {x: 7, y: 18}
-  heuresEntreCommandes: 2
-  commandesMax: 3
+  heuresEntreCommandes: 1
   heuresPourAccepter: 3
-  partPrixParEtoiles:
-  - 0.75
-  - 0.88
+  distanceMinParEtoiles:
+  - 0
+  - 250
+  - 500
+  renommeeSans1Etoile: 40
+  heuresPreparationParEtoiles:
+  - 2
+  - 1.5
   - 1
-  renommeeCommandeReussie: 2
-  renommeeCommandeRatee: 3
-  chanceCommandeGardee: 0.35
+  margeTrajetParEtoiles:
+  - 4
+  - 2.5
+  - 1.6
+  detourRoute: 1.4
+  vitesseTrajetKmh: 40
+  prixParEtoiles:
+  - 0.75
+  - 1
+  - 1.35
+  bonusPrixParKm: 0.3
+  bonusPrixGardee: 0.25
+  chanceGardeeParEtoiles:
+  - 0
+  - 0.25
+  - 0.6
+  renommeeCommandeReussie: 3
+  renommeeCommandeRatee: 2
   gardesParCommande: 2
   hommesGardes:
   - {fileID: 4845095189318740514, guid: d187a035f88284b4295223876d0b3870, type: 3}

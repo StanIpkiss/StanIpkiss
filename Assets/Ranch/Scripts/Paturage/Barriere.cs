@@ -71,13 +71,60 @@ namespace Ranch
             return Ouverte ? "Fermer la barrière" : "Ouvrir la barrière";
         }
 
-        public void Interagir(Mains mains) => Ouverte = !Ouverte;
+        public void Interagir(Mains mains)
+        {
+            Ouverte = !Ouverte;
+            parUnEmploye = false;
+        }
 
-        public void Ouvrir() => Ouverte = true;
-        public void Fermer() => Ouverte = false;
+        public void Ouvrir()
+        {
+            Ouverte = true;
+            parUnEmploye = false;
+        }
+
+        public void Fermer()
+        {
+            Ouverte = false;
+            parUnEmploye = false;
+        }
+
+        // ───── OUVERTE PAR UN SALARIÉ (2026-12-04, Benjamin : « l'employé laisse le portail et les poules s'en vont ; quand c'est un employé
+        // qui ouvre, les animaux ne partent pas ») : les bêtes ne sortent pas par elle (OuvertePourLesBetes), et elle se REFERME toute
+        // seule dès qu'il en est à plus de `distanceRefermeEmploye` (son passage coupé en route la laissait ouverte). Ouverte par le joueur
+        // (ou déjà ouverte) : comme avant. ─────
+        bool parUnEmploye;
+        Employe ouvreur;
+        float loinDepuis = -1f;
+        const float distanceRefermeEmploye = 4f;
+
+        public bool OuverteParUnEmploye => Ouverte && parUnEmploye;
+        // Ce que voient les bêtes : fermée tant que c'est un salarié qui l'a ouverte.
+        public bool OuvertePourLesBetes => Ouverte && !parUnEmploye;
+
+        // Un salarié l'ouvre pour passer (déjà ouverte : rien ne change, elle reste au joueur).
+        public void OuvrirPar(Employe qui)
+        {
+            if (Ouverte) return;
+            Ouverte = true;
+            parUnEmploye = true;
+            ouvreur = qui;
+            loinDepuis = -1f;
+        }
+
+        void RefermerDerriereLEmploye()
+        {
+            if (!parUnEmploye || !Ouverte) return;
+            Vector3 ecart = ouvreur ? ouvreur.transform.position - Milieu : Vector3.positiveInfinity;
+            ecart.y = 0f;
+            if (ouvreur && ouvreur.isActiveAndEnabled && ecart.sqrMagnitude < distanceRefermeEmploye * distanceRefermeEmploye) { loinDepuis = -1f; return; }
+            if (loinDepuis < 0f) loinDepuis = Time.time;
+            else if (Time.time - loinDepuis > 1f) Fermer();
+        }
 
         void Update()
         {
+            RefermerDerriereLEmploye();
             if (!coulissante)
             {
                 var cible = Quaternion.Euler(0f, Ouverte ? angleOuverture : 0f, 0f);

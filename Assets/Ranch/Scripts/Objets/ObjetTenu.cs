@@ -45,6 +45,7 @@ namespace Ranch
         // Dans les mains : tenu devant la caméra (accroché au point de tenue, que le corps rapproche si la main n'atteint pas), il la suit.
         public virtual void Sortir(Mains mains)
         {
+            Tracer("sorti dans la main du joueur");
             gameObject.SetActive(true);
             transform.SetParent(mains.PointDeTenue, false);
             EnMain = true;
@@ -62,6 +63,7 @@ namespace Ranch
         // Porté par un employé : dans sa main (« main », son repère), visible, jusqu'à ce qu'il le range.
         public void Porter(Transform main)
         {
+            Tracer($"porté par « {(main ? main.root.name : "?")} »");
             gameObject.SetActive(true);
             transform.SetParent(main, false);
             transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -72,9 +74,31 @@ namespace Ranch
         // Rangé dans l'inventaire : caché, il garde son contenu.
         public virtual void Ranger()
         {
+            Tracer("rangé (caché)");
             transform.SetParent(null, true);
             EnMain = false;
             gameObject.SetActive(false);
+        }
+
+        // ───── (2026-12-04, Benjamin : « parfois mon panier disparaît, je ne le voyais pas dans mes mains ») : le dernier mouvement de
+        // l'objet et qui l'a fait (les méthodes du jeu qui l'ont appelé), lu par le journal Logs/Tests/objet_en_main.txt (InventaireJoueur).
+        public string DerniereAction { get; private set; } = "";
+
+        void Tracer(string quoi)
+        {
+#if UNITY_EDITOR
+            var pile = new System.Diagnostics.StackTrace(2, false);
+            var appelants = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < pile.FrameCount && appelants.Count < 5; i++)
+            {
+                var m = pile.GetFrame(i).GetMethod();
+                var t = m?.DeclaringType;
+                if (t == null || t.Namespace == null || !t.Namespace.StartsWith("Ranch")) continue;
+                string nom = t.Name.Contains("<") ? t.Name : $"{t.Name}.{m.Name}";
+                if (appelants.Count == 0 || appelants[appelants.Count - 1] != nom) appelants.Add(nom);
+            }
+            DerniereAction = $"{Time.time:0.00} s : {quoi} ← {string.Join(" ← ", appelants)}";
+#endif
         }
 
         // Posé au sol devant le joueur.
@@ -89,6 +113,7 @@ namespace Ranch
         // Posé au sol à cet endroit (aussi pour la sauvegarde).
         public virtual void PoserA(Vector3 position, float rotationY)
         {
+            Tracer($"posé à ({position.x:0.0},{position.z:0.0})");
             gameObject.SetActive(true);
             transform.SetParent(null, true);
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, rotationY, 0f));

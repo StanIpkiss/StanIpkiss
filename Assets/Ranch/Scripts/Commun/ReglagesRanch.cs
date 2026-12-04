@@ -463,6 +463,33 @@ namespace Ranch
         [Section("Renommée (0 personne, 100 le boss de Beckwood)")]
         [Tooltip("Où commencent les paliers : Un nom, Quelqu'un, Une figure, Le boss (en dessous du premier : Inconnu). Proposés, à régler.")]
         public float[] seuilsRenommee = { 20f, 40f, 60f, 80f };
+        // LE PLAFOND (2026-12-04, Benjamin : « si je ne fais que des missions, je peux aller au max ; un joueur avec un terrain, aucune
+        // boutique, à 100 de renommée, il y a un problème » ; validé : « ta renommée ne peut pas dépasser ce que tu possèdes ») : rien ne
+        // fait monter la renommée au-dessus ; seul ce que le joueur possède le fait monter (PlafondRenommee ; Docs/Renommee.md).
+        [Tooltip("Le plafond de départ (le ranch, rien d'autre) : les missions seules mènent jusque-là.")]
+        [Range(0f, 100f)] public float plafondDepart = 20f;
+        [Tooltip("En plus par terrain (pâturage) acheté, selon son niveau : 1, 2, 3, 4.")]
+        public float[] plafondParTerrain = { 5f, 8f, 10f, 12f };
+        [Tooltip("En plus par poulailler acheté, selon sa taille : petit, moyen, grand.")]
+        public float[] plafondParPoulailler = { 1f, 2f, 3f };
+        [Tooltip("En plus par grange achetée.")]
+        [Min(0f)] public float plafondGrange = 2f;
+        [Tooltip("En plus par carrière achetée.")]
+        [Min(0f)] public float plafondCarriere = 4f;
+        [Tooltip("En plus par écurie achetée.")]
+        [Min(0f)] public float plafondEcurie = 6f;
+        [Tooltip("En plus par propriété achetée aux Fox (une parcelle avec sa maison), si elle n'a pas sa propre valeur.")]
+        [Min(0f)] public float plafondPropriete = 10f;
+        [Tooltip("En plus par commerce possédé (un local doit être aménagé), si le commerce n'a pas sa propre valeur (champ « Plafond Renommee » du commerce).")]
+        [Min(0f)] public float plafondCommerce = 10f;
+        [Tooltip("En plus par employé (du ranch ou d'un commerce)…")]
+        [Min(0f)] public float plafondParEmploye = 2f;
+        [Tooltip("… mais jamais plus que ça au total pour les employés.")]
+        [Min(0f)] public float plafondEmployesMax = 10f;
+        [Tooltip("En plus par groupe de tant de bêtes au ranch (bovins et chevaux du joueur)…")]
+        [Min(1)] public int betesParPointDePlafond = 10;
+        [Tooltip("… mais jamais plus que ça au total pour les bêtes.")]
+        [Min(0f)] public float plafondBetesMax = 10f;
 
         [Section("Dialogues")]
         [Tooltip("PNJ ordinaires (pas les commerçants, qui attendent le clic) : avant des choix, le PNJ parle d'abord seul : temps de lecture minimum (s) de sa réplique avant que les réponses du joueur apparaissent.")]
@@ -636,10 +663,13 @@ namespace Ranch
         public Paturage[] modelesTerrain;
         [Tooltip("La grange vendue chez Reed (2026-11-29, prix PROVISOIRE, pas validé) : livrée au stock du terrain du joueur, posée depuis son PC, vide.")]
         public int prixGrange = 800;
-        [Tooltip("Le modèle de la grange vendue (prefab Prefabs/Ferme/Grange). Rempli tout seul dans l'éditeur.")]
+        [Tooltip("Le modèle de la grange vendue (prefab Prefabs/Ferme/GrangeCompacte, sinon Ferme/Grange ; outil « Grange compacte »). Rempli tout seul dans l'éditeur.")]
         public Grange modeleGrange;
         [Tooltip("Son image au PC et dans la boutique (facultatif).")]
         public Sprite imageGrange;
+        [Tooltip("Le modèle des brouettes recréées au chargement d'une partie et achetées (prefab Prefabs/Objets/Brouette), quand la scène n'a " +
+                 "pas de brouette à copier (la carte principale). Rempli tout seul dans l'éditeur.")]
+        public Brouette modeleBrouette;
         [Tooltip("Le prefab des bêtes (Prefabs/Animaux/Bovin) : une bête achetée au marché attend dans le stock du terrain, et le PC la crée " +
                  "dans le pâturage choisi. Rempli tout seul dans l'éditeur.")]
         public Bovin modeleBovin;
@@ -807,45 +837,99 @@ namespace Ranch
         {
             [Tooltip("Son nom (dans le téléphone et l'objectif).")]
             public string nom = "Client";
-            [Tooltip("Où livrer : le nom (ou un morceau du nom) d'un objet de la carte (« BatimentDiner », « Motel »…) ; « @voisine » : la maison du quartier la plus proche du ranch.")]
+            [Tooltip("Où livrer : le nom (ou un morceau du nom) d'un objet de la carte (« BatimentDiner », « Motel »…) ; « @voisine » : la maison du quartier la plus proche du ranch ; « @quartier » : chaque autre maison du quartier résidentiel (une famille par maison).")]
             public string lieu = "";
             [Tooltip("Il ne commande qu'à partir de cette renommée (les gros clients viennent avec la renommée).")]
             [Range(0f, 100f)] public float renommeeRequise;
-            [Tooltip("Combien d'œufs il commande à 1, 2 et 3 étoiles.")]
+            [Tooltip("Combien d'œufs il commande dans une mission à 1, 2 et 3 étoiles.")]
             public int[] quantiteParEtoiles = { 6, 12, 18 };
-            [Tooltip("Son prix de l'œuf à 3 étoiles ($) ; moins à 1 et 2 étoiles (Part Prix Par Etoiles).")]
+            [Tooltip("Son prix de base de l'œuf ($) : × « Prix Par Etoiles » de la mission, × la distance, × les Hill.")]
             [Min(0.5f)] public float prixOeufTroisEtoiles = 8f;
-            [Tooltip("Une fois acceptée, le temps pour livrer (heures du jeu).")]
-            [Min(1f)] public float heuresPourLivrer = 8f;
+            [Tooltip("(2026-12-04) Il ne commande que si le joueur a CE permis (son nom dans « Permis Vente », acheté au bureau du comté) ET la renommée. Vide : aucun permis.")]
+            public string permisRequis = "";
         }
         [Header("Commandes d'œufs")]
         [Tooltip("Les clients qui commandent des œufs (le prix de Reed Feed reste 5 $ l'œuf, sans commande).")]
         public ClientOeufs[] clientsOeufs =
         {
-            new ClientOeufs { nom = "Mme Parker", lieu = "@voisine", renommeeRequise = 0f, quantiteParEtoiles = new[] { 6, 6, 12 }, prixOeufTroisEtoiles = 7f, heuresPourLivrer = 6f },
-            new ClientOeufs { nom = "L'épicerie", lieu = "BatimentGeneralStore", renommeeRequise = 0f, quantiteParEtoiles = new[] { 6, 12, 18 }, prixOeufTroisEtoiles = 7.5f, heuresPourLivrer = 8f },
-            new ClientOeufs { nom = "Le Stockman Diner", lieu = "BatimentDiner", renommeeRequise = 10f, quantiteParEtoiles = new[] { 12, 18, 24 }, prixOeufTroisEtoiles = 8.5f, heuresPourLivrer = 10f },
-            new ClientOeufs { nom = "Le motel", lieu = "Motel", renommeeRequise = 25f, quantiteParEtoiles = new[] { 18, 24, 36 }, prixOeufTroisEtoiles = 9f, heuresPourLivrer = 12f },
-            new ClientOeufs { nom = "Le fast-food", lieu = "FastFood", renommeeRequise = 25f, quantiteParEtoiles = new[] { 18, 30, 42 }, prixOeufTroisEtoiles = 9f, heuresPourLivrer = 12f },
+            new ClientOeufs { nom = "Mme Parker", lieu = "@voisine", renommeeRequise = 0f, quantiteParEtoiles = new[] { 6, 6, 12 }, prixOeufTroisEtoiles = 7f },
+            new ClientOeufs { nom = "L'épicerie", lieu = "BatimentGeneralStore", renommeeRequise = 0f, quantiteParEtoiles = new[] { 6, 12, 18 }, prixOeufTroisEtoiles = 7.5f },
+            new ClientOeufs { nom = "Le Stockman Diner", lieu = "BatimentDiner", renommeeRequise = 10f, quantiteParEtoiles = new[] { 12, 18, 24 }, prixOeufTroisEtoiles = 8.5f },
+            new ClientOeufs { nom = "Le motel", lieu = "Motel", renommeeRequise = 25f, quantiteParEtoiles = new[] { 18, 24, 36 }, prixOeufTroisEtoiles = 9f, permisRequis = "Permis de vente alimentaire" },
+            new ClientOeufs { nom = "Le fast-food", lieu = "FastFood", renommeeRequise = 25f, quantiteParEtoiles = new[] { 18, 30, 42 }, prixOeufTroisEtoiles = 9f, permisRequis = "Permis de vente alimentaire" },
+            new ClientOeufs { nom = "La coopérative", lieu = "Cooperative", renommeeRequise = 40f, quantiteParEtoiles = new[] { 36, 48, 60 }, prixOeufTroisEtoiles = 9.5f, permisRequis = "Licence de grossiste" },
+            // (2026-12-04, Benjamin : « diversifie les endroits, ce sont les mêmes ; le quartier résidentiel… ») : chaque maison du quartier
+            // (« @quartier ») et des commerces de la ville
+            new ClientOeufs { nom = "Les habitants", lieu = "@quartier", renommeeRequise = 0f, quantiteParEtoiles = new[] { 6, 12, 18 }, prixOeufTroisEtoiles = 7f },
+            new ClientOeufs { nom = "La boulangerie", lieu = "BAKERY", renommeeRequise = 0f, quantiteParEtoiles = new[] { 6, 12, 18 }, prixOeufTroisEtoiles = 7.5f },
+            new ClientOeufs { nom = "Le café", lieu = "CAFE", renommeeRequise = 5f, quantiteParEtoiles = new[] { 6, 12, 24 }, prixOeufTroisEtoiles = 8f },
+            new ClientOeufs { nom = "La supérette", lieu = "GROCERY", renommeeRequise = 10f, quantiteParEtoiles = new[] { 12, 18, 24 }, prixOeufTroisEtoiles = 7.5f },
+            new ClientOeufs { nom = "La pizzeria", lieu = "PIZZA", renommeeRequise = 10f, quantiteParEtoiles = new[] { 12, 18, 24 }, prixOeufTroisEtoiles = 8f },
+            new ClientOeufs { nom = "Le saloon", lieu = "SALOON", renommeeRequise = 10f, quantiteParEtoiles = new[] { 6, 12, 18 }, prixOeufTroisEtoiles = 8.5f },
+            new ClientOeufs { nom = "Le Mint Bar", lieu = "MINT BAR", renommeeRequise = 15f, quantiteParEtoiles = new[] { 6, 12, 18 }, prixOeufTroisEtoiles = 8.5f },
+            new ClientOeufs { nom = "Le Grand Hotel", lieu = "GRAND HOTEL", renommeeRequise = 25f, quantiteParEtoiles = new[] { 18, 30, 42 }, prixOeufTroisEtoiles = 9.5f, permisRequis = "Permis de vente alimentaire" },
         };
+        // LES PERMIS DE VENTE (2026-12-04, Benjamin : « la renommée ne suffit pas pour débloquer les autres paliers : à un moment donné, le
+        // joueur va devoir avoir le permis ET la bonne renommée » ; « au bureau du comté ») : vendus par l'employé du bureau du comté
+        // (BureauDuComte), au prix officiel, seulement avec la renommée requise.
+        [System.Serializable]
+        public class PermisVente
+        {
+            [Tooltip("Son nom (au guichet ; c'est aussi ce qu'écrit « Permis Requis » d'un client).")]
+            public string nom = "Permis";
+            [Tooltip("Son prix ($).")]
+            [Min(0)] public int prix = 500;
+            [Tooltip("La renommée qu'il faut pour que le comté le délivre.")]
+            [Range(0f, 100f)] public float renommeeRequise = 20f;
+            [Tooltip("Ce qu'il permet (affiché au guichet).")]
+            public string description = "";
+        }
+        [Header("Le bureau du comté (permis de vente)")]
+        public PermisVente[] permisVente =
+        {
+            new PermisVente { nom = "Permis de vente alimentaire", prix = 800, renommeeRequise = 20f, description = "Vendre tes œufs aux restaurants et aux hôtels." },
+            new PermisVente { nom = "Licence de grossiste", prix = 3000, renommeeRequise = 40f, description = "Vendre en gros aux magasins et à la coopérative." },
+        };
+        [Tooltip("Le bâtiment du bureau du comté : le nom (ou un morceau du nom) d'un objet de la carte ; l'employé se tient devant.")]
+        public string lieuBureauComte = "CITY HALL";
+        [Tooltip("L'employé du bureau du comté (son menu : MenuBureauComte). Rempli tout seul dans l'éditeur.")]
+        public GameObject employeBureauComte;
         [Tooltip("Les commandes arrivent de cette heure à celle-ci (de, à).")]
         public Vector2 heuresCommandes = new Vector2(7f, 18f);
-        [Tooltip("Une nouvelle offre toutes les tant d'heures du jeu (1 h du jeu = 30 s).")]
-        [Min(0.25f)] public float heuresEntreCommandes = 2f;
-        [Tooltip("Au plus tant d'offres et de commandes en même temps.")]
-        [Min(1)] public int commandesMax = 3;
+        [Tooltip("Il y a toujours une offre de chaque niveau (1★, 2★, 3★) : quand celle d'un niveau part (acceptée, refusée, pas acceptée à temps), la suivante de ce niveau arrive au bout de tant d'heures du jeu (1 h du jeu = 37,5 s).")]
+        [Min(0.25f)] public float heuresEntreCommandes = 1f;
         [Tooltip("Une offre pas acceptée en tant d'heures du jeu s'en va.")]
         [Min(0.25f)] public float heuresPourAccepter = 3f;
-        [Tooltip("Le prix d'un client à 1, 2 et 3 étoiles : × ça.")]
-        public float[] partPrixParEtoiles = { 0.75f, 0.88f, 1f };
+        // LES ÉTOILES CLASSENT LA MISSION (2026-12-04, Benjamin : « les missions 3 étoiles où il y a de l'argent++ sont faciles, parfois
+        // proches » ; « les étoiles catégorisent les missions ») : ce qui paie, c'est ce qui rend dur (loin, peu de temps, beaucoup
+        // d'œufs, les Hill). Chaque tableau : 1★, 2★, 3★. Chiffres fictifs, à régler.
+        [Tooltip("Les tranches de distance (m du ranch, à vol d'oiseau) : 1★ de la 1re valeur à la 2e, 2★ de la 2e à la 3e, 3★ au-delà. Un client ne donne que les missions de sa tranche. [F8] > Commandes : la distance de chacun.")]
+        public float[] distanceMinParEtoiles = { 0f, 250f, 500f };
+        // (2026-12-04, Benjamin : « quand le joueur arrive à x renommée, il n'a que les missions niveau 2 et 3 »)
+        [Tooltip("À partir de cette renommée, plus de missions 1★ : seulement des 2★ et des 3★ (l'offre 1★ qui attendait s'en va ; une 1★ déjà acceptée se livre). 101 : jamais.")]
+        [Range(0f, 101f)] public float renommeeSans1Etoile = 40f;
+        [Tooltip("Le temps pour livrer = ces heures (prendre les œufs, charger) + …")]
+        public float[] heuresPreparationParEtoiles = { 2f, 1.5f, 1f };
+        [Tooltip("… + le trajet (un aller) × ça : large à 1★, serré à 3★.")]
+        public float[] margeTrajetParEtoiles = { 4f, 2.5f, 1.6f };
+        [Tooltip("Le trajet estimé : la distance à vol d'oiseau × ça (les routes font des détours).")]
+        [Min(1f)] public float detourRoute = 1.4f;
+        [Tooltip("Le trajet estimé : la vitesse moyenne du véhicule (km/h).")]
+        [Min(5f)] public float vitesseTrajetKmh = 40f;
+        [Tooltip("Le prix de l'œuf : × ça selon les étoiles de la mission.")]
+        public float[] prixParEtoiles = { 0.75f, 1f, 1.35f };
+        [Tooltip("Le prix de l'œuf : + cette part par kilomètre entre le ranch et le client (0,3 : +30 % à 1 km).")]
+        [Min(0f)] public float bonusPrixParKm = 0.3f;
+        [Tooltip("Le prix de l'œuf : + cette part quand la mission est gardée par les Hill.")]
+        [Min(0f)] public float bonusPrixGardee = 0.25f;
+        [Tooltip("La chance qu'une mission à 1★, 2★, 3★ soit GARDÉE par des Hill devant chez le client.")]
+        public float[] chanceGardeeParEtoiles = { 0f, 0.25f, 0.6f };
         [Tooltip("Renommée gagnée pour une commande livrée complète, à l'heure.")]
-        [Min(0f)] public float renommeeCommandeReussie = 2f;
+        [Min(0f)] public float renommeeCommandeReussie = 3f;   // (2026-12-04, Benjamin : « on en gagne 3, et si on perd, c'est 2 »)
         [Tooltip("Renommée perdue pour une commande ratée (l'heure passée sans tout livrer).")]
-        [Min(0f)] public float renommeeCommandeRatee = 3f;
+        [Min(0f)] public float renommeeCommandeRatee = 2f;
         // (2026-12-03, Benjamin : « sur certaines commandes, des Hill qui attendent, qui nous gênent ; quelque chose pour les contourner ») :
         // l'entrée de derrière (trouvée toute seule, ou un objet « Livraison arrière » près du bâtiment) et ne pas se faire voir
-        [Tooltip("La chance qu'une commande soit GARDÉE par des Hill devant chez le client.")]
-        [Range(0f, 1f)] public float chanceCommandeGardee = 0.35f;
         [Tooltip("Combien de Hill gardent une livraison (pris dans « Hommes Gardes »).")]
         [Range(1, 4)] public int gardesParCommande = 2;
         [Tooltip("Les Hill qui gardent les livraisons. Rempli tout seul dans l'éditeur (Hoyt, Lyle, Rhett, Zeke, Burl et Cash Hill).")]
@@ -940,6 +1024,12 @@ namespace Ranch
                     UnityEditor.EditorUtility.SetDirty(this);
                 }
             }
+            // (2026-12-04) l'employé du bureau du comté (créé par l'éditeur : EmployeComte)
+            if (!employeBureauComte)
+            {
+                employeBureauComte = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Ranch/Prefabs/NPC/PnjEmployeComte.prefab");
+                if (employeBureauComte) UnityEditor.EditorUtility.SetDirty(this);
+            }
             if (!modeleBovin)
             {
                 modeleBovin = UnityEditor.AssetDatabase.LoadAssetAtPath<Bovin>("Assets/Ranch/Prefabs/Animaux/Bovin.prefab");
@@ -947,8 +1037,18 @@ namespace Ranch
             }
             if (!modeleGrange)
             {
-                modeleGrange = UnityEditor.AssetDatabase.LoadAssetAtPath<Grange>("Assets/Ranch/Prefabs/Ferme/Grange.prefab");
+                // (2026-12-04) la Grange est sur l'enfant « Stock » du prefab, pas sur sa racine : LoadAssetAtPath<Grange> ne la trouvait pas
+                // (2026-12-04) la grange compacte d'abord (outil « Grange compacte »), sinon la grande
+                var prefabGrange = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Ranch/Prefabs/Ferme/GrangeCompacte.prefab");
+                if (!prefabGrange) prefabGrange = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Ranch/Prefabs/Ferme/Grange.prefab");
+                modeleGrange = prefabGrange ? prefabGrange.GetComponentInChildren<Grange>(true) : null;
                 if (modeleGrange) UnityEditor.EditorUtility.SetDirty(this);
+            }
+            // (2026-12-04, Benjamin : « ma brouette n'est pas enregistrée » : sauvée, mais rien pour la recréer sur la carte principale)
+            if (!modeleBrouette)
+            {
+                modeleBrouette = UnityEditor.AssetDatabase.LoadAssetAtPath<Brouette>("Assets/Ranch/Prefabs/Objets/Brouette.prefab");
+                if (modeleBrouette) UnityEditor.EditorUtility.SetDirty(this);
             }
             if (!modeleEcurie)
             {

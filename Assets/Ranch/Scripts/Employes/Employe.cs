@@ -978,15 +978,23 @@ namespace Ranch
                 ou.Reserver(pris, seau, this);   // (sa case lui reste gardée : 2026-12-03)
                 seau.Porter(Main);
                 Seau = seau;
+                origineSeau = ou;
             }
             yield return Attendre(0.3f, () => false);
             ou.Ouvert = false;
         }
 
-        // Il range son seau dans sa réserve (ou l'armoire la plus proche qui a de la place).
+        // (2026-12-04, Benjamin : « je veux qu'il remette un objet là où il l'a pris ») : le rangement d'où il a pris son seau, son sac,
+        // son panier ; sa case lui y est gardée (Stockage.Reserver). Plus là ou plein : comme avant.
+        Stockage origineSeau, origineSac;
+
+        static Stockage LaOuIlLAPris(Stockage origine, IObjetInventaire objet) =>
+            origine && objet != null && origine.CaseLibrePour(objet) >= 0 ? origine : null;
+
+        // Il range son seau là où il l'a pris (sinon dans sa réserve, ou l'armoire la plus proche qui a de la place).
         IEnumerator RangerSeau()
         {
-            var ou = OuRanger();
+            var ou = LaOuIlLAPris(origineSeau, Seau) ?? OuRanger();
             if (!ou)
             {
                 prochainRangement = Time.time + 5f;
@@ -1002,6 +1010,7 @@ namespace Ranch
             {
                 ou.Remplacer(ou.CaseLibrePour(Seau), Seau);
                 Seau = null;
+                origineSeau = null;
             }
             else prochainRangement = Time.time + 5f;
             yield return Attendre(0.3f, () => false);
@@ -1020,7 +1029,8 @@ namespace Ranch
             {
                 var seau = Seau;
                 Seau = null;
-                var libre = OuRanger();
+                var libre = LaOuIlLAPris(origineSeau, seau) ?? OuRanger();
+                origineSeau = null;
                 if (libre && libre.CaseLibrePour(seau) >= 0) libre.Remplacer(libre.CaseLibrePour(seau), seau);
                 else seau.PoserA(transform.position + transform.right * 0.6f, transform.eulerAngles.y);
             }
@@ -1035,7 +1045,8 @@ namespace Ranch
             }
             if (sac)
             {
-                var libre = OuRanger(RangementDe(TypeTache.Graines));
+                var libre = LaOuIlLAPris(origineSac, sac) ?? OuRanger(RangementDe(TypeTache.Graines));
+                origineSac = null;
                 if (libre && libre.CaseLibrePour(sac) >= 0) libre.Remplacer(libre.CaseLibrePour(sac), sac);
                 else sac.PoserA(transform.position + transform.forward * 0.6f, transform.eulerAngles.y);
                 sac = null;
@@ -1308,6 +1319,7 @@ namespace Ranch
                     armoire.Reserver(place, nouveau, this);   // (sa case lui reste gardée)
                     nouveau.Porter(Main);
                     sac = nouveau;
+                    origineSac = armoire;
                 }
                 yield return Attendre(0.3f, () => false);
                 armoire.Ouvert = false;
@@ -1336,6 +1348,7 @@ namespace Ranch
             {
                 Destroy(sac.gameObject);
                 sac = null;
+                origineSac = null;
             }
             else if (sac) yield return BougerObjet(sac.transform, null, Quaternion.identity, 0.4f);
         }
@@ -1344,8 +1357,6 @@ namespace Ranch
 
         Panier panier;
         Stockage coffreDuPanier;
-        // Où il range ce panier une fois plein (ou quand il n'y a plus d'œufs) : le rangement choisi par le joueur pour la tâche.
-        Stockage depotDuPanier;
         public Panier Panier => panier;
 
         IEnumerator Ramasser(TacheEmploye tache)
@@ -1385,7 +1396,6 @@ namespace Ranch
                     vide.Porter(Main);
                     panier = vide;
                     coffreDuPanier = coffre;
-                    depotDuPanier = tache.Depot;
                 }
                 yield return Attendre(0.3f, () => false);
                 coffre.Ouvert = false;
@@ -1423,18 +1433,17 @@ namespace Ranch
             }
         }
 
-        // Il range son panier là où le joueur l'a choisi (le rangement des œufs de la tâche) ; sinon là d'où il l'a pris, ou dans un
-        // rangement d'une de ses tâches des œufs ; tous pleins : il le pose à ses pieds.
+        // Il range son panier LÀ OÙ IL L'A PRIS (2026-12-04, Benjamin : « je veux qu'il remette un objet là où il l'a pris » ; avant : dans
+        // le rangement des œufs choisi au PC) ; sinon dans un rangement d'une de ses tâches des œufs ; tous pleins : à ses pieds.
         IEnumerator RangerPanier()
         {
-            var coffre = depotDuPanier && depotDuPanier.CaseLibrePour(panier) >= 0 ? depotDuPanier : coffreDuPanier;
+            var coffre = LaOuIlLAPris(coffreDuPanier, panier);
             if (!coffre || coffre.CaseLibrePour(panier) < 0)
             {
                 coffre = null;
                 foreach (var t in taches)
                     if (t.TypeConnu && t.type == TypeTache.Oeufs)
                     {
-                        if (t.Depot && t.Depot.CaseLibrePour(panier) >= 0) { coffre = t.Depot; break; }
                         if (t.Rangement && t.Rangement.CaseLibrePour(panier) >= 0) { coffre = t.Rangement; break; }
                     }
             }
@@ -1456,7 +1465,6 @@ namespace Ranch
                 coffre.Remplacer(place, panier);
                 panier = null;
                 coffreDuPanier = null;
-                depotDuPanier = null;
             }
             yield return Attendre(0.3f, () => false);
             coffre.Ouvert = false;
@@ -1646,7 +1654,7 @@ namespace Ranch
             if (ouvertParLui)
             {
                 Regarder(portail.Milieu);
-                portail.Ouvrir();
+                portail.OuvrirPar(this);   // (2026-12-04 : les bêtes ne sortent pas par elle ; refermée seule s'il s'éloigne)
                 yield return Attendre(1.2f, () => false);
             }
             yield return MarcherDroit(apres, () => false, false);
@@ -1662,7 +1670,8 @@ namespace Ranch
             bool ouverteParLui = !barriere.Ouverte;
             if (ouverteParLui)
             {
-                barriere.Ouvrir();
+                if (barriere is Barriere b) b.OuvrirPar(this);   // (2026-12-04 : les bêtes ne sortent pas par elle ; refermée seule s'il s'éloigne)
+                else barriere.Ouvrir();
                 yield return Attendre(0.8f, () => false);
             }
             // À travers la barrière ouverte : tout droit.

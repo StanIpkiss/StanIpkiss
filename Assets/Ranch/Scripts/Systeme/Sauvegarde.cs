@@ -303,6 +303,8 @@ namespace Ranch
             public float racketHillLibreA = -1f;
             // (2026-12-03) les commandes d'œufs (CommandesOeufs : offres, commandes, étoiles des clients) ; vide : ancienne partie
             public string commandesOeufs;
+            // (2026-12-04) les permis de vente obtenus au bureau du comté (BureauDuComte) ; vide : ancienne partie, aucun
+            public List<string> permisVente = new List<string>();
             // (2026-12-02) le repère posé sur la carte du téléphone (x, y, z ; null : aucun) et son nom
             public float[] repereCarte;
             public string repereCarteNom;
@@ -958,6 +960,7 @@ namespace Ranch
                 boucleClans = BoucleClans.Sauver(),
                 racketHillLibreA = PatrouilleClan.RacketLibreA,
                 commandesOeufs = CommandesOeufs.Sauver(),
+                permisVente = BureauDuComte.Sauver(),
                 repereCarte = CarteTelephone.Instantane(),
                 repereCarteNom = CarteTelephone.NomRepere,
                 messagesRecus = TelephoneJoueur.MessagesRecus(),
@@ -1009,7 +1012,7 @@ namespace Ranch
                 var batiment = element.GetComponent<BatimentAchete>();
                 if (batiment)
                 {
-                    var grangeAchetee = element.GetComponent<Grange>();
+                    var grangeAchetee = element.GetComponentInChildren<Grange>(true);   // (le prefab Grange la porte sur son enfant « Stock »)
                     partie.batimentsAchetes.Add(new BatimentSauve
                     {
                         type = batiment.Type, nom = element.name, position = element.transform.position, rotationY = element.transform.eulerAngles.y,
@@ -1043,7 +1046,7 @@ namespace Ranch
                 });
             }
             foreach (var b in Barriere.Toutes)
-                if (b) partie.barrieres.Add(new BarriereSauvee { chemin = CheminDe(b.transform), position = b.transform.position, ouverte = b.Ouverte });
+                if (b) partie.barrieres.Add(new BarriereSauvee { chemin = CheminDe(b.transform), position = b.transform.position, ouverte = b.Ouverte && !b.OuverteParUnEmploye });   // (2026-12-04 : celle d'un salarié est sauvée fermée)
             SauverPoules(partie);
             foreach (var panneau in FindObjectsByType<PanneauTerrain>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (panneau.Achete) partie.terrainsAchetes.Add(panneau.name);
@@ -1238,6 +1241,7 @@ namespace Ranch
             BoucleClans.Restaurer(partie.boucleClans);
             PatrouilleClan.RacketLibreA = partie.racketHillLibreA;
             CommandesOeufs.Restaurer(partie.commandesOeufs);
+            BureauDuComte.Restaurer(partie.permisVente);
             CarteTelephone.Restaurer(partie.repereCarte, partie.repereCarteNom);
             TelephoneJoueur.Restaurer(partie.messagesRecus, partie.messagesLus);
             Objectifs.RestaurerCachees(partie.tachesCachees);
@@ -1297,7 +1301,7 @@ namespace Ranch
                     Debug.LogWarning($"Ranch : sauvegarde : pas de modèle pour le bâtiment acheté « {sauve.nom} » ({sauve.type} : ReglagesRanch) : non recréé.", this);
                     continue;
                 }
-                var grangeRecreee = batiment.GetComponent<Grange>();
+                var grangeRecreee = batiment.GetComponentInChildren<Grange>(true);
                 if (grangeRecreee) RestaurerLot(grangeRecreee.Contenu, sauve.stock);
             }
             // Plusieurs zones du même nom (2026-11-18 : 14 « Zone de ton terrain » en double dans la carte ; chaque ligne sauvée était
@@ -2043,7 +2047,11 @@ namespace Ranch
                 else if (type == TypeObjet.Brouette || type == TypeObjet.BrouetteMoyenne)
                 {
                     var b = brouettes.Count > 0 ? brouettes[0] : inventaireJoueur.NouvelleBrouette(false);
-                    if (!b) continue; // pas de brouette modèle dans cette scène
+                    if (!b)
+                    {
+                        Debug.LogWarning("Ranch : sauvegarde : une brouette sauvée n'a pas pu être recréée (pas de modèle : ReglagesRanch › Modele Brouette).", this);
+                        continue;
+                    }
                     brouettes.Remove(b);
                     b.DefinirMoyenne(type == TypeObjet.BrouetteMoyenne);
                     RestaurerLot(b.Contenu, sauve.lot);

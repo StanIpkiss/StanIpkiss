@@ -70,9 +70,10 @@ namespace Ranch
             new Fiche
             {
                 type = TypeBatiment.Grange, nom = "Grange", nomAuPC = "la grange",
-                description = "Le stock de foin, avec la place de la brouette et celle du pick-up.",
+                description = "Le stock de foin, avec la place de la brouette.",
                 composant = typeof(GrangeAchetee),
-                modele = r => r.modeleGrange ? r.modeleGrange.gameObject : null, image = r => r.imageGrange,
+                modele = r => r.modeleGrange ? r.modeleGrange.transform.root.gameObject : null,   // (la Grange est sur l'enfant « Stock » : tout le prefab)
+                image = r => r.imageGrange,
             },
             // (2026-12-02, Docs/BoucleJouable.md) l'écurie de l'éleveur de chevaux : ses box
             new Fiche

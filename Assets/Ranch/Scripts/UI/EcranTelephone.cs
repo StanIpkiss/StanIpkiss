@@ -16,7 +16,7 @@ namespace Ranch
     // Créé tout seul (un canvas par-dessus le jeu) ; polices et formes de StyleRanch ; sons de l'interface (survol, clic).
     public class EcranTelephone : MonoBehaviour
     {
-        enum Page { Accueil, Taches, Contacts, Conversation, Carte, Commandes }
+        enum Page { Accueil, Taches, Contacts, Conversation, Carte, Commandes, Reputation }
 
         const float Largeur = 330f, Hauteur = 560f, Marge = 40f, DureeFondu = 0.2f;
         // (2026-12-02) la page Carte : le téléphone passe à l'HORIZONTALE, au milieu de l'écran, en grand (Benjamin : « il faut que le
@@ -28,6 +28,9 @@ namespace Ranch
         static readonly Color CouleurCommandes = new Color(0.86f, 0.62f, 0.34f, 1f), Etoile = new Color(1f, 0.8f, 0.25f, 1f), EtoileVide = new Color(1f, 1f, 1f, 0.18f);
         Image pastilleCommandes;
         int signatureCommandes = -1;
+        // (2026-12-04) l'appli Réputation : la renommée et le respect des trois clans ; violet, une étoile d'or
+        static readonly Color CouleurReputation = new Color(0.42f, 0.32f, 0.62f, 1f), Rail = new Color(0f, 0f, 0f, 0.55f);
+        int signatureReputation = -1;
         CarteTelephone carte;
         Image coque;
         float horizontal;      // 0 : debout dans le coin ; 1 : couché au milieu
@@ -120,8 +123,9 @@ namespace Ranch
             foreach (var kv in pages) kv.Value.gameObject.SetActive(kv.Key == p);
             barre.gameObject.SetActive(p != Page.Accueil);
             titre.text = p == Page.Taches ? Langue.T("Tâches") : p == Page.Contacts ? Langue.T("Contacts") : p == Page.Conversation ? contact
-                : p == Page.Carte ? Langue.T("Carte") : p == Page.Commandes ? Langue.T("Commandes") : "";
+                : p == Page.Carte ? Langue.T("Carte") : p == Page.Commandes ? Langue.T("Commandes") : p == Page.Reputation ? Langue.T("Réputation") : "";
             if (p == Page.Commandes) { signatureCommandes = -1; CommandesOeufs.OffresVues(); }
+            if (p == Page.Reputation) signatureReputation = -1;
             bullesAffichees = -1;
             if (p == Page.Contacts) RemplirContacts();
             if (p == Page.Carte && carte)
@@ -183,6 +187,7 @@ namespace Ranch
             pages[Page.Conversation] = NouvellePage("Conversation", -104f);
             pages[Page.Carte] = NouvellePage("Carte", -104f);
             pages[Page.Commandes] = NouvellePage("Commandes", -104f);
+            pages[Page.Reputation] = NouvellePage("Réputation", -104f);
             carte = pages[Page.Carte].gameObject.AddComponent<CarteTelephone>();
             carte.Construire(pages[Page.Carte]);
             Aller(Page.Accueil);
@@ -258,6 +263,13 @@ namespace Ranch
             }
             pastilleCommandes = Pastille(appCommandes.transform, new Vector2(42f, 42f));
             appCommandes.onClick.AddListener(() => Aller(Page.Commandes));
+            // Réputation (2026-12-04, Benjamin : « une icône avec les infos de la renommée et le respect des clans ») : une étoile d'or
+            var appReputation = Application(accueil, "Réputation", CouleurReputation, new Vector2(-62f, -320f));
+            var etoile = FabriqueUI.Panneau(appReputation.transform, "Etoile", StyleRanch.Or);
+            etoile.sprite = IconesBoucher.Etoile();
+            etoile.preserveAspect = true;
+            FabriqueUI.Placer(etoile.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(58f, 58f));
+            appReputation.onClick.AddListener(() => Aller(Page.Reputation));
         }
 
         // Une icône d'application : un carré arrondi coloré (cliquable) et son nom dessous.
@@ -429,6 +441,110 @@ namespace Ranch
             else if (page == Page.Conversation) MettreAJourConversation();
             else if (page == Page.Carte && carte) carte.MettreAJour();
             else if (page == Page.Commandes) MettreAJourCommandes();
+            else if (page == Page.Reputation) MettreAJourReputation();
+        }
+
+        // ───── L'appli Réputation (2026-12-04, Benjamin : « une icône dans le téléphone avec les infos de la renommée et le respect des
+        // clans ») : en haut la RENOMMÉE (toute la ville : son palier, sa valeur sur 100, le rail en or avec un trait par palier, le palier
+        // suivant et combien il manque) ; dessous le RESPECT de chaque clan (son nom dans sa couleur, son palier et sa valeur de −100 à
+        // +100, le rail rempli depuis le milieu). Refaite quand une valeur change (au point près). ─────
+        void MettreAJourReputation()
+        {
+            float renommee = Renommee.ValeurDe(null);
+            float plafond = PlafondRenommee.Valeur;
+            int signature = Mathf.RoundToInt(renommee) * 1009 + Mathf.RoundToInt(plafond);
+            foreach (var clan in Clans.Tous) signature = signature * 211 + Mathf.RoundToInt(StatutSocial.ValeurDe(null, clan)) + 100;
+            if (signature == signatureReputation) return;
+            signatureReputation = signature;
+            var page = pages[Page.Reputation];
+            for (int i = page.childCount - 1; i >= 0; i--) Destroy(page.GetChild(i).gameObject);
+
+            // LA RENOMMÉE
+            TexteEn(page, Langue.T("Renommée"), 22, StyleRanch.Or, StyleRanch.Titre, 0f, TextAnchor.UpperLeft);
+            TexteEn(page, $"{renommee:0} / 100", 20, Blanc, StyleRanch.Grasse, 0f, TextAnchor.UpperRight);
+            int palier = Renommee.PalierDe(renommee);
+            TexteEn(page, Langue.T(Renommee.NomPalier(palier)), 24, Blanc, StyleRanch.Grasse, -30f, TextAnchor.UpperLeft);
+            var rail = RailEn(page, -84f, 12f);
+            Remplir(rail, 0f, renommee / Renommee.Maximum, StyleRanch.Or);
+            foreach (float s in Renommee.Seuils) Trait(rail, s / Renommee.Maximum, StyleRanch.Creme);
+            // (2026-12-04) le PLAFOND (ce qu'il possède : PlafondRenommee) : au-delà, le rail est grisé ; un cadenas à la limite
+            if (plafond < Renommee.Maximum - 0.01f)
+            {
+                Remplir(rail, plafond / Renommee.Maximum, 1f, new Color(0.55f, 0.55f, 0.55f, 0.55f));
+                var cadenas = BarreRenommee.Cadenas(rail, 20f, StyleRanch.CremeClair);
+                cadenas.anchorMin = cadenas.anchorMax = new Vector2(plafond / Renommee.Maximum, 1f);
+                cadenas.pivot = new Vector2(0.5f, 0f);
+                cadenas.anchoredPosition = new Vector2(0f, 3f);
+            }
+            var seuils = Renommee.Seuils;
+            if (palier < seuils.Length && palier < Renommee.Paliers.Length - 1)
+                TexteEn(page, string.Format(Langue.T("Prochain palier : {0} à {1} (encore {2})"), Langue.T(Renommee.NomPalier(palier + 1)),
+                    seuils[palier].ToString("0"), Mathf.CeilToInt(seuils[palier] - renommee)), 17, Gris, StyleRanch.Moyenne, -104f, TextAnchor.UpperLeft);
+
+            // LE RESPECT DES CLANS
+            var separation = FabriqueUI.Panneau(page, "Separation", Ligne);
+            Haut(separation.rectTransform, -138f, 2f);
+            TexteEn(page, Langue.T("Clans"), 22, Blanc, StyleRanch.Titre, -150f, TextAnchor.UpperLeft);
+            float y = -190f;
+            foreach (var clan in Clans.Tous)
+            {
+                float v = StatutSocial.ValeurDe(null, clan);
+                TexteEn(page, Clans.Nom(clan), 20, Clans.Couleur(clan), StyleRanch.Grasse, y, TextAnchor.UpperLeft);
+                TexteEn(page, $"{Clans.NomPalier(Clans.PalierDe(v))} · {(v > 0f ? "+" : "")}{v:0}", 18, Blanc, StyleRanch.Moyenne, y + 1f, TextAnchor.UpperRight);
+                var railClan = RailEn(page, y - 34f, 10f);
+                float part = Mathf.Clamp(v, -100f, 100f) / 200f;
+                Remplir(railClan, Mathf.Min(0.5f, 0.5f + part), Mathf.Max(0.5f, 0.5f + part), Clans.Couleur(clan));
+                Trait(railClan, 0.5f, StyleRanch.Creme);
+                y -= 72f;
+            }
+        }
+
+        // Un texte d'une ligne en haut de la page, à cette hauteur, aligné à gauche ou à droite.
+        static TextMeshProUGUI TexteEn(RectTransform page, string texte, int taille, Color couleur, TMP_FontAsset police, float y, TextAnchor alignement)
+        {
+            var t = FabriqueUI.Texte(page, "Texte", "", taille, alignement, couleur);
+            t.text = texte;   // (déjà traduit)
+            t.font = police;
+            Haut(t.rectTransform, y, taille + 8f);
+            return t;
+        }
+
+        // Un rail (fond sombre) sur toute la largeur de la page, à cette hauteur.
+        static RectTransform RailEn(RectTransform page, float y, float epaisseur)
+        {
+            var fond = FabriqueUI.Panneau(page, "Rail", Rail);
+            Haut(fond.rectTransform, y, epaisseur);
+            return fond.rectTransform;
+        }
+
+        // Le rail rempli de `de` à `a` (0 à 1 de sa longueur).
+        static void Remplir(RectTransform rail, float de, float a, Color couleur)
+        {
+            if (a - de <= 0.001f) return;
+            var r = FabriqueUI.Panneau(rail, "Rempli", couleur).rectTransform;
+            r.anchorMin = new Vector2(Mathf.Clamp01(de), 0f);
+            r.anchorMax = new Vector2(Mathf.Clamp01(a), 1f);
+            r.offsetMin = r.offsetMax = Vector2.zero;
+        }
+
+        // Un petit trait vertical sur le rail, à cet endroit (0 à 1) : un palier, le milieu.
+        static void Trait(RectTransform rail, float ou, Color couleur)
+        {
+            var r = FabriqueUI.Panneau(rail, "Trait", couleur).rectTransform;
+            r.anchorMin = r.anchorMax = new Vector2(Mathf.Clamp01(ou), 0.5f);
+            r.pivot = new Vector2(0.5f, 0.5f);
+            r.anchoredPosition = Vector2.zero;
+            r.sizeDelta = new Vector2(2f, rail.sizeDelta.y + 6f);
+        }
+
+        // Sur toute la largeur de la page, en haut, à cette hauteur.
+        static void Haut(RectTransform r, float y, float hauteur)
+        {
+            r.anchorMin = new Vector2(0f, 1f);
+            r.anchorMax = new Vector2(1f, 1f);
+            r.pivot = new Vector2(0.5f, 1f);
+            r.anchoredPosition = new Vector2(0f, y);
+            r.sizeDelta = new Vector2(0f, hauteur);
         }
 
         // ───── L'appli Commandes (2026-12-03, Benjamin : « il faut du jeu dans la vente » ; validé : les commandes, la renommée, les
@@ -438,34 +554,39 @@ namespace Ranch
         {
             var liste = CommandesOeufs.Commandes;
             int signature = liste.Count * 7919;
-            foreach (var c in liste) signature = signature * 31 + c.id * 13 + c.livres * 7 + (c.acceptee ? 1 : 0) + (c.gardee ? 5 : 0) + CommandesOeufs.Etoiles(c.client) * 3;
+            foreach (var c in liste) signature = signature * 31 + c.id * 13 + c.livres * 7 + (c.acceptee ? 1 : 0) + c.Etoiles * 3;
             if (signature == signatureCommandes) return;
             signatureCommandes = signature;
-            var page = pages[Page.Commandes];
+            // (2026-12-04 : une offre de chaque niveau en permanence, plus les commandes acceptées : plus de 3 cartes, la page défile à
+            // la molette ; les commandes acceptées d'abord, puis les offres de 1★ à 3★)
+            var page = ContenuDefilant(pages[Page.Commandes]);
             for (int i = page.childCount - 1; i >= 0; i--) Destroy(page.GetChild(i).gameObject);
+            var triee = new List<CommandesOeufs.Commande>(liste);
+            triee.Sort((a, b) => a.acceptee != b.acceptee ? (a.acceptee ? -1 : 1) : a.Etoiles != b.Etoiles ? a.Etoiles.CompareTo(b.Etoiles) : a.id.CompareTo(b.id));
             if (liste.Count == 0)
             {
+                page.sizeDelta = new Vector2(0f, 60f);
                 var vide = FabriqueUI.Texte(page, "Vide", Langue.T("Aucune commande"), 20, TextAnchor.UpperCenter, Gris);
                 vide.font = StyleRanch.Courante;
                 FabriqueUI.Placer(vide.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(280f, 30f));
                 return;
             }
             float y = 0f;
-            foreach (var c in liste)
+            foreach (var c in triee)
             {
-                const float h = 118f;
+                float h = c.acceptee ? 92f : 118f;   // (acceptée : pas de boutons, plus petite)
                 var carte = FabriqueUI.Panneau(page, "Commande", c.acceptee ? new Color(0.18f, 0.24f, 0.2f, 1f) : Bulle);
                 carte.sprite = StyleRanch.Relief(290f, h, 14f, Color.white, Color.white, Color.white, 0f);
                 var r = carte.rectTransform;
                 r.anchorMin = new Vector2(0f, 1f); r.anchorMax = new Vector2(1f, 1f); r.pivot = new Vector2(0.5f, 1f);
                 r.anchoredPosition = new Vector2(0f, -y);
                 r.sizeDelta = new Vector2(0f, h);
-                // le client et ses étoiles
+                // le client et les étoiles de la mission (2026-12-04 : 1★ facile … 3★ dure)
                 var nom = FabriqueUI.Texte(r, "Client", Langue.T(c.client), 21, TextAnchor.UpperLeft, Blanc);
                 nom.font = StyleRanch.Grasse;
                 FabriqueUI.Placer(nom.rectTransform, new Vector2(0f, 1f), new Vector2(12f, -8f), new Vector2(190f, 26f));
                 nom.rectTransform.pivot = new Vector2(0f, 1f);
-                int etoiles = CommandesOeufs.Etoiles(c.client);
+                int etoiles = c.Etoiles;
                 for (int k = 0; k < 3; k++)
                 {
                     var e = FabriqueUI.Panneau(r, "Etoile", k < etoiles ? Etoile : EtoileVide);
@@ -474,17 +595,7 @@ namespace Ranch
                     FabriqueUI.Placer(e.rectTransform, new Vector2(1f, 1f), new Vector2(-14f - (2 - k) * 22f, -10f), new Vector2(20f, 20f));
                     e.rectTransform.pivot = new Vector2(1f, 1f);
                 }
-                // (2026-12-03) gardée par des Hill : leur icône (un rond rouge, « H ») à côté des étoiles
-                if (c.gardee)
-                {
-                    var hill = FabriqueUI.Panneau(r, "Hill", Rouge);
-                    hill.sprite = StyleRanch.Relief(24f, 24f, 12f, Color.white, new Color(0.85f, 0.85f, 0.85f), new Color(0f, 0f, 0f, 0.4f), 0.2f);
-                    FabriqueUI.Placer(hill.rectTransform, new Vector2(1f, 1f), new Vector2(-84f, -8f), new Vector2(24f, 24f));
-                    hill.rectTransform.pivot = new Vector2(1f, 1f);
-                    var lettre = FabriqueUI.Texte(hill.transform, "H", "H", 15, TextAnchor.MiddleCenter, Blanc);
-                    lettre.font = StyleRanch.Grasse;
-                    FabriqueUI.Etirer(lettre.rectTransform);
-                }
+                // (2026-12-04, Benjamin : « je ne veux pas que le joueur soit notifié des Hill dans les missions » : plus d'icône des Hill)
                 // la quantité, le prix, le total
                 var detail = FabriqueUI.Texte(r, "Detail", string.Format(Langue.T("{0} œufs · {1} $ l'œuf · {2} $"), c.quantite, c.prixOeuf.ToString("0.#"), c.Total),
                     18, TextAnchor.UpperLeft, Blanc);
@@ -494,7 +605,7 @@ namespace Ranch
                 // l'heure : à accepter avant / à livrer avant
                 string quand = c.acceptee
                     ? string.Format(Langue.T("Livré {0}/{1} · avant {2}"), c.livres, c.quantite, Temps.FormatHeure(c.echeance % 24f))
-                    : string.Format(Langue.T("Répondre avant {0}"), Temps.FormatHeure(c.offreJusqua % 24f));
+                    : string.Format(Langue.T("Livrer en {0} h · répondre avant {1}"), c.delai.ToString("0.#"), Temps.FormatHeure(c.offreJusqua % 24f));
                 var heureTexte = FabriqueUI.Texte(r, "Heure", quand, 17, TextAnchor.UpperLeft, c.acceptee ? Vert : Gris);
                 heureTexte.font = StyleRanch.Moyenne;
                 FabriqueUI.Placer(heureTexte.rectTransform, new Vector2(0f, 1f), new Vector2(12f, -62f), new Vector2(270f, 22f));
@@ -517,6 +628,31 @@ namespace Ranch
                 }
                 y += h + 10f;
             }
+            page.sizeDelta = new Vector2(0f, y);
+        }
+
+        // Le contenu d'une page qui défile à la molette (fait une fois : la page masque ce qui dépasse).
+        static RectTransform ContenuDefilant(RectTransform page)
+        {
+            var defile = page.GetComponent<ScrollRect>();
+            if (defile && defile.content) return defile.content;
+            for (int i = page.childCount - 1; i >= 0; i--) Destroy(page.GetChild(i).gameObject);
+            if (!page.GetComponent<RectMask2D>()) page.gameObject.AddComponent<RectMask2D>();
+            var contenu = FabriqueUI.Rect("Contenu", page);
+            contenu.anchorMin = new Vector2(0f, 1f);
+            contenu.anchorMax = new Vector2(1f, 1f);
+            contenu.pivot = new Vector2(0.5f, 1f);
+            contenu.anchoredPosition = Vector2.zero;
+            contenu.sizeDelta = Vector2.zero;
+            defile = page.gameObject.AddComponent<ScrollRect>();
+            defile.content = contenu;
+            defile.viewport = page;
+            defile.horizontal = false;
+            defile.vertical = true;
+            defile.movementType = ScrollRect.MovementType.Clamped;
+            defile.scrollSensitivity = 30f;
+            defile.inertia = false;
+            return contenu;
         }
 
         // Une ligne par tâche en cours : sa phrase (sur deux lignes au besoin) et, à droite, l'interrupteur « suivie » (Benjamin : « que le

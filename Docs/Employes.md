@@ -4,7 +4,7 @@ Dossier : `Assets/Ranch/Scripts/Employes/` (`Employe`, `TacheEmploye`, `Chemin`)
 Prefab : `Prefabs/Employes/Ouvrier` (`ConstructeurEmployes` ; migrations `AjoutOuvrier`, `AjoutVisageOuvrier`).
 Un ouvrier est posé dans le niveau 1 et le bac à sable (près du départ du joueur) et dans la carte principale (en
 ville, devant le diner). Réglages : `ReglagesRanch`, section « Employés ».
-Relu le 2026-12-03 (il reste sur son terrain ; journal des activités ; râler seulement SOUS 50 ; le travail qu'un salarié a prévu est à lui : le joueur ne peut pas le faire) ; 2026-12-02 (audit : leur contact dans le téléphone est déclaré par `ContactsEmployes`, voir `Telephone.md`) ; 2026-11-27 (emmené en voiture à son terrain ; une tâche = une zone + 2 choses à remplir + les œufs en plus ; viser plus facilement au PC) ; 2026-11-24 (loyauté de départ) ; 2026-11-22 (règles de loyauté revues ; PC refait : tâches en 4 étapes sur la vue iso) ; 2026-11-21 (les rôles remplacés par 2 tâches, page Salariés refaite en cartes ; clics du PC dans la scène d'essai) ; 2026-11-18 (Stanley envoie un message au 2e poulailler acheté : on peut embaucher Marcel ; voir `Telephone.md`) ; avant : 2026-10-16.
+Relu le 2026-12-04 (il remet un objet là où il l'a pris ; une barrière qu'il ouvre ne laisse pas sortir les bêtes et se referme seule) ; 2026-12-03 (il reste sur son terrain ; journal des activités ; râler seulement SOUS 50 ; le travail qu'un salarié a prévu est à lui : le joueur ne peut pas le faire) ; 2026-12-02 (audit : leur contact dans le téléphone est déclaré par `ContactsEmployes`, voir `Telephone.md`) ; 2026-11-27 (emmené en voiture à son terrain ; une tâche = une zone + 2 choses à remplir + les œufs en plus ; viser plus facilement au PC) ; 2026-11-24 (loyauté de départ) ; 2026-11-22 (règles de loyauté revues ; PC refait : tâches en 4 étapes sur la vue iso) ; 2026-11-21 (les rôles remplacés par 2 tâches, page Salariés refaite en cartes ; clics du PC dans la scène d'essai) ; 2026-11-18 (Stanley envoie un message au 2e poulailler acheté : on peut embaucher Marcel ; voir `Telephone.md`) ; avant : 2026-10-16.
 
 ## Le nouveau recrutement (validé par Benjamin le 2026-11-18 ; première version codée le même jour, compile, pas vue en jeu)
 
@@ -182,8 +182,8 @@ loyauté.
   - **Foin** : la brouette de la tâche, là où elle est ; chargée à la fourche à SA grange (sinon la plus proche), vidée dans le
     râtelier, ramenée. Rien pu charger : 10 s d'attente.
   - **Graines** : sac pris dans le rangement de la tâche, versé à `grainesParSecondeEmploye` ; un sac vide disparaît.
-  - **Œufs** : panier pas plein pris dans le rangement de la tâche, nid par nid (`secondesParOeufEmploye` par œuf) ; **plein, il va le
-    ranger dans le rangement choisi (`Depot`), reprend un panier vide et continue** tant qu'il reste des œufs ; plus d'œufs (ou fin de
+  - **Œufs** : panier pas plein pris dans le rangement de la tâche, nid par nid (`secondesParOeufEmploye` par œuf) ; **plein, il le
+    remet dans le coffre d'où il l'a pris, reprend un panier vide et continue** tant qu'il reste des œufs ; plus d'œufs (ou fin de
     journée, ou une autre tâche plus urgente) : il range le panier commencé et passe à la suite.
   - **Il reste sur SON terrain** (2026-12-03, Benjamin : « pourquoi mon employé va chez Stanley ? » puis « s'il est attribué à un terrain,
     il reste que sur ce terrain-là ; s'il n'a plus de place, il ne va pas ranger à l'autre bout de la carte ») : il rangeait son seau dans
@@ -209,6 +209,14 @@ loyauté.
   but (`PortailEntre` / `PasserLePortail`, 2026-11-27, Benjamin : « il n'ouvre pas la barrière du terrain et tourne autour » : une
   `Barriere` hors pâturage et poulailler, à moins de 4 m du bord de la `ZoneRanch` ; ouverte, passée, refermée ; console « passe le
   portail »), entre dans l'enclos du but par la sienne, puis `Marcher`.
+- **Il remet un objet là où il l'a pris** (2026-12-04, Benjamin : « je veux qu'il remette un objet là où il l'a pris ») : seau, sac de
+  graines, panier retournent dans le rangement d'où il les a pris (leur case y est gardée) ; plus là ou plein : comme avant (sa réserve,
+  une armoire de son terrain, à ses pieds). L'étape « Où ranger les œufs ? » du PC est retirée (`AvecDepot` faux : la tâche des œufs a 3
+  étapes, comme les graines ; `Depot` reste sauvé, sans effet).
+- **Une barrière ou un portail qu'il ouvre** (2026-12-04, Benjamin : « l'employé laisse le portail et les poules s'en vont ; quand c'est
+  un employé qui ouvre, les animaux ne partent pas ») : `Barriere.OuvrirPar(employé)` : les bêtes la voient fermée
+  (`OuvertePourLesBetes` : poules, vaches), elle se referme seule 1 s après qu'il en est à plus de 4 m (son passage coupé en route la
+  laissait ouverte), et elle est sauvée fermée. Ouverte par le joueur : comme avant.
 - `Marcher` : `Chemin.Trouver` ; bloqué en route par un obstacle nouveau, il recalcule (3 essais) ; sans chemin, il va
   tout droit. Vitesse `vitesseEmploye` ; rayon 0,35 m (0,55 avec la brouette).
 - Il n'a pas de corps physique : il glisse (position directe), traverse les bêtes et le joueur, mais contourne murs et

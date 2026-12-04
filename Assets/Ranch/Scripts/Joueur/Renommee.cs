@@ -34,7 +34,8 @@ namespace Ranch
 
         public static string NomPalier(int palier) => Paliers[Mathf.Clamp(palier, 0, Paliers.Length - 1)];
 
-        static float[] Seuils
+        // Les seuils des paliers (Un nom, Quelqu'un…), du plus bas au plus haut.
+        public static float[] Seuils
         {
             get
             {
@@ -44,11 +45,28 @@ namespace Ranch
         }
 
         // Change la renommée (bornée) et montre la barre. Rien si l'écart ne change rien (déjà au bout).
+        // (2026-12-04) Elle ne monte jamais au-dessus du PLAFOND (ce que le joueur possède : PlafondRenommee) ; déjà au plafond, un gain
+        // montre la barre qui bute sur le cadenas. Une perte la fait toujours descendre. Au-dessus du plafond (une vieille partie, un bien
+        // perdu), elle ne redescend pas d'elle-même : seulement plus de gain.
+        // Essai (inspecteur de Renommee, en Play) : les gains passent au-dessus du plafond.
+        public static bool IgnorerPlafond;
+
         public void Changer(float ecart)
         {
             float avant = valeur;
-            valeur = Mathf.Clamp(valeur + ecart, Minimum, Maximum);
-            if (Mathf.Approximately(avant, valeur)) return;
+            PlafondRenommee.Invalider();   // (un bien qu'on vient d'acheter compte déjà : sa renommée d'achat passe)
+            float plafond = IgnorerPlafond ? Maximum : PlafondRenommee.Valeur;
+            float haut = ecart > 0f ? Mathf.Max(avant, plafond) : Maximum;
+            valeur = Mathf.Clamp(valeur + ecart, Minimum, Mathf.Min(haut, Maximum));
+            if (Mathf.Approximately(avant, valeur))
+            {
+                if (ecart > 0f && avant < Maximum)
+                {
+                    BarreRenommee.MontrerBloquee(valeur);   // au plafond : la barre bute sur le cadenas
+                    Debug.Log($"[Renommée] au plafond ({plafond:0}) : +{ecart:0.#} refusé, reste à {valeur:0}");
+                }
+                return;
+            }
             BarreRenommee.Montrer(avant, valeur);
         }
 

@@ -61,7 +61,8 @@ namespace Ranch
         readonly List<Abreuvoir> abreuvoirs = new List<Abreuvoir>();
         // La barrière de l'entrée (null : pas de barrière, l'entrée reste ouverte… mais les poules ne s'en vont pas).
         public Barriere Barriere { get; private set; }
-        public bool BarriereOuverte => Barriere && Barriere.Ouverte;
+        // (2026-12-04) ouverte par un salarié : fermée pour les poules
+        public bool BarriereOuverte => Barriere && Barriere.OuvertePourLesBetes;
         // Juste devant la barrière, dans l'enclos, et juste derrière, dehors : le chemin d'une poule qui s'échappe.
         public Vector3 DevantLaBarriere => Barriere ? Barriere.Milieu - Barriere.VersLExterieur(transform.position) * 0.6f : transform.position;
         public Vector3 DerriereLaBarriere => Barriere ? Barriere.Milieu + Barriere.VersLExterieur(transform.position) * 0.9f : transform.position;

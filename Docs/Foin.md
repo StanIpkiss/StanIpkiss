@@ -2,8 +2,8 @@
 
 Dossier : `Assets/Ranch/Scripts/Foin/` (`Nourriture` (+ `Lot`), `Grange`, `Fournisseur`, `MiniJeuFourche`, `Brouette`,
 `IReceptacleFoin`, `SonsFoin`). Fiches : `Assets/Ranch/Nourritures/` (Herbe, FoinFaible, FoinMoyen, FoinEleve, Graines).
-Prefabs : Ferme/Grange, Objets/Brouette. Le tas du fournisseur est construit dans la scène.
-Relu le 2026-12-02 (audit : la grange achetée porte `GrangeAchetee`, voir `Ferme.md` « Bâtiments achetés ») ; 2026-11-29 (foin vendu chez Reed Feed, livré dans la grange du joueur : `Commerces.md`) ; avant : 2026-10-16.
+Prefabs : Ferme/Grange, Ferme/GrangeCompacte, Objets/Brouette. Le tas du fournisseur est construit dans la scène.
+Relu le 2026-12-04 (grange compacte vendue chez Reed ; la grange de Reed manquait : modèle cherché dans les enfants du prefab ; la brouette sauvée est recréée au chargement) ; 2026-12-02 (audit : la grange achetée porte `GrangeAchetee`, voir `Ferme.md` « Bâtiments achetés ») ; 2026-11-29 (foin vendu chez Reed Feed, livré dans la grange du joueur : `Commerces.md`) ; avant : 2026-10-16.
 
 ## Nourriture — une fiche par nourriture (ScriptableObject, Create > Ranch > Nourriture)
 
@@ -58,6 +58,17 @@ grange → râtelier avec sa brouette.
   `tempsRemplissage` → `DebitEntree` (vitesse à laquelle la benne s'y vide).
 - `emplacementBrouette` : n'importe quelle brouette garée là est le réceptacle de la fourche.
 - `Contenu`, `CapacitePlace`, `Accepte(n)`, `AjouterAuStock(n, q, age)`.
+- (2026-12-04) Le prefab Grange porte `Grange` sur son enfant « Stock », pas sur sa racine : `modeleGrange` (rempli tout seul) la
+  cherche dans les enfants, et la grange achetée, sa sauvegarde, `Achetee` et `RefusRanger` aussi (avant, le modèle restait vide et Reed
+  ne vendait pas de grange).
+- **Grange compacte** (2026-12-04, Benjamin : « la grange c'est un bâtiment ; sinon il y a juste un espace pour la brouette et pour le
+  foin ») : prefab `Ferme/GrangeCompacte`, même système (`Grange` sur l'enfant « Stock », fourche, `emplacementBrouette`, contenance
+  300), sans murs, toit, lampe ni place du pick-up : le bac, la place de la brouette et un sol tassé, environ 2,4 × 5,2 m (la grande :
+  8 × 13 m). Créée par l'outil « Grange compacte (vendue chez Reed) » (`ConstructeurGrangeCompacte.cs`), qui la met dans
+  `ReglagesRanch.modeleGrange` : c'est elle que Reed vend et que la sauvegarde recrée. Raison : le pâturage prenait toute la place du
+  terrain de départ (24 × 20 m) et la grande grange ne rentrait plus : des bêtes sans foin.
+  Essai : outil « Mettre une grange compacte dans mon PC » (`Editor/Outils/DonnerGrangeAuPC.cs`) : Play lancé si besoin, puis 2 s après
+  (la partie relue) une grange au stock du PC de Ton terrain (`ZoneRanch.RecevoirGrange`), sauvée à [F5] comme une achetée.
 - Achetée chez Reed et posée au PC : elle porte le petit composant `GrangeAchetee` (`Foin/GrangeAchetee.cs`, base commune `BatimentAchete`) ; `Grange.Achetee` le lit. Son emprise : `Deplacable.EmpriseDe` (audit 2026-12-02).
 
 ## Fournisseur (un tas)
@@ -74,9 +85,14 @@ grange → râtelier avec sa brouette.
 - [E] la prend (elle occupe une case d'inventaire) : poussée devant le joueur, colliders coupés (`mains.Brouette`).
   [G] la lâche ; près d'un de ses `emplacements` (`rayonAimant`), elle s'y gare (`Emplacement`). Poussée sur sa place
   après en être sortie, elle s'y gare toute seule (`rayonGarageAuto`). La roue tourne avec la distance.
+- (2026-12-04) Se gare aussi à la place de **n'importe quelle grange** de la scène (`Grange.Toutes`, `EmplacementBrouette`) : une grange
+  posée au PC et une brouette achetée (prefab : `emplacements` vide) ne se connaissaient pas, la brouette ne se garait pas.
 - Employé : `PrendrePar(employe)` / `LacherPar(employe, pos, rot)`, `Employe`, `PousseeParLeJoueur`.
 - `Recaler()` (la grange a été déplacée au PC), `PoserA`, `Copier(moyenne)` (achats), liste `Toutes`.
 - Prix : `prixBrouette`, `prixBrouetteMoyenne`.
+- Sauvée (en main ou posée, avec son foin : `Sauvegarde.SauverObjets`) ; recréée au chargement par `InventaireJoueur.NouvelleBrouette` :
+  modèle du joueur, sinon `ReglagesRanch.modeleBrouette` (prefab Objets/Brouette, rempli tout seul), sinon une brouette de la scène
+  (2026-12-04 : la carte principale n'en a pas, la brouette sauvée était perdue au chargement).
 
 ## IReceptacleFoin
 

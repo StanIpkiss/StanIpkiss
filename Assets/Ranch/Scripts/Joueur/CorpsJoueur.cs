@@ -576,8 +576,33 @@ namespace Ranch
                     if (gauche.sqrMagnitude > voulu.sqrMagnitude) voulu = gauche;
                 }
             }
+            // (2026-12-04, Benjamin : « je n'ai pas le panier ! » ; signalement F11 + Logs/Tests/objet_en_main.txt : en regardant le nid,
+            // 68° vers le bas, l'épaule est loin derrière la main voulue : le point reculait de 0,60 m, le panier (0,60 m devant la caméra)
+            // arrivait DANS la caméra, profondeur 0,00 : invisible) : le recul s'arrête quand l'objet tenu sortirait de l'image ; le bras
+            // s'étire alors au plus loin. (Même jour, 2e essai : 35 cm fixes ne suffisaient pas : le panier, 22 cm sous le centre de la
+            // vue, sortait par le bas de l'écran.) La profondeur minimale de chaque objet : assez loin pour que son centre reste dans
+            // `PartImageVisible` de l'image (hauteur et largeur, selon le champ de vue), et jamais moins que `DevantCameraMin`.
+            var cam = cameraJoueur ? cameraJoueur.GetComponent<Camera>() : null;
+            float tanV = cam ? Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * PartImageVisible : 0.45f;
+            float tanH = cam ? tanV * cam.aspect : 0.8f;
+            float zMin = float.MinValue;
+            foreach (Transform enfant in point)
+            {
+                if (!enfant.gameObject.activeInHierarchy) continue;
+                Vector3 l = enfant.localPosition;
+                // (sa place dans la vue = la sienne + celle du point de tenue ; même jour, 3e essai : le signe était faux, le panier restait au bas
+                // de l'écran, centre à −0,03 de l'image)
+                float profondeur = Mathf.Max(DevantCameraMin, Mathf.Abs(l.y + voulu.y) / Mathf.Max(0.05f, tanV), Mathf.Abs(l.x + voulu.x) / Mathf.Max(0.05f, tanH));
+                zMin = Mathf.Max(zMin, profondeur - l.z);
+            }
+            if (zMin > float.MinValue) voulu.z = Mathf.Max(voulu.z, zMin);
             point.localPosition = Vector3.Lerp(point.localPosition, voulu, 1f - Mathf.Exp(-Time.deltaTime / LissagePointDeTenue));
         }
+
+        // Un objet tenu reste au moins à cette distance devant la caméra (m), même si la main ne l'atteint plus tout à fait.
+        const float DevantCameraMin = 0.35f;
+        // La part de l'image (de son centre vers ses bords) où le centre d'un objet tenu doit rester (0,75 : pas collé au bord).
+        const float PartImageVisible = 0.75f;
 
         // Rapide : l'épaule bouge avec la course (mesuré : 7 à 8 cm de retard avec 0,15 s).
         const float LissagePointDeTenue = 0.05f;

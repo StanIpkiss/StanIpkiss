@@ -42,7 +42,9 @@ namespace Ranch
         // Le travail demande-t-il une provision à choisir (l'eau : une source ; le foin : une grange) ?
         public bool AvecProvision => TypeConnu && (type == TypeTache.Eau || type == TypeTache.Foin);
         // Le travail produit-il quelque chose à ranger (les œufs : les paniers pleins) ? L'étape 4 est alors « où le ranger ».
-        public bool AvecDepot => TypeConnu && type == TypeTache.Oeufs;
+        // (2026-12-04, Benjamin : « je veux qu'il remette un objet là où il l'a pris » : le panier plein retourne dans le coffre d'où il
+        // l'a pris ; l'étape « Où ranger les œufs ? » n'a plus lieu d'être. Depot reste lu et sauvé, sans effet.)
+        public bool AvecDepot => false;
         // Ce qui est choisi à l'étape 4 : la provision, ou le rangement des produits.
         public Component Etape4 => AvecDepot ? Depot : Provision;
         public bool Complete => Zone && Prise && Lieu && PriseConvient(type, Prise) && (!AvecProvision || Provision) && (!AvecDepot || Depot);

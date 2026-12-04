@@ -201,12 +201,20 @@ namespace Ranch
             Transform meilleur = null;
             distance = float.MaxValue;
             foreach (var e in emplacements)
-            {
-                Vector3 ecart = transform.position - e.position;
-                ecart.y = 0f;
-                if (ecart.magnitude < distance) { distance = ecart.magnitude; meilleur = e; }
-            }
+                Comparer(e, ref meilleur, ref distance);
+            // (2026-12-04, Benjamin : « la brouette ne se met pas sur la surface du foin ») la place de chaque grange de la scène aussi :
+            // une grange posée au PC et une brouette achetée ne se connaissent pas (la liste « emplacements » du prefab est vide)
+            foreach (var g in Grange.Toutes)
+                if (g) Comparer(g.EmplacementBrouette, ref meilleur, ref distance);
             return meilleur;
+        }
+
+        void Comparer(Transform e, ref Transform meilleur, ref float distance)
+        {
+            if (!e) return;
+            Vector3 ecart = transform.position - e.position;
+            ecart.y = 0f;
+            if (ecart.magnitude < distance) { distance = ecart.magnitude; meilleur = e; }
         }
 
         

@@ -1197,7 +1197,7 @@ namespace Ranch
 
                 case Activite.VersLaBarriere:
                     // Refermée entre-temps : elle retourne flâner.
-                    if (!barriereEvasion || !barriereEvasion.Ouverte) CommencerErrance();
+                    if (!barriereEvasion || !barriereEvasion.OuvertePourLesBetes) CommencerErrance();
                     else if (Avancer(destination, reglages.vitesseErrance) || ArriveeGenee())
                     {
                         destination = paturage.DerriereLaBarriere(barriereEvasion);

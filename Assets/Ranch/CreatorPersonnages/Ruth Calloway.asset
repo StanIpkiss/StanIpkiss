@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Ruth Calloway
+  m_EditorClassIdentifier: 
+  nom: Ruth Calloway
+  identifiant: 4e4023cd39ee
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: 70b684000c3ff6d429ec5f4231d599b7, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: cc62f6f2188272448bcb867c70869c24, type: 3}
+  clan: 0
+  tenueDeClan: {fileID: 0}
+  tete: {fileID: 919132149155446097, guid: 45ccbd9c4b637ac448cb9877307179fd, type: 3}
+  haut: {fileID: 919132149155446097, guid: 541772c5f0e471344a257e864ac7589f, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: 7c496b70fbebe3e41ba58fcef82d70c2, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: d76d9fa08cafe9b4991c7d86c0305a99, type: 3}
+  chapeau: {fileID: 0}
+  cheveux: {fileID: 919132149155446097, guid: c0120b229f5dce94bac4c3d85d97a7c0, type: 3}
+  barbe: {fileID: 0}
+  lunettes: {fileID: 0}
+  peau: 2
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.5568628, g: 0.25882354, b: 0.14117648, a: 1}
+  couleurHaut: {r: 0.35686275, g: 0.3882353, b: 0.21568628, a: 1}
+  couleurPantalon: {r: 0.49803922, g: 0.4627451, b: 0.3372549, a: 1}
+  couleurChaussures: {r: 0.5411765, g: 0.39215687, b: 0.2509804, a: 1}
+  couleurChapeau: {r: 0.89411765, g: 0.87058824, b: 0.8156863, a: 1}
+  taille: 1.0046507
+  corpulence: -0.3671232
+  carrure: 0.6902405
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

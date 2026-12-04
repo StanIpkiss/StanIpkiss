@@ -9,7 +9,7 @@ namespace Ranch
 
         public override string RefusRanger()
         {
-            var grange = GetComponent<Grange>();
+            var grange = GetComponentInChildren<Grange>(true);   // (sur l'enfant « Stock » du prefab)
             return grange && !grange.Contenu.Vide ? "il y a du foin dedans" : null;
         }
     }

@@ -19,6 +19,8 @@ namespace Ranch
         public Vector2 taille = new Vector2(60f, 50f);
         [Tooltip("Son prix de base (€), avant le statut chez les Fox. 0 : surface × « Prix Terrain Fox Par M2 » (ReglagesRanch > Agence des Fox).")]
         [Min(0)] public int prixDeBase;
+        [Tooltip("(2026-12-04) Le plafond de renommée qu'il ajoute au joueur qui l'a acheté. 0 : la valeur des réglages (Plafond Propriete).")]
+        [Min(0f)] public float plafondRenommee;
         [Tooltip("Le centre du terrain dans la scène (pour la carte de l'agence) ; posé par la migration. (0, 0, 0) : la place de la pancarte.")]
         public Vector3 centre;
 

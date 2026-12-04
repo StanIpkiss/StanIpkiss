@@ -131,11 +131,11 @@ namespace Ranch
         public Barriere BarriereOuverte()
         {
             int ouvertes = 0;
-            foreach (var b in barrieres) if (b && b.Ouverte) ouvertes++;
+            foreach (var b in barrieres) if (b && b.OuvertePourLesBetes) ouvertes++;   // (2026-12-04 : pas celles qu'un salarié ouvre)
             if (ouvertes == 0) return null;
             int choisie = Random.Range(0, ouvertes);
             foreach (var b in barrieres)
-                if (b && b.Ouverte && choisie-- == 0) return b;
+                if (b && b.OuvertePourLesBetes && choisie-- == 0) return b;
             return null;
         }
 
@@ -146,7 +146,7 @@ namespace Ranch
             float meilleure2 = float.MaxValue;
             foreach (var b in barrieres)
             {
-                if (!b || !b.Ouverte) continue;
+                if (!b || !b.OuvertePourLesBetes) continue;
                 float d = (b.Milieu - point).sqrMagnitude;
                 if (d < meilleure2) { meilleure2 = d; meilleure = b; }
             }

@@ -194,7 +194,7 @@ namespace Ranch
                     limite = 99,
                     refus = zone ? null : "Aucune propriété où l'installer",
                     details = $"Stock : {reglages.modeleGrange.CapacitePlace:0}",
-                    description = "Le stock de foin, avec la place de la brouette et celle du pick-up.",
+                    description = "Le stock de foin, avec la place de la brouette.",
                     annonce = zone ? $"Grange : livré à {zone.Nom}" : null,
                     donnerOuEchoue = () =>
                     {

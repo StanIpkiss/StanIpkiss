@@ -82,6 +82,73 @@ namespace Ranch
         int caseEnMain = -1;
 
         public IObjetInventaire EnMain => caseEnMain >= 0 ? cases[caseEnMain] : null;
+
+#if UNITY_EDITOR
+        // ───── LE JOURNAL DE L'OBJET EN MAIN (2026-12-04, Benjamin : « parfois mon panier disparaît quand je veux récupérer les œufs ; je
+        // ne le voyais pas dans mes mains ») : Logs/Tests/objet_en_main.txt. Une ligne quand l'objet en main change, et quand un objet en
+        // main N'EST PLUS VISIBLE (caché, plus « en main », accroché ailleurs, aucun rendu, hors de l'image), avec son dernier mouvement et
+        // qui l'a fait (ObjetTenu.DerniereAction) ; une ligne quand il redevient visible. ─────
+        string etatEnMain;
+        object dernierEnMain;
+        bool journalEnMainOuvert;
+
+        void SurveillerObjetEnMain()
+        {
+            var objet = EnMain;
+            if (!ReferenceEquals(objet, dernierEnMain))
+            {
+                NoterEnMain($"en main : {NomPour(dernierEnMain)} → {NomPour(objet)} (case {caseEnMain + 1})");
+                dernierEnMain = objet;
+                etatEnMain = null;
+            }
+            var o = objet as ObjetTenu;
+            string probleme = null;
+            if (o)
+            {
+                var rendus = o.GetComponentsInChildren<Renderer>(false);
+                int actifs = 0;
+                foreach (var r in rendus) if (r.enabled) actifs++;
+                var cam = mains.PointDeTenue ? mains.PointDeTenue.GetComponentInParent<Camera>() : null;
+                if (!cam) cam = Camera.main;
+                Vector3 ecran = cam ? cam.WorldToViewportPoint(o.transform.position) : new Vector3(0.5f, 0.5f, 1f);
+                if (!o.gameObject.activeInHierarchy) probleme = "CACHÉ (inactif)";
+                else if (!o.EnMain) probleme = "PLUS « EN MAIN » (rangé, posé ou porté ailleurs)";
+                else if (o.transform.parent != mains.PointDeTenue) probleme = $"ACCROCHÉ AILLEURS que le point de tenue (parent « {(o.transform.parent ? o.transform.parent.name : "aucun")} »)";
+                else if (actifs == 0) probleme = $"AUCUN RENDU ACTIF ({rendus.Length} rendus)";
+                else if (ecran.z < 0.05f || ecran.x < 0f || ecran.x > 1f || ecran.y < 0f || ecran.y > 1f) probleme = $"HORS DE L'IMAGE (écran {ecran.x:0.00}, {ecran.y:0.00}, profondeur {ecran.z:0.00})";
+            }
+            string etat = probleme ?? "";
+            if (etat == (etatEnMain ?? "")) return;
+            bool premier = etatEnMain == null;
+            etatEnMain = etat;
+            if (probleme == null) { if (!premier) NoterEnMain($"{o.Nom} : de nouveau visible en main"); return; }
+            Vector3 local = o.transform.localPosition;
+            NoterEnMain($"{o.Nom} {probleme} | actif {o.gameObject.activeInHierarchy}, en main {o.EnMain}, position locale ({local.x:0.00}, {local.y:0.00}, {local.z:0.00}), " +
+                        $"point de tenue {(mains.PointDeTenue ? mains.PointDeTenue.localPosition.ToString("F2") : "aucun")} | mini-jeu {mains.MiniJeuEnCours}, " +
+                        $"véhicule {(mains.Vehicule ? "oui" : "non")}, monture {(mains.Monture ? "oui" : "non")} | joueur ({transform.position.x:0},{transform.position.z:0}) " +
+                        $"| DERNIER MOUVEMENT : {o.DerniereAction}");
+        }
+
+        static string NomPour(object o) => o == null ? "rien" : o is Panier p ? $"panier ({p.Oeufs} œufs)" : o is IObjetInventaire i ? i.Type.ToString() : o.ToString();
+
+        void NoterEnMain(string quoi)
+        {
+            const string Journal = "Logs/Tests/objet_en_main.txt";
+            string ligne = $"[{Time.timeSinceLevelLoad:0.00} s] {quoi}";
+            try
+            {
+                if (!journalEnMainOuvert)
+                {
+                    journalEnMainOuvert = true;
+                    System.IO.Directory.CreateDirectory("Logs/Tests");
+                    System.IO.File.WriteAllText(Journal, $"Objet en main — {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}\n");
+                }
+                System.IO.File.AppendAllText(Journal, ligne + "\n");
+            }
+            catch (System.Exception) { }
+            if (ligne.Contains("DERNIER MOUVEMENT")) Debug.LogWarning("Ranch : objet en main : " + ligne, this);
+        }
+#endif
         Key toucheLacher => reglages ? reglages.toucheLacherSeau : Key.G;
         public int CaseEnMain => caseEnMain;
         public IReadOnlyList<IObjetInventaire> Cases => cases;
@@ -199,7 +266,7 @@ namespace Ranch
                     Debug.LogWarning("Inventaire (débogage) : un terrain ne va pas dans l'inventaire (il s'installe depuis le PC).");
                 else if (actuel != null && actuel.Type == voulu.objet)
                     nouvelles[i] = actuel;
-                else if ((voulu.objet == TypeObjet.Brouette || voulu.objet == TypeObjet.BrouetteMoyenne) && !modeleBrouette)
+                else if ((voulu.objet == TypeObjet.Brouette || voulu.objet == TypeObjet.BrouetteMoyenne) && !NouvelleBrouettePossible)
                     Debug.LogWarning("Inventaire (débogage) : pas de brouette modèle dans cette scène.");
                 else
                     nouvelles[i] = Nouveau(voulu.objet);
@@ -214,6 +281,9 @@ namespace Ranch
 
         void Update()
         {
+#if UNITY_EDITOR
+            SurveillerObjetEnMain();
+#endif
             if (debogageAAppliquer && !mains.Occupe) AppliquerDebogage();
             // À cheval, l'inventaire reste ouvert (prendre le lasso en selle) ; au volant, non.
             bool libre = !mains.Occupe && !mains.Vehicule;
@@ -433,7 +503,24 @@ namespace Ranch
             return modele ? modele.Copier() : null;
         }
 
-        public Brouette NouvelleBrouette(bool moyenne) => modeleBrouette ? modeleBrouette.Copier(moyenne) : null;
+        bool NouvelleBrouettePossible
+        {
+            get
+            {
+                var r = reglages ? reglages : ReglagesRanch.Charges;
+                return modeleBrouette || (r && r.modeleBrouette) || Brouette.Toutes.Count > 0;
+            }
+        }
+
+        // (2026-12-04) le modèle du joueur, sinon celui des réglages (prefab Objets/Brouette : la carte principale n'a pas de brouette de
+        // départ ; sans lui, une brouette sauvée n'était pas recréée au chargement), sinon une brouette de la scène.
+        public Brouette NouvelleBrouette(bool moyenne)
+        {
+            var r = reglages ? reglages : ReglagesRanch.Charges;
+            var modele = modeleBrouette ? modeleBrouette : r && r.modeleBrouette ? r.modeleBrouette : null;
+            if (!modele) foreach (var b in Brouette.Toutes) if (b) { modele = b; break; }
+            return modele ? modele.Copier(moyenne) : null;
+        }
 
         // Un objet neuf copié d'un objet de la scène (posé, rangé ou en main). Null s'il n'y en a aucun : poser son prefab dans la scène.
         // (Dans l'éditeur, pour le débogage : son prefab, cherché par son nom dans Assets/Ranch/Prefabs.)

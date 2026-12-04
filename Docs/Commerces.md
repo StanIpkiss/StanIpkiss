@@ -23,7 +23,7 @@ Relu le 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-1
   la prend et on clique sur un de SES pâturages (`ZoneRanch.PaturageAuJoueur`) : vert s'il a de la place, rouge s'il est plein ; elle y
   apparaît à un point au hasard, à lui (`Bovin.PreparerAchatAuPaturage`, modèle `ReglagesRanch.modeleBovin`). Plus de limite d'une à la
   fois. Le tutoriel (prix des veaux imposé) garde l'ancien geste (devant l'étal, au licol).
-- **Grange chez Reed** (Benjamin : « réponse B ») : `prixGrange` (800 $, PROVISOIRE), `modeleGrange` (Prefabs/Ferme/Grange). Livrée au
+- **Grange chez Reed** (Benjamin : « réponse B ») : `prixGrange` (150 $ depuis le 2026-12-04, Benjamin), `modeleGrange` (Prefabs/Ferme/GrangeCompacte depuis le 2026-12-04 ; avant Ferme/Grange). Livrée au
   stock de la propriété (`ZoneRanch.RecevoirGrange`), posée au PC (entrée « Grange », catégorie Bâtiments), **vide** : c'est un
   bâtiment acheté comme l'écurie et la carrière (`BatimentAchete`, sa ligne dans la table ; `GrangeAchetee` posé à côté de `Grange` ;
   emprise calculée sur ses maillages, `Deplacable.EmpriseDe` ; voir `Ferme.md`). Rangeable au stock si elle est vide.

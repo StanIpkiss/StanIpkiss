@@ -211,7 +211,9 @@ namespace Ranch
                 string n = r.nom ?? "";
                 if (n.Contains("Stanley")) Ajouter(r, "Maison de Stanley", Genre.Famille, Picto.Maison, "Chez ton père. Sa ferme, ses poules.");
                 else if (n == "Clan des Fox") { fox = true; Ajouter(r, "Villa des Fox", Genre.Clans, Picto.Drapeau, "Le clan Fox : leurs contrats."); }
-                else if (n == "Clan des Hill") Ajouter(r, "Domaine des Hill", Genre.Clans, Picto.Drapeau, "Le clan Hill : le plus puissant de Beckwood.");
+                // (2026-12-04, Benjamin : « les Hill étaient affichés à un endroit du désert alors qu'il n'y avait personne » : leur
+                // domaine n'existe pas encore dans le monde ; ni marque ni panneau tant qu'il n'y est pas, voir RepereMontre)
+                else if (n == "Clan des Hill") continue;
                 else if (n == "Clan des Reed") { reed = true; Ajouter(r, "Ranch des Reed", Genre.Clans, Picto.Drapeau, "Le clan Reed : leurs contrats."); }
             }
             var bureau = fox ? null : ContratFox.LieuDuBureau();
@@ -295,6 +297,9 @@ namespace Ranch
         readonly List<Panneau> panneaux = new List<Panneau>();
         static readonly Color VertPanneau = new Color(0.184f, 0.478f, 0.227f), RougeBanderole = new Color(0.847f, 0.149f, 0.184f);
 
+        // Un repère montré sur la carte : pas celui des Hill (2026-12-04 : rien n'est construit à leur repère, dans le désert).
+        static bool RepereMontre(RepereCarte r) => r && r.nom != "Clan des Hill";
+
         // le nom écrit sur la carte d'un repère (les clans : le nom de leur lieu)
         static string NomDuLieu(string repere) => repere switch
         {
@@ -375,7 +380,7 @@ namespace Ranch
             panneaux.Clear();
             foreach (var r in Object.FindObjectsByType<RepereCarte>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (!r || string.IsNullOrEmpty(r.nom)) continue;
+                if (!r || string.IsNullOrEmpty(r.nom) || !RepereMontre(r)) continue;
                 string nom = NomDuLieu(r.nom);
                 bool banderole = nom == "Beckwood";
                 var racine = FabriqueUI.Rect("Panneau " + nom, calquePanneaux);

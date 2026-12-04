@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/EmployeComte.asset ».
+title: EmployeComte
+---
+<<oublier_cartes>>
+<<jump EmployeComte__normal>>
+===
+title: EmployeComte__normal
+---
+<<jump EmployeComte_c6>>
+===
+title: EmployeComte_c3
+---
+<<retenir_carte "EmployeComte_c3">>
+Ruth Calloway: Bureau du comté, bonjour. C'est pour un permis ? #qui:4e4023cd39ee
+-> Voir les permis
+    <<jump EmployeComte_c5>>
+-> Non, merci.
+    <<jump EmployeComte_c4>>
+===
+title: EmployeComte_c4
+---
+<<stop>>
+===
+title: EmployeComte_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: EmployeComte_c6
+---
+<<if connait_nom()>>
+    <<jump EmployeComte_c7>>
+<<else>>
+    <<jump EmployeComte_c3>>
+<<endif>>
+===
+title: EmployeComte_c7
+---
+<<retenir_carte "EmployeComte_c7">>
+Ruth Calloway: Re-bonjour {nom_joueur()}. Un autre permis ? #qui:4e4023cd39ee
+-> Voir les permis
+    <<jump EmployeComte_c9>>
+-> Pas aujourd'hui.
+    <<jump EmployeComte_c8>>
+===
+title: EmployeComte_c8
+---
+<<stop>>
+===
+title: EmployeComte_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: EmployeComte__fin
+---
+<<stop>>
+===
