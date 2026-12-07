@@ -1431,6 +1431,9 @@ Mettre dans {0} => Put in {0}
 {0} : plus de place => {0}: no room left
 Bêtes => Animals
 Où envoyer {0} ? => Where to send {0}?
+Livré au stock du PC de ton terrain. => Delivered to the PC storage of your land.
+Stock de {0} : livré à {1} => Supply of {0}: delivered to {1}
+{0} contient déjà du {1} => {0} already holds {1}
 
 # ───── Acheter un commerce (prototype, 2026-11-29) ─────
 Garage => Garage

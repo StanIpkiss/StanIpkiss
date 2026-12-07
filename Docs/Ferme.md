@@ -6,7 +6,7 @@ Prefabs : `Prefabs/Ferme/` : MaisonRanch (PC, armoire, lit ; niveau 1 et bac à 
 (plus grande, avec porche ; carte principale), Grange, Source, Lit, ChaiseABascule ; et les maquettes des clans (GrandeMaison,
 GrandeMaisonHill, EcurieHill, ArenaRodeoHill, PoulaillerHill, PaturageHill, MaisonReed, GrangeDelavee, GrangeRouge,
 Eolienne, VillaFox, PortailFox, ArcheHill, ArcheReed : sans script de jeu).
-Relu le 2026-12-02 (audit : bâtiments achetés en une table, `BatimentAchete` ; carrière en séance pas rangeable ; maison livrée avec un terrain des Fox) ; 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
+Relu le 2026-12-07 (le foin acheté attend au stock du PC) ; 2026-12-02 (audit : bâtiments achetés en une table, `BatimentAchete` ; carrière en séance pas rangeable ; maison livrée avec un terrain des Fox) ; 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
 
 ## PosteDeGestion : le PC du bureau (`[DefaultExecutionOrder(10)]`) — refait le 2026-11-22
 
@@ -83,7 +83,8 @@ au PC, rangés au stock (ils redeviennent « en attente »), sauvés. Tout passe
 - `TerrainsEnAttente` : niveaux des terrains achetés à l'agence pour cette propriété (`RecevoirTerrain`, `RetirerTerrain`, `RestaurerTerrains`).
 - Les bâtiments achetés en attente, un compteur par type (`BatimentsEnAttente(type)`, `RecevoirBatiment`, `RetirerBatiment`,
   `RestaurerBatiments`) ; raccourcis gardés pour les boutiques : `RecevoirGrange/Ecurie/Carriere`, `GrangesEnAttente`… Aussi
-  `PoulaillersEnAttente`, `BetesEnAttente`, `ChevauxEnAttente`. `ReprendreStock` rassemble le tout dans la propriété du PC ouvert.
+  `PoulaillersEnAttente`, `BetesEnAttente`, `ChevauxEnAttente`, `FoinEnAttente` (2026-12-07 : le foin de Reed, versé dans une grange
+  depuis le PC ; `Foin.md`). `ReprendreStock` rassemble le tout dans la propriété du PC ouvert.
 - `ElementsEnStock` : `Stocker(element)` (un terrain acheté redevient un terrain en attente et est détruit ; un élément de départ est caché), `Sortir(element)`.
 - Liste statique `Toutes` (l'agence propose d'envoyer le terrain dans l'une d'elles).
 

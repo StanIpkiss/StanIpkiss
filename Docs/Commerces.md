@@ -5,7 +5,7 @@ Dossier : `Assets/Ranch/Scripts/Commerces/` (`Acheteur`, `Abattoir`, `Boucher`, 
 `MenuMarche`, `MenuTerrains`, `MenuVente`).
 PNJ : `Prefabs/NPC/Pnj*`. Le rôle du PNJ et ses horaires sont sur **son prefab** ; seuls les liens vers la scène (menu,
 tas…) sont sur l'instance (`Editor/OutilsPnj.cs`, `RoleDuPnj<T>`).
-Relu le 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
+Relu le 2026-12-07 (le foin de Reed va au stock du PC) ; 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
 
 **Carte principale (2026-11-29, codé, compile, pas vu en jeu)** :
 - **Vendeur de pâturages** (`VentePaturages`, prefab `PnjVendeurPaturages`, outil « Poser le vendeur de pâturages ici ») : les 4 niveaux
@@ -13,8 +13,9 @@ Relu le 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-1
   Modèles : `Propriete.ModeleDeTerrain` (Propriete de la scène, sinon `ReglagesRanch.modelesTerrain`, remplis tout seuls avec
   `Prefabs/Paturage/TerrainNiveau1-4`) ; le PC et la sauvegarde s'en servent aussi. Pas de maximum de pâturages ici (la place au PC décide).
 - **Foin chez Reed Feed** (`MenuBoutiqueTutoriel`, `Objet.Foin`, vendu là où l'on vend la poule) : un stock (`foinParAchat`,
-  `prixStockFoin`, `foinVendu` = foin moyen) livré dans la **grange** de la propriété du joueur ; grisé sans grange, si elle contient une
-  autre nourriture ou n'a pas la place d'un stock entier.
+  `prixStockFoin`, `foinVendu` = foin moyen). **Depuis le 2026-12-07** (Benjamin : « il va dans le PC du terrain ; après on a juste à le
+  mettre ») : après « Oui », « Où envoyer … ? » (ses propriétés, comme les bêtes) ; le stock attend au PC (`ZoneRanch.RecevoirFoin`) et se
+  verse dans une grange depuis le PC (`Foin.md`). Plus grisé sans grange ni place (avant : livré droit dans la grange).
 - **Marché aux bêtes : la bête va dans le STOCK, puis le PC** (Benjamin : « stock, puis PC », puis « une fenêtre qui dit où les
   envoyer, les options ce sont mes terrains ») : après « Oui », « Où envoyer … ? » (`MenuCommerce`, un bouton par lieu qui n'est pas
   sur la carte ; `Produit.questionLivraison`, `demanderLieu` : posée même avec un seul terrain) avec ses propriétés

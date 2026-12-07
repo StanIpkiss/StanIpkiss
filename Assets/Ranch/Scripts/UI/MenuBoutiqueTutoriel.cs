@@ -174,10 +174,8 @@ namespace Ranch
         }
 
         // ───── Le foin (2026-11-29, Benjamin : « le foin chez Reed Feed ») ─────
-        // Un stock (ReglagesRanch.foinParAchat, prixStockFoin, foinVendu) livré tout de suite dans la GRANGE du terrain du joueur (la grange posée
-        // dans sa propriété, ZoneRanch.DuJoueur, sinon dans une autre de ses propriétés) : la carte principale n'a pas de tas à charger à la
-        // fourche. Grisé : pas de grange chez lui, sa grange contient une autre nourriture, ou pas la place pour un stock entier. Sauvé avec
-        // la grange (son stock).
+        // Un stock (ReglagesRanch.foinParAchat, prixStockFoin, foinVendu) livré au STOCK DU PC d'une propriété du joueur (2026-12-07 ; avant :
+        // droit dans sa grange) : la carte principale n'a pas de tas à charger à la fourche. Sauvé avec la propriété (ProprieteSauvee.foinEnAttente).
         void AjouterFoin(List<Produit> liste)
         {
             var foin = reglages.foinVendu;
@@ -204,28 +202,33 @@ namespace Ranch
                         return true;
                     },
                 });
-            float place = grange ? grange.Contenu.QuantiteMax(foin, grange.CapacitePlace) : 0f;
+            // (2026-12-07, Benjamin : « quand on va acheter du foin, il va dans le PC du terrain ; après on a juste à le mettre ») : plus
+            // livré droit dans la grange. Après « Oui », « Où envoyer … ? » (ses propriétés, comme les bêtes du marché) ; le stock attend au
+            // PC (ZoneRanch.RecevoirFoin), et un clic sur une de ses granges l'y verse. On peut donc en acheter sans grange, ou grange pleine.
             float stock = reglages.foinParAchat;
-            bool grangeAPoser = false;
-            foreach (var z in ZoneRanch.Toutes) if (z && z.GrangesEnAttente > 0) grangeAPoser = true;
-            string refus = !grange ? (grangeAPoser ? "Pose d'abord ta grange depuis le PC" : "Pas de grange sur ton terrain")
-                : !grange.Accepte(foin) ? $"Ta grange contient du {grange.Contenu.Nom}"
-                : place < stock - 0.5f ? "Pas assez de place dans ta grange" : null;
+            var terrains = ZoneRanch.DuJoueurToutes();
+            if (terrains.Count == 0 && zone) terrains.Add(zone);
+            var lieux = new List<Destination>();
+            foreach (var z in terrains) lieux.Add(new Destination { nom = z.Nom, annonce = $"Stock de {foin.Nom} : livré à {z.Nom}" });
+            var cibles = new List<ZoneRanch>(terrains);
             liste.Add(new Produit
             {
                 groupe = "Foin",
                 nom = $"Stock de {foin.Nom}",
                 prix = Mathf.RoundToInt(reglages.prixStockFoin * FacteurPrixFoin),
-                limite = grange && refus == null ? Mathf.Max(1, Mathf.FloorToInt((place + 0.5f) / Mathf.Max(1f, stock))) : 1,
-                refus = refus,
+                limite = 99,
+                refus = cibles.Count > 0 ? null : "Aucune propriété où l'installer",
                 details = grange ? $"Quantité : {stock:0} · dans ta grange : {grange.Contenu.quantite:0}" : $"Quantité : {stock:0}",
-                description = "Livré dans la grange de ton terrain.",
-                annonce = $"Stock de {foin.Nom} : livré dans ta grange",
+                description = "Livré au stock du PC de ton terrain.",
+                annonce = cibles.Count > 0 ? $"Stock de {foin.Nom} : livré à {cibles[0].Nom}" : null,
+                livraisons = lieux,
+                questionLivraison = "Où envoyer {0} ?",
+                demanderLieu = true,
+                livrerA = lieu => { if (lieu >= 0 && lieu < cibles.Count && cibles[lieu]) cibles[lieu].RecevoirFoin(foin, stock); },
                 donnerOuEchoue = () =>
                 {
-                    var g = GrangeDuJoueur();
-                    if (!g || !g.Accepte(foin) || g.Contenu.QuantiteMax(foin, g.CapacitePlace) < stock - 0.5f) return false;
-                    g.AjouterAuStock(foin, stock, 0f);
+                    if (cibles.Count == 0 || !cibles[0]) return false;
+                    cibles[0].RecevoirFoin(foin, stock);
                     return true;
                 },
             });

@@ -3,7 +3,7 @@
 Dossier : `Assets/Ranch/Scripts/Foin/` (`Nourriture` (+ `Lot`), `Grange`, `Fournisseur`, `MiniJeuFourche`, `Brouette`,
 `IReceptacleFoin`, `SonsFoin`). Fiches : `Assets/Ranch/Nourritures/` (Herbe, FoinFaible, FoinMoyen, FoinEleve, Graines).
 Prefabs : Ferme/Grange, Ferme/GrangeCompacte, Objets/Brouette. Le tas du fournisseur est construit dans la scène.
-Relu le 2026-12-04 (grange compacte vendue chez Reed ; la grange de Reed manquait : modèle cherché dans les enfants du prefab ; la brouette sauvée est recréée au chargement) ; 2026-12-02 (audit : la grange achetée porte `GrangeAchetee`, voir `Ferme.md` « Bâtiments achetés ») ; 2026-11-29 (foin vendu chez Reed Feed, livré dans la grange du joueur : `Commerces.md`) ; avant : 2026-10-16.
+Relu le 2026-12-07 (le foin acheté va au stock du PC, puis dans une grange) ; 2026-12-04 (grange compacte vendue chez Reed ; la grange de Reed manquait : modèle cherché dans les enfants du prefab ; la brouette sauvée est recréée au chargement) ; 2026-12-02 (audit : la grange achetée porte `GrangeAchetee`, voir `Ferme.md` « Bâtiments achetés ») ; 2026-11-29 (foin vendu chez Reed Feed, livré dans la grange du joueur : `Commerces.md`) ; avant : 2026-10-16.
 
 ## Nourriture — une fiche par nourriture (ScriptableObject, Create > Ranch > Nourriture)
 
@@ -32,6 +32,13 @@ brouette, la fourche, le râtelier, le tas, la remorque du quad, la mangeoire.
 
 Fournisseur (un tas, en ville) —fourche→ benne de la Camionnette garée sur la planche —[E], garée à la place du
 stock→ Grange (le stock) —fourche→ Brouette garée à côté —poussée→ Ratelier ([E] : vidée d'un coup).
+
+**Sur la carte principale (2026-12-07, Benjamin : « quand on va acheter du foin, il va dans le PC du terrain ; après on a juste à le
+mettre ; plus tard on améliorera »)** : pas de tas ni de camionnette. Reed Feed vend un stock (`foinParAchat` 200) → « Où envoyer ? » → il
+attend au **stock du PC** (`ZoneRanch.FoinEnAttente` : une ligne par nourriture, les achats s'additionnent ; il ne vieillit pas tant
+qu'il attend) → au PC, onglet Stock, catégorie « Foin », « Poser » puis clic sur une grange du joueur (`ZoneRanch.GrangeAuJoueur` :
+achetée, ou sur ses terres) : verte si elle accepte ce foin et a de la place, rouge sinon (« contient déjà du … », « plus de place ») ; le
+foin y entre (âge 0), ce qui ne rentre pas reste au stock (`PosteDeGestion.MettreFoin`). Sauvé : `ProprieteSauvee.foinEnAttente`.
 
 Variantes : le marchand de foin (`MarchandFoin`) livre un stock acheté sur un tas payant ; le quad et sa remorque
 (`QuadFoin`) se chargent au stock et se vident dans un râtelier à débit fixe ; l'employé soigneur fait le trajet

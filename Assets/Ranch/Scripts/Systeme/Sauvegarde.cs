@@ -449,6 +449,8 @@ namespace Ranch
             public List<ZoneRanch.BeteEnStock> betesEnAttente = new List<ZoneRanch.BeteEnStock>();
             // Les chevaux achetés pas encore mis dans une écurie (2026-12-02 ; vide dans les anciennes sauvegardes).
             public List<ZoneRanch.ChevalEnStock> chevauxEnAttente = new List<ZoneRanch.ChevalEnStock>();
+            // Le foin acheté chez Reed pas encore mis dans une grange (2026-12-07 ; vide dans les anciennes sauvegardes).
+            public List<ZoneRanch.FoinEnStock> foinEnAttente = new List<ZoneRanch.FoinEnStock>();
         }
 
         [SerializeField] ReglagesRanch reglages;
@@ -1103,6 +1105,7 @@ namespace Ranch
                     poulaillersEnAttente = new List<int>(zone.PoulaillersEnAttente),
                     betesEnAttente = new List<ZoneRanch.BeteEnStock>(zone.BetesEnAttente),
                     chevauxEnAttente = new List<ZoneRanch.ChevalEnStock>(zone.ChevauxEnAttente),
+                    foinEnAttente = new List<ZoneRanch.FoinEnStock>(zone.FoinEnAttente),
                 };
                 foreach (var fiche in BatimentAchete.Fiches)
                     for (int i = 0; i < zone.BatimentsEnAttente(fiche.type); i++) sauvee.batimentsEnAttente.Add(fiche.type);
@@ -1318,6 +1321,7 @@ namespace Ranch
                 reunie.batimentsEnAttente.AddRange(BatimentsEnAttente(sauvee));
                 if (sauvee.betesEnAttente != null) reunie.betesEnAttente.AddRange(sauvee.betesEnAttente);
                 if (sauvee.chevauxEnAttente != null) reunie.chevauxEnAttente.AddRange(sauvee.chevauxEnAttente);
+                if (sauvee.foinEnAttente != null) reunie.foinEnAttente.AddRange(sauvee.foinEnAttente);
                 foreach (var e in sauvee.elementsEnStock) if (!reunie.elementsEnStock.Contains(e)) reunie.elementsEnStock.Add(e);
             }
             foreach (var sauvee in parNom.Values)
@@ -1332,12 +1336,14 @@ namespace Ranch
                         autre.RestaurerBatiments(null);
                         autre.RestaurerBetes(null);
                         autre.RestaurerChevaux(null);
+                        autre.RestaurerFoin(null);
                     }
                 zone.RestaurerTerrains(sauvee.terrainsEnAttente);
                 if (partie.poulesSauvees) zone.RestaurerPoulaillers(sauvee.poulaillersEnAttente);
                 zone.RestaurerBatiments(sauvee.batimentsEnAttente);
                 zone.RestaurerBetes(sauvee.betesEnAttente);
                 zone.RestaurerChevaux(sauvee.chevauxEnAttente);
+                zone.RestaurerFoin(sauvee.foinEnAttente);
                 foreach (var element in FindObjectsByType<Deplacable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                     if (sauvee.elementsEnStock.Contains(element.name)) zone.Stocker(element);
             }

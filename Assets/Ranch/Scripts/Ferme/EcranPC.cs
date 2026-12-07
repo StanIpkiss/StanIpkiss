@@ -294,7 +294,8 @@ namespace Ranch
             // les cartes : refaites seulement si le stock ou le filtre change
             var montres = groupes.FindAll(g => filtre == "Tout" || g.categorie == filtre);
             var cle = new System.Text.StringBuilder(filtre);
-            foreach (var g in montres) cle.Append('|').Append(g.nom).Append('×').Append(g.entrees.Count);
+            // (2026-12-07 : la description aussi : un stock de foin dont la quantité baisse garde le même nom et le même nombre)
+            foreach (var g in montres) cle.Append('|').Append(g.nom).Append('×').Append(g.entrees.Count).Append(':').Append(g.description);
             if (cle.ToString() == formeStock) return;
             formeStock = cle.ToString();
             for (int i = grilleStock.childCount - 1; i >= 0; i--) Destroy(grilleStock.GetChild(i).gameObject);

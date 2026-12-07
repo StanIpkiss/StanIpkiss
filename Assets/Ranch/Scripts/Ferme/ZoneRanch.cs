@@ -152,6 +152,71 @@ namespace Ranch
             if (chevaux != null) chevauxEnAttente.AddRange(chevaux);
         }
 
+        // Le FOIN acheté chez Reed, pas encore mis dans une grange (2026-12-07, Benjamin : « quand on achète du foin, il va dans le PC du
+        // terrain ; après on a juste à le mettre ») : une ligne par nourriture (les achats s'additionnent) ; depuis le PC, un clic sur une
+        // grange l'y verse (ce qui ne rentre pas reste au stock). Il ne vieillit pas tant qu'il attend.
+        [System.Serializable]
+        public struct FoinEnStock
+        {
+            public string nourriture;   // (le nom de l'asset Nourriture : FoinMoyen…)
+            public float quantite;
+            public Nourriture Nourriture => NourritureNommee(nourriture);
+            public string Nom
+            {
+                get
+                {
+                    var n = Nourriture;
+                    return $"Stock de {(n ? n.Nom : nourriture)}";
+                }
+            }
+        }
+        readonly List<FoinEnStock> foinEnAttente = new List<FoinEnStock>();
+        public IReadOnlyList<FoinEnStock> FoinEnAttente => foinEnAttente;
+        public void RecevoirFoin(Nourriture nourriture, float quantite)
+        {
+            if (nourriture) AjouterFoin(nourriture.name, quantite);
+        }
+        void AjouterFoin(string nomAsset, float quantite)
+        {
+            if (string.IsNullOrEmpty(nomAsset) || quantite <= 0f) return;
+            for (int i = 0; i < foinEnAttente.Count; i++)
+                if (foinEnAttente[i].nourriture == nomAsset)
+                {
+                    var s = foinEnAttente[i];
+                    s.quantite += quantite;
+                    foinEnAttente[i] = s;
+                    return;
+                }
+            foinEnAttente.Add(new FoinEnStock { nourriture = nomAsset, quantite = quantite });
+        }
+        public void RetirerFoin(int index) { if (index >= 0 && index < foinEnAttente.Count) foinEnAttente.RemoveAt(index); }
+        // Une partie seulement est entrée dans la grange : le reste attend toujours.
+        public void ReduireFoin(int index, float reste)
+        {
+            if (index < 0 || index >= foinEnAttente.Count) return;
+            if (reste <= 0.5f) { foinEnAttente.RemoveAt(index); return; }
+            var s = foinEnAttente[index];
+            s.quantite = reste;
+            foinEnAttente[index] = s;
+        }
+        public void RestaurerFoin(IEnumerable<FoinEnStock> stocks)
+        {
+            foinEnAttente.Clear();
+            if (stocks != null) foreach (var s in stocks) AjouterFoin(s.nourriture, s.quantite);
+        }
+        static readonly Dictionary<string, Nourriture> nourrituresParNom = new Dictionary<string, Nourriture>();
+        static Nourriture NourritureNommee(string nomAsset)
+        {
+            if (string.IsNullOrEmpty(nomAsset)) return null;
+            if (nourrituresParNom.TryGetValue(nomAsset, out var connue) && connue) return connue;
+            foreach (var n in Resources.FindObjectsOfTypeAll<Nourriture>())
+                if (n && n.name == nomAsset) { nourrituresParNom[nomAsset] = n; return n; }
+            return null;
+        }
+
+        // Une grange où le PC peut verser le foin du stock : sur une propriété du joueur, ou achetée (posée depuis son PC).
+        public static bool GrangeAuJoueur(Grange g) => g && (g.Achetee || SurLesTerresDuJoueur(g.transform.position));
+
         // Les propriétés du joueur, une fois chacune (la carte a des copies de « Zone de ton terrain » : la vraie, celle du PC), la sienne
         // d'abord. Pour « où envoyer » une bête achetée (2026-11-29).
         public static List<ZoneRanch> DuJoueurToutes()
@@ -257,6 +322,8 @@ namespace Ranch
             autre.betesEnAttente.Clear();
             chevauxEnAttente.AddRange(autre.chevauxEnAttente);
             autre.chevauxEnAttente.Clear();
+            foreach (var s in autre.foinEnAttente) AjouterFoin(s.nourriture, s.quantite);
+            autre.foinEnAttente.Clear();
             foreach (var e in autre.elementsEnStock) if (e && !elementsEnStock.Contains(e)) elementsEnStock.Add(e);
             autre.elementsEnStock.Clear();
         }

@@ -112,6 +112,8 @@ namespace Ranch
         int beteAPoser;
         // (2026-12-02) le cheval du stock à mettre dans une écurie (son rang dans ZoneRanch.ChevauxEnAttente + 1 ; 0 : aucun)
         int chevalAPoser;
+        // (2026-12-07) le stock de foin à verser dans une grange (son rang dans ZoneRanch.FoinEnAttente + 1 ; 0 : aucun)
+        int foinAPoser;
         float rotationFantome;
         Vector2 centreFantome, tailleFantome;
         // L'aperçu de ce qu'on pose, à sa future place.
@@ -120,7 +122,7 @@ namespace Ranch
         public bool Ouvert => mains;
         // Le joueur a ouvert ce PC au moins une fois (pour le tutoriel : « regarder le PC »).
         public bool AEteOuvert { get; private set; }
-        bool EnPose => selection || terrainAPoser > 0 || poulaillerAPoser > 0 || batimentAPoser.HasValue || beteAPoser > 0 || chevalAPoser > 0;
+        bool EnPose => selection || terrainAPoser > 0 || poulaillerAPoser > 0 || batimentAPoser.HasValue || beteAPoser > 0 || chevalAPoser > 0 || foinAPoser > 0;
         // La caméra de la vue iso : la sienne, qui ne dessine que dans l'écran du moniteur (EcranPC.ContenuEcran).
         Camera cameraVue;
         public Camera CameraVue => cameraVue;
@@ -326,6 +328,7 @@ namespace Ranch
             batimentAPoser = null;
             beteAPoser = 0;
             chevalAPoser = 0;
+            foinAPoser = 0;
             selectionDuStock = false;
             modeRanger = false;
             apercu.Cacher();
@@ -488,6 +491,7 @@ namespace Ranch
             public TypeBatiment? batiment;   // (audit 2026-12-02 : grange, écurie, carrière… ; null : pas un bâtiment acheté)
             public int bete;   // rang dans ZoneRanch.BetesEnAttente + 1 (0 : pas une bête)
             public int cheval;   // (2026-12-02) rang dans ZoneRanch.ChevauxEnAttente + 1 (0 : pas un cheval)
+            public int foin;   // (2026-12-07) rang dans ZoneRanch.FoinEnAttente + 1 (0 : pas du foin)
             public Deplacable element;
         }
 
@@ -500,6 +504,7 @@ namespace Ranch
                 for (int i = 0; i < zone.BatimentsEnAttente(fiche.type); i++) liste.Add(new EntreeStock { batiment = fiche.type });
             for (int i = 0; i < zone.BetesEnAttente.Count; i++) liste.Add(new EntreeStock { bete = i + 1 });
             for (int i = 0; i < zone.ChevauxEnAttente.Count; i++) liste.Add(new EntreeStock { cheval = i + 1 });
+            for (int i = 0; i < zone.FoinEnAttente.Count; i++) liste.Add(new EntreeStock { foin = i + 1 });
             foreach (var element in zone.ElementsEnStock) liste.Add(new EntreeStock { element = element });
             return liste;
         }
@@ -514,6 +519,14 @@ namespace Ranch
                 nom = s.nom;
                 description = EleveurChevaux.NomRace((RaceCheval)s.race);
                 categorie = "Chevaux";
+            }
+            else if (entree.foin > 0 && entree.foin <= zone.FoinEnAttente.Count)
+            {
+                var s = zone.FoinEnAttente[entree.foin - 1];
+                image = reglages.imageGrange;
+                nom = s.Nom;
+                description = $"Quantité : {s.quantite:0}";
+                categorie = "Foin";
             }
             else if (entree.bete > 0 && entree.bete <= zone.BetesEnAttente.Count)
             {
@@ -572,6 +585,12 @@ namespace Ranch
             {
                 if (entree.cheval > zone.ChevauxEnAttente.Count || !reglages.modeleCheval) return false;
                 chevalAPoser = entree.cheval;
+                return true;
+            }
+            if (entree.foin > 0)
+            {
+                if (entree.foin > zone.FoinEnAttente.Count) return false;
+                foinAPoser = entree.foin;
                 return true;
             }
             if (entree.bete > 0)
@@ -695,6 +714,7 @@ namespace Ranch
         {
             if (beteAPoser > 0) { MettreBete(sol, clic); return; }
             if (chevalAPoser > 0) { MettreCheval(sol, clic); return; }
+            if (foinAPoser > 0) { MettreFoin(sol, clic); return; }
             if (tourner) rotationFantome = (rotationFantome + 90f) % 360f;
             var rotation = Quaternion.Euler(0f, rotationFantome, 0f);
             // La souris tient le centre de l'emprise : l'objet est placé en conséquence.
@@ -808,6 +828,40 @@ namespace Ranch
             if (sauvage) sauvage.PoserSauvage(false);
             zone.RetirerCheval(chevalAPoser - 1);
             Debug.Log($"Ranch : PC : « {cheval.name} » mis dans le box {box.name} de {survole.name}.", this);
+            contour.enabled = false;
+            Annuler();
+        }
+
+        // Un stock de foin (acheté chez Reed, 2026-12-07, Benjamin : « il va dans le PC du terrain ; après on a juste à le mettre ») : la
+        // grange sous la souris est entourée en vert si elle accepte ce foin et a de la place, en rouge sinon ; un clic l'y verse. Ce qui ne
+        // rentre pas reste au stock (la quantité baisse).
+        void MettreFoin(Vector3 sol, bool clic)
+        {
+            apercu.Cacher();
+            if (foinAPoser > zone.FoinEnAttente.Count) { Annuler(); return; }
+            var enStock = zone.FoinEnAttente[foinAPoser - 1];
+            var foin = enStock.Nourriture;
+            var survole = ElementSous(sol);
+            var grange = survole ? survole.GetComponentInChildren<Grange>() : null;
+            if (!foin || !grange || !ZoneRanch.GrangeAuJoueur(grange))
+            {
+                contour.enabled = false;
+                nomAffiche = enStock.Nom;
+                return;
+            }
+            string nomGrange = survole.name;
+            bool accepte = grange.Accepte(foin);
+            float place = accepte ? grange.Contenu.QuantiteMax(foin, grange.CapacitePlace) : 0f;
+            bool possible = place >= 0.5f;
+            contour.enabled = true;
+            Tracer(survole.EmpriseActuelle, possible ? couleurValide : couleurInvalide);
+            nomAffiche = !accepte ? $"{nomGrange} contient déjà du {grange.Contenu.Nom}"
+                : possible ? $"Mettre dans {nomGrange} ({grange.Contenu.quantite:0}/{grange.CapacitePlace:0})"
+                : $"{nomGrange} : plus de place";
+            if (!clic || !possible) return;
+            float entre = grange.AjouterAuStock(foin, enStock.quantite, 0f);
+            zone.ReduireFoin(foinAPoser - 1, enStock.quantite - entre);
+            Debug.Log($"Ranch : PC : {entre:0} de {foin.Nom} versés dans {nomGrange} ({grange.Contenu.quantite:0}/{grange.CapacitePlace:0}) ; reste au stock : {enStock.quantite - entre:0}.", this);
             contour.enabled = false;
             Annuler();
         }
