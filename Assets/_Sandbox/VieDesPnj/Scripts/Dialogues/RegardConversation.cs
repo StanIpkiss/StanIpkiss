@@ -123,12 +123,14 @@ namespace Ranch
         bool Remarque()
         {
             if (distanceAttention <= 0f) return false;
-            var corps = racine ? racine.GetComponent<CorpsPnj>() : null;
-            if ((corps && corps.Marche) || GestePnj.Occupe(racine ? racine : transform)) return false;
             if (!joueurProche) joueurProche = FindAnyObjectByType<Mains>();
             if (!joueurProche) return false;
+            // (2026-12-04, mesure des performances : la distance d'abord, elle ne coûte rien ; le corps et le geste ensuite, seulement pour
+            // le PNJ à côté du joueur : 22 PNJ × GetComponent à chaque image faisaient 10 Ko d'allocations par image. Même résultat.)
             var vers = Vector3.ProjectOnPlane(PositionJoueur(joueurProche) - Modele.position, Vector3.up);
             if (vers.magnitude > (remarque ? distanceFinAttention : distanceAttention)) return false;
+            var corps = racine ? racine.GetComponent<CorpsPnj>() : null;
+            if ((corps && corps.Marche) || GestePnj.Occupe(racine ? racine : transform)) return false;
             return Vector3.Angle(AvantCorps, vers) <= champAttention;
         }
 

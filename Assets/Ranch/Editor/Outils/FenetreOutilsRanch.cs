@@ -107,6 +107,7 @@ namespace Ranch.Editeur
             ("Tests/Laisser Claude lancer les essais ici", "1. Tester en jeu", "Banc d'essai (plus utilisé)", "Laisser Claude lancer les essais ici", "Coché : Claude peut lancer le banc dans cet éditeur (hors Play)."),
             ("Debug PNJ et circulation", "2. Voir un problème", "Fenêtres de debug", "Debug PNJ et circulation (fenêtre)", "L'essai du PNJ en voiture en direct, ce que fait chaque habitant, et ce qui se dessine dans la vue Scene (voies, bandes d'arrêt, places)."),
             ("Interface dans la vue Scene", "2. Voir un problème", "Vue Scene", "Montrer l'interface dans la vue Scene", "Coché : les panneaux d'interface se voient aussi dans la vue Scene."),
+            ("Débogage/Mesurer les performances (8 s en Play)", "2. Voir un problème", "Fenêtres de debug", "Mesurer les performances (8 s)", "Pendant que tu joues là où ça rame (ou lance le Play tout seul) : enregistre 8 s et écrit ce qui coûte, script par script, dans Logs/Tests/performances.txt. Ne change rien au jeu."),
             ("Débogage/Qu'est-ce qui bouche la vue ?", "2. Voir un problème", "Vue Scene", "Qu'est-ce qui bouche la vue ?", "Dit quel objet est devant la caméra du jeu."),
             ("Outils/Redresser la vue Scene", "2. Voir un problème", "Vue Scene", "Redresser la vue Scene", "Remet la vue Scene droite (elle était penchée)."),
             ("Débogage/Captures des routes", "2. Voir un problème", "Captures", "Captures des routes", "~150 images des routes dans Captures/ (à supprimer ensuite)."),
@@ -373,6 +374,7 @@ namespace Ranch.Editeur
         // outil, ou un outil qui a changé, s'ajoute ici en première ligne ; au-delà de 8 lignes, les plus vieilles s'enlèvent.
         static readonly (string date, string chemin, string quoi)[] Nouveautes =
         {
+            ("04/12", "Ranch/Débogage/Mesurer les performances (8 s en Play)", "Nouveau : clique pendant que tu joues là où ça rame (ou hors Play : il lance le jeu et mesure après 8 s). 8 s plus tard, Logs/Tests/performances.txt dit à Claude ce qui coûte, script par script."),
             ("04/12", "Ranch/Ferme/Mettre une grange compacte dans mon PC (Play)", "Nouveau : un clic met une grange compacte dans le stock du PC de ton terrain (Play lancé tout seul), pour la poser sans passer chez Reed."),
             ("04/12", "Ranch/Ferme/Créer la grange compacte (vendue chez Reed)", "Nouveau : la GRANGE COMPACTE, juste le bac de foin et la place de la brouette (environ 2 × 5 m au lieu de 8 × 13 m). Un clic : le prefab est créé et Reed la vend à la place de la grande."),
             ("03/12", "Ranch/Clans/Créer le dialogue de la patrouille", "Nouveau : LIMITE DU RACKET (racketté : plus rien jusqu'à ce que tu dormes) et CHASSE EN VOITURE (tu fuis en voiture : ils courent à leur pick-up et te prennent en chasse). Essai : [F8] > Clans > « Essai : les plus proches me poursuivent »."),
@@ -491,6 +493,7 @@ namespace Ranch.Editeur
                 "# Dialogues",
                 "Ranch/Dialogues",
                 "# Pendant le jeu",
+                "Ranch/Débogage/Mesurer les performances (8 s en Play)",
                 "Ranch/Debug PNJ et circulation",
                 "Ranch/Interface dans la vue Scene",
                 "# La vue Scene",

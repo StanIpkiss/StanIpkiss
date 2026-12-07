@@ -1,6 +1,6 @@
 # Outils de travail : aller plus vite entre Benjamin, Unity, Blender et Claude
 
-Relu le 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
+Relu le 2026-12-04 (Mesurer les performances) ; 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
 vérifier, exporter plus vite. Scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
 
 ## Copie de sécurité avant écrasement (`Editor/SauvegardeAvant.cs`, 2026-11-17)
@@ -102,6 +102,11 @@ marche plus et n'interagit plus tant qu'elle est ouverte). Une fenêtre qu'on d�
 - **Pour Claude** : quand Benjamin dit qu'il a signalé, lire le dernier dossier de `Logs/Retours/`. Ces dossiers sont à lui :
   `nettoyer-captures.ps1` n'y touche pas (il nettoie `Logs` sauf `Retours`, `Vitrine` et `Verification`, `Captures\` et le dossier temporaire
   de Claude sauf `images` ; 2026-11-17).
+- **Mesurer les performances** (`Editor/Outils/MesurePerformances.cs`, 2026-12-04, onglet Voir) : en Play (ou il lance le Play et attend
+  8 s), enregistre 8 s du Profiler (sans profondeur) et écrit `Logs/Tests/performances.txt` : temps d'image (moyenne, 95 %, pire), grandes
+  parties (PlayerLoop / EditorLoop), chaque script avec ses appels et sa mémoire par image, temps propres, GC, les 3 pires images, le rendu
+  (batches, SetPass, triangles, ombres) et ce qui est actif dans la scène par distance à la caméra. Pour Claude : lire ce journal avant
+  toute optimisation.
 - **Les hooks qui posent une chose tout seuls après la compilation** (choix « véhicule perdu » du vendeur Beckwood, matériel agricole sans
   véhicules, prefab du sellier, clips du joueur) ne s'appliquent qu'**une fois** depuis le 2026-11-17 : drapeau EditorPrefs `Ranch.<…>.Fait`.
   Pour en rejouer un, effacer sa clé.
