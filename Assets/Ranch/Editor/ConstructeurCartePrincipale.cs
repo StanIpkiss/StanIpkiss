@@ -229,7 +229,9 @@ namespace Ranch.Editeur
             // côté, elle monte au ranch du fleuve.
             new[] { new Vector2(492, 500), new Vector2(492, 598), new Vector2(495, 640), PontFleuveNord },
             new[] { PontFleuveSud, new Vector2(498, 770), new Vector2(510, 800) },
-            new[] { new Vector2(570, 500), new Vector2(570, 598), new Vector2(640, 640) },
+            // (2026-12-07 : elle s'arrête à la route du tour. Son vieux bout en impasse, (570, 598) → (640, 640), n'était plus dans la
+            // scène et traversait le parc de vente des bêtes en diagonale ; en face, l'entrée du parc la prolonge : ConstructeurParcVente.)
+            new[] { new Vector2(570, 500), new Vector2(570, 590) },
             new[] { new Vector2(449, 512), new Vector2(640, 512) },
             // La route du tour de la carte (d'après le plan de Benjamin, 2026-10-16), une boucle le long des bords : du
             // bord ouest, elle monte au nord et passe au-dessus des Fox, longe la lisière jusqu'au coin des Hill, descend

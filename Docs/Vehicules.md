@@ -10,7 +10,7 @@ supermarché, agence Fox, domaines des clans, épaves de la casse, Beckwood Truc
 1. les retirer de la scène ouverte » (CartePrincipale, Tutoriel, Essais/Temoins ; copie d'avant) puis « 2. supprimer leurs prefabs
 du projet » (refusé tant qu'une scène s'en sert ; copies dans `Sauvegardes/Voitures-decor/`). Les voitures viendront des PNJ, en vrais
 véhicules (`Pnj.md`, circulation). La voiture à voler de la scène des témoins : le modèle du pick-up 4x4.
-Relu le 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
+Relu le 2026-12-07 (le van à bêtes) ; 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
 
 ## VehiculeAMoteur — un vrai moteur (2026-11-15)
 
@@ -110,12 +110,29 @@ de suite). Même façon que Stanley dans le tutoriel (`EtapeEnCamionnette`, pas 
 - **Attelage** : `attelage`, `RemorqueAccrochee` ; remorque accrochée, il ne peut pas se garer au stock.
 - Une bête menée empêche de monter : « Fais monter X dans la remorque ».
 
-## Remorque à bétail (2 places)
+## Remorque à bétail : le VAN à bêtes (2 places)
 
 - Indépendante du pick-up. Pick-up arrêté, attelage à moins de `distanceAccroche` (4 m) : [E] l'accroche (elle se cale
   et devient enfant du pick-up) ; [E] la décroche.
-- Avec une bête menée : [E] « Faire monter X dans la remorque » (`Bovin.MonterDans`). Viser la bête transportée :
-  « Faire descendre » (`Decharger` : posée à côté, au licol).
+- **Le van** (2026-12-07, Benjamin : « j'ouvre la porte ; la bête me suit ; je vise la place et je mets la bête ; elle va toute seule
+  dans son truc. Pour la sortir : je fais sortir, elle recule » ; jamais de camion). Le prefab « Remorque » est devenu un van (migration
+  « Transformer la remorque à bétail en van », faite toute seule par « TOUT LANCER : la vente des bêtes » ; modèle commun
+  `ConstruireCaisseVan`) : plancher à 0,6 m, **2 couloirs côte à côte de 1,55 m**, 4,4 m de long, parois pleines sur 1,6 m puis une
+  bande ouverte, toit à 2,4 m du plancher (les bêtes grandissent avec leur poids : un taureau de 590 kg fait ~1,4 m de large et
+  ~4,5 m de long). Blockout en attendant son modèle.
+  - **La porte** (`porte` : pivot en bas de l'arrière) : la viser, [E] « Ouvrir / Fermer la porte » ; ouverte, elle descend en
+    **rampe** jusqu'au sol (`angleOuverture` 104,5°, `longueurPorte` 2,4 m, `dureePorte` 0,8 s). Elle ne se ferme pas sur une bête qui
+    passe. Une bête qui suit le joueur, porte fermée : viser le van, [E] l'ouvre.
+  - **Mettre une bête** : porte ouverte, la bête qui suit le joueur, viser une place (le couloir, de la rampe à l'avant) : un **cerne
+    jaune** au plancher, [E] « Mettre X dans cette place » (sans place visée : « dans le van », la première libre). La bête y va
+    **seule** (`Bovin.EntrerDansVan`) : au pied de la rampe dans l'axe de sa place (avec son corps, en contournant le van ; bloquée,
+    elle passe sans corps), se tourne vers le van, monte (`vitesseMontee` 1,1 m/s, penchée selon la pente sous ses pattes avant et
+    arrière : `HauteurSol`), et s'arrête le museau derrière l'avant (`avantInterieur`). Les mains du joueur sont libres dès l'ordre.
+  - **La sortir** : [E] sur elle, « Faire sortir X » (porte ouverte ; fermée : « La porte est fermée ») : elle **recule** le long du
+    même axe (`vitesseRecul` 0,7 m/s) jusqu'au sol derrière la rampe, sa place se libère, puis elle suit le joueur.
+  - Les chevaux et les voleurs des Hill (`ChargerParPnj`) y sont encore **posés** (comme avant). Sans `porte` (ancienne remorque) :
+    tout est posé comme avant.
+  - Journal : `Logs/Tests/vente_betes.txt`, lignes « (van) » (étape, position, hauteur, pente, longueur du modèle).
 - `Betes` (les places), `Accrochee`, `CorpsPickUp` (le pick-up roule à travers sa remorque).
 - Les acheteurs prennent aussi une bête de la remorque si elle est à portée.
 - **Un cheval aussi** (2026-12-02, Benjamin : « je ne peux pas vendre un cheval, il lui faut une remorque ; on peut le faire avec une
@@ -147,7 +164,7 @@ Un Vehicule qui refuse de partir tant que le tuyau est sorti. Tout le reste est 
 ## Sauvegarde
 
 Le pick-up (position, place de garage, benne), le quad (position, remorque) et la voiture citerne (position, eau) sont
-sauvegardés s'ils sont actifs ; la remorque à bétail ne l'est pas (voir `Systeme.md`).
+sauvegardés s'ils sont actifs ; la remorque à bétail ne l'est pas (voir `Systeme.md`) : ni sa porte, ni les bêtes dedans (au chargement, elles sont à leur pâturage).
 
 ## Poules dans la benne du pick-up (2026-10-21)
 

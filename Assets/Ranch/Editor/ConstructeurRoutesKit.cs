@@ -335,6 +335,9 @@ namespace Ranch.Editeur
             // routes (R1 et R12 pour Main Street, R9 et R10 pour 2nd Street, R4/R14 et R5/R16 pour les avenues).
             foreach (var (debut, fin, ha, q) in RuesBeckwoodKit())
                 voies.Add(new VoieKit { numero = voies.Count, points = new List<Vector2> { debut, fin }, ha = ha, q = q });
+            // Les routes des lieux posés dans la scène ouverte (2026-12-07 : l'entrée du parc de vente des bêtes, ConstructeurParcVente).
+            foreach (var (debut, fin, ha) in RoutesDesLieuxKit())
+                voies.Add(new VoieKit { numero = voies.Count, points = new List<Vector2> { debut, fin }, ha = ha, q = 1f });
 
             // Un bout de route qui frôle une autre route (entre 2,5 et 6 m) la rejoint.
             foreach (var voie in voies)

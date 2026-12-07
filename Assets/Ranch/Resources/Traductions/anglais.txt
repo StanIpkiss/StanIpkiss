@@ -101,6 +101,17 @@ santé {0} => health {0}
 qualité {0} => quality {0}
 
 # ───── Bêtes ─────
+Faire suivre {0} => Have {0} follow you
+Lâcher {0} ici => Release {0} here
+Laisser {0} ici => Leave {0} here
+Faire sortir {0} => Back {0} out
+Mettre {0} dans cette place => Put {0} in this stall
+Mettre {0} dans le van => Put {0} in the trailer
+Ouvrir la porte => Open the door
+Fermer la porte => Close the door
+Cette place est prise => This stall is taken
+Le van est plein => The trailer is full
+La porte est fermée => The door is closed
 Vache => Cow
 Taureau => Bull
 Veau mâle => Male calf

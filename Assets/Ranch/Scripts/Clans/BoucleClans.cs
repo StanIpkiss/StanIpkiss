@@ -148,9 +148,12 @@ namespace Ranch
             var r = R;
             if (abattoir && r && r.prefabVehiculeJoueur)
             {
-                var p = abattoir.transform.position + abattoir.transform.forward * 7f;
+                // (2026-12-07) au parc de vente, sa place devant le hangar de l'abattoir ; sinon 7 m devant l'abattoir
+                var place = GameObject.Find("PlaceCamionAbattoir");
+                var p = place ? place.transform.position : abattoir.transform.position + abattoir.transform.forward * 7f;
                 p.y = TerrainJeu.SolOuRoute(p, p.y);
-                camionHill = Instantiate(r.prefabVehiculeJoueur, p, Quaternion.LookRotation(abattoir.transform.right)).gameObject;
+                var sens = place ? place.transform.rotation : Quaternion.LookRotation(abattoir.transform.right);
+                camionHill = Instantiate(r.prefabVehiculeJoueur, p, sens).gameObject;
                 camionHill.name = "Camion des Hill";
                 Ecriteau(camionHill.transform, "HILL CATTLE CO.", new Color(0.55f, 0.12f, 0.1f));
             }

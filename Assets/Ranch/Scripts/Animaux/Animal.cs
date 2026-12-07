@@ -43,6 +43,8 @@ namespace Ranch
         // Une liste vide partagée (lue seulement : Interaction.GererColonne la parcourt, ne la modifie jamais) : rien à allouer à chaque appel.
         static readonly List<ActionColonne> aucuneActionColonne = new List<ActionColonne>();
         public virtual List<ActionColonne> ActionsColonne(Mains mains) => aucuneActionColonne;
+        // Vrai : [E] ouvre la colonne même pour une seule action (IActionsColonne.ColonneMemeSeule ; le bœuf, 2026-12-07).
+        public virtual bool ColonneMemeSeule => false;
 
         // Le seuil « bien nourri » sous lequel une jauge passe à l'orange.
         protected abstract float SeuilEtat { get; }

@@ -954,31 +954,68 @@ namespace Ranch.Editeur
             var t = racine.transform;
             Bloc(PrimitiveType.Cube, "Timon", t, new Vector3(0f, 0.55f, 2.25f), new Vector3(0.12f, 0.1f, 1.3f), m.metal, false);
             var attache = Vide("Attache", t, new Vector3(0f, 0.55f, 2.9f));
-            Bloc(PrimitiveType.Cube, "Plateau", t, new Vector3(0f, 0.55f, 0f), new Vector3(2f, 0.1f, 3.6f), m.boisSombre, false);
-            foreach (float x in new[] { -1.05f, 1.05f })
-            {
-                Bloc(PrimitiveType.Cylinder, "Roue", t, new Vector3(x, 0.35f, 0f), new Vector3(0.7f, 0.1f, 0.7f), m.toitGrange, false)
-                    .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                foreach (float y in new[] { 0.95f, 1.35f })
-                    Bloc(PrimitiveType.Cube, "Ridelle", t, new Vector3(x * 0.95f, y, 0f), new Vector3(0.06f, 0.1f, 3.6f), m.boisRatelier, false);
-            }
-            foreach (float z in new[] { -1.8f, 1.8f })
-                foreach (float y in new[] { 0.95f, 1.35f })
-                    Bloc(PrimitiveType.Cube, "Ridelle", t, new Vector3(0f, y, z), new Vector3(2f, 0.1f, 0.06f), m.boisRatelier, false);
-            // Collider bas (plateau et bas des ridelles) : au-dessus, on vise les bêtes debout dedans ([E] les fait descendre).
-            var corps = racine.AddComponent<BoxCollider>();
-            corps.center = new Vector3(0f, 0.75f, 0.3f);
-            corps.size = new Vector3(2.1f, 0.5f, 4.4f);
-            var placesBetes = new[] { Vide("PlaceBete", t, new Vector3(0f, 0.6f, 0.85f)), Vide("PlaceBete", t, new Vector3(0f, 0.6f, -0.85f)) };
-
+            racine.AddComponent<BoxCollider>();
             var remorque = racine.AddComponent<Remorque>();
             Lier(remorque, "attache", attache);
+            ConstruireCaisseVan(remorque, m.boisSombre, m.boisRatelier, m.metal, m.toitGrange);
+            return t;
+        }
+
+        // ───── Le van à bêtes (2026-12-07, Benjamin : « tu peux transformer la remorque à bétail en van ») ─────
+        // Blockout en attendant son modèle : plancher à 60 cm, 2 places côte à côte, parois pleines sur 1,6 m, une bande ouverte (on voit
+        // les têtes), un toit à 2,4 m du plancher ; la porte arrière pivote en bas et descend en rampe jusqu'au sol (angle calculé). Repère :
+        // +Z vers le timon, l'origine au sol sous l'essieu. Sert au générateur (ConstruireModeleRemorque) et à la migration du prefab.
+        // Mesures : les bêtes grandissent avec leur poids (Bovin.AjusterTaille : un taureau de 590 kg est à l'échelle 1,54, soit ~1,4 m de
+        // large, ~2,2 m de haut et 2,27 m du centre au museau, journal de la vente des bêtes) : couloirs de 1,55 m, 4,4 m de long.
+        const float VanPlancher = 0.6f, VanArriere = -2.3f, VanAvant = 2.1f, VanDemiLargeur = 1.55f, VanPleine = 1.6f, VanToit = 3f,
+                    VanLongueurPorte = VanToit - VanPlancher;
+        static readonly string[] PiecesVan = { "Plancher", "Paroi", "Montant", "Toit", "Separation", "PorteArriere", "PlaceBete", "Roue", "Ridelle", "Plateau", "CernePlace" };
+
+        static void ConstruireCaisseVan(Remorque remorque, Material plancher, Material paroi, Material metal, Material roues)
+        {
+            var t = remorque.transform;
+            float longueur = VanAvant + 0.1f - VanArriere, milieu = (VanAvant + 0.1f + VanArriere) / 2f;
+            Bloc(PrimitiveType.Cube, "Plancher", t, new Vector3(0f, VanPlancher - 0.05f, milieu), new Vector3(2f * VanDemiLargeur + 0.1f, 0.1f, longueur), plancher, false);
+            foreach (float cote in new[] { -1f, 1f })
+            {
+                // la paroi pleine, puis la bande ouverte entre deux montants, puis le toit
+                Bloc(PrimitiveType.Cube, "Paroi", t, new Vector3(cote * VanDemiLargeur, VanPlancher + VanPleine / 2f, milieu),
+                    new Vector3(0.08f, VanPleine, longueur), paroi);
+                foreach (float z in new[] { VanArriere + 0.04f, milieu, VanAvant + 0.06f })
+                    Bloc(PrimitiveType.Cube, "Montant", t, new Vector3(cote * VanDemiLargeur, (VanPlancher + VanPleine + VanToit) / 2f, z),
+                        new Vector3(0.1f, VanToit - (VanPlancher + VanPleine), 0.1f), metal, false);
+                Bloc(PrimitiveType.Cylinder, "Roue", t, new Vector3(cote * (VanDemiLargeur + 0.14f), 0.35f, 0f), new Vector3(0.7f, 0.1f, 0.7f), roues, false)
+                    .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            }
+            Bloc(PrimitiveType.Cube, "Paroi", t, new Vector3(0f, (VanPlancher + VanToit) / 2f, VanAvant + 0.05f), new Vector3(2f * VanDemiLargeur + 0.08f, VanToit - VanPlancher, 0.1f), paroi);
+            Bloc(PrimitiveType.Cube, "Toit", t, new Vector3(0f, VanToit + 0.04f, milieu), new Vector3(2f * VanDemiLargeur + 0.2f, 0.08f, longueur + 0.1f), metal);
+            // la barre entre les deux places (sans collider : la bête la traverse en marchant à sa place)
+            Bloc(PrimitiveType.Cube, "Separation", t, new Vector3(0f, VanPlancher + 1f, (VanArriere + 0.6f + VanAvant) / 2f), new Vector3(0.06f, 0.08f, VanAvant - VanArriere - 0.6f), metal, false);
+
+            // la porte : pivot au bas de l'arrière ; fermée, le panneau monte (face intérieure sur la ligne du pivot) ; ouverte, c'est la rampe
+            var porte = Vide("PorteArriere", t, new Vector3(0f, VanPlancher, VanArriere));
+            Bloc(PrimitiveType.Cube, "Panneau", porte, new Vector3(0f, VanLongueurPorte / 2f, -0.04f), new Vector3(2f * VanDemiLargeur + 0.08f, VanLongueurPorte, 0.08f), paroi);
+            float angle = 90f + Mathf.Asin(Mathf.Clamp01(VanPlancher / VanLongueurPorte)) * Mathf.Rad2Deg;
+
+            // le plancher et le bas : le collider de la racine (le timon, les roues n'en ont pas)
+            var corps = remorque.GetComponent<BoxCollider>();
+            if (corps)
+            {
+                corps.center = new Vector3(0f, (VanPlancher + 0.25f) / 2f, milieu);
+                corps.size = new Vector3(2f * VanDemiLargeur, VanPlancher - 0.25f, longueur);
+            }
+
+            var places = new[] { Vide("PlaceBete", t, new Vector3(-VanDemiLargeur / 2f, VanPlancher, (VanArriere + VanAvant) / 2f)),
+                                 Vide("PlaceBete", t, new Vector3(VanDemiLargeur / 2f, VanPlancher, (VanArriere + VanAvant) / 2f)) };
             Regler(remorque, "placesBetes", p =>
             {
-                p.arraySize = placesBetes.Length;
-                for (int i = 0; i < placesBetes.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = placesBetes[i];
+                p.arraySize = places.Length;
+                for (int i = 0; i < places.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = places[i];
             });
-            return t;
+            Lier(remorque, "porte", porte);
+            Regler(remorque, "angleOuverture", p => p.floatValue = angle);
+            Regler(remorque, "longueurPorte", p => p.floatValue = VanLongueurPorte);
+            Regler(remorque, "avantInterieur", p => p.floatValue = VanAvant);
         }
 
         // Châssis, roues et (sauf le quad) cabine : le pick-up, celui de Beck, la voiture citerne.

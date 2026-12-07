@@ -156,7 +156,8 @@ namespace Ranch
                     string refus = mains.PouleTenue.Poser(joueur.transform);
                     if (refus != null) interfaceJeu.AfficherMessage(refus);
                 }
-                else if (mains.BeteMenee) mains.BeteMenee.Lacher();
+                // (2026-12-07, Benjamin : « pour que la bête arrête de nous suivre, pas le bouton G ») : la bête menée se lâche depuis sa
+                // colonne des actions ([E] sur elle), plus ici
                 else if (mains.Brouette) mains.Brouette.Lacher();
                 else if (mains.Inventaire.EnMain is ObjetTenu tenu)
                 {

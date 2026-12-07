@@ -54,7 +54,8 @@ namespace Ranch
         const float DureeContentement = 3f;
 
         // Les dernières : s'échapper par une barrière ouverte (aller devant, passer), puis errer dehors.
-        enum Activite { Errance, VersAbreuvoir, Boit, Broute, VersRatelier, MangeFoin, Conduite, Menee, Transportee, VersLaBarriere, Sort, Echappee }
+        // Van : elle marche seule jusqu'à sa place dans le van, ou en sort à reculons (2026-12-07).
+        enum Activite { Errance, VersAbreuvoir, Boit, Broute, VersRatelier, MangeFoin, Conduite, Menee, Transportee, VersLaBarriere, Sort, Echappee, Van }
 
         [SerializeField] ReglagesRanch reglages;
         [SerializeField] Paturage paturage;
@@ -69,6 +70,8 @@ namespace Ranch
         [SerializeField] GameObject[] cornes;
         [Tooltip("Visible seulement sur une vache.")]
         [SerializeField] GameObject pis;
+        [Tooltip("Au licol du joueur : l'écart (m) qu'elle garde entre lui et le bout de son corps (tête ou croupe), pas son centre.")]
+        [SerializeField, Min(0.5f)] float ecartMenee = 2.5f;
 
         // Les réglages de cette bête : chaque prefab (Vache, Taureau) a les siens, indépendants. Valeurs par défaut = celles
         // d'une vache ; seuils, vitesses et valeurs de départ communs restent dans ReglagesRanch.
@@ -377,7 +380,7 @@ namespace Ranch
                     VivreSansPaturage();
                     return;
                 }
-                if (activite != Activite.Menee) CommencerErrance();
+                if (activite != Activite.Menee && activite != Activite.Van && activite != Activite.Transportee) CommencerErrance();
             }
             // Dans la remorque, tout est figé (jauges, santé, âge) : le trajet ne pénalise pas la bête.
             if (activite != Activite.Transportee) EvoluerAvecLeTemps(paturage.DeltaMinutes);
@@ -395,6 +398,7 @@ namespace Ranch
                 case Activite.Conduite: AvancerSousConduite(); break;
                 case Activite.Menee: SuivreMeneur(); break;
                 case Activite.Transportee: break;
+                case Activite.Van: AvancerDansVan(); break;
                 default:
                     ChoisirActivite();
                     Agir();
@@ -751,7 +755,7 @@ namespace Ranch
         // ───── Menée au licol par le joueur, ou transportée dans la camionnette ─────
         // Pendant ce temps elle compte encore pour son pâturage ; elle en change quand on la lâche dans un autre.
 
-        public bool AvecLeJoueur => activite == Activite.Menee || activite == Activite.Transportee;
+        public bool AvecLeJoueur => activite == Activite.Menee || activite == Activite.Transportee || activite == Activite.Van;
         public bool Transportee => activite == Activite.Transportee;
         bool Libre => !AvecLeJoueur && !EnConduite;
 
@@ -759,28 +763,45 @@ namespace Ranch
         {
             peutAgir = false;
             if (Sauvage) return null;
+            // elle marche seule vers sa place du van, ou en sort : rien à faire
+            if (activite == Activite.Van) return null;
             // Un cheval la tient : [E] reprend la corde.
             if (chevalQuiTient)
             {
                 peutAgir = true;
                 return $"Reprendre {Nom}";
             }
-            if (activite == Activite.Menee && !meneurPnj) return PeutEtreLachee ? TexteLacher : PasDeLacher();
+            // (2026-12-07, Benjamin : « pour que la bête arrête de nous suivre, pas le bouton G : quand on réinteragit avec elle, la colonne ») :
+            // celle qui le suit : [E] ouvre la colonne, « Lâcher / Laisser X ici » (dans un pâturage elle y vit, dehors elle reste là)
+            if (activite == Activite.Menee && !meneurPnj)
+            {
+                if (meneur != mains) return null;
+                peutAgir = PeutEtreLachee;
+                return PeutEtreLachee ? TexteLacher : PasDeLacher();
+            }
             if (mains.BeteMenee) return $"Tu mènes déjà {mains.BeteMenee.Nom}";
             if (mains.Brouette) return mains.LibererBrouette;
             if (mains.Recipient.EnMain) return mains.LibererRecipient;
             if (mains.Pancarte) return "Les mains sont prises par la pancarte (remets-la sur son poteau)";
             if (EnConduite) return "Le chien la mène";
+            if (Transportee && vehicule && vehicule.EstUnVan && !vehicule.PorteOuverte) return "La porte est fermée";
             peutAgir = true;
             if (meneurPnj) return $"Reprendre {Nom}";
-            return Transportee ? $"Faire descendre {Nom}" : $"Prendre {Nom} au licol";
+            // (2026-12-07, Benjamin : « une roue pour que la bête nous suive : un bouton pour qu'elle suive le joueur, et annuler ») : la
+            // colonne des actions (la roue est remplacée par elle depuis le 2026-11-14), sa ligne « Retour » annule
+            if (Transportee) return vehicule && vehicule.EstUnVan ? $"Faire sortir {Nom}" : $"Faire descendre {Nom}";
+            return $"Faire suivre {Nom}";
         }
 
+        // [E] ouvre toujours sa colonne, même pour une seule action (la suivre, la lâcher) : le joueur choisit ou fait « Retour ».
+        public override bool ColonneMemeSeule => true;
 
         public void Interagir(Mains mains)
         {
+            if (activite == Activite.Van) return;
             if (chevalQuiTient) chevalQuiTient.Corde.Rendre(chevalQuiTient, mains);
             else if (Transportee) vehicule.Decharger(this, mains);
+            else if (activite == Activite.Menee && meneur == mains && !meneurPnj) Lacher();
             else Prendre(mains);
         }
 
@@ -876,10 +897,10 @@ namespace Ranch
             return null;
         }
 
-        // L'invite de [G] : dans un pâturage elle y vivra, dehors elle reste là.
+        // La ligne de sa colonne quand elle suit le joueur (2026-12-07 : plus de [G]) : dans un pâturage elle y vivra, dehors elle reste là.
         public string TexteLacher => Paturage.Contenant(transform.position)
-            ? $"[{reglages.toucheLacherSeau}] Lâcher {Nom} ici"
-            : $"[{reglages.toucheLacherSeau}] Laisser {Nom} ici";
+            ? $"Lâcher {Nom} ici"
+            : $"Laisser {Nom} ici";
 
         // Lâchée dans un pâturage, elle y vit désormais ; dehors, elle reste là où on l'a laissée.
         public void Lacher()
@@ -921,9 +942,59 @@ namespace Ranch
             Vector3 joueur = chevalQuiTient ? chevalQuiTient.transform.position : meneurPnj ? meneurPnj.position : meneur.Joueur.transform.position;
             Vector3 ecart = joueur - transform.position;
             ecart.y = 0f;
+            // (2026-12-07, Benjamin : « elle reste collée à moi ; il faut qu'elle reste à 2 ou 3 m ») : menée par le JOUEUR, l'écart se compte
+            // jusqu'au bout de son corps (2,5 m entre les centres laissaient ~1 m devant sa tête) ; elle repart quand il dépasse de 0,4 m
+            // (sans à-coups à l'arrêt). Le cheval et le PNJ qui la mènent gardent l'ancien écart, entre les centres.
+            if (!chevalQuiTient && !meneurPnj)
+            {
+                float jeu = EcartAuCorps(joueur);
+                if (jeu > ecartMenee + 0.4f) rattrapeMeneur = true;
+                else if (jeu <= ecartMenee) rattrapeMeneur = false;
+                if (rattrapeMeneur) Avancer(joueur, Mathf.Clamp((jeu - ecartMenee) * 1.5f, reglages.vitesseBeteMenee, 10f));
+                else Regarder(joueur);
+                return;
+            }
             float vitesse = Mathf.Clamp((ecart.magnitude - 2.5f) * 1.5f, reglages.vitesseBeteMenee, 10f);
             if (ecart.magnitude > 2.5f) Avancer(joueur, vitesse);
             else Regarder(joueur);
+        }
+
+        bool rattrapeMeneur;
+        // Le bout du MODÈLE visible, devant et derrière, dans son repère sans échelle (mesuré une fois sur ses rendus).
+        // (2026-12-07, 2e essai : compté sur ses colliders, il restait 2,3-2,9 m jusqu'à la boîte mais 3,0-3,4 m entre les centres : la
+        // boîte ne dépasse que de ~0,7 m, la tête de ~1,3 m ; la tête restait à ~1,5 m du joueur.)
+        float boutAvant = -1f, boutArriere;
+
+        void MesurerBouts()
+        {
+            boutAvant = 0f;
+            boutArriere = 0f;
+            var versLocal = transform.worldToLocalMatrix;
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (!(r is MeshRenderer || r is SkinnedMeshRenderer)) continue;
+                var b = r.localBounds;
+                var m = versLocal * r.transform.localToWorldMatrix;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 coin = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                    float z = m.MultiplyPoint3x4(coin).z;
+                    boutAvant = Mathf.Max(boutAvant, z);
+                    boutArriere = Mathf.Max(boutArriere, -z);
+                }
+            }
+            if (boutAvant <= 0.01f && boutArriere <= 0.01f) boutAvant = boutArriere = 1.2f;   // (aucun rendu : une demi-vache)
+        }
+
+        // La distance à plat entre ce point et le bout de son corps de ce côté (le museau s'il est devant elle, la croupe derrière).
+        public float EcartAuCorps(Vector3 point)
+        {
+            if (boutAvant < 0f) MesurerBouts();
+            Vector3 vers = point - transform.position;
+            vers.y = 0f;
+            float echelle = Mathf.Abs(transform.lossyScale.z);
+            float bout = (Vector3.Dot(vers, transform.forward) >= 0f ? boutAvant : boutArriere) * echelle;
+            return Mathf.Max(0f, vers.magnitude - bout);
         }
 
         // Debout dans la benne : elle suit la camionnette sans que leurs corps se gênent.
@@ -939,16 +1010,19 @@ namespace Ranch
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
             corps.enabled = true;
-            if (remorque.CorpsPickUp) Physics.IgnoreCollision(corps, remorque.CorpsPickUp, true);
+            // (2026-12-07, le van) ni les parois ni le pick-up ne la repoussent
+            remorque.IgnorerCorps(corps, true);
         }
 
         // Posée au sol, libre (les voleurs la rendent : VolDeBetes) : elle flâne là, à ramener.
         public void DescendreLibre(Vector3 position)
         {
             if (!vehicule) return;
-            if (vehicule.CorpsPickUp) Physics.IgnoreCollision(corps, vehicule.CorpsPickUp, false);
+            corps.enabled = true;
+            vehicule.IgnorerCorps(corps, false);
             vehicule = null;
             transform.SetParent(null);
+            transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
             corps.enabled = false;
             transform.position = position;
             corps.enabled = true;
@@ -958,13 +1032,186 @@ namespace Ranch
         // Posée au sol derrière la camionnette, déjà au licol du joueur.
         public void DescendreA(Vector3 position, Mains mains)
         {
-            if (vehicule.CorpsPickUp) Physics.IgnoreCollision(corps, vehicule.CorpsPickUp, false);
+            corps.enabled = true;
+            vehicule.IgnorerCorps(corps, false);
             vehicule = null;
             transform.SetParent(null);
             corps.enabled = false;
             transform.position = position;
             corps.enabled = true;
             Prendre(mains);
+        }
+
+        // ───── Le van (2026-12-07, Benjamin : « je vise la place et je mets la bête ; elle va toute seule dans son truc. Pour la sortir :
+        // je fais sortir et là elle sort, elle recule ») ─────
+        // 1. Approche : avec son corps, au pied de la rampe dans l'axe de sa place (en contournant le van s'il le faut ; bloquée plus de
+        //    DureeBlocageMax, elle passe quand même, sans corps).
+        // 2. Tourne : face au van, sur place.
+        // 3. Monte : tout droit dans l'axe, la rampe puis le plancher, penchée selon la pente sous ses pattes, jusqu'à sa place (museau
+        //    derrière l'avant).
+        // 4. Recule (sortie) : le même axe à l'envers, toujours face au van, jusqu'au sol derrière ; puis elle suit le joueur qui l'a fait sortir.
+        enum EtapeVan { Approche, Tourne, Monte, Recule }
+        EtapeVan etapeVan;
+        int placeVan, pointVan;
+        bool fantomeVan;
+        float lacetVan, debutVan;
+        Mains sortiePour;
+        readonly List<Vector3> pointsVan = new List<Vector3>();
+
+        public bool DansLeCheminDuVan => activite == Activite.Van;
+        // Pour le journal de l'essai : où elle en est.
+        public string EtapeDuVan => activite != Activite.Van ? null : etapeVan == EtapeVan.Recule ? "sort du van à reculons"
+            : etapeVan == EtapeVan.Approche ? (fantomeVan ? "va au pied de la rampe (passe sans corps)" : "va au pied de la rampe")
+            : etapeVan == EtapeVan.Tourne ? "se tourne vers le van" : "monte dans le van";
+        // La longueur de son modèle devant et derrière son centre (m, à sa taille).
+        public float BoutAvantMetres { get { if (boutAvant < 0f) MesurerBouts(); return boutAvant * Mathf.Abs(transform.lossyScale.z); } }
+        public float BoutArriereMetres { get { if (boutAvant < 0f) MesurerBouts(); return boutArriere * Mathf.Abs(transform.lossyScale.z); } }
+
+        public void EntrerDansVan(Remorque van, int place)
+        {
+            if (meneur) meneur.BeteMenee = null;
+            meneur = null;
+            meneurPnj = null;
+            laissee = false;
+            rabattue = false;
+            LibererPlaces();
+            vehicule = van;
+            placeVan = place;
+            activite = Activite.Van;
+            etapeVan = EtapeVan.Approche;
+            van.CheminDeSol(place, transform.position, BoutAvantMetres, pointsVan);
+            pointVan = 0;
+            fantomeVan = false;
+            tempsBloque = 0f;
+            debutVan = Time.time;
+            Debug.Log($"Ranch : {Nom} va dans le van {van.name}, place {place} ({pointsVan.Count} points au sol ; modèle : {BoutAvantMetres:0.00} m devant, " +
+                      $"{BoutArriereMetres:0.00} m derrière son centre).", this);
+        }
+
+        public void SortirDuVan(Mains mains)
+        {
+            if (!Transportee || !vehicule) return;
+            sortiePour = mains;
+            placeVan = System.Array.IndexOf(vehicule.Betes, this);
+            corps.enabled = false;
+            transform.SetParent(vehicule.transform, true);
+            lacetVan = transform.localEulerAngles.y;
+            activite = Activite.Van;
+            etapeVan = EtapeVan.Recule;
+            debutVan = Time.time;
+            Debug.Log($"Ranch : {Nom} sort du van {vehicule.name} à reculons.", this);
+        }
+
+        void AvancerDansVan()
+        {
+            // le van a disparu (vendu, détruit) : elle reste là où elle est
+            if (!vehicule || placeVan < 0)
+            {
+                transform.SetParent(null, true);
+                transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+                corps.enabled = true;
+                vehicule = null;
+                LaisserIci();
+                return;
+            }
+            var van = vehicule;
+            switch (etapeVan)
+            {
+                case EtapeVan.Approche:
+                {
+                    Vector3 cible = van.transform.TransformPoint(pointsVan[pointVan]);
+                    float vitesse = Mathf.Max(reglages.vitesseBeteMenee, 1.2f);
+                    bool arrivee;
+                    if (fantomeVan)
+                    {
+                        Vector3 p = Vector3.MoveTowards(new Vector3(transform.position.x, 0f, transform.position.z), new Vector3(cible.x, 0f, cible.z), vitesse * Time.deltaTime);
+                        p.y = TerrainJeu.SolOuRoute(p, transform.position.y, transform);
+                        transform.position = p;
+                        Regarder(cible);
+                        arrivee = new Vector2(p.x - cible.x, p.z - cible.z).sqrMagnitude < 0.09f;
+                    }
+                    else
+                    {
+                        arrivee = Avancer(cible, vitesse, 0.3f);
+                        if (!arrivee && Bloquee())
+                        {
+                            fantomeVan = true;
+                            corps.enabled = false;
+                            Debug.Log($"Ranch : {Nom} est bloquée en allant au van : elle passe sans corps.", this);
+                        }
+                    }
+                    if (!arrivee) break;
+                    if (++pointVan < pointsVan.Count) break;
+                    // au pied de la rampe : elle est désormais dans le repère du van (il peut bouger, elle avec)
+                    corps.enabled = false;
+                    transform.SetParent(van.transform, true);
+                    lacetVan = transform.localEulerAngles.y;
+                    etapeVan = EtapeVan.Tourne;
+                    break;
+                }
+                case EtapeVan.Tourne:
+                {
+                    lacetVan = Mathf.MoveTowardsAngle(lacetVan, 0f, 150f * Time.deltaTime);
+                    PoserDansVan(transform.localPosition.z, van.FinDePlace(placeVan, BoutAvantMetres).x, 0f);
+                    if (Mathf.Abs(Mathf.DeltaAngle(lacetVan, 0f)) < 1f) etapeVan = EtapeVan.Monte;
+                    break;
+                }
+                case EtapeVan.Monte:
+                {
+                    Vector3 fin = van.FinDePlace(placeVan, BoutAvantMetres);
+                    float z = Mathf.MoveTowards(transform.localPosition.z, fin.z, van.VitesseMontee * Time.deltaTime);
+                    PoserDansVan(z, fin.x, van.VitesseMontee);
+                    if (Mathf.Abs(z - fin.z) < 0.001f) ArriverDansVan(van);
+                    break;
+                }
+                case EtapeVan.Recule:
+                {
+                    Vector3 fin = van.FinDeRecul(placeVan, BoutAvantMetres);
+                    float z = Mathf.MoveTowards(transform.localPosition.z, fin.z, van.VitesseRecul * Time.deltaTime);
+                    PoserDansVan(z, fin.x, van.VitesseRecul);
+                    if (Mathf.Abs(z - fin.z) < 0.001f) SortieDuVanFinie(van);
+                    break;
+                }
+            }
+        }
+
+        // Dans le repère du van, à ce z : à la hauteur du sol sous ses pattes avant et arrière, penchée selon la pente (la rampe).
+        void PoserDansVan(float z, float xVoulu, float vitesseX)
+        {
+            var van = vehicule;
+            float avant = 0.6f * BoutAvantMetres, arriere = 0.6f * BoutArriereMetres;
+            float hAvant = van.HauteurSol(z + avant), hArriere = van.HauteurSol(z - arriere);
+            float y = Mathf.Lerp(hArriere, hAvant, arriere / Mathf.Max(0.01f, avant + arriere));
+            float x = Mathf.MoveTowards(transform.localPosition.x, xVoulu, Mathf.Max(0.3f, vitesseX) * Time.deltaTime);
+            transform.localPosition = new Vector3(x, y, z);
+            float pente = Mathf.Atan2(hAvant - hArriere, Mathf.Max(0.01f, avant + arriere)) * Mathf.Rad2Deg;
+            transform.localRotation = Quaternion.Euler(-pente, lacetVan, 0f);
+        }
+
+        void ArriverDansVan(Remorque van)
+        {
+            activite = Activite.Transportee;
+            transform.SetParent(van.PlaceBete(placeVan), true);
+            transform.localRotation = Quaternion.identity;
+            corps.enabled = true;
+            van.IgnorerCorps(corps, true);
+            Debug.Log($"Ranch : {Nom} est à sa place dans le van (place {placeVan}, {Time.time - debutVan:0.0} s depuis l'ordre).", this);
+        }
+
+        void SortieDuVanFinie(Remorque van)
+        {
+            van.Liberer(this);
+            transform.SetParent(null, true);
+            Vector3 p = transform.position;
+            p.y = TerrainJeu.SolOuRoute(p, p.y, transform);
+            transform.SetPositionAndRotation(p, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
+            corps.enabled = true;
+            van.IgnorerCorps(corps, false);
+            vehicule = null;
+            Debug.Log($"Ranch : {Nom} est sortie du van ({Time.time - debutVan:0.0} s).", this);
+            if (sortiePour && !sortiePour.BeteMenee) Prendre(sortiePour);
+            else LaisserIci();
+            sortiePour = null;
         }
 
         // La bête vit désormais ici : elle boit à ses abreuvoirs (le plus proche qui a de l'eau) et mange à ce râtelier.
@@ -1390,7 +1637,8 @@ namespace Ranch
 
         void VivreSansPaturage()
         {
-            if (activite != Activite.Transportee)
+            if (activite == Activite.Van) AvancerDansVan();
+            else if (activite != Activite.Transportee)
             {
                 if (!Libre) rabattue = false;
                 else if (Rabattre())

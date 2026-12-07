@@ -12,7 +12,7 @@ namespace Ranch.Editeur
     // vrai (l'argent monte). Rien n'est touché hors Play.
     public static class EssaiMenuBoucher
     {
-        const string PrefabVache = "Assets/Ranch/Prefabs/Animaux/Vache.prefab", PrefabTaureau = "Assets/Ranch/Prefabs/Animaux/Taureau.prefab";
+        internal const string PrefabVache = "Assets/Ranch/Prefabs/Animaux/Vache.prefab", PrefabTaureau = "Assets/Ranch/Prefabs/Animaux/Taureau.prefab";
 
         [OutilRanch("Ranch/Essais/Menu du boucher (3 bêtes d'essai)")]
         static void Lancer()
@@ -166,7 +166,7 @@ namespace Ranch.Editeur
             return false;
         }
 
-        static void Regler(Bovin b, (float sante, float poids, float mois, float qualite) v, ReglagesRanch r)
+        internal static void Regler(Bovin b, (float sante, float poids, float mois, float qualite) v, ReglagesRanch r)
         {
             Poser(b, typeof(Bovin), "sante", v.sante);
             Poser(b, typeof(Bovin), "poids", v.poids);

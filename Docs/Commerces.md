@@ -5,7 +5,7 @@ Dossier : `Assets/Ranch/Scripts/Commerces/` (`Acheteur`, `Abattoir`, `Boucher`, 
 `MenuMarche`, `MenuTerrains`, `MenuVente`).
 PNJ : `Prefabs/NPC/Pnj*`. Le rôle du PNJ et ses horaires sont sur **son prefab** ; seuls les liens vers la scène (menu,
 tas…) sont sur l'instance (`Editor/OutilsPnj.cs`, `RoleDuPnj<T>`).
-Relu le 2026-12-07 (le foin de Reed va au stock du PC) ; 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
+Relu le 2026-12-07 (parc de vente des bêtes au sud de la ville, refait proprement puis avec le pack de routes ; le foin de Reed va au stock du PC ; scène d'essai de la vente des bêtes) ; 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
 
 **Carte principale (2026-11-29, codé, compile, pas vu en jeu)** :
 - **Vendeur de pâturages** (`VentePaturages`, prefab `PnjVendeurPaturages`, outil « Poser le vendeur de pâturages ici ») : les 4 niveaux
@@ -65,6 +65,8 @@ carte principale) » (`Editor/Migrations/PoserBoucherCarte.cs`) : copie de la sc
 pose le prefab `PnjBoucher` derrière le comptoir si la boutique a une `PlaceCommercant` (< 12 m), sinon sur le trottoir devant elle
 (2,2 m devant l'enseigne, tourné vers la rue), sous « PNJ de Beckwood », avec ses horaires ; ajoute la fiche de vente (`MenuVente`)
 à l'interface si la scène n'en a pas. Relançable (un boucher déjà près de l'enseigne n'est pas reposé). Pas vu en jeu.
+**Depuis le 2026-12-07, le boucher et l'abattoir sont au parc de vente au sud de la ville** (voir plus bas) : ne plus relancer
+cette migration (elle reposerait un boucher en ville).
 
 ## L'interface des commerces : MenuCommerce (2026-11-11) — codée, pas vue en jeu
 
@@ -207,7 +209,7 @@ remet leurs couleurs). Benjamin fera les assets et le pose lui-même.
 la clôture ; `Bovin.PointDehors`) et ne fuit pas le joueur (`Bovin.Rabattre`) : elle ne sort qu'au licol ou au lasso.
 **Essai en jeu** (apparition dans un endroit dégagé à l'air libre, 4 à 12 m autour du joueur) : « Ranch > Essais > Deux bêtes à vendre près du joueur » (en Play) : devant le joueur, une vache réglée sur le plus
 haut palier du boucher (laissée sur place, `Lacher()` hors pâturage) et un taureau sur le premier (au licol : `PreparerAchat`). Les
-mener dans l'enclos ([G] « Laisser X ici »), puis parler au boucher.
+mener dans l'enclos ([E] sur la bête, « Laisser X ici »), puis parler au boucher.
 
 ## Le menu du boucher : MenuBoucher (2026-11-10, d'après la maquette de Benjamin) — codé, pas vu
 
@@ -319,6 +321,55 @@ compteurs), puis `MenuBoucher.OuvrirEssai` ; celles qui restent sont retirées �
 - `MenuVente` (un `MenuPnj` partagé par tous les acheteurs) : image selon le type (veau femelle/mâle, vache, taureau),
   nom et description, tableau, détail du calcul, prix ou « Refusée », bouton « Vendre ». Rafraîchi en continu.
 - Les liens `remorque` et `menu` sont retrouvés au lancement s'ils manquent.
+
+## L'essai de la vente des bêtes (2026-12-07) — scène à part
+
+Benjamin : « fais une scène séparée ; on travaille les bêtes pour qu'on puisse les prendre pour les livrer, puis comment on les livre ».
+« TOUT LANCER : la vente des bêtes » (`Editor/Outils/SceneEssaiVenteBetes.cs`) ouvre `Scenes/Essais/VenteBetes.unity` (générée, la crée
+la 1re fois) et lance le Play : au sud **ton pâturage** (niveau 3), devant lui **ton pick-up** (PickUp4x4) et la **remorque** juste
+derrière, pas accrochée ; au nord une rue, **le boucher** (ouest) et **l'abattoir** (est), chacun avec son **enclos de vente** devant lui.
+`EssaiVenteBetes` (`Scripts/Commerces`) crée au Play 3 taureaux et 3 vaches réglés d'après les paliers du boucher (une prête
+« Excellent », une prête « Supérieur », une pas prête ; âge au DÉBUT de la fenêtre du palier), comme des bêtes rechargées
+(`PreparerRestauration`) ; argent de départ 500 $, 9 h. État : inspecteur de « Essai de la vente des bêtes » (chaque bête : où elle est,
+son palier chez le boucher, âge, poids ; « Voir ») ; journal `Logs/Tests/vente_betes.txt` (chaque changement, chaque vente, une mesure
+toutes les 5 s).
+
+## Le parc de vente des bêtes, au sud de la ville (2026-12-07)
+
+Benjamin : « pour poser l'enclos, mettre les bêtes, il n'y a pas beaucoup de place ; il faut un terrain où il y a de la place, et qu'on
+puisse se garer ; là c'est en pleine rue ». Choisi : le pré au sud de Beckwood, à l'est de la route du pont, entre la route du tour de
+la ville et la rivière ; on y déplace **les deux** acheteurs (boucher et abattoir). Le premier parc (blocs, dalle noire) : « rien ne va,
+ce n'est pas un prototype, fais-moi ça proprement » → refait le même jour au niveau de la ville ; puis « pourquoi tu n'utilises pas
+le pack de routes ? […] les lampadaires, on peut s'en passer » → l'entrée et la cour avec le pack RoadKit, sans réverbères.
+- Posé par la migration « Parc de vente des bêtes au sud de la ville (carte ouverte) » (`Editor/Migrations/ParcVenteBetes.cs`) ou par le
+  TOUT LANCER (qui enregistre la carte). Copie de la scène et du terrain d'abord ; ce qui gênait est désactivé (pas supprimé) ; une bête,
+  un PNJ, un véhicule ou un grand morceau de paysage (testé sur ses vrais sommets) dans la place : rien n'est fait, la console dit quoi.
+  Le parc d'avant est retiré (le tout premier, en blocs : son herbe rendue, copiée de `Sauvegardes/Avant-parc-vente-betes_*`, la plus
+  ancienne). Puis elle **refait toutes les routes du pack** (`RefaireRoutesKit` : terrain aplani et herbe effacée sous la nouvelle
+  route) et le **réseau routier des PNJ** (`GenererReseauRoutier`). Relancée sur le parc à jour (« Cour/RouteEntreeDebut ») : rien.
+  Refaire les routes avait remis un vieux bout en impasse de 2nd Avenue (plan (570, 598) → (640, 640)), absent de la scène, qui
+  traversait le parc en diagonale : retiré de `RoutesCarte` (2nd Avenue s'arrête à la route du tour ; l'entrée du parc la prolonge).
+  « Parc de vente : réparer la route (la diagonale retirée) » refait routes et réseau et rend l'herbe le long de l'ancienne diagonale.
+- Le parc : `Editor/ConstructeurParcVente.cs`. Repère : origine au bord sud du trottoir de la route du tour (x 166), x vers l'est, z vers
+  le nord. **Entrée** : une route du pack (chaussée de 8 m, trottoirs) du milieu du carrefour en T le plus proche (`ReseauRoutier` : nœud à
+  3 tronçons ; il devient un carrefour à 4 branches) jusqu'à la cour. Ses deux bouts sont des repères de la cour (`RouteEntreeDebut`,
+  `RouteEntreeFin`) que le générateur des routes lit (`ReseauKit` → `RoutesDesLieuxKit`) : refaire les routes la garde. **Cour** au
+  goudron du pack (`M_Road_Plain` ; dalle qui suit le sol, cases de 50 cm, 5 cm au-dessus, sans collider) de 98 × 19 m, cernée de **bordures** de béton du pack (`M_Road_Concrete`, 17 cm ; coupées à l'entrée, aux perrons, aux barrières des enclos) ; une
+  **rangée de places** (2,7 × 5,5 m, traits blancs du pack) le long de la pelouse de l'avant ; devant chaque enclos une **aire de chargement** hachurée en jaune du pack
+  (8 × 12 m) qui touche sa barrière. Au fond, d'ouest en est : la **boucherie** (`CommerceBriqueRouge3x2` de la ville, enseigne MILLER'S
+  BUTCHER, auvent bordeaux ; le boucher derrière son comptoir, `PlaceCommercant`), son enclos, une pelouse, l'enclos de l'abattoir, le
+  **bureau** de l'abattoir (`CommerceBoisGris2x1`, « OFFICE » ; l'abattoir derrière son comptoir) et le **hangar** (prefab
+  `Commerces/HangarAbattoir` : tôle nervurée, 2 portes roulantes, enseigne SLAUGHTERHOUSE, ventilations, groupe froid). Chaque bâtiment
+  est posé au plus haut du sol sur une **fondation** de béton, un **perron** de dalles du pack devant sa façade. Pas de réverbères (Benjamin). **Clôture** de
+  ranch tout autour (ouverte à l'entrée, un seul mesh avec collider). Les enclos de vente (les siens, provisoires) : barrière vers la cour.
+- `PlaceCamionAbattoir` (devant le hangar) : le camion des Hill s'y gare (`BoucleClans.LivraisonHill`).
+- Les PNJ ne se garent pas encore dans la cour (leurs places viennent du réseau routier, pas de la scène). L'ancienne boutique MILLER'S
+  BUTCHER de la ville reste, en décor, sans boucher.
+- Essai : « TOUT LANCER : livrer au parc de vente (carte principale) » (`Editor/Outils/EssaiParcVente.cs`) : Play sur la carte, partie
+  relue (la 1re fois, il pose d'abord le parc et enregistre la carte), puis le pick-up et le van accroché garés dans l'aire de chargement
+  du boucher (pied de la rampe 1,5 m devant la barrière), porte ouverte, un taureau (haut palier) et une vache (premier palier) dedans,
+  John à côté ; 9 h si le boucher est fermé. Ces bêtes sont à John (comme achetées) : un [F5] les sauverait. Journal
+  `Logs/Tests/parc_vente.txt` (chaque changement, une mesure par seconde, chaque vente).
 
 ## Les magasins : MenuMagasin (base de MenuMateriel, MenuMarche, MenuTerrains, MarchandFoin)
 

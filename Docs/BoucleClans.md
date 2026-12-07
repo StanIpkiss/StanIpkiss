@@ -1,6 +1,6 @@
 # La boucle complète des clans (copie de la carte principale)
 
-Relu le 2026-12-03 (voitures des Hill et Hill à pied en ville ; 1, 2 ou 3 paniers au choix ; outil des réverbères sur la chaussée ; compile, pas encore joué). Copie de la carte : étapes 1 à 4 codées, mises de côté.
+Relu le 2026-12-07 (camion des Hill garé au parc de vente) ; 2026-12-03 (voitures des Hill et Hill à pied en ville ; 1, 2 ou 3 paniers au choix ; outil des réverbères sur la chaussée ; compile, pas encore joué). Copie de la carte : étapes 1 à 4 codées, mises de côté.
 
 ## NOUVELLE DIRECTION (2026-12-03, Benjamin : « je sais ce qui ne va pas »)
 
@@ -259,7 +259,7 @@ Active seulement dans une scène où « La mairie » est posée (la copie) ; la 
     « RESERVED – FOX REALTY » à côté de la sienne, message de Fox Realty) ; `joursReservationFox` (7) jours plus tard, s'il n'est pas à toi,
     il est à eux (« SOLD ») et se rachète à l'agence × `facteurPrixTerrainFox` (1,5 ; `MenuAgenceFox.FacteurPrix`). Acheté avant : la
     pancarte s'en va.
-  - **Hill** : chaque jour, `chanceLivraisonHill` (30 %) : **leur camion** (écriteau « HILL CATTLE CO. ») garé devant l'abattoir pour la
+  - **Hill** : chaque jour, `chanceLivraisonHill` (30 %) : **leur camion** (écriteau « HILL CATTLE CO. ») garé devant l'abattoir (au parc de vente : à `PlaceCamionAbattoir`, devant le hangar ; 2026-12-07) pour la
     journée ; ce jour-là, le boucher et l'abattoir paient × `prixJourLivraisonHill` (0,75 ; `Acheteur.FacteurMarche`).
   - **Reed** : chaque semaine, le prix du foin de Reed Feed × `facteurFoinReed` (0,8 à 1,5 ; `MenuBoutiqueTutoriel.FacteurPrixFoin`).
 - **Sauvé** : `Partie.boucleClans` (permis, arrangés, dette, contrôles, Fox : réservation et terrains, livraison des Hill, foin). Pas

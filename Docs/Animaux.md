@@ -1,6 +1,6 @@
 # Animaux : bœufs, poules, cervidés, bêtes sauvages
 
-Relu le 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-12-07 (le van : la bête y va seule et sort à reculons ; écart au licol compté jusqu'au bout du corps ; la colonne des actions pour suivre et lâcher, plus de [G]) ; 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
 
 - Code : `Assets/Ranch/Scripts/Animaux/` (`Animal`, `Bovin`, `Veau`, `Poule`, `PouleAnimation`, `BeteSauvage`, `IApprivoisable`, `Detresse`, `SonsBetes`, `Cervide` ; `Bruits` : voir `Docs/Peur.md`).
 - Prefabs : `Prefabs/Animaux/` (Bovin, Vache, Taureau, Veau, Poule, TaureauNoir, Cerf, Biche, Wapiti). Ceux de `Prefabs/Decor` (VacheDecor, PouleDecor…) sont des maquettes sans script.
@@ -37,7 +37,7 @@ Implémente `IInteractif`, `ICibleLasso`, `IApprivoisable`, `ITenuParCheval`. Re
 
 ### Temps et comportement
 - Évolue sur `paturage.DeltaMinutes`. Figé dans la remorque. Sans pâturage, il rejoint le plus proche.
-- **Sans aucun pâturage dans la scène** (carte principale) : `ResterDehors()` / `VivreSansPaturage()` : flâne sur place, jauges et âge figés ; licol, poussée, [G] marchent ; rejoint un pâturage dès qu'il en existe un.
+- **Sans aucun pâturage dans la scène** (carte principale) : `ResterDehors()` / `VivreSansPaturage()` : flâne sur place, jauges et âge figés ; licol, poussée, lâcher marchent ; rejoint un pâturage dès qu'il en existe un.
 - Machine à états `Activite` : Errance, VersAbreuvoir, Boit, Broute, VersRatelier, MangeFoin, Conduite, Menee, Transportee, VersLaBarriere, Sort, Echappee.
 - Priorités (`ChoisirActivite`) : soif < `seuilSoif` → abreuvoir (même vide, sauf si faim et de quoi manger) ; faim < `seuilFaim` → brouter si herbe ≥ 1, sinon râtelier avec foin.
 - Va au point **rempli le plus proche** (`Paturage.AbreuvoirPour`, `RatelierPour`), change d'avis si un autre est meilleur de 1,5 m. Ne boit/mange qu'au bord, les autres attendent derrière.
@@ -49,8 +49,20 @@ Implémente `IInteractif`, `ICibleLasso`, `IApprivoisable`, `ITenuParCheval`. Re
 - Drapeaux statiques (ancien tutoriel de Walt) : `ReproductionNaturelle`, `GestationEnPause`, `Immortelles` (santé ≥ 1), `EvasionsPossibles`.
 
 ### Avec le joueur
-- **Licol** : [E] → `Menee` (suit à 2,5 m, jusqu'à 10 m/s si distancée). [G] `Lacher()` : dans un pâturage elle y vit (refusé s'il est plein, `PasDeLacher()`) ; dehors `LaisserIci` → Echappee autour de ce point, `laissee` vrai, compte toujours pour son pâturage. Clic droit du lasso : pareil.
+- **Colonne des actions (2026-12-07, Benjamin : « une roue pour que la bête nous suive, et annuler ; pour qu'elle arrête, pas le G »)** :
+  `ColonneMemeSeule` vrai : [E] sur la bête ouvre TOUJOURS sa colonne (`ChoixActions`), sa ligne « Retour » annule. Libre : « Faire
+  suivre X » ; elle le suit : « Lâcher X ici » (dans un pâturage, elle y vit) ou « Laisser X ici » (dehors) ; aussi « Faire descendre X »
+  (remorque), « Reprendre X ». **[G] ne lâche plus la bête** (`Interaction`) ; le clic droit du lasso, si.
+- **Licol** (le mot du code ; aucun objet : [E] suffit) : `Menee` (suit jusqu'à 10 m/s si distancée). Menée par le joueur (2026-12-07, « elle reste collée à moi ») : elle garde
+  `ecartMenee` (2,5 m, sur le prefab) entre lui et le BOUT de son corps (`EcartAuCorps` : le bout du modèle visible, museau ou croupe,
+  mesuré une fois sur ses rendus ; pas les colliders, plus courts de ~0,6 m que la tête), repart au-delà de +0,4 m ; avant, 2,5 m entre
+  les centres (~1 m devant sa tête). Cheval et PNJ qui la mènent : toujours 2,5 m entre les centres. « Lâcher / Laisser X ici » (colonne) `Lacher()` : dans un pâturage elle y vit (refusé s'il est plein, `PasDeLacher()`) ; dehors `LaisserIci` → Echappee autour de ce point, `laissee` vrai, compte toujours pour son pâturage. Clic droit du lasso : pareil.
 - **Remorque** : `MonterDans(remorque, place)` ; [E] sur elle → `Remorque.Decharger` → `DescendreA` (au licol).
+- **Van** (2026-12-07) : `EntrerDansVan(van, place)` : activité `Van`, étapes Approche (au pied de la rampe, avec son corps ; bloquée
+  `DureeBlocageMax`, elle passe sans corps) → Tourne → Monte (dans le repère du van, hauteur et pente lues sous ses pattes :
+  `Remorque.HauteurSol`) → `Transportee` à sa place. [E] sur elle, « Faire sortir X » → `SortirDuVan` : Recule le long du même axe,
+  puis elle suit le joueur (`Prendre`), ou reste là s'il mène déjà une bête. Pendant le chemin : ni [E], ni rabattage ; le chemin et
+  la longueur du modèle (`BoutAvantMetres`, `BoutArriereMetres`) sont dans le journal de la vente des bêtes. Détails : `Vehicules.md`.
 - **Lasso** : `PeutEtreAttrapee` = pas sauvage et libre ; `Attraper` → Menee.
 - **Conduite (tutoriel)** : `Conduire(cible)` suit `paturage.CheminVers(cible)` ou `cible.CheminDepuisDehors()`.
 
