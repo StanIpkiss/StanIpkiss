@@ -52,7 +52,15 @@ namespace Ranch
         // en priorité les trottoirs ») : 1 = le meilleur sol (trottoir), plus = moins voulu (herbe, chaussée). Le chemin le moins cher
         // gagne ; les raccourcis en ligne droite ne passent jamais par un endroit plus cher que ceux qu'ils remplacent. Sans coût : comme
         // avant (employés).
+        // Marqueur du Profiler (2026-12-08, « Mesurer les saccades ») : une recherche se voit sous son nom, avec qui l'a demandée.
+        static readonly Unity.Profiling.ProfilerMarker MarqueTrouver = new Unity.Profiling.ProfilerMarker("Chemin.Trouver");
+
         public static bool Trouver(Vector3 depart, Vector3 but, float rayon, Transform[] ignores, List<Vector3> chemin, System.Func<Vector3, float> cout)
+        {
+            using (MarqueTrouver.Auto()) return TrouverMesure(depart, but, rayon, ignores, chemin, cout);
+        }
+
+        static bool TrouverMesure(Vector3 depart, Vector3 but, float rayon, Transform[] ignores, List<Vector3> chemin, System.Func<Vector3, float> cout)
         {
             chemin.Clear();
             float y = depart.y;
@@ -82,8 +90,14 @@ namespace Ranch
             Vector3 Centre(int c) => new Vector3(min.x + (c % nx) * Pas, y, min.z + (c / nx) * Pas);
             int Case(Vector3 p) => Mathf.Clamp(Mathf.RoundToInt((p.x - min.x) / Pas), 0, nx - 1)
                                    + Mathf.Clamp(Mathf.RoundToInt((p.z - min.z) / Pas), 0, nz - 1) * nx;
+            // (2026-12-08, les saccades) les tableaux de la grille sont gardés d'une recherche à l'autre (jusqu'à 3,5 Mo à chaque fois avant)
+            Preparer(n);
+            var etat = bEtat;
+            var coutCase = bCout;
+            var cumule = bCumule;
+            var parent = bParent;
+            var ferme = bFerme;
             // 0 : pas encore regardée, 1 : libre, 2 : obstacle.
-            var etat = new sbyte[n];
             bool EstLibre(int c)
             {
                 if (etat[c] == 0) etat[c] = (sbyte)(Libre(Centre(c), rayon, ignores) ? 1 : 2);
@@ -95,18 +109,16 @@ namespace Ranch
                 return Mathf.Max(dx, dz) + 0.4142f * Mathf.Min(dx, dz);
             }
 
-            var coutCase = new float[n];   // le coût du sol de chaque case (0 : pas encore lu)
+            // coutCase : le coût du sol de chaque case (0 : pas encore lu)
             float CoutCase(int c) => coutCase[c] > 0f ? coutCase[c] : coutCase[c] = CoutIci(Centre(c));
-            var cumule = new float[n];
             for (int i = 0; i < n; i++) cumule[i] = float.MaxValue;
-            var parent = new int[n];
-            var ferme = new bool[n];
             int debut = Case(depart), fin = Case(but);
             etat[debut] = 1;
             bool finBouchee = !EstLibre(fin);
             cumule[debut] = 0f;
             parent[debut] = -1;
-            var tas = new Tas();
+            var tas = bTas;
+            tas.Vider();
             // avec un coût, l'estimation est gonflée (× 1,5, sous le coût de l'herbe) : beaucoup moins de cases explorées, le trottoir
             // gagne toujours (sinon un long trajet atteint la limite d'exploration et échoue)
             float poids = cout != null ? 1.5f : 1f;
@@ -142,7 +154,8 @@ namespace Ranch
             if (trouve < 0) return false;
 
             // Les cases du chemin, du départ au but.
-            var points = new List<Vector3>();
+            var points = bPoints;
+            points.Clear();
             for (int c = trouve; c >= 0 && c != debut; c = parent[c]) points.Add(Centre(c));
             points.Add(depart);
             points.Reverse();
@@ -165,6 +178,29 @@ namespace Ranch
                 i = j;
             }
             return true;
+        }
+
+        static sbyte[] bEtat = new sbyte[0];
+        static float[] bCout = new float[0], bCumule = new float[0];
+        static int[] bParent = new int[0];
+        static bool[] bFerme = new bool[0];
+        static readonly Tas bTas = new Tas();
+        static readonly List<Vector3> bPoints = new List<Vector3>();
+
+        static void Preparer(int n)
+        {
+            if (bEtat.Length < n)
+            {
+                int taille = Mathf.Min(CasesMax, Mathf.Max(n, bEtat.Length * 2));
+                bEtat = new sbyte[taille];
+                bCout = new float[taille];
+                bCumule = new float[taille];
+                bParent = new int[taille];
+                bFerme = new bool[taille];
+            }
+            System.Array.Clear(bEtat, 0, n);
+            System.Array.Clear(bCout, 0, n);
+            System.Array.Clear(bFerme, 0, n);
         }
 
         // Un corps de ce rayon, debout à « pied », ne touche aucun obstacle.
@@ -206,13 +242,30 @@ namespace Ranch
             if (!c || c is TerrainCollider) return false;
             if (BetesGenent && GrandeBete(c)) return true;
             if (c is CharacterController) return false;
-            if (c.GetComponent<SolMarchable>()) return false;   // un sol (route, trottoir) : on marche dessus
-            if (c.attachedRigidbody && !c.attachedRigidbody.isKinematic) return false;
-            if (c.GetComponentInParent<Animal>() || c.GetComponentInParent<Joueur>() || c.GetComponentInParent<Employe>()) return false;
+            if (!SolideFixe(c)) return false;
             if (ignores != null)
                 foreach (var ignore in ignores)
                     if (ignore && c.transform.IsChildOf(ignore)) return false;
             return true;
+        }
+
+        // Solide et immobile, sans compter « ignores » : pas un sol (route, trottoir : on marche dessus), pas ce qui bouge ou se pousse
+        // (corps physique libre, bête, joueur, employé, homme de main des clans : 2026-12-08, ils se barraient la route entre eux et chaque
+        // « suis le chef » devenait une longue recherche). Retenu le temps d'une image (une recherche regarde des milliers de fois les
+        // mêmes colliders).
+        static readonly Dictionary<Collider, bool> solides = new Dictionary<Collider, bool>();
+        static int imageSolides = -1;
+
+        static bool SolideFixe(Collider c)
+        {
+            if (imageSolides != Time.frameCount || !Application.isPlaying) { solides.Clear(); imageSolides = Time.frameCount; }
+            if (solides.TryGetValue(c, out bool connu)) return connu;
+            bool solide = !c.TryGetComponent<SolMarchable>(out _)
+                          && !(c.attachedRigidbody && !c.attachedRigidbody.isKinematic)
+                          && !c.GetComponentInParent<Animal>() && !c.GetComponentInParent<Joueur>() && !c.GetComponentInParent<Employe>()
+                          && !c.GetComponentInParent<HommeDeMain>();
+            solides[c] = solide;
+            return solide;
         }
 
         // Une file à priorité (tas binaire) : la case la moins chère d'abord.
@@ -220,6 +273,7 @@ namespace Ranch
         {
             readonly List<(int c, float f)> elements = new List<(int, float)>();
             public int Nombre => elements.Count;
+            public void Vider() => elements.Clear();
 
             public void Ajouter(int c, float f)
             {

@@ -1,6 +1,6 @@
 # Système : les assets d'extérieur (pierres, cactus, sapins, herbe, sols, saisons, vent)
 
-Relu le 2026-12-08 (forêt des collines : essai des faux sapins et de la canopée ; le reste relu le 2026-11-12).
+Relu le 2026-12-08 (arbres de la zone en série ; forêt des collines : essai des faux sapins et de la canopée ; le reste relu le 2026-11-12).
 
 | Quoi | Où |
 |---|---|
@@ -154,6 +154,25 @@ Prefabs et matériaux créés s'ils manquent, **jamais écrasés** (« Ranch > O
   [2] la forêt des collines (plantés compris), [3] sans arbres ; [C] points de vue ; [M] mesure (`Logs/Tests/foret_collines.txt`, touche
   lue sur le clavier du joueur : AZERTY). Se refait seule quand `VersionEssaiForet` change.
 - Abandonné : fusionner les maillages des sapins par carrés (~240 Ko par sapin sur le disque).
+
+### Arbres de la zone en série (2026-12-08, `Editor/Carte/ArbresZoneEnSerie.cs`, voir `Docs/Performances.md`)
+
+- Benjamin : « tu peux optimiser ? » → les arbres de la zone de jeu (tout ce qui reste dans le terrain) dessinés par `ForetDesCollines`,
+  comme les sapins du pied des collines : mêmes prefabs, mêmes niveaux de détail, vent, saisons, neige ; cases de 16 m. Les capsules
+  des troncs restent (on bute dedans). Données `Genere/Carte/ArbresZone.asset` ; objet « Arbres de la zone (en série) » à la racine
+  de chaque scène du terrain ; copie dans `Sauvegardes/ArbresZone_<date>/` (relevé `arbres-zone.json`) ; bilan
+  `Logs/Tests/arbres_zone_serie.txt`.
+- « **Arbres de la zone : remettre dans le terrain** » les rend au terrain (pour les peindre ou les gommer). Tant qu'ils sont en série,
+  la gomme, le peuplement, « arbres du désert », « Sapins : passer/remettre » et « Forêt des collines : poser » refusent (message).
+  Le pinceau d'arbres de Unity n'est pas bloqué : remettre d'abord.
+- Ceux qui lisaient les arbres du terrain lisent aussi ceux en série (`ForetDesCollines.Pieds()`) : carte du téléphone
+  (`CarteDessinee` : les forêts des collines y reviennent aussi), place de la maison d'un terrain (`TerrainAVendre`), zone de
+  déménagement des Fox (`ContratFox`).
+- **Côté désert sans arbres** (2026-12-08, Benjamin : « supprime tous les arbres côté désert ») : « Retirer tous les arbres du désert »
+  (`ArbresHorsDuDesert.cs`) prend tout le côté désert (zone des Reed OU sable/roche rouge OU `PartDesert` > 0,15 : la région qui fait le
+  relief rouge, collines comprises) et retire aussi les arbres en série (données de la zone et des collines, triangles de la nappe),
+  leurs relevés (« remettre » ne les rend pas) et les capsules dans toutes les scènes du terrain. La forêt des collines n'y replante plus
+  (`PlanterForetCollines`). Bilan : `Logs/Tests/arbres_desert.txt`.
 
 ## Affleurements rocheux (`Editor/Carte/AffleurementsRocheux.cs`)
 

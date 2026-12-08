@@ -550,6 +550,10 @@ namespace Ranch
 
         public NiveauTerrain Niveau(int niveau) => niveauxTerrain[Mathf.Clamp(niveau, 1, niveauxTerrain.Length) - 1];
 
+        [Tooltip("Vendre au PC ce qu'on a acheté (pâturage, poulailler, grange, écurie, carrière, coffre) rapporte cette part de son prix d'achat (2026-12-08, Benjamin : « il récupère la moitié du prix de vente »).")]
+        [UnityEngine.Serialization.FormerlySerializedAs("partReventePaturage")]
+        [Range(0f, 1f)] public float partRevente = 0.5f;
+
         [Section("Matériel d'eau (magasin)")]
         public int prixSeau = 50;
         [Tooltip("La bonbonne remplace le seau : même geste, plus d'eau. 35 $ (2026-12-08, Benjamin : « 600 €, je comprends pas pourquoi elle est autant chère, mets-la à environ 35 € »).")]

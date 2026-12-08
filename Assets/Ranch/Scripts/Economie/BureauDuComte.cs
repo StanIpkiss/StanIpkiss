@@ -236,7 +236,31 @@ namespace Ranch
                 }
             }
             if (!instance || !instance.employe)
+            {
                 DebugJeu.Note($"(pas d'employée du comté dans cette scène : bâtiment « {r.lieuBureauComte} » ou prefab manquant)");
+                return;
+            }
+            // (2026-12-08, Benjamin : « il y a rien du tout dans la carte principale ») : où elle est, si elle se voit, et y aller
+            var e = instance.employe;
+            int visibles = 0, rendus = 0;
+            foreach (var rd in e.GetComponentsInChildren<Renderer>(true)) { rendus++; if (rd.enabled && rd.gameObject.activeInHierarchy) visibles++; }
+            var bat = Batiment();
+            GUILayout.BeginHorizontal();
+            DebugJeu.Note($"Employée du comté : {e.name} en ({e.transform.position.x:0},{e.transform.position.y:0.0},{e.transform.position.z:0}), " +
+                $"{(e.activeInHierarchy ? "active" : "CACHÉE")}, {visibles}/{rendus} maillages visibles ; bâtiment « {(bat ? bat.name : "?")} »" +
+                (bat ? $" à {Vector3.Distance(bat.position, e.transform.position):0} m" : ""));
+            if (GUILayout.Button("Aller la voir", GUILayout.Width(130f)) && Joueur.Actuel)
+            {
+                var j = Joueur.Actuel.transform;
+                var cc = j.GetComponent<CharacterController>();
+                if (cc) cc.enabled = false;
+                j.position = e.transform.position + e.transform.forward * 3f + Vector3.up * 0.3f;
+                j.rotation = Quaternion.LookRotation(-e.transform.forward);
+                if (cc) cc.enabled = true;
+                CommandesOeufs.NoterJournal($"debug : John amené devant l'employée du comté ({visibles}/{rendus} maillages visibles, active {e.activeInHierarchy})");
+                DebugJeu.MarquerUtilise("amené devant l'employée du comté");
+            }
+            GUILayout.EndHorizontal();
         }
 
         // Les clients qui demandent ce permis (œufs et bêtes).

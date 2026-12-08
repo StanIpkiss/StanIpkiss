@@ -147,7 +147,7 @@ Puis l'équilibre (délais, prix, quantités), d'après le journal.
     comté. ») ; il devient un contact.
   - Sauvé : `Partie.permisVente` (les noms des permis obtenus ; vide pour une ancienne partie) ; les messages, par le téléphone.
   - [F8] > Vendre > Permis (2026-12-08) : chaque permis, ce qu'il débloque, « Acheter (prix) » (payé, sans la renommée exigée),
-    « Retirer », « Renommée → N » si elle manque ; le détail des clients dit leur permis « (ok) » ou « (MANQUE) ». Journal : `commandes_oeufs.txt`.
+    « Retirer », « Renommée → N » si elle manque ; l'employée du comté (où, active, maillages visibles) et « Aller la voir » ; le détail des clients dit leur permis « (ok) » ou « (MANQUE) ». Journal : `commandes_oeufs.txt`.
 - **Sauvé** : `Partie.commandesOeufs` (offres, commandes et ce qui est livré, leurs étoiles, distance et délai, prochaine offre,
   réussies et ratées ; une commande d'une ancienne partie : 3★ si elle était « exigeante », sinon 1★) ; au chargement, les caisses et les objectifs reviennent.
 - **[F8] > Vendre** (réorganisé le 2026-12-08, voir `Outils.md`) : section Missions : « Faire venir une offre » 1★ / 2★ / 3★ / Au

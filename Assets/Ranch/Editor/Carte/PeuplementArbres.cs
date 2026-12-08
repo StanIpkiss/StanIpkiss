@@ -435,11 +435,16 @@ namespace Ranch.Editeur
         }
 
         [OutilRanch("Ranch/Carte/Peupler les arbres (vallée de l'ouest et montagnes)")]
-        static void MenuPeuplerArbres() => PeuplerArbres();
+        static void MenuPeuplerArbres()
+        {
+            if (RefuserSiArbresZoneEnSerie("Peupler les arbres")) return;
+            PeuplerArbres();
+        }
 
         [OutilRanch("Ranch/Carte/Remettre les arbres cachés par le peuplement")]
         static void MenuRemettreArbresPeuplement()
         {
+            if (RefuserSiArbresZoneEnSerie("Remettre les arbres cachés")) return;
             var scene = EditorSceneManager.GetActiveScene();
             int remis = RemettreArbresPeuplement(scene);
             if (remis > 0) EditorSceneManager.MarkSceneDirty(scene);

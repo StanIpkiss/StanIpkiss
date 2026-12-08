@@ -474,6 +474,13 @@ namespace Ranch
                 if (Mathf.Abs(local.x - centre.x) <= taille.x * 0.5f + 0.5f && Mathf.Abs(local.z - centre.y) <= taille.y * 0.5f + 0.5f)
                     return "arbre du terrain";
             }
+            // (2026-12-08) les arbres dessinés en série (sortis du terrain)
+            foreach (var p in ForetDesCollines.Pieds())
+            {
+                var local = lot.InverseTransformPoint(p);
+                if (Mathf.Abs(local.x - centre.x) <= taille.x * 0.5f + 0.5f && Mathf.Abs(local.z - centre.y) <= taille.y * 0.5f + 0.5f)
+                    return "arbre du terrain";
+            }
             return null;
         }
 

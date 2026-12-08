@@ -61,6 +61,20 @@ namespace Ranch
         int lotNappe = -1;
         bool pret;
 
+        // (2026-12-08, les arbres de la zone aussi dessinés en série, objet « Arbres de la zone (en série) ») ceux qui cherchaient les arbres du
+        // terrain (carte du téléphone, place d'une maison) lisent aussi ceux-ci : Pieds() rend le pied de chaque arbre dessiné en série.
+        static readonly List<ForetDesCollines> actives = new List<ForetDesCollines>();
+
+        public static IEnumerable<Vector3> Pieds()
+        {
+            foreach (var f in actives)
+            {
+                if (!f || !f.donnees) continue;
+                if (f.donnees.sapins != null) foreach (var a in f.donnees.sapins) yield return a.pied;
+                if (f.donnees.pointes != null) foreach (var a in f.donnees.pointes) yield return a.pied;
+            }
+        }
+
         public int NombreSapins => donnees && donnees.sapins != null ? donnees.sapins.Length : 0;
         public int NombrePointes => donnees && donnees.pointes != null ? donnees.pointes.Length : 0;
 
@@ -68,16 +82,20 @@ namespace Ranch
         {
             Preparer();
             RenderPipelineManager.beginCameraRendering += Dessiner;
+            if (!actives.Contains(this)) actives.Add(this);
         }
 
         void OnDisable()
         {
+            actives.Remove(this);
             RenderPipelineManager.beginCameraRendering -= Dessiner;
             Vider();
         }
 
         // un réglage changé dans l'inspecteur : tout est refait au prochain dessin (pas pendant OnValidate, où Unity refuse de détruire)
         void OnValidate() => aRefaire = true;
+        // (outils de la carte) les données ont changé : tout est refait au prochain dessin
+        public void Refaire() => aRefaire = true;
         bool aRefaire;
 
         void Vider()

@@ -5,13 +5,13 @@ using UnityEngine.UI;
 
 namespace Ranch
 {
-    // L'appli du PC du ranch (2026-11-22, maquette validée par Benjamin « PC du ranch » ; Docs/Ferme.md) : en plein écran, sans vue du
-    // ranch. En haut : le nom de la propriété, le jour et l'heure, l'argent, « Fermer ». À gauche : les deux catégories.
-    // - STOCK : ce que le joueur possède et peut poser, en cartes (image, nom, catégorie, quantité, « Poser »), filtrées par catégorie ;
-    //   « Réorganiser le ranch » ouvre la vue iso pour déplacer ou ranger ce qui est déjà posé.
+    // L'appli du PC du ranch (2026-11-22, maquette validée par Benjamin « PC du ranch » ; Docs/Ferme.md). En haut : le nom de la
+    // propriété, le jour et l'heure, l'argent, « Fermer ». À gauche : les deux catégories.
+    // - RANCH (2026-12-08, Benjamin : « un seul endroit où on peut organiser le terrain », plan validé) : la vue iso du ranch, toujours ;
+    //   le STOCK en colonne à gauche (Poser / Prendre, et « Vendre X $ » pour ce qui est acheté et pas posé) ; un clic sur un élément
+    //   posé ouvre SON MENU à côté de lui : Déplacer, Ranger au stock, Vendre +X $ (grisés avec la raison quand c'est impossible).
     // - SALARIÉS : ce qu'il reste à payer aujourd'hui (« Tout payer »), puis une carte par salarié : son état, sa loyauté, ses tâches,
     //   « Payer » et « Gérer » (la vue iso et ses tâches : VueTachesPC).
-    // Pendant la vue iso, la barre du haut et les catégories restent ; le fond de l'appli disparaît et laisse voir le ranch.
     // Créée par code par le PC (PosteDeGestion) à sa première ouverture.
     public class EcranPC : MonoBehaviour
     {
@@ -27,19 +27,18 @@ namespace Ranch
         RawImage imageVue;
         VisagesPC visages;
         TMP_Text titre, jourHeure, argent;
-        enum Onglet { Stock, Salaries }
-        Onglet onglet;
-        (Button bouton, Image fond, Image icone, TMP_Text nom) ongletStock, ongletSalaries;
-        GameObject pageStock, pageSalaries;
+        enum Onglet { Ranch, Salaries }
+        (Button bouton, Image fond, Image icone, TMP_Text nom) ongletRanch, ongletSalaries;
+        GameObject colonneStock, pageSalaries;
+        // (2026-12-08) la confirmation d'une vente : « Vendre … pour … $ ? » Oui / Non
+        GameObject fenetreVente;
+        TMP_Text questionVente;
         public VueTachesPC Taches { get; private set; }
 
-        // la vue iso : le bouton retour, et le bandeau du haut (poser, réorganiser)
+        // la vue iso : le bouton retour (tâches d'un salarié), et le bandeau du haut (pendant qu'on pose ou déplace)
         Button boutonRetour;
-        TMP_Text libelleRetour;
         GameObject bandeau;
         TMP_Text texteBandeau;
-        Button boutonRanger, boutonAnnulerPose;
-        TMP_Text libelleRanger;
 
         public static EcranPC Creer(Transform canvas, PosteDeGestion poste)
         {
@@ -111,40 +110,40 @@ namespace Ranch
             rc.offsetMax = new Vector2(LargeurCote, -HauteurHaut);
             var pileCote = KitPC.Pile(cote.transform, "Onglets", 10f, new RectOffset(10, 10, 16, 0));
             FabriqueUI.Etirer(pileCote);
-            ongletStock = Onglet_(pileCote, "Stock", IconesBoucher.Stock(), Onglet.Stock);
+            ongletRanch = Onglet_(pileCote, "Ranch", IconesBoucher.Stock(), Onglet.Ranch);
             ongletSalaries = Onglet_(pileCote, "Salariés", IconesBoucher.Bovin(), Onglet.Salaries);
             ongletSalaries.icone.sprite = IconesDessinees.Main();
 
-            pageStock = ConstruireStock(contenu);
             pageSalaries = ConstruireSalaries(contenu);
+            colonneStock = ConstruireColonneStock(contenu);
 
-            // la vue iso : le bouton retour en haut à gauche, le bandeau en haut au milieu
-            var retour = KitPC.Bouton(contenu, "Retour", "← Stock", KitPC.Carte, 16f, 42f, 170f);
+            // la vue iso : le bouton retour en haut à gauche (tâches d'un salarié), le bandeau en haut au milieu
+            var retour = KitPC.Bouton(contenu, "Retour", "← Salariés", KitPC.Carte, 16f, 42f, 170f);
             boutonRetour = retour.bouton;
-            libelleRetour = retour.libelle;
             FabriqueUI.Placer((RectTransform)boutonRetour.transform, new Vector2(0f, 1f), new Vector2(18f, -16f), new Vector2(170f, 42f));
             boutonRetour.onClick.AddListener(RetourDepuisVue);
 
             var fondBandeau = KitPC.Panneau(contenu, "Bandeau", KitPC.Carte, KitPC.Filet);
+            fondBandeau.raycastTarget = true;
             bandeau = fondBandeau.gameObject;
             var rb = fondBandeau.rectTransform;
-            FabriqueUI.Placer(rb, new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(560f, 50f));
+            // au milieu de la vue qui reste à droite de la colonne du stock
+            FabriqueUI.Placer(rb, new Vector2(0.5f, 1f), new Vector2(LargeurColonne * 0.5f, -14f), new Vector2(460f, 50f));
             var ligneBandeau = KitPC.Rangee(fondBandeau.transform, "Ligne", 12f);
             FabriqueUI.Etirer(ligneBandeau);
             ligneBandeau.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(20, 7, 6, 6);
             texteBandeau = KitPC.Texte(ligneBandeau, "Texte", "", 17f, KitPC.Encre, StyleRanch.Grasse);
+            texteBandeau.textWrappingMode = TextWrappingModes.NoWrap;
+            texteBandeau.overflowMode = TextOverflowModes.Ellipsis;
             KitPC.Taille(texteBandeau, -1f, 38f, true);
-            var ranger = KitPC.Bouton(ligneBandeau, "Ranger", "Ranger", KitPC.Carte, 15f, 38f, 230f);
-            boutonRanger = ranger.bouton;
-            libelleRanger = ranger.libelle;
-            boutonRanger.onClick.AddListener(() => poste.Ranger());
-            var annuler = KitPC.Bouton(ligneBandeau, "Annuler", "Annuler", KitPC.Carte, 15f, 38f, 120f);
-            boutonAnnulerPose = annuler.bouton;
-            boutonAnnulerPose.onClick.AddListener(RetourDepuisVue);
+            var annuler = KitPC.Bouton(ligneBandeau, "Annuler", "Retour", KitPC.Carte, 15f, 38f, 120f);
+            annuler.bouton.onClick.AddListener(() => poste.AnnulerPose());
 
+            ConstruireMenu(contenu);
             Taches = VueTachesPC.Creer(contenu, poste);
             // le retour reste par-dessus la vue des tâches
             boutonRetour.transform.SetAsLastSibling();
+            ConstruireFenetreVente();
             gameObject.SetActive(false);
         }
 
@@ -172,22 +171,28 @@ namespace Ranch
             SonsInterface.Brancher(bouton);
             bouton.onClick.AddListener(() =>
             {
-                if (poste.Mode != PosteDeGestion.ModePC.Ecran) RetourDepuisVue();
-                onglet = cible;
+                Taches.Cacher();
+                // « Ranch » : la vue du ranch et son stock (2026-12-08) ; « Salariés » : la page des salariés (le mode Écran)
+                if (cible == Onglet.Ranch)
+                {
+                    if (poste.Mode == PosteDeGestion.ModePC.Taches) poste.RevenirEcran();
+                    poste.OuvrirRanch();
+                }
+                else if (poste.Mode != PosteDeGestion.ModePC.Ecran) poste.RevenirEcran();
                 groupe.alpha = Mathf.Min(groupe.alpha, 0.6f);
             });
             return (bouton, fond, image, libelle);
         }
 
         // Une page qui défile : son contenu, une pile verticale avec ses marges.
-        static RectTransform PageQuiDefile(Transform parent, string nom, out GameObject page)
+        static RectTransform PageQuiDefile(Transform parent, string nom, out GameObject page, RectOffset marges = null, float espace = 16f)
         {
             var vue = FabriqueUI.Rect(nom, parent);
             FabriqueUI.Etirer(vue);
             page = vue.gameObject;
             vue.gameObject.AddComponent<RectMask2D>();
             vue.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.001f);
-            var pile = KitPC.Pile(vue, "Pile", 16f, new RectOffset(30, 30, 24, 30));
+            var pile = KitPC.Pile(vue, "Pile", espace, marges ?? new RectOffset(30, 30, 24, 30));
             pile.anchorMin = new Vector2(0f, 1f);
             pile.anchorMax = Vector2.one;
             pile.pivot = new Vector2(0.5f, 1f);
@@ -213,13 +218,14 @@ namespace Ranch
             return (sous, droite);
         }
 
-        // ───── STOCK ─────
+        // ───── RANCH : la colonne du stock (2026-12-08) ─────
+
+        // La largeur de la colonne du stock, à gauche de la vue (PosteDeGestion.PartColonneStock : la part de la vue qu'elle cache).
+        const float LargeurColonne = 282f;
 
         TMP_Text sousStock, stockVide;
-        RectTransform filtres, grilleStock;
-        string filtre = "Tout";
-        string formeStock, formeFiltres;
-        readonly List<(Button bouton, string categorie)> boutonsFiltres = new List<(Button, string)>();
+        RectTransform listeStock;
+        string formeStock;
 
         // Les choses du stock regroupées par nom (même image, même description), avec leur nombre.
         class Groupe
@@ -229,21 +235,30 @@ namespace Ranch
             public readonly List<PosteDeGestion.EntreeStock> entrees = new List<PosteDeGestion.EntreeStock>();
         }
 
-        GameObject ConstruireStock(Transform parent)
+        GameObject ConstruireColonneStock(Transform parent)
         {
-            var pile = PageQuiDefile(parent, "Stock", out var page);
-            var (sous, droite) = Entete(pile, "Stock");
-            sousStock = sous;
-            var reorganiser = KitPC.Bouton(droite, "Reorganiser", "Réorganiser le ranch", KitPC.Carte, 15f, 40f, 220f);
-            reorganiser.bouton.onClick.AddListener(() => poste.Reorganiser());
-            filtres = KitPC.Rangee(pile, "Filtres", 8f, 34f);
-            stockVide = KitPC.Texte(pile, "Vide", "Ton stock est vide", 18f, KitPC.Brun, StyleRanch.Grasse, TextAlignmentOptions.Left, 40f);
-            grilleStock = FabriqueUI.Rect("Grille", pile);
-            var grille = grilleStock.gameObject.AddComponent<GridLayoutGroup>();
-            grille.cellSize = new Vector2(214f, 272f);
-            grille.spacing = new Vector2(16f, 16f);
-            grilleStock.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            return page;
+            var fond = KitPC.Panneau(parent, "ColonneStock", KitPC.Papier, KitPC.Filet);
+            fond.raycastTarget = true;
+            var r = fond.rectTransform;
+            r.anchorMin = Vector2.zero;
+            r.anchorMax = new Vector2(0f, 1f);
+            r.pivot = new Vector2(0f, 0.5f);
+            r.offsetMin = Vector2.zero;
+            r.offsetMax = new Vector2(LargeurColonne, 0f);
+
+            var tete = KitPC.Rangee(fond.transform, "Tete", 10f);
+            FabriqueUI.Placer(tete, new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(LargeurColonne - 32f, 44f));
+            KitPC.Taille(KitPC.Texte(tete, "Titre", "Stock", 24f, KitPC.Encre, StyleRanch.Titre), -1f, 44f);
+            sousStock = KitPC.Texte(tete, "Sous", "", 14f, KitPC.Brun, StyleRanch.Grasse, TextAlignmentOptions.Right);
+            KitPC.Taille(sousStock, -1f, 44f, true);
+
+            var zone = FabriqueUI.Rect("Liste", fond.transform);
+            FabriqueUI.Etirer(zone);
+            zone.offsetMax = new Vector2(0f, -56f);
+            var pile = PageQuiDefile(zone, "Defile", out _, new RectOffset(12, 12, 4, 16), 8f);
+            listeStock = pile;
+            stockVide = KitPC.Texte(pile, "Vide", "Ton stock est vide", 16f, KitPC.Brun, StyleRanch.Grasse, TextAlignmentOptions.Left, 34f);
+            return fond.gameObject;
         }
 
         List<Groupe> Groupes()
@@ -256,6 +271,10 @@ namespace Ranch
                 if (g == null) groupes.Add(g = new Groupe { nom = nom, description = description, image = image, categorie = categorie });
                 g.entrees.Add(entree);
             }
+            // rangés par catégorie (dans l'ordre où elles arrivent), chacune sous son titre
+            var categories = new List<string>();
+            foreach (var g in groupes) if (!categories.Contains(g.categorie)) categories.Add(g.categorie);
+            groupes.Sort((a, b) => categories.IndexOf(a.categorie).CompareTo(categories.IndexOf(b.categorie)));
             return groupes;
         }
 
@@ -263,72 +282,154 @@ namespace Ranch
         {
             var groupes = Groupes();
             int total = 0;
-            var categories = new List<string> { "Tout" };
-            foreach (var g in groupes)
-            {
-                total += g.entrees.Count;
-                if (!categories.Contains(g.categorie)) categories.Add(g.categorie);
-            }
-            if (!categories.Contains(filtre)) filtre = "Tout";
-            KitPC.Ecrire(sousStock, total == 0 ? "" : total == 1 ? "1 objet à poser" : $"{total} objets à poser");
+            foreach (var g in groupes) total += g.entrees.Count;
+            KitPC.Ecrire(sousStock, total == 0 ? "" : total == 1 ? "1 à poser" : $"{total} à poser");
             KitPC.Montrer(stockVide, total == 0);
 
-            // les filtres, une puce par catégorie présente
-            string forme = string.Join("|", categories);
-            if (forme != formeFiltres)
-            {
-                formeFiltres = forme;
-                foreach (var (b, _) in boutonsFiltres) Destroy(b.gameObject);
-                boutonsFiltres.Clear();
-                foreach (var c in categories)
-                {
-                    var (b, _) = KitPC.Bouton(filtres, "Filtre", c, KitPC.Carte, 14f, 32f, Mathf.Max(70f, c.Length * 9f + 34f));
-                    string categorie = c;
-                    b.onClick.AddListener(() => filtre = categorie);
-                    boutonsFiltres.Add((b, c));
-                }
-            }
-            foreach (var (b, c) in boutonsFiltres) KitPC.Teinter(b, c == filtre ? KitPC.Encre : KitPC.Carte);
-            KitPC.Montrer(filtres, total > 0);
-
-            // les cartes : refaites seulement si le stock ou le filtre change
-            var montres = groupes.FindAll(g => filtre == "Tout" || g.categorie == filtre);
-            var cle = new System.Text.StringBuilder(filtre);
+            // les lignes : refaites seulement si le stock change
             // (2026-12-07 : la description aussi : un stock de foin dont la quantité baisse garde le même nom et le même nombre)
-            foreach (var g in montres) cle.Append('|').Append(g.nom).Append('×').Append(g.entrees.Count).Append(':').Append(g.description);
+            var cle = new System.Text.StringBuilder();
+            foreach (var g in groupes) cle.Append('|').Append(g.nom).Append('×').Append(g.entrees.Count).Append(':').Append(g.description);
             if (cle.ToString() == formeStock) return;
             formeStock = cle.ToString();
-            for (int i = grilleStock.childCount - 1; i >= 0; i--) Destroy(grilleStock.GetChild(i).gameObject);
-            foreach (var g in montres) CarteStock(g);
+            for (int i = listeStock.childCount - 1; i >= 0; i--)
+                if (listeStock.GetChild(i) != stockVide.transform) Destroy(listeStock.GetChild(i).gameObject);
+            string categorie = null;
+            foreach (var g in groupes)
+            {
+                if (g.categorie != categorie)
+                {
+                    categorie = g.categorie;
+                    KitPC.Rubrique(listeStock, categorie, 24f);
+                }
+                LigneStock(g);
+            }
         }
 
-        void CarteStock(Groupe g)
+        // Une chose du stock : image, nom × nombre, description ; « Poser » (ou « Prendre »), et « Vendre X $ » si elle se revend.
+        void LigneStock(Groupe g)
         {
-            var carte = KitPC.Panneau(grilleStock, "Objet", KitPC.Carte, KitPC.Filet);
-            var pile = KitPC.Pile(carte.transform, "Pile", 7f, new RectOffset(12, 12, 12, 12));
+            var carte = KitPC.Panneau(listeStock, "Objet", KitPC.Carte, KitPC.Filet);
+            var pile = KitPC.Pile(carte.transform, "Pile", 6f, new RectOffset(10, 10, 9, 10));
             FabriqueUI.Etirer(pile);
-            var vignette = StyleRanch.Arrondi(pile, "Vignette", KitPC.Beige, 3f);
-            KitPC.Taille(vignette, -1f, 112f);
+            KitPC.Taille(carte, -1f, 118f);
+
+            var haut = KitPC.Rangee(pile, "Haut", 10f, 54f);
+            var vignette = StyleRanch.Arrondi(haut, "Vignette", KitPC.Beige, 3f);
+            KitPC.Taille(vignette, 54f, 54f);
             var image = FabriqueUI.Panneau(vignette.transform, "Image", Color.white);
             image.sprite = g.image;
             image.enabled = g.image;
             image.preserveAspect = true;
-            FabriqueUI.Etirer(image.rectTransform, 8f);
-            var nom = KitPC.Texte(pile, "Nom", g.nom, 16.5f, KitPC.Encre, StyleRanch.Grasse, TextAlignmentOptions.Left, 22f);
+            FabriqueUI.Etirer(image.rectTransform, 5f);
+            var textes = KitPC.Pile(haut, "Textes", 0f);
+            KitPC.Taille(textes, -1f, -1f, true);
+            var nom = KitPC.Texte(textes, "Nom", g.entrees.Count > 1 ? $"{Langue.T(g.nom)} × {g.entrees.Count}" : g.nom, 15f, KitPC.Encre,
+                StyleRanch.Grasse, TextAlignmentOptions.Left, 22f);
             nom.textWrappingMode = TextWrappingModes.NoWrap;
             nom.overflowMode = TextOverflowModes.Ellipsis;
-            var description = KitPC.Texte(pile, "Description", g.description, 13f, KitPC.Brun, null, TextAlignmentOptions.TopLeft, 34f);
+            var description = KitPC.Texte(textes, "Description", g.description, 12.5f, KitPC.Brun, null, TextAlignmentOptions.TopLeft, 32f);
             description.overflowMode = TextOverflowModes.Ellipsis;
-            var ligne = KitPC.Rangee(pile, "Ligne", 6f, 22f);
-            var cat = KitPC.Texte(ligne, "Categorie", g.categorie, 13f, KitPC.Brun, StyleRanch.Grasse);
-            KitPC.Taille(cat, -1f, 22f, true);
-            var pastille = StyleRanch.Arrondi(ligne, "Quantite", KitPC.Encre, 4f);
-            KitPC.Taille(pastille, 46f, 22f);
-            var qte = KitPC.Texte(pastille.transform, "Texte", $"× {g.entrees.Count}", 13f, Color.white, StyleRanch.Grasse, TextAlignmentOptions.Center);
-            FabriqueUI.Etirer(qte.rectTransform);
-            var poser = KitPC.Bouton(pile, "Poser", "Poser", KitPC.Vert, 15f, 36f);
+
             var premiere = g.entrees[0];
+            int prixVente = Revente.PrixEnStock(premiere);
+            var boutons = KitPC.Rangee(pile, "Boutons", 6f, 34f, true);
+            var poser = KitPC.Bouton(boutons, "Poser", premiere.objet > 0 ? "Prendre" : "Poser", KitPC.Vert, 14.5f, 34f);
             poser.bouton.onClick.AddListener(() => poste.PoserDepuisStock(premiere));
+            if (prixVente > 0)
+            {
+                var vendre = KitPC.Bouton(boutons, "Vendre", $"Vendre {prixVente} $", KitPC.Or, 14f, 34f);
+                vendre.bouton.onClick.AddListener(() => poste.ProposerVente(premiere));
+            }
+        }
+
+        // ───── RANCH : le menu d'un élément posé (2026-12-08) ─────
+
+        RectTransform menu;
+        TMP_Text titreMenu, detailMenu, refusRanger, refusVendre;
+        Button boutonRanger, boutonVendre;
+        TMP_Text libelleVendre;
+
+        void ConstruireMenu(Transform parent)
+        {
+            var fond = KitPC.Panneau(parent, "MenuElement", KitPC.Carte, KitPC.Filet);
+            fond.raycastTarget = true;
+            menu = fond.rectTransform;
+            menu.anchorMin = menu.anchorMax = new Vector2(0.5f, 0.5f);
+            menu.pivot = new Vector2(0f, 1f);
+            var pile = fond.gameObject.AddComponent<VerticalLayoutGroup>();
+            pile.spacing = 6f;
+            pile.padding = new RectOffset(14, 14, 12, 14);
+            pile.childControlWidth = pile.childControlHeight = true;
+            pile.childForceExpandWidth = true;
+            pile.childForceExpandHeight = false;
+            var taille = fond.gameObject.AddComponent<ContentSizeFitter>();
+            taille.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            menu.sizeDelta = new Vector2(250f, 10f);
+
+            titreMenu = KitPC.Texte(menu, "Titre", "", 19f, KitPC.Encre, StyleRanch.Titre, TextAlignmentOptions.Left, 26f);
+            titreMenu.textWrappingMode = TextWrappingModes.NoWrap;
+            titreMenu.overflowMode = TextOverflowModes.Ellipsis;
+            detailMenu = KitPC.Texte(menu, "Detail", "", 13.5f, KitPC.Brun, StyleRanch.Grasse, TextAlignmentOptions.Left, 20f);
+            detailMenu.textWrappingMode = TextWrappingModes.NoWrap;
+            detailMenu.overflowMode = TextOverflowModes.Ellipsis;
+
+            var deplacer = KitPC.Bouton(menu, "Deplacer", "Déplacer", KitPC.Vert, 15f, 38f);
+            deplacer.bouton.onClick.AddListener(() => poste.DeplacerDepuisMenu());
+            var ranger = KitPC.Bouton(menu, "Ranger", "Ranger au stock", KitPC.Papier, 15f, 38f);
+            boutonRanger = ranger.bouton;
+            boutonRanger.onClick.AddListener(() => poste.RangerDepuisMenu());
+            refusRanger = KitPC.Texte(menu, "RefusRanger", "", 12.5f, KitPC.Rouge, StyleRanch.Grasse, TextAlignmentOptions.Left, 18f);
+            var vendre = KitPC.Bouton(menu, "Vendre", "", KitPC.Or, 15f, 38f);
+            boutonVendre = vendre.bouton;
+            libelleVendre = vendre.libelle;
+            boutonVendre.onClick.AddListener(() => poste.VendreDepuisMenu());
+            refusVendre = KitPC.Texte(menu, "RefusVendre", "", 12.5f, KitPC.Rouge, StyleRanch.Grasse, TextAlignmentOptions.Left, 18f);
+            // (2026-12-08, Benjamin : « on peut pas faire retour quand on sélectionne un objet »)
+            var retour = KitPC.Bouton(menu, "Retour", "Retour", KitPC.Carte, 15f, 38f);
+            retour.bouton.onClick.AddListener(() => poste.FermerMenu());
+            menu.gameObject.SetActive(false);
+        }
+
+        static string Majuscule(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1);
+
+        void RafraichirMenu(bool vue)
+        {
+            var e = poste.ElementDuMenu;
+            bool visible = vue && e && poste.QuestionVente == null && !poste.EnTrainDePoser;
+            KitPC.Montrer(menu, visible);
+            if (!visible) return;
+
+            KitPC.Ecrire(titreMenu, Majuscule(Langue.T(e.Nom)));
+            var paturage = e.GetComponent<Paturage>();
+            var poulailler = e.GetComponent<Poulailler>();
+            string detail = paturage ? $"{ZoneRanch.BetesDans(paturage)} / {paturage.CapaciteBetes} bêtes"
+                : poulailler ? (poulailler.NombreDePoules == 1 ? "1 poule dedans" : $"{poulailler.NombreDePoules} poules dedans")
+                : e.Description;
+            KitPC.Ecrire(detailMenu, detail ?? "");
+            KitPC.Montrer(detailMenu, !string.IsNullOrEmpty(detail));
+
+            // ranger : grisé avec sa raison
+            string refusR = ZoneRanch.RefusStock(e);
+            boutonRanger.interactable = refusR == null;
+            KitPC.Ecrire(refusRanger, refusR == null ? "" : Majuscule(Langue.T(refusR)));
+            KitPC.Montrer(refusRanger, refusR != null);
+            // vendre : son prix, ou grisé avec sa raison
+            int prix = Revente.Prix(e, out var refusV);
+            boutonVendre.interactable = refusV == null;
+            KitPC.Ecrire(libelleVendre, prix > 0 ? $"Vendre +{prix} $" : "Vendre");
+            KitPC.Ecrire(refusVendre, refusV ?? "");
+            KitPC.Montrer(refusVendre, refusV != null);
+
+            // à côté du clic, sans sortir de la vue ni passer sous la colonne du stock
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(contenu, poste.PointDuMenu, null, out var local);
+            var cadre = contenu.rect;
+            var t = menu.rect.size;
+            float x = Mathf.Clamp(local.x + 18f, cadre.xMin + LargeurColonne + 10f, cadre.xMax - t.x - 10f);
+            float y = Mathf.Clamp(local.y + 10f, cadre.yMin + t.y + 10f, cadre.yMax - 10f);
+            // (ancré au milieu de la zone des pages : sa position se compte depuis ce milieu)
+            var voulue = new Vector2(x, y) - cadre.center;
+            if (menu.anchoredPosition != voulue) menu.anchoredPosition = voulue;
         }
 
         // ───── SALARIÉS ─────
@@ -528,6 +629,27 @@ namespace Ranch
             KitPC.Montrer(c.confirmation, c.confirmer);
         }
 
+        // ───── VENDRE : la confirmation (2026-12-08) ─────
+
+        void ConstruireFenetreVente()
+        {
+            var fond = KitPC.Panneau(contenu, "Vente", KitPC.Carte, KitPC.Filet);
+            fenetreVente = fond.gameObject;
+            FabriqueUI.Placer(fond.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520f, 170f));
+            var pile = KitPC.Pile(fond.transform, "Pile", 18f, new RectOffset(26, 26, 24, 22));
+            FabriqueUI.Etirer(pile);
+            questionVente = KitPC.Texte(pile, "Question", "", 22f, KitPC.Encre, StyleRanch.Titre, TextAlignmentOptions.Center, 64f);
+            questionVente.enableAutoSizing = true;
+            questionVente.fontSizeMin = 15f;
+            questionVente.fontSizeMax = 22f;
+            var ligne = KitPC.Rangee(pile, "Boutons", 14f, 46f, true);
+            var (oui, _) = KitPC.Bouton(ligne, "Oui", "Oui, vendre", KitPC.Vert, 17f, 46f);
+            oui.onClick.AddListener(() => poste.ConfirmerVente());
+            var (non, _) = KitPC.Bouton(ligne, "Non", "Non", KitPC.Carte, 17f, 46f);
+            non.onClick.AddListener(() => poste.AnnulerVente());
+            fenetreVente.SetActive(false);
+        }
+
         // ───── Ouvrir, fermer, chaque image ─────
 
         public void Ouvrir()
@@ -547,12 +669,11 @@ namespace Ranch
 
         // Vrai si l'appli a perdu ses morceaux (scripts recompilés pendant le Play : les références rangées par paires ne survivent pas
         // au rechargement) ; le PC la reconstruit alors (2026-11-22 : « pour gérer l'employé j'ai aucune interface »).
-        public bool Cassee => !ongletStock.fond || !ongletSalaries.fond || !Taches || !Taches.Entiere || !visages;
+        public bool Cassee => !ongletRanch.fond || !ongletSalaries.fond || !colonneStock || !menu || !fenetreVente || !Taches || !Taches.Entiere || !visages;
 
-        // Le bouton retour de la vue iso (et Échap) : retour à la page d'où l'on vient.
+        // Le bouton retour des tâches d'un salarié (et Échap) : retour à la page des salariés.
         public void RetourDepuisVue()
         {
-            onglet = poste.Mode == PosteDeGestion.ModePC.Taches ? Onglet.Salaries : onglet;
             Taches.Cacher();
             poste.RevenirEcran();
         }
@@ -606,45 +727,41 @@ namespace Ranch
             KitPC.Ecrire(jourHeure, temps ? $"Jour {temps.Jour} · {Temps.FormatHeure(temps.Heure)}" : "");
             KitPC.Ecrire(argent, $"Argent {Argent.Solde} $");
 
-            bool surStock = (appli ? onglet : mode == PosteDeGestion.ModePC.Taches ? Onglet.Salaries : Onglet.Stock) == Onglet.Stock;
-            Colorer(ongletStock, surStock);
-            Colorer(ongletSalaries, !surStock);
+            // Écran = la page des salariés, Tâches = la vue d'un salarié ; tout le reste = le ranch
+            bool ranch = mode != PosteDeGestion.ModePC.Ecran && mode != PosteDeGestion.ModePC.Taches;
+            Colorer(ongletRanch, ranch);
+            Colorer(ongletSalaries, !ranch);
 
-            // le fond et les pages seulement dans l'appli ; la vue iso montre le ranch
+            // le fond et la page seulement dans l'appli ; la vue iso montre le ranch
             if (fondContenu.enabled != appli) fondContenu.enabled = appli;
             bool vue = !appli && imageVue.texture;
             if (imageVue.enabled != vue) imageVue.enabled = vue;
             visages.Rafraichir(vue && !poste.EnApproche);
-            KitPC.Montrer(pageStock, appli && onglet == Onglet.Stock);
-            KitPC.Montrer(pageSalaries, appli && onglet == Onglet.Salaries);
-            if (appli && onglet == Onglet.Stock) RafraichirStock();
-            if (appli && onglet == Onglet.Salaries) RafraichirSalaries();
+            KitPC.Montrer(pageSalaries, appli);
+            if (appli) RafraichirSalaries();
+            KitPC.Montrer(colonneStock, ranch);
+            if (ranch) RafraichirStock();
+            RafraichirMenu(ranch);
 
-            KitPC.Montrer(boutonRetour, !appli);
-            KitPC.Ecrire(libelleRetour, mode == PosteDeGestion.ModePC.Taches ? "← Salariés" : "← Stock");
-            bool bandeauVisible = mode == PosteDeGestion.ModePC.Poser || mode == PosteDeGestion.ModePC.Reorganiser;
+            KitPC.Montrer(boutonRetour, mode == PosteDeGestion.ModePC.Taches);
+            // le bandeau seulement pendant qu'on pose ou déplace quelque chose
+            bool bandeauVisible = ranch && poste.EnTrainDePoser;
             KitPC.Montrer(bandeau, bandeauVisible);
-            if (bandeauVisible) RafraichirBandeau(mode);
-            if (mode == PosteDeGestion.ModePC.Taches) Taches.Rafraichir();
-        }
-
-        void RafraichirBandeau(PosteDeGestion.ModePC mode)
-        {
-            bool pose = mode == PosteDeGestion.ModePC.Poser;
-            KitPC.Montrer(boutonAnnulerPose, pose);
-            KitPC.Montrer(boutonRanger, !pose);
-            if (pose)
+            if (bandeauVisible)
             {
                 string nom = poste.NomTenu;
-                KitPC.Ecrire(texteBandeau, string.IsNullOrEmpty(nom) ? "Poser" : $"Poser : {nom}");
-                return;
+                KitPC.Ecrire(texteBandeau, poste.TientUnElementPose ? $"Déplacer : {nom}" : string.IsNullOrEmpty(nom) ? "Poser" : $"Poser : {nom}");
             }
-            // réorganiser : le bouton range ce qu'on tient, ou active le rangement au prochain clic
-            string refus = poste.RefusRanger;
-            KitPC.Ecrire(texteBandeau, poste.TientUnElementPose ? $"Déplacer : {poste.NomTenu}" : "Réorganiser");
-            KitPC.Ecrire(libelleRanger, poste.TientUnElementPose ? (refus == null ? "Ranger dans le stock" : refus) : "Ranger un élément");
-            boutonRanger.interactable = refus == null;
-            KitPC.Teinter(boutonRanger, poste.ModeRanger ? KitPC.Or : KitPC.Carte);
+            if (mode == PosteDeGestion.ModePC.Taches) Taches.Rafraichir();
+
+            // la confirmation d'une vente, par-dessus tout
+            string question = poste.QuestionVente;
+            KitPC.Montrer(fenetreVente, question != null);
+            if (question != null)
+            {
+                fenetreVente.transform.SetAsLastSibling();
+                KitPC.Ecrire(questionVente, question);
+            }
         }
 
         static void Colorer((Button bouton, Image fond, Image icone, TMP_Text nom) o, bool choisi)

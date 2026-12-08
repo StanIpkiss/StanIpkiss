@@ -26,10 +26,15 @@ namespace Ranch.Editeur
             var scene = EditorSceneManager.GetActiveScene();
             var zone = UnityEngine.Object.FindObjectsByType<TerritoireClan>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .FirstOrDefault(t => t.clan == Clan.Reed && t.name == NomZoneDesertReed);
-            Func<Vector3, bool> dansLeDesert = zone ? (Func<Vector3, bool>)(p => zone.Contient(p)) : EstDuDesert;
+            // (2026-12-08, Benjamin : « tu peux supprimer tous les arbres côté désert », vue sur le désert et ses montagnes rouges) tout le
+            // CÔTÉ DÉSERT : la zone des Reed, le sable et la roche rouge, et la région du désert de la carte (PartDesert, celle qui fait le
+            // relief rouge, collines comprises)
+            Func<Vector3, bool> dansLeDesert = p => (zone && zone.Contient(p)) || EstDuDesert(p) || PartDesert(p.x, p.z) > PartDesertArbres;
             if (!EditorUtility.DisplayDialog("Retirer tous les arbres du désert",
-                    $"Tous les sapins {(zone ? "dans la zone du désert des Reed" : "sur le sable et la roche rouge")} vont être retirés (arbres du terrain, " +
-                    "objets, détails du terrain, collisions). Une copie de la scène et des terrains est faite avant ; Ctrl+Z défait aussi.", "Retirer", "Annuler")) return;
+                    "Tous les sapins du côté désert (la zone des Reed, le sable, la roche rouge, les collines du désert) vont être retirés : arbres du terrain, " +
+                    "arbres dessinés en série (zone de jeu et forêt des collines), objets, détails du terrain, collisions (aussi dans les autres scènes de ce terrain). " +
+                    "Une copie de la scène, des terrains et des données des arbres est faite avant.", "Retirer", "Annuler")) return;
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             string dossier = $"Sauvegardes/ArbresDesert_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}";
             Directory.CreateDirectory(dossier);
@@ -101,11 +106,97 @@ namespace Ranch.Editeur
 
             Undo.CollapseUndoOperations(groupe);
             EditorSceneManager.MarkSceneDirty(scene);
+
+            // 5. les arbres dessinés en série (zone de jeu, forêt des collines) : données, relevés (« remettre » ne les rend pas), capsules des
+            //    autres scènes du terrain
+            int enSerie = RetirerDesertEnSerie(dansLeDesert, dossier, scene, out string bilanSerie);
+            EditorSceneManager.SaveScene(scene);
+
             string feuilles = CarteFeuillesAutomne();
-            Debug.Log($"Arbres du désert retirés : {arbresTerrain} arbre(s) du terrain, {details} sapin(s) peints en détails du terrain, {objets} objet(s) sapin, " +
-                      $"{capsules} capsule(s) de tronc. Copie d'avant : {dossier}/. {feuilles} Enregistre la scène (Ctrl+S).");
-            if (arbresTerrain + details + objets == 0)
+            string bilan = $"Arbres du désert retirés : {arbresTerrain} arbre(s) du terrain, {enSerie} arbre(s) dessinés en série ({bilanSerie}), " +
+                           $"{details} sapin(s) peints en détails du terrain, {objets} objet(s) sapin, {capsules} capsule(s) de tronc dans cette scène. " +
+                           $"Copie d'avant : {dossier}/. {feuilles}";
+            Debug.Log(bilan);
+            Directory.CreateDirectory("Logs/Tests");
+            File.WriteAllText("Logs/Tests/arbres_desert.txt", bilan + "\n", System.Text.Encoding.UTF8);
+            if (arbresTerrain + details + objets + enSerie == 0)
                 Debug.LogWarning("Arbres du désert : AUCUN sapin trouvé dans le désert. Sélectionne un de ces arbres (ou l'objet sous lui) et dis à Claude son nom dans la hiérarchie.");
+        }
+
+        // La région du désert (PartDesert) au-delà de laquelle un arbre est « côté désert ».
+        const float PartDesertArbres = 0.15f;
+
+        // Les arbres en série du côté désert : retirés des données (sapins, pointes, triangles de la nappe), des relevés et des capsules
+        // des autres scènes du terrain. Rend le nombre d'arbres retirés.
+        static int RetirerDesertEnSerie(Func<Vector3, bool> dedans, string dossier, UnityEngine.SceneManagement.Scene active, out string bilan)
+        {
+            var faits = new List<string>();
+            int total = 0;
+            foreach (var chemin in new[] { CheminDonneesArbresZone, CheminDonneesForet })
+            {
+                var d = AssetDatabase.LoadAssetAtPath<ForetDesCollinesDonnees>(chemin);
+                if (!d) continue;
+                File.Copy(chemin, Path.Combine(dossier, Path.GetFileName(chemin)), true);
+                int avant = (d.sapins?.Length ?? 0) + (d.pointes?.Length ?? 0);
+                if (d.sapins != null) d.sapins = d.sapins.Where(a => !dedans(a.pied)).ToArray();
+                if (d.pointes != null) d.pointes = d.pointes.Where(a => !dedans(a.pied)).ToArray();
+                int retires = avant - (d.sapins?.Length ?? 0) - (d.pointes?.Length ?? 0), triangles = 0;
+                if (d.nappe != null)
+                    foreach (var m in d.nappe)
+                    {
+                        if (!m) continue;
+                        var sommets = m.vertices;
+                        var tri = m.GetTriangles(0);
+                        var gardes = new List<int>(tri.Length);
+                        for (int i = 0; i + 2 < tri.Length; i += 3)
+                        {
+                            var centre = (sommets[tri[i]] + sommets[tri[i + 1]] + sommets[tri[i + 2]]) / 3f;
+                            if (dedans(centre)) { triangles++; continue; }
+                            gardes.Add(tri[i]); gardes.Add(tri[i + 1]); gardes.Add(tri[i + 2]);
+                        }
+                        if (gardes.Count != tri.Length) { m.SetTriangles(gardes, 0); EditorUtility.SetDirty(m); }
+                    }
+                if (retires > 0 || triangles > 0) d.bilan += $" ; {retires} retirés côté désert le {DateTime.Now:yyyy-MM-dd}";
+                EditorUtility.SetDirty(d);
+                total += retires;
+                faits.Add($"{Path.GetFileNameWithoutExtension(chemin)} : {retires}" + (triangles > 0 ? $" (+ {triangles} triangles de canopée)" : ""));
+            }
+            AssetDatabase.SaveAssets();
+            foreach (var f in UnityEngine.Object.FindObjectsByType<ForetDesCollines>(FindObjectsSortMode.None)) f.Refaire();
+
+            // les relevés : « remettre » ne doit pas rendre ces arbres au terrain
+            var origine = new Vector3(-TailleRelief / 2f, -ProfondeurSousVallee, -TailleRelief / 2f);
+            void Filtrer(ReleveForet releve, string dossierReleve, string fichier)
+            {
+                if (releve == null) return;
+                var donnees = AssetDatabase.LoadAssetAtPath<TerrainData>(releve.terrain);
+                if (!donnees) return;
+                int avant = releve.sapins.Count;
+                releve.sapins.RemoveAll(s => dedans(origine + Vector3.Scale(s.position, donnees.size)));
+                if (releve.sapins.Count == avant) return;
+                string chemin = Path.Combine(dossierReleve, fichier);
+                File.Copy(chemin, Path.Combine(dossier, fichier), true);
+                File.WriteAllText(chemin, JsonUtility.ToJson(releve));
+                faits.Add($"relevé {fichier} : {avant - releve.sapins.Count} retirés");
+            }
+            Filtrer(LireReleveArbresZone(out string dz), dz, "arbres-zone.json");
+            Filtrer(LireReleveForet(out string df), df, "sapins-retires.json");
+
+            // les capsules des troncs dans les autres scènes du terrain
+            foreach (var s in ScenesDuTerrain(DossierCarte + "/Relief.asset"))
+            {
+                if (s == active.path) continue;
+                File.Copy(s, Path.Combine(dossier, Path.GetFileName(s)), true);
+                faits.Add(DansChaqueScene(s, sc =>
+                {
+                    int n = 0;
+                    foreach (var c in CapsulesDesTroncs(sc).ToList())
+                        if (dedans(c.transform.TransformPoint(c.center))) { UnityEngine.Object.DestroyImmediate(c); n++; }
+                    return $"{n} capsules retirées";
+                }));
+            }
+            bilan = string.Join(" ; ", faits);
+            return total;
         }
 
         static bool EstUnSapin(GameObject modele) =>

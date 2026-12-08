@@ -51,6 +51,7 @@ namespace Ranch.Editeur
         static void MenuPoserForetCollines()
         {
             if (ArreterLePlayPuis(MenuPoserForetCollines)) return;      // en Play : le Play s'arrête, puis la pose se fait
+            if (RefuserSiArbresZoneEnSerie("Forêt des collines")) return;   // (l'écart entre troncs se mesure aux arbres du terrain)
             var terrain = TerrainJeu.Principal;
             string cheminRelief = DossierCarte + "/Relief.asset";
             if (!terrain || !terrain.terrainData || AssetDatabase.GetAssetPath(terrain.terrainData) != cheminRelief)
@@ -213,6 +214,7 @@ namespace Ranch.Editeur
                 {
                     float x = origine.x + 2f + (ci + HasardArbre(ci, cj, 41)) * cote, z = origine.z + 2f + (cj + HasardArbre(ci, cj, 42)) * cote;
                     if (HorsZoneFinale(x, z) <= ForetCollines.MargeHorsZone) continue;
+                    if (PartDesert(x, z) > PartDesertArbres) continue;   // (2026-12-08) jamais côté désert
                     float bord = Lisse(sol.DistanceAuBord(x, z) / FonduBordForet);
                     if (bord <= 0f) continue;
                     surface += aireCase;

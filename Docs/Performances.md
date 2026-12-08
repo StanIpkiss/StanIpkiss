@@ -43,6 +43,10 @@ Source des chiffres : `Logs/Tests/performances.txt` du 2026-12-07 (outil « Mesu
   `Docs/Exterieur.md`). **Validé par Benjamin.** 3 072 sapins retirés du terrain, 13 808 plantés : 5 770 au pied en série, 11 110 en canopée ;
   posée dans CartePrincipale, CarteDebug, CartePrincipaleBoucle, Tutoriel. Gain sur la carte pas encore mesuré.
 
+- Étape 4 (2026-12-08, Benjamin : « tu peux optimiser ? » → « arbres de la zone ») : outil « Arbres de la zone : dessiner en série »
+  (`Docs/Exterieur.md`). Attendu : ~6 ms au ranch (« sans arbres » +9,9 ms, dont collines +3,5). **À poser et mesurer** (« Comparer les
+  réglages de rendu », 3e série, référence à comparer aux 23,7 ms / 18,3 ms de la 2e série).
+
 ## 1. Rendu (carte graphique) — le plus gros
 
 | Quoi | Valeur actuelle | Où |
@@ -77,6 +81,21 @@ Source des chiffres : `Logs/Tests/performances.txt` du 2026-12-07 (outil « Mesu
 - `PiloteVehicule.cs:458-484` (`DevantLibre`) : 5 à 14 `OverlapBox` par voiture et par image + `GetComponent` sur chaque collider touché.
 
 ## 3. Recherche de chemin (`Employes/Chemin.cs`) — les saccades
+
+- 2026-12-08 : attaque des saccades. D'abord la mesure en jeu (outil « Mesurer les saccades », `Logs/Tests/saccades.txt`) ;
+  `Chemin.Trouver` a son marqueur du Profiler pour se voir avec son appelant.
+- 1re mesure (carte principale, 60 s) : 48 images/s, 15 saccades. Les coupables et leur correction (à re-mesurer) :
+  - **1re ouverture d'un commerce : 720 ms** (`MenuCommerce.Decouper`, le détourage des images des produits, ReadPixels pour chacune).
+    → `MenuMagasin.Start` détoure les images en avance (une toutes les 0,1 s, 4 à 10 s après le chargement) ; seulement la zone
+    de l'image est recopiée ; sprite en `FullRect` (plus de contour calculé).
+  - **`CommandesBetes` : 55 ms toutes les ~19 s** : le lieu « Parc d'engraissement » (absent de la carte) recherché par son nom dans
+    toute la scène toutes les 10 s. → un lieu introuvable n'est recherché qu'après le chargement d'une scène ; les repères
+    « Livraison des bêtes » une fois par scène.
+  - **`PatrouilleClan.MarcherVers` : jusqu'à 12 recherches de chemin dans une image (37 ms)** : les hommes de main se barraient la
+    route entre eux. → `Chemin.Gene` : un homme de main est « ce qui bouge » (comme employés, bêtes, joueur) ; la nature de chaque
+    collider est retenue le temps d'une image (`TryGetComponent`) ; les tableaux de la grille sont gardés d'une recherche à l'autre.
+  - Pas touchés (une seule fois, ou éditeur seulement) : compilation à la volée de `Interaction` au 1er dialogue (62 ms, éditeur),
+    police TMP qui ajoute des caractères (42 ms), arrivée d'une patrouille (`PatrouillesClans`, 12 ms).
 
 - Une recherche alloue jusqu'à **3,5 Mo** (grille de 250 000 cases) et fait un `OverlapCapsule` par case explorée (jusqu'à 40 000) :
   449 par image en moyenne, **85 ms** dans une image. `Gene` (`:209`) fait un `GetComponent<SolMarchable>` qui échoue presque toujours.

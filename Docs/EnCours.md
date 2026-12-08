@@ -5,6 +5,9 @@ Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un po
 ## Optimisation (2026-12-08)
 
 1. « trouve les choses qui font baisser le nombre d'FPS de mon jeu » : ombres et forêt des collines validées (« c'est good ») ; reste la mesure du gain et le reste de la liste (`Docs/Performances.md` : PNJ, chemins, recherches dans la scène, scripts)
+2. « on attaque les saccades » : mesurer les à-coups en jeu (outil « Mesurer les saccades »), puis corriger ce qui les cause (mesuré : commerce, commandes de bêtes, patrouilles ; corrigé, à re-mesurer)
+3. « tu peux optimiser ? » → les arbres de la zone dessinés en série (son choix)
+4. « tu peux supprimer tous les arbres côté désert »
 
 ## Les ventes par palier (2026-12-08)
 
@@ -13,15 +16,6 @@ Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un po
 3. pas de plafond : « s'il a plein de pâturages, il faut qu'il sente qu'il peut en livrer plein »
 4. « mets tout ça dans un tableau, il ne faut pas que ça dérègle le jeu »
 5. le joueur compose son terrain comme il veut : rien qui impose une façon de jouer
-
-## Petits bugs vus sur la carte de debug (2026-12-08)
-
-1. les poules dans la benne du pick-up « ne prennent pas la place des slots » : « on peut mettre autant de poules qu'on veut »
-2. « reprendre le système des slots » : la poule se met dans un slot (le menu du coffre), « et après elle va dans le coffre »
-3. la bonbonne est à 600 € : « la mettre à environ 35 € »
-4. le prix des employés : « les recalculer », « le mettre dans le tableau » (« hyper cher au début, on perd beaucoup de sous »)
-5. la bonbonne « je peux pas l'acheter, elle ne va pas dans mon inventaire »
-6. le panier : « quand je veux prendre les œufs, il disparaît » (un panier au hasard)
 
 ## Les missions par palier dans l'appli (2026-12-08)
 

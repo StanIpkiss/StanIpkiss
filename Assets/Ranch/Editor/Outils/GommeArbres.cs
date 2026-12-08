@@ -30,6 +30,7 @@ namespace Ranch.Editeur
         [OutilRanch("Ranch/Carte/Gomme à arbres")]
         static void Ouvrir()
         {
+            if (ConstructeurScene.RefuserSiArbresZoneEnSerie("Gomme à arbres")) return;
             var f = GetWindow<GommeArbres>(true, "Gomme à arbres");
             f.minSize = new Vector2(260f, 110f);
             f.Show();

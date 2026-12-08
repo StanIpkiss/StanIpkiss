@@ -1,0 +1,42 @@
+{
+ "id": "musiques-pour-le-projet-beckwood-bsx9",
+ "name": "Beckwood",
+ "sort_order": 1796567812381,
+ "archived": false,
+ "style": "low poly, flat colors, une couleur unie par face, aucune texture",
+ "mood": "",
+ "refs": "",
+ "shapes": "",
+ "palette": "",
+ "avoid": "",
+ "poly_budget": "1500",
+ "grid": "",
+ "prefix": "SM_MusiquesPourLeProjetBeckwood",
+ "platforms": "Fab",
+ "analysis": {},
+ "da_proposal": null,
+ "ideas": [],
+ "listing": {},
+ "img_workflow": null,
+ "img_balance": null,
+ "img_cost": null,
+ "extra": {
+  "board": {
+   "items": [
+    {
+     "w": 200,
+     "x": -182,
+     "y": -441,
+     "id": "yy886xeu",
+     "icon": "📣",
+     "type": "board",
+     "board": "musiques-9cau"
+    }
+   ],
+   "parent": null
+  },
+  "space": "board"
+ },
+ "created_at": "2026-12-06T14:36:51.352159+00:00",
+ "updated_at": "2026-12-07T17:24:04.172492+00:00"
+}

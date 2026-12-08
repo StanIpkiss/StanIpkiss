@@ -51,6 +51,7 @@ namespace Ranch.Editeur
         [OutilRanch("Ranch/Carte/Sapins : passer en arbres du terrain (Play plus rapide)")]
         static void Passer()
         {
+            if (ConstructeurScene.RefuserSiArbresZoneEnSerie("Sapins : passer en arbres du terrain")) return;
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Sapins : sortir du mode Play d'abord."); return; }
             var scene = EditorSceneManager.GetActiveScene();
             if (string.IsNullOrEmpty(scene.path)) { Debug.LogError("Sapins : la scène n'est pas enregistrée."); return; }
@@ -221,6 +222,7 @@ namespace Ranch.Editeur
         [OutilRanch("Ranch/Carte/Sapins : remettre en objets (annuler le passage au terrain)")]
         static void Remettre()
         {
+            if (ConstructeurScene.RefuserSiArbresZoneEnSerie("Sapins : remettre en objets")) return;
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Sapins : sortir du mode Play d'abord."); return; }
             if (!File.Exists(FichierDernier)) { Debug.LogError("Sapins : aucun passage au terrain enregistré."); return; }
             string dossier = File.ReadAllText(FichierDernier).Trim();

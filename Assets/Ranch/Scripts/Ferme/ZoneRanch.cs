@@ -204,6 +204,26 @@ namespace Ranch
             foinEnAttente.Clear();
             if (stocks != null) foreach (var s in stocks) AjouterFoin(s.nourriture, s.quantite);
         }
+        // ───── LES OBJETS RENDUS AU STOCK (2026-12-08) : ce qu'on avait posé dans un pâturage ou un poulailler vendu au PC (Revente) :
+        // abreuvoirs, grand râtelier, mangeoires ; on les reprend dans l'inventaire depuis le stock du PC (« Prendre »). ─────
+
+        // Les OBJETS rendus au stock (ce qu'on avait posé dans un pâturage revendu) : on les reprend dans l'inventaire depuis le PC.
+        [System.Serializable]
+        public struct ObjetEnStock
+        {
+            public TypeObjet type;
+            public int niveau;
+        }
+        readonly List<ObjetEnStock> objetsEnAttente = new List<ObjetEnStock>();
+        public IReadOnlyList<ObjetEnStock> ObjetsEnAttente => objetsEnAttente;
+        public void RecevoirObjet(TypeObjet type, int niveau) => objetsEnAttente.Add(new ObjetEnStock { type = type, niveau = niveau });
+        public void RetirerObjet(int index) { if (index >= 0 && index < objetsEnAttente.Count) objetsEnAttente.RemoveAt(index); }
+        public void RestaurerObjets(IEnumerable<ObjetEnStock> objets)
+        {
+            objetsEnAttente.Clear();
+            if (objets != null) objetsEnAttente.AddRange(objets);
+        }
+
         static readonly Dictionary<string, Nourriture> nourrituresParNom = new Dictionary<string, Nourriture>();
         static Nourriture NourritureNommee(string nomAsset)
         {
@@ -324,6 +344,8 @@ namespace Ranch
             autre.chevauxEnAttente.Clear();
             foreach (var s in autre.foinEnAttente) AjouterFoin(s.nourriture, s.quantite);
             autre.foinEnAttente.Clear();
+            objetsEnAttente.AddRange(autre.objetsEnAttente);
+            autre.objetsEnAttente.Clear();
             foreach (var e in autre.elementsEnStock) if (e && !elementsEnStock.Contains(e)) elementsEnStock.Add(e);
             autre.elementsEnStock.Clear();
         }

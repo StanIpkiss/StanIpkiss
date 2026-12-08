@@ -194,6 +194,9 @@ namespace Ranch
                     Vector3 monde = origine + Vector3.Scale(t.position, taille);
                     if ((new Vector2(monde.x - c.x, monde.z - c.z)).sqrMagnitude <= rayon * rayon) arbres.Add(monde);
                 }
+                // (2026-12-08) les arbres dessinés en série (sortis du terrain)
+                foreach (var monde in ForetDesCollines.Pieds())
+                    if ((new Vector2(monde.x - c.x, monde.z - c.z)).sqrMagnitude <= rayon * rayon) arbres.Add(monde);
             }
             for (float p = 4f + demiP; p <= Mathf.Min(demiProfondeur * 2f - 4f - demiP, 60f); p += 3f)
                 for (float l = -demiLargeur + 4f + demiL; l <= demiLargeur - 4f - demiL; l += 3f)

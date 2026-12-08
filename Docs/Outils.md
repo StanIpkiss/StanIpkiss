@@ -33,6 +33,10 @@ toucher. Récupérer : recopier le fichier à sa place (le .meta d'origine reste
   (`Docs/Exterieur.md` « Forêt des collines »).
 - **Forêt des collines : poser / remettre** (2026-12-08, `Editor/Carte/ForetCollinesCarte.cs`) : sur la carte principale, retire les sapins des
   collines du terrain, en plante beaucoup plus, les dessine en série dans toutes les scènes du terrain ; copie avant, « remettre » défait tout.
+- **Arbres de la zone : dessiner en série / remettre dans le terrain** (2026-12-08, `Editor/Carte/ArbresZoneEnSerie.cs`) : les arbres qui
+  restent dans le terrain (zone de jeu) dessinés en série ; « remettre » les rend au terrain pour les retoucher (`Docs/Exterieur.md`).
+- **Comparer les réglages de rendu**, 3e série (2026-12-08) : sans arbres du terrain, sans arbres en série, sans aucun arbre, sans herbe,
+  sans ombres.
 - **Vitrines** (extérieur, maisons) : refus si la vitrine est ouverte avec des changements pas enregistrés ; la scène construite à côté est
   toujours refermée, même en cas d'erreur.
 - `ModifierScenesGenerees` (`OutilsScenes.cs`) copie toutes les scènes générées avant d'en enregistrer une. Plus appelée dans le projet,
@@ -146,6 +150,10 @@ en debug ; tester le nombre de terrains, acheter des terrains, y poser des chose
   parties (PlayerLoop / EditorLoop), chaque script avec ses appels et sa mémoire par image, temps propres, GC, les 3 pires images, le rendu
   (batches, SetPass, triangles, ombres) et ce qui est actif dans la scène par distance à la caméra. Pour Claude : lire ce journal avant
   toute optimisation.
+- **Mesurer les saccades** (`Editor/Outils/MesureSaccades.cs`, 2026-12-08, onglet Voir) : en Play (ou il lance le Play et attend 8 s),
+  lit le Profiler au fil de l'eau pendant 60 s ; chaque image de plus de 40 ms est détaillée (temps propres + chaîne des appelants,
+  ex. « Physics.OverlapCapsule ← Chemin.Trouver ← CerveauPnj.Update ») ; les à-coups dus surtout à l'éditeur sont notés à part.
+  Écrit `Logs/Tests/saccades.txt` (statistiques, coupables qui reviennent, 25 pires images).
 - **Comparer les réglages de rendu** (`Editor/Outils/ComparaisonRendu.cs`, 2026-12-08, onglet Voir) : en Play (ou il lance le Play, 8 s de
   chauffe), joueur bloqué au même endroit, essaie un à un (1,2 s pour se poser, 3 s mesurées) : référence, ombres 250 m / 150 m (1re tranche
   gardée à 60 m), ombres douces moyennes, sans ombres, SSAO demi-résolution / coupé, sans SMAA, arbres du terrain à 400 m / coupés, sans herbe,

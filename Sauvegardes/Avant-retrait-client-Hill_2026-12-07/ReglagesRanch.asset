@@ -1,0 +1,970 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2045730cf6a0b24eb54da0bdf5489e6, type: 3}
+  m_Name: ReglagesRanch
+  m_EditorClassIdentifier: 
+  multiplicateurPrisePoids: 2.5
+  perteSante: 5
+  secondesPerteUneJaugeVide: 60
+  secondesPerteDeuxJaugesVides: 30
+  gainSanteParMinute: 0.5
+  seuilBienNourri: 50
+  soifDepart: 80
+  faimDepart: 80
+  santeDepart: 100
+  multiplicateurCroissanceVeau: 3
+  secondesParMois: 60
+  seuilSoif: 60
+  seuilAppelEau: 85
+  seuilFaim: 60
+  vitesseErrance: 0.8
+  vitesseVersAbreuvoir: 1.6
+  pauseErrance: {x: 2, y: 6}
+  vitesseBeteMenee: 4
+  soifRegagneeParSeconde: 15
+  faimRegagneeParSeconde: 8
+  chanceEvasion: 0.15
+  rayonEchappee: 6
+  eauParPointDeSoif: 0.2
+  seauPleinAuDepart: 0
+  toucheLacherSeau: 21
+  sensibiliteDeplacement: 1
+  modeInclinaison: 1
+  sensibiliteInclinaison: 1
+  sensibiliteMolette: 0.05
+  toucheInclinaison: 32
+  rayonFuitePied: 7
+  rayonFuiteCheval: 13
+  vitesseTrotPied: 2.8
+  vitesseTrotCheval: 4.8
+  toucheSifflet: 35
+  porteeSifflet: 60
+  dureeSifflet: 15
+  delaiReaction: 0.5
+  vitesseConduite: 2.2
+  capaciteFourche: 50
+  seuilAppelNourriture: 85
+  stockDepart: 300
+  stockDepartTutoriel: 60
+  prixFoinTutoriel: 20
+  prixVeauVenteMaintenant: 450
+  prixVeauVenteApres: 650
+  prixParcelleTutoriel: 400
+  prixJeuneVeauTutoriel: 150
+  touchePasserEtape: 102
+  minutesParJour: 15
+  heureDepart: 11.3
+  heureReveil: 6
+  heureLeverSoleil: 6
+  heureCoucherSoleil: 20
+  joursParSaison: 7
+  saisonDeDepart: 0
+  dureeTransitionSaison: 4
+  saisonDansEditeur: 0
+  ventDeDepart: 2
+  sauvegardeActive: 1
+  toucheSauvegarde: 98
+  prefabVehiculeJoueur: {fileID: 8668884006443791718, guid: ef6643e47daca66499c4f82aa669f305, type: 3}
+  masquerInterface: 0
+  toucheMasquerInterface: 94
+  toucheTelephone: 3
+  prefabTelephone: {fileID: 5972090369352826059, guid: 10c5e452353e02e44a5538e921447738, type: 3}
+  sonMessage: {fileID: 0}
+  volumeMessage: 0.5
+  messageStanley: {fileID: 11400000, guid: 157187155238ca943800d91d01b825fb, type: 2}
+  messageRecrutement: {fileID: 0}
+  dialogueRecrutement: {fileID: 11400000, guid: 99874b31a41d5bb4a93209ad2c54b55e, type: 2}
+  poulaillersPourRecrutement: 2
+  messagePaturage: {fileID: 11400000, guid: 3c504e6f3a3c67647a1311bee3d55819, type: 2}
+  paturagesPourMessage: 2
+  toucheTerritoires: 99
+  tamponAudio: 512
+  sonsInterface:
+    commun:
+      survol:
+        clip: {fileID: 8300000, guid: 98170ec3ebcf4ec4688881d267538227, type: 3}
+        volume: 0.48
+        variation: 0.009
+      clic:
+        clip: {fileID: 8300000, guid: eab9637d5005f7942a3a87423c98313b, type: 3}
+        volume: 0.592
+        variation: 0.015
+      onglet:
+        clip: {fileID: 0}
+        volume: 0.7
+        variation: 0.03
+      refus:
+        clip: {fileID: 0}
+        volume: 0.7
+        variation: 0.03
+    pancartes:
+      prise:
+        clip: {fileID: 0}
+        volume: 0.7
+        variation: 0.03
+      raccrochage:
+        clip: {fileID: 0}
+        volume: 0.7
+        variation: 0.03
+    commerces:
+      vente:
+        clip: {fileID: 8300000, guid: b46e6ae6e534e6244a14a03bbf2bbf99, type: 3}
+        volume: 0.385
+        variation: 0
+  argentDepart: 0
+  argentDepartTutoriel: 0
+  argentDepartBacASable: 60
+  detteDepart: 3000
+  echeanceParSemaine: 1000
+  joursParSemaine: 7
+  penaliteRetard: 10
+  scenesAvecDette:
+  - CartePrincipale
+  servicesFox:
+  - nom: "Faire payer des habitants des r\xE9sidences"
+    genre: 0
+    nombre: 2
+    quantite: 1
+  - nom: "Livrer 6 \u0153ufs \xE0 chaque habitant des r\xE9sidences"
+    genre: 1
+    nombre: 3
+    quantite: 6
+  - nom: "Aider un locataire \xE0 d\xE9m\xE9nager"
+    genre: 3
+    nombre: 1
+    quantite: 1
+  semainesContratFox: 8
+  joursContratClans: 3
+  gainContratClans: 15
+  perteAnnulerContrat: 10
+  gainReedParService: 3
+  perteReedParServiceManque: 10
+  perteFoxParServiceManque: 10
+  gainFoxParService: 3
+  perteHillParServiceFox: 1
+  perteReedParServiceFox: 1
+  statutRendezVousToujours: 20
+  statutRendezVousRefuse: -20
+  habitantsDebiteursFox:
+  - {fileID: 6361796486850802820, guid: 88d1d2e070f3a204e88a425c9995ba19, type: 3}
+  - {fileID: 716680701390683157, guid: 800d0587e16cdd54e980732ef6dd9b0b, type: 3}
+  habitantsOeufsFox:
+  - {fileID: 5376586692988439235, guid: bcfcb3dcc166af04596569993f123c96, type: 3}
+  - {fileID: 7610576297552999702, guid: 5e1e182406ad7764d9e90b1b04ca67cb, type: 3}
+  - {fileID: 4191853771060519191, guid: 98ded00dfb249e441ac7b9f313e8e067, type: 3}
+  locataireDemenagement: {fileID: 5185635615044895340, guid: 6d2e19435e2b7554e9ac4ecf7b53be9b, type: 3}
+  affairesDemenagement:
+  - {fileID: 3706794579425398553, guid: aabf52b449eb5ef4b8dd85fd82f202fb, type: 3}
+  - {fileID: 3706794579425398553, guid: aabf52b449eb5ef4b8dd85fd82f202fb, type: 3}
+  - {fileID: 3706794579425398553, guid: aabf52b449eb5ef4b8dd85fd82f202fb, type: 3}
+  - {fileID: 3706794579425398553, guid: aabf52b449eb5ef4b8dd85fd82f202fb, type: 3}
+  - {fileID: 3706794579425398553, guid: aabf52b449eb5ef4b8dd85fd82f202fb, type: 3}
+  - {fileID: 3706794579425398553, guid: aabf52b449eb5ef4b8dd85fd82f202fb, type: 3}
+  - {fileID: 3176161108864686582, guid: df8db531d6ab25e4c97a950c46924e22, type: 3}
+  - {fileID: 3819425904724224361, guid: 7d00fe065ea7e0645b0716a31d6a8693, type: 3}
+  gainReedVolVoiture: 5
+  perteFoxVolVoitureVu: 10
+  tempsForcerJour: 8
+  tempsForcerNuit: 4
+  dialogueChefReed: ChefDesReed
+  distancePlaceChefReed: 7
+  rayonPlaceChefReed: 3.5
+  temoinsVolReed:
+  - {fileID: 833124561650866404, guid: 787deac6cccab6f47946b817c9620036, type: 3}
+  voitureMissionReed: {fileID: 6612385771051555990, guid: ef6643e47daca66499c4f82aa669f305, type: 3}
+  caissesArmesReed:
+  - {fileID: 8426128358391751670, guid: a8b218c42dbf756478a3248e4c032548, type: 3}
+  - {fileID: 8426128358391751670, guid: a8b218c42dbf756478a3248e4c032548, type: 3}
+  - {fileID: 8426128358391751670, guid: a8b218c42dbf756478a3248e4c032548, type: 3}
+  - {fileID: 8426128358391751670, guid: a8b218c42dbf756478a3248e4c032548, type: 3}
+  acheteurArmesReed: {fileID: 1165323351498838647, guid: 6e48808bf70a80f41837f132e597344c, type: 3}
+  piecesCasseReed:
+  - {fileID: 7615529712172123252, guid: e72a4a961a009d14ebc44853cdfd80ce, type: 3}
+  - {fileID: 86470233075110296, guid: b79073a8278e0cc4f9479cd88665a98d, type: 3}
+  - {fileID: 86470233075110296, guid: b79073a8278e0cc4f9479cd88665a98d, type: 3}
+  - {fileID: 2690166436384159875, guid: 72cd55d8b1e03a247a046da6e251f44a, type: 3}
+  prixTerrainFoxParM2: 1
+  hausseFoxEnnemi: 100
+  hausseFoxMalVu: 50
+  remiseFoxApprecie: 25
+  remiseFoxAllie: 40
+  barreStatutEnEntrant: 0
+  dureeBarreStatut: 3.5
+  dureeAppelTemoin: 5
+  porteePrendreTelephone: 2.5
+  reculBagarre: 0.6
+  confiancePerdueTemoin: 10
+  peurGagneeTemoin: 10
+  peurFrappe: 15
+  confianceFrappe: 20
+  renommeeDelitDenonce: 1
+  renommeeBagarreGagnee: 1
+  prefabPistolet: {fileID: 6333587671651640863, guid: efb332c1c7d5b174ea6712beb558a6ed, type: 3}
+  cadenceTirPnj: 0.9
+  delaiPremierTirPnj: 0.4
+  precisionPnjPres: 0.6
+  precisionPnjLoin: 0.15
+  chanceTetePnj: 0.1
+  degatsBallePnj: 40
+  degatsTetePnj: 100
+  degatsBalleJoueur: 25
+  degatsPoingJoueur: 15
+  degatsPoingPnj: 12
+  reductionGarde: 0.7
+  cadencePoing: 0.55
+  porteePoing: 1.8
+  dureeKO: 6
+  delaiRegenVie: 8
+  regenVie: 5
+  seuilsRenommee:
+  - 20
+  - 40
+  - 60
+  - 80
+  plafondDepart: 20
+  plafondParTerrain:
+  - 5
+  - 8
+  - 10
+  - 12
+  plafondParPoulailler:
+  - 1
+  - 2
+  - 3
+  plafondGrange: 2
+  plafondCarriere: 4
+  plafondEcurie: 6
+  plafondPropriete: 10
+  plafondCommerce: 10
+  plafondParEmploye: 2
+  plafondEmployesMax: 10
+  betesParPointDePlafond: 10
+  plafondBetesMax: 10
+  lectureMinDialogue: 2.5
+  lectureMaxDialogue: 4
+  lettresParSecondeDialogue: 25
+  distanceConversation: 2.5
+  distanceFinConversation: 6
+  metresZoneDialogue: 2
+  distanceAbandonDialogue: 20
+  distanceCombatDialogue: 25
+  secondesSansDialogueApresCombat: 6
+  lectureRepliqueSeule: 1.8
+  terrainsMaxNiveau1: 2
+  niveauxTerrain:
+  - nom: Niveau 1
+    taille: {x: 12, y: 10}
+    maxBetes: 3
+    prix: 300
+  - nom: Niveau 2
+    taille: {x: 20, y: 16}
+    maxBetes: 8
+    prix: 1200
+  - nom: Niveau 3
+    taille: {x: 26, y: 20}
+    maxBetes: 12
+    prix: 2000
+  - nom: Niveau 4
+    taille: {x: 32, y: 24}
+    maxBetes: 18
+    prix: 2600
+  prixSeau: 10
+  prixBonbonne: 600
+  prixCiterne: 10000
+  prixAbreuvoirSimple: 300
+  prixAbreuvoirDouble: 550
+  prixAbreuvoirSource: 3000
+  prixBrouette: 50
+  prixBrouetteMoyenne: 150
+  prixQuad: 3500
+  prixGrandRatelier: 250
+  prixRemorqueBetail: 2500
+  prixLasso: 120
+  prixPanier: 10
+  prixSelle: 800
+  prixLicol: 40
+  prixLonge: 30
+  prixBrosse: 15
+  prixTuyauArrosage: 60
+  modelesObjetsTenus:
+  - {fileID: 2949196701235720017, guid: 4b5e9168693038142941ac6853fbf2f7, type: 3}
+  - {fileID: 8146706998503951147, guid: 59c5fa261bc3471469e378cd0414fdf7, type: 3}
+  - {fileID: 4430920005426841671, guid: 65f8ab75dbe0cb747bfa5da9d4de79d9, type: 3}
+  - {fileID: 8468194979017000320, guid: 05309c14fab82fa4b8baed62c3b38797, type: 3}
+  - {fileID: 2095669381328806025, guid: 316fb35b9cf0d864b94d9a4abbca7b6a, type: 3}
+  prixLunettes: {x: 15, y: 20}
+  prixChapeaux: {x: 40, y: 50}
+  prixPantalons: {x: 60, y: 70}
+  prixHauts: {x: 70, y: 80}
+  prixChaussures: {x: 50, y: 60}
+  sauverGardeRobeDansEditeur: 0
+  sacsGraines:
+  - {fileID: 6320886381384880402, guid: 5071047b9d2ba684681be27eacd63118, type: 3}
+  - {fileID: 6249393777651553561, guid: dce528aac28f9454da45d8be242eb1c6, type: 3}
+  - {fileID: 2182086211338852181, guid: 43fdf33d123d6b546a2ce54675990847, type: 3}
+  prixSacsGraines: 0a000000120000001e000000
+  prixPoulaillers: aa00000054010000fe010000
+  modelesPoulailler:
+  - {fileID: 1150508143874688050, guid: bbe340c55960dfb44a2913c78377cdbe, type: 3}
+  - {fileID: 9041312197240831915, guid: 950d3235292a4784a8f44d2785670491, type: 3}
+  - {fileID: 32030475362085305, guid: b58a17c99d91c4941b68c4376007f1c8, type: 3}
+  modelesTerrain:
+  - {fileID: 159619194901259812, guid: 61a7991b7aa83c04aa3cfd6524ee3cb2, type: 3}
+  - {fileID: 943970632465480942, guid: cd903901120517346b6fc1f683566fce, type: 3}
+  - {fileID: 4510650988056710387, guid: adbf5491d56bfc2488069fb164967217, type: 3}
+  - {fileID: 3573984015437571416, guid: 153ad5d628720054a8815518ccaebad0, type: 3}
+  prixGrange: 150
+  modeleGrange: {fileID: 5011606996648215749, guid: a5d6bdca2b6b48b42b1fde5217e6535f, type: 3}
+  imageGrange: {fileID: 0}
+  modeleBrouette: {fileID: 2066326197301728134, guid: 88984fce76e4c6445adb977b8679c25f, type: 3}
+  modeleBovin: {fileID: 4790092158145831146, guid: 782892a55c88a2049833d33fef3850f3, type: 3}
+  prixEcurie: 4000
+  modeleEcurie: {fileID: 2590497559258977698, guid: 64652e8e3b80e064f9846984aea38bf7, type: 3}
+  prixCarriere: 2500
+  modeleCarriere: {fileID: 2674300346318683339, guid: bef82f0aabee6234191cbcb50bfa6eaa, type: 3}
+  modeleCheval: {fileID: 4451201314019767900, guid: 4b7d77a23e27ac14eb73a9bb51cbcf16, type: 3}
+  chevauxEnVente:
+  - race: 0
+    nom: Quarter Horse
+    prix: 2500
+    description: Vif et docile, le cheval du ranch.
+  - race: 1
+    nom: Paint Horse
+    prix: 2800
+    description: "Robe tachet\xE9e, calme et solide."
+  - race: 2
+    nom: Appaloosa
+    prix: 3000
+    description: "Robuste et endurant, robe mouchet\xE9e."
+  - race: 3
+    nom: Mustang
+    prix: 1500
+    description: Rustique et courageux, un peu sauvage.
+  - race: 4
+    nom: Shire
+    prix: 3500
+    description: "Un g\xE9ant de trait, tr\xE8s calme."
+  prixBaseChevalVendu: 1500
+  prixParCompetence: 2000
+  facteurEtatCheval: {x: 0.5, y: 1.15}
+  rayonAcheteurChevaux: 30
+  modeleMaisonTerrain: {fileID: 344394132843578086, guid: 48ff1b6f1873f574d908e8d75e759a16, type: 3}
+  reculMaisonTerrain: 10
+  couleurSocle: {r: 0.55, g: 0.53, b: 0.5, a: 1}
+  permis:
+  - nom: "Permis d'\xE9levage"
+    renommeeRequise: 20
+    prix: 500
+    description: "Plus de 10 b\xEAtes sur tes terres."
+  - nom: Permis de commerce
+    renommeeRequise: 35
+    prix: 2000
+    description: Tenir un commerce en ville.
+  - nom: Permis de grand terrain
+    renommeeRequise: 50
+    prix: 5000
+    description: "Poss\xE9der un terrain de plus d'un hectare."
+  - nom: Permis de vente en gros
+    renommeeRequise: 70
+    prix: 10000
+    description: "Vendre aux entreprises et aux supermarch\xE9s."
+  betesSansPermis: 10
+  surfaceGrandTerrain: 10000
+  partPrixCorruption: 0.5
+  partVentesHill: 0.1
+  risqueCorruptionParSemaine: 0.15
+  perteRenommeeMagouille: 20
+  amendeFoisPrix: 2
+  joursEntreControles: 2
+  joursEntreReservationsFox: 4
+  joursReservationFox: 7
+  facteurPrixTerrainFox: 1.5
+  chanceLivraisonHill: 0.3
+  prixJourLivraisonHill: 0.75
+  facteurFoinReed: {x: 0.8, y: 1.5}
+  patrouillesActives: 1
+  voituresHillEnVille: 2
+  heuresHillEnVille: {x: 6, y: 22}
+  chanceArretCommerce: 0.35
+  secondesPatrouille: 20
+  distancePatrouilleVoitOeufs: 9
+  distanceVoitureVoitOeufs: 14
+  secondesTranquilleApresPatrouille: 180
+  vitessePatrouilleKmh: 45
+  vitessePoursuiteHill: 6.8
+  distanceFuite: 25
+  secondesHorsDeVueFuite: 3
+  dureeMaxPoursuite: 40
+  distanceAttrape: 1.6
+  secondesTranquilleApresFuite: 60
+  vitesseSortieVoiture: 2.5
+  secondesSortieVoiture: 1.5
+  vitessePoursuiteVoitureKmh: 90
+  partVitesseJoueurChasse: 0.88
+  secondesHorsDeVueVoiture: 3
+  distanceFuiteVoiture: 70
+  dureeMaxPoursuiteVoiture: 60
+  hommesPatrouille:
+  - {fileID: 4845095189318740514, guid: e159a3166ba0e484c9e04373be023a57, type: 3}
+  - {fileID: 4845095189318740514, guid: 0233ff225e2ae3d41adc01fbbd5d642c, type: 3}
+  - {fileID: 4845095189318740514, guid: f3bc1da48d7729c4891e25878943f39f, type: 3}
+  - {fileID: 4845095189318740514, guid: 0ec833b6851a74e4e8173b69a5982235, type: 3}
+  - {fileID: 4845095189318740514, guid: 8770274a5bf27e04ba9170684a168b87, type: 3}
+  - {fileID: 4845095189318740514, guid: 0e6b48c37aeac8f4e8aa89f9f2a5ddb1, type: 3}
+  - {fileID: 4845095189318740514, guid: 99040ee5447e8d44c937d363a7294c78, type: 3}
+  voiturePatrouille: {fileID: 6612385771051555990, guid: ef6643e47daca66499c4f82aa669f305, type: 3}
+  clientsOeufs:
+  - nom: Mme Parker
+    lieu: '@voisine'
+    renommeeRequise: 0
+    quantiteParEtoiles: 06000000060000000c000000
+    prixOeufTroisEtoiles: 7
+    permisRequis: 
+  - nom: "L'\xE9picerie"
+    lieu: BatimentGeneralStore
+    renommeeRequise: 0
+    quantiteParEtoiles: 060000000c00000012000000
+    prixOeufTroisEtoiles: 7.5
+    permisRequis: 
+  - nom: Le Stockman Diner
+    lieu: BatimentDiner
+    renommeeRequise: 10
+    quantiteParEtoiles: 0c0000001200000018000000
+    prixOeufTroisEtoiles: 8.5
+    permisRequis: 
+  - nom: Le motel
+    lieu: Motel
+    renommeeRequise: 25
+    quantiteParEtoiles: 120000001800000024000000
+    prixOeufTroisEtoiles: 9
+    permisRequis: Permis de vente alimentaire
+  - nom: Le fast-food
+    lieu: FastFood
+    renommeeRequise: 25
+    quantiteParEtoiles: 120000001e0000002a000000
+    prixOeufTroisEtoiles: 9
+    permisRequis: Permis de vente alimentaire
+  - nom: "La coop\xE9rative"
+    lieu: Cooperative
+    renommeeRequise: 40
+    quantiteParEtoiles: 24000000300000003c000000
+    prixOeufTroisEtoiles: 9.5
+    permisRequis: Licence de grossiste
+  - nom: Les habitants
+    lieu: '@quartier'
+    renommeeRequise: 0
+    quantiteParEtoiles: 060000000c00000012000000
+    prixOeufTroisEtoiles: 7
+    permisRequis: 
+  - nom: La boulangerie
+    lieu: BAKERY
+    renommeeRequise: 0
+    quantiteParEtoiles: 060000000c00000012000000
+    prixOeufTroisEtoiles: 7.5
+    permisRequis: 
+  - nom: "Le caf\xE9"
+    lieu: CAFE
+    renommeeRequise: 5
+    quantiteParEtoiles: 060000000c00000018000000
+    prixOeufTroisEtoiles: 8
+    permisRequis: 
+  - nom: "La sup\xE9rette"
+    lieu: GROCERY
+    renommeeRequise: 10
+    quantiteParEtoiles: 0c0000001200000018000000
+    prixOeufTroisEtoiles: 7.5
+    permisRequis: 
+  - nom: La pizzeria
+    lieu: PIZZA
+    renommeeRequise: 10
+    quantiteParEtoiles: 0c0000001200000018000000
+    prixOeufTroisEtoiles: 8
+    permisRequis: 
+  - nom: Le saloon
+    lieu: SALOON
+    renommeeRequise: 10
+    quantiteParEtoiles: 060000000c00000012000000
+    prixOeufTroisEtoiles: 8.5
+    permisRequis: 
+  - nom: Le Mint Bar
+    lieu: MINT BAR
+    renommeeRequise: 15
+    quantiteParEtoiles: 060000000c00000012000000
+    prixOeufTroisEtoiles: 8.5
+    permisRequis: 
+  - nom: Le Grand Hotel
+    lieu: GRAND HOTEL
+    renommeeRequise: 25
+    quantiteParEtoiles: 120000001e0000002a000000
+    prixOeufTroisEtoiles: 9.5
+    permisRequis: Permis de vente alimentaire
+  permisVente:
+  - nom: Permis de vente alimentaire
+    prix: 800
+    renommeeRequise: 20
+    description: "Vendre tes \u0153ufs aux restaurants et aux h\xF4tels."
+  - nom: Licence de grossiste
+    prix: 3000
+    renommeeRequise: 40
+    description: "Vendre en gros aux magasins et \xE0 la coop\xE9rative."
+  lieuBureauComte: CITY HALL
+  employeBureauComte: {fileID: 4845095189318740514, guid: cc62f6f2188272448bcb867c70869c24, type: 3}
+  heuresCommandes: {x: 7, y: 18}
+  heuresEntreCommandes: 1
+  heuresPourAccepter: 3
+  distanceMinParEtoiles:
+  - 0
+  - 250
+  - 500
+  renommeeSans1Etoile: 40
+  heuresPreparationParEtoiles:
+  - 2
+  - 1.5
+  - 1
+  margeTrajetParEtoiles:
+  - 4
+  - 2.5
+  - 1.6
+  detourRoute: 1.4
+  vitesseTrajetKmh: 40
+  prixParEtoiles:
+  - 0.75
+  - 1
+  - 1.35
+  bonusPrixParKm: 0.3
+  bonusPrixGardee: 0.25
+  chanceGardeeParEtoiles:
+  - 0
+  - 0.25
+  - 0.6
+  renommeeCommandeReussie: 3
+  renommeeCommandeRatee: 2
+  gardesParCommande: 2
+  hommesGardes:
+  - {fileID: 4845095189318740514, guid: d187a035f88284b4295223876d0b3870, type: 3}
+  - {fileID: 4845095189318740514, guid: 809644b1f9cb1004cbb8859c2abf73a2, type: 3}
+  - {fileID: 4845095189318740514, guid: 297f3a0cba4f2ae409c0836e5085422d, type: 3}
+  - {fileID: 4845095189318740514, guid: 2da2d4b9b4f7626489367565730e3283, type: 3}
+  - {fileID: 4845095189318740514, guid: b1e8386d91651ca49adbe2bc42c11efe, type: 3}
+  - {fileID: 4845095189318740514, guid: 724b965d332c2524ea8b154b1f3c10a6, type: 3}
+  partVueAccroupi: 0.5
+  clientsBetes:
+  - nom: L'abattoir
+    lieu: '@abattoir'
+    renommeeRequise: 0
+    permisRequis: 
+    demandes:
+    - etoiles: 1
+      nomUne: "b\xEAte adulte"
+      nomPlusieurs: "b\xEAtes adultes"
+      quantite: {x: 1, y: 2}
+      sexe: 0
+      ageMois: {x: 4, y: 1000}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 650
+    - etoiles: 2
+      nomUne: "b\xEAte de plus de 450 kg"
+      nomPlusieurs: "b\xEAtes de plus de 450 kg"
+      quantite: {x: 2, y: 3}
+      sexe: 0
+      ageMois: {x: 4, y: 1000}
+      santeMin: 0
+      poidsMin: 450
+      qualiteMin: 0
+      prixParBete: 750
+  - nom: La boucherie Miller
+    lieu: '@boucher'
+    renommeeRequise: 0
+    permisRequis: 
+    demandes:
+    - etoiles: 2
+      nomUne: "b\xEAte de boucherie"
+      nomPlusieurs: "b\xEAtes de boucherie"
+      quantite: {x: 1, y: 1}
+      sexe: 0
+      ageMois: {x: 18, y: 24}
+      santeMin: 80
+      poidsMin: 500
+      qualiteMin: 70
+      prixParBete: 1500
+    - etoiles: 3
+      nomUne: "b\xEAte d'exception"
+      nomPlusieurs: "b\xEAtes d'exception"
+      quantite: {x: 2, y: 2}
+      sexe: 0
+      ageMois: {x: 20, y: 22}
+      santeMin: 90
+      poidsMin: 560
+      qualiteMin: 90
+      prixParBete: 2100
+  - nom: Le parc d'engraissement
+    lieu: Parc d'engraissement
+    renommeeRequise: 0
+    permisRequis: 
+    demandes:
+    - etoiles: 1
+      nomUne: "veau sevr\xE9"
+      nomPlusieurs: "veaux sevr\xE9s"
+      quantite: {x: 2, y: 2}
+      sexe: 0
+      ageMois: {x: 6, y: 10}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 600
+    - etoiles: 2
+      nomUne: "veau sevr\xE9"
+      nomPlusieurs: "veaux sevr\xE9s"
+      quantite: {x: 3, y: 4}
+      sexe: 0
+      ageMois: {x: 6, y: 10}
+      santeMin: 60
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 650
+    - etoiles: 3
+      nomUne: "veau sevr\xE9 en bonne sant\xE9"
+      nomPlusieurs: "veaux sevr\xE9s en bonne sant\xE9"
+      quantite: {x: 5, y: 6}
+      sexe: 0
+      ageMois: {x: 6, y: 10}
+      santeMin: 80
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 750
+  - nom: Le ranch du fleuve
+    lieu: Ranch du fleuve
+    renommeeRequise: 0
+    permisRequis: 
+    demandes:
+    - etoiles: 1
+      nomUne: vache
+      nomPlusieurs: vaches
+      quantite: {x: 1, y: 1}
+      sexe: 2
+      ageMois: {x: 24, y: 1000}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 1300
+    - etoiles: 2
+      nomUne: "g\xE9nisse"
+      nomPlusieurs: "g\xE9nisses"
+      quantite: {x: 2, y: 2}
+      sexe: 2
+      ageMois: {x: 12, y: 24}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 50
+      prixParBete: 1700
+    - etoiles: 3
+      nomUne: taureau reproducteur
+      nomPlusieurs: taureaux reproducteurs
+      quantite: {x: 1, y: 1}
+      sexe: 1
+      ageMois: {x: 24, y: 1000}
+      santeMin: 80
+      poidsMin: 0
+      qualiteMin: 70
+      prixParBete: 3200
+  - nom: Le ranch des Reed
+    lieu: Clan des Reed
+    renommeeRequise: 0
+    permisRequis: 
+    demandes:
+    - etoiles: 1
+      nomUne: vache
+      nomPlusieurs: vaches
+      quantite: {x: 1, y: 1}
+      sexe: 2
+      ageMois: {x: 12, y: 1000}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 1100
+    - etoiles: 2
+      nomUne: taureau
+      nomPlusieurs: taureaux
+      quantite: {x: 1, y: 1}
+      sexe: 1
+      ageMois: {x: 18, y: 1000}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 2200
+  - nom: Le domaine des Hill
+    lieu: Clan des Hill
+    renommeeRequise: 25
+    permisRequis: 
+    demandes:
+    - etoiles: 2
+      nomUne: "g\xE9nisse de qualit\xE9"
+      nomPlusieurs: "g\xE9nisses de qualit\xE9"
+      quantite: {x: 2, y: 3}
+      sexe: 2
+      ageMois: {x: 12, y: 24}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 70
+      prixParBete: 1900
+    - etoiles: 3
+      nomUne: "taureau d'\xE9lite"
+      nomPlusieurs: "taureaux d'\xE9lite"
+      quantite: {x: 1, y: 1}
+      sexe: 1
+      ageMois: {x: 24, y: 1000}
+      santeMin: 90
+      poidsMin: 560
+      qualiteMin: 90
+      prixParBete: 4200
+  enclosLivraisonBetes: {fileID: 4805656420569028892, guid: 59a1f6e6640c74b44a3f547f1bed0f89, type: 3}
+  heuresPreparationBetesParEtoiles:
+  - 10
+  - 8
+  - 6
+  margeTrajetBetesParEtoiles:
+  - 6
+  - 4
+  - 3
+  heuresPourAccepterBetes: 4
+  heuresEntreCommandesBetes: 2
+  bonusPrixParKmBetes: 0.15
+  renommeeCommandeBetesReussie: 4
+  renommeeCommandeBetesRatee: 2
+  nombreGroupesHillAPied: 6
+  hommesParGroupeAPied: 3
+  hommesAPied:
+  - {fileID: 4845095189318740514, guid: 9177bf39ed1adeb4e9537b996fbf413a, type: 3}
+  - {fileID: 4845095189318740514, guid: 61ad14f096a799045a9eefb56da0514d, type: 3}
+  - {fileID: 4845095189318740514, guid: d46f6e3dab13169468eacd9abcba5543, type: 3}
+  - {fileID: 4845095189318740514, guid: 0b0c97d77d1c20247a452710a83e6690, type: 3}
+  - {fileID: 4845095189318740514, guid: 8bb381d1332080041bc133a878235925, type: 3}
+  - {fileID: 4845095189318740514, guid: 5c6d5925e2ba30f47b16a3939b14068c, type: 3}
+  - {fileID: 4845095189318740514, guid: 5bc7010ea485eaf45b7dfc7b87713c07, type: 3}
+  - {fileID: 4845095189318740514, guid: bcbc52803fe24dd4aa358e9507196f60, type: 3}
+  - {fileID: 4845095189318740514, guid: 0bbc599c7f78c0c4fbdbd688510f3fe0, type: 3}
+  - {fileID: 4845095189318740514, guid: fd376403375d16d449285bd1e5f42f11, type: 3}
+  - {fileID: 4845095189318740514, guid: 330b53ae9080f0847b2086f927a9d7fc, type: 3}
+  - {fileID: 4845095189318740514, guid: 016dd0c84f8188e498b3bb5a5692b8dd, type: 3}
+  - {fileID: 4845095189318740514, guid: 44bea86322ea93a4c9e79e8fb50dc9f8, type: 3}
+  - {fileID: 4845095189318740514, guid: 98fdabe4b22e6314099a28894549a106, type: 3}
+  - {fileID: 4845095189318740514, guid: 4a4efc64390560f4689c10c39c5d0766, type: 3}
+  - {fileID: 4845095189318740514, guid: 5423abde11275344a807a2227318fe59, type: 3}
+  - {fileID: 4845095189318740514, guid: f94166870800d9f48b401114c47d8fe8, type: 3}
+  - {fileID: 4845095189318740514, guid: 3fabca3561fd49e428735e37beb6e174, type: 3}
+  rayonVilleAPied: 140
+  rayonQuartierAPied: 55
+  secondesGardeHill: 45
+  coffresAchetes:
+  - {fileID: 2261386426554508273, guid: ab454fea1e608c14789b988428958181, type: 3}
+  - {fileID: 8070957436933293520, guid: 35a2e4fa3ba14984b87ecc071d91a3d8, type: 3}
+  - {fileID: 2347104375123152000, guid: 4d9be9299de00a04a9a1fd7470b27b0b, type: 3}
+  imagesCoffres:
+  - {fileID: 21300000, guid: bf60e253f9744a94a9000b0e2ddfa22b, type: 3}
+  - {fileID: 21300000, guid: d18b46edbbbc8294aad2e62e444373c4, type: 3}
+  - {fileID: 21300000, guid: 8d60e8afed6bece43813361c728bedef, type: 3}
+  prixOeuf: 6
+  abreuvoirsPoules:
+  - {fileID: 7760023021842252559, guid: 66d5a17050a0d5a42b480def86038227, type: 3}
+  - {fileID: 392408673805183348, guid: af2951dce80cb314fa12a9a19a1348ae, type: 3}
+  - {fileID: 4289232602397070631, guid: a3433ef5cd6d60447be96dffb61d4793, type: 3}
+  imagesAbreuvoirsPoules:
+  - {fileID: 21300000, guid: 50843cb035af59642ae0d440fd9fb41a, type: 3}
+  - {fileID: 21300000, guid: 0742ac3fdbca30c408183f969f69153a, type: 3}
+  - {fileID: 21300000, guid: e7d54ada3d156bf48920e5ea7719f157, type: 3}
+  prixAbreuvoirsPoules: 96000000fa0000005e010000
+  mangeoires:
+  - {fileID: 7670620318819112508, guid: 4d44472be443ed34e8f1540f089c812a, type: 3}
+  - {fileID: 1618458098844059271, guid: febb6c84a65115643852ff9abd30af8d, type: 3}
+  - {fileID: 1871033981761444739, guid: 2d9b1f0867d0b5145a0805a26c78491b, type: 3}
+  imagesMangeoires:
+  - {fileID: 21300000, guid: 44e2ea4337b04fe48a670b68a1af8755, type: 3}
+  - {fileID: 21300000, guid: bb938b7c127a04f4aa699718f4df6adb, type: 3}
+  - {fileID: 21300000, guid: c35ae6dc96451854191b9c182f90c772, type: 3}
+  prixMangeoires: 96000000fa0000005e010000
+  salaireEmploye: 50
+  loyauteDepartBase: 40
+  loyauteDepartCaractere: 20
+  loyauteDepartRenommee: 10
+  loyauteDepartMax: 60
+  seuilVerrouLoyaute: 80
+  seuilRaleLoyaute: 50
+  chanceRaleAuSeuil: 0.15
+  chanceRaleAZero: 0.75
+  seuilDemissionPossible: 25
+  chanceDemissionAuSeuil: 0.1
+  chanceDemissionAZero: 0.5
+  perteLoyauteJourNonPaye: 10
+  primeEmploye: 20
+  gainLoyautePrime: 5
+  joursEntrePrimes: 2
+  renommeePalierBas: 30
+  renommeePalierHaut: 70
+  majorationStatutBas: 0.3
+  remiseStatutHaut: 0.2
+  chanceNegociationBas: {x: 0.5, y: 0.15}
+  chanceNegociationMoyen: {x: 0.8, y: 0.45}
+  chanceNegociationHaut: {x: 0.95, y: 0.75}
+  perteLoyauteNegociationBas: {x: 15, y: 30}
+  perteLoyauteNegociationMoyen: {x: 8, y: 20}
+  perteLoyauteNegociationHaut: {x: 3, y: 8}
+  joursApresRefusEmbauche: 1
+  betesMinVol: 4
+  uneBeteSur: 4
+  betesMaxVol: 3
+  renommeeSansVol: 40
+  prixParBeteVoulue: 300
+  prefabVolDesHill: {fileID: 5342711754225337792, guid: bd0e3e72d1f5b814c83a998f92367cff, type: 3}
+  renommeeRisqueFort: 20
+  chanceVolFort: 0.35
+  chanceVolFaible: 0.12
+  joursEntreVols: 4
+  heuresVolBetes: {x: 6, y: 23}
+  distanceEmployePrevient: 120
+  distanceJoueurAuxAlentours: 40
+  loyautePrevientToujours: 60
+  heureDebutTravail: 7
+  heureFinTravail: 21
+  vitesseEmploye: 2.5
+  stocksMaxSoigneur: 2
+  poulaillersMaxRamasseur: 2
+  tachesMaxEmploye: 2
+  margeClicPC: 0.8
+  seuilAbreuvoirEmploye: 0.6
+  seuilRatelierEmploye: 0.5
+  seuilMangeoireEmploye: 0.4
+  grainesParSecondeEmploye: 2
+  secondesParOeufEmploye: 2.2
+  carteIllustree: {fileID: 2800000, guid: 90ab27c05742a744b862e13ddc7746fb, type: 3}
+  zoneCarteIllustree:
+    serializedVersion: 2
+    x: -1085
+    y: -961.75
+    width: 1700
+    height: 1700
+  attaqueEnnemi: 0.35
+  attaqueMalVu: 0.22
+  attaqueInconnu: 0.12
+  attaqueApprecie: 0.04
+  tailleTroupeauRef: 30
+  tailleTerrainsRef: 4
+  tailleCommercesRef: 4
+  chanceQuandPetit: 0.3
+  dissuasionRenommee: 0.6
+  protectionHill: 0.5
+  joursEntreAttaquesClan: 2
+  hausseFoxFournisseurs: 0.3
+  joursHausseFox: 3
+  loyautePourArmer: 60
+  loyautePaye: 5
+  loyauteDefendu: 10
+  loyauteParJourImpaye: 5
+  loyauteSaccage: 15
+  peurPeureux: 65
+  temperamentDur: 60
+  peurMaxDur: 40
+  loyautePourRisquerSaVie: 60
+  clanReculePeureux: 0
+  clanReculePrudent: 0.5
+  clanReculeDur: 0.8
+  salaireBaseCandidat: 170
+  salairePeureux: 0.7
+  salairePrudent: 1
+  salaireCourageux: 1.4
+  salaireLoyal: 1.2
+  typesCommerce:
+  - nom: Garage
+    coutInstallation: 3000
+    recetteParSemaine: 450
+    avantage: "Tes v\xE9hicules r\xE9par\xE9s gratuitement"
+  - nom: Bar
+    coutInstallation: 2500
+    recetteParSemaine: 500
+    avantage: Les rumeurs de la ville
+  - nom: "Boutique de v\xEAtements"
+    coutInstallation: 4000
+    recetteParSemaine: 350
+    avantage: "Tes v\xEAtements \xE0 prix co\xFBtant"
+  - nom: "\xC9picerie"
+    coutInstallation: 2000
+    recetteParSemaine: 300
+    avantage: "Tes \u0153ufs rachet\xE9s plus cher"
+  candidatsCommerce:
+  - nom: Dale Porter
+    prefab: {fileID: 4845095189318740514, guid: 935b210c06b89e449ae037f8e9a90487, type: 3}
+    salaire: 120
+    qualite: 0.8
+    loyaute: 30
+  - nom: Rita Gomez
+    prefab: {fileID: 4845095189318740514, guid: 0e131587e9405dc4abc3f623dcaa3e3d, type: 3}
+    salaire: 170
+    qualite: 1
+    loyaute: 65
+  - nom: Hank Ellison
+    prefab: {fileID: 4845095189318740514, guid: 51b3e1e3cfda78e4295ab34a242c8e3c, type: 3}
+    salaire: 240
+    qualite: 1.25
+    loyaute: 35
+  clientsCommerce:
+  - {fileID: 4845095189318740514, guid: 076484f2de80c8c4daa3517bc207ab7d, type: 3}
+  - {fileID: 4845095189318740514, guid: e7dc4ada3bc9dd443abcbd0668ba24c0, type: 3}
+  - {fileID: 4845095189318740514, guid: 9a7b94eb6ee124d4ead27cb9a44750cc, type: 3}
+  - {fileID: 4845095189318740514, guid: 7e57b996f2bfb8d4691ef635bf8842c0, type: 3}
+  - {fileID: 4845095189318740514, guid: 5fba93a69ad0db94eaa4135d092d4ed5, type: 3}
+  - {fileID: 4845095189318740514, guid: e4514cec09a79934789eeb14dfce4116, type: 3}
+  panierClient: 6
+  ecartPanierClient: 0.5
+  heuresClients: {x: 8, y: 20}
+  clientsMaxEnBoutique: 3
+  secondesPourPayer: 0.8
+  arretsClient: {x: 1, y: 3}
+  secondesParArret: {x: 2, y: 4}
+  rayonFlanerBoutique: 2.5
+  distanceClientComptoir: 1.6
+  distanceClientsVisibles: 120
+  prixStockFoin: 10
+  foinParAchat: 300
+  foinVendu: {fileID: 11400000, guid: 54753ac9ba7cf5842a89499f9146941c, type: 2}
+  vitesseCamionnette: 12
+  vitesseRotationCamionnette: 70
+  paliersBoucher:
+  - nom: "Sup\xE9rieur"
+    santeMin: 80
+    poidsMin: 500
+    ageMois: {x: 18, y: 24}
+    qualiteMin: 2
+    multiplicateur: 1
+  - nom: Excellent
+    santeMin: 90
+    poidsMin: 560
+    ageMois: {x: 20, y: 22}
+    qualiteMin: 3
+    multiplicateur: 1.2
+  noteNourritureFaible: 40
+  noteNourritureMoyenne: 70
+  noteNourritureElevee: 100
+  qualiteElevageExcellent: 90
+  qualiteElevageBon: 70
+  qualiteElevageMoyen: 50
+  rayonVente: 100
+  repousseSeulementSansBetes: 1
+  herbeMax: 100
+  herbeDepart: 100
+  minutesEpuisementHerbe: 3
+  betesReference: 3
+  minutesRepousseHerbe: 2.2
+  joursRepousseHerbeCarte: 1
+  couleurHerbeRiche: {r: 0.25, g: 0.6, b: 0.2, a: 1}
+  couleurHerbeAbimee: {r: 0.7, g: 0.45, b: 0.18, a: 1}
+  couleurSolNu: {r: 0.42, g: 0.35, b: 0.25, a: 1}

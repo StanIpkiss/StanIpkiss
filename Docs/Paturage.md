@@ -3,7 +3,9 @@
 Dossier : `Assets/Ranch/Scripts/Paturage/` (`Paturage`, `Barriere`, `Pancarte`, `Ratelier`).
 Prefabs : `Prefabs/Paturage/` (TerrainNiveau1…4, AbreuvoirSimple/Double/Source, Ratelier, Barriere). Les pâturages de
 départ sont construits dans chaque scène par le générateur.
-Relu le 2026-11-25 (niveaux et prix) ; 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
+Relu le 2026-12-08 (revente au PC) ; 2026-11-25 (niveaux et prix) ; 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
+
+- **Revente** (2026-12-08) : un pâturage acheté, sans bête, se vend au PC (bouton « Vendre ») pour la moitié de son prix ; voir `Ferme.md` (`Revente`).
 
 ## Paturage
 

@@ -1,0 +1,353 @@
+{
+ "id": "les-missions-par-e-toiles-dgm9",
+ "name": "Les missions par étoiles",
+ "sort_order": 1796671349587,
+ "archived": false,
+ "style": "low poly, flat colors, une couleur unie par face, aucune texture",
+ "mood": "",
+ "refs": "",
+ "shapes": "",
+ "palette": "",
+ "avoid": "",
+ "poly_budget": "1500",
+ "grid": "",
+ "prefix": "SM_LesMissionsParEtoiles",
+ "platforms": "Fab",
+ "analysis": {},
+ "da_proposal": null,
+ "ideas": [],
+ "listing": {},
+ "img_workflow": null,
+ "img_balance": null,
+ "img_cost": null,
+ "extra": {
+  "board": {
+   "items": [
+    {
+     "w": 1300,
+     "x": 0,
+     "y": 0,
+     "id": "8sf11lze",
+     "html": "<h2>LES RÈGLES (pareilles pour tous les clients)</h2>",
+     "text": "LES RÈGLES (pareilles pour tous les clients)",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 310,
+     "x": 0,
+     "y": 90,
+     "id": "7pz0lxi3",
+     "html": "<h3>Temps pour livrer : œufs</h3><p>1★ : 2 h du jeu (≈ 75 s)</p><p>2★ : 1 h 30 (≈ 56 s)</p><p>3★ : 1 h (≈ 38 s)</p>",
+     "text": "Temps pour livrer : œufs\n1★ : 2 h du jeu (≈ 75 s)\n2★ : 1 h 30 (≈ 56 s)\n3★ : 1 h (≈ 38 s)",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 340,
+     "y": 90,
+     "id": "xfj6mpco",
+     "html": "<h3>Temps pour livrer : bêtes</h3><p>1★ : 10 h du jeu (≈ 6 min)</p><p>2★ : 8 h (≈ 5 min)</p><p>3★ : 6 h (≈ 4 min)</p>",
+     "text": "Temps pour livrer : bêtes\n1★ : 10 h du jeu (≈ 6 min)\n2★ : 8 h (≈ 5 min)\n3★ : 6 h (≈ 4 min)",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 680,
+     "y": 90,
+     "id": "avv5x1nr",
+     "html": "<h3>Prix de l'œuf</h3><p>1★ : ×0,75 · 2★ : ×1 · 3★ : ×1,35</p><p>Distance : +30 % par km (bêtes +15 %)</p>",
+     "text": "Prix de l'œuf\n1★ : ×0,75 · 2★ : ×1 · 3★ : ×1,35\nDistance : +30 % par km (bêtes +15 %)",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 1020,
+     "y": 90,
+     "id": "g5drfphd",
+     "html": "<h3>Gardée par les Hill (œufs)</h3><p>1★ : jamais · 2★ : 1 fois sur 4</p><p>3★ : 6 fois sur 10 · paie +25 %</p>",
+     "text": "Gardée par les Hill (œufs)\n1★ : jamais · 2★ : 1 fois sur 4\n3★ : 6 fois sur 10 · paie +25 %",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 0,
+     "y": 290,
+     "id": "yckq3l35",
+     "html": "<h3>Renommée</h3><p>Réussie : +3 (œufs), +4 (bêtes)</p><p>Ratée : −2</p><p>À 40 : plus de missions 1★</p>",
+     "text": "Renommée\nRéussie : +3 (œufs), +4 (bêtes)\nRatée : −2\nÀ 40 : plus de missions 1★",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 1300,
+     "x": 0,
+     "y": 510,
+     "id": "14tszb4j",
+     "html": "<h2>LES ŒUFS (nombre d'œufs · paie, sans le bonus de distance)</h2>",
+     "text": "LES ŒUFS (nombre d'œufs · paie, sans le bonus de distance)",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 310,
+     "x": 0,
+     "y": 600,
+     "id": "otzqnhtm",
+     "html": "<h3>Mme Parker (voisine)</h3><p>renommée 0</p><p>★ : 6 · 31 $</p><p>★★ : 6 · 42 $</p><p>★★★ : 12 · 114 $</p>",
+     "text": "Mme Parker (voisine)\nrenommée 0\n★ : 6 · 31 $\n★★ : 6 · 42 $\n★★★ : 12 · 114 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 340,
+     "y": 600,
+     "id": "ii4btbee",
+     "html": "<h3>Les habitants</h3><p>renommée 0</p><p>★ : 6 · 31 $</p><p>★★ : 12 · 84 $</p><p>★★★ : 18 · 171 $</p>",
+     "text": "Les habitants\nrenommée 0\n★ : 6 · 31 $\n★★ : 12 · 84 $\n★★★ : 18 · 171 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 680,
+     "y": 600,
+     "id": "1w3oaczr",
+     "html": "<h3>L'épicerie</h3><p>renommée 0</p><p>★ : 6 · 34 $</p><p>★★ : 12 · 90 $</p><p>★★★ : 18 · 182 $</p>",
+     "text": "L'épicerie\nrenommée 0\n★ : 6 · 34 $\n★★ : 12 · 90 $\n★★★ : 18 · 182 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 1020,
+     "y": 600,
+     "id": "8ykcra4k",
+     "html": "<h3>La boulangerie</h3><p>renommée 0</p><p>★ : 6 · 34 $</p><p>★★ : 12 · 90 $</p><p>★★★ : 18 · 182 $</p>",
+     "text": "La boulangerie\nrenommée 0\n★ : 6 · 34 $\n★★ : 12 · 90 $\n★★★ : 18 · 182 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 0,
+     "y": 830,
+     "id": "3etzronh",
+     "html": "<h3>Le café</h3><p>renommée 5</p><p>★ : 6 · 36 $</p><p>★★ : 12 · 96 $</p><p>★★★ : 24 · 259 $</p>",
+     "text": "Le café\nrenommée 5\n★ : 6 · 36 $\n★★ : 12 · 96 $\n★★★ : 24 · 259 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 340,
+     "y": 830,
+     "id": "97eaw5be",
+     "html": "<h3>Le Stockman Diner</h3><p>renommée 10</p><p>★ : 12 · 77 $</p><p>★★ : 18 · 153 $</p><p>★★★ : 24 · 276 $</p>",
+     "text": "Le Stockman Diner\nrenommée 10\n★ : 12 · 77 $\n★★ : 18 · 153 $\n★★★ : 24 · 276 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 680,
+     "y": 830,
+     "id": "hid2uqia",
+     "html": "<h3>La supérette</h3><p>renommée 10</p><p>★ : 12 · 67 $</p><p>★★ : 18 · 135 $</p><p>★★★ : 24 · 242 $</p>",
+     "text": "La supérette\nrenommée 10\n★ : 12 · 67 $\n★★ : 18 · 135 $\n★★★ : 24 · 242 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 1020,
+     "y": 830,
+     "id": "85hezkqx",
+     "html": "<h3>La pizzeria</h3><p>renommée 10</p><p>★ : 12 · 72 $</p><p>★★ : 18 · 144 $</p><p>★★★ : 24 · 259 $</p>",
+     "text": "La pizzeria\nrenommée 10\n★ : 12 · 72 $\n★★ : 18 · 144 $\n★★★ : 24 · 259 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 0,
+     "y": 1060,
+     "id": "oo4xappd",
+     "html": "<h3>Le saloon</h3><p>renommée 10</p><p>★ : 6 · 38 $</p><p>★★ : 12 · 102 $</p><p>★★★ : 18 · 207 $</p>",
+     "text": "Le saloon\nrenommée 10\n★ : 6 · 38 $\n★★ : 12 · 102 $\n★★★ : 18 · 207 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 340,
+     "y": 1060,
+     "id": "ea9pt67p",
+     "html": "<h3>Le Mint Bar</h3><p>renommée 15</p><p>★ : 6 · 38 $</p><p>★★ : 12 · 102 $</p><p>★★★ : 18 · 207 $</p>",
+     "text": "Le Mint Bar\nrenommée 15\n★ : 6 · 38 $\n★★ : 12 · 102 $\n★★★ : 18 · 207 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 680,
+     "y": 1060,
+     "id": "loa658nq",
+     "html": "<h3>Le motel</h3><p>renommée 25 + permis alimentaire</p><p>★ : 18 · 122 $</p><p>★★ : 24 · 216 $</p><p>★★★ : 36 · 439 $</p>",
+     "text": "Le motel\nrenommée 25 + permis alimentaire\n★ : 18 · 122 $\n★★ : 24 · 216 $\n★★★ : 36 · 439 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 1020,
+     "y": 1060,
+     "id": "ckpwkk68",
+     "html": "<h3>Le fast-food</h3><p>renommée 25 + permis alimentaire</p><p>★ : 18 · 122 $</p><p>★★ : 30 · 270 $</p><p>★★★ : 42 · 512 $</p>",
+     "text": "Le fast-food\nrenommée 25 + permis alimentaire\n★ : 18 · 122 $\n★★ : 30 · 270 $\n★★★ : 42 · 512 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 0,
+     "y": 1290,
+     "id": "z8k44u2m",
+     "html": "<h3>Le Grand Hotel</h3><p>renommée 25 + permis alimentaire</p><p>★ : 18 · 128 $</p><p>★★ : 30 · 285 $</p><p>★★★ : 42 · 538 $</p>",
+     "text": "Le Grand Hotel\nrenommée 25 + permis alimentaire\n★ : 18 · 128 $\n★★ : 30 · 285 $\n★★★ : 42 · 538 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 340,
+     "y": 1290,
+     "id": "thlg4ldh",
+     "html": "<h3>La coopérative</h3><p>renommée 40 + licence de grossiste</p><p>★ : 36 · 256 $</p><p>★★ : 48 · 456 $</p><p>★★★ : 60 · 768 $</p>",
+     "text": "La coopérative\nrenommée 40 + licence de grossiste\n★ : 36 · 256 $\n★★ : 48 · 456 $\n★★★ : 60 · 768 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 400,
+     "x": 0,
+     "y": 1560,
+     "id": "pfzashw9",
+     "html": "<h3>Les permis</h3><p>Permis alimentaire : 800 $ (renommée 20)</p><p>Licence de grossiste : 3 000 $ (renommée 40)</p>",
+     "text": "Les permis\nPermis alimentaire : 800 $ (renommée 20)\nLicence de grossiste : 3 000 $ (renommée 40)",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 1300,
+     "x": 0,
+     "y": 1760,
+     "id": "wfgophc8",
+     "html": "<h2>LES BÊTES (ce qui est demandé · paie par bête)</h2>",
+     "text": "LES BÊTES (ce qui est demandé · paie par bête)",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 410,
+     "x": 0,
+     "y": 1850,
+     "id": "x3ari0s2",
+     "html": "<h3>L'abattoir</h3><p>renommée 0</p><p>★ : 1 à 2 bêtes adultes · 650 $</p><p>★★ : 2 à 3 bêtes de + de 450 kg · 750 $</p><p>★★★ : 4 bêtes de + de 500 kg · 800 $</p>",
+     "text": "L'abattoir\nrenommée 0\n★ : 1 à 2 bêtes adultes · 650 $\n★★ : 2 à 3 bêtes de + de 450 kg · 750 $\n★★★ : 4 bêtes de + de 500 kg · 800 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 410,
+     "x": 440,
+     "y": 1850,
+     "id": "t5ofahnx",
+     "html": "<h3>Le parc d'engraissement</h3><p>renommée 0</p><p>★ : 2 veaux sevrés (6-10 mois) · 600 $</p><p>★★ : 3 à 4 veaux, santé 60 · 650 $</p><p>★★★ : 5 à 6 veaux, santé 80 · 750 $</p>",
+     "text": "Le parc d'engraissement\nrenommée 0\n★ : 2 veaux sevrés (6-10 mois) · 600 $\n★★ : 3 à 4 veaux, santé 60 · 650 $\n★★★ : 5 à 6 veaux, santé 80 · 750 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 410,
+     "x": 880,
+     "y": 1850,
+     "id": "zmimp6qj",
+     "html": "<h3>Le ranch des Reed</h3><p>renommée 0</p><p>★ : 1 vache (12 mois et +) · 1 100 $</p><p>★★ : 1 taureau (18 mois et +) · 2 200 $</p><p>★★★ : 2 génisses (12-24 mois), qualité 60 · 1 900 $</p>",
+     "text": "Le ranch des Reed\nrenommée 0\n★ : 1 vache (12 mois et +) · 1 100 $\n★★ : 1 taureau (18 mois et +) · 2 200 $\n★★★ : 2 génisses (12-24 mois), qualité 60 · 1 900 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 410,
+     "x": 0,
+     "y": 2110,
+     "id": "99i0i6ay",
+     "html": "<h3>Le ranch du fleuve</h3><p>renommée 20</p><p>★ : 1 vache (24 mois et +) · 1 300 $</p><p>★★ : 2 génisses (12-24 mois), qualité 50 · 1 700 $</p><p>★★★ : 1 taureau reproducteur, santé 80, qualité 70 · 3 200 $</p>",
+     "text": "Le ranch du fleuve\nrenommée 20\n★ : 1 vache (24 mois et +) · 1 300 $\n★★ : 2 génisses (12-24 mois), qualité 50 · 1 700 $\n★★★ : 1 taureau reproducteur, santé 80, qualité 70 · 3 200 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 410,
+     "x": 440,
+     "y": 2110,
+     "id": "nnwrds1b",
+     "html": "<h3>La boucherie Miller</h3><p>renommée 40</p><p>★ : pas de 1★</p><p>★★ : 1 bête 18-24 mois, 500 kg, santé 80, qualité 70 · 1 500 $</p><p>★★★ : 2 bêtes 20-22 mois, 560 kg, santé 90, qualité 90 · 2 100 $</p>",
+     "text": "La boucherie Miller\nrenommée 40\n★ : pas de 1★\n★★ : 1 bête 18-24 mois, 500 kg, santé 80, qualité 70 · 1 500 $\n★★★ : 2 bêtes 20-22 mois, 560 kg, santé 90, qualité 90 · 2 100 $",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 1300,
+     "x": 0,
+     "y": 2410,
+     "id": "3rzpyu5k",
+     "html": "<h2>À REVOIR (ne suit pas « plus d'étoiles = plus dur et mieux payé »)</h2>",
+     "text": "À REVOIR (ne suit pas « plus d'étoiles = plus dur et mieux payé »)",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 310,
+     "x": 0,
+     "y": 2500,
+     "id": "67a54d9x",
+     "html": "<h3>Ranch du fleuve</h3><p>La 3★ (3 200 $) paie moins que la 2★ (3 400 $)</p>",
+     "text": "Ranch du fleuve\nLa 3★ (3 200 $) paie moins que la 2★ (3 400 $)",
+     "type": "note",
+     "color": "orange"
+    },
+    {
+     "w": 310,
+     "x": 340,
+     "y": 2500,
+     "id": "d6pdjpyb",
+     "html": "<h3>Mme Parker</h3><p>1★ et 2★ : 6 œufs toutes les deux</p>",
+     "text": "Mme Parker\n1★ et 2★ : 6 œufs toutes les deux",
+     "type": "note",
+     "color": "orange"
+    },
+    {
+     "w": 310,
+     "x": 680,
+     "y": 2500,
+     "id": "473dm7nb",
+     "html": "<h3>Temps des œufs</h3><p>Moins de 75 s en 1★, 38 s en 3★ : voulu ?</p>",
+     "text": "Temps des œufs\nMoins de 75 s en 1★, 38 s en 3★ : voulu ?",
+     "type": "note",
+     "color": "orange"
+    }
+   ],
+   "parent": "4-vendre-e92d"
+  },
+  "space": "board"
+ },
+ "created_at": "2026-12-07T19:22:30.538522+00:00",
+ "updated_at": "2026-12-07T19:22:30.538522+00:00"
+}

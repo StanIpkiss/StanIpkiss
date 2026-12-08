@@ -1,0 +1,430 @@
+{
+ "id": "les-paliers-de-renommee-87y8",
+ "name": "Les paliers de renommée",
+ "sort_order": 1796671742421,
+ "archived": false,
+ "style": "low poly, flat colors, une couleur unie par face, aucune texture",
+ "mood": "",
+ "refs": "",
+ "shapes": "",
+ "palette": "",
+ "avoid": "",
+ "poly_budget": "1500",
+ "grid": "",
+ "prefix": "SM_LesPaliersDeRenommee",
+ "platforms": "Fab",
+ "analysis": {},
+ "da_proposal": null,
+ "ideas": [],
+ "listing": {},
+ "img_workflow": null,
+ "img_balance": null,
+ "img_cost": null,
+ "extra": {
+  "board": {
+   "items": [
+    {
+     "w": 1860,
+     "x": 0,
+     "y": -620,
+     "id": "b6lj68xz",
+     "html": "<h1>LA RENOMMÉE</h1><h2>De personne au boss de Beckwood</h2><p>Les chiffres sont ceux du jeu aujourd'hui (2026-12-07).</p>",
+     "text": "LA RENOMMÉE\nDe personne au boss de Beckwood\nLes chiffres sont ceux du jeu aujourd'hui (2026-12-07).",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 520,
+     "x": 0,
+     "y": -400,
+     "id": "zrcywpck",
+     "html": "<h2>Comment on la gagne</h2><ul><li>Commande d'œufs livrée à l'heure : +3</li><li>Commande de bêtes livrée à l'heure : +4</li><li>Commande ratée : −2</li><li>Bagarre gagnée : +1</li><li>Délit dénoncé par un témoin : +1</li></ul>",
+     "text": "Comment on la gagne\n• Commande d'œufs livrée à l'heure : +3\n• Commande de bêtes livrée à l'heure : +4\n• Commande ratée : −2\n• Bagarre gagnée : +1\n• Délit dénoncé par un témoin : +1",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 520,
+     "x": 560,
+     "y": -400,
+     "id": "5kh35px5",
+     "html": "<h2>Le plafond : ce que tu possèdes</h2><p>Ta renommée ne dépasse jamais ce que tu possèdes.</p><ul><li>Au départ : 20</li><li>Pâturage : +5 / +8 / +10 / +12 selon sa taille</li><li>Poulailler : +1 / +2 / +3</li><li>Grange +2 · Carrière +4 · Écurie +6</li><li>Propriété achetée aux Fox : +10</li><li>Commerce possédé : +10</li><li>Employé : +2 chacun (10 au plus)</li><li>Bêtes : +1 par 10 bêtes (10 au plus)</li></ul>",
+     "text": "Le plafond : ce que tu possèdes\nTa renommée ne dépasse jamais ce que tu possèdes.\n• Au départ : 20\n• Pâturage : +5 / +8 / +10 / +12 selon sa taille\n• Poulailler : +1 / +2 / +3\n• Grange +2 · Carrière +4 · Écurie +6\n• Propriété achetée aux Fox : +10\n• Commerce possédé : +10\n• Employé : +2 chacun (10 au plus)\n• Bêtes : +1 par 10 bêtes (10 au plus)",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 520,
+     "x": 1120,
+     "y": -400,
+     "id": "uwh5ehz8",
+     "html": "<h2>Où on la voit</h2><ul><li>La barre de renommée : elle s'affiche quand elle bouge</li><li>L'appli Réputation du téléphone</li><li>Au plafond : le rail grisé et un cadenas qui tremble</li></ul>",
+     "text": "Où on la voit\n• La barre de renommée : elle s'affiche quand elle bouge\n• L'appli Réputation du téléphone\n• Au plafond : le rail grisé et un cadenas qui tremble",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 310,
+     "x": 0,
+     "y": 0,
+     "id": "qz5x6jgz",
+     "html": "1 · INCONNU",
+     "text": "1 · INCONNU",
+     "type": "column",
+     "items": [
+      "1kzkgxya",
+      "s3hieyvp",
+      "vf9b9kac",
+      "grtr06cd"
+     ]
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "1kzkgxya",
+     "col": "qz5x6jgz",
+     "html": "<h1>INCONNU</h1><h2>Renommée 0 à 19</h2>",
+     "text": "INCONNU\nRenommée 0 à 19",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "s3hieyvp",
+     "col": "qz5x6jgz",
+     "html": "<h3>Pour y arriver</h3><ul><li>Le début du jeu</li></ul>",
+     "text": "Pour y arriver\n• Le début du jeu",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "vf9b9kac",
+     "col": "qz5x6jgz",
+     "html": "<h3>Ce qui s'ouvre</h3><h3>Dès 0</h3><ul><li>Œufs : Mme Parker, les habitants, l'épicerie, la boulangerie</li><li>Bêtes : l'abattoir, le parc d'engraissement, le ranch des Reed</li></ul><h3>À 5</h3><ul><li>Œufs : le café</li></ul><h3>À 10</h3><ul><li>Œufs : le Stockman Diner, la supérette, la pizzeria, le saloon</li></ul><h3>À 15</h3><ul><li>Œufs : le Mint Bar</li></ul>",
+     "text": "Ce qui s'ouvre\nDès 0\n• Œufs : Mme Parker, les habitants, l'épicerie, la boulangerie\n• Bêtes : l'abattoir, le parc d'engraissement, le ranch des Reed\nÀ 5\n• Œufs : le café\nÀ 10\n• Œufs : le Stockman Diner, la supérette, la pizzeria, le saloon\nÀ 15\n• Œufs : le Mint Bar",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "grtr06cd",
+     "col": "qz5x6jgz",
+     "html": "<h3>Missions proposées</h3><ul><li>1★, 2★ et 3★</li></ul>",
+     "text": "Missions proposées\n• 1★, 2★ et 3★",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 310,
+     "x": 380,
+     "y": 0,
+     "id": "qi265q0k",
+     "html": "2 · UN NOM",
+     "text": "2 · UN NOM",
+     "type": "column",
+     "items": [
+      "esvfl5jm",
+      "wffytw9g",
+      "l9svb3qc",
+      "pvf5grmj"
+     ]
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "esvfl5jm",
+     "col": "qi265q0k",
+     "html": "<h1>UN NOM</h1><h2>Renommée 20 à 39</h2>",
+     "text": "UN NOM\nRenommée 20 à 39",
+     "type": "note",
+     "color": "blue"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "wffytw9g",
+     "col": "qi265q0k",
+     "html": "<h3>Pour y arriver</h3><ul><li>Faire des commandes</li><li>Posséder plus : sans rien acheter, le plafond bloque à 20</li></ul>",
+     "text": "Pour y arriver\n• Faire des commandes\n• Posséder plus : sans rien acheter, le plafond bloque à 20",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "l9svb3qc",
+     "col": "qi265q0k",
+     "html": "<h3>Ce qui s'ouvre</h3><h3>À 20</h3><ul><li>Le permis de vente alimentaire (bureau du comté, 800 $)</li><li>Bêtes : le ranch du fleuve</li></ul><h3>À 25, avec le permis alimentaire</h3><ul><li>Œufs : le motel, le fast-food, le Grand Hotel</li></ul>",
+     "text": "Ce qui s'ouvre\nÀ 20\n• Le permis de vente alimentaire (bureau du comté, 800 $)\n• Bêtes : le ranch du fleuve\nÀ 25, avec le permis alimentaire\n• Œufs : le motel, le fast-food, le Grand Hotel",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "pvf5grmj",
+     "col": "qi265q0k",
+     "html": "<h3>Missions proposées</h3><ul><li>1★, 2★ et 3★</li></ul>",
+     "text": "Missions proposées\n• 1★, 2★ et 3★",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 310,
+     "x": 760,
+     "y": 0,
+     "id": "j3sua9wy",
+     "html": "3 · QUELQU'UN",
+     "text": "3 · QUELQU'UN",
+     "type": "column",
+     "items": [
+      "anw2fne5",
+      "3ba9dlwf",
+      "cas8wqvd",
+      "nvhezmqy",
+      "xh8fupys"
+     ]
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "anw2fne5",
+     "col": "j3sua9wy",
+     "html": "<h1>QUELQU'UN</h1><h2>Renommée 40 à 59</h2>",
+     "text": "QUELQU'UN\nRenommée 40 à 59",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "3ba9dlwf",
+     "col": "j3sua9wy",
+     "html": "<h3>Pour y arriver</h3><ul><li>Commandes 2★ et 3★</li><li>Posséder plus (terrains, bâtiments, commerces, bêtes)</li></ul>",
+     "text": "Pour y arriver\n• Commandes 2★ et 3★\n• Posséder plus (terrains, bâtiments, commerces, bêtes)",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "cas8wqvd",
+     "col": "j3sua9wy",
+     "html": "<h3>Ce qui s'ouvre</h3><h3>À 40</h3><ul><li>La licence de grossiste (bureau du comté, 3 000 $)</li><li>Œufs : la coopérative (avec la licence)</li><li>Bêtes : la boucherie Miller</li></ul>",
+     "text": "Ce qui s'ouvre\nÀ 40\n• La licence de grossiste (bureau du comté, 3 000 $)\n• Œufs : la coopérative (avec la licence)\n• Bêtes : la boucherie Miller",
+     "type": "note",
+     "color": "green"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "nvhezmqy",
+     "col": "j3sua9wy",
+     "html": "<h3>Ce qui se ferme</h3><ul><li>Plus de missions 1★</li></ul>",
+     "text": "Ce qui se ferme\n• Plus de missions 1★",
+     "type": "note",
+     "color": "pink"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "xh8fupys",
+     "col": "j3sua9wy",
+     "html": "<h3>Missions proposées</h3><ul><li>2★ et 3★ seulement</li></ul>",
+     "text": "Missions proposées\n• 2★ et 3★ seulement",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 310,
+     "x": 1140,
+     "y": 0,
+     "id": "evbr4n8b",
+     "html": "4 · UNE FIGURE",
+     "text": "4 · UNE FIGURE",
+     "type": "column",
+     "items": [
+      "bcqm8ja3",
+      "jtqo7rze",
+      "9mf6d93y",
+      "rzye56vp"
+     ]
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "bcqm8ja3",
+     "col": "evbr4n8b",
+     "html": "<h1>UNE FIGURE</h1><h2>Renommée 60 à 79</h2>",
+     "text": "UNE FIGURE\nRenommée 60 à 79",
+     "type": "note",
+     "color": "violet"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "jtqo7rze",
+     "col": "evbr4n8b",
+     "html": "<h3>Pour y arriver</h3><ul><li>Commandes 2★ et 3★</li><li>Posséder beaucoup</li></ul>",
+     "text": "Pour y arriver\n• Commandes 2★ et 3★\n• Posséder beaucoup",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "9mf6d93y",
+     "col": "evbr4n8b",
+     "html": "<h3>Ce qui s'ouvre</h3><p>Rien de nouveau pour l'instant.</p>",
+     "text": "Ce qui s'ouvre\nRien de nouveau pour l'instant.",
+     "type": "note",
+     "color": "yellow"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "rzye56vp",
+     "col": "evbr4n8b",
+     "html": "<h3>Missions proposées</h3><ul><li>2★ et 3★ seulement</li></ul>",
+     "text": "Missions proposées\n• 2★ et 3★ seulement",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 310,
+     "x": 1520,
+     "y": 0,
+     "id": "j9ktfi6j",
+     "html": "5 · LE BOSS",
+     "text": "5 · LE BOSS",
+     "type": "column",
+     "items": [
+      "knhl80ya",
+      "tzkwpnae",
+      "o3dxm6sk",
+      "l7m3y8hf"
+     ]
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "knhl80ya",
+     "col": "j9ktfi6j",
+     "html": "<h1>LE BOSS</h1><h2>Renommée 80 à 100</h2>",
+     "text": "LE BOSS\nRenommée 80 à 100",
+     "type": "note",
+     "color": "orange"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "tzkwpnae",
+     "col": "j9ktfi6j",
+     "html": "<h3>Pour y arriver</h3><ul><li>Posséder un empire</li></ul>",
+     "text": "Pour y arriver\n• Posséder un empire",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "o3dxm6sk",
+     "col": "j9ktfi6j",
+     "html": "<h3>Ce qui s'ouvre</h3><p>Rien de nouveau pour l'instant.</p>",
+     "text": "Ce qui s'ouvre\nRien de nouveau pour l'instant.",
+     "type": "note",
+     "color": "yellow"
+    },
+    {
+     "w": 290,
+     "x": 0,
+     "y": 0,
+     "id": "l7m3y8hf",
+     "col": "j9ktfi6j",
+     "html": "<h3>Missions proposées</h3><ul><li>2★ et 3★ seulement</li></ul>",
+     "text": "Missions proposées\n• 2★ et 3★ seulement",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 54,
+     "x": 318,
+     "y": 20,
+     "id": "b1awmbnf",
+     "html": "<h1>→</h1>",
+     "text": "→",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 54,
+     "x": 698,
+     "y": 20,
+     "id": "h0bfw149",
+     "html": "<h1>→</h1>",
+     "text": "→",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 54,
+     "x": 1078,
+     "y": 20,
+     "id": "5h208t81",
+     "html": "<h1>→</h1>",
+     "text": "→",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 54,
+     "x": 1458,
+     "y": 20,
+     "id": "emj6p0uu",
+     "html": "<h1>→</h1>",
+     "text": "→",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 300,
+     "x": 1700,
+     "y": -400,
+     "id": "g53du5rp",
+     "html": "<h3>Couleurs</h3><ul><li>Vert : dans le jeu</li><li>Jaune : encore à décider (ce que débloquent 60 et 80)</li><li>Rose : ce qui se ferme</li></ul>",
+     "text": "Couleurs\n• Vert : dans le jeu\n• Jaune : encore à décider (ce que débloquent 60 et 80)\n• Rose : ce qui se ferme",
+     "type": "note",
+     "color": "none"
+    }
+   ],
+   "parent": "grandir-h5lq"
+  },
+  "space": "board"
+ },
+ "created_at": "2026-12-07T19:29:03.502245+00:00",
+ "updated_at": "2026-12-07T19:29:03.502245+00:00"
+}

@@ -80,7 +80,6 @@ namespace Ranch
         [SerializeField] TMP_Text titreRanger;
         [SerializeField] TMP_Text detailRanger;
 
-        static readonly Color CouleurRangerContour = new Color(0.35f, 0.65f, 1f);
 
         // ───── Ce que montre le PC ─────
 
@@ -103,7 +102,6 @@ namespace Ranch
         // Vrai si l'élément en main sort du stock (caché) : il réapparaît une fois posé.
         bool selectionDuStock;
         // Vrai après un clic sur « Ranger un élément » : le prochain clic sur la vue range l'élément visé.
-        bool modeRanger;
         int terrainAPoser;
         int poulaillerAPoser;
         // un bâtiment acheté à poser (grange, écurie, carrière… : la table de BatimentAchete) ; null : aucun
@@ -289,6 +287,8 @@ namespace Ranch
             if (!ecran) ecran = EcranPC.Creer(CanvasDuPC(), this);
             mode = ModePC.Ecran;
             ecran.Ouvrir();
+            // (2026-12-08) le PC s'ouvre sur le ranch : la vue, le stock à gauche
+            OuvrirRanch();
 
             // Le seau tenu en main suit la caméra : on le cache le temps du PC.
             seauVisible = mains.Recipient.gameObject.activeSelf;
@@ -341,7 +341,9 @@ namespace Ranch
             chevalAPoser = 0;
             foinAPoser = 0;
             selectionDuStock = false;
-            modeRanger = false;
+            aVendre = null;
+            stockAVendre = null;
+            menu = null;
             apercu.Cacher();
         }
 
@@ -361,21 +363,148 @@ namespace Ranch
         // Poser un objet du stock : la vue iso s'ouvre, l'objet suit la souris.
         public void PoserDepuisStock(EntreeStock entree)
         {
+            if (entree.objet > 0) { PrendreDuStock(entree.objet - 1); return; }
             Annuler();
             if (!PreparerPose(entree)) return;
-            mode = ModePC.Poser;
+            // (2026-12-08) on reste sur le ranch : l'objet suit la souris dans la vue
+            mode = ModePC.Reorganiser;
             zone.Afficher(true);
-            CadrerPropriete();
         }
 
-        // Déplacer ou ranger les éléments déjà posés.
-        public void Reorganiser()
+        // Le bandeau « Annuler » : ce qu'on pose ou déplace est lâché.
+        // (2026-12-08, Benjamin : « on peut pas faire retour quand on sélectionne un objet ») : un déplacement lancé depuis le menu d'un
+        // élément revient à ce menu.
+        public void AnnulerPose()
+        {
+            frameClicUI = Time.frameCount;
+            var retour = selection && !selectionDuStock ? selection : null;
+            Annuler();
+            contour.enabled = false;
+            if (retour && retour.gameObject.activeInHierarchy) menu = retour;
+        }
+
+        // (2026-12-08) Un objet rendu par un pâturage revendu (abreuvoir, grand râtelier) : il va dans l'inventaire, s'il y a de la place.
+        void PrendreDuStock(int index)
+        {
+            frameClicUI = Time.frameCount;
+            if (index < 0 || index >= zone.ObjetsEnAttente.Count) return;
+            var inventaire = mains ? mains.Inventaire : null;
+            if (!inventaire) return;
+            var o = zone.ObjetsEnAttente[index];
+            if (!inventaire.Ajouter(new ObjetAPoser(o.type, o.niveau)))
+            {
+                SonsInterface.Sons.commun.refus.Jouer();
+                inventaire.Annoncer("Inventaire plein");
+                return;
+            }
+            zone.RetirerObjet(index);
+        }
+
+        // ───── LE RANCH (2026-12-08, Benjamin : « un seul endroit où on peut organiser le terrain », « et une option pour les vendre » ;
+        // plan validé) : le PC s'ouvre sur la vue du ranch (mode Reorganiser), le stock en colonne à gauche (EcranPC). Un clic sur un
+        // élément posé ouvre SON MENU à côté de lui : Déplacer, Ranger au stock, Vendre (Revente.Prix : grisé avec la raison). Vendre ouvre
+        // la confirmation « Vendre … pour … $ ? » ; une chose du stock achetée et pas posée se vend aussi (ProposerVente). ─────
+
+        // La part de la vue cachée à gauche par la colonne du stock (pour cadrer au milieu de ce qui reste).
+        const float PartColonneStock = 0.27f;
+
+        Deplacable aVendre;
+        EntreeStock? stockAVendre;
+        Deplacable menu;
+        Vector2 pointMenu;
+
+        public void OuvrirRanch()
         {
             Annuler();
             mode = ModePC.Reorganiser;
             zone.Afficher(true);
-            CadrerPropriete();
+            CadrerSur(zone.transform.position, Mathf.Max(zone.Taille.x, zone.Taille.y), -PartColonneStock);
         }
+
+        // L'élément dont le menu est ouvert (null : aucun), et où (pixels de l'écran du jeu : là où on a cliqué).
+        public Deplacable ElementDuMenu => menu;
+        public Vector2 PointDuMenu => pointMenu;
+
+        public void FermerMenu()
+        {
+            frameClicUI = Time.frameCount;
+            menu = null;
+        }
+
+        public void DeplacerDepuisMenu()
+        {
+            frameClicUI = Time.frameCount;
+            if (!menu) return;
+            var element = menu;
+            Annuler();
+            selection = element;
+            selectionDuStock = false;
+            rotationFantome = AngleAligne(element.transform.eulerAngles.y);
+            centreFantome = element.CentreEmprise;
+            tailleFantome = element.Emprise;
+        }
+
+        public void RangerDepuisMenu()
+        {
+            frameClicUI = Time.frameCount;
+            if (!menu || ZoneRanch.RefusStock(menu) != null) { SonsInterface.Sons.commun.refus.Jouer(); return; }
+            zone.Stocker(menu);
+            menu = null;
+            contour.enabled = false;
+        }
+
+        public void VendreDepuisMenu()
+        {
+            frameClicUI = Time.frameCount;
+            if (!menu) return;
+            Revente.Prix(menu, out var refus);
+            if (refus != null) { SonsInterface.Sons.commun.refus.Jouer(); return; }
+            aVendre = menu;
+            stockAVendre = null;
+            menu = null;
+        }
+
+        // Ce qui attend la confirmation, en une question (null : rien).
+        public string QuestionVente
+        {
+            get
+            {
+                if (aVendre) return $"Vendre {aVendre.Nom} pour {Revente.Prix(aVendre, out _)} $ ?";
+                if (stockAVendre.HasValue)
+                {
+                    Decrire(stockAVendre.Value, out var nom, out _, out _, out _);
+                    return $"Vendre : {nom} pour {Revente.PrixEnStock(stockAVendre.Value)} $ ?";
+                }
+                return null;
+            }
+        }
+
+        // Une chose du stock (achetée, pas encore posée) : la confirmation s'ouvre.
+        public void ProposerVente(EntreeStock entree)
+        {
+            frameClicUI = Time.frameCount;
+            aVendre = null;
+            stockAVendre = entree;
+        }
+
+        public void ConfirmerVente()
+        {
+            frameClicUI = Time.frameCount;
+            bool vendu = aVendre ? Revente.Vendre(aVendre, zone) : stockAVendre.HasValue && Revente.VendreEnStock(stockAVendre.Value, zone);
+            if (vendu) SonsInterface.Sons.commun.clic.Jouer();
+            else SonsInterface.Sons.commun.refus.Jouer();
+            AnnulerVente();
+        }
+
+        public void AnnulerVente()
+        {
+            frameClicUI = Time.frameCount;
+            aVendre = null;
+            stockAVendre = null;
+        }
+
+        // Déplacer ou ranger les éléments déjà posés : le ranch (même chose, gardé pour les appels existants).
+        public void Reorganiser() => OuvrirRanch();
 
         // Régler les tâches d'un salarié (la vue iso, et le panneau à droite : VueTachesPC).
         public void GererEmploye(Employe employe)
@@ -399,15 +528,19 @@ namespace Ranch
             bool quitter = clavier != null && clavier[toucheQuitter].wasPressedThisFrame;
             if (Time.frameCount != frameOuverture)
             {
-                if (mode == ModePC.Ecran)
+                // une vente à confirmer : Échap (ou clic droit) l'annule d'abord
+                if ((echap || clicDroit) && QuestionVente != null) AnnulerVente();
+                else if (mode == ModePC.Ecran || mode == ModePC.Reorganiser)
                 {
-                    if (echap || quitter) { Fermer(); return; }
+                    // le ranch : d'abord ce qu'on pose ou déplace, puis le menu ouvert, puis le PC se ferme (Échap ; le clic droit ne ferme pas)
+                    if ((echap || clicDroit) && EnPose) AnnulerPose();
+                    else if ((echap || clicDroit) && menu) FermerMenu();
+                    else if (echap || (quitter && !EnPose)) { Fermer(); return; }
                 }
                 else if (echap || clicDroit)
                 {
-                    // dans la vue : d'abord ce qu'on tient, puis le choix en cours (tâches), puis retour à l'appli
-                    if (mode == ModePC.Reorganiser && (EnPose || modeRanger)) Annuler();
-                    else if (mode == ModePC.Taches && ecran.Taches.Echap()) { }
+                    // les tâches d'un salarié : d'abord le choix en cours, puis retour aux Salariés
+                    if (mode == ModePC.Taches && ecran.Taches.Echap()) { }
                     else ecran.RetourDepuisVue();
                 }
             }
@@ -443,19 +576,14 @@ namespace Ranch
             Vector3 sol = new Vector3(Mathf.Round(solExact.x * 2f) / 2f, 0f, Mathf.Round(solExact.z * 2f) / 2f);
             sol.y = HauteurSol(sol);
             bool surUI = !dansLaVue || (EventSystem.current && EventSystem.current.IsPointerOverGameObject());
-            bool clic = souris.leftButton.wasPressedThisFrame && !surUI && Time.frameCount != frameClicUI;
+            bool clic = souris.leftButton.wasPressedThisFrame && !surUI && Time.frameCount != frameClicUI && QuestionVente == null;
 
             switch (mode)
             {
                 case ModePC.Poser:
-                    // posé (ou annulé) : retour au stock
-                    if (!EnPose) { ecran.RetourDepuisVue(); return; }
-                    Poser(sol, clic, clavier != null && clavier[toucheTourner].wasPressedThisFrame);
-                    break;
                 case ModePC.Reorganiser:
                     if (EnPose) Poser(sol, clic, clavier != null && clavier[toucheTourner].wasPressedThisFrame);
-                    else if (modeRanger) SurvolerPourRanger(sol, clic);
-                    else Survoler(sol, clic);
+                    else Survoler(sol, clic, positionSouris, surUI);
                     break;
                 case ModePC.Taches:
                     contour.enabled = false;
@@ -503,6 +631,7 @@ namespace Ranch
             public int bete;   // rang dans ZoneRanch.BetesEnAttente + 1 (0 : pas une bête)
             public int cheval;   // (2026-12-02) rang dans ZoneRanch.ChevauxEnAttente + 1 (0 : pas un cheval)
             public int foin;   // (2026-12-07) rang dans ZoneRanch.FoinEnAttente + 1 (0 : pas du foin)
+            public int objet;   // (2026-12-08) rang dans ZoneRanch.ObjetsEnAttente + 1 (0 : pas un objet rendu par un pâturage revendu)
             public Deplacable element;
         }
 
@@ -516,6 +645,7 @@ namespace Ranch
             for (int i = 0; i < zone.BetesEnAttente.Count; i++) liste.Add(new EntreeStock { bete = i + 1 });
             for (int i = 0; i < zone.ChevauxEnAttente.Count; i++) liste.Add(new EntreeStock { cheval = i + 1 });
             for (int i = 0; i < zone.FoinEnAttente.Count; i++) liste.Add(new EntreeStock { foin = i + 1 });
+            for (int i = 0; i < zone.ObjetsEnAttente.Count; i++) liste.Add(new EntreeStock { objet = i + 1 });
             foreach (var element in zone.ElementsEnStock) liste.Add(new EntreeStock { element = element });
             return liste;
         }
@@ -523,7 +653,17 @@ namespace Ranch
         // Son nom, sa description, son image et sa catégorie (pour l'onglet Stock).
         public void Decrire(EntreeStock entree, out string nom, out string description, out Sprite image, out string categorie)
         {
-            if (entree.cheval > 0 && entree.cheval <= zone.ChevauxEnAttente.Count)
+            if (entree.objet > 0 && entree.objet <= zone.ObjetsEnAttente.Count)
+            {
+                var o = zone.ObjetsEnAttente[entree.objet - 1];
+                var inventaire = mains ? mains.Inventaire : FindAnyObjectByType<InventaireJoueur>();
+                image = inventaire ? inventaire.ImageDe(o.type) : null;
+                string n = ObjetAPoser.Nom(o.type, o.niveau);
+                nom = char.ToUpper(n[0]) + n.Substring(1);
+                description = "";
+                categorie = "Nourrir";
+            }
+            else if (entree.cheval > 0 && entree.cheval <= zone.ChevauxEnAttente.Count)
             {
                 var s = zone.ChevauxEnAttente[entree.cheval - 1];
                 image = null;
@@ -652,29 +792,11 @@ namespace Ranch
             return true;
         }
 
-        // ───── Réorganiser : déplacer un élément posé, ou le ranger dans le stock ─────
+        // ───── Le ranch : l'élément sous la souris, son menu ─────
 
-        public bool ModeRanger => modeRanger;
         public bool TientUnElementPose => selection && !selectionDuStock;
+        public bool EnTrainDePoser => EnPose;
         public string NomTenu => selection ? selection.Nom : null;
-        public string RefusRanger => TientUnElementPose ? ZoneRanch.RefusStock(selection) : null;
-
-        // Le bouton « Ranger » : un élément posé en main va dans le stock ; sinon l'option s'active (le prochain clic sur la vue range
-        // l'élément visé), et un second clic l'annule.
-        public void Ranger()
-        {
-            frameClicUI = Time.frameCount;
-            if (TientUnElementPose)
-            {
-                if (ZoneRanch.RefusStock(selection) != null) return;
-                zone.Stocker(selection);
-                Annuler();
-                return;
-            }
-            bool activer = !modeRanger;
-            Annuler();
-            modeRanger = activer;
-        }
 
         // L'élément sous la souris : le plus petit dont l'emprise la contient.
         static Deplacable ElementSous(Vector3 sol)
@@ -689,36 +811,22 @@ namespace Ranch
             return survole;
         }
 
-        // Option « Ranger » : l'élément survolé est entouré en bleu s'il peut aller dans le stock, en rouge sinon (la raison suit la
-        // souris) ; un clic le range.
-        void SurvolerPourRanger(Vector3 sol, bool clic)
+        // Rien en main : l'élément sous la souris est entouré, son nom suit la souris ; un clic ouvre son menu (un clic à côté le ferme).
+        // Le menu ouvert, son élément reste entouré (couleur du survol) tant qu'on ne survole rien d'autre.
+        void Survoler(Vector3 sol, bool clic, Vector2 souris, bool surUI)
         {
-            var survole = ElementSous(sol);
-            string refus = survole ? ZoneRanch.RefusStock(survole) : null;
-            contour.enabled = survole;
-            nomAffiche = !survole ? null : refus == null ? $"Ranger {survole.Nom}" : $"{survole.Nom} : {refus}";
-            if (!survole) return;
-            Tracer(survole.EmpriseActuelle, refus == null ? CouleurRangerContour : couleurInvalide);
-            if (!clic || refus != null) return;
-            zone.Stocker(survole);
-            Annuler();
+            if (menu && !menu.isActiveAndEnabled) menu = null;   // (vendu, rangé)
+            var survole = surUI ? null : ElementSous(sol);
+            var montre = survole ? survole : menu;
+            contour.enabled = montre;
+            nomAffiche = survole && survole != menu ? survole.Nom : null;
+            if (montre) Tracer(montre.EmpriseActuelle, montre == menu ? CouleurMenu : couleurSurvol);
+            if (!clic) return;
+            menu = survole;
+            pointMenu = souris;
         }
 
-        // Rien en main : on montre l'élément sous la souris ; un clic le prend.
-        void Survoler(Vector3 sol, bool clic)
-        {
-            var survole = ElementSous(sol);
-            contour.enabled = survole;
-            nomAffiche = survole ? survole.Nom : null;
-            if (!survole) return;
-            Tracer(survole.EmpriseActuelle, couleurSurvol);
-            if (!clic) return;
-            selection = survole;
-            selectionDuStock = false;
-            rotationFantome = AngleAligne(survole.transform.eulerAngles.y);
-            centreFantome = survole.CentreEmprise;
-            tailleFantome = survole.Emprise;
-        }
+        static readonly Color CouleurMenu = new Color(1f, 0.82f, 0.3f);
 
         // Un élément ou un terrain en main : son contour suit la souris ; clic pour poser, [R] pour tourner.
         void Poser(Vector3 sol, bool clic, bool tourner)
@@ -983,13 +1091,15 @@ namespace Ranch
             if (lacetCible.HasValue) lacetVoulu = lacetCible.Value;
             var camera = CameraVue;
             float demi = Mathf.Tan((camera ? camera.fieldOfView : 60f) * 0.5f * Mathf.Deg2Rad);
-            float aspect = (camera ? Mathf.Max(0.5f, camera.aspect) : 1.7f) * (1f - Mathf.Clamp(partCachee, 0f, 0.8f));
+            // (2026-12-08) « partCachee » négative : le panneau est à GAUCHE (la colonne du stock)
+            float part = Mathf.Clamp(partCachee, -0.8f, 0.8f);
+            float aspect = (camera ? Mathf.Max(0.5f, camera.aspect) : 1.7f) * (1f - Mathf.Abs(part));
             // la vue (sa partie libre) montre « taille » mètres sur sa plus petite dimension, avec de la marge
             float d = Mathf.Clamp(taille * 0.55f / (demi * Mathf.Min(1f, aspect * 0.75f)), DistanceMin, DistanceMax);
             // décalé vers la droite : le point cadré apparaît au milieu de la partie libre, à gauche du panneau
             float largeurVue = 2f * d * demi * (camera ? camera.aspect : 1.7f);
             Vector3 droite = Quaternion.Euler(0f, lacetVoulu ?? lacet, 0f) * Vector3.right;
-            Vector3 point = new Vector3(centre.x, 0f, centre.z) + droite * (largeurVue * Mathf.Clamp(partCachee, 0f, 0.8f) * 0.5f);
+            Vector3 point = new Vector3(centre.x, 0f, centre.z) + droite * (largeurVue * part * 0.5f);
             focusVoulu = point;
             distanceVoulue = d;
         }

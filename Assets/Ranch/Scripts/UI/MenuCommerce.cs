@@ -1093,6 +1093,10 @@ namespace Ranch
         // image, gardée ; une image déjà transparente sur ses bords reste telle quelle.
         static readonly Dictionary<Sprite, Sprite> sansFond = new Dictionary<Sprite, Sprite>();
 
+        // (MenuMagasin, en avance) détoure l'image maintenant, pour que l'ouverture du menu ne le fasse pas.
+        public static void PreparerImage(Sprite sprite) => SansFond(sprite);
+        public static bool ImagePrete(Sprite sprite) => sprite && sansFond.TryGetValue(sprite, out var s) && s;
+
         static Sprite SansFond(Sprite sprite)
         {
             if (!sprite) return null;
@@ -1111,12 +1115,14 @@ namespace Ranch
             int l = Mathf.RoundToInt(zone.width), h = Mathf.RoundToInt(zone.height);
             if (l < 4 || h < 4) return null;
             // lisible même si la texture ne l'est pas : recopiée par la carte graphique
-            var rt = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            Graphics.Blit(source, rt);
+            // (2026-12-08) seulement la zone de l'image, pixel pour pixel (pas toute la texture)
+            var rt = RenderTexture.GetTemporary(l, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(source, rt, new Vector2((float)l / source.width, (float)h / source.height),
+                new Vector2(zone.x / source.width, zone.y / source.height));
             var avant = RenderTexture.active;
             RenderTexture.active = rt;
             var lu = new Texture2D(l, h, TextureFormat.RGBA32, false);
-            lu.ReadPixels(new Rect(zone.x, zone.y, l, h), 0, 0);
+            lu.ReadPixels(new Rect(0, 0, l, h), 0, 0);
             lu.Apply();
             RenderTexture.active = avant;
             RenderTexture.ReleaseTemporary(rt);
@@ -1153,7 +1159,8 @@ namespace Ranch
             lu.SetPixels32(px);
             lu.Apply();
             lu.filterMode = source.filterMode;
-            return Sprite.Create(lu, new Rect(0, 0, l, h), new Vector2(0.5f, 0.5f), sprite.pixelsPerUnit);
+            // FullRect : pas de contour calculé (une Image d'interface dessine le rectangle de toute façon)
+            return Sprite.Create(lu, new Rect(0, 0, l, h), new Vector2(0.5f, 0.5f), sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
 
         // ───── outils ─────

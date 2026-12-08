@@ -187,14 +187,33 @@ namespace Ranch
         // la carte dont le nom contient le lieu (le moins profond). Null : introuvable.
         // Gardé une fois trouvé : chercher parcourt tous les objets de la carte (le [F8] le demandait plusieurs fois par image et ramait).
         // Introuvable : on recherche au plus toutes les 10 s.
-        static readonly Dictionary<string, (Transform t, float reessai)> lieux = new Dictionary<string, (Transform, float)>();
+        // (2026-12-08, les saccades : un lieu absent de la carte était recherché par son nom dans TOUTE la scène toutes les 10 s, 55 ms à
+        // chaque fois) un lieu introuvable n'est recherché de nouveau que si une scène s'est chargée depuis (les lieux sont posés dans la
+        // scène, pas pendant le jeu).
+        static readonly Dictionary<string, (Transform t, int scenes)> lieux = new Dictionary<string, (Transform, int)>();
+        static int scenesChargees;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void SuivreLesScenes()
+        {
+            scenesChargees = 0;
+            reperesLivraison = null;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= SceneChargee;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += SceneChargee;
+        }
+
+        static void SceneChargee(UnityEngine.SceneManagement.Scene s, UnityEngine.SceneManagement.LoadSceneMode m)
+        {
+            scenesChargees++;
+            reperesLivraison = null;
+        }
 
         public static Transform Lieu(ReglagesRanch.ClientBetes c)
         {
             if (c == null || string.IsNullOrEmpty(c.lieu)) return null;
-            if (lieux.TryGetValue(c.lieu, out var connu) && (connu.t || Time.unscaledTime < connu.reessai)) return connu.t;
+            if (lieux.TryGetValue(c.lieu, out var connu) && (connu.t || connu.scenes == scenesChargees)) return connu.t;
             var trouve = ChercherLieu(c);
-            lieux[c.lieu] = (trouve, Time.unscaledTime + 10f);
+            lieux[c.lieu] = (trouve, scenesChargees);
             return trouve;
         }
 
@@ -209,7 +228,7 @@ namespace Ranch
             int profondeur = int.MaxValue;
             foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
             {
-                if (!t.name.ToLowerInvariant().Contains(cherche)) continue;
+                if (t.name.IndexOf(cherche, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
                 int p = 0;
                 for (var x = t.parent; x; x = x.parent) p++;
                 if (p < profondeur) { profondeur = p; trouve = t; }
@@ -254,6 +273,8 @@ namespace Ranch
         // la route ; sinon autour du lieu. La place : à plat (moins de 1 m d'écart sous l'enclos et devant lui), rien de solide dedans ni
         // devant (8 m pour le van), pas sur une route, pas dans un pâturage.
         static readonly Vector3 DemiEnclos = new Vector3(4.6f, 1.1f, 3.6f);
+        // les repères « Livraison des bêtes » de la scène (cherchés une fois par scène chargée, pas à chaque enclos)
+        static List<Transform> reperesLivraison;
 
         static bool PlaceDeLivraison(Vector3 lieu, out Vector3 point, out Quaternion rotation, out string comment)
         {
@@ -261,8 +282,14 @@ namespace Ranch
             rotation = Quaternion.identity;
             // (2026-12-07, la scène de la progression : plusieurs repères à moins de 150 m) le plus proche du lieu
             Transform repere = null;
-            foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
-                if (t.name == "Livraison des bêtes" && Plat(t.position - lieu).magnitude < 150f
+            if (reperesLivraison == null)
+            {
+                reperesLivraison = new List<Transform>();
+                foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                    if (t.name == "Livraison des bêtes") reperesLivraison.Add(t);
+            }
+            foreach (var t in reperesLivraison)
+                if (t && Plat(t.position - lieu).magnitude < 150f
                     && (!repere || Plat(t.position - lieu).sqrMagnitude < Plat(repere.position - lieu).sqrMagnitude))
                     repere = t;
             if (repere)

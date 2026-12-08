@@ -215,6 +215,19 @@ namespace Ranch
                     if (a % 4000 == 3999) yield return null;
                 }
             }
+            // (2026-12-08) les arbres dessinés en série (sortis du terrain : collines, zone de jeu)
+            int enSerie = 0;
+            foreach (var p in ForetDesCollines.Pieds())
+            {
+                int i = Mathf.FloorToInt((p.x - zone.xMin) / pas), j = Mathf.FloorToInt((p.z - zone.yMin) / pas);
+                if (++enSerie % 4000 == 0) yield return null;
+                if (i < 0 || j < 0 || i >= n || j >= n) continue;
+                int k = j * n + i;
+                classes[k] = 6;
+                px[k] = Melanger(px[k], Foret, 0.85f);
+                if (i + 1 < n && classes[k + 1] == 0) px[k + 1] = Melanger(px[k + 1], Foret, 0.45f);
+                if (j + 1 < n && classes[k + n] == 0) px[k + n] = Melanger(px[k + n], Foret, 0.45f);
+            }
             foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 // les sapins restés en objets (shader Ranch/Sapin)

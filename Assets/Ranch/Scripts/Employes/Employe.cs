@@ -1049,6 +1049,7 @@ namespace Ranch
                 else seau.PoserA(transform.position + transform.right * 0.6f, transform.eulerAngles.y);
             }
             // Son panier retourne dans son coffre, son sac de graines dans l'armoire (pleins : posés à ses pieds).
+            VerifierPanier();
             if (panier)
             {
                 var coffre = coffreDuPanier;
@@ -1373,9 +1374,33 @@ namespace Ranch
         Stockage coffreDuPanier;
         public Panier Panier => panier;
 
+        // (2026-12-08, Benjamin : « quand je veux prendre les œufs, le panier disparaît ; c'est à chaque fois un panier du coffre du
+        // poulailler ») : au chargement, la sauvegarde remet le panier qu'il portait dans le coffre, mais il croyait encore le tenir ; le
+        // joueur le prenait, puis le salarié le « rangeait » (caché) : il disparaissait des mains du joueur. Un panier qui n'est plus dans
+        // SA main n'est plus le sien : il l'oublie (sans y toucher).
+        void VerifierPanier()
+        {
+            if (!panier || panier.transform.parent == Main) return;
+            Debug.Log($"Ranch : employé {Nom} : le panier qu'il croyait porter n'est plus dans sa main (« {(panier.transform.parent ? panier.transform.parent.name : "aucun")} ») : il l'oublie.", this);
+            panier = null;
+            coffreDuPanier = null;
+        }
+
+        // Au chargement : il reprend sa journée les mains libres (ce qu'il portait a été remis dans son rangement par la sauvegarde).
+        void OublierCeQuIlPorte()
+        {
+            panier = null;
+            coffreDuPanier = null;
+            sac = null;
+            origineSac = null;
+            Seau = null;
+            origineSeau = null;
+        }
+
         IEnumerator Ramasser(TacheEmploye tache)
         {
             var poulailler = (Poulailler)tache.Lieu;
+            VerifierPanier();
             // Panier plein : il le range ; pas de panier : il en prend un dans le rangement de la tâche.
             if (panier && panier.Plein)
             {
@@ -1419,7 +1444,7 @@ namespace Ranch
             // Il ramasse, nid par nid, jusqu'à ce que le panier soit plein. Plein : il va le ranger, revient prendre un panier vide et
             // continue tant qu'il reste des œufs (la boucle de sa journée le ramène ici) ; plus d'œufs : il range le panier et passe à la suite.
             Activite = "ramasse les œufs";
-            for (int i = 0; i < poulailler.NombreDeNids && !panier.Plein; i++)
+            for (int i = 0; i < poulailler.NombreDeNids && panier && !panier.Plein; i++)
             {
                 if (poulailler.OeufsDans(i) == 0) continue;
                 var nid = poulailler.Nid(i);
@@ -1431,6 +1456,7 @@ namespace Ranch
                 while (!Empeche() && panier && !panier.Plein && poulailler.OeufsDans(i) > 0)
                 {
                     yield return Attendre(reglages.secondesParOeufEmploye, Empeche);
+                    VerifierPanier();
                     if (Empeche() || !panier) yield break;
                     GameObject oeuf = null;
                     foreach (var o in poulailler.OeufsDuNid(i)) { oeuf = o; break; }
@@ -1451,6 +1477,8 @@ namespace Ranch
         // le rangement des œufs choisi au PC) ; sinon dans un rangement d'une de ses tâches des œufs ; tous pleins : à ses pieds.
         IEnumerator RangerPanier()
         {
+            VerifierPanier();
+            if (!panier) yield break;
             var coffre = LaOuIlLAPris(coffreDuPanier, panier);
             if (!coffre || coffre.CaseLibrePour(panier) < 0)
             {

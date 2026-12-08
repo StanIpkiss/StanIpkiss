@@ -113,6 +113,7 @@ namespace Ranch
         public IEnumerable<(IObjetInventaire objet, Stockage rangement)> ObjetsPortes()
         {
             if (Seau) yield return (Seau, PriseDe(TypeTache.Eau));
+            VerifierPanier();   // (un panier qui n'est plus dans sa main n'est pas à sauver avec lui : il serait en double)
             if (panier) yield return (panier, coffreDuPanier ? coffreDuPanier : PriseDe(TypeTache.Oeufs));
             if (sac) yield return (sac, PriseDe(TypeTache.Graines));
         }
@@ -146,6 +147,9 @@ namespace Ranch
         public void Restaurer(EmployeSauve s)
         {
             jourRefus = s.jourRefus;
+            // (2026-12-08) les mains libres : ce qu'il portait est déjà rendu à son rangement par la sauvegarde (avant, il croyait encore
+            // tenir son panier, que le joueur reprenait dans le coffre : en le « rangeant », il le faisait disparaître des mains du joueur)
+            OublierCeQuIlPorte();
             if (!s.recrute) return;
             Recrute = true;
             VieDHabitant(false);

@@ -49,6 +49,7 @@ namespace Ranch.Editeur
         static string copiePipeline, copieSsao;
         static readonly List<(Terrain t, float distance, bool dessine)> terrains = new List<(Terrain, float, bool)>();
         static readonly List<(Behaviour b, bool actif)> herbes = new List<(Behaviour, bool)>();
+        static readonly List<ForetDesCollines> series = new List<ForetDesCollines>();
         // terrains dont on montre une COPIE sans les arbres hors zone (l'asset du terrain n'est jamais touché)
         static readonly List<(Terrain t, TerrainData origine, TerrainData copie)> copiesTerrain = new List<(Terrain, TerrainData, TerrainData)>();
         // au-delà de tant de mètres hors de la zone jouable, un arbre est « dans les collines » (les murs invisibles sont à 18 m)
@@ -120,7 +121,10 @@ namespace Ranch.Editeur
             terrains.Clear();
             foreach (var t in Terrain.activeTerrains) if (t) terrains.Add((t, t.treeDistance, t.drawTreesAndFoliage));
             herbes.Clear();
+            series.Clear();
             foreach (var h in Object.FindObjectsByType<HerbeDessinee>(FindObjectsSortMode.None)) herbes.Add((h, h.enabled));
+            // (3e série) les arbres dessinés en série (forêt des collines, arbres de la zone) : remis comme avant par la même liste
+            foreach (var f in Object.FindObjectsByType<ForetDesCollines>(FindObjectsSortMode.None)) { herbes.Add((f, f.enabled)); series.Add(f); }
             distanceVue = camera.farClipPlane;
             var donnees = camera.GetUniversalAdditionalCameraData();
             ombresCamera = donnees.renderShadows;
@@ -138,14 +142,13 @@ namespace Ranch.Editeur
             // à 400 m, sans herbe, vue à 1000 m ; voir Docs/Performances.md.)
             variantes = new List<Variante>
             {
+                // 3e série (2026-12-08, arbres de la zone dessinés en série) : ce que coûtent encore les arbres (du terrain s'il en reste, en série),
+                // l'herbe, les ombres. (2e série, gardée dans l'historique git : collines sans arbres, ombres 150/200 m en 2 à 4 tranches.)
                 new Variante { nom = "Tel quel (référence)", poser = () => { } },
-                new Variante { nom = "Sans les arbres des collines (hors zone)", poser = () => SansArbresHorsZone(), repos = 3f },
                 new Variante { nom = "Sans arbres du terrain", poser = () => { foreach (var (t, _, _) in terrains) t.drawTreesAndFoliage = false; } },
-                // la 1re tranche d'ombre reste à 60 m comme aujourd'hui (même netteté près du joueur), les autres resserrées
-                new Variante { nom = "Ombres 150 m, 4 tranches", poser = () => Ombres(150f, 4, new Vector3(0.4f, 0.6f, 0.8f)) },
-                new Variante { nom = "Ombres 150 m, 2 tranches", poser = () => Ombres(150f, 2, new Vector3(0.4f, 0f, 0f)) },
-                new Variante { nom = "Ombres 200 m, 3 tranches", poser = () => Ombres(200f, 3, new Vector3(0.3f, 0.6f, 0f)) },
-                new Variante { nom = "Collines sans arbres + ombres 150 m (2 tr.)", poser = () => { SansArbresHorsZone(); Ombres(150f, 2, new Vector3(0.4f, 0f, 0f)); }, repos = 3f },
+                new Variante { nom = "Sans les arbres en série (zone et collines)", poser = () => { foreach (var f in series) if (f) f.enabled = false; } },
+                new Variante { nom = "Sans aucun arbre", poser = () => { foreach (var (t, _, _) in terrains) t.drawTreesAndFoliage = false; foreach (var f in series) if (f) f.enabled = false; } },
+                new Variante { nom = "Sans herbe", poser = () => { foreach (var (h, _) in herbes) if (h is HerbeDessinee) h.enabled = false; } },
                 new Variante { nom = "Sans ombres du soleil", poser = () => camera.GetUniversalAdditionalCameraData().renderShadows = false },
                 new Variante { nom = "Tel quel (encore, pour voir l'écart)", poser = () => { } },
             };

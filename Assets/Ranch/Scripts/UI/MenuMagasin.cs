@@ -197,6 +197,23 @@ namespace Ranch
             boutonPlus.onClick.AddListener(() => quantite++);
         }
 
+        // (2026-12-08, les saccades : la 1re ouverture d'un commerce figeait le jeu 0,7 s, le détourage de toutes ses images d'un coup)
+        // Les images des produits sont détourées en avance, une toutes les 0,1 s, quelques secondes après le chargement : à l'ouverture
+        // du menu, elles sont prêtes. Même résultat à l'écran.
+        System.Collections.IEnumerator Start()
+        {
+            yield return new WaitForSecondsRealtime(4f + UnityEngine.Random.value * 6f);
+            List<Produit> produits = null;
+            try { produits = Catalogue(); } catch (Exception) { }
+            if (produits == null) yield break;
+            foreach (var p in produits)
+            {
+                if (p == null || !p.image || MenuCommerce.ImagePrete(p.image)) continue;
+                MenuCommerce.PreparerImage(p.image);
+                yield return new WaitForSecondsRealtime(0.1f);
+            }
+        }
+
         void Acheter()
         {
             if (choixDestination)

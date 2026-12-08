@@ -6,7 +6,7 @@ Prefabs : `Prefabs/Ferme/` : MaisonRanch (PC, armoire, lit ; niveau 1 et bac à 
 (plus grande, avec porche ; carte principale), Grange, Source, Lit, ChaiseABascule ; et les maquettes des clans (GrandeMaison,
 GrandeMaisonHill, EcurieHill, ArenaRodeoHill, PoulaillerHill, PaturageHill, MaisonReed, GrangeDelavee, GrangeRouge,
 Eolienne, VillaFox, PortailFox, ArcheHill, ArcheReed : sans script de jeu).
-Relu le 2026-12-08 (le joueur emmené par une maison déplacée est reposé et dégagé ; la caméra du PC suit l'écran) ; 2026-12-07 (le foin acheté attend au stock du PC) ; 2026-12-02 (audit : bâtiments achetés en une table, `BatimentAchete` ; carrière en séance pas rangeable ; maison livrée avec un terrain des Fox) ; 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
+Relu le 2026-12-08 (PC : onglets Ranch / Salariés, stock en colonne, menu d'un élément cliqué : Déplacer / Ranger / Vendre ; le joueur emmené par une maison déplacée est reposé et dégagé ; la caméra du PC suit l'écran) ; 2026-12-07 (le foin acheté attend au stock du PC) ; 2026-12-02 (audit : bâtiments achetés en une table, `BatimentAchete` ; carrière en séance pas rangeable ; maison livrée avec un terrain des Fox) ; 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
 
 ## PosteDeGestion : le PC du bureau (`[DefaultExecutionOrder(10)]`) — refait le 2026-11-22
 
@@ -21,19 +21,38 @@ au milieu de l'écran du jeu. Style `KitPC` : papier crème, encre brune, Merriw
 de celle du joueur) dessine dans une image (`RenderTexture` à la taille en pixels de la zone des pages, `EcranPC.ContenuEcran`), montrée par
 une `RawImage` au fond de cette zone (2026-11-22 : dessinée directement à l'écran, URP la passait par-dessus l'interface et cachait le panneau
 des tâches) ; les points de la souris et du monde passent de l'écran du jeu à l'image par `DecalageVue` ; hors de cette zone, la souris ne vise rien et la molette ne zoome pas. Souris libre, seau et objet tenu cachés, `MiniJeuEnCours` et `RegardBloque`
-vrais. Dans l'appli, [E] ou Échap ferme le PC ; dans la vue iso, Échap ou clic droit revient à l'appli (d'abord ce qu'on tient, ou la liste
-ouverte des tâches).
-- **Barre du haut** : « Ranch · nom de la propriété », jour et heure, argent, « Fermer ». **Barre de gauche** : les catégories **Stock** et
-  **Salariés** (elles restent pendant la vue iso ; un clic y ramène à l'appli).
-- **Stock** : tout ce que le joueur possède et peut poser (terrains, poulaillers et bâtiments achetés, bêtes, chevaux, éléments rangés : `PosteDeGestion.Stock()`),
-  regroupés par nom en cartes (image, nom, description, catégorie, quantité, « Poser »), filtres par catégorie (Bâtiments, Terrains,
-  Rangements, Nourrir, Autres). **« Poser »** → mode `Poser` : la vue iso, l'objet suit la souris (contour vert / rouge, aperçu `Fantome`,
-  [R] tourne), un clic le pose et l'on revient au Stock ; bandeau « Poser : X » + « Annuler ». **« Réorganiser le ranch »** → mode
-  `Reorganiser` : clic sur un élément posé pour le déplacer ; bouton « Ranger un élément » / « Ranger dans le stock » (refus :
-  `ZoneRanch.RefusStock` : la maison, un pâturage où vivent des bêtes, un rangement plein, un poulailler habité, et ce que refuse un
-  bâtiment acheté : du foin dans la grange, des chevaux dans l'écurie, un cheval en séance dans la carrière).
-- **Salariés** : « À payer aujourd'hui » + « Tout payer », puis une carte par salarié (avatar, salaire, état en couleur, loyauté,
-  tâches en puces, « Payer », « Gérer »). **« Gérer »** → mode `Taches` : la vue iso et `VueTachesPC` (voir `Employes.md`).
+vrais. Échap ou clic droit lâche d'abord ce qu'on tient, puis ferme le menu ouvert (ou la fenêtre de vente), puis ferme le PC ; dans la
+vue des tâches d'un salarié, ils reviennent à la page Salariés (d'abord la liste ouverte des tâches).
+- **Barre du haut** : « Ranch · nom de la propriété », jour et heure, argent, « Fermer ». **Barre de gauche** : deux onglets, **Ranch**
+  et **Salariés** (2026-12-08, Benjamin : « un seul endroit où on peut organiser le terrain… et une option pour les vendre », « pas fan
+  du stock puis d'un autre menu qui sert à rien à part ouvrir un menu pour déplacer » ; plan validé). Le PC s'ouvre sur **Ranch**.
+- **Ranch** (`PosteDeGestion.OuvrirRanch`, mode `Reorganiser`) : la vue iso du ranch, toujours, cadrée sur la propriété à droite de la
+  **colonne du stock** (`EcranPC.LargeurColonne` 282 points = `PosteDeGestion.PartColonneStock` 0,27 de la vue).
+  - **Colonne du stock**, à gauche : tout ce que le joueur possède et peut poser (terrains, poulaillers et bâtiments achetés, bêtes,
+    chevaux, éléments rangés, objets rendus par une vente : `PosteDeGestion.Stock()`), regroupé par nom et rangé sous le titre de sa
+    catégorie ; chaque ligne : image, nom × nombre, description, **« Poser »** (ou **« Prendre »** pour un objet → inventaire,
+    « Inventaire plein » sinon) et **« Vendre X $ »** pour ce qui est acheté et pas encore posé (pâturage, poulailler, bâtiment).
+    « Poser » : l'objet suit la souris dans la vue (contour vert / rouge, aperçu `Fantome`, [R] tourne), un clic le pose ; bandeau
+    « Poser : X » + « Retour ».
+  - **Un clic sur un élément posé** ouvre **son menu à côté du clic** (contour or, `PosteDeGestion.ElementDuMenu` / `PointDuMenu`) :
+    son nom, son contenu (« n / max bêtes », « n poules dedans », sinon sa description), puis **Déplacer** (l'élément suit la souris ;
+    bandeau « Déplacer : X » + « Retour »), **Ranger au stock** (grisé, la raison en rouge dessous : `ZoneRanch.RefusStock` : la
+    maison, un pâturage où vivent des bêtes, un rangement plein, un poulailler habité, du foin dans la grange, des chevaux dans
+    l'écurie, un cheval en séance dans la carrière) et **Vendre +X $** (grisé, la raison dessous : `Revente.Prix`). En bas, **Retour** ferme le menu ; le bandeau d'un déplacement a aussi « Retour », qui revient au menu de l'élément. Un clic ailleurs dans
+    la vue ouvre le menu de l'élément cliqué ou le ferme.
+- **Vendre** (2026-12-08, Benjamin : « revendre ses pâturages… la moitié du prix », « j'ai pas réussi à vendre un poulailler » ; choix :
+  tout ce qui est acheté) : depuis le menu d'un élément ou la colonne du stock → fenêtre au milieu « Vendre … pour … $ ? »
+  [Oui, vendre] [Non] (Échap ou clic droit = Non). Tout passe par `Ferme/Revente.cs` :
+  - `Revente.Prix(élément, out refus)` : pâturage acheté (pas de bête), poulailler acheté (`Rang` > 0 : pas de poule, pas d'œuf qui
+    couve, son coffre vide), grange / écurie / carrière (`BatimentAchete.RefusRanger`), coffre posé (vide) ; « Livré avec le ranch » pour
+    le reste, « C'est ta maison ». Prix = prix d'achat × `ReglagesRanch.partRevente` (0,5).
+  - `Revente.Vendre` : l'argent, puis ce qu'on avait ajouté dedans va au stock du PC (`ZoneRanch.ObjetsEnAttente`, sauvé dans
+    `ProprieteSauvee.objetsEnAttente`) : abreuvoirs en plus et grand râtelier d'un pâturage, mangeoires et abreuvoirs posés dans un
+    poulailler (« Prendre », catégorie Nourrir). Perdus : eau, foin, graines, œufs des nids, herbe. L'élément est détruit (plus sauvé).
+    `Revente.VendreEnStock` pour le stock.
+- **Salariés** (mode `Ecran` : la seule page sans vue) : « À payer aujourd'hui » + « Tout payer », puis une carte par salarié (avatar,
+  salaire, état en couleur, loyauté, tâches en puces, « Payer », « Gérer »). **« Gérer »** → mode `Taches` : la vue iso et `VueTachesPC`
+  (voir `Employes.md`), bouton « ← Salariés ».
 - **Les toits** (2026-11-24) : pendant la vue iso, le toit et la charpente des granges et des écuries sont presque transparents (`ToitsPC`, opacité
   0,12) et la souris vise à travers ; ils reviennent en quittant la vue.
 - **La vue iso** : la caméra vise un point du sol (`focus`) à une `distance`, inclinée de `inclinaisonVue` (50°) et tournée de `angleVue`

@@ -4,7 +4,7 @@ Dossier : `Assets/Ranch/Scripts/Employes/` (`Employe`, `TacheEmploye`, `Chemin`)
 Prefab : `Prefabs/Employes/Ouvrier` (`ConstructeurEmployes` ; migrations `AjoutOuvrier`, `AjoutVisageOuvrier`).
 Un ouvrier est posé dans le niveau 1 et le bac à sable (près du départ du joueur) et dans la carte principale (en
 ville, devant le diner). Réglages : `ReglagesRanch`, section « Employés ».
-Relu le 2026-12-08 (son poste n'est plus dans la porte de la cabane ; salaire de base 25 $ au lieu de 50) ; 2026-12-07 (une journée pas payée ne coûte plus de loyauté) ; 2026-12-04 (il remet un objet là où il l'a pris ; une barrière qu'il ouvre ne laisse pas sortir les bêtes et se referme seule) ; 2026-12-03 (il reste sur son terrain ; journal des activités ; râler seulement SOUS 50 ; le travail qu'un salarié a prévu est à lui : le joueur ne peut pas le faire) ; 2026-12-02 (audit : leur contact dans le téléphone est déclaré par `ContactsEmployes`, voir `Telephone.md`) ; 2026-11-27 (emmené en voiture à son terrain ; une tâche = une zone + 2 choses à remplir + les œufs en plus ; viser plus facilement au PC) ; 2026-11-24 (loyauté de départ) ; 2026-11-22 (règles de loyauté revues ; PC refait : tâches en 4 étapes sur la vue iso) ; 2026-11-21 (les rôles remplacés par 2 tâches, page Salariés refaite en cartes ; clics du PC dans la scène d'essai) ; 2026-11-18 (Stanley envoie un message au 2e poulailler acheté : on peut embaucher Marcel ; voir `Telephone.md`) ; avant : 2026-10-16.
+Relu le 2026-12-08 (panier qui disparaissait des mains du joueur : l'employé oublie au chargement ce qu'il portait, `VerifierPanier` ; Chemin : sans allocations, hommes de main pas obstacles ; son poste n'est plus dans la porte de la cabane ; salaire de base 25 $ au lieu de 50) ; 2026-12-07 (une journée pas payée ne coûte plus de loyauté) ; 2026-12-04 (il remet un objet là où il l'a pris ; une barrière qu'il ouvre ne laisse pas sortir les bêtes et se referme seule) ; 2026-12-03 (il reste sur son terrain ; journal des activités ; râler seulement SOUS 50 ; le travail qu'un salarié a prévu est à lui : le joueur ne peut pas le faire) ; 2026-12-02 (audit : leur contact dans le téléphone est déclaré par `ContactsEmployes`, voir `Telephone.md`) ; 2026-11-27 (emmené en voiture à son terrain ; une tâche = une zone + 2 choses à remplir + les œufs en plus ; viser plus facilement au PC) ; 2026-11-24 (loyauté de départ) ; 2026-11-22 (règles de loyauté revues ; PC refait : tâches en 4 étapes sur la vue iso) ; 2026-11-21 (les rôles remplacés par 2 tâches, page Salariés refaite en cartes ; clics du PC dans la scène d'essai) ; 2026-11-18 (Stanley envoie un message au 2e poulailler acheté : on peut embaucher Marcel ; voir `Telephone.md`) ; avant : 2026-10-16.
 
 ## Le nouveau recrutement (validé par Benjamin le 2026-11-18 ; première version codée le même jour, compile, pas vue en jeu)
 
@@ -187,6 +187,7 @@ loyauté.
   - **Foin** : la brouette de la tâche, là où elle est ; chargée à la fourche à SA grange (sinon la plus proche), vidée dans le
     râtelier, ramenée. Rien pu charger : 10 s d'attente.
   - **Graines** : sac pris dans le rangement de la tâche, versé à `grainesParSecondeEmploye` ; un sac vide disparaît.
+  - **Panier qui n'est plus dans sa main (2026-12-08)** : au chargement (`Restaurer` → `OublierCeQuIlPorte`), il reprend sa journée les mains libres, car la sauvegarde a remis son panier, son sac et son seau dans leur rangement. Avant, il croyait encore tenir son panier : le joueur le reprenait dans le coffre du poulailler, puis l'employé le « rangeait » et le panier disparaissait des mains du joueur. `VerifierPanier` (avant chaque œuf, avant de ranger, au renvoi, à la sauvegarde) : un panier qui n'est plus dans sa main n'est plus le sien.
   - **Œufs** : panier pas plein pris dans le rangement de la tâche, nid par nid (`secondesParOeufEmploye` par œuf) ; **plein, il le
     remet dans le coffre d'où il l'a pris, reprend un panier vide et continue** tant qu'il reste des œufs ; plus d'œufs (ou fin de
     journée, ou une autre tâche plus urgente) : il range le panier commencé et passe à la suite.
@@ -229,7 +230,9 @@ loyauté.
 - **Chemin** (classe statique) : tout droit si un CapsuleCast passe ; sinon A* sur une grille de 0,5 m (15 m de marge
   autour du départ et du but ; 250 000 cases et 40 000 explorations au plus), diagonales sans couper les coins, puis
   lissage. Obstacle = collider solide entre 0,3 et 1,8 m de haut, sauf le sol (Terrain), les CharacterController, les
-  rigidbody non cinématiques, les animaux, le joueur, les employés et ce qu'on lui dit d'ignorer (lui, sa brouette).
+  rigidbody non cinématiques, les animaux, le joueur, les employés, les hommes de main des clans (2026-12-08) et ce qu'on
+  lui dit d'ignorer (lui, sa brouette). Tableaux de la grille gardés d'une recherche à l'autre ; nature des colliders retenue
+  le temps d'une image (2026-12-08, les saccades, voir `Performances.md`).
   But dans un obstacle (contre un bac) : il s'arrête à la case libre la plus proche (1,2 m au plus) et finit tout droit.
 
 ## Statiques utiles
