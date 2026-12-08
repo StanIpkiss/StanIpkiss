@@ -6,7 +6,7 @@ Prefabs : `Prefabs/Ferme/` : MaisonRanch (PC, armoire, lit ; niveau 1 et bac à 
 (plus grande, avec porche ; carte principale), Grange, Source, Lit, ChaiseABascule ; et les maquettes des clans (GrandeMaison,
 GrandeMaisonHill, EcurieHill, ArenaRodeoHill, PoulaillerHill, PaturageHill, MaisonReed, GrangeDelavee, GrangeRouge,
 Eolienne, VillaFox, PortailFox, ArcheHill, ArcheReed : sans script de jeu).
-Relu le 2026-12-07 (le foin acheté attend au stock du PC) ; 2026-12-02 (audit : bâtiments achetés en une table, `BatimentAchete` ; carrière en séance pas rangeable ; maison livrée avec un terrain des Fox) ; 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
+Relu le 2026-12-08 (le joueur emmené par une maison déplacée est reposé et dégagé ; la caméra du PC suit l'écran) ; 2026-12-07 (le foin acheté attend au stock du PC) ; 2026-12-02 (audit : bâtiments achetés en une table, `BatimentAchete` ; carrière en séance pas rangeable ; maison livrée avec un terrain des Fox) ; 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
 
 ## PosteDeGestion : le PC du bureau (`[DefaultExecutionOrder(10)]`) — refait le 2026-11-22
 
@@ -100,6 +100,11 @@ bac à sable), `ModeleTerrain(niveau)` (prefabs Paturage/TerrainNiveau1…4), `R
 - `EmpriseDe(modele, out centre, out taille)` : l'emprise d'un objet créé en jeu dont le prefab n'en a pas (boîte de ses maillages dans
   son repère + 0,5 m tout autour ; 6 × 6 m sans maillage) : bâtiments achetés, maison d'un terrain des Fox, outil de l'éleveur.
 - `Poser(position, rotY)` emmène ce qu'il contient : les bœufs de son pâturage (`Teleporter`), les poules d'un poulailler, ce que suit un bâtiment acheté (`BatimentAchete.SuivreDeplacement` : les chevaux des box d'une écurie), le joueur s'il est dedans ; puis recale les brouettes garées (`Recaler`) et les véhicules garés (`SuivrePlace`). Liste `Tous`.
+  **Le joueur emmené** (2026-12-08, « dans la cabane déplacée, je reste freeze ») : son corps reste coupé jusqu'à ce que la maison et son
+  socle soient posés, puis `DegagerJoueur` met ses pieds sur ce qu'il y a sous lui (plancher, socle, sol) et l'écarte à l'horizontale de
+  ce qui chevauche son corps ; la console écrit « déplacé avec le joueur dedans : pieds avant → après, sous lui, chevauchait ».
+  Et **la caméra du PC suit l'écran** tant que le PC est ouvert (`Approcher`) : déplacer depuis le PC la maison où il est restait
+  coincé, la caméra à l'ancienne place et l'appli en tout petit dans le moniteur, impossible à fermer.
 
 ## La maison livrée avec un terrain acheté : `MaisonDuTerrain`
 

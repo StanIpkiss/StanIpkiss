@@ -196,8 +196,12 @@ namespace Ranch.Editeur
             Directory.CreateDirectory(PreparerDialogues.Dossier);
             string chemin = Chemin(g);
             if (File.Exists(chemin) && File.ReadAllText(chemin) == sb.ToString()) return;
+            bool nouveau = !File.Exists(chemin);
             File.WriteAllText(chemin, sb.ToString(), new UTF8Encoding(false));
             AssetDatabase.ImportAsset(chemin);
+            // (2026-12-07) un NOUVEAU fichier : le projet de dialogues ne le voit qu'une fois recompilé (sinon « le dialogue … n'est pas dans
+            // le projet de dialogues » : les éleveurs créés par code restaient muets)
+            if (nouveau) AssetDatabase.ImportAsset(PreparerDialogues.CheminProjet, ImportAssetOptions.ForceUpdate);
         }
 
         // Réécrit les dialogues où parle l'une de ces fiches (après un renommage : le nom de secours du .yarn suit).

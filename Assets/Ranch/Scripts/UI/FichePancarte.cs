@@ -260,6 +260,9 @@ namespace Ranch
                 lignes.Append($"\n<b>{bete.Nom}</b> · {type}\n");
                 lignes.Append($"{bete.Poids:0} kg · {bete.AgeMois:0} mois · qualité {bete.Qualite:0} ({reglages.QualiteElevage(bete)})\n");
                 if (secondes > 0) lignes.Append($"Pleine : naissance dans {secondes / 60}:{secondes % 60:00}\n");
+                // (2026-12-07, Benjamin : « ajouter le temps que met une bête pour devenir adulte ») : même compte à rebours que la naissance
+                int avantAdulte = Mathf.CeilToInt(bete.MinutesAvantAdulte * 60f);
+                if (avantAdulte > 0) lignes.Append($"Adulte dans {avantAdulte / 60}:{avantAdulte % 60:00}\n");
             }
             texte.text = Langue.T(lignes.ToString());
         }

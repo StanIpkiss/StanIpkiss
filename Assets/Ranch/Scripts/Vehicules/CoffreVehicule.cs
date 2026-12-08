@@ -11,7 +11,12 @@ namespace Ranch
     //    mains » pour un carton porté). Seulement en visant le coffre (la benne) ou sa porte (le hayon), jamais depuis une portière.
     //  - Ce qui est rangé se VOIT à sa case (ci-dessous). Pas pendant qu'on conduit.
     // Les objets n'en tombent pas (Benjamin, 2026-11-28 : « non, les objets ne tombent pas »).
-    public class CoffreVehicule : Stockage
+    // LES POULES (2026-12-08, Benjamin : « les poules ne prennent pas la place des slots ; reprends le système des slots : on la met dans
+    // le slot et après elle va dans le coffre ») : une poule prend une case comme un objet (Poule est un IObjetInventaire). Poule dans les
+    // bras, viser la benne ouvre ce menu : elle est dans la case « dans les mains », on la glisse dans une case ; elle se pose dans la
+    // benne avec le reste (Disposer), immobile, et suit le véhicule (ITransportePoules). On la reprend en la glissant vers « dans les
+    // mains » (ou en cliquant sa case), ou en la visant. Lâchée [G] sur le pick-up : la première case libre (BennePoules). Plein : refusée.
+    public class CoffreVehicule : Stockage, ITransportePoules
     {
         // ON VOIT CE QU'IL Y A DANS LE COFFRE (2026-11-28, Benjamin : « faut qu'on voie les objets dans le coffre ») ; RANGÉS SANS DÉPASSER, ET
         // EN PILE (Benjamin, même jour, captures : la commode sortait par le hayon, le fauteuil par le côté : « fais attention à
@@ -64,8 +69,31 @@ namespace Ranch
             if (objet is ObjetTransportable affaire) affaire.MontrerDans(ancre);
             else if (objet is ObjetTenu tenu) tenu.Porter(ancre);
             else if (objet is Recipient recipient) recipient.Porter(ancre);
+            else if (objet is Poule poule) poule.MonterDans(this, ancre, position);
             else return;
             objet.transform.SetLocalPositionAndRotation(position, rotation);
+        }
+
+        // ───── ITransportePoules : la poule rangée dans une case ─────
+
+        public Collider CorpsDuVehicule => Vehicule ? Vehicule.Corps : null;
+
+        // Tous les colliders du véhicule (châssis, cabine, ridelles…) : la poule rangée n'en touche aucun.
+        public Collider[] CollidersDuVehicule =>
+            Vehicule ? Vehicule.GetComponentsInChildren<Collider>() : GetComponentsInParent<Collider>();
+
+        // Reprise dans les bras (ou détruite) : sa case se libère.
+        public void RetirerPoule(Poule poule)
+        {
+            int i = CaseDe(poule);
+            if (i >= 0) Remplacer(i, null);
+        }
+
+        // Range cet objet (une poule) dans la case i et le pose tout de suite à sa place (au chargement : avant que la poule ne démarre).
+        public void Ranger(int i, IObjetInventaire objet)
+        {
+            Remplacer(i, objet);
+            Disposer();
         }
 
         // La boîte de l'objet dans son propre repère (ses maillages), gardée.
@@ -256,7 +284,7 @@ namespace Ranch
             for (int i = 0; i < NombreCases; i++)
             {
                 if (Case(i) is not Component objet || !objet) continue;
-                if (objet is not (ObjetTransportable or ObjetTenu or Recipient)) continue;
+                if (objet is not (ObjetTransportable or ObjetTenu or Recipient or Poule)) continue;
                 var b = BoiteLocale(objet);
                 bool trouve = false;
                 float meilleurY = float.MaxValue;

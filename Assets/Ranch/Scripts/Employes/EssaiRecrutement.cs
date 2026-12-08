@@ -89,7 +89,7 @@ namespace Ranch
                 File.WriteAllText(Journal, $"Essai du recrutement — {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}\n" +
                     $"Réglages : verrou {R.seuilVerrouLoyaute} ; râle si ≤ {R.seuilRaleLoyaute} (chance {R.chanceRaleAuSeuil:P0} → {R.chanceRaleAZero:P0} à 0) ; " +
                     $"démission possible si ≤ {R.seuilDemissionPossible} ({R.chanceDemissionAuSeuil:P0} → {R.chanceDemissionAZero:P0}) ; " +
-                    $"jour payé +0, pas payé -{R.perteLoyauteJourNonPaye} ; prime {R.primeEmploye} $ → +{R.gainLoyautePrime}, tous les {R.joursEntrePrimes} jours\n");
+                    $"jour payé ou pas : +0 ; prime {R.primeEmploye} $ → +{R.gainLoyautePrime}, tous les {R.joursEntrePrimes} jours\n");
                 foreach (var e in Employe.Tous)
                     File.AppendAllText(Journal, $"  candidat {e.Nom} : trait Loyauté {CaracterePnj.De(e.transform).loyaute}\n");
             }

@@ -5,7 +5,7 @@ Dossier : `Assets/Ranch/Scripts/Eau/` (`Recipient`, `Seau`, `Bonbonne`, `PointEa
 Prefabs : Objets/Seau, Objets/Bonbonne, Ferme/Source, Paturage/AbreuvoirSimple|Double|Source,
 Poulailler/AbreuvoirPoule|AbreuvoirPouleMoyen|AbreuvoirPouleGrand, Vehicules/VoitureCiterne.
 Shader : `Assets/Ranch/Shaders/EauDansRecipient.shader`.
-Relu le 2026-11-25 (récipient posé dans une scène) ; 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-12-08 (la bonbonne coûte 35 $, `ReglagesRanch.prixBonbonne` ; avant 600 ; achetée, elle n'arrivait pas : le prefab Joueur n'a pas de bonbonne cachée, elle est faite depuis `ReglagesRanch.modeleBonbonne`, prefab Objets/Bonbonne, `InventaireJoueur.PreparerModeleBonbonne`) ; 2026-11-25 (récipient posé dans une scène) ; 2026-11-12 (fiche allégée : historique retiré).
 
 ## La chaîne de l'eau
 

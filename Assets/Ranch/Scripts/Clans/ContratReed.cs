@@ -35,7 +35,7 @@ namespace Ranch
         static void Brancher() => PoseAutomatique.Abonner<ContratReed>("Contrat des Reed", scene =>
         {
             var r = ReglagesRanch.Charges;
-            return r && r.scenesAvecDette != null && System.Array.IndexOf(r.scenesAvecDette, scene.name) >= 0;
+            return r && r.SceneAvecDette(scene.name);
         });
 
         [Header("État (lecture en Play)")]

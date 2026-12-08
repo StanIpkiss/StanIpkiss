@@ -154,12 +154,12 @@ namespace Ranch
             var batiment = GetComponent<BatimentAchete>();
             if (batiment) batiment.SuivreDeplacement(Suivre, tour);
             var joueur = FindAnyObjectByType<Joueur>();
+            CharacterController corpsJoueur = null;
             if (joueur && avant.Contient(new Vector2(joueur.transform.position.x, joueur.transform.position.z)))
             {
-                var corps = joueur.GetComponent<CharacterController>();
-                corps.enabled = false;
+                corpsJoueur = joueur.GetComponent<CharacterController>();
+                corpsJoueur.enabled = false;
                 joueur.transform.SetPositionAndRotation(Suivre(joueur.transform.position), tour * joueur.transform.rotation);
-                corps.enabled = true;
             }
 
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, rotationY, 0f));
@@ -169,6 +169,64 @@ namespace Ranch
             // Un bâtiment posé ici : l'herbe ne traverse pas ses meshes (un pâturage, lui, garde son herbe).
             if (!paturage) HerbeTerrain.DegagerSous(transform);
             AjusterSocle();
+            // (2026-12-08, Benjamin : « si je suis à l'intérieur et que je déplace la cabane, je reste freeze ») : le corps n'est remis
+            // qu'une fois la maison arrivée et son socle refait, posé sur ce qu'il y a sous ses pieds ici, écarté de ce qui le coince.
+            if (corpsJoueur)
+            {
+                Physics.SyncTransforms();
+                DegagerJoueur(joueur, corpsJoueur);
+                corpsJoueur.enabled = true;
+            }
+        }
+
+        // Le joueur emmené avec l'élément : ses pieds sur ce qu'il y a sous lui (plancher, socle, sol : la pente n'est pas la même ici),
+        // puis écarté de ce qui le chevauche (mur, meuble, employé). Tout est écrit dans la console : si ça coince encore, les chiffres sont là.
+        void DegagerJoueur(Joueur joueur, CharacterController corps)
+        {
+            var t = joueur.transform;
+            float demiHauteur = Mathf.Max(corps.height / 2f, corps.radius);
+            float Pieds() => t.position.y + corps.center.y - demiHauteur;
+            bool AuJoueur(Collider c) => c.transform.IsChildOf(t) || c.isTrigger;
+            float piedsAvant = Pieds();
+
+            // 1. Le sol sous ses pieds : un rayon partant de sa taille (dans son propre volume, donc libre) vers le bas.
+            Vector3 depart = new Vector3(t.position.x, piedsAvant + 1f, t.position.z);
+            float solTrouve = float.NaN;
+            string surQuoi = "rien";
+            float meilleur = float.MaxValue;
+            foreach (var h in Physics.RaycastAll(depart, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore))
+                if (!AuJoueur(h.collider) && h.distance < meilleur) { meilleur = h.distance; solTrouve = h.point.y; surQuoi = h.collider.name; }
+            if (!float.IsNaN(solTrouve)) t.position += Vector3.up * (solTrouve + 0.02f - piedsAvant);
+
+            // 2. Ce qui chevauche son corps : il est poussé à l'horizontale hors de chaque collider (4 passes au plus).
+            var coincePar = new List<string>();
+            for (int passe = 0; passe < 4; passe++)
+            {
+                Vector3 centre = t.position + corps.center;
+                Vector3 bas = centre + Vector3.down * (demiHauteur - corps.radius) + Vector3.up * 0.05f;
+                Vector3 haut = centre + Vector3.up * (demiHauteur - corps.radius);
+                bool pousse = false;
+                foreach (var c in Physics.OverlapCapsule(bas, haut, corps.radius, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (AuJoueur(c) || c is TerrainCollider || (c is MeshCollider m && !m.convex)) continue;
+                    if (passe == 0) coincePar.Add(c.name);
+                    Vector3 axe = new Vector3(t.position.x, Mathf.Clamp(c.bounds.center.y, bas.y, haut.y), t.position.z);
+                    Vector3 proche = c.ClosestPoint(axe);
+                    Vector3 ecart = axe - proche;
+                    ecart.y = 0f;
+                    if (ecart.sqrMagnitude < 1e-6f) ecart = new Vector3(axe.x - c.bounds.center.x, 0f, axe.z - c.bounds.center.z);
+                    if (ecart.sqrMagnitude < 1e-6f) continue;
+                    float manque = corps.radius + 0.03f - ecart.magnitude;
+                    if (manque <= 0f) continue;
+                    t.position += ecart.normalized * manque;
+                    pousse = true;
+                }
+                if (!pousse) break;
+                Physics.SyncTransforms();
+            }
+            Debug.Log($"Ranch : {nom} déplacé avec le joueur dedans : pieds {piedsAvant:0.00} → {Pieds():0.00} (sous lui : {surQuoi} à " +
+                      $"{(float.IsNaN(solTrouve) ? "—" : solTrouve.ToString("0.00"))}) ; chevauchait : " +
+                      $"{(coincePar.Count == 0 ? "rien" : string.Join(", ", coincePar))} ; position {t.position:F2}.", joueur);
         }
 
         // ───── Le socle (2026-12-02, Benjamin : « mon terrain est sur une pente », « la maison n'est pas en accord avec le terrain ») ─────

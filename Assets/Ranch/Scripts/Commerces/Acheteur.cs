@@ -44,18 +44,51 @@ namespace Ranch
         protected virtual string NomBoutiqueParDefaut => Titre;
         public ReglagesRanch Reglages => reglages;
 
-        Boucher.Palier[] paliersSimples;
-        public virtual Boucher.Palier[] LesPaliers =>
+        // (2026-12-07, Benjamin : « il faut que j'aille voir le vendeur ») Une commande de bêtes acceptée chez lui (CommandesBetes) : une
+        // colonne de plus, la dernière, « Commande » (CommandesBetes.PalierCommande : ce que demande la commande, et son prix). Les
+        // méthodes publiques ci-dessous la reconnaissent ; ses paliers à lui passent par les « …Propre » que chaque acheteur règle.
+        Boucher.Palier[] paliersSimples, avecCommande, avecCommandeDe;
+        CommandesBetes.PalierCommande avecCommandePour;
+
+        public Boucher.Palier[] LesPaliers
+        {
+            get
+            {
+                var propres = PaliersPropres;
+                var commande = CommandesBetes.PalierPour(this);
+                if (commande == null) return propres;
+                if (avecCommande == null || avecCommandeDe != propres || avecCommandePour != commande)
+                {
+                    avecCommande = new Boucher.Palier[propres.Length + 1];
+                    System.Array.Copy(propres, avecCommande, propres.Length);
+                    avecCommande[propres.Length] = commande;
+                    avecCommandeDe = propres;
+                    avecCommandePour = commande;
+                }
+                return avecCommande;
+            }
+        }
+
+        protected virtual Boucher.Palier[] PaliersPropres =>
             paliersSimples ??= new[] { new Boucher.Palier("Toutes bêtes", -1f, -1f, new Vector2(0f, 100000f), NiveauElevage.Mauvais, 1f) };
-        public virtual bool SanteRemplie(Bovin bete, Boucher.Palier p) => true;
-        public virtual bool PoidsRempli(Bovin bete, Boucher.Palier p) => true;
-        public virtual bool AgeRempli(Bovin bete, Boucher.Palier p) => true;
-        public virtual bool QualiteRemplie(Bovin bete, Boucher.Palier p) => true;
-        public virtual bool PalierAtteint(Bovin bete, Boucher.Palier p) => Refus(bete) == null;
-        // Ce qu'il paierait pour cette bête à ce palier.
-        public virtual int PrixAuPalier(Bovin bete, Boucher.Palier p) => PrixPropose(bete);
+
+        public bool SanteRemplie(Bovin bete, Boucher.Palier p) => p is CommandesBetes.PalierCommande c ? c.SanteOk(bete) : SanteRemplieAuPalier(bete, p);
+        public bool PoidsRempli(Bovin bete, Boucher.Palier p) => p is CommandesBetes.PalierCommande c ? c.PoidsOk(bete) : PoidsRempliAuPalier(bete, p);
+        public bool AgeRempli(Bovin bete, Boucher.Palier p) => p is CommandesBetes.PalierCommande c ? c.AgeOk(bete) : AgeRempliAuPalier(bete, p);
+        public bool QualiteRemplie(Bovin bete, Boucher.Palier p) => p is CommandesBetes.PalierCommande c ? c.QualiteOk(bete) : QualiteRemplieAuPalier(bete, p);
+        public bool PalierAtteint(Bovin bete, Boucher.Palier p) => p is CommandesBetes.PalierCommande c ? c.Atteint(bete) : PalierAtteintPropre(bete, p);
+        // Ce qu'il paierait pour cette bête à ce palier (la commande : son prix par bête).
+        public int PrixAuPalier(Bovin bete, Boucher.Palier p) => p is CommandesBetes.PalierCommande c ? c.Prix : PrixAuPalierPropre(bete, p);
         // Ce qu'il demande dans le tableau (0 santé, 1 poids, 2 âge, 3 qualité), en français (le menu le traduit).
-        public virtual string TexteExigence(int critere, Boucher.Palier p) => critere switch
+        public string TexteExigence(int critere, Boucher.Palier p) => p is CommandesBetes.PalierCommande c ? c.Texte(critere) : TexteExigencePropre(critere, p);
+
+        protected virtual bool SanteRemplieAuPalier(Bovin bete, Boucher.Palier p) => true;
+        protected virtual bool PoidsRempliAuPalier(Bovin bete, Boucher.Palier p) => true;
+        protected virtual bool AgeRempliAuPalier(Bovin bete, Boucher.Palier p) => true;
+        protected virtual bool QualiteRemplieAuPalier(Bovin bete, Boucher.Palier p) => true;
+        protected virtual bool PalierAtteintPropre(Bovin bete, Boucher.Palier p) => Refus(bete) == null;
+        protected virtual int PrixAuPalierPropre(Bovin bete, Boucher.Palier p) => PrixPropose(bete);
+        protected virtual string TexteExigencePropre(int critere, Boucher.Palier p) => critere switch
         {
             0 => "Toute santé",
             1 => "Tout poids",
@@ -143,8 +176,14 @@ namespace Ranch
 
         public bool PrixEstImpose(Bovin bete) => bete && bete == beteAuPrixImpose;
         public int Prix(Bovin bete) => PrixEstImpose(bete) ? prixImpose : PrixPropose(bete);
-        // Un prix imposé par le tutoriel passe outre ses exigences.
-        public string RefusPour(Bovin bete) => PrixEstImpose(bete) ? null : Refus(bete);
+        // Un prix imposé par le tutoriel passe outre ses exigences ; une bête qui convient à la commande en cours chez lui aussi.
+        public string RefusPour(Bovin bete)
+        {
+            if (PrixEstImpose(bete)) return null;
+            var commande = CommandesBetes.PalierPour(this);
+            if (commande != null && commande.Atteint(bete)) return null;
+            return Refus(bete);
+        }
 
         bool APortee(Bovin bovin) =>
             Vector3.Distance(transform.position, bovin.transform.position) <= reglages.rayonVente;
@@ -160,8 +199,10 @@ namespace Ranch
         // la vente, seulement si une bête est amenée.
         public virtual string Decrire(Mains mains, out bool peutAgir)
         {
+            // (2026-12-07, Benjamin : « en pleine conversation, réinteragir ouvrait la vente en même temps que le dialogue ») : un acheteur qui a
+            // un dialogue passe TOUJOURS par lui ; pendant la conversation (il ne peut pas parler : PeutParler faux), [E] ne fait rien
             var dialogue = Dialogue();
-            if (dialogue && dialogue.PeutParler) { peutAgir = dialogue.Proche(mains); return $"Parler à {NomAffiche}"; }   // il faut être près de lui
+            if (dialogue) { peutAgir = dialogue.PeutParler && dialogue.Proche(mains); return $"Parler à {NomAffiche}"; }   // il faut être près de lui
             var bete = BeteApportee(mains);
             peutAgir = bete;
             if (!bete) return "Apporte-moi une bête à vendre";
@@ -171,7 +212,7 @@ namespace Ranch
         public virtual void Interagir(Mains mains)
         {
             var dialogue = Dialogue();
-            if (dialogue && dialogue.PeutParler) { if (dialogue.Proche(mains)) dialogue.Interagir(mains); }
+            if (dialogue) { if (dialogue.PeutParler && dialogue.Proche(mains)) dialogue.Interagir(mains); }
             else OuvrirVente(mains);
         }
 
@@ -205,14 +246,21 @@ namespace Ranch
         // le marché : il s'inscrit ici.
         public static event System.Action<Acheteur, Bovin, int> BeteVendue;
         public static System.Func<Acheteur, float> FacteurMarche;
-        protected float Facteur => FacteurMarche != null ? FacteurMarche(this) : 1f;
+        // (2026-12-08, Docs/VentesParPalier.md) × le palier de renommée du joueur (`paliersDeVente`) : tous les acheteurs de bêtes (boucher,
+        // abattoir…) paient plus cher à chaque palier
+        protected float Facteur => (FacteurMarche != null ? FacteurMarche(this) : 1f) * FacteurPalier;
+        protected float FacteurPalier => reglages ? reglages.PrixAuPalier(1f) : 1f;
 
-        public void Vendre(Bovin bete, int prixChoisi = -1)
+        // `palier` : la colonne choisie dans le menu ; la commande (CommandesBetes.PalierCommande) : la bête compte pour elle.
+        public void Vendre(Bovin bete, int prixChoisi = -1, Boucher.Palier palier = null)
         {
             if (!bete || RefusPour(bete) != null) return;
             int prix = prixChoisi >= 0 ? prixChoisi : Prix(bete);
+            var commande = palier as CommandesBetes.PalierCommande;
+            if (commande != null && !commande.Atteint(bete)) commande = null;
             BeteVendue?.Invoke(this, bete, prix);
             Argent.Ajouter(prix);
+            if (commande != null) CommandesBetes.Vendue(commande, bete, prix);
             // Pour le suivi de playtest : « Vente de vache », « Vente de taureau », « Vente de veau femelle »…
             string nature = bete.EstAdulte ? Genre(bete) : $"veau {(bete.SexeBete == Bovin.Sexe.Taureau ? "mâle" : "femelle")}";
             PlaytestTracker.NoterGain(prix, "Vente de " + nature);

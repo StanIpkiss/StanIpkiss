@@ -52,6 +52,10 @@ namespace Ranch
         public float rotationY;
         public float soif, faim, sante, poids, ageMinutes, minutesAvantPonte;
         public bool echappee;
+        // (2026-12-08) rangée dans une case du coffre d'un véhicule : le chemin du coffre (vide : aucun, ancienne partie), sa place, la case
+        public string coffre;
+        public Vector3 positionCoffre;
+        public int caseCoffre;
     }
 
     [Serializable]
@@ -303,8 +307,12 @@ namespace Ranch
             public float racketHillLibreA = -1f;
             // (2026-12-03) les commandes d'œufs (CommandesOeufs : offres, commandes, étoiles des clients) ; vide : ancienne partie
             public string commandesOeufs;
+            // (2026-12-07) les commandes de bêtes (CommandesBetes : offres, commandes, bêtes livrées) ; vide : ancienne partie, aucune
+            public string commandesBetes;
             // (2026-12-04) les permis de vente obtenus au bureau du comté (BureauDuComte) ; vide : ancienne partie, aucun
             public List<string> permisVente = new List<string>();
+            // (2026-12-08) les paliers dont le joueur a coupé les missions dans le téléphone (PaliersMissions) ; vide : tous cochés (ancienne partie aussi)
+            public List<int> paliersMissionsCoupes = new List<int>();
             // (2026-12-02) le repère posé sur la carte du téléphone (x, y, z ; null : aucun) et son nom
             public float[] repereCarte;
             public string repereCarteNom;
@@ -586,7 +594,7 @@ namespace Ranch
         Vehicule CreerVehiculeJoueur()
         {
             string scene = SceneManager.GetActiveScene().name;
-            if (reglages.scenesAvecDette == null || Array.IndexOf(reglages.scenesAvecDette, scene) < 0) return null;
+            if (!reglages.SceneAvecDette(scene)) return null;
             if (!reglages.prefabVehiculeJoueur)
             {
                 Debug.LogWarning("Ranch : sauvegarde : John n'a pas de véhicule (pas de « Pick-up du joueur » dans la scène, ni de prefab dans ReglagesRanch > Sauvegarde > Prefab Vehicule Joueur).", this);
@@ -962,7 +970,9 @@ namespace Ranch
                 boucleClans = BoucleClans.Sauver(),
                 racketHillLibreA = PatrouilleClan.RacketLibreA,
                 commandesOeufs = CommandesOeufs.Sauver(),
+                commandesBetes = CommandesBetes.Sauver(),
                 permisVente = BureauDuComte.Sauver(),
+                paliersMissionsCoupes = PaliersMissions.Sauver(),
                 repereCarte = CarteTelephone.Instantane(),
                 repereCarteNom = CarteTelephone.NomRepere,
                 messagesRecus = TelephoneJoueur.MessagesRecus(),
@@ -1144,7 +1154,8 @@ namespace Ranch
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             // la fenêtre de debug [F8] a changé la partie : rien n'est écrit (2026-11-29, Benjamin : « ça ne doit pas compter dans la
             // sauvegarde, c'est juste pour débuguer ») ; l'ancienne sauvegarde reste
-            if (DebugJeu.Utilise)
+            // (2026-12-08) sauf sur la carte de debug (ScenesRanch.CarteDebug) : là, on sauve ce qu'on a fait en debug
+            if (DebugJeu.BloqueLaSauvegarde)
             {
                 Debug.LogWarning("Ranch : sauvegarde refusée : la fenêtre de debug [F8] a été utilisée pendant ce Play (rien n'est écrit, l'ancienne sauvegarde reste).", this);
                 if (interfaceJeu) interfaceJeu.AfficherMessage("Sauvegarde bloquée : debug utilisé");
@@ -1244,7 +1255,9 @@ namespace Ranch
             BoucleClans.Restaurer(partie.boucleClans);
             PatrouilleClan.RacketLibreA = partie.racketHillLibreA;
             CommandesOeufs.Restaurer(partie.commandesOeufs);
+            CommandesBetes.Restaurer(partie.commandesBetes);
             BureauDuComte.Restaurer(partie.permisVente);
+            PaliersMissions.Restaurer(partie.paliersMissionsCoupes);
             CarteTelephone.Restaurer(partie.repereCarte, partie.repereCarteNom);
             TelephoneJoueur.Restaurer(partie.messagesRecus, partie.messagesLus);
             Objectifs.RestaurerCachees(partie.tachesCachees);
@@ -1419,6 +1432,7 @@ namespace Ranch
             RestaurerCoffres(partie);
             // (après les coffres posés et les poulaillers : leurs rangements existent)
             RestaurerStockages(partie);
+            RemettreLesPoulesDansLesCoffres();
             if (partie.memoirePnjSauvee) MemoirePnj.DepuisJson(partie.memoirePnj);
             StartCoroutine(RestaurerApres(partie));
             HerbeTerrain.RestaurerBroutage(partie.herbeBroutee);
@@ -1741,7 +1755,8 @@ namespace Ranch
                 {
                     var objet = stockage.Case(i);
                     // (les affaires d'un déménagement : pas encore sauvées, Docs/Demenagement.md)
-                    if (objet == null || objet is TuyauArrosage || objet is ObjetTransportable || EstEquipementDeDepart(objet) || objet.Type == TypeObjet.Terrain) continue;
+                    // (une poule : sauvée avec les poules, son coffre et sa case dans PouleSauvee)
+                    if (objet == null || objet is TuyauArrosage || objet is ObjetTransportable || objet is Poule || EstEquipementDeDepart(objet) || objet.Type == TypeObjet.Terrain) continue;
                     sauve.objets.Add(SauverObjet(objet, i));
                 }
                 if (sauve.objets.Count > 0) partie.stockages.Add(sauve);
@@ -2254,13 +2269,44 @@ namespace Ranch
             }
             foreach (var poule in new List<Poule>(Poule.Toutes))
                 if (poule) Destroy(poule.gameObject);
+            poulesDansUnCoffre.Clear();
             foreach (var sauvee in partie.poules)
             {
                 var poule = Instantiate(modelePoule, sauvee.position, Quaternion.Euler(0f, sauvee.rotationY, 0f));
                 poule.name = "Poule";
                 parNom.TryGetValue(sauvee.poulailler ?? "", out var sonPoulailler);
                 poule.PreparerRestauration(sauvee, sonPoulailler);
+                if (!string.IsNullOrEmpty(sauvee.coffre)) poulesDansUnCoffre.Add((poule, sauvee));
             }
+        }
+
+        // (2026-12-08) les poules sauvées dans le coffre d'un véhicule : remises dans leur case APRÈS les rangements (RestaurerStockages vide
+        // les cases du coffre avant de le remplir). Coffre introuvable ou case prise : elle reste là où elle a été recréée (son poulailler).
+        readonly List<(Poule poule, PouleSauvee sauvee)> poulesDansUnCoffre = new List<(Poule, PouleSauvee)>();
+
+        void RemettreLesPoulesDansLesCoffres()
+        {
+            foreach (var (poule, sauvee) in poulesDansUnCoffre)
+            {
+                if (!poule) continue;
+                CoffreVehicule cible = null;
+                float meilleure = 3f;
+                foreach (var s in Stockage.Tous)
+                {
+                    if (s is not CoffreVehicule c || !c) continue;
+                    float d = Vector3.Distance(c.transform.position, sauvee.positionCoffre);
+                    if (d < meilleure && CheminDe(c.transform) == sauvee.coffre) { meilleure = d; cible = c; }
+                }
+                int i = sauvee.caseCoffre;
+                if (cible && (i < 0 || i >= cible.NombreCases || cible.Case(i) != null)) i = cible.CaseLibre;
+                if (!cible || i < 0)
+                {
+                    Debug.LogWarning($"Ranch : sauvegarde : le coffre « {sauvee.coffre} » de cette poule {(cible ? "est plein" : "n'est plus là")} : elle reste dans son poulailler.", poule);
+                    continue;
+                }
+                cible.Ranger(i, poule);
+            }
+            poulesDansUnCoffre.Clear();
         }
 
         static void EnvoyerTerrainAuRanch(int niveau)

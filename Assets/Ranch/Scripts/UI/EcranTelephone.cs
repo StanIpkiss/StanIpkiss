@@ -124,7 +124,7 @@ namespace Ranch
             barre.gameObject.SetActive(p != Page.Accueil);
             titre.text = p == Page.Taches ? Langue.T("Tâches") : p == Page.Contacts ? Langue.T("Contacts") : p == Page.Conversation ? contact
                 : p == Page.Carte ? Langue.T("Carte") : p == Page.Commandes ? Langue.T("Commandes") : p == Page.Reputation ? Langue.T("Réputation") : "";
-            if (p == Page.Commandes) { signatureCommandes = -1; CommandesOeufs.OffresVues(); }
+            if (p == Page.Commandes) { signatureCommandes = -1; CommandesOeufs.OffresVues(); CommandesBetes.OffresVues(); }
             if (p == Page.Reputation) signatureReputation = -1;
             bullesAffichees = -1;
             if (p == Page.Contacts) RemplirContacts();
@@ -187,6 +187,7 @@ namespace Ranch
             pages[Page.Conversation] = NouvellePage("Conversation", -104f);
             pages[Page.Carte] = NouvellePage("Carte", -104f);
             pages[Page.Commandes] = NouvellePage("Commandes", -104f);
+            ConstruireCommandes();
             pages[Page.Reputation] = NouvellePage("Réputation", -104f);
             carte = pages[Page.Carte].gameObject.AddComponent<CarteTelephone>();
             carte.Construire(pages[Page.Carte]);
@@ -425,7 +426,7 @@ namespace Ranch
                 if (heure.text != texte) heure.text = texte;
             }
             else heure.text = "";
-            bool offre = CommandesOeufs.NouvelleOffre;
+            bool offre = CommandesOeufs.NouvelleOffre || CommandesBetes.NouvelleOffre;
             if (pastilleCommandes && pastilleCommandes.gameObject.activeSelf != offre) pastilleCommandes.gameObject.SetActive(offre);
             bool nonLu = TelephoneJoueur.UnMessageNonLu;
             if (pastilleContacts.gameObject.activeSelf != nonLu) pastilleContacts.gameObject.SetActive(nonLu);
@@ -550,86 +551,328 @@ namespace Ranch
         // ───── L'appli Commandes (2026-12-03, Benjamin : « il faut du jeu dans la vente » ; validé : les commandes, la renommée, les
         // étoiles) : une carte par offre ou commande : le client et ses étoiles, la quantité, le prix de l'œuf et le total, l'heure ; une
         // offre : « Accepter » (vert) / « Refuser » ; acceptée : ce qui reste à livrer. Refaite quand quelque chose change. ─────
+        // (2026-12-07) une carte de l'appli : une commande d'œufs ou de bêtes (CommandesBetes), avec ce qu'elle montre et ses deux boutons
+        class CarteCommande
+        {
+            public bool acceptee;
+            public int etoiles, ordre;
+            public string client, quoi, total, exigences, quand;
+            public System.Action accepter, refuser;
+        }
+
+        // ───── LES ONGLETS DES PALIERS (2026-12-08, Benjamin : « dans l'icône des missions, fais pour chaque palier, en onglet ; quand tu
+        // cliques, tu vérifies toutes les missions de ce palier, et un petit bouton à cocher qui active ou désactive les missions » ;
+        // « chaque palier a ses propres missions, pas mélangées » ; les paliers pas atteints : visibles, fermés). Refaits le même jour
+        // (« agrandis les onglets, je ne vois pas du tout l'écriture ; quelque chose de plus design, plus beau ») : cinq noms ne tenaient
+        // pas dans la largeur du téléphone. En haut, une PISTE comme le rail de la renommée : un rond numéroté par palier sur un rail, le
+        // rail en or jusqu'au palier du joueur ; le rond choisi plus grand, couleur de l'appli ; un palier pas atteint : un cadenas ; un point
+        // d'or : une offre y attend. Dessous, le NOM du palier choisi en grand (et la renommée qu'il demande) ; la ligne « Recevoir ces
+        // missions » et son interrupteur (PaliersMissions.Cocher) ; puis les cartes de CE palier seulement. Un palier pas atteint : un
+        // grand cadenas et la renommée qu'il faut. ─────
+        const float HautPiste = 50f, HautNom = 36f, HautRecevoir = 34f, HautEntete = HautPiste + HautNom + HautRecevoir + 14f;
+        const float RondPalier = 34f, RondChoisi = 42f;
+        class OngletPalier
+        {
+            public RectTransform rond, cadenas;
+            public Image fond, point;
+            public TextMeshProUGUI numero;
+        }
+        readonly List<OngletPalier> ongletsPaliers = new List<OngletPalier>();
+        RectTransform listeCommandes, verrouCommandes, ligneRecevoir, railAtteint;
+        Image fondRecevoir, boutonRecevoir;
+        TextMeshProUGUI nomPalierVu, seuilPalierVu;
+        int palierVu = -1;   // l'onglet ouvert (-1 : celui du palier du joueur, à la première ouverture)
+
+        // La place d'un palier sur la piste (0 à 1 de la largeur).
+        float XPalier(int p) => PaliersMissions.Nombre <= 1 ? 0.5f : 0.1f + 0.8f * p / (PaliersMissions.Nombre - 1);
+
+        void ConstruireCommandes()
+        {
+            var page = pages[Page.Commandes];
+            int n = PaliersMissions.Nombre;
+            // le rail, du premier au dernier rond ; en or jusqu'au palier du joueur
+            var rail = FabriqueUI.Panneau(page, "Rail", Rail).rectTransform;
+            rail.anchorMin = new Vector2(XPalier(0), 1f);
+            rail.anchorMax = new Vector2(XPalier(n - 1), 1f);
+            rail.pivot = new Vector2(0.5f, 0.5f);
+            rail.offsetMin = new Vector2(0f, -HautPiste / 2f - 2f);
+            rail.offsetMax = new Vector2(0f, -HautPiste / 2f + 2f);
+            railAtteint = FabriqueUI.Panneau(rail, "Atteint", StyleRanch.Or).rectTransform;
+            railAtteint.anchorMin = Vector2.zero;
+            railAtteint.anchorMax = new Vector2(0f, 1f);
+            railAtteint.offsetMin = railAtteint.offsetMax = Vector2.zero;
+            for (int i = 0; i < n; i++)
+            {
+                int palier = i;
+                var b = Bouton(page, "Palier " + i, Bulle, 0f, 0f);
+                var o = new OngletPalier { fond = (Image)b.targetGraphic, rond = (RectTransform)b.transform };
+                o.fond.sprite = StyleRanch.Relief(RondChoisi, RondChoisi, RondChoisi / 2f, Color.white, new Color(0.86f, 0.86f, 0.86f), new Color(0f, 0f, 0f, 0.5f), 0.22f);
+                o.rond.anchorMin = o.rond.anchorMax = new Vector2(XPalier(i), 1f);
+                o.rond.pivot = new Vector2(0.5f, 0.5f);
+                o.rond.anchoredPosition = new Vector2(0f, -HautPiste / 2f);
+                o.rond.sizeDelta = new Vector2(RondPalier, RondPalier);
+                o.numero = FabriqueUI.Texte(o.rond, "Numero", (i + 1).ToString(), 18, TextAnchor.MiddleCenter, Blanc);
+                o.numero.font = StyleRanch.Grasse;
+                o.numero.raycastTarget = false;
+                FabriqueUI.Etirer(o.numero.rectTransform);
+                o.cadenas = BarreRenommee.Cadenas(o.rond, 16f, Gris);
+                o.cadenas.anchorMin = o.cadenas.anchorMax = o.cadenas.pivot = new Vector2(0.5f, 0.5f);
+                o.cadenas.anchoredPosition = Vector2.zero;
+                // le point d'or : une offre attend dans ce palier
+                o.point = FabriqueUI.Panneau(o.rond, "Point", Etoile);
+                o.point.sprite = StyleRanch.Relief(12f, 12f, 6f, Color.white, Color.white, new Color(0f, 0f, 0f, 0.5f), 0.2f);
+                o.point.raycastTarget = false;
+                FabriqueUI.Placer(o.point.rectTransform, new Vector2(1f, 1f), new Vector2(3f, 3f), new Vector2(12f, 12f));
+                o.point.rectTransform.pivot = new Vector2(1f, 1f);
+                b.onClick.AddListener(() => { palierVu = palier; signatureCommandes = -1; });
+                ongletsPaliers.Add(o);
+            }
+            // le nom du palier choisi, en grand ; à droite, la renommée qu'il demande
+            nomPalierVu = TexteEn(page, "", 24, Blanc, StyleRanch.Titre, -HautPiste, TextAnchor.MiddleLeft);
+            nomPalierVu.rectTransform.sizeDelta = new Vector2(0f, HautNom);
+            seuilPalierVu = TexteEn(page, "", 17, Gris, StyleRanch.Moyenne, -HautPiste, TextAnchor.MiddleRight);
+            seuilPalierVu.rectTransform.sizeDelta = new Vector2(0f, HautNom);
+
+            // « Recevoir ces missions » et son interrupteur (comme ceux des Tâches) : un clic sur la ligne bascule
+            var clic = Bouton(page, "Recevoir", Color.clear, 0f, 0f);
+            ligneRecevoir = (RectTransform)clic.transform;
+            Haut(ligneRecevoir, -HautPiste - HautNom - 4f, HautRecevoir);
+            var texte = FabriqueUI.Texte(ligneRecevoir, "Texte", Langue.T("Recevoir ces missions"), 18, TextAnchor.MiddleLeft, Blanc);
+            texte.font = StyleRanch.Moyenne;
+            texte.raycastTarget = false;
+            FabriqueUI.Etirer(texte.rectTransform);
+            texte.rectTransform.offsetMin = new Vector2(4f, 0f);
+            texte.rectTransform.offsetMax = new Vector2(-56f, 0f);
+            fondRecevoir = FabriqueUI.Panneau(ligneRecevoir, "Interrupteur", Vert);
+            fondRecevoir.sprite = StyleRanch.Relief(44f, 26f, 13f, Color.white, new Color(0.9f, 0.9f, 0.9f), new Color(0f, 0f, 0f, 0.4f), 0.15f);
+            fondRecevoir.raycastTarget = false;
+            FabriqueUI.Placer(fondRecevoir.rectTransform, new Vector2(1f, 0.5f), new Vector2(-26f, 0f), new Vector2(44f, 26f));
+            boutonRecevoir = FabriqueUI.Panneau(fondRecevoir.transform, "Bouton", Color.white);
+            boutonRecevoir.sprite = StyleRanch.Relief(20f, 20f, 10f, Color.white, new Color(0.88f, 0.88f, 0.88f), new Color(0f, 0f, 0f, 0.3f), 0.3f);
+            boutonRecevoir.raycastTarget = false;
+            FabriqueUI.Placer(boutonRecevoir.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(9f, 0f), new Vector2(20f, 20f));
+            clic.onClick.AddListener(() =>
+            {
+                if (palierVu < 0 || !PaliersMissions.Atteint(palierVu)) return;
+                PaliersMissions.Cocher(palierVu, !PaliersMissions.Coche(palierVu));
+                signatureCommandes = -1;
+            });
+
+            // un trait fin sépare l'en-tête des cartes
+            var separation = FabriqueUI.Panneau(page, "Separation", Ligne);
+            Haut(separation.rectTransform, -HautEntete + 7f, 2f);
+
+            // un palier pas encore atteint : un grand cadenas et la renommée qu'il faut
+            verrouCommandes = FabriqueUI.Rect("Verrou", page);
+            Haut(verrouCommandes, -HautPiste - HautNom - 24f, 120f);
+            var grand = BarreRenommee.Cadenas(verrouCommandes, 52f, StyleRanch.CremeClair);
+            grand.anchorMin = grand.anchorMax = grand.pivot = new Vector2(0.5f, 1f);
+            grand.anchoredPosition = Vector2.zero;
+            verrouCommandes.gameObject.SetActive(false);
+
+            // la liste des cartes (elle défile), sous la ligne de l'interrupteur
+            listeCommandes = FabriqueUI.Rect("Liste", page);
+            listeCommandes.anchorMin = Vector2.zero;
+            listeCommandes.anchorMax = Vector2.one;
+            listeCommandes.offsetMin = Vector2.zero;
+            listeCommandes.offsetMax = new Vector2(0f, -HautEntete);
+        }
+
         void MettreAJourCommandes()
         {
             var liste = CommandesOeufs.Commandes;
-            int signature = liste.Count * 7919;
+            var betes = CommandesBetes.Commandes;
+            int palierJoueur = PaliersMissions.DuJoueur;
+            if (palierVu < 0) palierVu = palierJoueur;
+            bool atteint = PaliersMissions.Atteint(palierVu), coche = PaliersMissions.Coche(palierVu);
+            // l'interrupteur glisse (chaque image)
+            fondRecevoir.color = coche ? Vert : new Color(0.35f, 0.36f, 0.38f, 1f);
+            var bouton = boutonRecevoir.rectTransform;
+            bouton.anchoredPosition = Vector2.Lerp(bouton.anchoredPosition, new Vector2(coche ? 9f : -9f, 0f), 1f - Mathf.Exp(-20f * Time.unscaledDeltaTime));
+
+            int signature = (liste.Count + betes.Count * 101) * 7919 + palierVu * 3 + palierJoueur * 17;
+            for (int p = 0; p < PaliersMissions.Nombre; p++) signature = signature * 3 + (PaliersMissions.Coche(p) ? 1 : 0);
             foreach (var c in liste) signature = signature * 31 + c.id * 13 + c.livres * 7 + (c.acceptee ? 1 : 0) + c.Etoiles * 3;
+            foreach (var c in betes) signature = signature * 37 + c.id * 17 + c.livrees * 11 + (c.acceptee ? 1 : 0) + c.Etoiles * 5;
             if (signature == signatureCommandes) return;
             signatureCommandes = signature;
-            // (2026-12-04 : une offre de chaque niveau en permanence, plus les commandes acceptées : plus de 3 cartes, la page défile à
-            // la molette ; les commandes acceptées d'abord, puis les offres de 1★ à 3★)
-            var page = ContenuDefilant(pages[Page.Commandes]);
-            for (int i = page.childCount - 1; i >= 0; i--) Destroy(page.GetChild(i).gameObject);
-            var triee = new List<CommandesOeufs.Commande>(liste);
-            triee.Sort((a, b) => a.acceptee != b.acceptee ? (a.acceptee ? -1 : 1) : a.Etoiles != b.Etoiles ? a.Etoiles.CompareTo(b.Etoiles) : a.id.CompareTo(b.id));
-            if (liste.Count == 0)
+
+            // les onglets : celui qui est ouvert (couleur de l'appli), les autres ; fermé : grisé, son cadenas ; un point d'or si une offre y attend
+            for (int p = 0; p < ongletsPaliers.Count; p++)
             {
-                page.sizeDelta = new Vector2(0f, 60f);
+                var o = ongletsPaliers[p];
+                bool ouvert = PaliersMissions.Atteint(p), vu = p == palierVu;
+                int palier = p;
+                bool offre = ouvert && (System.Linq.Enumerable.Any(liste, c => !c.acceptee && c.Palier == palier) || System.Linq.Enumerable.Any(betes, c => !c.acceptee && c.Palier == palier));
+                // choisi : plus grand, couleur de l'appli ; atteint : gris clair (coupé : plus terne) ; pas atteint : sombre, son cadenas
+                o.fond.color = vu ? CouleurCommandes : ouvert ? (PaliersMissions.Coche(p) ? new Color(0.32f, 0.34f, 0.37f, 1f) : Bulle)
+                                                             : new Color(0.12f, 0.13f, 0.15f, 1f);
+                o.rond.sizeDelta = Vector2.one * (vu ? RondChoisi : RondPalier);
+                o.numero.gameObject.SetActive(ouvert);
+                o.numero.fontSize = vu ? 21f : 17f;
+                o.numero.color = ouvert && !PaliersMissions.Coche(p) && !vu ? Gris : Blanc;
+                o.cadenas.gameObject.SetActive(!ouvert);
+                o.point.gameObject.SetActive(offre && !vu);
+            }
+            // le rail en or jusqu'au palier du joueur ; le nom du palier choisi et la renommée qu'il demande
+            railAtteint.anchorMax = new Vector2(PaliersMissions.Nombre <= 1 ? 1f : (float)palierJoueur / (PaliersMissions.Nombre - 1), 1f);
+            nomPalierVu.text = Langue.T(Renommee.NomPalier(palierVu));
+            nomPalierVu.color = atteint ? Blanc : Gris;
+            seuilPalierVu.text = palierVu > 0 ? string.Format(Langue.T("Renommée {0}"), PaliersMissions.Seuil(palierVu).ToString("0") + "+") : "";
+            seuilPalierVu.color = atteint ? Gris : StyleRanch.Or;
+            ligneRecevoir.gameObject.SetActive(atteint);
+            verrouCommandes.gameObject.SetActive(!atteint);
+            listeCommandes.gameObject.SetActive(atteint);
+            if (!atteint) return;   // (la renommée qu'il faut est écrite à côté du nom, en or)
+
+            // (2026-12-04 : une offre de chaque niveau en permanence, plus les commandes acceptées : plus de 3 cartes, la page défile à
+            // la molette ; les commandes acceptées d'abord, puis les offres de 1★ à 3★) ; (2026-12-08) celles du palier de l'onglet
+            var page = ContenuDefilant(listeCommandes);
+            for (int i = page.childCount - 1; i >= 0; i--) Destroy(page.GetChild(i).gameObject);
+            var cartes = new List<CarteCommande>();
+            foreach (var c in liste)
+            {
+                if (c.Palier != palierVu) continue;
+                int id = c.id;
+                cartes.Add(new CarteCommande
+                {
+                    acceptee = c.acceptee, etoiles = c.Etoiles, ordre = c.id, client = Langue.T(c.client),
+                    quoi = string.Format(Langue.T("{0} œufs"), c.quantite), total = Prix(c.Total),
+                    quand = c.acceptee
+                        ? string.Format(Langue.T("Livré {0}/{1} · avant {2}"), c.livres, c.quantite, Temps.FormatHeure(c.echeance % 24f))
+                        : string.Format(Langue.T("Livrer en {0} h"), c.delai.ToString("0.#")),
+                    accepter = () => CommandesOeufs.Accepter(id), refuser = () => CommandesOeufs.Refuser(id),
+                });
+            }
+            // (2026-12-07) les commandes de bêtes : la sorte de bête et combien, le prix d'une bête et le total ; ce qu'il demande en plus
+            // (âge, santé, poids, qualité) sur sa ligne
+            foreach (var c in betes)
+            {
+                if (c.Palier != palierVu) continue;
+                int id = c.id;
+                var d = CommandesBetes.Demande(c);
+                cartes.Add(new CarteCommande
+                {
+                    acceptee = c.acceptee, etoiles = c.Etoiles, ordre = 100000 + c.id, client = Langue.T(c.client),
+                    quoi = c.quantite + " " + CommandesBetes.NomBetes(d, c.quantite), total = Prix(c.Total),
+                    exigences = CommandesBetes.Exigences(d),
+                    quand = c.acceptee
+                        ? string.Format(Langue.T("Livré {0}/{1} · avant {2}"), c.livrees, c.quantite, CommandesBetes.Avant(c.echeance))
+                        : string.Format(Langue.T("Livrer en {0} h"), c.delai.ToString("0.#")),
+                    accepter = () => CommandesBetes.Accepter(id), refuser = () => CommandesBetes.Refuser(id),
+                });
+            }
+            cartes.Sort((a, b) => a.acceptee != b.acceptee ? (a.acceptee ? -1 : 1) : a.etoiles != b.etoiles ? a.etoiles.CompareTo(b.etoiles) : a.ordre.CompareTo(b.ordre));
+            if (cartes.Count == 0)
+            {
+                page.sizeDelta = new Vector2(-LargeurDefilement, 60f);
                 var vide = FabriqueUI.Texte(page, "Vide", Langue.T("Aucune commande"), 20, TextAnchor.UpperCenter, Gris);
                 vide.font = StyleRanch.Courante;
-                FabriqueUI.Placer(vide.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(280f, 30f));
+                FabriqueUI.Placer(vide.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(260f, 30f));
                 return;
             }
+            // (2026-12-07, Benjamin : « beaucoup trop de texte, on comprend pas, tout est illisible » : les lignes trop longues passaient à la
+            // ligne et se chevauchaient) une carte = 4 lignes courtes, chacune sur UNE ligne (le texte rapetisse s'il le faut, sinon « … ») :
+            // le client et les étoiles ; ce qu'il veut (gros) et ce que ça paie (gros, à droite) ; pour des bêtes, ce qu'il exige ; le temps
+            // (offre : « Livrer en 3,5 h » ; acceptée : ce qui est livré et l'heure limite). Plus le prix à l'unité ni l'heure pour répondre.
             float y = 0f;
-            foreach (var c in triee)
+            foreach (var c in cartes)
             {
-                float h = c.acceptee ? 92f : 118f;   // (acceptée : pas de boutons, plus petite)
+                bool avecExigences = !string.IsNullOrEmpty(c.exigences);
+                float bas = avecExigences ? 128f : 90f;                 // le bas de la dernière ligne de texte
+                float h = c.acceptee ? bas + 8f : bas + 48f;            // une offre : ses boutons en dessous
                 var carte = FabriqueUI.Panneau(page, "Commande", c.acceptee ? new Color(0.18f, 0.24f, 0.2f, 1f) : Bulle);
                 carte.sprite = StyleRanch.Relief(290f, h, 14f, Color.white, Color.white, Color.white, 0f);
+                carte.raycastTarget = true;   // la molette, sur la carte : la page défile
                 var r = carte.rectTransform;
                 r.anchorMin = new Vector2(0f, 1f); r.anchorMax = new Vector2(1f, 1f); r.pivot = new Vector2(0.5f, 1f);
                 r.anchoredPosition = new Vector2(0f, -y);
                 r.sizeDelta = new Vector2(0f, h);
-                // le client et les étoiles de la mission (2026-12-04 : 1★ facile … 3★ dure)
-                var nom = FabriqueUI.Texte(r, "Client", Langue.T(c.client), 21, TextAnchor.UpperLeft, Blanc);
-                nom.font = StyleRanch.Grasse;
-                FabriqueUI.Placer(nom.rectTransform, new Vector2(0f, 1f), new Vector2(12f, -8f), new Vector2(190f, 26f));
-                nom.rectTransform.pivot = new Vector2(0f, 1f);
-                int etoiles = c.Etoiles;
+                // le client et les étoiles de la mission (la difficulté et la récompense)
+                LigneCarte(r, "Client", c.client, 19f, 14f, TextAlignmentOptions.Left, Blanc, StyleRanch.Grasse, 12f, -8f, -82f, 24f);
                 for (int k = 0; k < 3; k++)
                 {
-                    var e = FabriqueUI.Panneau(r, "Etoile", k < etoiles ? Etoile : EtoileVide);
+                    var e = FabriqueUI.Panneau(r, "Etoile", k < c.etoiles ? Etoile : EtoileVide);
                     e.sprite = IconesBoucher.Etoile();
                     e.preserveAspect = true;
-                    FabriqueUI.Placer(e.rectTransform, new Vector2(1f, 1f), new Vector2(-14f - (2 - k) * 22f, -10f), new Vector2(20f, 20f));
+                    FabriqueUI.Placer(e.rectTransform, new Vector2(1f, 1f), new Vector2(-12f - (2 - k) * 21f, -10f), new Vector2(19f, 19f));
                     e.rectTransform.pivot = new Vector2(1f, 1f);
                 }
-                // (2026-12-04, Benjamin : « je ne veux pas que le joueur soit notifié des Hill dans les missions » : plus d'icône des Hill)
-                // la quantité, le prix, le total
-                var detail = FabriqueUI.Texte(r, "Detail", string.Format(Langue.T("{0} œufs · {1} $ l'œuf · {2} $"), c.quantite, c.prixOeuf.ToString("0.#"), c.Total),
-                    18, TextAnchor.UpperLeft, Blanc);
-                detail.font = StyleRanch.Courante;
-                FabriqueUI.Placer(detail.rectTransform, new Vector2(0f, 1f), new Vector2(12f, -38f), new Vector2(270f, 24f));
-                detail.rectTransform.pivot = new Vector2(0f, 1f);
-                // l'heure : à accepter avant / à livrer avant
-                string quand = c.acceptee
-                    ? string.Format(Langue.T("Livré {0}/{1} · avant {2}"), c.livres, c.quantite, Temps.FormatHeure(c.echeance % 24f))
-                    : string.Format(Langue.T("Livrer en {0} h · répondre avant {1}"), c.delai.ToString("0.#"), Temps.FormatHeure(c.offreJusqua % 24f));
-                var heureTexte = FabriqueUI.Texte(r, "Heure", quand, 17, TextAnchor.UpperLeft, c.acceptee ? Vert : Gris);
-                heureTexte.font = StyleRanch.Moyenne;
-                FabriqueUI.Placer(heureTexte.rectTransform, new Vector2(0f, 1f), new Vector2(12f, -62f), new Vector2(270f, 22f));
-                heureTexte.rectTransform.pivot = new Vector2(0f, 1f);
+                // ce qu'il veut, et ce que ça paie
+                LigneCarte(r, "Quoi", c.quoi, 22f, 15f, TextAlignmentOptions.Left, Blanc, StyleRanch.Grasse, 12f, -38f, -110f, 28f);
+                var total = LigneCarte(r, "Total", c.total, 22f, 16f, TextAlignmentOptions.Right, Etoile, StyleRanch.Grasse, 0f, -38f, 0f, 28f);
+                total.rectTransform.anchorMin = total.rectTransform.anchorMax = new Vector2(1f, 1f);
+                total.rectTransform.pivot = new Vector2(1f, 1f);
+                total.rectTransform.anchoredPosition = new Vector2(-12f, -38f);
+                total.rectTransform.sizeDelta = new Vector2(96f, 28f);
+                float yTemps = -68f;
+                if (avecExigences)
+                {
+                    // (au plus 2 lignes : âge, santé, poids, qualité ne tiennent pas toujours sur une)
+                    var exig = LigneCarte(r, "Exigences", c.exigences, 15f, 12f, TextAlignmentOptions.Left, Gris, StyleRanch.Courante, 12f, -66f, -12f, 36f);
+                    exig.textWrappingMode = TextWrappingModes.Normal;
+                    exig.alignment = TextAlignmentOptions.TopLeft;
+                    yTemps = -104f;
+                }
+                LigneCarte(r, "Heure", c.quand, 16f, 12f, TextAlignmentOptions.Left, c.acceptee ? Vert : Blanc, StyleRanch.Moyenne, 12f, yTemps, -24f, 22f);
                 if (!c.acceptee)
                 {
-                    int id = c.id;
+                    var accepterAction = c.accepter;
+                    var refuserAction = c.refuser;
                     var accepter = Bouton(r, "Accepter", Vert, 0f, 10f);
-                    FabriqueUI.Placer((RectTransform)accepter.transform, new Vector2(1f, 0f), new Vector2(-12f, 10f), new Vector2(110f, 30f));
+                    FabriqueUI.Placer((RectTransform)accepter.transform, new Vector2(1f, 0f), new Vector2(-12f, 10f), new Vector2(124f, 32f));
                     ((RectTransform)accepter.transform).pivot = new Vector2(1f, 0f);
                     var ta = FabriqueUI.Texte(accepter.transform, "Texte", Langue.T("Accepter"), 17, TextAnchor.MiddleCenter, Blanc);
                     ta.font = StyleRanch.Grasse; FabriqueUI.Etirer(ta.rectTransform);
-                    accepter.onClick.AddListener(() => { CommandesOeufs.Accepter(id); signatureCommandes = -1; });
+                    accepter.onClick.AddListener(() => { accepterAction(); signatureCommandes = -1; });
                     var refuser = Bouton(r, "Refuser", new Color(0.35f, 0.36f, 0.38f, 1f), 0f, 10f);
-                    FabriqueUI.Placer((RectTransform)refuser.transform, new Vector2(1f, 0f), new Vector2(-130f, 10f), new Vector2(100f, 30f));
-                    ((RectTransform)refuser.transform).pivot = new Vector2(1f, 0f);
+                    FabriqueUI.Placer((RectTransform)refuser.transform, new Vector2(0f, 0f), new Vector2(12f, 10f), new Vector2(110f, 32f));
+                    ((RectTransform)refuser.transform).pivot = new Vector2(0f, 0f);
                     var tr = FabriqueUI.Texte(refuser.transform, "Texte", Langue.T("Refuser"), 17, TextAnchor.MiddleCenter, Blanc);
                     tr.font = StyleRanch.Grasse; FabriqueUI.Etirer(tr.rectTransform);
-                    refuser.onClick.AddListener(() => { CommandesOeufs.Refuser(id); signatureCommandes = -1; });
+                    refuser.onClick.AddListener(() => { refuserAction(); signatureCommandes = -1; });
                 }
                 y += h + 10f;
             }
-            page.sizeDelta = new Vector2(0f, y);
+            page.sizeDelta = new Vector2(-LargeurDefilement, y);
         }
+
+        // Une ligne de texte d'une carte : sur UNE ligne, de « gauche » au bord droit moins « droite », en haut à « haut » ; trop longue,
+        // elle rapetisse jusqu'à « mini », puis finit par « … ».
+        static TextMeshProUGUI LigneCarte(RectTransform carte, string nom, string texte, float taille, float mini, TextAlignmentOptions alignement,
+                                          Color couleur, TMP_FontAsset police, float gauche, float haut, float droite, float hauteur)
+        {
+            var t = FabriqueUI.Texte(carte, nom, texte, Mathf.RoundToInt(taille), TextAnchor.UpperLeft, couleur);
+            if (police) t.font = police;
+            t.alignment = alignement == TextAlignmentOptions.Right ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.overflowMode = TextOverflowModes.Ellipsis;
+            t.enableAutoSizing = true;
+            t.fontSizeMax = taille;
+            t.fontSizeMin = mini;
+            var rt = t.rectTransform;
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.offsetMin = new Vector2(gauche, haut - hauteur);
+            rt.offsetMax = new Vector2(droite, haut);
+            return t;
+        }
+
+        static string Prix(int prix)
+        {
+            string s = Mathf.Abs(prix).ToString();
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (i > 0 && (s.Length - i) % 3 == 0) sb.Append(' ');
+                sb.Append(s[i]);
+            }
+            return (prix < 0 ? "-" : "") + sb + " $";
+        }
+
+        // La barre de défilement à droite d'une page qui défile (sa largeur, prise sur celle des cartes).
+        const float LargeurDefilement = 10f;
 
         // Le contenu d'une page qui défile à la molette (fait une fois : la page masque ce qui dépasse).
         static RectTransform ContenuDefilant(RectTransform page)
@@ -642,8 +885,16 @@ namespace Ranch
             contenu.anchorMin = new Vector2(0f, 1f);
             contenu.anchorMax = new Vector2(1f, 1f);
             contenu.pivot = new Vector2(0.5f, 1f);
-            contenu.anchoredPosition = Vector2.zero;
-            contenu.sizeDelta = Vector2.zero;
+            contenu.anchoredPosition = new Vector2(-LargeurDefilement / 2f, 0f);
+            contenu.sizeDelta = new Vector2(-LargeurDefilement, 0f);
+            // (2026-12-07, Benjamin : « je peux pas défiler les commandes ») la molette n'arrivait que sur les boutons (rien d'autre dans la
+            // page ne recevait la souris) : un fond invisible, sous les cartes, la reçoit partout dans la page
+            if (!page.GetComponent<Graphic>())
+            {
+                var fond = page.gameObject.AddComponent<Image>();
+                fond.color = Color.clear;
+                fond.raycastTarget = true;
+            }
             defile = page.gameObject.AddComponent<ScrollRect>();
             defile.content = contenu;
             defile.viewport = page;
@@ -652,6 +903,31 @@ namespace Ranch
             defile.movementType = ScrollRect.MovementType.Clamped;
             defile.scrollSensitivity = 30f;
             defile.inertia = false;
+            // la barre, à droite (pour voir qu'il y en a d'autres plus bas ; on l'attrape à la souris) ; seulement s'il faut défiler
+            var rail = StyleRanch.Arrondi(page, "Barre", new Color(1f, 1f, 1f, 0.08f), 4f);
+            rail.raycastTarget = true;
+            var rr = rail.rectTransform;
+            rr.anchorMin = new Vector2(1f, 0f); rr.anchorMax = new Vector2(1f, 1f); rr.pivot = new Vector2(1f, 0.5f);
+            rr.sizeDelta = new Vector2(6f, 0f);
+            rr.anchoredPosition = Vector2.zero;
+            var glissiere = FabriqueUI.Rect("Glissiere", rr);
+            FabriqueUI.Etirer(glissiere);
+            var poignee = StyleRanch.Arrondi(glissiere, "Poignee", Color.white, 4f);
+            poignee.raycastTarget = true;
+            FabriqueUI.Etirer(poignee.rectTransform);
+            var barre = rail.gameObject.AddComponent<Scrollbar>();
+            barre.direction = Scrollbar.Direction.BottomToTop;
+            barre.handleRect = poignee.rectTransform;
+            barre.targetGraphic = poignee;
+            var teintes = barre.colors;
+            teintes.normalColor = new Color(1f, 1f, 1f, 0.35f);
+            teintes.highlightedColor = new Color(1f, 1f, 1f, 0.6f);
+            teintes.pressedColor = new Color(1f, 1f, 1f, 0.8f);
+            teintes.selectedColor = teintes.normalColor;
+            teintes.fadeDuration = 0.08f;
+            barre.colors = teintes;
+            defile.verticalScrollbar = barre;
+            defile.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             return contenu;
         }
 

@@ -322,7 +322,7 @@ namespace Ranch
             MessageDuLendemain();
             // (l'ancien message du 2e poulailler n'est plus envoyé : 2026-11-27, Benjamin : un seul message, aux 2 enclos, pâturages ou poulaillers)
             MessagePaturage();
-            EcranTelephone.Notifier(!sorti && (UnMessageNonLu || CommandesOeufs.NouvelleOffre));
+            EcranTelephone.Notifier(!sorti && (UnMessageNonLu || CommandesOeufs.NouvelleOffre || CommandesBetes.NouvelleOffre));
 
             var clavier = Keyboard.current;
             if (clavier != null && clavier[reglages.toucheTelephone].wasPressedThisFrame) Basculer();

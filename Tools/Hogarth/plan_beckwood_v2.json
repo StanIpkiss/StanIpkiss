@@ -1,0 +1,40 @@
+{
+  "tableaux": [
+    { "nom": "1 · Entretenir le ranch", "categorie": "Entretenir le ranch", "icon": "🌾", "x": 100, "y": -330,
+      "intro": ["S'occuper des bêtes avec des gestes satisfaisants."] },
+    { "nom": "2 · Acheter", "categorie": "Acheter", "icon": "🛒", "x": 360, "y": -330,
+      "sujetsEnPlus": [ { "titre": "Dans ton Milanote", "icone": "📝", "phrase": "Ce que tu avais noté dans la planche Acheter.", "notes": [
+        { "titre": "Prix des bovins", "lignes": ["Taureau 3 100 $ · Vache 2 000 $", "Veau mâle 500 $ · Veau femelle 300 $"], "statut": "gdd" },
+        { "titre": "Boutiques prévues", "lignes": ["Quincaillerie · Sellerie", "Agricole · Vêtements"], "statut": "gdd" },
+        { "titre": "Le foin", "lignes": ["Prix d'achat · Conservation", "Valeur nutritive"], "statut": "gdd" }
+      ] } ] },
+    { "nom": "3 · Élever", "categorie": "Élever", "icon": "🐄", "x": 620, "y": -330 },
+    { "nom": "4 · Vendre", "categorie": "Vendre", "icon": "💰", "x": 880, "y": -330 },
+    { "nom": "5 · Automatiser", "categorie": "Automatiser", "icon": "⚙️", "x": 1140, "y": -330 },
+    { "nom": "L'univers", "categorie": "L'univers", "icon": "🤠", "x": 100, "y": 90 },
+    { "nom": "Le social", "categorie": "Le social", "icon": "🤝", "x": 360, "y": 90,
+      "sujetsEnPlus": [ { "titre": "Système social (Milanote)", "icone": "📝", "phrase": "Ta planche « Système social », encore vide.", "notes": [
+        { "titre": "Trois parties", "lignes": ["Statut social · Relations · PNJ"], "statut": "gdd" },
+        { "titre": "Négocier", "lignes": ["Deal : négociation réussie", "Pas de deal : échouée, puis conséquence"], "statut": "gdd" }
+      ] } ] },
+    { "nom": "Grandir", "categorie": "Grandir", "icon": "📈", "x": 620, "y": 90 },
+    { "nom": "Le style du jeu", "categorie": "Le style du jeu", "icon": "🎨", "x": 880, "y": 90 }
+  ],
+  "legende": { "x": 1140, "y": -900 },
+  "notes": [
+    { "titre": "Beckwood", "statut": "gdd", "x": 100, "y": -900, "w": 420, "lignes": [
+      "Ton ranch grandit, en affaires et en ville.",
+      "L'argent seul ne te protège pas." ] },
+    { "titre": "Ta vision", "statut": "gdd", "x": 580, "y": -900, "w": 420, "lignes": [
+      "Créer un empire et le protéger.",
+      "Grandir, protéger, être puissant en ville." ] },
+    { "titre": "Construire", "statut": "gdd", "x": 100, "y": -700, "w": 340, "lignes": [
+      "Élever, vendre, ouvrir des commerces.", "Plus tu as, plus tu es une cible." ] },
+    { "titre": "Protéger", "statut": "gdd", "x": 490, "y": -700, "w": 340, "lignes": [
+      "Défendre ton troupeau, choisir tes alliés.", "Mauvaise réputation : plus d'affaires." ] },
+    { "titre": "Corrompre", "statut": "gdd", "x": 880, "y": -700, "w": 340, "lignes": [
+      "Payer, menacer, rendre une faveur.", "Plus vite, mais tu dois des faveurs." ] },
+    { "texte": "LA BOUCLE DU JEU   ·   entretenir → acheter → élever → vendre → automatiser", "x": 100, "y": -440, "w": 1240 },
+    { "texte": "AUTOUR DE LA BOUCLE", "x": 100, "y": -20, "w": 1000 }
+  ]
+}

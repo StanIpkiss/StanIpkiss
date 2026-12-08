@@ -41,6 +41,15 @@ namespace Ranch
             Cursor.visible = false;
         }
 
+        // Pose la caméra à un endroit, dans une direction (points de vue d'une scène d'essai) : la souris repart de là.
+        public void Placer(Vector3 position, Quaternion rotation)
+        {
+            transform.SetPositionAndRotation(position, rotation);
+            Vector3 angles = rotation.eulerAngles;
+            lacet = angles.y;
+            tangage = angles.x > 180f ? angles.x - 360f : angles.x;
+        }
+
         void OnDestroy()
         {
             Cursor.lockState = CursorLockMode.None;

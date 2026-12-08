@@ -1,0 +1,96 @@
+{"categories":[
+{"titre":"Vendre","colonnes":[
+{"titre":"Les commandes au téléphone","notes":[
+{"titre":"Le téléphone sonne","lignes":["Deux bips, l'icône du téléphone qui bat","Une pastille sur l'appli « Commandes »","Les offres arrivent de 7 h à 18 h"],"statut":"jeu"},
+{"titre":"Une carte par offre","lignes":["Le client et les étoiles de la mission","En gros « 12 œufs » et, en or, le total","Le temps pour livrer","« Refuser » / « Accepter »"],"statut":"jeu"},
+{"titre":"Toujours trois offres","lignes":["Une 1★, une 2★ et une 3★ attendent en même temps","Le joueur choisit selon ce qu'il a","Une offre partie : la suivante du même niveau arrive un peu plus tard","Pas acceptée à temps : elle s'en va"],"statut":"jeu"},
+{"titre":"Les étoiles","lignes":["Elles disent la difficulté et la récompense","1★ : peu de marchandise, temps large","3★ : plus de marchandise, temps plus serré, mieux payée","Chaque client peut donner les trois niveaux"],"statut":"jeu"},
+{"titre":"La distance","lignes":["Elle ajoute le trajet au délai","Elle ajoute un bonus au prix","Elle ne change pas les étoiles"],"statut":"jeu"},
+{"titre":"Œufs et bêtes, même appli","lignes":["Les commandes acceptées en haut","Puis les offres, de 1★ à 3★"],"statut":"jeu"}
+]},
+{"titre":"Livrer les œufs","notes":[
+{"titre":"Les clients des œufs","lignes":["Mme Parker, la voisine la plus proche du ranch","Les familles du quartier résidentiel, une par maison","Épicerie, boulangerie, café, supérette, pizzeria, saloon","Stockman Diner, Mint Bar, motel, fast-food, Grand Hotel, coopérative"],"statut":"jeu"},
+{"titre":"Accepter","lignes":["Un objectif : « Livrer 12 œufs : L'épicerie, avant 16:00 »","Marqué sur la boussole","Une caisse de livraison posée devant chez le client"],"statut":"jeu"},
+{"titre":"Déposer","lignes":["Panier en main, [E] sur la caisse","Les œufs y vont, au plus ce qui reste","Plusieurs passages possibles"],"statut":"jeu"},
+{"titre":"Livrée à l'heure","lignes":["Payée : œufs × prix, le son de la vente","+3 de renommée","L'objectif se coche"],"statut":"jeu"},
+{"titre":"Ratée","lignes":["Les œufs déjà livrés sont payés","−2 de renommée","L'objectif passe en rouge","Le client reste"],"statut":"jeu"},
+{"titre":"Commandes gardées par les Hill","lignes":["Rien ne l'annonce : seul un prix un peu plus haut la trahit","Plus souvent sur les missions 3★","Deux Hill postés entre la caisse et la rue","Vu : racket, poursuite, bagarre"],"statut":"jeu"},
+{"titre":"Passer sans se faire voir","lignes":["Une 2e caisse derrière le bâtiment, montrée par la boussole","Accroupi : on se fait voir deux fois moins loin","Rien de solide entre eux et toi : ils te voient"],"statut":"jeu"},
+{"titre":"Sans commande","lignes":["Reed Feed rachète les œufs des paniers, à tout moment"],"statut":"jeu"}
+]},
+{"titre":"Vendre ses bêtes en commande","notes":[
+{"titre":"Les acheteurs","lignes":["L'abattoir et la boucherie Miller, au parc de vente","Le ranch du fleuve","Le ranch des Reed","Jamais les Hill : ce sont tes rivaux"],"statut":"jeu"},
+{"titre":"Ce qu'ils demandent","lignes":["Abattoir : des bêtes adultes, plus lourdes en 2★ et 3★","Boucherie : bêtes de boucherie ou d'exception","Ranchs : vache, génisses de qualité, taureau reproducteur","Chaque demande : quelle bête, combien, âge, santé, poids, qualité"],"statut":"jeu"},
+{"titre":"Le parc d'engraissement","lignes":["Achète des veaux sevrés de 6 à 10 mois","Vente rapide, moins chère","Pas encore sur la carte"],"statut":"valide"},
+{"titre":"Accepter","lignes":["Un objectif : « Livrer 2 génisses : Le ranch du fleuve, avant 18:00 »","La boussole montre l'enclos de livraison du client","Chez les ranchs, l'éleveur attend à l'enclos"],"statut":"jeu"},
+{"titre":"Livrer, c'est vendre à l'acheteur","lignes":["Lâcher les bêtes dans son enclos : rien n'est compté","Parler à l'acheteur : « Voir les bêtes »","Son menu de vente a une colonne « Commande »"],"statut":"jeu"},
+{"titre":"La colonne « Commande »","lignes":["Chaque exigence en vert ou en rouge","Une bête qui convient y est vendue, payée tout de suite","Une bête qui ne convient pas se vend au prix normal, hors commande","L'éleveur n'achète que ce qu'il a commandé"],"statut":"jeu"},
+{"titre":"Le bilan","lignes":["Complète à l'heure : +4 de renommée","Heure passée : les bêtes vendues restent payées","Heure passée : −2 de renommée, objectif en rouge"],"statut":"jeu"}
+]},
+{"titre":"Le van à bêtes","notes":[
+{"titre":"L'atteler","lignes":["Véhicule arrêté, près de l'attelage : [E] l'accroche","N'importe quel véhicule peut le tirer","[E] le décroche"],"statut":"jeu"},
+{"titre":"La porte","lignes":["Viser la porte, [E] : elle descend en rampe","Elle ne se ferme pas sur une bête qui passe"],"statut":"jeu"},
+{"titre":"Charger une bête","lignes":["La bête suit le joueur","Viser une place : un cerne jaune au plancher","[E] « Mettre X dans cette place »","Elle y va seule et monte la rampe, mains libres"],"statut":"jeu"},
+{"titre":"Deux places","lignes":["Deux couloirs côte à côte"],"statut":"jeu"},
+{"titre":"Décharger","lignes":["[E] sur la bête : « Faire sortir X »","Elle recule jusqu'au sol","Puis elle suit le joueur"],"statut":"jeu"},
+{"titre":"Un cheval aussi","lignes":["Mené à la longe : « Faire monter X dans la remorque »","L'acheteur de chevaux le voit dans le van garé près de lui"],"statut":"jeu"},
+{"titre":"Plus tard","lignes":["Un véhicule à part qui prend plus de bêtes","Jamais de camion"],"statut":"valide"}
+]},
+{"titre":"Le parc de vente","notes":[
+{"titre":"Où","lignes":["Au sud de Beckwood, entre la route du tour de la ville et la rivière","Une route d'entrée, une cour goudronnée","Des places de parking"],"statut":"jeu"},
+{"titre":"Ce qu'il y a","lignes":["La boucherie Miller à l'ouest","L'abattoir à l'est : bureau et hangar","Un enclos de vente devant chacun","Une aire de chargement hachurée devant chaque enclos"],"statut":"jeu"},
+{"titre":"L'enclos de vente","lignes":["On y mène ses bêtes et on les lâche","Elles y restent","Elles n'en sortent qu'au licol ou au lasso"],"statut":"jeu"},
+{"titre":"Le boucher","lignes":["Paie la qualité : paliers Supérieur et Excellent","Regarde santé, poids, âge, qualité d'élevage","Refuse une bête qui n'atteint aucun palier"],"statut":"jeu"},
+{"titre":"L'abattoir","lignes":["Prend toute bête","Paie au kilo, prix bas","Ne regarde pas la qualité"],"statut":"jeu"},
+{"titre":"Le menu de vente","lignes":["Tes bêtes, chacune avec son verdict et son prix","Ta bête face à chaque palier, en vert ou en rouge","On choisit le palier atteint auquel vendre"],"statut":"jeu"},
+{"titre":"Vendre","lignes":["« Vendre Gaston ? » Oui / Non","Le son de la caisse, le gain qui monte","Des pièces qui sautent"],"statut":"jeu"}
+]}
+]},
+{"titre":"Grandir","colonnes":[
+{"titre":"La renommée","notes":[
+{"titre":"Une seule valeur","lignes":["De 0 (personne) à 100","À quel point toute la ville te connaît","Une par joueur"],"statut":"jeu"},
+{"titre":"La barre à l'écran","lignes":["Apparaît quelques secondes quand elle change","Rail en or avec le nom des rangs","L'écart en vert ou en rouge"],"statut":"jeu"},
+{"titre":"L'appli Réputation","lignes":["Dans le téléphone : « 34 / 100 » et le rang en grand","« Prochain palier : Quelqu'un à 40 (encore 6) »","Le respect de chaque clan en dessous"],"statut":"jeu"},
+{"titre":"Ce qui la fait monter","lignes":["Commande d'œufs livrée : +3","Commande de bêtes livrée : +4","Acheter un commerce","Gagner une bagarre : +1"],"statut":"jeu"},
+{"titre":"Ce qui la fait baisser","lignes":["Commande d'œufs ratée : −2","Commande de bêtes ratée : −2"],"statut":"jeu"},
+{"titre":"Les rangs","lignes":["Inconnu (0), Un nom (20), Quelqu'un (40)","Une figure (60), Le boss (80)"],"statut":"jeu"},
+{"titre":"La progression","lignes":["En cours de définition par Benjamin"],"statut":"valide"}
+]},
+{"titre":"Le plafond, les clients","notes":[
+{"titre":"Pas plus que ce que tu possèdes","lignes":["Les missions font monter la renommée jusqu'au plafond","Seul ce que tu possèdes fait monter le plafond"],"statut":"jeu"},
+{"titre":"Ce qui monte le plafond","lignes":["Les terrains : plus ils sont grands, plus ça compte","Poulaillers, grange, carrière, écurie","Propriétés et commerces achetés","Employés et bêtes"],"statut":"jeu"},
+{"titre":"Au plafond","lignes":["Rail grisé au-delà, un cadenas à la limite","Un gain fait trembler le cadenas","Une perte descend toujours"],"statut":"jeu"},
+{"titre":"Clients à renommée minimum","lignes":["Chaque client a la renommée qu'il faut pour commander","Certains demandent aussi un permis"],"statut":"jeu"},
+{"titre":"Un nouveau client t'écrit","lignes":["Un message au téléphone dès qu'il s'ouvre","« On entend parler de vos œufs : on aimerait vous en commander. »","« On entend parler de vos bêtes : on aimerait vous en acheter. »","Sa première offre passe avant les autres"],"statut":"jeu"},
+{"titre":"Assez connu","lignes":["Dès 40 de renommée : plus de missions 1★","Seulement des 2★ et des 3★","Une 1★ déjà acceptée se livre quand même"],"statut":"jeu"}
+]},
+{"titre":"Le bureau du comté","notes":[
+{"titre":"Ruth Calloway","lignes":["L'employée du comté, devant le City Hall","Ouverte aux heures des marchands","« Voir les permis » ouvre le guichet"],"statut":"jeu"},
+{"titre":"Le guichet","lignes":["Chaque permis a son prix et sa renommée minimum","Refusé : « Déjà à toi » ou « Il faut … de renommée »","Payé : le permis est délivré"],"statut":"jeu"},
+{"titre":"Permis de vente alimentaire","lignes":["Demandé par le motel, le fast-food et le Grand Hotel"],"statut":"jeu"},
+{"titre":"Licence de grossiste","lignes":["Demandée par la coopérative","La coopérative : les plus grosses commandes d'œufs"],"statut":"jeu"},
+{"titre":"Renommée ET permis","lignes":["Pour ces clients, la renommée ne suffit pas","Il faut aussi le permis"],"statut":"jeu"},
+{"titre":"Le client qui attend un permis","lignes":["T'écrit une fois au téléphone : « … c'est la loi. »","« Ça se demande au bureau du comté. »","Il devient un contact"],"statut":"jeu"}
+]},
+{"titre":"Acheter des terrains","notes":[
+{"titre":"L'agence des Fox","lignes":["La secrétaire des Fox ouvre la carte de l'agence","Les terrains à vendre mis en avant","Fiche : photo, taille, surface, prix, « Acheter »"],"statut":"jeu"},
+{"titre":"Les piquets","lignes":["Des piquets sur un terrain : il est à vendre","Un terrain clôturé n'a plus de piquets"],"statut":"jeu"},
+{"titre":"Prix selon le respect des Fox","lignes":["Ennemi +100 %, mal vu +50 %","Apprécié −25 %, allié −40 %","Les Fox ne refusent jamais de vendre"],"statut":"jeu"},
+{"titre":"Un terrain acheté","lignes":["Une petite maison sort du sol, avec un lit et un PC","Posée sur la place la plus plate","Un seul stock pour toutes tes propriétés"],"statut":"jeu"},
+{"titre":"Les pâturages","lignes":["Chez le vendeur de pâturages, 4 niveaux","12 × 10 m (3 bêtes) 300 $ ; 20 × 16 m (8) 1 200 $","26 × 20 m (12) 2 000 $ ; 32 × 24 m (18) 2 600 $","Livrés au stock du PC, posés depuis le PC"],"statut":"jeu"},
+{"titre":"Grange et poulaillers","lignes":["Chez Reed : la grange compacte, 150 $","Chez Reed : les poulaillers, en 3 tailles","Posés depuis le PC"],"statut":"jeu"},
+{"titre":"Sur la carte du téléphone","lignes":["À toi : en orange","À vendre : en bleu-vert","« Y aller » pose un repère sur la boussole"],"statut":"jeu"},
+{"titre":"Tout finit par s'acheter","lignes":["Le joueur doit toujours pouvoir finir par acheter tous les terrains","Rien ne lui est fermé pour de bon"],"statut":"valide"}
+]},
+{"titre":"Acheter des commerces","notes":[
+{"titre":"Local à louer","lignes":["Pancarte « À LOUER » sur la façade","Un agent des Fox attend devant"],"statut":"jeu"},
+{"titre":"Choisir ce qu'il devient","lignes":["« Voir les commerces possibles »","« Que devient ce local ? » : une carte par type, chacune son prix","Un seul prix, local compris","Le prix suit le respect chez les Fox"],"statut":"jeu"},
+{"titre":"Signer","lignes":["L'acte de vente : signer à la souris","« Effacer » pour recommencer, « Valider »","Échap : rien n'est acheté"],"statut":"jeu"},
+{"titre":"Il est à toi","lignes":["La caméra montre la façade","L'enseigne prend ton nom : « BAR MORGAN »","La renommée monte","L'agent s'en va à pied"],"statut":"jeu"},
+{"titre":"La recette","lignes":["Des clients entrent, flânent, paient au comptoir (8 h – 20 h)","L'argent entre dans la caisse","[E] sur la caisse : dans ton porte-monnaie"],"statut":"jeu"},
+{"titre":"Les employés","lignes":["2 au plus par boutique","Le commerçant d'un commerce racheté travaille pour toi","Des candidats à embaucher","Personne au comptoir : pas de recette"],"statut":"jeu"},
+{"titre":"La paie","lignes":["Un salaire dû chaque jour","« Payer » ou « Paie auto »","Le PC de la boutique : la semaine, les employés, le recrutement"],"statut":"jeu"},
+{"titre":"À venir","lignes":["La renommée décide si on peut acheter : plus c'est gros, plus il faut être connu","Gérer toutes ses boutiques depuis le PC de la maison"],"statut":"valide"}
+]}
+]}
+]}

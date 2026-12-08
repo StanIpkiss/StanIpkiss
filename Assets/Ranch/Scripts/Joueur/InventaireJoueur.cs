@@ -97,13 +97,28 @@ namespace Ranch
             var objet = EnMain;
             if (!ReferenceEquals(objet, dernierEnMain))
             {
-                NoterEnMain($"en main : {NomPour(dernierEnMain)} → {NomPour(objet)} (case {caseEnMain + 1})");
+                // (2026-12-08, Benjamin : « quand je veux prendre les œufs, le panier disparaît » ; le journal montrait « panier → rien » sans
+                // dire pourquoi) : ce qui a quitté la main dit son dernier mouvement et qui l'a fait, s'il est encore dans une case, ou détruit
+                string pourquoi = "";
+                if (dernierEnMain is ObjetTenu parti)
+                    pourquoi = !parti ? " | l'ancien objet a été DÉTRUIT"
+                        : $" | l'ancien est {(System.Array.IndexOf(cases, dernierEnMain) is int k && k >= 0 ? $"dans la case {k + 1}" : "SORTI DE L'INVENTAIRE")}, son dernier mouvement : {parti.DerniereAction}";
+                else if (dernierEnMain != null && System.Array.IndexOf(cases, dernierEnMain) < 0) pourquoi = " | l'ancien est SORTI DE L'INVENTAIRE";
+                NoterEnMain($"en main : {NomPour(dernierEnMain)} → {NomPour(objet)} (case {caseEnMain + 1}){pourquoi}");
                 dernierEnMain = objet;
                 etatEnMain = null;
             }
+            // le début et la fin d'un mini-jeu (le ramassage des œufs…), avec l'état de l'objet en main et ce qui le cache à la caméra
+            bool miniJeu = mains.MiniJeuEnCours;
+            if (miniJeu != miniJeuNote)
+            {
+                miniJeuNote = miniJeu;
+                NoterEnMain($"{(miniJeu ? "DÉBUT" : "fin")} d'un mini-jeu | en main : {NomPour(objet)} (case {caseEnMain + 1}){(objet is ObjetTenu t0 && t0 ? $", {VueDe(t0)}" : "")}");
+            }
             var o = objet as ObjetTenu;
             string probleme = null;
-            if (o)
+            if (objet is ObjetTenu detruit && !detruit) probleme = "DÉTRUIT (toujours dans sa case)";
+            else if (o)
             {
                 var rendus = o.GetComponentsInChildren<Renderer>(false);
                 int actifs = 0;
@@ -116,17 +131,51 @@ namespace Ranch
                 else if (o.transform.parent != mains.PointDeTenue) probleme = $"ACCROCHÉ AILLEURS que le point de tenue (parent « {(o.transform.parent ? o.transform.parent.name : "aucun")} »)";
                 else if (actifs == 0) probleme = $"AUCUN RENDU ACTIF ({rendus.Length} rendus)";
                 else if (ecran.z < 0.05f || ecran.x < 0f || ecran.x > 1f || ecran.y < 0f || ecran.y > 1f) probleme = $"HORS DE L'IMAGE (écran {ecran.x:0.00}, {ecran.y:0.00}, profondeur {ecran.z:0.00})";
+                else if (o.transform.lossyScale.x < 0.5f || o.transform.lossyScale.x > 2f) probleme = $"MAUVAISE TAILLE (échelle {o.transform.lossyScale.x:0.###})";
+                // (au ramassage : la paille, le nid, un mur…)
+                else if (mains.MiniJeuEnCours && Devant(o, cam) is string devant) probleme = $"CACHÉ DERRIÈRE « {devant} »";
             }
             string etat = probleme ?? "";
             if (etat == (etatEnMain ?? "")) return;
             bool premier = etatEnMain == null;
             etatEnMain = etat;
+            if (!o) { if (probleme != null) NoterEnMain($"objet en main {probleme} | mini-jeu {mains.MiniJeuEnCours}"); return; }
             if (probleme == null) { if (!premier) NoterEnMain($"{o.Nom} : de nouveau visible en main"); return; }
             Vector3 local = o.transform.localPosition;
             NoterEnMain($"{o.Nom} {probleme} | actif {o.gameObject.activeInHierarchy}, en main {o.EnMain}, position locale ({local.x:0.00}, {local.y:0.00}, {local.z:0.00}), " +
                         $"point de tenue {(mains.PointDeTenue ? mains.PointDeTenue.localPosition.ToString("F2") : "aucun")} | mini-jeu {mains.MiniJeuEnCours}, " +
                         $"véhicule {(mains.Vehicule ? "oui" : "non")}, monture {(mains.Monture ? "oui" : "non")} | joueur ({transform.position.x:0},{transform.position.z:0}) " +
                         $"| DERNIER MOUVEMENT : {o.DerniereAction}");
+        }
+
+        bool miniJeuNote;
+
+        // Ce qui est entre la caméra et le centre de l'objet tenu (un mur, la paille du nid…) ; null : rien, on le voit.
+        static string Devant(ObjetTenu o, Camera cam)
+        {
+            if (!cam) return null;
+            var rendus = o.GetComponentsInChildren<Renderer>(false);
+            if (rendus.Length == 0) return null;
+            var bornes = rendus[0].bounds;
+            foreach (var r in rendus) bornes.Encapsulate(r.bounds);
+            Vector3 depart = cam.transform.position, vers = bornes.center - depart;
+            foreach (var impact in Physics.RaycastAll(depart, vers.normalized, vers.magnitude, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (impact.collider.transform.IsChildOf(o.transform) || impact.collider.transform.IsChildOf(cam.transform.root)) continue;
+                return $"{impact.collider.name}, à {impact.distance:0.00} m de la caméra ; le centre de l'objet à {vers.magnitude:0.00} m";
+            }
+            return null;
+        }
+
+        // Où est l'objet pour la caméra (pour le journal) : sa place, sa taille, ce qui le cache.
+        string VueDe(ObjetTenu o)
+        {
+            var cam = mains.PointDeTenue ? mains.PointDeTenue.GetComponentInParent<Camera>() : null;
+            if (!cam) cam = Camera.main;
+            Vector3 ecran = cam ? cam.WorldToViewportPoint(o.transform.position) : Vector3.zero;
+            return $"actif {o.gameObject.activeInHierarchy}, en main {o.EnMain}, parent « {(o.transform.parent ? o.transform.parent.name : "aucun")} », " +
+                   $"échelle {o.transform.lossyScale.x:0.###}, écran ({ecran.x:0.00}, {ecran.y:0.00}, profondeur {ecran.z:0.00}), " +
+                   $"caché par : {Devant(o, cam) ?? "rien"} | dernier mouvement : {o.DerniereAction}";
         }
 
         static string NomPour(object o) => o == null ? "rien" : o is Panier p ? $"panier ({p.Oeufs} œufs)" : o is IObjetInventaire i ? i.Type.ToString() : o.ToString();
@@ -183,7 +232,8 @@ namespace Ranch
             // Les modèles servent à créer les objets achetés : sans eux, l'achat (ou le chargement) échoue.
             if (!modeleSeau) Debug.LogError("Ranch : InventaireJoueur n'a pas de modèle de seau. " +
                                             "Menu « Ranch > Mettre à jour les prefabs et les scènes ».", this);
-            if (!modeleBonbonne) Debug.LogError("Ranch : InventaireJoueur n'a pas de modèle de bonbonne. " +
+            var r = reglages ? reglages : ReglagesRanch.Charges;
+            if (!modeleBonbonne && !(r && r.modeleBonbonne)) Debug.LogError("Ranch : InventaireJoueur n'a pas de modèle de bonbonne. " +
                                                 "Menu « Ranch > Mettre à jour les prefabs et les scènes ».", this);
             RetrouverBarre();
         }
@@ -380,6 +430,7 @@ namespace Ranch
                 reglages ? reglages.ImageMangeoire(ReglagesRanch.RangMangeoire(objet.Type)) : null,
             TypeObjet.CoffrePetit or TypeObjet.Coffre or TypeObjet.CoffreGrand =>
                 reglages ? reglages.ImageCoffre(ReglagesRanch.RangCoffre(objet.Type)) : null,
+            TypeObjet.Poule => reglages ? reglages.imagePoule : null,
             _ => null,
         };
 
@@ -499,8 +550,23 @@ namespace Ranch
         // Null si le modèle manque (signalé au lancement).
         public Recipient NouveauRecipient(TypeObjet type)
         {
+            if (type == TypeObjet.Bonbonne && !modeleBonbonne) PreparerModeleBonbonne();
             Recipient modele = type == TypeObjet.Bonbonne ? modeleBonbonne : modeleSeau;
             return modele ? modele.Copier() : null;
+        }
+
+        // (2026-12-08, Benjamin : « la bonbonne, je peux pas l'acheter, elle ne va pas dans mon inventaire ») : le prefab Joueur n'a pas de
+        // bonbonne cachée (modeleBonbonne vide), l'achat était rendu. Sa bonbonne cachée, prête, est alors faite une fois depuis le prefab
+        // des réglages (Prefabs/Objets/Bonbonne), au point de tenue des mains comme le seau de départ.
+        void PreparerModeleBonbonne()
+        {
+            var r = reglages ? reglages : ReglagesRanch.Charges;
+            if (!r || !r.modeleBonbonne) return;
+            var parent = mains ? mains.PointDeTenue : modeleSeau ? modeleSeau.transform.parent : null;
+            var cachee = Instantiate(r.modeleBonbonne, parent);
+            cachee.name = r.modeleBonbonne.name;
+            cachee.Ranger();
+            modeleBonbonne = cachee;
         }
 
         bool NouvelleBrouettePossible

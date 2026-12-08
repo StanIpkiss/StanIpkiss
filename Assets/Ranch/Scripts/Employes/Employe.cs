@@ -38,8 +38,8 @@ namespace Ranch
         int jourPaye = -1;
 
         // ───── La LOYAUTÉ envers le joueur (2026-11-18, Benjamin ; règles revues le 2026-11-22 ; Docs/Employes.md) ─────
-        // À l'embauche : son trait Loyauté (CaracterePnj.loyaute). Ensuite : − pour une journée pas payée (une journée payée ne rapporte
-        // rien), + pour une prime (une au plus tous les « joursEntrePrimes » jours). À partir de seuilVerrouLoyaute (80) elle est VERROUILLÉE
+        // À l'embauche : son trait Loyauté (CaracterePnj.loyaute). Ensuite : une journée payée ou pas payée ne change rien (2026-12-07),
+        // + pour une prime (une au plus tous les « joursEntrePrimes » jours). À partir de seuilVerrouLoyaute (80) elle est VERROUILLÉE
         // (ne descend plus jamais). Chaque matin (au changement de jour) :
         //   - à seuilDemissionPossible (25) ou moins, il peut DÉMISSIONNER (chance de chanceDemissionAuSeuil à chanceDemissionAZero) ;
         //   - à seuilRaleLoyaute (50) ou moins, il peut RÂLER : il ne travaille pas de la journée, même payé (chanceRaleAuSeuil → chanceRaleAZero).
@@ -109,14 +109,14 @@ namespace Ranch
             return true;
         }
 
-        // Chaque jour qui passe : la journée finie pas payée coûte de la loyauté ; puis, le matin, il peut démissionner ou râler.
+        // Chaque jour qui passe : le matin, il peut démissionner ou râler (selon sa loyauté).
         void Update()
         {
             if (!Recrute || !temps) return;
             if (jourCompte < 0) jourCompte = Jour;
             while (jourCompte < Jour && Recrute)
             {
-                if (jourPaye != jourCompte) ChangerLoyaute(-reglages.perteLoyauteJourNonPaye, $"jour {jourCompte} PAS payé");
+                // (2026-12-07, Benjamin : une journée pas payée ne coûte plus de loyauté, « je trouve pas ça utile »)
                 jourCompte++;
                 if (DecideDeDemissionner()) { Demissionner(); break; }
                 DecideDeRaler(jourCompte);
@@ -601,7 +601,18 @@ namespace Ranch
                     if (e == this) break;
                     if (e.Recrute) rang++;
                 }
-                Vector3 point = MaisonDe(poste).TransformPoint(new Vector3(-1.5f + rang * 1.2f, 0f, 4.5f));
+                var maisonDuPc = MaisonDe(poste);
+                Vector3 point;
+                // (2026-12-08, Benjamin : « quand je suis dans la cabane, les employés me bloquent et je ne peux plus sortir ») : la petite
+                // maison n'a pas de PorteMaison, le point se calculait depuis le PC (4,5 m devant l'écran) et tombait PILE dans l'ouverture
+                // de la porte (x de -0,6 à 0,6 ; employés à -0,5 et 0,7). Maintenant : devant la façade (+Z de la maison), À GAUCHE de la
+                // porte, à 0,8 m de son emprise : le passage reste libre.
+                if (maisonDuPc.GetComponent<Deplacable>() is { } d)
+                {
+                    var local = new Vector3(d.CentreEmprise.x - 2.2f - rang * 1.2f, 0f, d.CentreEmprise.y + d.Emprise.y / 2f + 0.8f);
+                    point = maisonDuPc.position + Quaternion.Euler(0f, maisonDuPc.eulerAngles.y, 0f) * local;
+                }
+                else point = maisonDuPc.TransformPoint(new Vector3(-1.5f + rang * 1.2f, 0f, 4.5f));
                 point.y = transform.position.y;
                 return point;
             }
@@ -610,8 +621,11 @@ namespace Ranch
         // La maison du PC : le plus petit parent du PC qui contient la porte de la maison (2026-11-27, Benjamin : « il s'en va… est-ce
         // qu'il sait où est le terrain ? » : c'était transform.root, juste dans la scène d'essai où la maison est à la racine ; dans la carte,
         // la racine est un grand objet de la carte, et le point « devant la maison » tombait ailleurs). Sans porte : le PC lui-même.
+        // D'abord le plus petit parent déplaçable au PC (la maison elle-même : la petite maison n'a pas de PorteMaison, 2026-12-08).
         static Transform MaisonDe(PosteDeGestion poste)
         {
+            for (var t = poste.transform; t; t = t.parent)
+                if (t.GetComponent<Deplacable>() && !t.GetComponent<Paturage>()) return t;
             for (var t = poste.transform; t; t = t.parent)
                 if (t.GetComponentInChildren<PorteMaison>(true)) return t;
             return poste.transform;

@@ -1,6 +1,6 @@
 # Système : les assets d'extérieur (pierres, cactus, sapins, herbe, sols, saisons, vent)
 
-Relu le 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-12-08 (forêt des collines : essai des faux sapins et de la canopée ; le reste relu le 2026-11-12).
 
 | Quoi | Où |
 |---|---|
@@ -121,6 +121,39 @@ Prefabs et matériaux créés s'ils manquent, **jamais écrasés** (« Ranch > O
 - « Ranch > Carte > Supprimer les sapins sur les routes et trottoirs » (`SapinsSurLesRoutes.cs`) : supprime les sapins du groupe « Mobilier », des jardins et ceux dont le pied repose sur une voie (collider nommé route, rue, trottoir, street, avenue, parking…). Copie de la scène avant, Ctrl+Z ; refait ensuite les feuilles mortes.
 - « Ranch > Carte > Retirer tous les arbres du désert » (`ArbresHorsDuDesert.cs`) : tout sapin dans le désert (zone « Territoire des Reed — désert », sinon sable et roche rouge) : arbres et détails du terrain, objets en `Ranch/Sapin`, capsules. Copie dans `Sauvegardes/ArbresDesert_<date>/`.
 - « Ranch > Carte > Gomme à arbres » (`Editor/Outils/GommeArbres.cs`).
+
+### Forêt des collines (2026-12-08, voir `Docs/Performances.md`)
+
+- Demandes de Benjamin : enlever les sapins des **collines non jouables** (plus de 20 m hors de la zone jouable, `HorsZoneFinale` ; murs
+  invisibles à 18 m) et les remplacer par un effet « beau mais qui ne coûte pas » ; **rien dans la zone jouable** ; pas d'effet bon marché
+  « au pied des collines : on peut voir ça de près » ; « il en faudrait beaucoup plus, sinon les montagnes seront nues ».
+- **Ce qui est fait** : les sapins des collines quittent le terrain `Relief` et sont dessinés par `ForetDesCollines` (`Scripts/Systeme`,
+  `[ExecuteAlways]`, aussi dans la vue Scene), à partir des données `Genere/Carte/ForetCollines.asset` (`ForetDesCollinesDonnees`) :
+  - **au pied** (20 à 150 m du bord, `ForetCollines.DebutCanopee`) : les vrais sapins (prefabs `…_Terrain`, mêmes niveaux de détail aux
+    mêmes distances, même vent, saisons, neige), **dessinés en série** (`Graphics.RenderMeshInstanced`, par cases de 32 m : une case est vue
+    ou pas et change de niveau d'un coup). Copie de chaque matériau faite au lancement (`enableInstancing`) : les réglages des vrais comptent ;
+  - **au-delà** : la **canopée** : un cône par sapin (2 formes : lisière, forêt × 4 teintes, dessinés en série) et une nappe à grandes
+    facettes (morceaux de 96 m) qui sort du sol là où les sapins sont serrés, entre 138 et 156 m parmi les sapins du pied. Shader
+    `Ranch/ForetCanopee` (`M_ForetCanopee.mat`, créé une fois aux couleurs de `M_Sapin_Saisons`, jamais écrasé). Retouches validées :
+    nappe en retrait de la lisière, sommets décalés au hasard, sombre en bas / claire en haut, bosquets plus clairs ou plus sombres,
+    teintes jaunes ou bleues, automne par bosquets, dessous sombre des sapins de lisière. Réglages : constantes de `ForetCollines.cs`.
+  - **plus d'arbres** : `PlanterForetCollines` (`Editor/Carte/ForetCollinesCarte.cs`) plante d'autres sapins dans les collines, jusqu'au bord
+    du terrain : le masque de bois, la gêne (voies, fleuve, prés, lieux, étangs, rochers) et les modèles du peuplement, mais couverture
+    0,85 (montagnes du peuplement : 0,65 et plafonnées), forêt jusqu'à 230 m d'altitude et plus rien au-dessus de 290 m (peuplement : 150 / 165),
+    pentes jusqu'à 100 %, roche nue seulement sur pente forte. Hasard tiré de la position : le même à chaque pose. Ils ne vont jamais dans le terrain.
+- Outils (« Arbres » de la carte principale) :
+  - « **Forêt des collines : poser** » (carte principale ouverte) : copie de `Relief.asset` et des scènes du terrain dans
+    `Sauvegardes/ForetCollines_<date>/`, relevé des sapins retirés (`sapins-retires.json`, dernier dossier dans `Sauvegardes/ForetCollines-dernier.txt`),
+    plantation, données, terrain sans les sapins des collines, puis dans **chaque scène qui utilise ce terrain** (carte principale, tutoriel,
+    carte de debug, boucle) : objet « Forêt des collines » à la racine, capsules des troncs retirés coupées (`enabled = false`), scène
+    enregistrée. Rejouable (la pose d'avant est d'abord défaite dans le terrain). Bilan : `Logs/Tests/foret_collines_carte.txt`.
+  - « **Forêt des collines : remettre** » : les sapins reviennent dans le terrain, capsules rallumées, objet retiré des scènes.
+  - Les feuilles mortes d'automne ne sont pas refaites (celles des collines restent).
+- Essai : « TOUT LANCER : la forêt des collines » (`Editor/Outils/SceneEssaiForetCollines.cs`, `Scripts/Test/EssaiForetCollines.cs`) :
+  scène `Essais/ForetCollines`, un carré de 1 024 m **copié** de la carte (relief, sols, sapins), aux vraies coordonnées ; [1] vrais sapins,
+  [2] la forêt des collines (plantés compris), [3] sans arbres ; [C] points de vue ; [M] mesure (`Logs/Tests/foret_collines.txt`, touche
+  lue sur le clavier du joueur : AZERTY). Se refait seule quand `VersionEssaiForet` change.
+- Abandonné : fusionner les maillages des sapins par carrés (~240 Ko par sapin sur le disque).
 
 ## Affleurements rocheux (`Editor/Carte/AffleurementsRocheux.cs`)
 

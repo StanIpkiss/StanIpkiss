@@ -264,6 +264,6 @@ Active seulement dans une scène où « La mairie » est posée (la copie) ; la 
   - **Reed** : chaque semaine, le prix du foin de Reed Feed × `facteurFoinReed` (0,8 à 1,5 ; `MenuBoutiqueTutoriel.FacteurPrixFoin`).
 - **Sauvé** : `Partie.boucleClans` (permis, arrangés, dette, contrôles, Fox : réservation et terrains, livraison des Hill, foin). Pas
   sauvés (une journée) : le camion des Hill et la voiture du shérif.
-- **[F8] > Boucle** : tout l'état en clair ; boutons : contrôle maintenant, les Fox réservent, les Hill livrent, fin de réservation des
+- **[F8] > Boucle** (retiré du menu le 2026-12-08 à la demande de Benjamin ; `BoucleClans.DessinerOnglet` reste dans le code) : tout l'état en clair ; boutons : contrôle maintenant, les Fox réservent, les Hill livrent, fin de réservation des
   Fox, magouille découverte, renommée +20. **Journal** : `Logs/Tests/boucle_clans.txt`.
 - Pas encore : le shérif qui se déplace en vrai (sa voiture apparaît garée), l'agent des Fox qui vient planter sa pancarte, l'élection.

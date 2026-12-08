@@ -77,7 +77,7 @@ namespace Ranch
         // Sans cet abonnement, le tracker ne se créerait pas : on le pose dès que la scène Bac à sable est chargée.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         // (et dans la carte principale depuis le 2026-11-16 : mesurer la tranche jouable)
-        static void Abonner() => PoseAutomatique.Abonner<PlaytestTracker>("PlaytestTracker", scene => !Instance && (scene.name == ScenesRanch.BacASable || scene.name == "CartePrincipale"));
+        static void Abonner() => PoseAutomatique.Abonner<PlaytestTracker>("PlaytestTracker", scene => !Instance && (scene.name == ScenesRanch.BacASable || ScenesRanch.EstCartePrincipale(scene.name)));
 
         // ───── Appels depuis le jeu (sans effet s'il n'y a pas de tracker) ─────
 

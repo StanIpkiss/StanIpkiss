@@ -4,7 +4,7 @@ Dossier : `Assets/Ranch/Scripts/Employes/` (`Employe`, `TacheEmploye`, `Chemin`)
 Prefab : `Prefabs/Employes/Ouvrier` (`ConstructeurEmployes` ; migrations `AjoutOuvrier`, `AjoutVisageOuvrier`).
 Un ouvrier est posé dans le niveau 1 et le bac à sable (près du départ du joueur) et dans la carte principale (en
 ville, devant le diner). Réglages : `ReglagesRanch`, section « Employés ».
-Relu le 2026-12-04 (il remet un objet là où il l'a pris ; une barrière qu'il ouvre ne laisse pas sortir les bêtes et se referme seule) ; 2026-12-03 (il reste sur son terrain ; journal des activités ; râler seulement SOUS 50 ; le travail qu'un salarié a prévu est à lui : le joueur ne peut pas le faire) ; 2026-12-02 (audit : leur contact dans le téléphone est déclaré par `ContactsEmployes`, voir `Telephone.md`) ; 2026-11-27 (emmené en voiture à son terrain ; une tâche = une zone + 2 choses à remplir + les œufs en plus ; viser plus facilement au PC) ; 2026-11-24 (loyauté de départ) ; 2026-11-22 (règles de loyauté revues ; PC refait : tâches en 4 étapes sur la vue iso) ; 2026-11-21 (les rôles remplacés par 2 tâches, page Salariés refaite en cartes ; clics du PC dans la scène d'essai) ; 2026-11-18 (Stanley envoie un message au 2e poulailler acheté : on peut embaucher Marcel ; voir `Telephone.md`) ; avant : 2026-10-16.
+Relu le 2026-12-08 (son poste n'est plus dans la porte de la cabane ; salaire de base 25 $ au lieu de 50) ; 2026-12-07 (une journée pas payée ne coûte plus de loyauté) ; 2026-12-04 (il remet un objet là où il l'a pris ; une barrière qu'il ouvre ne laisse pas sortir les bêtes et se referme seule) ; 2026-12-03 (il reste sur son terrain ; journal des activités ; râler seulement SOUS 50 ; le travail qu'un salarié a prévu est à lui : le joueur ne peut pas le faire) ; 2026-12-02 (audit : leur contact dans le téléphone est déclaré par `ContactsEmployes`, voir `Telephone.md`) ; 2026-11-27 (emmené en voiture à son terrain ; une tâche = une zone + 2 choses à remplir + les œufs en plus ; viser plus facilement au PC) ; 2026-11-24 (loyauté de départ) ; 2026-11-22 (règles de loyauté revues ; PC refait : tâches en 4 étapes sur la vue iso) ; 2026-11-21 (les rôles remplacés par 2 tâches, page Salariés refaite en cartes ; clics du PC dans la scène d'essai) ; 2026-11-18 (Stanley envoie un message au 2e poulailler acheté : on peut embaucher Marcel ; voir `Telephone.md`) ; avant : 2026-10-16.
 
 ## Le nouveau recrutement (validé par Benjamin le 2026-11-18 ; première version codée le même jour, compile, pas vue en jeu)
 
@@ -20,7 +20,7 @@ Relu le 2026-12-04 (il remet un objet là où il l'a pris ; une barrière qu'il 
 
 **Codé** (`Employe`) : `Embaucher()` (loyauté = `LoyauteDepart`, la règle ci-dessus ; les bilans du dialogue partent aussi de là), `Loyaute`, `LoyauteVerrouillee`, `Rale`, `ChangerLoyaute(écart, pourquoi)`,
 `DonnerPrime()` / `PeutRecevoirPrime` / `JourProchainePrime`, `Demissionner()` (→ `Renvoyer`, annonce « X a démissionné »). À chaque
-changement de jour : journée pas payée −`perteLoyauteJourNonPaye` (10) ; puis, **le matin**, tirages au sort (chance nulle au-dessus du
+changement de jour : **une journée pas payée ne coûte plus de loyauté** (2026-12-07, Benjamin : « je trouve pas ça utile » ; `perteLoyauteJourNonPaye` retiré) ; **le matin**, tirages au sort (chance nulle au-dessus du
 seuil ; au seuil la chance « au seuil », puis elle monte jusqu'à la chance « à zéro » quand la loyauté descend à 0) :
 `DecideDeDemissionner` (≤ `seuilDemissionPossible` 25 : `chanceDemissionAuSeuil` 10 % → `chanceDemissionAZero` 50 %), puis `DecideDeRaler`
 (**sous** `seuilRaleLoyaute` 50, plus « 50 ou moins » depuis le 2026-12-03 — Benjamin : « pas du tout agréable », un salarié embauché à 50 et bien payé râlait par hasard ; `chanceRaleAuSeuil` 15 % → `chanceRaleAZero` 75 % ; remonté à 50 dans la journée, par une prime, il reprend le travail) ; il râle : `Empechement` « râle : il ne travaille pas
@@ -37,7 +37,7 @@ Renommée, « Loyauté de X  50 / 100 » (les points suivent le curseur ; + « l
 annonce son prix, à sa loyauté de départ : 2026-11-24, « il faut afficher le nombre de points », « au moment de la négociation »), rail 0-100 rempli rouge (≤ démission 25) / orange (≤ râle 50) / vert / or (verrouillée),
 trois repères (Démission, Râle, **Loyal** — « Verrou » renommé le 2026-11-23, « faut marquer loyal » : à partir de 80 elle ne baisse
 plus ; aussi « · loyal » au PC —, d'après les réglages), l'écart (« −15 », « +5 ») au-dessus du curseur qui glisse. Montrée quand sa
-loyauté change (`ChangerLoyaute` : prime, journée pas payée, essai), à l'embauche (sa loyauté de départ ; après une négociation acceptée, la
+loyauté change (`ChangerLoyaute` : prime, essai), à l'embauche (sa loyauté de départ ; après une négociation acceptée, la
 baisse depuis `LoyauteDepart`) et quand le joueur parle à un employé ; montrée par une conversation, elle reste tant que celle-ci est ouverte, **tout en haut de l'écran** sur un fond sombre (Renommée à gauche,
 loyauté à droite ; seule : au milieu ; `BarreRenommee.HautDialogue`, `EcartDialogue`) : avant, elle tombait sur le visage du PNJ.
 **Le salaire à l'embauche et la négociation** (2026-11-23, Benjamin, validé : salaire par jour, paliers, choix fixes, refus pour 1 journée) :
@@ -119,7 +119,9 @@ loyauté.
 - **Pas embauché** : [E] « Parler à Marcel » → dialogue (`MenuDialogue`) « T'embaucher » (gratuit) → `Recrute`.
 - **Embauché** : tout se règle au PC, onglet Salariés : ses tâches, paie, renvoi. Parlé en
   jeu, il répond à « Pourquoi tu ne travailles pas ? » (`Raison`).
-- **Paie** : `salaireEmploye` par jour, payé au PC (`Payer()` → `Argent.Depenser`, `jourPaye = Temps.Jour`). Pas payé
+- **Paie** : `salaireEmploye` par jour (**25 $** depuis le 2026-12-08, avant 50 : Benjamin, « hyper cher au début, on perd beaucoup de
+  sous » ; repère : au début, renommée sous 30, il demande 33 $ et une mission 1★ de 36 $ paie sa journée ; calcul dans le tableau
+  Google « equilibrage_ranch », onglet **Salariés** ; un salarié déjà embauché garde le salaire conclu), payé au PC (`Payer()` → `Argent.Depenser`, `jourPaye = Temps.Jour`). Pas payé
   du jour : il ne travaille pas. L'embauche ne coûte rien.
 - **Horaires** : de `heureDebutTravail` à `heureFinTravail` (`EnService`).
 - `Empechement` (pas payé, râle aujourd'hui, hors service, aucune tâche, aucune tâche complète) / `RaisonDEmpechement()` (sa réponse).
@@ -144,7 +146,10 @@ loyauté.
   1. le PNJ est **mal placé dans la voiture** (assise côté passager : `PassagerVehicule.Assise`, bassin depuis le volant en miroir) ;
   2. il **ne fait que regarder le joueur** au lieu de regarder devant lui ou ce qui l'entoure (le regard des PNJ pendant le trajet).
 - **Son poste** (`PointAttente`) : devant la maison du PC de son terrain, mesuré depuis la maison (`MaisonDe` : le plus petit parent
-  du PC qui contient sa `PorteMaison`). Corrigé le 2026-11-27 (« il s'en va ») : c'était `transform.root`, juste seulement quand la
+  du PC qui est `Deplacable`, sinon celui qui contient sa `PorteMaison`). **2026-12-08** (Benjamin : « dans la cabane, les employés me
+  bloquent, je ne peux plus sortir ») : la petite maison n'a pas de `PorteMaison`, le point se mesurait depuis le PC et tombait dans
+  l'ouverture de la porte ; maintenant devant la façade (+Z), à gauche de la porte (x = centre − 2,2 − rang × 1,2 m), à 0,8 m de
+  l'emprise : le passage reste libre. Corrigé le 2026-11-27 (« il s'en va ») : c'était `transform.root`, juste seulement quand la
   maison est à la racine de la scène ; dans la carte, le point tombait ailleurs. À la descente, `Logs/Tests/emmener.txt` écrit le
   terrain, le PC, le point visé et sa distance.
 - Renvoyé en voiture : il descend tout de suite. **Sauvegarde** : assis en voiture, il est sauvé debout à côté de la portière passager

@@ -63,7 +63,7 @@ namespace Ranch
                 groupe = "Vendre",
                 nom = "Œuf",
                 image = panierImage,
-                prix = reglages.prixOeuf,
+                prix = reglages.PrixAuPalier(reglages.prixOeuf),   // (2026-12-08) × le palier de renommée du joueur
                 vente = true,
                 limite = oeufs,
                 details = oeufs > 0 ? $"{oeufs} œuf{(oeufs > 1 ? "s" : "")} dans tes paniers" : "Aucun œuf dans tes paniers",

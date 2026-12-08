@@ -160,7 +160,9 @@ namespace Ranch
         {
             Vector3 face = dalle.forward;
             // la face visible de la dalle : celle tournée vers la pièce (là où était le joueur)
-            if (Vector3.Dot(face, departCamera - dalle.position) < 0f) face = -face;
+            // (la tête du joueur, qui suit une maison déplacée, plutôt que la place de départ de la caméra : 2026-12-08)
+            Vector3 tete = parentCamera ? parentCamera.TransformPoint(positionCamera) : departCamera;
+            if (Vector3.Dot(face, tete - dalle.position) < 0f) face = -face;
             float hauteur = dalle.lossyScale.y, largeur = dalle.lossyScale.x;
             float demi = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
             float d = Mathf.Max(hauteur * 0.5f / (demi * partEcran), largeur * 0.5f / (demi * Mathf.Max(0.3f, camera.aspect) * partEcran));
@@ -192,8 +194,17 @@ namespace Ranch
 
         void Approcher()
         {
-            if (!dalle || approche >= 1f) return;
+            if (!dalle) return;
             var camera = cameraJoueur.GetComponent<Camera>();
+            if (approche >= 1f)
+            {
+                // (2026-12-08, Benjamin : « au moment où j'ai posé ma cabane, ça me sort du PC et je ne peux plus jouer ») : la maison du PC
+                // déplacée depuis le PC emmène l'écran ; la caméra (détachée du joueur) restait à l'ancienne place, l'appli se dessinait en
+                // tout petit dans le moniteur, impossible à fermer. Elle suit maintenant l'écran tant que le PC est ouvert.
+                PoseDevantLeMoniteur(camera, out var ici, out var sens);
+                if ((cameraJoueur.position - ici).sqrMagnitude > 1e-6f) cameraJoueur.SetPositionAndRotation(ici, sens);
+                return;
+            }
             approche = Mathf.Min(1f, approche + Time.unscaledDeltaTime / Mathf.Max(0.01f, dureeApproche));
             PoseDevantLeMoniteur(camera, out var position, out var rotation);
             float k = Mathf.SmoothStep(0f, 1f, approche);

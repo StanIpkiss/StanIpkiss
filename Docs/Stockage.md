@@ -4,7 +4,7 @@ Dossier : `Assets/Ranch/Scripts/Stockage/` (`Stockage`, `Coffre`, `Armoire`) + `
 `Scripts/UI/CaseGlissable.cs`.
 Prefabs : `Prefabs/Stockage/Coffre` (un seul prefab pour tous les coffres), `Prefabs/Stockage/Armoire`.
 Générateur : `ConstructeurStockage` ; migrations `AjoutCoffresPoulaillers`, `AjoutCoffresPaturages`, `AjoutArmoire`.
-Relu le 2026-12-03 (case gardée par un salarié, grisée ; benne du pick-up : contenu sauvé une seule fois, et retrouvé au chargement) ; 2026-11-28 (coffre des véhicules) ; 2026-11-25 (coffre des box) ; 2026-11-18 (contenu des rangements sauvé) ; avant : 2026-10-16.
+Relu le 2026-12-08 (une poule prend une case du coffre d'un véhicule : `Vehicules.md`) ; 2026-12-03 (case gardée par un salarié, grisée ; benne du pick-up : contenu sauvé une seule fois, et retrouvé au chargement) ; 2026-11-28 (coffre des véhicules) ; 2026-11-25 (coffre des box) ; 2026-11-18 (contenu des rangements sauvé) ; avant : 2026-10-16.
 
 ## Stockage — base de tout rangement
 
@@ -42,6 +42,8 @@ reçoit seul sur sa « Benne », 6 cases, `Stockage.Configurer`). **Seulement en
 pour glisser ce qu'on porte à deux mains. (`Stockage.Interagir` est virtuel depuis : `CoffreVehicule` le change.) **Ce qui est dans un coffre de véhicule se
 voit** à la place de sa case (les autres rangements cachent toujours leurs objets). Il garde
 aussi les affaires portées à deux mains (`ObjetTransportable`) : jamais vers la barre d'inventaire, un clic les remet dans les mains.
+**Et les poules** (2026-12-08) : la poule dans les bras est dans la case « dans les mains » ; glissée dans une case, elle y prend la place
+d'un objet et se pose dans la benne ; seulement dans le coffre d'un véhicule (ni la barre, ni une armoire). Détail : `Vehicules.md`.
 **La case d'un objet pris par un salarié est GARDÉE** (2026-12-03, Benjamin : « quand un employé prend quelque chose dans un stock,
 l'emplacement, je ne peux rien ranger dessus, il est grisé ») : `Stockage.Reserver(case, objet, salarié)` quand il prend un seau, un sac
 ou un panier ; la case n'est plus « libre » (`CaseLibre` la saute), le menu la grise (fond et cadre gris) et refuse d'y poser quoi que

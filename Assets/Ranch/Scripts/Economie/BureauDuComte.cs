@@ -33,7 +33,7 @@ namespace Ranch
             PoseAutomatique.Abonner<BureauDuComte>("Bureau du comté", scene =>
             {
                 var r = ReglagesRanch.Charges;
-                return r && r.scenesAvecDette != null && System.Array.IndexOf(r.scenesAvecDette, scene.name) >= 0;
+                return r && r.SceneAvecDette(scene.name);
             });
             TelephoneJoueur.Declarer(new TelephoneJoueur.SorteMessage { prefixe = PrefixeMessage, contact = ContactDuMessage, bulles = Bulles });
             TelephoneJoueur.DeclarerContacts(40, Contacts);
@@ -187,27 +187,69 @@ namespace Ranch
             if (permis != null) foreach (var p in permis) if (!string.IsNullOrEmpty(p) && !obtenus.Contains(p)) obtenus.Add(p);
         }
 
-        // ───── [F8] > Commandes ─────
-
-        public static void DessinerOnglet()
+        // ───── [F8] > Vendre > Permis (2026-12-08, Benjamin : « mets-moi dans le debug tous les permis qu'on a actuellement, que je puisse
+        // les acheter et acquérir les bénéfices ») ─────
+        // Chaque permis des réglages : son état, ce qu'il débloque (les clients qui le demandent), « Acheter » (le prix est payé, comme au
+        // guichet, mais sans la renommée exigée), « Retirer ». Si la renommée manque, ses clients ne commandent pas encore : un bouton la
+        // monte à ce qu'il faut (le plafond ignoré, comme l'essai de la progression).
+        public static void DessinerPermis()
         {
             var r = Reglages;
-            GUILayout.Label($"BUREAU DU COMTÉ : {(instance && instance.employe ? $"employé devant « {r.lieuBureauComte} »" : $"PAS D'EMPLOYÉ (bâtiment « {(r ? r.lieuBureauComte : "?")} » ou prefab manquant)")}");
-            if (!r || r.permisVente == null) return;
+            if (!r || r.permisVente == null || r.permisVente.Length == 0) { GUILayout.Label("Aucun permis dans les réglages."); return; }
+            float renommee = Renommee.ValeurDe(null);
             foreach (var p in r.permisVente)
             {
                 if (p == null) continue;
+                bool a = A(p.nom);
                 GUILayout.BeginHorizontal();
-                string refus = Refus(p);
-                GUILayout.Label($"   {p.nom} : {p.prix} $, renommée {p.renommeeRequise:0} — {(A(p.nom) ? "OBTENU" : refus ?? "peut l'obtenir")}");
-                if (!A(p.nom) && GUILayout.Button("Donner", GUILayout.Width(70f)))
+                DebugJeu.Ligne($"{p.nom}  ·  {p.prix} $  ·  renommée {p.renommeeRequise:0}  ·  {(a ? "OBTENU" : "pas encore")}", a);
+                if (!a)
                 {
-                    obtenus.Add(p.nom);
-                    CommandesOeufs.NoterJournal($"bureau du comté : {p.nom} donné (debug)");
+                    GUI.enabled = Argent.Solde >= p.prix;
+                    if (GUILayout.Button($"Acheter ({p.prix} $)", GUILayout.Width(130f)) && Argent.Depenser(p.prix))
+                    {
+                        obtenus.Add(p.nom);
+                        DebugJeu.MarquerUtilise($"permis acheté : {p.nom} ({p.prix} $)");
+                        CommandesOeufs.NoterJournal($"bureau du comté : {p.nom} acheté (debug, {p.prix} $)");
+                    }
+                    GUI.enabled = true;
                 }
-                if (A(p.nom) && GUILayout.Button("Retirer", GUILayout.Width(70f))) Retirer(p.nom);
+                else if (GUILayout.Button("Retirer", GUILayout.Width(130f)))
+                {
+                    Retirer(p.nom);
+                    DebugJeu.MarquerUtilise($"permis retiré : {p.nom}");
+                }
                 GUILayout.EndHorizontal();
+                DebugJeu.Note($"      débloque : {Debloque(r, p.nom)}");
+                if (renommee < p.renommeeRequise)
+                {
+                    GUILayout.BeginHorizontal();
+                    DebugJeu.Note($"      ta renommée ({renommee:0}) est sous {p.renommeeRequise:0} : ses clients ne commandent pas encore");
+                    if (GUILayout.Button($"Renommée → {p.renommeeRequise:0}", GUILayout.Width(130f)))
+                    {
+                        Renommee.IgnorerPlafond = true;
+                        var ren = Renommee.De(Joueur.Actuel);
+                        if (ren) ren.Poser(p.renommeeRequise);
+                        DebugJeu.MarquerUtilise($"renommée posée à {p.renommeeRequise:0} (permis {p.nom})");
+                    }
+                    GUILayout.EndHorizontal();
+                }
             }
+            if (!instance || !instance.employe)
+                DebugJeu.Note($"(pas d'employée du comté dans cette scène : bâtiment « {r.lieuBureauComte} » ou prefab manquant)");
+        }
+
+        // Les clients qui demandent ce permis (œufs et bêtes).
+        static string Debloque(ReglagesRanch r, string permis)
+        {
+            var oeufs = new List<string>();
+            var betes = new List<string>();
+            if (r.clientsOeufs != null) foreach (var c in r.clientsOeufs) if (c != null && c.permisRequis == permis) oeufs.Add(c.nom);
+            if (r.clientsBetes != null) foreach (var c in r.clientsBetes) if (c != null && c.permisRequis == permis) betes.Add(c.nom);
+            var parts = new List<string>();
+            if (oeufs.Count > 0) parts.Add($"œufs : {string.Join(", ", oeufs)}");
+            if (betes.Count > 0) parts.Add($"bêtes : {string.Join(", ", betes)}");
+            return parts.Count > 0 ? string.Join(" ; ", parts) : "aucun client ne le demande pour l'instant";
         }
     }
 }

@@ -1,6 +1,6 @@
 # Animaux : bœufs, poules, cervidés, bêtes sauvages
 
-Relu le 2026-12-07 (le van : la bête y va seule et sort à reculons ; écart au licol compté jusqu'au bout du corps ; la colonne des actions pour suivre et lâcher, plus de [G]) ; 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-12-07 (reproduction lancée par le joueur dans la colonne des actions, plus automatique ; une bête LIVRÉE à un client, `Bovin.Livrer` (CommandesBetes.md) : plus au joueur, ni sauvée ni comptée, ni licol ni lasso, reste dans l'enclos de livraison ; le van : la bête y va seule et sort à reculons ; écart au licol compté jusqu'au bout du corps ; la colonne des actions pour suivre et lâcher, plus de [G]) ; 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
 
 - Code : `Assets/Ranch/Scripts/Animaux/` (`Animal`, `Bovin`, `Veau`, `Poule`, `PouleAnimation`, `BeteSauvage`, `IApprivoisable`, `Detresse`, `SonsBetes`, `Cervide` ; `Bruits` : voir `Docs/Peur.md`).
 - Prefabs : `Prefabs/Animaux/` (Bovin, Vache, Taureau, Veau, Poule, TaureauNoir, Cerf, Biche, Wapiti). Ceux de `Prefabs/Decor` (VacheDecor, PouleDecor…) sont des maquettes sans script.
@@ -11,7 +11,7 @@ Relu le 2026-12-07 (le van : la bête y va seule et sort à reculons ; écart au
 - `CharacterController` obligatoire : un vrai corps qui bute sur les clôtures et les autres bêtes.
 - Jauges `Soif`, `Faim`, `Sante` (0 à 100). `Animal.Rassasiee` = 98, partagé.
 - **Actions** : `Animal` est un `IActionsColonne` (la colonne de [E], `ChoixActions`). Son « État » est SUPPRIMÉ (2026-11-14 ; Benjamin : « on peut le voir via la pancarte ») : une vache ou une poule n'a que son action habituelle. `Jauges()` (orange sous `SeuilEtat`) reste pour les jauges du cheval monté.
-  **C'est le seul endroit où l'on voit son état** : plus de fiche en visant la bête (retirée). Poids, âge, qualité, naissance prévue : sur la pancarte du pâturage.
+  **C'est le seul endroit où l'on voit son état** : plus de fiche en visant la bête (retirée). Poids, âge, qualité, naissance prévue, et pour un veau « Adulte dans m:ss » (`MinutesAvantAdulte`, 2026-12-07) : sur la pancarte du pâturage (`FichePancarte`).
   [E] fait son action tout de suite (une seule action : pas de colonne) ; plus d'action au relâché de la touche (c'était à cause de la roue).
 - **Qualité** (0-100) = moitié moyenne des jauges sur la vie (`SuivreJauges`), moitié note moyenne des repas (`NoterRepas`). Niveau : `ReglagesRanch.NiveauElevageDe` (excellent > 90, bon ≥ 70, moyen > 50, sinon mauvais). Non sérialisée.
 - **Santé** : `SanteGagnee(...)` : gain si soif et faim au-dessus du seuil, plus l'effet de la nourriture (Positif ; NegatifALaLongue si seule nourriture depuis `minutesAvantEffetNegatif`).
@@ -44,9 +44,11 @@ Implémente `IInteractif`, `ICibleLasso`, `IApprivoisable`, `ITenuParCheval`. Re
 - Boire : `eauParPointDeSoif` par point. Brouter : l'herbe s'use dans `Paturage`. Foin : `kgFoinParMinute` par minute de faim perdue. `Manger(nourriture, unites)` : faim, note, poids.
 - Accourir : `Paturage.EauVersee` (soif < `seuilAppelEau`) ; `FoinDepose` (seulement si pâturage épuisé et faim < `seuilAppelNourriture`).
 
-### Reproduction (`Reproduire`)
-- Vache adulte + taureau adulte bien nourris, libres, même pâturage, place pour le veau → pleine `minutesGestation`. `MettreBas` : prefab du sexe tiré (`ModelePour`) ; puis repos `minutesRepos`. Rien pendant qu'elle est avec le joueur.
-- Drapeaux statiques (ancien tutoriel de Walt) : `ReproductionNaturelle`, `GestationEnPause`, `Immortelles` (santé ≥ 1), `EvasionsPossibles`.
+### Reproduction : lancée par le joueur (2026-12-07, plus rien d'automatique)
+- **Colonne des actions** d'une vache ou d'un taureau libre (`ActionsColonne`) : « Reproduire avec X », X = le partenaire prêt le plus proche du même pâturage. Grisée avec la raison (`RefusReproduction`) : pas dans un pâturage, veau, déjà pleine, se remet du vêlage, soif ou faim (≤ `seuilBienNourri`, pour elle ET le partenaire), déjà avec un autre, plus de place (bêtes + veaux à naître ≥ capacité), pas de partenaire adulte, tutoriel (`ReproductionPermise` faux).
+- **En jeu** (activité `Reproduction`) : la vache attend sur place ; le taureau va derrière elle (la contourne s'il est devant ou à côté), dans son axe, puis reste tourné comme elle `secondesEnsemble` (6 s, prefab Vache) → pleine `minutesGestation`. Pas arrivé en `secondesPourRejoindre` (40 s) : abandon. L'un pris au licol/lasso, poussé par le joueur, vendu, changé de pâturage : les deux reprennent leur vie. Chaque étape dans la console (« Ranch : reproduction… »).
+- `AvancerGestation` : gestation puis `MettreBas` (prefab du sexe tiré, `ModelePour`), puis repos `minutesRepos`. En pause pendant qu'elle est avec le joueur. Gestation et repos sont sauvés ; une reproduction en cours (quelques secondes) ne l'est pas : au chargement, elle est à relancer.
+- Drapeaux statiques (tutoriel) : `ReproductionPermise`, `GestationEnPause`, `Immortelles` (santé ≥ 1), `EvasionsPossibles`.
 
 ### Avec le joueur
 - **Colonne des actions (2026-12-07, Benjamin : « une roue pour que la bête nous suive, et annuler ; pour qu'elle arrête, pas le G »)** :

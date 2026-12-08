@@ -25,7 +25,7 @@ namespace Ranch
 
         // Un veau est payé à prix fixe (celui de son prefab) ; un adulte, au poids.
         protected override int PrixPropose(Bovin bete) =>
-            bete.EstAdulte ? Mathf.RoundToInt(bete.Poids * PrixAuKg(bete)) : bete.PrixVenteVeau;
+            bete.EstAdulte ? Mathf.RoundToInt(bete.Poids * PrixAuKg(bete)) : Mathf.RoundToInt(bete.PrixVenteVeau * FacteurPalier);
 
         public override string DetailPrix(Bovin bete) => bete.EstAdulte
             ? $"{bete.Poids:0} kg × {PrixAuKg(bete):0.##} €/kg ({Genre(bete)})"

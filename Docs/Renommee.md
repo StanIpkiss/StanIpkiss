@@ -1,6 +1,6 @@
 # La renommée du joueur
 
-Relu le 2026-12-04 (le plafond : ce que le joueur possède ; l'appli Réputation du téléphone) ; 2026-12-03 (les commandes d'œufs la font bouger : `Commandes.md`) ; 2026-11-14 (création, étape 1 du plan). Codé, compile ; pas vu en jeu. La conception (validée) : `ClansMecaniques.md` bloc ★,
+Relu le 2026-12-07 (l'essai de la progression, étape par étape) ; 2026-12-04 (le plafond : ce que le joueur possède ; l'appli Réputation du téléphone) ; 2026-12-03 (les commandes d'œufs la font bouger : `Commandes.md`) ; 2026-11-14 (création, étape 1 du plan). Codé, compile ; pas vu en jeu. La conception (validée) : `ClansMecaniques.md` bloc ★,
 « Respect des clans et renommée ».
 
 ## L'idée (validée par Benjamin le 2026-11-14)
@@ -48,6 +48,34 @@ a un problème » ; validé : **« ta renommée ne peut pas dépasser ce que tu 
   et un cadenas à la limite (`BarreRenommee.Cadenas`) ; rien au plafond 100.
 - **Essayer** : l'inspecteur de `Renommee` (en Play) montre le plafond et son détail, et « Ignorer le plafond (essai) » pour monter
   les paliers hauts sans tout acheter. Les chiffres : onglet « Plafond » du tableau.
+
+## L'essai de la progression (2026-12-07, Benjamin : « fais une scène où je peux tester les choses et voir l'évolution »)
+
+Les 5 étapes = les 5 paliers (Inconnu, Un nom, Quelqu'un, Une figure, Le boss : 0/20/40/60/80). Code : `Systeme/EssaiProgression.cs`
+([F8] > Vendre, section « Étapes », marche aussi sur la carte), `Editor/Outils/EssaiProgressionOutil.cs` (« TOUT LANCER : la progression » :
+la scène d'essai, Play, étape 1, [F8] ouvert sur l'onglet).
+- **La scène d'essai** (même jour, Benjamin : « une scène avec tout ce qu'il faut pour vendre, tester chaque palier ») :
+  `Scenes/Essais/Progression.unity`, faite par `Editor/Outils/SceneEssaiProgression.cs` (« Refaire la scène de la progression ») ; sol
+  160 × 160 m, une rue est-ouest (son propre réseau routier : `SceneProgression`, comme l'essai du vol). Au nord, un bâtiment par client
+  des œufs avec son enseigne (épicerie, boulangerie, café, Diner, supérette, pizzeria, saloon, Mint Bar, motel, fast-food,
+  coopérative) ; au sud, 4 maisons (Mme Parker, les habitants), le bureau du comté (l'employée, les permis), le Grand Hotel, puis la
+  boucherie, l'abattoir, le ranch du fleuve et celui des Reed, chacun son enclos ouvert sur la rue ; au sud-ouest, le ranch de John
+  (pick-up, van, 10 paniers pleins). Les commandes d'œufs, de bêtes et le bureau du comté y sont posés.
+  **Chaque lieu compte une distance au ranch** (`DistanceSimulee`, réglable sur l'objet ; le trajet dans le délai et le bonus du prix en
+  dépendent, pas les étoiles) : boulangerie 180, supérette 220, Mme Parker 150, maisons 200 / 350 / 600 m, Diner 300, fast-food 320, pizzeria 380,
+  épicerie 429, Mint Bar 450, Grand Hotel 520, saloon 560, café 650, motel 700, coopérative 800 ; boucherie 450, abattoir 600, fleuve
+  900, Reed 1 200, parc d'engraissement 700 (son gérant, Dale Whitaker, `PnjParcEngraissement`, attend à son enclos comme les
+  éleveurs). La scène a une version (`SceneProgression.VersionActuelle`) : plus ancienne, le TOUT LANCER la refait. Aucune n'existe sur la carte : elle garde ses vraies distances.
+- Dans l'onglet : « Donner les permis de l'étape » (décoché : les acheter au bureau du comté), « Remplir mes paniers d'œufs », « Me
+  donner les bêtes des commandes » (celles des commandes de bêtes acceptées, à côté de John).
+- Un bouton par étape met la partie EN COURS dans son état : renommée au milieu du palier (5, 25, 45, 65, 85 ; plafond ignoré),
+  argent au moins 500 / 3 000 / 10 000 / 30 000 / 80 000 $, les permis que la renommée permet (achetés, les autres retirés), 8 h si on
+  est hors des heures des commandes, les offres d'œufs et de bêtes refaites tout de suite (`RefaireLesOffres`).
+- La liste : chaque client des œufs et des bêtes, OUVERT (vert) ou fermé (rouge) et pourquoi (renommée, permis, pas sur la carte,
+  plus de missions 1★ dès 40, personne pour acheter) ; les permis ; le détail du plafond réel.
+- Sauvegarde bloquée (debug). Journal `Logs/Tests/progression.txt` (une ligne par étape : ouverts, fermés).
+- Seuils des bêtes posés le même jour pour que la vente progresse aussi (PROPOSITION, à valider) : abattoir et Reed 0, ranch du fleuve
+  20, boucherie Miller 40.
 
 ## Les chiffres : le tableau Google (2026-11-14, Benjamin : « se mettre d'accord sur le seuil de chaque chose, et combien on gagne par
 mission, pour que tout ne soit pas débloqué en 2 h »)

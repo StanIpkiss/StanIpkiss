@@ -1,0 +1,135 @@
+{"categories":[
+{"titre":"L'univers","sujets":[
+{"titre":"Histoire et tutoriel","icone":"📖","phrase":"Comment John arrive au ranch et apprend le jeu.","notes":[
+{"titre":"John reprend la main","lignes":["Stanley, son père, est endetté auprès des Hill.","Le ranch de Stanley : seulement des poules."],"statut":"jeu"},
+{"titre":"L'arrivée","lignes":["Une voiture dépose John devant la barrière.","Stanley lui parle en marchant, sans cinématique."],"statut":"jeu"},
+{"titre":"Les achats en ville","lignes":["110 $ : seau, panier, sac de grain, poule.","John conduit le pick-up, Stanley à côté."],"statut":"jeu"},
+{"titre":"Ton terrain","lignes":["Le terrain d'en face, offert par Stanley.","Clôture et petite maison (lit + PC) apparaissent."],"statut":"jeu"},
+{"titre":"Les poules pour apprendre","lignes":["Eau, mangeoire, œufs à ramasser, un œuf à couver.","Chaque étape est un objectif à cocher."],"statut":"jeu"},
+{"titre":"Les Hill débarquent","lignes":["Le chef et ses gardes réclament l'argent.","Bagarre, écran noir, titre du jeu."],"statut":"jeu"},
+{"titre":"Le lendemain","lignes":["La partie commence, sur la carte entière.","Stanley conseille d'aller voir les familles de la ville."],"statut":"jeu"}
+]},
+{"titre":"La carte","icone":"🗺️","phrase":"La vallée du Montana où se passe tout le jeu.","notes":[
+{"titre":"Beckwood","lignes":["Petite ville moderne du Montana, rue en brique.","Pick-ups, réverbères, enseignes en anglais."],"statut":"jeu"},
+{"titre":"Autour du centre","lignes":["Entrée : motel, fast-food, supermarché, concessionnaire.","Nord : résidences ; est : école, rodéo ; sud : coop."],"statut":"jeu"},
+{"titre":"La vallée des ranchs","lignes":["Herbe dorée, clôtures blanches, granges rouges.","Montagnes enneigées visibles de partout."],"statut":"jeu"},
+{"titre":"Désert et fleuve","lignes":["Désert rouge au sud-ouest : le pays des Reed.","Un fleuve, une forêt de pins, des ponts."],"statut":"jeu"},
+{"titre":"Les lieux des clans","lignes":["Hill : domaine sur la colline au-dessus de la ville.","Fox : colline nord-ouest ; Reed : ranch et casse."],"statut":"jeu"},
+{"titre":"Terrains à acheter","lignes":["Petits terrains et grands ranchs, à l'agence des Fox.","Chaque terrain acheté reçoit sa petite maison."],"statut":"jeu"},
+{"titre":"Toute la vallée","lignes":["Environ 1,2 × 1,3 km, pas seulement la ville.","La carte du téléphone montre tout."],"statut":"jeu"},
+{"titre":"12 quartiers","lignes":["Hill 5, Fox 4, Reed 3.","À personne : Stanley, zone industrielle, ranch du fleuve."],"statut":"valide"}
+]},
+{"titre":"Les clans","icone":"⚔️","phrase":"Trois familles qui se disputent Beckwood.","notes":[
+{"titre":"Les Hill","lignes":["Clan dominant : police, mairie, banque, commerces.","Ils veulent t'empêcher de grandir en ville."],"statut":"jeu"},
+{"titre":"Les Reed","lignes":["Ancien clan presque ruiné, maître du désert.","Une boutique en ville : REED FEED & SUPPLY."],"statut":"jeu"},
+{"titre":"Les Fox","lignes":["Agence immobilière riche, détestée des habitants.","Toutes les terres s'achètent chez eux."],"statut":"jeu"},
+{"titre":"Qui fâche qui","lignes":["Aider un clan fâche son rival.","Bien avec deux clans : le troisième est contre toi."],"statut":"jeu"},
+{"titre":"Un clan ami","lignes":["Hill : protection ; Reed : foin, grain, armes moins chers.","Fox : terres de −40 % à +100 % selon le respect."],"statut":"valide"},
+{"titre":"Les attaques","lignes":["Haine et taille du ranch augmentent le risque d'attaque.","Ta renommée le fait hésiter ; un allié n'attaque jamais."],"statut":"jeu"},
+{"titre":"Les Reed sur la route","lignes":["Ils arrêtent tes employés qui transportent.","Tu y vas, ou tu perds le chargement."],"statut":"valide"},
+{"titre":"Prendre un clan","lignes":["100 de respect, puis tuer son chef.","Tu prends sa place et tous ses biens."],"statut":"valide"}
+]},
+{"titre":"La vision","icone":"👑","phrase":"Bâtir un empire et le protéger, à la Yellowstone.","notes":[
+{"titre":"À la Yellowstone","lignes":["Créer un empire et le protéger à tout prix.","Le sentiment de la série, pas son intrigue."],"statut":"valide"},
+{"titre":"Élever et dresser","lignes":["Troupeau et chevaux à soigner et faire progresser.","Clans et ville : la pression autour."],"statut":"valide"},
+{"titre":"Contrôler Beckwood","lignes":["Du petit ranch de Stanley au boss de la ville.","Le jeu continue après la dette."],"statut":"valide"},
+{"titre":"Personne, puis puissant","lignes":["Début : poules, petits terrains, un employé.","Plus tard : commerces, écuries ; à la fin, un chalet."],"statut":"valide"},
+{"titre":"Un jeu ouvert","lignes":["Pas d'histoire écrite : missions et conséquences.","Le joueur va demander du travail aux clans."],"statut":"valide"},
+{"titre":"Rien n'est fermé","lignes":["Tous les terrains restent achetables un jour.","Un clan ennemi vend plus cher, sans refuser."],"statut":"valide"},
+{"titre":"Économie et force","lignes":["Une économie où l'on sent ce qu'on fait.","Des armes aussi : l'argent seul ne protège pas."],"statut":"valide"},
+{"titre":"Les clans, ennemis","lignes":["Sans adversaire, rien à protéger.","Les Hill, éleveurs aussi, visent les mêmes acheteurs."],"statut":"valide"}
+]},
+{"titre":"Refusé","icone":"🚫","phrase":"Les idées écartées pour garder le jeu cohérent.","notes":[
+{"titre":"Pas un GTA","lignes":["Pas de voitures volées ni de meurtres discrets.","Des armes cohérentes, pas n'importe où."],"statut":"refuse"},
+{"titre":"Le joueur ne braque pas","lignes":["Ni boutique ni personne.","Viser sert à se défendre contre les clans."],"statut":"refuse"},
+{"titre":"Les Fox ne rackettent pas","lignes":["Ils agissent par l'argent."],"statut":"refuse"},
+{"titre":"Pas un copier-coller","lignes":["Aucune mécanique tirée de l'intrigue de Yellowstone."],"statut":"refuse"},
+{"titre":"Pas que des services","lignes":["Une attaque se joue, pas un simple dialogue.","Pas d'attaque à date fixe chaque semaine."],"statut":"refuse"},
+{"titre":"Ce qui punit trop","lignes":["Ni boutique fermée, ni terrain saisi.","Une descente ne ruine jamais."],"statut":"refuse"}
+]}
+]},
+{"titre":"Le social","sujets":[
+{"titre":"Respect et renommée","icone":"⭐","phrase":"Ce que les clans et la ville pensent de toi.","notes":[
+{"titre":"Le respect des clans","lignes":["De −100 à +100 par clan ; barre sous la boussole.","Seuls tes choix le font bouger."],"statut":"jeu"},
+{"titre":"Le nom du clan","lignes":["En entrant sur un territoire, son nom apparaît."],"statut":"jeu"},
+{"titre":"La renommée","lignes":["De 0 (personne) à 100 (le boss).","Paliers tous les 20 ; barre dorée quand elle change."],"statut":"jeu"},
+{"titre":"D'où elle vient","lignes":["Missions des clans, empire, exploits publics.","Jamais le travail de tous les jours."],"statut":"valide"},
+{"titre":"Ce qui la fait bouger","lignes":["Commande livrée à l'heure +2, ratée −3.","Délit dénoncé, PNJ K.O., racket intimidé : +1."],"statut":"jeu"},
+{"titre":"Pas plus que tes biens","lignes":["Plafond 20 au départ ; propriété +10, employé +2.","Au-delà : rail grisé, cadenas qui tremble."],"statut":"jeu"},
+{"titre":"Ce qu'elle ouvre","lignes":["Achat de commerces, grosses missions, meilleurs employés.","Le revers : les clans ennemis te surveillent."],"statut":"valide"},
+{"titre":"L'appli Réputation","lignes":["Renommée, paliers et respect de chaque clan."],"statut":"jeu"}
+]},
+{"titre":"Dette et contrats","icone":"💰","phrase":"La dette des Hill et les moyens de s'en libérer.","notes":[
+{"titre":"La dette des Hill","lignes":["3 000 $ à la banque, 1 000 $ par semaine.","Une journée de jeu = 15 min."],"statut":"jeu"},
+{"titre":"Échéance manquée","lignes":["Le reste reporté, plus 10 % de pénalité.","Croix rouge et message de la banque."],"statut":"jeu"},
+{"titre":"Les saisies","lignes":["Dès 2 échéances manquées : une bête saisie par semaine.","Payer, se battre ou laisser faire ; jamais le terrain."],"statut":"jeu"},
+{"titre":"Trois sorties","lignes":["Payer la banque, contrat des Fox ou des Reed.","Un contrat à la fois ; l'annuler coûte du respect."],"statut":"jeu"},
+{"titre":"Le contrat des Fox","lignes":["6 services en 3 jours : dette rachetée.","Encaisser, livrer des œufs, aider un déménagement."],"statut":"jeu"},
+{"titre":"Le déménagement","lignes":["Cartons et meubles portés à deux mains.","Chargés au pick-up, posés devant la maison."],"statut":"jeu"},
+{"titre":"Le contrat des Reed","lignes":["3 services en 3 jours : dette effacée.","Ramener un pick-up, livrer des armes, des pièces."],"statut":"jeu"},
+{"titre":"Le bilan","lignes":["Rempli : +15 chez le clan.","Service manqué : −10 chez ce clan."],"statut":"jeu"}
+]},
+{"titre":"Les Hill en ville","icone":"🚙","phrase":"Les hommes des Hill qui patrouillent et rackettent.","notes":[
+{"titre":"Les patrouilles","lignes":["De 6 h à 22 h : 2 voitures, 6 groupes à pied.","Ils tournent de commerce en commerce."],"statut":"jeu"},
+{"titre":"Le racket des œufs","lignes":["Croisé avec des œufs : le chef vient parler.","Donner un panier, refuser, ou la bagarre."],"statut":"jeu"},
+{"titre":"Les poursuites","lignes":["À pied, ton sprint est plus rapide qu'eux.","Semés à 25 m à pied, 70 m en voiture."],"statut":"jeu"},
+{"titre":"La bagarre","lignes":["Toi K.O. : ils prennent tous tes œufs.","Les quatre au sol : tu gardes tout."],"statut":"jeu"},
+{"titre":"Le vol de bêtes","lignes":["Moins de 4 bêtes ou renommée 40 : aucun vol.","Payer 300 $ par bête, se battre ou laisser faire."],"statut":"jeu"},
+{"titre":"Le racket des commerces","lignes":["Hill ou Reed : payer, tenir tête ou se battre.","Perdu : caisse vidée ; un employé armé les repousse."],"statut":"jeu"},
+{"titre":"La renommée se sent","lignes":["Plus tu es connu, plus ils hésitent.","Au-dessus d'un seuil, ils viennent moins souvent."],"statut":"jeu"}
+]},
+{"titre":"Loi, combat, armes","icone":"🔫","phrase":"Délits, témoins, bagarres et armes à feu.","notes":[
+{"titre":"Les témoins","lignes":["Un délit se voit à 35 m le jour, 12 m la nuit.","Le témoin appelle, fuit, te confronte ou s'en fiche."],"statut":"jeu"},
+{"titre":"Le prix d'un délit","lignes":["Frapper : −5 chez le clan du lieu ; tuer : −30.","Le témoin s'en souvient."],"statut":"jeu"},
+{"titre":"À venir","lignes":["Un meurtre vu fait venir le shérif.","Bonnes armes chez les Reed, basiques chez les Hill."],"statut":"valide"},
+{"titre":"À mains nues","lignes":["Clic gauche : frapper ; clic droit : la garde.","À 0 : K.O. 6 s ; les poings ne tuent pas."],"statut":"jeu"},
+{"titre":"Les PNJ se battent","lignes":["Frappé, un PNJ se défend ou fuit.","Un dur peut venir te punir d'un délit."],"statut":"jeu"},
+{"titre":"Le pistolet","lignes":["7 balles ; 3 au corps ou 1 à la tête.","Le coup de feu fait peur aux bêtes."],"statut":"jeu"},
+{"titre":"Sous la menace","lignes":["Viser un racketteur ouvre des options.","Ordonner ou intimider : ça dépend de ta renommée."],"statut":"jeu"},
+{"titre":"Les employés armés","lignes":["Armé selon sa loyauté.","Peureux moins cher, courageux plus cher."],"statut":"jeu"}
+]},
+{"titre":"PNJ et téléphone","icone":"📱","phrase":"Parler aux habitants et recevoir leurs messages.","notes":[
+{"titre":"La ville vivante","lignes":["Chaque habitant a sa routine et son caractère.","Personne ne disparaît : tout se fait en vrai."],"statut":"jeu"},
+{"titre":"Un dialogue cohérent","lignes":["Mission en cours d'abord, puis accueil, puis sujets.","Il ne connaît ton nom que si tu l'as dit."],"statut":"valide"},
+{"titre":"Parler sans s'arrêter","lignes":["Caméra libre ; réponses aux touches 1 à 9.","Trop loin ou en combat, le dialogue s'arrête."],"statut":"jeu"},
+{"titre":"Choix gris ou cachés","lignes":["Gris : possible plus tard.","Caché : n'a plus de sens."],"statut":"jeu"},
+{"titre":"Pas de dialogue en visant","lignes":["Ni en bagarre, ni en poursuite."],"statut":"jeu"},
+{"titre":"Le téléphone","lignes":["[Tab] le sort dans la main.","Tâches, contacts, carte, réputation."],"statut":"jeu"},
+{"titre":"Les messages","lignes":["Un PNJ qui prévient t'écrit, jamais à l'écran.","Stanley, la banque, les employés en cas de problème."],"statut":"jeu"}
+]}
+]},
+{"titre":"Le style du jeu","sujets":[
+{"titre":"Le look low poly","icone":"🔺","phrase":"L'allure du jeu : facettes plates, couleurs simples.","notes":[
+{"titre":"Grandes facettes","lignes":["Grands triangles plats, ombrage plat.","Ni dégradés ni photoréalisme."],"statut":"jeu"},
+{"titre":"Couleurs dans les sommets","lignes":["Une nouvelle robe ne refait pas le maillage."],"statut":"jeu"},
+{"titre":"Chevaux à personnaliser","lignes":["Corps, crinières, queues interchangeables.","Plusieurs robes : bai, alezan, palomino, pie…"],"statut":"valide"},
+{"titre":"Fait pour le jeu","lignes":["Maillage propre, prêt à animer."],"statut":"valide"},
+{"titre":"Une ville vraie","lignes":["Brique, bois peint, vitrines, enseignes en anglais.","Granges rouges, clôtures blanches, montagnes enneigées."],"statut":"jeu"},
+{"titre":"Agréable avant beau","lignes":["Le ressenti passe avant le visuel."],"statut":"valide"}
+]},
+{"titre":"Les personnages","icone":"🤠","phrase":"Le corps de John et l'allure des habitants.","notes":[
+{"titre":"John à la première personne","lignes":["Un corps entier, vu aussi par les autres en coop."],"statut":"jeu"},
+{"titre":"Tout dans la main","lignes":["Objet tenu dans la main, jamais flottant.","Deux mains pour les objets lourds."],"statut":"jeu"},
+{"titre":"Chapeaux de cowboy","lignes":["4 chapeaux, portés par les PNJ.","Pas encore par John."],"statut":"valide"},
+{"titre":"Teintes de peau","lignes":["7 teintes, une seule par corps."],"statut":"jeu"},
+{"titre":"PNJ tous différents","lignes":["Têtes, habits, barbes et carrures tirés au hasard."],"statut":"jeu"},
+{"titre":"Tenues de clan","lignes":["4 tenues par clan ; les Reed tatoués."],"statut":"jeu"},
+{"titre":"Jamais en blocs","lignes":["Chaque PNJ : un nom, un look, un dialogue."],"statut":"valide"}
+]},
+{"titre":"L'interface","icone":"🧭","phrase":"Ce que le joueur voit à l'écran, sans texte d'aide.","notes":[
+{"titre":"Aucune phrase d'aide","lignes":["Ni invite de touche, ni conseil.","L'information passe par des images et le monde."],"statut":"jeu"},
+{"titre":"Les exceptions","lignes":["Objectifs, « Calmer le cheval », « [E] Suivant ».","Ordres de course : Pas, Trot, Galop."],"statut":"jeu"},
+{"titre":"Les objectifs","lignes":["Phrase courte à gauche, avec une case.","Fait : coché et vert ; raté : croix rouge."],"statut":"jeu"},
+{"titre":"La colonne des actions","lignes":["[E] ouvre la liste des actions près du viseur.","Molette pour choisir, [E] pour faire."],"statut":"jeu"},
+{"titre":"La boussole","lignes":["Points cardinaux, une icône par tâche suivie.","La distance toujours affichée dessous."],"statut":"jeu"},
+{"titre":"Deux polices","lignes":["Merriweather pour les titres, Source Sans 3 ailleurs."],"statut":"jeu"},
+{"titre":"Menus et fiches","lignes":["Menus crème simples, pas cartoon.","Fiche du cheval sur une planchette."],"statut":"jeu"}
+]},
+{"titre":"Sons, langue, météo","icone":"🌬️","phrase":"L'ambiance : sons, langues, poussière et vent.","notes":[
+{"titre":"Des sons partout","lignes":["Survol, clic et refus dans chaque menu."],"statut":"jeu"},
+{"titre":"Le jeu en anglais","lignes":["Écrit en français, traduit en anglais.","Enseignes et noms restent tels quels."],"statut":"jeu"},
+{"titre":"La poussière du désert","lignes":["Grains, nappes au sol et rafales sur le sable.","Brume ocre au loin."],"statut":"jeu"},
+{"titre":"Un seul vent","lignes":["Calme, moyen ou fort, sur toute la carte.","Herbe et sapins bougent ensemble."],"statut":"valide"}
+]}
+]}
+]}

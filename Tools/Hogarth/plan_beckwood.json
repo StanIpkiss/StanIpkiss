@@ -1,0 +1,47 @@
+{
+  "tableaux": [
+    { "nom": "1 · Entretenir le ranch", "categorie": "Entretenir le ranch", "icon": "🌾", "x": 100, "y": -280,
+      "intro": ["La boucle de tous les jours : s'occuper des bêtes avec des gestes satisfaisants (remplir un abreuvoir, une mangeoire…)."] },
+    { "nom": "2 · Acheter", "categorie": "Acheter", "icon": "🛒", "x": 340, "y": -280,
+      "colonnesEnPlus": [ { "titre": "Dans ton Milanote", "notes": [
+        { "titre": "Prix des bovins (planche Vaches)", "lignes": ["Taureau : 3 100 $", "Vache : 2 000 $", "Veau mâle : 500 $", "Veau femelle : 300 $"], "statut": "gdd" },
+        { "titre": "Boutiques prévues (planches vides)", "lignes": ["Quincaillerie", "Sellerie", "Agricole", "Boutique de vêtements"], "statut": "gdd" },
+        { "titre": "Foin (planche Foins)", "lignes": ["Prix d'achat", "Conservation (minutes)", "Valeur nutritive"], "statut": "gdd" }
+      ] } ] },
+    { "nom": "3 · Élever", "categorie": "Élever", "icon": "🐄", "x": 580, "y": -280 },
+    { "nom": "4 · Vendre", "categorie": "Vendre", "icon": "💰", "x": 820, "y": -280 },
+    { "nom": "5 · Automatiser", "categorie": "Automatiser", "icon": "⚙️", "x": 1060, "y": -280 },
+    { "nom": "L'univers", "categorie": "L'univers", "icon": "🤠", "x": 100, "y": 60 },
+    { "nom": "Le social", "categorie": "Le social", "icon": "🤝", "x": 340, "y": 60,
+      "colonnesEnPlus": [ { "titre": "Système social (ton Milanote)", "notes": [
+        { "titre": "Les trois parties", "lignes": ["Statut social", "Relations", "PNJ", "(planches encore vides dans le Milanote)"], "statut": "gdd" },
+        { "titre": "Négocier", "lignes": ["Négocier → résultat de la négociation", "Deal → négociation réussie", "Pas de deal → négociation échouée", "→ conséquence", "(planches encore vides dans le Milanote)"], "statut": "gdd" }
+      ] } ] },
+    { "nom": "Grandir", "categorie": "Grandir", "icon": "📈", "x": 580, "y": 60 },
+    { "nom": "Le style du jeu", "categorie": "Le style du jeu", "icon": "🎨", "x": 820, "y": 60 }
+  ],
+  "notes": [
+    { "titre": "Beckwood (ton GDD)", "statut": "gdd", "x": 100, "y": -640, "w": 380, "lignes": [
+      "Pitch : apprenti, tu vois ton mentor écrasé par un concurrent puissant. Sur ton propre ranch, tu grandis en affaires et en influence en ville.",
+      "Unique : argent, statut social et factions forment un seul système. L'argent seul ne protège pas.",
+      "Fantasme : devenir le cowboy que plus personne ne peut écraser, et ressentir ce que ça coûte.",
+      "Ta vision (2026-12-02) : à la Yellowstone, créer un empire et le protéger ; grandir, protéger, se sentir puissant dans la ville."
+    ] },
+    { "titre": "Les 3 piliers (ton GDD)", "statut": "gdd", "x": 510, "y": -640, "w": 420, "lignes": [
+      "CONSTRUIRE : élever et vendre du bétail, ouvrir des commerces, gagner du poids en ville → fierté ; plus tu as, plus tu es une cible.",
+      "PROTÉGER : surveiller et défendre le troupeau, choisir ses alliés → tension ; mauvaise réputation = plus personne ne fait affaire avec toi.",
+      "CORROMPRE : payer, menacer, rendre une faveur (shérif, élus, factions) → tentation ; tu grandis plus vite, mais tu dois des faveurs.",
+      "Plus tu as, plus on veut te le prendre ; se protéger coûte cher ; la corruption est un raccourci."
+    ] },
+    { "titre": "Légende", "statut": "neutre", "x": 960, "y": -640, "w": 300, "lignes": [
+      "Vert : déjà dans le jeu", "Jaune : validé, pas encore codé", "Rose : refusé", "Violet : écrit dans ton Milanote (GDD)",
+      "Rien d'inventé : chaque note vient des fiches du projet ou de ce que tu as validé (relu le 2026-12-07)."
+    ] },
+    { "titre": "La boucle du jeu (ton Milanote)", "statut": "gdd", "x": 100, "y": -380, "w": 1160, "lignes": [
+      "1 Entretenir le ranch  →  2 Acheter  →  3 Élever  →  4 Vendre  →  5 Automatiser"
+    ] },
+    { "titre": "Autour de la boucle", "statut": "neutre", "x": 100, "y": -40, "w": 920, "lignes": [
+      "L'univers (histoire, carte, clans) · Le social (statut, clans, loi, PNJ) · Grandir (renommée, permis, terrains) · Le style du jeu"
+    ] }
+  ]
+}

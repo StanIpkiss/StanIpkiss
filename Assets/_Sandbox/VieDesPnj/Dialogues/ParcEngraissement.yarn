@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/ParcEngraissement.asset ».
+title: ParcEngraissement
+---
+<<oublier_cartes>>
+<<jump ParcEngraissement__normal>>
+===
+title: ParcEngraissement__normal
+---
+<<jump ParcEngraissement_c6>>
+===
+title: ParcEngraissement_c3
+---
+<<retenir_carte "ParcEngraissement_c3">>
+Dale Whitaker: Bonjour. Vous venez pour notre commande de bêtes ? #qui:08ff52d3bfa1
+-> Voir les bêtes
+    <<jump ParcEngraissement_c5>>
+-> Pas maintenant.
+    <<jump ParcEngraissement_c4>>
+===
+title: ParcEngraissement_c4
+---
+<<stop>>
+===
+title: ParcEngraissement_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: ParcEngraissement_c6
+---
+<<if connait_nom()>>
+    <<jump ParcEngraissement_c7>>
+<<else>>
+    <<jump ParcEngraissement_c3>>
+<<endif>>
+===
+title: ParcEngraissement_c7
+---
+<<retenir_carte "ParcEngraissement_c7">>
+Dale Whitaker: Re-bonjour {nom_joueur()}. Vous amenez les bêtes ? #qui:08ff52d3bfa1
+-> Voir les bêtes
+    <<jump ParcEngraissement_c9>>
+-> Pas maintenant.
+    <<jump ParcEngraissement_c8>>
+===
+title: ParcEngraissement_c8
+---
+<<stop>>
+===
+title: ParcEngraissement_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: ParcEngraissement__fin
+---
+<<stop>>
+===

@@ -81,7 +81,7 @@ namespace Ranch
 
         IEnumerator Start()
         {
-            Bovin.ReproductionNaturelle = false;
+            Bovin.ReproductionPermise = false;
             Bovin.GestationEnPause = true;
             Bovin.Immortelles = true;
             Bovin.EvasionsPossibles = false;
@@ -113,7 +113,7 @@ namespace Ranch
 
         void OnDestroy()
         {
-            Bovin.ReproductionNaturelle = true;
+            Bovin.ReproductionPermise = true;
             Bovin.GestationEnPause = false;
             Bovin.Immortelles = false;
             Bovin.EvasionsPossibles = true;

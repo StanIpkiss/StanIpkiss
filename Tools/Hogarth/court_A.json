@@ -1,0 +1,160 @@
+{"categories":[
+{"titre":"Acheter","sujets":[
+ {"titre":"Les bêtes","icone":"🐄","phrase":"Acheter vaches, poules et chevaux pour remplir le ranch.","notes":[
+  {"titre":"Marché aux bêtes","lignes":["Veaux, vaches et taureaux à vendre","La bête attend au stock du terrain choisi"],"statut":"jeu"},
+  {"titre":"Poser une bête","lignes":["Au PC, clic sur un de ses pâturages","Vert : de la place ; rouge : plein"],"statut":"jeu"},
+  {"titre":"Poules chez Reed","lignes":["Poule adulte, posée dans un poulailler libre"],"statut":"jeu"},
+  {"titre":"Éleveur de chevaux","lignes":["5 races, chaque cheval avec son nom","Déjà débourré : il se monte tout de suite"],"statut":"jeu"},
+  {"titre":"Cheval au box","lignes":["Il attend au stock, pas besoin d'écurie","Au PC, un clic le met au box"],"statut":"jeu"},
+  {"titre":"Rond de débourrage","lignes":["Petit enclos rond, peu cher","Calmer un cheval sans qu'il s'enfuie"],"statut":"valide"}
+ ]},
+ {"titre":"Terrains et bâtiments","icone":"🏡","phrase":"Les terrains et bâtiments qu'on pose sur son ranch.","notes":[
+  {"titre":"Pâturages","lignes":["4 niveaux : de 3 à 18 bêtes","De 300 $ à 2 600 $"],"statut":"jeu"},
+  {"titre":"Terrains des Fox","lignes":["Marqués de piquets, prix selon ton statut","Acheté : une petite maison avec lit et PC"],"statut":"jeu"},
+  {"titre":"Poulaillers","lignes":["Petit, moyen, grand : 2, 4 ou 6 poules","De 170 $ à 510 $"],"statut":"jeu"},
+  {"titre":"Grange compacte","lignes":["150 $, livrée vide","Un bac à foin et la place de la brouette"],"statut":"jeu"},
+  {"titre":"Écurie","lignes":["4 box et un poste de lavage"],"statut":"jeu"},
+  {"titre":"Carrière","lignes":["Achetée chez l'éleveur, ou publique sur la carte","Les séances de dressage s'y font"],"statut":"jeu"},
+  {"titre":"Tout se pose au PC","lignes":["Un seul stock pour toutes tes propriétés","L'objet suit la souris, [R] tourne, clic pose"],"statut":"jeu"}
+ ]},
+ {"titre":"Nourriture et matériel","icone":"🧰","phrase":"La nourriture et les outils pour s'occuper des bêtes.","notes":[
+  {"titre":"Foin","lignes":["200 de foin moyen par achat","Au PC, clic sur une grange pour le verser"],"statut":"jeu"},
+  {"titre":"Graines","lignes":["Sacs de 5, 10, 20 kg : 20, 30, 40 $"],"statut":"jeu"},
+  {"titre":"Quincaillerie","lignes":["Seau, bonbonne, panier, brouettes"],"statut":"jeu"},
+  {"titre":"Matériel agricole","lignes":["Pâturages : abreuvoirs et grand râtelier","Poulaillers : abreuvoirs et mangeoires, de 150 à 800 $"],"statut":"jeu"},
+  {"titre":"Sellerie","lignes":["Selle, licol, longe, brosse, tuyau, lasso"],"statut":"jeu"}
+ ]},
+ {"titre":"Véhicules","icone":"🚙","phrase":"Les véhicules pour transporter eau, foin et bêtes.","notes":[
+  {"titre":"Beckwood Trucks","lignes":["Voiture citerne, quad à remorque, van à bêtes","Les modèles sont exposés sur le parking"],"statut":"jeu"},
+  {"titre":"Récupérer un véhicule","lignes":["Au magasin, ou livré à un de tes ranchs","Perdu : le vendeur le ramène au magasin"],"statut":"jeu"},
+  {"titre":"Pick-up de John","lignes":["Le véhicule de départ","Tire le van ; benne pour poules et objets"],"statut":"jeu"},
+  {"titre":"Grand véhicule à bêtes","lignes":["Prend plus de bêtes ; jamais un camion"],"statut":"valide"}
+ ]}
+]},
+{"titre":"Entretenir le ranch","sujets":[
+ {"titre":"L'eau","icone":"💧","phrase":"Apporter de l'eau aux bêtes qui ont soif.","notes":[
+  {"titre":"L'eau à la main","lignes":["Seau ou bonbonne : remplir à la source, vider au bac","Les bêtes qui ont soif accourent"],"statut":"jeu"},
+  {"titre":"Remplir à la source","lignes":["Incliner le seau sous le filet ou dans le bassin","Un seau : 40 L"],"statut":"jeu"},
+  {"titre":"Vider dans l'abreuvoir","lignes":["Pencher le seau au bord du bac","L'eau tombée à côté est perdue"],"statut":"jeu"},
+  {"titre":"Les abreuvoirs","lignes":["Un simple offert avec chaque pâturage","Relié à la source : il se remplit seul"],"statut":"jeu"},
+  {"titre":"Abreuvoir des poules","lignes":["Ouvrir le bouchon, verser dans la cuve","La coupelle se remplit, les poules boivent"],"statut":"jeu"},
+  {"titre":"Voiture citerne","lignes":["800 L, remplie à la source par tuyau","Garée près d'un abreuvoir, elle le remplit"],"statut":"jeu"}
+ ]},
+ {"titre":"Foin et pâturages","icone":"🌾","phrase":"Nourrir les bêtes et garder les pâturages en bon état.","notes":[
+  {"titre":"L'herbe du pâturage","lignes":["Plus de bêtes, plus vite épuisée : alterner","Elle repousse quand le pâturage est vide"],"statut":"jeu"},
+  {"titre":"Qualités de foin","lignes":["Faible se garde, élevé fait grossir mais s'abîme","Aucune qualité n'est toujours la meilleure"],"statut":"jeu"},
+  {"titre":"Grange et fourche","lignes":["Piquer le tas, le lâcher dans la brouette","On ne perd jamais de foin"],"statut":"jeu"},
+  {"titre":"La brouette","lignes":["80 de foin, 110 pour la moyenne","Vidée d'un coup dans le râtelier"],"statut":"jeu"},
+  {"titre":"Le râtelier","lignes":["Petit offert : 80 ; grand acheté : 160","Le foin y vieillit et change de teinte"],"statut":"jeu"},
+  {"titre":"Les barrières","lignes":["[E] ouvre ou ferme","Ouverte : les bêtes s'échappent et ne rentrent pas"],"statut":"jeu"},
+  {"titre":"La pancarte","lignes":["Poids, âge, qualité des bêtes, naissances prévues"],"statut":"jeu"}
+ ]},
+ {"titre":"Le poulailler","icone":"🐔","phrase":"Nourrir les poules et ramasser leurs œufs.","notes":[
+  {"titre":"Remplir la mangeoire","lignes":["Couper le haut du sac, le pencher","À côté du bac, les graines sont perdues"],"statut":"jeu"},
+  {"titre":"Appétit des poules","lignes":["250 g de graines par minute et par poule","Mangeoire de 5 kg : environ 5 min pour 4 poules"],"statut":"jeu"},
+  {"titre":"Ramasser les œufs","lignes":["Écarter la paille, glisser l'œuf au panier","Un œuf ne casse jamais"],"statut":"jeu"},
+  {"titre":"Le panier","lignes":["6 œufs","Un œuf par terre, visé, vole dans le panier"],"statut":"jeu"},
+  {"titre":"Ajouter de l'équipement","lignes":["Abreuvoirs et mangeoires en plus dans l'enclos","Jamais à la place de ceux déjà là"],"statut":"jeu"},
+  {"titre":"Déplacer un poulailler","lignes":["Au PC, ses poules le suivent","Impossible à ranger avec poules ou œuf couvé"],"statut":"jeu"}
+ ]},
+ {"titre":"Maison, rangements, PC","icone":"🏠","phrase":"Ranger ses affaires, dormir et gérer le ranch.","notes":[
+  {"titre":"Les coffres","lignes":["Un par pâturage, poulailler et box","Glisser-déposer avec l'inventaire"],"statut":"jeu"},
+  {"titre":"Coffres achetés","lignes":["Petit 4 cases, moyen 6, grand 10","Accrochés au grillage ou à la clôture"],"statut":"jeu"},
+  {"titre":"L'armoire","lignes":["8 cases, contre la maison","Le matériel des salariés passe par elle"],"statut":"jeu"},
+  {"titre":"L'inventaire","lignes":["6 cases, touches 1 à 6"],"statut":"jeu"},
+  {"titre":"Le lit et la journée","lignes":["Un jour dure 15 minutes","À minuit, l'heure attend qu'on dorme ; puis bilan"],"statut":"jeu"},
+  {"titre":"Le PC","lignes":["Stock à poser, salariés à payer","Déplacer ou ranger un élément posé"],"statut":"jeu"},
+  {"titre":"D'autres maisons","lignes":["Plusieurs types de maisons de terrain"],"statut":"valide"}
+ ]},
+ {"titre":"Propreté et mini-jeux","icone":"🧽","phrase":"Laver et brosser son cheval, geste par geste.","notes":[
+  {"titre":"La saleté","lignes":["Poussière, terre ou boue selon le sol","La boue le couvre et sèche"],"statut":"jeu"},
+  {"titre":"La propreté compte","lignes":["Sous 30, sa santé remonte moins vite","Compte dans sa qualité et son prix"],"statut":"jeu"},
+  {"titre":"Laver au tuyau","lignes":["Au poste de lavage de l'écurie","La boue part où le jet frappe"],"statut":"jeu"},
+  {"titre":"Brosser","lignes":["Encolure, dos, flanc, croupe, des deux côtés","Un cheval sale se lave d'abord"],"statut":"jeu"},
+  {"titre":"Les mini-jeux","lignes":["La caméra se cale, la souris guide l'outil","[E] pour repartir ; aucune consigne à l'écran"],"statut":"jeu"},
+  {"titre":"La liste","lignes":["Seau, fourche, œufs, mangeoire","Laver et brosser le cheval"],"statut":"jeu"}
+ ]}
+]},
+{"titre":"Élever","sujets":[
+ {"titre":"Les bovins","icone":"🐂","phrase":"Nourrir, faire grandir et reproduire vaches et taureaux.","notes":[
+  {"titre":"Leurs besoins","lignes":["Soif, faim, santé ; elle mange et boit seule","Pas de mort : à 0, elle souffre et crie"],"statut":"jeu"},
+  {"titre":"Détresse visible","lignes":["Flash rouge, elle chancelle, cri plaintif"],"statut":"jeu"},
+  {"titre":"Qualité et poids","lignes":["Excellent, bon, moyen ou mauvais","Grossit en mangeant, jusqu'à son poids max"],"statut":"jeu"},
+  {"titre":"Reproduction","lignes":["Même pâturage, bien nourris, place pour le veau","Gestation, vêlage, puis repos"],"statut":"jeu"},
+  {"titre":"Le veau","lignes":["Naît au pâturage, sexe au hasard"],"statut":"jeu"},
+  {"titre":"Mener une bête","lignes":["« Faire suivre », puis « Lâcher ici »","Le lasso l'attrape aussi"],"statut":"jeu"},
+  {"titre":"Pousser le troupeau","lignes":["Les bêtes fuient devant toi, le troupeau suit","Sifflet : elles vont à la barrière ouverte"],"statut":"jeu"},
+  {"titre":"Le van","lignes":["Viser une place : la bête monte seule","Elle sort à reculons"],"statut":"jeu"}
+ ]},
+ {"titre":"Poules et œufs","icone":"🥚","phrase":"Des poules qui pondent des œufs à vendre.","notes":[
+  {"titre":"La ponte","lignes":["Un œuf toutes les 3 min, bien nourrie","Nids pleins : elle pond par terre"],"statut":"jeu"},
+  {"titre":"Nids et place","lignes":["3 œufs par nid","Poulailler : 2, 4 ou 6 poules"],"statut":"jeu"},
+  {"titre":"Couver un œuf","lignes":["Un œuf posé au nid vide couve","Poussin en 2 min, adulte en 4 min"],"statut":"jeu"},
+  {"titre":"Poule dans les bras","lignes":["L'attraper, la poser ailleurs","Jusqu'à 4 dans la benne du pick-up"],"statut":"jeu"},
+  {"titre":"Leurs besoins","lignes":["Faim, soif, santé ; graines ou foin","Boivent seulement si la coupelle a de l'eau"],"statut":"jeu"},
+  {"titre":"Vendre les œufs","lignes":["5 $ l'œuf au magasin d'alimentation"],"statut":"jeu"}
+ ]},
+ {"titre":"Monter à cheval","icone":"🏇","phrase":"Se déplacer, sauter et attraper des bêtes à cheval.","notes":[
+  {"titre":"Monter","lignes":["Avec ou sans selle","Selle en main, on le selle d'abord"],"statut":"jeu"},
+  {"titre":"Les allures","lignes":["Pas 1,8 m/s, trot 4 m/s, galop 9 m/s","Freiner puis reculer"],"statut":"jeu"},
+  {"titre":"Sauter","lignes":["Vertical 95 cm au galop, cavaletti au trot","Barre touchée : elle se remet seule"],"statut":"jeu"},
+  {"titre":"Chute au galop","lignes":["Choc de face à 7 m/s : cavalier projeté","Le cheval perd de la santé, se relève"],"statut":"jeu"},
+  {"titre":"Jauges en selle","lignes":["Soif, faim, santé, propreté, endurance","Orange puis rouge, sans texte"],"statut":"jeu"},
+  {"titre":"Le lasso","lignes":["Le faire tourner, puis lancer : portée 16 m","À pied et à cheval"],"statut":"jeu"},
+  {"titre":"Licol et longe","lignes":["Licol : clipser deux mousquetons","En longe, le cheval suit"],"statut":"jeu"},
+  {"titre":"Au box et dehors","lignes":["Au box, il mange et boit seul","Dehors, il se balade et broute"],"statut":"jeu"}
+ ]},
+ {"titre":"Du sauvage au dressage","icone":"🐎","phrase":"Calmer un cheval sauvage puis lui apprendre des compétences.","notes":[
+  {"titre":"Approcher","lignes":["Avancer doucement : trop vite, il fuit","L'écran tremble avec sa tension ; lui parler"],"statut":"jeu"},
+  {"titre":"Caresser","lignes":["Tout près, immobile 3 à 8 s : il s'apaise"],"statut":"jeu"},
+  {"titre":"Le rodéo","lignes":["Monté à cru, il galope et se cabre","3 bons gestes : débourré ; 2 erreurs : éjecté"],"statut":"jeu"},
+  {"titre":"Lasso sur un cheval","lignes":["Le sien vient au pas","Un sauvage tire sans se libérer"],"statut":"jeu"},
+  {"titre":"Spécialisation","lignes":["Compétition ou Particulier, une seule par cheval","En changer efface les compétences de l'autre"],"statut":"jeu"},
+  {"titre":"Compétition","lignes":["Saut, arrêt glissé, sprint"],"statut":"jeu"},
+  {"titre":"Particulier","lignes":["Désensibilisation, tenir la corde, diriger le troupeau"],"statut":"jeu"},
+  {"titre":"Séances et fatigue","lignes":["3 séances réussies : compétence acquise","Trop fatigué : pas de séance"],"statut":"jeu"}
+ ]},
+ {"titre":"Corps et caractère","icone":"🧬","phrase":"Ce qui rend chaque cheval unique : race, stats, peur.","notes":[
+  {"titre":"Race et identité","lignes":["5 races, jument ou étalon","De 3 à 12 ans"],"statut":"jeu"},
+  {"titre":"Les stats","lignes":["Endurance, vitesse et vie","Au départ : 20 s de galop, vie 40"],"statut":"jeu"},
+  {"titre":"Le corps suit le dressage","lignes":["Athlétique, Équilibré ou Robuste selon la spécialité","Le corps change peu à peu"],"statut":"valide"},
+  {"titre":"Peur des bruits","lignes":["Alerte, écart ou frayeur selon le bruit","Désensibilisé, un klaxon ne lui fait rien"],"statut":"jeu"},
+  {"titre":"Peur selon la spécialité","lignes":["Compétition nerveux, centre équestre placide","Seul le particulier devient totalement calme"],"statut":"valide"},
+  {"titre":"Vendre un cheval dressé","lignes":["Un acheteur par profil","Prix selon ses compétences et son état"],"statut":"jeu"},
+  {"titre":"Centre équestre","lignes":["Troisième spécialisation"],"statut":"valide"},
+  {"titre":"Variantes du cheval","lignes":["Corps, crinières, queues et couleurs variés"],"statut":"valide"}
+ ]}
+]},
+{"titre":"Automatiser","sujets":[
+ {"titre":"Embaucher","icone":"🤝","phrase":"Engager des habitants pour travailler sur ses terrains.","notes":[
+  {"titre":"Qui embaucher","lignes":["Tout habitant sans métier, jamais un Hill","On lui propose en lui parlant"],"statut":"jeu"},
+  {"titre":"Son salaire","lignes":["Par jour, selon ta Renommée","Renommée faible : +30 % ; haute : −20 %"],"statut":"jeu"},
+  {"titre":"Négocier","lignes":["Moins cher : il peut accepter, moins loyal","Refus : plus d'embauche avant le lendemain"],"statut":"jeu"},
+  {"titre":"Son terrain","lignes":["Il ne travaille que sur son terrain","Il attend devant sa maison"],"statut":"jeu"},
+  {"titre":"L'emmener","lignes":["En voiture ou à pied","Il descend près de son terrain"],"statut":"jeu"}
+ ]},
+ {"titre":"Loyauté et paie","icone":"💰","phrase":"Payer ses salariés et garder leur loyauté.","notes":[
+  {"titre":"La paie","lignes":["Payée chaque jour au PC","Pas payé : il ne travaille pas ce jour-là"],"statut":"jeu"},
+  {"titre":"Loyauté de départ","lignes":["40 à 60 selon son caractère et ta Renommée"],"statut":"jeu"},
+  {"titre":"Seuils de loyauté","lignes":["Sous 50 : il peut ne rien faire","25 ou moins : il démissionne ; 80 : loyal"],"statut":"jeu"},
+  {"titre":"La prime","lignes":["+5 de loyauté, tous les 2 jours au plus"],"statut":"jeu"},
+  {"titre":"Barre de loyauté","lignes":["Rouge, orange, vert ; or quand il est loyal"],"statut":"jeu"},
+  {"titre":"Renvoyer","lignes":["Au PC ; ses objets retournent au rangement"],"statut":"jeu"}
+ ]},
+ {"titre":"Ses tâches","icone":"📋","phrase":"Ce que fait un salarié : eau, foin, graines, œufs.","notes":[
+  {"titre":"Deux tâches au plus","lignes":["Une zone : pâturage, poulailler ou box","Réglées au PC : où, quoi, avec quels objets"],"statut":"jeu"},
+  {"titre":"L'eau","lignes":["Remplit le seau à la source, le verse"],"statut":"jeu"},
+  {"titre":"Le foin","lignes":["Charge la brouette à la grange, vide au râtelier"],"statut":"jeu"},
+  {"titre":"Graines et œufs","lignes":["Remplit la mangeoire, ramasse les œufs"],"statut":"jeu"},
+  {"titre":"Le plus urgent d'abord","lignes":["Il remplit ce qui est le plus vide","Il travaille à ses heures"],"statut":"jeu"},
+  {"titre":"Salarié soigneux","lignes":["Remet chaque objet à sa place","Ses barrières se referment seules"],"statut":"jeu"},
+  {"titre":"Qui fait quoi","lignes":["Au PC, son visage sur sa tâche","Anneau vert pendant qu'il la fait"],"statut":"jeu"}
+ ]},
+ {"titre":"Véhicules de travail","icone":"🚜","phrase":"Porter foin, eau et bêtes plus vite.","notes":[
+  {"titre":"Quad et remorque","lignes":["Remorque de 400 de foin","Vidée dans un râtelier proche"],"statut":"jeu"},
+  {"titre":"Voiture citerne","lignes":["800 L pour remplir les abreuvoirs","Ne part pas tuyau sorti"],"statut":"jeu"},
+  {"titre":"Le pick-up","lignes":["Benne de 6 cases, contenu visible","Se range seul près de sa place"],"statut":"jeu"},
+  {"titre":"Transporter les bêtes","lignes":["Van de 2 places, tiré par tout véhicule","Vaches et chevaux y voyagent"],"statut":"jeu"}
+ ]}
+]}
+]}

@@ -31,7 +31,7 @@ namespace Ranch
         static void Brancher() => PoseAutomatique.Abonner<MoteurClans>("Moteur des clans", scene =>
         {
             var r = ReglagesRanch.Charges;
-            return r && r.scenesAvecDette != null && System.Array.IndexOf(r.scenesAvecDette, scene.name) >= 0;
+            return r && r.SceneAvecDette(scene.name);
         });
 
         // l'état d'un clan pour la journée (et ce que montre la fenêtre de debug)

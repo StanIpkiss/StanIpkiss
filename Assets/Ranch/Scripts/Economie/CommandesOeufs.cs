@@ -22,10 +22,9 @@ namespace Ranch
     //    −`renommeeCommandeRatee` ; il ne perd pas le client.
     //  - LES ÉTOILES CLASSENT LA MISSION (2026-12-04, Benjamin : « les missions 3 étoiles où il y a de l'argent++ sont faciles, parfois
     //    proches » ; « les étoiles catégorisent les missions ») : 1★ facile, 3★ dure, et CE QUI PAIE, C'EST CE QUI REND DUR. Une mission
-    //    à N étoiles : la quantité N du client (`quantiteParEtoiles`), un client dans la TRANCHE de distance N (à partir de
-    //    `distanceMinParEtoiles`[N], jusqu'à celle de N+1 : un client proche ne donne que des 1★, un client loin que des 3★ ; même jour,
-    //    Benjamin : « pourquoi une mission 1★ est à plus de 400 m ? »), un délai tiré du VRAI trajet (`heuresPreparationParEtoiles`[N] + trajet ×
-    //    `margeTrajetParEtoiles`[N] : serré à 3★), le prix × `prixParEtoiles`[N] × (1 + `bonusPrixParKm` × km), et la chance d'être
+    //    à N étoiles : la quantité N du PALIER DU JOUEUR (`paliersDeVente`, 2026-12-08 ; avant : celle du client), n'importe quel client
+    //    ouvert (2026-12-07 : plus de tranche de distance), un délai tiré du VRAI trajet (`heuresPreparationParEtoiles`[N] + trajet ×
+    //    `margeTrajetParEtoiles`[N] : serré à 3★), le prix × le palier du joueur × `prixParEtoiles`[N] × (1 + `bonusPrixParKm` × km), et la chance d'être
     //    GARDÉE par les Hill `chanceGardeeParEtoiles`[N] (+`bonusPrixGardee` au prix). Il y a toujours une 1★ qui attend.
     //    (Avant : les étoiles étaient la confiance du client et rendaient ses missions faciles plus grosses et mieux payées.)
     //  - Refuser une offre : rien (c'est un choix).
@@ -44,11 +43,30 @@ namespace Ranch
         static void Oublier() => instance = null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Brancher() => PoseAutomatique.Abonner<CommandesOeufs>("Commandes d'œufs", scene =>
+        static void Brancher()
         {
-            var r = ReglagesRanch.Charges;
-            return r && r.scenesAvecDette != null && System.Array.IndexOf(r.scenesAvecDette, scene.name) >= 0;
-        });
+            PoseAutomatique.Abonner<CommandesOeufs>("Commandes d'œufs", scene =>
+            {
+                var r = ReglagesRanch.Charges;
+                return r && r.SceneAvecDette(scene.name);
+            });
+            // (2026-12-07) le message d'un NOUVEAU client (voir VoirNouveauxClients)
+            TelephoneJoueur.Declarer(new TelephoneJoueur.SorteMessage
+            {
+                prefixe = PrefixeNouveau,
+                contact = cle => cle.Substring(PrefixeNouveau.Length),
+                bulles = (cle, bulles) => bulles.Add(Langue.T("Bonjour. On entend parler de vos œufs : on aimerait vous en commander.")),
+            });
+            TelephoneJoueur.DeclarerContacts(41, ContactsNouveaux);
+        }
+
+        const string PrefixeNouveau = "nouveauclientoeufs|";
+
+        static void ContactsNouveaux(List<string> liste)
+        {
+            foreach (var cle in TelephoneJoueur.MessagesRecus())
+                if (cle.StartsWith(PrefixeNouveau) && !liste.Contains(cle.Substring(PrefixeNouveau.Length))) liste.Add(cle.Substring(PrefixeNouveau.Length));
+        }
 
         // ───── Les données (sauvées) ─────
 
@@ -73,6 +91,10 @@ namespace Ranch
             public int lot = -1;
             public string Type => string.IsNullOrEmpty(type) ? client : type;
             public float delai;           // le temps pour livrer une fois acceptée (heures du jeu ; 0 : celui du client)
+            // (2026-12-08, PaliersMissions) le palier de renommée de la mission (0 Inconnu … 4 Le boss) : ses quantités, ses prix, son
+            // onglet dans le téléphone ; -1 : ancienne partie (le palier du joueur)
+            public int palier = -1;
+            public int Palier => palier >= 0 ? palier : PaliersMissions.DuJoueur;
             public int Reste => Mathf.Max(0, quantite - livres);
             public int Total => Mathf.RoundToInt(quantite * prixOeuf);
         }
@@ -85,10 +107,16 @@ namespace Ranch
             public List<string> clients = new List<string>();
             public List<int> etoiles = new List<int>();
             public float prochaineOffre = -1f;   // (avant le 2026-12-04 ; plus lu)
-            // (2026-12-04) l'heure absolue à partir de laquelle une offre 1★, 2★, 3★ peut revenir (vide : ancienne partie, tout de suite)
+            // (2026-12-04) l'heure absolue à partir de laquelle une offre 1★, 2★, 3★ peut revenir (avant le 2026-12-08 ; plus lu)
             public float[] prochaineParEtoiles = new float[3];
+            // (2026-12-08, PaliersMissions) la même chose pour chaque palier : [palier × 3 + étoiles − 1] (vide : ancienne partie, tout de suite)
+            public float[] prochaineParPalier = new float[0];
             public int prochainId = 1;
             public int reussies, ratees;
+            // (2026-12-07) les clients déjà ouverts au joueur ; ceux qui viennent de s'ouvrir et attendent leur 1re offre
+            public List<string> connus = new List<string>();
+            public bool connusFaits;
+            public List<string> nouveaux = new List<string>();
         }
 
         Etat etat = new Etat();
@@ -112,7 +140,12 @@ namespace Ranch
             instance = this;
         }
 
-        void OnDestroy() { if (instance == this) instance = null; }
+        void OnDestroy()
+        {
+            if (instance != this) return;
+            instance = null;
+            PaliersMissions.Vider();   // (la carte quittée : une nouvelle partie a tous ses paliers cochés)
+        }
 
         float Maintenant => temps ? temps.Jour * 24f + temps.Heure : 0f;
 
@@ -320,48 +353,81 @@ namespace Ranch
                 {
                     Noter($"offre {c.Etoiles}★ de {c.client} ({c.quantite} œufs) pas acceptée à temps : elle s'en va");
                     etat.commandes.RemoveAt(i);
-                    PlusDOffre(c.Etoiles);
+                    PlusDOffre(c.Etoiles, c.Palier);
                 }
                 else if (c.acceptee && maintenant >= c.echeance) Rater(c);
             }
             // la caisse de chaque commande acceptée (posée au chargement aussi)
             foreach (var c in etat.commandes) if (c.acceptee && !caisses.ContainsKey(c.id)) PoserCaisse(c);
+            VoirNouveauxClients();
 
             // une nouvelle offre ?
             var r = Reglages;
             if (temps.HeureFigee || temps.Heure < r.heuresCommandes.x || temps.Heure >= r.heuresCommandes.y) return;
             if (!distancesNotees) NoterDistances();
-            // UNE OFFRE DE CHAQUE NIVEAU (2026-12-04) : il en manque une et son heure est venue : elle arrive
-            if (etat.prochaineParEtoiles == null || etat.prochaineParEtoiles.Length != 3) etat.prochaineParEtoiles = new float[3];
-            // ASSEZ CONNU, PLUS DE 1★ (`renommeeSans1Etoile`) : l'offre 1★ qui attendait s'en va (une 1★ acceptée se livre)
-            bool sans1Etoile = Sans1Etoile;
-            if (sans1Etoile)
-                for (int i = etat.commandes.Count - 1; i >= 0; i--)
-                {
-                    var c = etat.commandes[i];
-                    if (c.acceptee || c.Etoiles != 1) continue;
-                    Noter($"renommée {Renommee.ValeurDe(null):0} ≥ {r.renommeeSans1Etoile:0} : plus de 1★, l'offre de {c.client} s'en va");
-                    etat.commandes.RemoveAt(i);
-                }
-            for (int n = sans1Etoile ? 2 : 1; n <= 3; n++)
+            // UNE OFFRE DE CHAQUE NIVEAU (2026-12-04), POUR CHAQUE PALIER ATTEINT ET COCHÉ (2026-12-08, PaliersMissions : « chaque palier a
+            // ses propres missions, comme d'habitude 1★ 2★ 3★, pas mélangées ») : il en manque une et son heure est venue : elle arrive.
+            // Les paliers à partir de Quelqu'un (`renommeeSans1Etoile`) n'ont pas de 1★ (PaliersMissions.Sans1Etoile).
+            AssurerProchaines();
+            for (int p = 0; p <= PaliersMissions.DuJoueur && p < PaliersMissions.Nombre; p++)
             {
-                if (maintenant < etat.prochaineParEtoiles[n - 1]) continue;
-                int niveau = n;
-                if (etat.commandes.Exists(x => !x.acceptee && x.Etoiles == niveau)) continue;
-                // aucun client libre dans sa tranche : il réessaie dans une demi-heure
-                if (Proposer(null, n, seulementCeNiveau: true) != null) etat.prochaineParEtoiles[n - 1] = maintenant + 0.5f;
+                if (!PaliersMissions.Coche(p)) continue;
+                for (int n = PaliersMissions.Sans1Etoile(p) ? 2 : 1; n <= 3; n++)
+                {
+                    int case_ = p * 3 + n - 1;
+                    if (maintenant < etat.prochaineParPalier[case_]) continue;
+                    int niveau = n, palier = p;
+                    if (etat.commandes.Exists(x => !x.acceptee && x.Etoiles == niveau && x.Palier == palier)) continue;
+                    // aucun client libre : il réessaie dans une demi-heure
+                    if (Proposer(null, n, p) != null) etat.prochaineParPalier[case_] = maintenant + 0.5f;
+                }
             }
         }
 
-        // Le joueur est assez connu pour ne plus avoir de missions 1★ (`renommeeSans1Etoile`).
-        static bool Sans1Etoile => Reglages && Renommee.ValeurDe(null) >= Reglages.renommeeSans1Etoile;
-
-        // L'offre de ce niveau est partie (acceptée, refusée, pas acceptée à temps) : la suivante dans `heuresEntreCommandes`.
-        void PlusDOffre(int etoiles)
+        void AssurerProchaines()
         {
-            if (etat.prochaineParEtoiles == null || etat.prochaineParEtoiles.Length != 3) etat.prochaineParEtoiles = new float[3];
+            int cases = PaliersMissions.Nombre * 3;
+            if (etat.prochaineParPalier == null || etat.prochaineParPalier.Length != cases) etat.prochaineParPalier = new float[cases];
+        }
+
+        // (PaliersMissions : un palier coupé) ses offres qui attendaient s'en vont ; ses commandes acceptées se livrent.
+        public static void RetirerOffresDuPalier(int palier)
+        {
+            if (!instance) return;
+            int n = instance.etat.commandes.RemoveAll(c => !c.acceptee && c.Palier == palier);
+            if (n > 0) instance.Noter($"palier {Renommee.NomPalier(palier)} coupé : {n} offre(s) d'œufs s'en vont");
+        }
+
+        // ───── UN NOUVEAU CLIENT T'ÉCRIT (2026-12-07, Benjamin : « je ne vois aucune différence entre chaque rang de renommée » ; validé le
+        // 2026-12-04 : « chaque passage de palier se remarque : le client qui écrit ») : un client qui s'ouvre (sa renommée atteinte, son
+        // permis obtenu) écrit au téléphone, et sa première offre passe avant les autres. Ceux qui sont ouverts au début de la partie
+        // (ou d'une partie d'avant) n'écrivent pas. Son lieu est cherché une seule fois (introuvable : il n'écrit pas). ─────
+        void VoirNouveauxClients()
+        {
             var r = Reglages;
-            etat.prochaineParEtoiles[Mathf.Clamp(etoiles, 1, 3) - 1] = Maintenant + (r ? r.heuresEntreCommandes : 1f);
+            if (r.clientsOeufs == null) return;
+            float renommee = Renommee.ValeurDe(null);
+            foreach (var c in r.clientsOeufs)
+            {
+                if (c == null || etat.connus.Contains(c.nom)) continue;
+                if (renommee < c.renommeeRequise || (!string.IsNullOrEmpty(c.permisRequis) && !BureauDuComte.A(c.permisRequis))) continue;
+                etat.connus.Add(c.nom);
+                if (!etat.connusFaits) continue;
+                if (c.lieu != "@quartier" && !OuLivrer(c, out _, out _)) { Noter($"{c.nom} s'ouvre, mais son lieu « {c.lieu} » est introuvable : il n'écrit pas"); continue; }
+                if (!etat.nouveaux.Contains(c.nom)) etat.nouveaux.Add(c.nom);
+                TelephoneJoueur.Recevoir(PrefixeNouveau + c.nom);
+                Noter($"NOUVEAU CLIENT : {c.nom} écrit (renommée {renommee:0}) ; sa première offre passe avant les autres");
+            }
+            etat.connusFaits = true;
+        }
+
+        // L'offre de ce niveau et de ce palier est partie (acceptée, refusée, pas acceptée à temps) : la suivante dans `heuresEntreCommandes`.
+        void PlusDOffre(int etoiles, int palier)
+        {
+            AssurerProchaines();
+            var r = Reglages;
+            int case_ = Mathf.Clamp(palier, 0, PaliersMissions.Nombre - 1) * 3 + Mathf.Clamp(etoiles, 1, 3) - 1;
+            etat.prochaineParPalier[case_] = Maintenant + (r ? r.heuresEntreCommandes : 1f);
         }
 
         // Une fois par partie, dans le journal : chaque client, sa distance et les étoiles de ses missions (pour régler les tranches).
@@ -377,7 +443,7 @@ namespace Ranch
                 if (c == null) continue;
                 if (c.lieu == "@quartier") { lignes.Add($"{c.nom} : {Habitants()}"); continue; }
                 float d = DistanceDuRanch(c);
-                lignes.Add(d < 0f ? $"{c.nom} : LIEU INTROUVABLE" : $"{c.nom} : {d:0} m → {EtoilesDe(d)}★{(renommee < c.renommeeRequise ? $" (renommée {c.renommeeRequise:0} pas encore)" : "")}" +
+                lignes.Add(d < 0f ? $"{c.nom} : LIEU INTROUVABLE" : $"{c.nom} : {d:0} m{(renommee < c.renommeeRequise ? $" (renommée {c.renommeeRequise:0} pas encore)" : "")}" +
                                                                    $"{(!string.IsNullOrEmpty(c.permisRequis) && !BureauDuComte.A(c.permisRequis) ? " (permis manquant)" : "")}");
             }
             Noter($"CLIENTS (renommée {renommee:0}) : {string.Join(" ; ", lignes)}");
@@ -391,17 +457,15 @@ namespace Ranch
             var ranch = ZoneRanch.DuJoueur();
             Vector3 depuis = ranch ? ranch.transform.position : Vector3.zero;
             int voisine = LotDeLaVoisine();
-            var parEtoiles = new int[3];
             float min = float.MaxValue, max = 0f;
             for (int i = 0; i < lots.Count; i++)
             {
                 if (!lots[i] || i == voisine) continue;
-                float d = APlat(depuis, QuartierResidentiel.DevantPorte(lots[i]));
-                parEtoiles[EtoilesDe(d) - 1]++;
+                float d = DistanceSimulee.De(lots[i], out float simulee) ? simulee : APlat(depuis, QuartierResidentiel.DevantPorte(lots[i]));
                 min = Mathf.Min(min, d);
                 max = Mathf.Max(max, d);
             }
-            return $"{lots.Count - 1} maisons de {min:0} à {max:0} m (1★ {parEtoiles[0]}, 2★ {parEtoiles[1]}, 3★ {parEtoiles[2]})";
+            return $"{lots.Count - 1} maisons de {min:0} à {max:0} m";
         }
 
         // ───── LA DISTANCE ET LE TRAJET (2026-12-04) ─────
@@ -409,6 +473,8 @@ namespace Ranch
         public static float DistanceDuRanch(ReglagesRanch.ClientOeufs c)
         {
             if (!OuLivrer(c, out var point, out _)) return -1f;
+            // (2026-12-07) une scène d'essai : la distance que ce lieu compte (DistanceSimulee)
+            if (DistanceSimulee.Actives && DistanceSimulee.De(Batiment(c), out float simulee)) return simulee;
             var ranch = ZoneRanch.DuJoueur();
             Vector3 depuis = ranch ? ranch.transform.position : Joueur.Actuel ? Joueur.Actuel.transform.position : Vector3.zero;
             return Vector3.Distance(new Vector3(depuis.x, 0f, depuis.z), new Vector3(point.x, 0f, point.z));
@@ -422,18 +488,6 @@ namespace Ranch
             float secondes = distance * r.detourRoute / Mathf.Max(1f, r.vitesseTrajetKmh / 3.6f);
             float secondesParHeure = r.minutesParJour * 60f / 24f;
             return secondes / Mathf.Max(1f, secondesParHeure);
-        }
-
-        // Les étoiles des missions de ce client : sa TRANCHE de distance (2026-12-04 : proche 1★, moyen 2★, loin 3★ ; avant, un client
-        // loin pouvait aussi donner une 1★ : « pourquoi une mission 1★ est à plus de 400 m ? »).
-        public static int EtoilesDe(float distance)
-        {
-            var r = Reglages;
-            if (!r || r.distanceMinParEtoiles == null || distance < 0f) return 1;
-            int max = 1;
-            for (int n = 2; n <= 3 && n - 1 < r.distanceMinParEtoiles.Length; n++)
-                if (distance >= r.distanceMinParEtoiles[n - 1]) max = n;
-            return max;
         }
 
         static float Par(float[] valeurs, int etoiles, float sinon) =>
@@ -473,52 +527,67 @@ namespace Ranch
                         int n = i;
                         if (!lots[i] || i == voisine || etat.commandes.Exists(x => x.lot == n)) continue;
                         Vector3 p = QuartierResidentiel.DevantPorte(lots[i]);
-                        possibles.Add(new Destinataire { client = c, lot = i, nom = NomHabitant(i), distance = APlat(depuis, p) });
+                        possibles.Add(new Destinataire { client = c, lot = i, nom = NomHabitant(i),
+                                                         distance = DistanceSimulee.De(lots[i], out float simulee) ? simulee : APlat(depuis, p) });
                     }
                     continue;
                 }
                 if (Occupe(c.nom) || !OuLivrer(c, out var point, out _)) continue;
-                possibles.Add(new Destinataire { client = c, nom = c.nom, distance = APlat(depuis, point) });
+                float distance = DistanceSimulee.Actives && DistanceSimulee.De(Batiment(c), out float simulee2) ? simulee2 : APlat(depuis, point);
+                possibles.Add(new Destinataire { client = c, nom = c.nom, distance = distance });
             }
             return possibles;
         }
 
         static float APlat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
 
-        // Une offre (quiForce : ce client ; etoilesForcees : ce niveau, 0 : au hasard ; seulementCeNiveau : aucun client dans sa tranche,
-        // pas d'offre, sinon le niveau le plus proche qui en a un). Null : elle est faite ; sinon pourquoi non.
-        string Proposer(string quiForce, int etoilesForcees = 0, bool seulementCeNiveau = false)
+        // Une offre (quiForce : ce client ; etoilesForcees : ce niveau, 0 : au hasard ; palier : celui de la mission, -1 : celui du joueur).
+        // Null : elle est faite ; sinon pourquoi non.
+        string Proposer(string quiForce, int etoilesForcees = 0, int palier = -1)
         {
             var r = Reglages;
+            if (palier < 0) palier = PaliersMissions.DuJoueur;
             var libres = Destinataires(quiForce);
             if (libres.Count == 0)
             {
                 return "aucun client libre (renommée, permis, lieu introuvable, ou commande déjà en cours)";
             }
-            // LE NIVEAU : celui demandé (Update : chaque niveau à son tour), sinon au hasard ([F8])
-            int voulu = etoilesForcees > 0 ? etoilesForcees : Random.Range(1, 4);
-            // LE CLIENT : un client de la tranche de cette catégorie ; aucun de libre : la catégorie la plus proche qui en a un (d'abord
-            // en dessous), et le journal le dit
-            int etoiles = 0;
-            List<Destinataire> dansLaTranche = null;
-            foreach (int n in seulementCeNiveau ? new[] { voulu } : new[] { voulu, voulu - 1, voulu + 1, voulu - 2, voulu + 2 })
+            // LE NIVEAU : celui demandé (Update : chaque niveau à son tour), sinon au hasard ([F8]) ; un palier à partir de Quelqu'un : plus
+            // de 1★ (sauf le bouton [F8] « Offre 1★ »)
+            bool sans1Etoile = PaliersMissions.Sans1Etoile(palier);
+            int voulu = etoilesForcees > 0 ? etoilesForcees : Random.Range(sans1Etoile ? 2 : 1, 4);
+            if (voulu == 1 && etoilesForcees != 1 && sans1Etoile) return "plus de 1★ à ce palier";
+            int etoiles = voulu;
+            // LE CLIENT : N'IMPORTE LEQUEL (2026-12-07, Benjamin : « les étoiles disent simplement la difficulté et la récompense de la
+            // mission : une étoile, c'est faisable, peu de ressources, dans un temps imparti ; plus on monte, plus il faut de ressources dans
+            // un temps un peu plus serré ») : les étoiles ne viennent plus de la distance (avant : un proche ne donnait que des 1★, un loin
+            // que des 3★ ; la boulangerie n'avait jamais de 2★). Le niveau fait la quantité, le délai et le prix ; la distance ajoute le
+            // trajet au délai et son bonus au prix.
+            // (2026-12-07) un NOUVEAU client d'abord ; sinon un client au hasard, CHACUN LA MÊME CHANCE (avant : chaque maison des habitants
+            // comptait comme un client, et les habitants prenaient presque toutes les offres : les nouveaux clients ne se voyaient pas)
+            Destinataire qui;
+            var nouveaux = quiForce == null ? libres.FindAll(x => x.lot < 0 && etat.nouveaux.Contains(x.client.nom)) : new List<Destinataire>();
+            if (nouveaux.Count > 0) qui = nouveaux[Random.Range(0, nouveaux.Count)];
+            else
             {
-                if (n < 1 || n > 3) continue;
-                if (n == 1 && etoilesForcees != 1 && Sans1Etoile) continue;   // assez connu : plus de 1★ (sauf le bouton [F8] « Offre 1★ »)
-                dansLaTranche = libres.FindAll(d => EtoilesDe(d.distance) == n);
-                if (dansLaTranche.Count > 0) { etoiles = n; break; }
+                var noms = new List<string>();
+                foreach (var x in libres) if (!noms.Contains(x.client.nom)) noms.Add(x.client.nom);
+                string nom = noms[Random.Range(0, noms.Count)];
+                var siens = libres.FindAll(x => x.client.nom == nom);
+                qui = siens[Random.Range(0, siens.Count)];
             }
-            if (etoiles == 0) return $"aucun client libre à {voulu}★";
-            var qui = dansLaTranche[Random.Range(0, dansLaTranche.Count)];
+            etat.nouveaux.Remove(qui.client.nom);
             var client = qui.client;
             float distance = qui.distance;
             float trajet = HeuresTrajet(distance);
-            int quantite = client.quantiteParEtoiles != null && client.quantiteParEtoiles.Length > 0
-                ? client.quantiteParEtoiles[Mathf.Clamp(etoiles - 1, 0, client.quantiteParEtoiles.Length - 1)] : 6;
+            // (2026-12-08, Benjamin : « une bonne progression pour chaque palier ; tu es passé de 18 œufs à 42, c'est énorme ») : la quantité
+            // vient du PALIER (ReglagesRanch.paliersDeVente), plus du client ; le prix est × le palier (plus bas). (2026-12-08,
+            // PaliersMissions) le palier de la MISSION : chaque palier atteint et coché donne les siennes.
+            int quantite = r.OeufsDeMission(etoiles, palier);
             float delai = Par(r.heuresPreparationParEtoiles, etoiles, 1f) + trajet * Par(r.margeTrajetParEtoiles, etoiles, 2f);
             delai = Mathf.Max(1f, Mathf.Round(delai * 4f) / 4f);
             bool gardee = Random.value < Par(r.chanceGardeeParEtoiles, etoiles, 0f) && r.hommesGardes != null && System.Array.Exists(r.hommesGardes, h => h);
-            float prix = client.prixOeufTroisEtoiles * Par(r.prixParEtoiles, etoiles, 1f) * (1f + r.bonusPrixParKm * distance / 1000f) * (gardee ? 1f + r.bonusPrixGardee : 1f);
+            float prix = r.PrixAuPalier(client.prixOeufTroisEtoiles, palier) * Par(r.prixParEtoiles, etoiles, 1f) * (1f + r.bonusPrixParKm * distance / 1000f) * (gardee ? 1f + r.bonusPrixGardee : 1f);
             var commande = new Commande
             {
                 id = etat.prochainId++,
@@ -533,11 +602,12 @@ namespace Ranch
                 distance = distance,
                 delai = delai,
                 gardee = gardee,
+                palier = palier,
             };
             etat.commandes.Add(commande);
             NouvelleOffre = true;
             TelephoneJoueur.Sonner();
-            Noter($"OFFRE {etoiles}★{(etoiles != voulu ? $" (voulue {voulu}★ : aucun client libre à cette distance)" : "")} de {qui.nom}{(qui.lot >= 0 ? $" (maison {qui.lot})" : "")}{(gardee ? " GARDÉE PAR LES HILL" : "")} : " +
+            Noter($"OFFRE {Renommee.NomPalier(palier)} {etoiles}★ de {qui.nom}{(qui.lot >= 0 ? $" (maison {qui.lot})" : "")}{(gardee ? " GARDÉE PAR LES HILL" : "")} : " +
                   $"{quantite} œufs en {delai:0.##} h (trajet {trajet:0.##} h, {distance:0} m), à {commande.prixOeuf:0.0} $ (total {commande.Total} $), " +
                   $"à accepter avant {Temps.FormatHeure(commande.offreJusqua % 24f)}");
             return null;
@@ -551,7 +621,7 @@ namespace Ranch
             var c = instance.etat.commandes.Find(x => x.id == id);
             if (c == null || c.acceptee) return;
             c.acceptee = true;
-            instance.PlusDOffre(c.Etoiles);
+            instance.PlusDOffre(c.Etoiles, c.Palier);
             c.echeance = instance.Maintenant + (c.delai > 0f ? c.delai : 8f);
             instance.PoserCaisse(c);
             instance.Noter($"ACCEPTÉE : {c.client}, {c.quantite} œufs avant {Temps.FormatHeure(c.echeance % 24f)} (jour {Mathf.FloorToInt(c.echeance / 24f)})");
@@ -563,8 +633,8 @@ namespace Ranch
             var c = instance.etat.commandes.Find(x => x.id == id);
             if (c == null || c.acceptee) return;
             instance.etat.commandes.Remove(c);
-            instance.PlusDOffre(c.Etoiles);
-            instance.Noter($"refusée : {c.Etoiles}★ {c.client} ({c.quantite} œufs)");
+            instance.PlusDOffre(c.Etoiles, c.Palier);
+            instance.Noter($"refusée : {Renommee.NomPalier(c.Palier)} {c.Etoiles}★ {c.client} ({c.quantite} œufs)");
         }
 
         // ───── La livraison (PointLivraison) ─────
@@ -683,6 +753,16 @@ namespace Ranch
 
         // ───── La sauvegarde ─────
 
+        // (2026-12-07, l'essai de la progression : EssaiProgression) les offres pas encore acceptées partent, et une de chaque niveau revient
+        // tout de suite (à la seconde suivante, entre les heures des commandes) : celles de la renommée du moment.
+        public static void RefaireLesOffres()
+        {
+            if (!instance) return;
+            instance.etat.commandes.RemoveAll(c => !c.acceptee);
+            instance.etat.prochaineParPalier = new float[0];
+            instance.Noter("offres refaites (essai de la progression)");
+        }
+
         public static string Sauver() => instance ? JsonUtility.ToJson(instance.etat) : null;
 
         public static void Restaurer(string json)
@@ -700,77 +780,97 @@ namespace Ranch
 
         // ───── [F8] > Commandes ─────
 
-        public static void DessinerOnglet()
+        // Les lignes des clients, calculées UNE fois (à la première ouverture de l'onglet, puis sur « Recalculer les clients ») : chaque ligne
+        // parcourt toute la carte pour trouver le lieu et l'entrée arrière ; mesuré le 2026-12-07 : 1,5 à 2 s pour toutes, le jeu gelait.
+        static readonly List<(ReglagesRanch.ClientOeufs c, string texte, bool bouton)> lignesClients = new List<(ReglagesRanch.ClientOeufs, string, bool)>();
+        static bool lignesCalculees, recalculerLignes;
+
+        static void CalculerLignesClients(ReglagesRanch r, float renommee)
+        {
+            lignesClients.Clear();
+            if (!r || r.clientsOeufs == null) return;
+            foreach (var c in r.clientsOeufs)
+            {
+                if (c == null) continue;
+                if (c.lieu == "@quartier")
+                {
+                    lignesClients.Add((c, $"   {c.nom} : {Habitants()}, renommée {c.renommeeRequise:0} {(renommee >= c.renommeeRequise ? "(ok)" : "(pas encore)")}", true));
+                    continue;
+                }
+                bool lieu = OuLivrer(c, out var p, out _);
+                string arriere = lieu ? (EntreeArriere(c, out var pa, out string comment) ? $", arrière ({pa.x:0},{pa.z:0}) {comment}" : $", PAS D'ARRIÈRE ({comment})") : "";
+                string permis = string.IsNullOrEmpty(c.permisRequis) ? "" : $"{c.permisRequis} {(BureauDuComte.A(c.permisRequis) ? "(ok)" : "(MANQUE)")}, ";
+                float d = lieu ? DistanceDuRanch(c) : -1f;
+                string loin = lieu ? $"{d:0} m du ranch (trajet {HeuresTrajet(d):0.##} h), " : "";
+                lignesClients.Add((c, $"   {c.nom} : {loin}renommée {c.renommeeRequise:0} {(renommee >= c.renommeeRequise ? "(ok)" : "(pas encore)")}, {permis}" +
+                                      $"{(lieu ? $"livré en ({p.x:0},{p.z:0})" : $"LIEU « {c.lieu} » INTROUVABLE")}{arriere}", lieu));
+            }
+        }
+
+        // ───── [F8] > Vendre (réorganisé le 2026-12-08, Benjamin : « beaucoup trop de boutons, pas lisible ») ─────
+
+        // Les missions d'œufs : faire venir une offre (1★, 2★, 3★, au hasard, gardée par les Hill), celles en cours (accepter, heure passée).
+        public static void DessinerMissions()
         {
             if (!instance) { GUILayout.Label("Pas de commandes d'œufs dans cette scène (la carte principale seulement)."); return; }
-            var r = Reglages;
-            float renommee = Renommee.ValeurDe(null);
-            var pro = instance.etat.prochaineParEtoiles;
-            GUILayout.Label($"Renommée {renommee:0}   ·   réussies {instance.etat.reussies}, ratées {instance.etat.ratees}   ·   prochaines offres 1★/2★/3★ vers " +
-                            (pro != null && pro.Length == 3 ? $"{(Sans1Etoile ? "plus de 1★" : Temps.FormatHeure(pro[0] % 24f))} / {Temps.FormatHeure(pro[1] % 24f)} / {Temps.FormatHeure(pro[2] % 24f)}" : "?") +
-                            (r ? $"   ·   plus de 1★ dès {r.renommeeSans1Etoile:0} de renommée" : ""));
-            GUILayout.Label("CLIENTS :");
-            if (r && r.clientsOeufs != null)
-                foreach (var c in r.clientsOeufs)
-                {
-                    if (c == null) continue;
-                    if (c.lieu == "@quartier")
-                    {
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label($"   {c.nom} : {Habitants()}, renommée {c.renommeeRequise:0} {(renommee >= c.renommeeRequise ? "(ok)" : "(pas encore)")}");
-                        if (GUILayout.Button("Commande", GUILayout.Width(90f)))
-                        {
-                            string refus = instance.Proposer(c.nom);
-                            if (refus != null) Debug.Log($"Ranch : commandes : {refus}");
-                        }
-                        GUILayout.EndHorizontal();
-                        continue;
-                    }
-                    bool lieu = OuLivrer(c, out var p, out _);
-                    GUILayout.BeginHorizontal();
-                    string arriere = lieu ? (EntreeArriere(c, out var pa, out string comment) ? $", arrière ({pa.x:0},{pa.z:0}) {comment}" : $", PAS D'ARRIÈRE ({comment})") : "";
-                    string permis = string.IsNullOrEmpty(c.permisRequis) ? "" : $"{c.permisRequis} {(BureauDuComte.A(c.permisRequis) ? "(ok)" : "(MANQUE)")}, ";
-                    float d = lieu ? DistanceDuRanch(c) : -1f;
-                    string loin = lieu ? $"{d:0} m du ranch (trajet {HeuresTrajet(d):0.##} h) → missions {EtoilesDe(d)}★, " : "";
-                    GUILayout.Label($"   {c.nom} : {loin}renommée {c.renommeeRequise:0} {(renommee >= c.renommeeRequise ? "(ok)" : "(pas encore)")}, {permis}" +
-                                    $"{(lieu ? $"livré en ({p.x:0},{p.z:0})" : $"LIEU « {c.lieu} » INTROUVABLE")}{arriere}");
-                    if (lieu && GUILayout.Button("Commande", GUILayout.Width(90f)))
-                    {
-                        string refus = instance.Proposer(c.nom);
-                        if (refus != null) Debug.Log($"Ranch : commandes : {refus}");
-                    }
-                    GUILayout.EndHorizontal();
-                }
-            BureauDuComte.DessinerOnglet();
-            GUILayout.Label("EN COURS :");
+            // (2026-12-08) les prochaines offres du palier du joueur (les autres paliers : dans le journal)
+            instance.AssurerProchaines();
+            var pro = instance.etat.prochaineParPalier;
+            int pj = PaliersMissions.DuJoueur;
+            DebugJeu.SousTitre($"ŒUFS   ·   réussies {instance.etat.reussies}, ratées {instance.etat.ratees}   ·   palier {Renommee.NomPalier(pj)} : prochaines 1★/2★/3★ vers " +
+                            $"{(PaliersMissions.Sans1Etoile(pj) ? "pas de 1★" : Temps.FormatHeure(pro[pj * 3] % 24f))} / {Temps.FormatHeure(pro[pj * 3 + 1] % 24f)} / {Temps.FormatHeure(pro[pj * 3 + 2] % 24f)}");
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("   Faire venir une offre :", GUILayout.Width(170f));
+            for (int n = 1; n <= 3; n++)
+                if (GUILayout.Button($"{n}★", GUILayout.Width(50f))) ProposerDebug(null, n);
+            if (GUILayout.Button("Au hasard", GUILayout.Width(90f))) ProposerDebug(null, 0);
+            if (GUILayout.Button("Gardée par les Hill", GUILayout.Width(150f)))
+            {
+                if (ProposerDebug(null, 0) && instance.etat.commandes.Count > 0) instance.etat.commandes[instance.etat.commandes.Count - 1].gardee = true;
+            }
+            GUILayout.EndHorizontal();
+            if (instance.etat.commandes.Count == 0) DebugJeu.Note("   aucune offre ni commande");
             foreach (var c in new List<Commande>(instance.etat.commandes))
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label($"   {c.Etoiles}★ {c.client}{(c.gardee ? " [GARDÉE]" : "")} ({c.distance:0} m, {c.delai:0.##} h) : {c.livres}/{c.quantite} œufs à {c.prixOeuf:0.0} $ — " +
-                                (c.acceptee ? $"avant {Temps.FormatHeure(c.echeance % 24f)}" : $"offre jusqu'à {Temps.FormatHeure(c.offreJusqua % 24f)}"));
-                if (!c.acceptee && GUILayout.Button("Accepter", GUILayout.Width(80f))) Accepter(c.id);
+                GUILayout.Label($"   {Renommee.NomPalier(c.Palier)} {c.Etoiles}★ {c.client}{(c.gardee ? " [GARDÉE]" : "")} : {c.livres}/{c.quantite} œufs, {Mathf.RoundToInt(c.quantite * c.prixOeuf)} $ — " +
+                                (c.acceptee ? $"à livrer avant {Temps.FormatHeure(c.echeance % 24f)}" : $"offre jusqu'à {Temps.FormatHeure(c.offreJusqua % 24f)}"));
+                if (!c.acceptee && GUILayout.Button("Accepter", GUILayout.Width(100f))) Accepter(c.id);
                 if (c.acceptee && GUILayout.Button("Heure passée", GUILayout.Width(100f))) instance.Rater(c);
                 GUILayout.EndHorizontal();
             }
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Une offre maintenant (au hasard)"))
+        }
+
+        // Une offre d'un client (null : au hasard) ; vrai si elle est venue (sinon : pourquoi dans la console).
+        public static bool ProposerDebug(string client, int etoiles)
+        {
+            if (!instance) return false;
+            string refus = instance.Proposer(client, etoiles);
+            if (refus != null) Debug.Log($"Ranch : commandes d'œufs : pas d'offre : {refus}");
+            return refus == null;
+        }
+
+        // Le détail technique de chaque client (distance, lieu de livraison, entrée arrière) et une offre de lui.
+        public static void DessinerClients()
+        {
+            if (!instance) return;
+            var r = Reglages;
+            float renommee = Renommee.ValeurDe(null);
+            DebugJeu.SousTitre("ŒUFS : chaque client (où il est livré)");
+            // calculées seulement au Layout (le Repaint qui suit doit voir les mêmes lignes)
+            if (Event.current.type == EventType.Layout && (!lignesCalculees || recalculerLignes))
             {
-                string refus = instance.Proposer(null);
-                if (refus != null) Debug.Log($"Ranch : commandes : {refus}");
+                lignesCalculees = true;
+                recalculerLignes = false;
+                CalculerLignesClients(r, renommee);
             }
-            for (int n = 1; n <= 3; n++)
-                if (GUILayout.Button($"Offre {n}★", GUILayout.Width(80f)))
-                {
-                    string refus = instance.Proposer(null, n);
-                    if (refus != null) Debug.Log($"Ranch : commandes : {refus}");
-                }
-            GUILayout.EndHorizontal();
-            if (GUILayout.Button("Renommée +10")) Renommee.Changer(null, 10f);
-            if (GUILayout.Button("Une offre GARDÉE maintenant (au hasard)"))
+            if (GUILayout.Button("Recalculer les clients (gèle le jeu une seconde)", GUILayout.Width(330f))) recalculerLignes = true;
+            foreach (var (c, texte, bouton) in lignesClients)
             {
-                string refus = instance.Proposer(null);
-                if (refus == null && instance.etat.commandes.Count > 0) instance.etat.commandes[instance.etat.commandes.Count - 1].gardee = true;
-                else if (refus != null) Debug.Log($"Ranch : commandes : {refus}");
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(texte);
+                if (bouton && GUILayout.Button("Offre de lui", GUILayout.Width(100f))) ProposerDebug(c.nom, 0);
+                GUILayout.EndHorizontal();
             }
         }
 

@@ -19,7 +19,7 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 | [Commun](Commun.md) | `IInteractif`, la base des mini-jeux `MiniJeu`, les réglages `ReglagesRanch` | `Commun` |
 | [Joueur](Joueur.md) | déplacement, boucle d'interaction, `Mains`, inventaire à 6 cases, argent, modèle animé (Humanoid, pas encore branché) | `Joueur` |
 | [Statut social](StatutSocial.md) | réputation du joueur 0–100 (un par joueur), barre qui n'apparaît que quand elle change, ce qui la fait monter ou baisser | `Joueur`, `UI` |
-| [Renommée](Renommee.md) | la renommée du joueur (0–100, toute la ville) à côté du respect des clans : paliers, barre, essais, cartes, plan en 4 étapes | `Joueur`, `UI` |
+| [Renommée](Renommee.md) | la renommée du joueur (0–100, toute la ville) à côté du respect des clans : paliers, barre, essais (scène de la progression : tous les acheteurs, un bouton par palier), cartes, plan en 4 étapes | `Joueur`, `UI` |
 | [Clans](Clans.md) | les clans (Hill, Reed, Fox), leurs territoires tracés sur la carte (`TerritoireClan.ClanEn`), le tracé à la souris, le debug en jeu (F6) | `Clans` |
 | [Dette](Dette.md) | la dette des Hill : échéance chaque semaine, pénalité si manquée, objectif « Payer la banque », banquier (son dialogue), cartes de dialogue « La dette » | `Clans` |
 | [Déménagement (Fox)](Demenagement.md) | mission d'immobilier : porter à deux mains (ObjetTransportable), coffre des véhicules = système de stock (CoffreVehicule, 6 cases dans la benne du pick-up), tout dans la nouvelle maison ; scène d'essai | `Clans`, `Objets`, `Vehicules` |
@@ -54,7 +54,9 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 | [Maisons](Maisons.md) | maisons et mobilier faits dans Blender : export FBX, import, prefabs, un matériau et des couleurs par zone (`CouleursPersonnalisables`) | `Ferme`, `Editor/Outils` |
 | [Exterieur](Exterieur.md) | pierres, cactus, sapins, herbe faits dans Blender : export FBX, import, prefabs, shaders `Ranch/Pierre` et `Ranch/Sapin`, saisons | `Editor/Outils`, `Shaders` |
 | [Commerces](Commerces.md) | magasins, vente des bêtes (abattoir, boucher), horaires | `Commerces`, `UI` |
+| [Les commandes de bêtes](CommandesBetes.md) | 2026-12-07 : missions de vente de bêtes (abattoir, boucherie, parc d'engraissement, ranchs) dans l'appli « Commandes » ; livrer au van dans l'enclos du client | `Economie`, `Animaux`, `UI` |
 | [Les commandes d'œufs](Commandes.md) | 2026-12-03 : la ville commande des œufs (téléphone, appli « Commandes ») ; livrer avant l'heure ; renommée et 1 à 3 étoiles par client | `Economie`, `UI` |
+| [Les ventes par palier](VentesParPalier.md) | 2026-12-08 : le palier de renommée du joueur multiplie le prix de TOUT ce qu'il vend et fait la taille des missions (œufs, bêtes) ; `paliersDeVente` | `Commun`, `Economie`, `Commerces` |
 | [La boucle des clans](BoucleClans.md) | EN COURS (2026-12-03) : construire, vendre, défendre, sur la carte principale ; la patrouille des Hill devant Reed Feed (donner ses œufs ou se battre) ; la copie de la carte (permis, mairie, shérif) mise de côté | `Editor/Outils`, `Clans` |
 | [Marché de la viande](MarcheViande.md) | PROTOTYPE (2026-12-02) : la boucherie des Hill a un stock de viande (ferme vide), leur boucher paie selon le manque, ta boucherie vend ta viande et leur prend leurs clients, les Hill réagissent (offre, racket) ; scène d'essai | `Economie`, `Commerces` |
 | [Commerces possédés](CommercesPossedes.md) | PROTOTYPE (2026-11-29) : acheter un commerce : pancarte « À VENDRE », agent des Fox, signature à la souris, son nom sur la façade, la caisse ; scène d'essai | `Commerces`, `UI` |
@@ -69,6 +71,7 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 | [Simulateur](Simulateur.md) | simulateur d'économie : parties jouées sans joueur, temps de déblocage, revenus, travail | `Editor/Simulateur` |
 | [Tests](Tests.md) | banc d'essai (plus lancé depuis le 2026-11-04, sauf si Benjamin le redemande) : scénarios, mesures, rapport | `Test`, `Editor/Tests` |
 | [Outils](Outils.md) | outils de travail : signaler [F11], vérifier le projet, ranger les migrations jouées, atelier de prise en main, pièces du cheval Blender → Unity, fiches à relire | `Editor/Outils` |
+| [Performances](Performances.md) | ce qui fait baisser les FPS (audit du 2026-12-08 : rendu, PNJ, recherche de chemin, recherches dans la scène, scripts par image), avec fichiers et lignes | tout |
 | Cartographe | plugin de cartes (Ollama, croquis, blockout) | `Assets/Cartographe/CARTOGRAPHE.md` |
 
 ## L'architecture en une page
@@ -111,6 +114,7 @@ restent dans le plugin.
 |---|---|---|
 | `Assets/Ranch/Scenes/Tutoriel.unity` | le début du jeu : John chez Stanley (copie de la carte principale + tutoriel) | non |
 | `Assets/Ranch/Scenes/CartePrincipale.unity` | toute la carte du jeu (800 m, Beckwood, clans) | non |
+| `Assets/Ranch/Scenes/Essais/CarteDebug.unity` | copie de la carte principale pour des parties de debug sauvées ([F8] ne bloque pas [F5]) ; `Outils.md` | non (copiée) |
 | `Assets/Ranch/Scenes/BacASable.unity` | tout tester librement (100 000 €, cheval, lasso, bêtes sauvages, ouvrier) | non |
 | `Assets/Ranch/Scenes/Niveau1.unity` | ancienne suite du tutoriel de Walt (petite carte, agence foncière) | oui |
 | `Assets/Ranch/Scenes/RanchTest.unity` | scène de test d'origine | oui |

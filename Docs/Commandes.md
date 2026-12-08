@@ -1,6 +1,7 @@
 # Les commandes d'œufs
 
-Relu le 2026-12-04 (les étoiles classent les missions ; plus de 1★ dès 40 de renommée ; le bureau du comté et les permis de vente : codés, pas encore essayés en jeu). Le reste : codé, essayé par Benjamin.
+Relu le 2026-12-08 (la quantité et le prix viennent du palier, `VentesParPalier.md` ; même jour : les missions par palier, un onglet
+par palier dans l'appli, chaque palier coché donne ses offres) ; 2026-12-07 (les étoiles ne dépendent plus de la distance : tout client donne tous les niveaux) ; 2026-12-04 (les étoiles classent les missions ; plus de 1★ dès 40 de renommée ; le bureau du comté et les permis de vente : codés, pas encore essayés en jeu). Le reste : codé, essayé par Benjamin.
 
 Code : `Scripts/Economie/CommandesOeufs.cs` (le système), `PointLivraison.cs` (la caisse), `BureauDuComte.cs` et `MenuBureauComte.cs`
 (les permis de vente), `Editor/Pnj/EmployeComte.cs` (l'employée du comté), l'appli « Commandes » dans
@@ -50,34 +51,49 @@ Puis l'équilibre (délais, prix, quantités), d'après le journal.
 
 ## Comment ça marche
 
+- **Règle des niveaux (2026-12-07, Benjamin)** : plus d'étoiles = plus dur ET mieux payé (quantité et paie totale montent de 1★ à 3★).
+- **Le palier du joueur fait la taille et le prix (2026-12-08, `VentesParPalier.md`)** : la quantité d'une mission ne dépend plus du
+  client mais du palier de renommée du JOUEUR (Inconnu 6/9/12 … Le boss 36/54/72 œufs) ; le prix de l'œuf est × le palier. (Avant :
+  chaque client avait ses quantités, de 6/12/18 à 36/48/60 pour la coopérative : à 40 de renommée on passait de 18 à 42 œufs d'un coup.)
 - **Les clients** (`clientsOeufs`, chiffres fictifs) : Mme Parker (la maison du quartier la plus proche du ranch, `@voisine`),
   l'épicerie (`BatimentGeneralStore`), dès 0 de renommée ; le Stockman Diner (`BatimentDiner`) dès 10 ; le motel (`Motel`) et le
   fast-food (`FastFood`) dès 25 ; la coopérative dès 40. **Depuis le 2026-12-04** (Benjamin : « diversifie les endroits, ce sont les
   mêmes ; le quartier résidentiel… ») : **les habitants** (`@quartier` : chaque maison du quartier résidentiel sauf celle de la voisine
   est un client, une famille par maison, « Famille Johnson »… par le numéro de la maison ; sa distance le met dans sa tranche
   d'étoiles), la boulangerie (`BAKERY`, 0), le café (`CAFE`, 5), la supérette (`GROCERY`), la pizzeria (`PIZZA`) et le saloon
-  (`SALOON`, 10), le Mint Bar (`MINT BAR`, 15), le Grand Hotel (`GRAND HOTEL`, 25, permis de vente alimentaire). Chacun : ses quantités dans une mission à 1/2/3 étoiles, son prix de base de
-  l'œuf, le permis qu'il demande. Le lieu : un objet de la carte dont le nom contient `lieu` (le moins profond : le bâtiment),
+  (`SALOON`, 10), le Mint Bar (`MINT BAR`, 15), le Grand Hotel (`GRAND HOTEL`, 25, permis de vente alimentaire). Chacun : son prix de base de
+  l'œuf, le permis qu'il demande (plus de quantités à lui : le palier du joueur). Le lieu : un objet de la carte dont le nom contient `lieu` (le moins profond : le bâtiment),
   livré sur le trottoir devant (`PatrouilleClan.Trottoir`) ; la voisine : devant sa porte (`QuartierResidentiel.DevantPorte`).
-  Reed Feed rachète toujours les œufs à 5 $, sans commande.
+  Reed Feed rachète les œufs sans commande, `prixOeuf` (5 $) × le palier du joueur.
+- **Un nouveau client t'écrit** (2026-12-07, Benjamin : « je ne vois aucune différence entre chaque rang de renommée » ; validé le
+  2026-12-04 : « chaque passage de palier se remarque : le client qui écrit ») : un client qui s'ouvre (sa renommée, son permis)
+  écrit au téléphone (« Bonjour. On entend parler de vos œufs : on aimerait vous en commander. ») et **sa première offre passe avant
+  les autres**. Ceux qui sont ouverts au début de la partie (ou d'une ancienne partie) n'écrivent pas. Sauvé (`connus`, `nouveaux`).
+- **Chaque client a la même chance d'offre** (2026-12-07) : avant, chaque maison des habitants comptait comme un client, et les
+  habitants prenaient presque toutes les offres (les nouveaux clients, plus gros, ne se voyaient pas) ; maintenant on tire un client,
+  puis pour les habitants une de leurs maisons.
+- **Scène d'essai** (2026-12-07) : un lieu qui porte une `DistanceSimulee` compte cette distance au ranch au lieu de la vraie (la scène
+  de la progression, `Renommee.md`) ; il n'y en a pas sur la carte.
 - **Les étoiles d'une mission** (2026-12-04 ; chaque réglage est un tableau 1★ / 2★ / 3★, chiffres fictifs) :
   - **assez connu, plus de 1★** (même jour, Benjamin : « quand le joueur arrive à x renommée, il n'a que les missions niveau 2 et
-    3 ») : dès `renommeeSans1Etoile` (40, le palier « Quelqu'un »), plus d'offre 1★ ; celle qui attendait s'en va (journal), une 1★
-    déjà acceptée se livre. [F8] > Commandes le dit. Rien à sauver : ça se lit sur la renommée.
-  - **une offre de chaque niveau** (même jour, Benjamin : « ça manque de missions » ; « le mieux, c'est d'ajouter chaque niveau de
+    3 ») : **depuis le 2026-12-08, par palier** (`VentesParPalier.md`, « Les missions par palier ») : les paliers à partir de
+    `renommeeSans1Etoile` (40, « Quelqu'un ») n'ont pas d'offre 1★ ; Inconnu et Un nom en gardent s'ils sont cochés dans le téléphone.
+  - **une offre de chaque niveau, POUR CHAQUE PALIER atteint et coché** (2026-12-08, `VentesParPalier.md` : un onglet par palier dans
+    l'appli, chaque palier ses missions à ses quantités et ses prix) ; avant (même jour, Benjamin : « ça manque de missions » ; « le mieux, c'est d'ajouter chaque niveau de
     mission : une mission niveau 1, 2 et 3 » ; « si je n'ai pas beaucoup d'œufs, je peux prendre celle qui est à côté ») : de 7 h à
     18 h, il y a toujours une offre 1★, une 2★ et une 3★ qui attendent, chacune d'un client de sa tranche ; le joueur choisit. Une
     offre acceptée, refusée ou partie : la suivante de ce niveau arrive `heuresEntreCommandes` (1 h du jeu, 37,5 s) plus tard. Aucun
     client libre dans la tranche (renommée, permis, déjà une commande) : pas d'offre de ce niveau (il réessaie toutes les demi-heures).
     Au premier tour, le journal écrit chaque client, sa distance et ses étoiles ;
-  - **le client** : chaque client a la **tranche de distance** de ses missions (`distanceMinParEtoiles`, du centre du ranch à vol
-    d'oiseau : moins de 250 m → 1★, de 250 à 500 m → 2★, plus de 500 m → 3★) : **un proche ne donne que des 1★, un loin que des 3★**
-    (même jour, Benjamin : « pourquoi une mission 1★ est à plus de 400 m ? » : l'épicerie, à 429 m, donnait une 1★) ; aucun client libre
-    dans la tranche : pas d'offre de ce niveau ;
-  - **les œufs** : `quantiteParEtoiles` du client ;
+  - **le client : n'importe lequel des clients ouverts** (2026-12-07, Benjamin : « le système d'étoiles dit simplement la difficulté
+    et la récompense de la mission : une étoile, c'est faisable, ça ne demande pas beaucoup de ressources, dans un temps imparti ; plus
+    on monte en étoiles, plus il faut de ressources, dans un temps un peu plus serré ») : **chaque client peut donner 1★, 2★ ou 3★** ;
+    le niveau fait la quantité, le délai et le prix ; la distance ajoute seulement le trajet au délai et son bonus au prix. (Avant : une
+    tranche de distance par client, `distanceMinParEtoiles`, plus lue : la boulangerie ne donnait jamais de 2★, et plus rien dès 40.)
+  - **les œufs** : `paliersDeVente[palier du joueur].oeufsParEtoiles` (2026-12-08 ; le champ `quantiteParEtoiles` des clients est retiré) ;
   - **le délai, tiré du vrai trajet** : `heuresPreparationParEtoiles` (2 / 1,5 / 1 h) + un aller × `margeTrajetParEtoiles` (4 / 2,5 /
     1,6) ; l'aller = distance × `detourRoute` (1,4) à `vitesseTrajetKmh` (40), converti en heures du jeu (`minutesParJour`) ;
-  - **le prix de l'œuf** : prix de base du client × `prixParEtoiles` (0,75 / 1 / 1,35) × (1 + `bonusPrixParKm` 0,3 × km) × (gardée :
+  - **le prix de l'œuf** : prix de base du client × le palier du joueur (`paliersDeVente`, « prix ») × `prixParEtoiles` (0,75 / 1 / 1,35) × (1 + `bonusPrixParKm` 0,3 × km) × (gardée :
     1 + `bonusPrixGardee` 0,25) ;
   - **gardée par les Hill** : `chanceGardeeParEtoiles` (0 / 25 / 60 %).
   - Sur la carte du téléphone : les étoiles de la mission et « Livrer en 3,5 h · répondre avant 10:00 ». **Rien ne dit qu'elle est
@@ -87,10 +103,13 @@ Puis l'équilibre (délais, prix, quantités), d'après le journal.
   commande, qui a la renommée (et le permis) qu'il faut et dont le lieu existe, en propose une ; le
   téléphone **sonne** (deux bips, l'icône qui bat, une pastille sur l'appli « Commandes ») ; pas acceptée en `heuresPourAccepter` (3 h) :
   elle s'en va.
-- **L'appli « Commandes »** (4e icône de l'accueil : un œuf dans une caisse) : une carte par offre ou commande : le client et les
-  étoiles de la mission, « 12 œufs · 7,5 $ l'œuf · 90 $ », « Livrer en 3,5 h · répondre avant 14:00 » (offre) ou « Livré 6/12 · avant 16:00 » (acceptée, en vert) ;
-  « Accepter » (vert) / « Refuser ». Les commandes acceptées d'abord (cartes plus petites), puis les offres de 1★ à 3★ ; plus de
-  trois cartes : la page défile à la molette.
+- **L'appli « Commandes »** (4e icône de l'accueil : un œuf dans une caisse) : (2026-12-08) un onglet par palier et l'interrupteur
+  « Recevoir ces missions » (`VentesParPalier.md`) ; dans l'onglet, une carte par offre ou commande de ce palier : le client et les
+  étoiles de la mission ; en gros « 12 œufs » et, à droite, en or, le total « 90 $ » ; « Livrer en 3,5 h » (offre) ou « Livré 6/12 ·
+  avant 16:00 » (acceptée, en vert) ; « Refuser » (gris, à gauche) / « Accepter » (vert, à droite). Chaque ligne tient sur UNE ligne
+  (le texte rapetisse, sinon « … ») ; plus de prix à l'œuf ni d'heure pour répondre (2026-12-07, Benjamin : « beaucoup trop de texte,
+  tout est illisible » : les lignes longues se chevauchaient). Les commandes acceptées d'abord (cartes plus petites), puis les offres
+  de 1★ à 3★ ; la page défile à la molette n'importe où dessus (avant : seulement sur un bouton), une barre à droite le montre.
 - **Acceptée** : un objectif « Livrer 12 œufs : L'épicerie, avant 16:00 » (tâche suivie, marquée sur la boussole) et **une caisse de
   livraison** posée devant chez le client (blocs de bois et paille ; le vrai modèle viendra). [E] sur la caisse avec des œufs dans ses
   paniers (le panier en main d'abord) : ils y vont, au plus ce qui reste ; plusieurs fois possible ; l'objectif dit ce qui reste.
@@ -108,12 +127,12 @@ Puis l'équilibre (délais, prix, quantités), d'après le journal.
   - **l'entrée arrière** : une 2e caisse derrière le bâtiment (ou la maison), pour **toutes** les commandes depuis le 2026-12-04 ; l'objectif (la boussole) la montre. Trouvée toute seule
     (`EntreeArriere` : du côté opposé à la rue, juste derrière, puis à 35° et 70° ; au sol, dehors, à plus de 8 m de l'entrée, rejointe à
     pied en moins de 160 m), ou un objet nommé **« Livraison arrière »** posé à la main à moins de 35 m du bâtiment ; sinon pas
-    d'arrière (seulement l'infiltration). [F8] > Commandes dit, pour chaque client, où est son arrière ou « PAS D'ARRIÈRE » et pourquoi ;
+    d'arrière (seulement l'infiltration). [F8] > Vendre dit, pour chaque client, où est son arrière ou « PAS D'ARRIÈRE » et pourquoi ;
   - **ne pas se faire voir** (toutes les patrouilles à pied et les gardes) : ils ne le repèrent que s'il est à moins de
     `distancePatrouilleVoitOeufs` (9 m) ET vu (rien de solide entre leurs yeux et lui) ; **accroupi**, × `partVueAccroupi` (0,5 : deux
     fois plus près).
   Ou bien il se fait racketter un panier : ensuite, plus aucun Hill ne lui demande rien jusqu'à ce qu'il dorme, il livre devant.
-  [F8] > Commandes : « Une offre GARDÉE maintenant ».
+  [F8] > Vendre : « Une offre GARDÉE maintenant ».
 - **Les PERMIS DE VENTE et le BUREAU DU COMTÉ** (2026-12-04, `BureauDuComte`) : `permisVente` (chiffres fictifs) : **« Permis de
   vente alimentaire »** (800 $, renommée 20) et **« Licence de grossiste »** (3 000 $, renommée 40). Un client qui a un `permisRequis`
   ne propose rien tant que le joueur n'a pas CE permis, en plus de sa renommée : le motel et le fast-food (25) demandent le permis de
@@ -127,13 +146,17 @@ Puis l'équilibre (délais, prix, quantités), d'après le journal.
     message dans le téléphone (« … il nous faut votre Permis de vente alimentaire, c'est la loi. » / « Ça se demande au bureau du
     comté. ») ; il devient un contact.
   - Sauvé : `Partie.permisVente` (les noms des permis obtenus ; vide pour une ancienne partie) ; les messages, par le téléphone.
-  - [F8] > Commandes : « BUREAU DU COMTÉ » (l'employée posée ou pas, et pourquoi), chaque permis (« OBTENU », ou pourquoi pas ;
-    « Donner » / « Retirer ») ; chaque client dit son permis « (ok) » ou « (MANQUE) ». Journal : `commandes_oeufs.txt`.
+  - [F8] > Vendre > Permis (2026-12-08) : chaque permis, ce qu'il débloque, « Acheter (prix) » (payé, sans la renommée exigée),
+    « Retirer », « Renommée → N » si elle manque ; le détail des clients dit leur permis « (ok) » ou « (MANQUE) ». Journal : `commandes_oeufs.txt`.
 - **Sauvé** : `Partie.commandesOeufs` (offres, commandes et ce qui est livré, leurs étoiles, distance et délai, prochaine offre,
   réussies et ratées ; une commande d'une ancienne partie : 3★ si elle était « exigeante », sinon 1★) ; au chargement, les caisses et les objectifs reviennent.
-- **[F8] > Commandes** : la renommée, chaque client (sa distance au ranch, son trajet en heures, « missions 2★ », renommée et permis,
-  où il est livré, ou « LIEU INTROUVABLE »), un bouton « Commande » par client, les commandes en cours (étoiles, distance, délai ;
-  « Accepter », « Heure passée »), « Une offre maintenant », « Offre 1★ / 2★ / 3★ », « Renommée +10 ».
+- **[F8] > Vendre** (réorganisé le 2026-12-08, voir `Outils.md`) : section Missions : « Faire venir une offre » 1★ / 2★ / 3★ / Au
+  hasard / Gardée par les Hill, chaque offre et commande (Accepter, Heure passée) ; section repliée « Détail des clients » : chaque
+  client (sa distance au ranch, son trajet en heures, renommée et permis, où il est livré, ou « LIEU INTROUVABLE »), « Offre de lui ». Les lignes des clients
+  des œufs se calculent UNE fois (première ouverture de l'onglet, puis « Recalculer les clients ») : chacune parcourt toute la carte
+  (lieu, entrée arrière) ; mesuré le 2026-12-07 : 1,5 à 2 s pour toutes, le jeu gelait. Celles des bêtes : une fois par seconde (leur
+  lieu est gardé, c'est léger).
   **Journal** : `Logs/Tests/commandes_oeufs.txt`.
 - Pas encore : des commandes plus grosses qui demandent un véhicule (palier 3), les Hill qui visent tes livraisons, des employés
   livreurs.
+- **Les commandes de BÊTES** (2026-12-07) : un système à part sur le même modèle, dans la même appli : `CommandesBetes.md`.

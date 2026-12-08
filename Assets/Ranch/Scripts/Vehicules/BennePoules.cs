@@ -3,85 +3,67 @@ using UnityEngine;
 namespace Ranch
 {
     // LA BENNE du pick-up 4x4 (2026-11-17, Benjamin : « je ne peux pas mettre la poule dans le pick-up ») : sur la boîte de collision du bas
-    // de la benne (« Benne », posée par l'outil des collisions par morceaux). Une poule dans les bras : on vise le pick-up, [E] « Mettre la
-    // poule dans la benne » (ou on l'y lâche) ; elle s'y tient immobile et suit le véhicule ; on la reprend en la visant. Sans poule : ce
-    // qu'on fait avec le véhicule (monter, ouvrir…).
+    // de la benne (« Benne », posée par l'outil des collisions par morceaux). C'est elle qu'on vise pour se servir du coffre du pick-up
+    // (CoffreVehicule) : l'ouvrir, y ranger ce qu'on a en main. Sans coffre : ce qu'on fait avec le véhicule (monter, ouvrir…).
+    // LES POULES PRENNENT UNE CASE DU COFFRE (2026-12-08, Benjamin : « les poules ne prennent pas la place des slots, on peut en mettre
+    // autant qu'on veut ; reprends le système des slots ») : plus de places à part (l'ancien `poulesMax`, 4, hors des 6 cases). Poule dans
+    // les bras, [E] sur la benne ouvre le menu du coffre (« Ouvrir : Benne (2/6) ») : on la glisse de « dans les mains » vers une case.
+    // Lâchée [G] sur le pick-up (ou libre sur sa tôle) : la première case libre ; coffre plein : refusée.
     // (Dans son propre fichier : rangée dans ITransportePoules.cs, Unity ne pouvait pas la brancher, le prefab avait un script manquant.)
+    // ITransportePoules : la marque d'un véhicule où mettre la poule tenue (Interaction) ; les poules sont dans son coffre.
     public class BennePoules : MonoBehaviour, IInteractif, ITransportePoules
     {
-        // Sans poule, la benne visée EST le coffre du pick-up (CoffreVehicule, 2026-11-28 : « le coffre se gère seulement en interagissant
-        // avec le coffre ») : l'ouvrir, ou y ranger ce qu'on a en main.
         CoffreVehicule Coffre => vehicule ? CoffreVehicule.De(vehicule) : null;
 
-        [Tooltip("Combien de poules la benne peut porter.")]
-        [SerializeField, Min(1)] int poulesMax = 4;
-
         Vehicule vehicule;
-        BoxCollider boite;
-        Poule[] poules;
 
-        void Awake()
-        {
-            vehicule = GetComponentInParent<Vehicule>();
-            boite = GetComponent<BoxCollider>();
-            poules = new Poule[poulesMax];
-        }
+        void Awake() => vehicule = GetComponentInParent<Vehicule>();
 
         public Collider CorpsDuVehicule => vehicule ? vehicule.Corps : null;
 
+        // (les poules sont rangées dans le coffre : c'est lui qui les rend)
         public void RetirerPoule(Poule poule)
         {
-            int i = System.Array.IndexOf(poules, poule);
-            if (i >= 0) poules[i] = null;
+            var coffre = Coffre;
+            if (coffre) coffre.RetirerPoule(poule);
         }
-
-        int Libre() => System.Array.FindIndex(poules, p => !p);
 
         public string Decrire(Mains mains, out bool peutAgir)
         {
-            if (mains.PouleTenue)
-            {
-                peutAgir = Libre() >= 0 && (!vehicule || !vehicule.EstConduite);
-                return peutAgir ? "Mettre la poule dans la benne" : "La benne est pleine";
-            }
             var coffre = Coffre;
             if (coffre) return coffre.Decrire(mains, out peutAgir);
-            if (vehicule) return vehicule.Decrire(mains, out peutAgir);
+            if (vehicule && !mains.PouleTenue) return vehicule.Decrire(mains, out peutAgir);
             peutAgir = false;
             return "";
         }
 
         public void Interagir(Mains mains)
         {
-            if (!mains.PouleTenue)
-            {
-                var coffre = Coffre;
-                if (coffre) coffre.Interagir(mains);
-                else if (vehicule) vehicule.Interagir(mains);
-                return;
-            }
-            Recevoir(mains);
+            var coffre = Coffre;
+            if (coffre) coffre.Interagir(mains);
+            else if (vehicule && !mains.PouleTenue) vehicule.Interagir(mains);
         }
 
-        // La poule tenue va à une place libre de la benne (faux : benne pleine).
-        public bool Recevoir(Mains mains) => mains && Accueillir(mains.PouleTenue, "mise par le joueur");
+        // La poule tenue, lâchée sur le pick-up : dans la première case libre du coffre (faux : coffre plein).
+        public bool Recevoir(Mains mains) => mains && Accueillir(mains.PouleTenue, "lâchée par le joueur");
 
-        // Une poule (dans les bras, ou libre sur le pick-up) va à une place libre (faux : benne pleine).
+        // Une poule (dans les bras, ou libre sur le pick-up) va dans la première case libre du coffre (faux : plein).
         public bool Accueillir(Poule poule, string comment)
         {
             if (!poule) return false;
-            if (System.Array.IndexOf(poules, poule) >= 0) return true;
-            int i = Libre();
-            if (i < 0) { Poule.Noter($"benne pleine, poule refusée ({comment})"); return false; }
-            poules[i] = poule;
-            poule.MonterDans(this, transform, Place(i));
-            Poule.Noter($"poule dans la benne, place {i} ({comment}) : {poule.transform.position:F2}, plancher à {transform.TransformPoint(Place(i)).y:F2} m");
+            var coffre = Coffre;
+            if (!coffre) return false;
+            if (coffre.CaseDe(poule) >= 0) return true;
+            int i = coffre.CaseLibre;
+            if (i < 0) { Poule.Noter($"coffre plein, poule refusée ({comment})"); return false; }
+            coffre.Ranger(i, poule);
+            Poule.Noter($"poule dans la case {i + 1} du coffre ({comment}) : {poule.transform.position:F2}");
             return true;
         }
 
         // La benne du pick-up touché par ce collider (la benne, une ridelle, la cabine, le corps…) ; null : ce n'est pas un pick-up à benne.
         // 2026-11-17 (Benjamin : « elle traverse le pick-up et elle tombe ») : une poule LÂCHÉE sur le pick-up y était posée libre,
-        // flânait et tombait en roulant ; elle va maintenant à sa place dans la benne, quoi qu'on vise du pick-up.
+        // flânait et tombait en roulant ; elle va maintenant dans le coffre, quoi qu'on vise du pick-up.
         public static BennePoules De(Collider collider)
         {
             if (!collider) return null;
@@ -95,19 +77,6 @@ namespace Ranch
             foreach (var t in v.GetComponentsInChildren<BoxCollider>())
                 if (t.name == "Benne") return t.gameObject.AddComponent<BennePoules>();
             return null;
-        }
-
-        // Tous les colliders du véhicule (les morceaux : châssis, cabine, ridelles…) : la poule transportée n'en touche aucun.
-        public Collider[] CollidersDuVehicule =>
-            vehicule ? vehicule.GetComponentsInChildren<Collider>() : GetComponentsInChildren<Collider>();
-
-        // La place n° i sur le plancher de la benne (le dessus de sa boîte) : deux de front, une rangée tous les 0,6 m vers l'arrière.
-        Vector3 Place(int i)
-        {
-            Vector3 c = boite ? boite.center : Vector3.zero, s = boite ? boite.size : new Vector3(1.6f, 0.4f, 1.8f);
-            float x = (i % 2 == 0 ? -0.22f : 0.22f) * s.x;
-            float z = c.z + s.z * 0.3f - (i / 2) * 0.6f;
-            return new Vector3(c.x + x, c.y + s.y * 0.5f + 0.02f, z);
         }
     }
 }

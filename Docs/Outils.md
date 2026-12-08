@@ -1,6 +1,6 @@
 # Outils de travail : aller plus vite entre Benjamin, Unity, Blender et Claude
 
-Relu le 2026-12-04 (Mesurer les performances) ; 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
+Relu le 2026-12-08 (Comparer les réglages de rendu ; TOUT LANCER : la forêt des collines ; [F8] réorganisé : Vendre, Partie, Aller, Clans, Autres essais ; les permis ; la carte de debug, où [F8] ne bloque pas la sauvegarde) ; 2026-12-04 (Mesurer les performances) ; 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
 vérifier, exporter plus vite. Scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
 
 ## Copie de sécurité avant écrasement (`Editor/SauvegardeAvant.cs`, 2026-11-17)
@@ -28,6 +28,11 @@ toucher. Récupérer : recopier le fichier à sa place (le .meta d'origine reste
 - **Vitrine des améliorations** (2026-11-25, Benjamin : « toutes les étapes d'amélioration possibles, pour voir visuellement » ; pas vue en jeu) : « TOUT
   LANCER : la vitrine des améliorations » (`VitrineAmeliorations.cs`, `Essais/Ameliorations.unity`) : chaque famille en rang, une pancarte par étape (prix,
   contenance, lus à la construction : « Refaire » les met à jour), John s'y promène. Une nouvelle étape : une ligne dans `FamillesVitrine`.
+- **Forêt des collines** (2026-12-08) : « TOUT LANCER : la forêt des collines » et « Refaire la scène… » (`SceneEssaiForetCollines.cs`,
+  `Essais/ForetCollines.unity`) : un carré copié des collines de la carte, pour comparer les remplaçants des sapins hors zone
+  (`Docs/Exterieur.md` « Forêt des collines »).
+- **Forêt des collines : poser / remettre** (2026-12-08, `Editor/Carte/ForetCollinesCarte.cs`) : sur la carte principale, retire les sapins des
+  collines du terrain, en plante beaucoup plus, les dessine en série dans toutes les scènes du terrain ; copie avant, « remettre » défait tout.
 - **Vitrines** (extérieur, maisons) : refus si la vitrine est ouverte avec des changements pas enregistrés ; la scène construite à côté est
   toujours refermée, même en cas d'erreur.
 - `ModifierScenesGenerees` (`OutilsScenes.cs`) copie toutes les scènes générées avant d'en enregistrer une. Plus appelée dans le projet,
@@ -73,23 +78,57 @@ demander.** Conséquence : les réglages trouvés en Play (ex. poignées de l'at
 
 Benjamin : « une fenêtre de debug en jeu où je peux tout faire moi-même : me téléporter, tester les missions… ; ça ne doit pas compter
 dans la sauvegarde, c'est juste pour débuguer ». Posée toute seule dans chaque scène. [F8] l'ouvre et la ferme (souris libre ; John ne
-marche plus et n'interagit plus tant qu'elle est ouverte). Une fenêtre qu'on déplace, trois onglets :
+marche plus et n'interagit plus tant qu'elle est ouverte). Une fenêtre qu'on déplace.
+**Réorganisée le 2026-12-08** (Benjamin : « beaucoup trop de boutons, c'est vraiment pas lisible, réorganise tout » ; « enlève rien ») :
+11 onglets devenus 5, **Vendre · Partie · Aller · Clans · Autres essais** ; dans un onglet, des **sections repliables** (▾ / ▸ : ce qui
+sert souvent ouvert, le détail fermé ; `Section`) ; lignes vertes / rouges (`DebugJeu.Ligne`). Le jeu final a une version vide de
+`DebugJeu` (`#else`) : les scripts qui l'appellent compilent.
+- **Vendre** : renommée (−10 / +10, plafond ignoré) et argent ; **Étapes de la progression** (`EssaiProgression.DessinerEtapes`) ;
+  **Permis** (`BureauDuComte.DessinerPermis` : chaque permis des réglages, ce qu'il débloque — les clients qui le demandent —,
+  « Acheter (prix) » payé comme au guichet mais sans la renommée exigée, « Retirer » ; renommée trop basse : « Renommée → N ») ;
+  **Missions** (`CommandesOeufs/CommandesBetes.DessinerMissions` : faire venir une offre 1★/2★/3★ (œufs : au hasard, gardée par les
+  Hill), chaque offre et commande avec Accepter / Heure passée / Me donner les bêtes ; remplir mes paniers ; bêtes fermées : « Comme si
+  j'achetais un pâturage ») ; replié : **Qui t'achète, et pourquoi pas encore** (`EssaiProgression.DessinerOuvertures`, plafond) et
+  **Détail des clients** (`DessinerClients` : lieux, distances, enclos, « Offre de lui »).
+- **Autres essais** (second rang d'onglets) : Dette et contrats (l'ancien « Missions », ci-dessous), Commerces, Arme. **Viande et Boucle
+  retirés du menu** (même jour, Benjamin : « supprime l'onglet viande et boucle » ; `MarcheViande`, `BoucleClans` restent dans le jeu).
+- **L'apparence** (même jour, « c'est la même chose, améliore le design ») : `Systeme/StyleDebug.cs`, une copie du skin d'Unity aux
+  couleurs et polices du jeu (`StyleRanch` ; Source Sans 3, titre en Merriweather) : fond brun sombre, en-tête « Debug » + badge rouge
+  « SAUVEGARDE BLOQUÉE » + « × » (fermer ; on tire la fenêtre par l'en-tête), onglets plats (ouvert en or), chaque section = un
+  bandeau (« − » / « + ») et une carte ; `DebugJeu.Note` (texte pâle), `SousTitre`, `Ligne` (vert / rouge). Les onglets dessinés par
+  d'autres scripts prennent le même style.
 - **Aller** : John (position) ; « Au point visé » (là où regarde la caméra) ; une recherche ; l'**agence des Fox (la secrétaire)**
   (`ContratFox.LieuDuBureau` ; pas la boutique FOX REALTY de Main Street) ; les lieux nommés (HILL NATIONAL BANK, REED FEED & SUPPLY, GENERAL STORE, STOCKMAN DINER, s'ils sont dans la scène), les maisons du quartier (sur leur trottoir),
   les **terrains à vendre** de l'agence des Fox (2026-12-02 : devant leur pancarte, avec leur taille ; achetés : devant la porte de leur maison),
   les personnages qui parlent (nom de leur fiche), les véhicules (côté conducteur). Refusé au volant ou à cheval.
-- **Missions** : la dette (payer l'échéance, tout rembourser : l'argent est donné avant) ; le contrat des Fox (état, services, rachat,
+- **Dette et contrats** (Autres essais) : la dette (payer l'échéance, tout rembourser : l'argent est donné avant) ; le contrat des Fox (état, services, rachat,
   services donnés) ; pour chaque mission : « Une de faite » (pour « faire payer » : un vrai habitant paie, l'argent est porté,
   `ContratFox.EssaiFairePayerUn`) et ses maisons (y aller) ; l'étape finale « Voir la secrétaire pour les missions » (son état :
   affichée, pas d'argent porté, ou combien de services restent) ; l'argent des habitants (le remettre au patron, aller à la secrétaire).
-- **Véhicules** (2026-12-02, Benjamin : « je dois pouvoir spawn n'importe quel véhicule ») : un bouton par prefab de
+- **Véhicules** (section repliée de Partie ; 2026-12-02, Benjamin : « je dois pouvoir spawn n'importe quel véhicule ») : un bouton par prefab de
   `Prefabs/Vehicules` (véhicules et remorque ; éditeur seulement) : posé devant John, dans son sens, sur le VRAI sol (relief ou route,
   jamais un toit : `TerrainJeu.SolOuRoute`), à la première place libre (8, 12, 16, 5 m ; au milieu, puis 5 m à droite, à gauche).
-- **Partie** : +100 / +1 000 / +10 000 / +100 000 $ ; **les terrains de l'agence des Fox** (2026-12-02) : « Débloquer » (acheté sans
-  payer, sa maison livrée comme à l'agence) et « Y aller » ; l'heure (curseur, « Régler ») ; jour suivant (comme une nuit au lit).
+- **Partie** : +100 / +1 000 / +10 000 / +100 000 $ ; l'heure (curseur, « Régler ») ; jour suivant (comme une nuit au lit) ; replié :
+  Véhicules, et **les terrains de l'agence des Fox** (2026-12-02) : « Débloquer » (acheté sans payer, sa maison livrée comme à l'agence)
+  et « Y aller ».
 - **Pas dans la sauvegarde** : dès qu'une action change la partie (`DebugJeu.Utilise`), la sauvegarde ([F5] et le menu [F10]) est
   **refusée jusqu'à la fin du Play** (`Sauvegarde.Ecrire` : message « Sauvegarde bloquée : debug utilisé », l'ancienne reste) ; la
   fenêtre l'écrit en rouge. Chaque action est notée dans la console (« debug [F8] : … »).
+  **Sauf sur la CARTE DE DEBUG** (2026-12-08, `DebugJeu.BloqueLaSauvegarde`) : là, [F5] sauve tout ce qui a été fait en debug ; la
+  fenêtre écrit en vert « CARTE DE DEBUG : [F5] SAUVE TOUT ».
+
+## La carte de debug (`Editor/Outils/CarteDebug.cs`, 2026-12-08)
+
+Benjamin : « un copier-coller de la carte principale ; dans l'autre carte, des parties de debug où je peux sauvegarder ce que j'ai fait
+en debug ; tester le nombre de terrains, acheter des terrains, y poser des choses, voir comment ça fonctionne concrètement ».
+- `Scenes/Essais/CarteDebug.unity` : une copie de `CartePrincipale.unity` (jamais touchée). « TOUT LANCER : la carte de debug » la fait
+  au 1er clic, l'ouvre et lance le Play ; « Refaire la carte de debug » la remplace par une nouvelle copie (après un changement de la
+  carte principale ; l'ancienne copiée dans `Sauvegardes/Avant-carte-debug_<date>/`).
+- En jeu, elle compte comme la carte principale : `ScenesRanch.EstCartePrincipale` (menu des parties, suivi du playtest) et
+  `ReglagesRanch.SceneAvecDette` (dette, clans, commandes, permis, bureau du comté, pick-up de John) acceptent son nom.
+- Ses sauvegardes sont à elle (un fichier par scène : `sauvegarde_CarteDebug.json`, ses parties dans `Parties/CarteDebug`) : la vraie
+  partie n'est jamais touchée. Une partie neuve commence comme une vraie (l'argent de départ normal, choix de Benjamin).
+- (À ne pas confondre avec `CartePrincipaleBoucle`, l'ancienne copie de la boucle des clans du 2026-12-03, avec la mairie et le shérif.)
 
 ## Signaler [F11] (`Scripts/Systeme/Signalement.cs`, éditeur et builds de développement)
 
@@ -107,6 +146,16 @@ marche plus et n'interagit plus tant qu'elle est ouverte). Une fenêtre qu'on d�
   parties (PlayerLoop / EditorLoop), chaque script avec ses appels et sa mémoire par image, temps propres, GC, les 3 pires images, le rendu
   (batches, SetPass, triangles, ombres) et ce qui est actif dans la scène par distance à la caméra. Pour Claude : lire ce journal avant
   toute optimisation.
+- **Comparer les réglages de rendu** (`Editor/Outils/ComparaisonRendu.cs`, 2026-12-08, onglet Voir) : en Play (ou il lance le Play, 8 s de
+  chauffe), joueur bloqué au même endroit, essaie un à un (1,2 s pour se poser, 3 s mesurées) : référence, ombres 250 m / 150 m (1re tranche
+  gardée à 60 m), ombres douces moyennes, sans ombres, SSAO demi-résolution / coupé, sans SMAA, arbres du terrain à 400 m / coupés, sans herbe,
+  vue à 1000 m, référence encore. Écrit `Logs/Tests/comparaison_rendu.txt` : médianes image, CPU jeu, CPU rendu, carte graphique
+  (`FrameTimingManager`), batches, triangles, ce qui limite (CPU ou GPU), arbres du terrain par terrain et par distance. Le pipeline URP et le
+  SSAO sont copiés (`EditorJsonUtility`) et remis après chaque réglage ; copie aussi dans `SessionState`, remise au rechargement si coupé en route.
+  **2e série** (même jour, la liste de la 1re est en commentaire dans `Preparer`) : sans les arbres des collines (le terrain montre une
+  copie `Instantiate` de ses données sans les arbres à plus de 20 m hors zone, l'asset n'est jamais touché), sans arbres, ombres 150 m en 4
+  ou 2 tranches, 200 m en 3, collines sans arbres + ombres 150 m, sans ombres. Le journal compte les arbres dans la zone / dans les collines
+  (`ConstructeurScene.DistanceHorsZoneJouable`, `Editor/Carte/ZoneJouable.cs`). L'essai d'avant est gardé : `comparaison_rendu_precedente.txt`.
 - **Les hooks qui posent une chose tout seuls après la compilation** (choix « véhicule perdu » du vendeur Beckwood, matériel agricole sans
   véhicules, prefab du sellier, clips du joueur) ne s'appliquent qu'**une fois** depuis le 2026-11-17 : drapeau EditorPrefs `Ranch.<…>.Fait`.
   Pour en rejouer un, effacer sa clé.

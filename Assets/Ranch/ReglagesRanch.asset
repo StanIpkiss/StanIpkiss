@@ -278,7 +278,7 @@ MonoBehaviour:
     maxBetes: 18
     prix: 2600
   prixSeau: 10
-  prixBonbonne: 600
+  prixBonbonne: 35
   prixCiterne: 10000
   prixAbreuvoirSimple: 300
   prixAbreuvoirDouble: 550
@@ -326,6 +326,7 @@ MonoBehaviour:
   modeleGrange: {fileID: 5011606996648215749, guid: a5d6bdca2b6b48b42b1fde5217e6535f, type: 3}
   imageGrange: {fileID: 0}
   modeleBrouette: {fileID: 2066326197301728134, guid: 88984fce76e4c6445adb977b8679c25f, type: 3}
+  modeleBonbonne: {fileID: 2526789488773711162, guid: 032dee1a5c57bbb4888f70e987e28f53, type: 3}
   modeleBovin: {fileID: 4790092158145831146, guid: 782892a55c88a2049833d33fef3850f3, type: 3}
   prixEcurie: 4000
   modeleEcurie: {fileID: 2590497559258977698, guid: 64652e8e3b80e064f9846984aea38bf7, type: 3}
@@ -426,7 +427,7 @@ MonoBehaviour:
   - nom: Mme Parker
     lieu: '@voisine'
     renommeeRequise: 0
-    quantiteParEtoiles: 06000000060000000c000000
+    quantiteParEtoiles: 060000000c00000012000000
     prixOeufTroisEtoiles: 7
     permisRequis: 
   - nom: "L'\xE9picerie"
@@ -557,6 +558,191 @@ MonoBehaviour:
   - {fileID: 4845095189318740514, guid: b1e8386d91651ca49adbe2bc42c11efe, type: 3}
   - {fileID: 4845095189318740514, guid: 724b965d332c2524ea8b154b1f3c10a6, type: 3}
   partVueAccroupi: 0.5
+  clientsBetes:
+  - nom: L'abattoir
+    lieu: '@abattoir'
+    renommeeRequise: 0
+    permisRequis: 
+    demandes:
+    - etoiles: 1
+      nomUne: "b\xEAte adulte"
+      nomPlusieurs: "b\xEAtes adultes"
+      quantite: {x: 1, y: 2}
+      sexe: 0
+      ageMois: {x: 4, y: 1000}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 650
+    - etoiles: 2
+      nomUne: "b\xEAte de plus de 450 kg"
+      nomPlusieurs: "b\xEAtes de plus de 450 kg"
+      quantite: {x: 2, y: 3}
+      sexe: 0
+      ageMois: {x: 4, y: 1000}
+      santeMin: 0
+      poidsMin: 450
+      qualiteMin: 0
+      prixParBete: 750
+    - etoiles: 3
+      nomUne: "bête de plus de 500 kg"
+      nomPlusieurs: "bêtes de plus de 500 kg"
+      quantite: {x: 4, y: 4}
+      sexe: 0
+      ageMois: {x: 4, y: 1000}
+      santeMin: 0
+      poidsMin: 500
+      qualiteMin: 0
+      prixParBete: 800
+    eleveur: {fileID: 0}
+  - nom: La boucherie Miller
+    lieu: '@boucher'
+    renommeeRequise: 40
+    permisRequis: 
+    demandes:
+    - etoiles: 2
+      nomUne: "b\xEAte de boucherie"
+      nomPlusieurs: "b\xEAtes de boucherie"
+      quantite: {x: 1, y: 1}
+      sexe: 0
+      ageMois: {x: 18, y: 24}
+      santeMin: 80
+      poidsMin: 500
+      qualiteMin: 70
+      prixParBete: 1500
+    - etoiles: 3
+      nomUne: "b\xEAte d'exception"
+      nomPlusieurs: "b\xEAtes d'exception"
+      quantite: {x: 2, y: 2}
+      sexe: 0
+      ageMois: {x: 20, y: 22}
+      santeMin: 90
+      poidsMin: 560
+      qualiteMin: 90
+      prixParBete: 2100
+    eleveur: {fileID: 0}
+  - nom: Le parc d'engraissement
+    lieu: Parc d'engraissement
+    renommeeRequise: 0
+    permisRequis: 
+    demandes:
+    - etoiles: 1
+      nomUne: "veau sevr\xE9"
+      nomPlusieurs: "veaux sevr\xE9s"
+      quantite: {x: 2, y: 2}
+      sexe: 0
+      ageMois: {x: 6, y: 10}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 600
+    - etoiles: 2
+      nomUne: "veau sevr\xE9"
+      nomPlusieurs: "veaux sevr\xE9s"
+      quantite: {x: 3, y: 4}
+      sexe: 0
+      ageMois: {x: 6, y: 10}
+      santeMin: 60
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 650
+    - etoiles: 3
+      nomUne: "veau sevr\xE9 en bonne sant\xE9"
+      nomPlusieurs: "veaux sevr\xE9s en bonne sant\xE9"
+      quantite: {x: 5, y: 6}
+      sexe: 0
+      ageMois: {x: 6, y: 10}
+      santeMin: 80
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 750
+    eleveur: {fileID: 4845095189318740514, guid: 21c0736d71ea2214189fcea3a29765c4, type: 3}
+  - nom: Le ranch du fleuve
+    lieu: Ranch du fleuve
+    renommeeRequise: 20
+    permisRequis: 
+    demandes:
+    - etoiles: 1
+      nomUne: vache
+      nomPlusieurs: vaches
+      quantite: {x: 1, y: 1}
+      sexe: 2
+      ageMois: {x: 24, y: 1000}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 1300
+    - etoiles: 2
+      nomUne: "g\xE9nisse"
+      nomPlusieurs: "g\xE9nisses"
+      quantite: {x: 2, y: 2}
+      sexe: 2
+      ageMois: {x: 12, y: 24}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 50
+      prixParBete: 1700
+    - etoiles: 3
+      nomUne: taureau reproducteur
+      nomPlusieurs: taureaux reproducteurs
+      quantite: {x: 1, y: 1}
+      sexe: 1
+      ageMois: {x: 24, y: 1000}
+      santeMin: 80
+      poidsMin: 0
+      qualiteMin: 70
+      prixParBete: 4000
+    eleveur: {fileID: 4845095189318740514, guid: 7dc811b38ba9a264b81f17f10e50614f, type: 3}
+  - nom: Le ranch des Reed
+    lieu: Clan des Reed
+    renommeeRequise: 0
+    permisRequis: 
+    demandes:
+    - etoiles: 1
+      nomUne: vache
+      nomPlusieurs: vaches
+      quantite: {x: 1, y: 1}
+      sexe: 2
+      ageMois: {x: 12, y: 1000}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 1100
+    - etoiles: 2
+      nomUne: taureau
+      nomPlusieurs: taureaux
+      quantite: {x: 1, y: 1}
+      sexe: 1
+      ageMois: {x: 18, y: 1000}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 0
+      prixParBete: 2200
+    - etoiles: 3
+      nomUne: "génisse"
+      nomPlusieurs: "génisses"
+      quantite: {x: 2, y: 2}
+      sexe: 2
+      ageMois: {x: 12, y: 24}
+      santeMin: 0
+      poidsMin: 0
+      qualiteMin: 60
+      prixParBete: 1900
+    eleveur: {fileID: 4845095189318740514, guid: 7ad768746d8b7604dbe3305fd0882251, type: 3}
+  enclosLivraisonBetes: {fileID: 4805656420569028892, guid: 59a1f6e6640c74b44a3f547f1bed0f89, type: 3}
+  heuresPreparationBetesParEtoiles:
+  - 10
+  - 8
+  - 6
+  margeTrajetBetesParEtoiles:
+  - 6
+  - 4
+  - 3
+  heuresPourAccepterBetes: 4
+  heuresEntreCommandesBetes: 2
+  bonusPrixParKmBetes: 0.15
+  renommeeCommandeBetesReussie: 4
+  renommeeCommandeBetesRatee: 2
   nombreGroupesHillAPied: 6
   hommesParGroupeAPied: 3
   hommesAPied:
@@ -599,6 +785,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 0742ac3fdbca30c408183f969f69153a, type: 3}
   - {fileID: 21300000, guid: e7d54ada3d156bf48920e5ea7719f157, type: 3}
   prixAbreuvoirsPoules: 96000000fa0000005e010000
+  imagePoule: {fileID: 21300000, guid: 9d6ce998da3bd5341ab44f88da512e75, type: 3}
   mangeoires:
   - {fileID: 7670620318819112508, guid: 4d44472be443ed34e8f1540f089c812a, type: 3}
   - {fileID: 1618458098844059271, guid: febb6c84a65115643852ff9abd30af8d, type: 3}
@@ -608,7 +795,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: bb938b7c127a04f4aa699718f4df6adb, type: 3}
   - {fileID: 21300000, guid: c35ae6dc96451854191b9c182f90c772, type: 3}
   prixMangeoires: 96000000fa0000005e010000
-  salaireEmploye: 50
+  salaireEmploye: 25
   loyauteDepartBase: 40
   loyauteDepartCaractere: 20
   loyauteDepartRenommee: 10

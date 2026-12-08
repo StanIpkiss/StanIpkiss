@@ -13,7 +13,7 @@ namespace Ranch
     // mange, ne boit ni ne pond plus, et ne revient pas seule. [E] l'attrape (dans les bras), [G] la pose : dans
     // un poulailler, elle y vit (s'il a de la place).
     // Tout se règle sur le prefab (Prefabs/Animaux/Poule).
-    public class Poule : Animal, IInteractif
+    public class Poule : Animal, IInteractif, IObjetInventaire
     {
         const float AngleTeteBaissee = 70f;
 
@@ -204,12 +204,23 @@ namespace Ranch
                 }
                 else if (porteur) position = porteur.Joueur.transform.position + porteur.Joueur.transform.forward * 0.8f;
             }
-            return new PouleSauvee
+            var sauvee = new PouleSauvee
             {
                 poulailler = poulailler ? poulailler.name : "", position = position, rotationY = transform.eulerAngles.y,
                 soif = soif, faim = faim, sante = sante, poids = poids, ageMinutes = ageMinutes, minutesAvantPonte = minutesAvantPonte,
                 echappee = dehors,
             };
+            // (2026-12-08) dans une case du coffre d'un véhicule : le coffre et sa case (au chargement, elle y retourne ; coffre introuvable :
+            // dans son poulailler, comme avant)
+            var coffre = DansLeCoffre;
+            int caseCoffre = coffre ? coffre.CaseDe(this) : -1;
+            if (caseCoffre >= 0)
+            {
+                sauvee.coffre = Sauvegarde.CheminDe(coffre.transform);
+                sauvee.positionCoffre = coffre.transform.position;
+                sauvee.caseCoffre = caseCoffre;
+            }
+            return sauvee;
         }
 
         // Appelé juste après Instantiate (avant Start) pour une poule recréée depuis une sauvegarde.
@@ -248,7 +259,8 @@ namespace Ranch
             }
             // Prise dans les bras dès sa création (achetée en boutique) : elle n'est dans aucun poulailler tant qu'on ne l'y a pas posée
             // (la pose s'en occupe), même si elle apparaît dans une zone de poulailler.
-            if (activite != Activite.Tenue)
+            // (rangée dans le coffre d'un véhicule dès sa création, au chargement : elle n'est pas dans son poulailler)
+            if (activite != Activite.Tenue && activite != Activite.Transportee)
             {
                 if (!poulailler) poulailler = Poulailler.Contenant(transform.position);
                 // Poulailler plein : elle n'y est pas comptée (elle flâne là où elle est et ne pond pas).
@@ -615,8 +627,36 @@ namespace Ranch
             return $"Attraper {(EstAdulte ? "la poule" : "le poussin")}";
         }
 
-        // Dans un véhicule (benne du pick-up, remorque) : elle tient sur sa place, immobile ; l'attraper la rend aux bras du joueur.
+        // ───── Dans une case du coffre d'un véhicule (2026-12-08, Benjamin : « les poules ne prennent pas la place des slots, on peut en
+        // mettre autant qu'on veut ; reprends le système des slots : on la met dans le slot et après elle va dans le coffre ») ─────
+        // Elle est un objet de rangement (IObjetInventaire) : dans le menu du coffre, la poule tenue est dans la case « dans les mains » ;
+        // glissée dans une case, elle y prend la place d'un objet et le coffre la pose dans la benne (CoffreVehicule). Jamais dans la
+        // barre d'inventaire ni dans un rangement qui n'est pas le coffre d'un véhicule (MenuStockage).
+        public TypeObjet Type => TypeObjet.Poule;
+        public int Niveau => 0;
+        // (sortie du coffre : dans les bras)
+        public void Sortir(Mains mains) => Interagir(mains);
+        // Rien : c'est le coffre qui la pose à sa place (MonterDans).
+        public void Ranger() { }
+
+        // Pourquoi ces mains ne peuvent pas la prendre (null : elles peuvent).
+        public static string MainsPrises(Mains mains)
+        {
+            if (!mains) return "";
+            if (mains.PouleTenue) return "Tu tiens déjà une poule";
+            if (mains.Porte) return "Les mains sont prises";
+            if (mains.BeteMenee) return $"Les mains sont prises par le licol de {mains.BeteMenee.Nom}";
+            if (mains.Brouette) return mains.LibererBrouette;
+            if (mains.Pancarte) return "Les mains sont prises par la pancarte (remets-la sur son poteau)";
+            if (mains.Inventaire.EnMain != null) return $"Range d'abord ce que tu tiens [{mains.Inventaire.Touche(mains.Inventaire.EnMain)}] pour l'attraper";
+            return null;
+        }
+
+        // Dans un véhicule (le coffre d'un véhicule, la remorque) : elle tient sur sa place, immobile ; l'attraper la rend aux bras du joueur.
         ITransportePoules vehicule;
+
+        // Le coffre de véhicule où elle est rangée (null : aucun).
+        public CoffreVehicule DansLeCoffre => vehicule is CoffreVehicule c && c ? c : null;
 
         public void MonterDans(ITransportePoules transporteur, Transform place, Vector3 positionLocale)
         {
@@ -631,7 +671,7 @@ namespace Ranch
             // Le corps reste actif (on peut la viser pour la reprendre), sans gêner le pick-up : aucun de ses morceaux ne la touche
             // (avant : seulement le « Corps », et les ridelles la poussaient).
             corps.enabled = true;
-            collidersIgnores = transporteur is BennePoules benne ? benne.CollidersDuVehicule
+            collidersIgnores = transporteur is CoffreVehicule coffre ? coffre.CollidersDuVehicule
                 : transporteur.CorpsDuVehicule ? new[] { transporteur.CorpsDuVehicule } : new Collider[0];
             foreach (var c in collidersIgnores) if (c) Physics.IgnoreCollision(corps, c, true);
         }

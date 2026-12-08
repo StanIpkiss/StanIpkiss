@@ -25,8 +25,9 @@ namespace Ranch
             "Violette", "Duchesse", "Praline", "Capucine", "Mirabelle", "Églantine"
         };
 
-        // Faux pendant le tutoriel : pas de gestation ni de naissance naturelles (c'est le tutoriel qui les décide).
-        public static bool ReproductionNaturelle = true;
+        // Faux pendant le tutoriel : le joueur ne peut pas lancer de reproduction (c'est le tutoriel qui décide de la naissance).
+        // (2026-12-07 : la reproduction n'est plus automatique, elle se lance dans la colonne des actions : LancerReproduction.)
+        public static bool ReproductionPermise = true;
         // Vrai au début du tutoriel : la vache pleine attend l'étape de la naissance.
         public static bool GestationEnPause;
         // Vrai pendant le tutoriel : la santé ne descend jamais à 0 (aucune bête ne meurt).
@@ -55,7 +56,8 @@ namespace Ranch
 
         // Les dernières : s'échapper par une barrière ouverte (aller devant, passer), puis errer dehors.
         // Van : elle marche seule jusqu'à sa place dans le van, ou en sort à reculons (2026-12-07).
-        enum Activite { Errance, VersAbreuvoir, Boit, Broute, VersRatelier, MangeFoin, Conduite, Menee, Transportee, VersLaBarriere, Sort, Echappee, Van }
+        // Reproduction : lancée par le joueur, le taureau rejoint la vache et reste avec elle (2026-12-07).
+        enum Activite { Errance, VersAbreuvoir, Boit, Broute, VersRatelier, MangeFoin, Conduite, Menee, Transportee, VersLaBarriere, Sort, Echappee, Van, Reproduction }
 
         [SerializeField] ReglagesRanch reglages;
         [SerializeField] Paturage paturage;
@@ -95,6 +97,10 @@ namespace Ranch
         [SerializeField, Min(0f)] float minutesGestation = 1.1f;
         [Tooltip("Vache : minutes de repos après une naissance.")]
         [SerializeField, Min(0f)] float minutesRepos = 5f;
+        [Tooltip("Vache : secondes que le taureau reste avec elle, une fois arrivé, avant qu'elle soit pleine (reproduction lancée par le joueur).")]
+        [SerializeField, Min(0f)] float secondesEnsemble = 6f;
+        [Tooltip("Vache : secondes laissées au taureau pour la rejoindre ; au-delà (bloqué, trop loin), la reproduction est abandonnée.")]
+        [SerializeField, Min(1f)] float secondesPourRejoindre = 40f;
 
         [Header("Prix de cette bête")]
         [Tooltip("Prix d'un adulte de ce sexe au marché aux bêtes (€).")]
@@ -167,6 +173,8 @@ namespace Ranch
         public float AgeMois => ageMinutes * 60f / reglages.secondesParMois;
         // Minutes avant la naissance du veau (0 = pas pleine).
         public float MinutesAvantNaissance => gestationRestante;
+        // Minutes avant qu'un veau devienne adulte (0 = adulte). Son âge avance sur l'horloge de son pâturage, comme la gestation.
+        public float MinutesAvantAdulte => Mathf.Max(0f, MinutesCroissance - ageMinutes);
 
         // Ce que montre la fiche : sexe, veau, ou vache pleine avec le temps avant la naissance ; échappée, d'abord ça.
         public string Description => Sauvage
@@ -384,7 +392,7 @@ namespace Ranch
             }
             // Dans la remorque, tout est figé (jauges, santé, âge) : le trajet ne pénalise pas la bête.
             if (activite != Activite.Transportee) EvoluerAvecLeTemps(paturage.DeltaMinutes);
-            Reproduire(paturage.DeltaMinutes);
+            AvancerGestation(paturage.DeltaMinutes);
             // Le joueur (à pied ou à cheval) pousse les bêtes libres : elles s'écartent de lui (voir Rabattre).
             if (!Libre) rabattue = false;
             else if (Rabattre())
@@ -399,6 +407,7 @@ namespace Ranch
                 case Activite.Menee: SuivreMeneur(); break;
                 case Activite.Transportee: break;
                 case Activite.Van: AvancerDansVan(); break;
+                case Activite.Reproduction: AvancerReproduction(); break;
                 default:
                     ChoisirActivite();
                     Agir();
@@ -758,6 +767,7 @@ namespace Ranch
         public bool AvecLeJoueur => activite == Activite.Menee || activite == Activite.Transportee || activite == Activite.Van;
         public bool Transportee => activite == Activite.Transportee;
         bool Libre => !AvecLeJoueur && !EnConduite;
+
 
         public string Decrire(Mains mains, out bool peutAgir)
         {
@@ -1253,10 +1263,9 @@ namespace Ranch
 
         bool BienNourrie => soif > reglages.seuilBienNourri && faim > reglages.seuilBienNourri;
 
-        // Une vache adulte et bien nourrie, avec un taureau adulte et bien nourri dans le
-        // même pâturage, devient pleine ; elle met bas au bout de la gestation, puis se repose.
-        // Le soin décide donc des naissances.
-        void Reproduire(float minutes)
+        // Une vache pleine met bas au bout de la gestation, puis se repose. Elle ne devient plus pleine toute seule (2026-12-07) :
+        // c'est le joueur qui lance la reproduction (LancerReproduction, colonne des actions).
+        void AvancerGestation(float minutes)
         {
             // Avec le joueur (licol, camionnette), tout est en pause : pas de naissance dans la benne.
             if (sexe != Sexe.Vache || !EstAdulte || AvecLeJoueur || GestationEnPause) return;
@@ -1267,24 +1276,173 @@ namespace Ranch
                 if (gestationRestante <= 0f) MettreBas();
                 return;
             }
-            if (reposRestant > 0f)
+            if (reposRestant > 0f) reposRestant = Mathf.Min(reposRestant, MinutesRepos) - minutes;
+        }
+
+        // ───── Reproduction lancée par le joueur (2026-12-07, Benjamin : « quand on interagit avec un taureau ou une vache, si les
+        // conditions le permettent, pouvoir lancer la reproduction » ; plus rien d'automatique). Dans la colonne des actions de la vache
+        // comme du taureau : « Reproduire avec X » (le partenaire possible le plus proche du même pâturage), grisée avec la raison sinon.
+        // Le taureau marche jusqu'à la vache (derrière elle), ils restent ensemble secondesEnsemble, puis elle est pleine. ─────
+
+        Bovin partenaire;
+        bool ensemble;
+        float debutReproduction, finEnsemble;
+        string refusReproductionAnnonce = "";
+        public bool EnReproduction => activite == Activite.Reproduction;
+
+        public override List<ActionColonne> ActionsColonne(Mains mains)
+        {
+            // Seulement une bête libre (pas celle qu'on mène ni celle du van : leur colonne a déjà « Lâcher », « Faire sortir »…).
+            if (Sauvage || !Libre) return base.ActionsColonne(mains);
+            string refus = RefusReproduction(out Bovin autre);
+            // La colonne grise la ligne sans dire pourquoi (aucun texte d'aide à l'écran) : la raison va dans la console, une fois par changement.
+            if (refus != refusReproductionAnnonce)
             {
-                reposRestant = Mathf.Min(reposRestant, MinutesRepos) - minutes;
-                return;
+                refusReproductionAnnonce = refus;
+                Debug.Log(refus == null ? $"Ranch : {Nom} peut se reproduire avec {autre.Nom}."
+                    : $"Ranch : {Nom} ne peut pas se reproduire : {refus} (soif {soif:0}, faim {faim:0}, seuil {reglages.seuilBienNourri:0} ; " +
+                      $"pâturage {(paturage ? $"{paturage.name} {paturage.Occupants}/{paturage.CapaciteBetes} bêtes" : "aucun")}).", this);
             }
-            // Pas de nouvelle gestation pendant le tutoriel (celle de départ suffit), ni si le pâturage
-            // n'a plus de place pour le veau (bêtes présentes + veaux à naître).
-            if (!BienNourrie || EnConduite || !ReproductionNaturelle) return;
+            return new List<ActionColonne>
+            {
+                new ActionColonne
+                {
+                    nom = autre ? $"Reproduire avec {autre.Nom}" : "Reproduire", possible = refus == null, raison = refus,
+                    // (La colonne a pu rester ouverte pendant que les choses changeaient : on revérifie.)
+                    agir = () => { if (RefusReproduction(out Bovin choisi) == null) LancerReproduction(choisi); },
+                },
+            };
+        }
+
+        // Null si la reproduction est possible (« choisi » = le partenaire) ; sinon la raison, et « choisi » = le partenaire le plus proche
+        // s'il y en a un (c'est peut-être lui qui ne peut pas).
+        string RefusReproduction(out Bovin choisi)
+        {
+            choisi = null;
+            if (!paturage || Echappee) return $"{Nom} n'est pas dans un pâturage";
+            if (!ReproductionPermise) return "Pas maintenant";
+            string refus = RefusPourReproduire();
+            if (refus != null) return refus;
+            // Place pour le veau : bêtes présentes + veaux à naître (vaches pleines ou avec un taureau en ce moment).
             int veauxANaitre = 0;
             foreach (var autre in toutes)
-                if (autre.paturage == paturage && autre.gestationRestante > 0f) veauxANaitre++;
-            if (paturage.Occupants + veauxANaitre >= paturage.CapaciteBetes) return;
+                if (autre.paturage == paturage && autre.sexe == Sexe.Vache && (autre.gestationRestante > 0f || autre.EnReproduction)) veauxANaitre++;
+            if (paturage.Occupants + veauxANaitre >= paturage.CapaciteBetes) return "Plus de place pour un veau dans ce pâturage";
+
+            Bovin pret = null, plusProche = null;
+            float distancePret = float.MaxValue, distanceProche = float.MaxValue;
             foreach (var autre in toutes)
-                if (autre.sexe == Sexe.Taureau && autre.EstAdulte && autre.paturage == paturage && autre.BienNourrie && autre.Libre)
+            {
+                if (autre == this || autre.sexe == sexe || autre.paturage != paturage || autre.Sauvage || !autre.EstAdulte || !autre.Libre || autre.Echappee) continue;
+                float distance = (autre.transform.position - transform.position).sqrMagnitude;
+                if (distance < distanceProche) { distanceProche = distance; plusProche = autre; }
+                if (distance < distancePret && autre.RefusPourReproduire() == null) { distancePret = distance; pret = autre; }
+            }
+            if (pret) { choisi = pret; return null; }
+            if (plusProche) { choisi = plusProche; return plusProche.RefusPourReproduire(); }
+            return sexe == Sexe.Vache ? "Pas de taureau adulte dans ce pâturage" : "Pas de vache adulte dans ce pâturage";
+        }
+
+        // Ce qui empêche CETTE bête de se reproduire maintenant (null : rien).
+        string RefusPourReproduire()
+        {
+            if (!EstAdulte) return $"{Nom} est encore un veau";
+            if (EnReproduction) return partenaire ? $"{Nom} est déjà avec {partenaire.Nom}" : $"{Nom} n'est pas libre";
+            if (sexe == Sexe.Vache && gestationRestante > 0f) return $"{Nom} est déjà pleine";
+            if (sexe == Sexe.Vache && reposRestant > 0f) return $"{Nom} se remet de son vêlage";
+            if (soif <= reglages.seuilBienNourri) return $"{Nom} a soif";
+            if (faim <= reglages.seuilBienNourri) return $"{Nom} a faim";
+            return null;
+        }
+
+        void LancerReproduction(Bovin autre)
+        {
+            var vache = sexe == Sexe.Vache ? this : autre;
+            var taureau = sexe == Sexe.Vache ? autre : this;
+            vache.CommencerReproduction(taureau);
+            taureau.CommencerReproduction(vache);
+            Debug.Log($"Ranch : reproduction lancée : {taureau.Nom} va rejoindre {vache.Nom} " +
+                      $"({Vector3.Distance(taureau.transform.position, vache.transform.position):0.0} m).", vache);
+        }
+
+        void CommencerReproduction(Bovin autre)
+        {
+            LibererPlaces();
+            activite = Activite.Reproduction;
+            partenaire = autre;
+            ensemble = false;
+            debutReproduction = Time.time;
+            tempsBloque = 0f;
+        }
+
+        void FinirReproduction()
+        {
+            partenaire = null;
+            ensemble = false;
+            CommencerErrance();
+        }
+
+        void AvancerReproduction()
+        {
+            // L'autre n'y est plus (pris au licol, au lasso, poussé par le joueur, vendu, changé de pâturage) : chacun reprend sa vie.
+            if (!partenaire || !partenaire.EnReproduction || partenaire.partenaire != this || partenaire.paturage != paturage)
+            {
+                Debug.Log($"Ranch : reproduction interrompue ({Nom} : {(partenaire ? partenaire.Nom + " n'est plus avec elle" : "le partenaire a disparu")}).", this);
+                FinirReproduction();
+                return;
+            }
+            if (sexe == Sexe.Vache)
+            {
+                // Elle l'attend sur place ; le taureau compte sur elle pour le temps passé ensemble.
+                if (!ensemble)
                 {
-                    gestationRestante = MinutesGestation;
-                    return;
+                    if (Time.time - debutReproduction <= secondesPourRejoindre) return;
+                    Debug.Log($"Ranch : reproduction abandonnée : {partenaire.Nom} n'a pas rejoint {Nom} en {secondesPourRejoindre:0} s " +
+                              $"(encore {Vector3.Distance(partenaire.transform.position, transform.position):0.0} m).", this);
                 }
+                else
+                {
+                    if (Time.time < finEnsemble) return;
+                    gestationRestante = MinutesGestation;
+                    Debug.Log($"Ranch : {Nom} est pleine ({partenaire.Nom}) : naissance dans {MinutesGestation:0.0} min.", this);
+                }
+                var taureau = partenaire;
+                FinirReproduction();
+                taureau.FinirReproduction();
+                return;
+            }
+
+            // Le taureau : il va se placer derrière elle, dans son axe, puis reste là, tourné comme elle.
+            var vache = partenaire;
+            Vector3 avantVache = vache.transform.forward;
+            avantVache.y = 0f;
+            avantVache = avantVache.sqrMagnitude > 0.0001f ? avantVache.normalized : Vector3.forward;
+            if (ensemble)
+            {
+                Regarder(transform.position + avantVache);
+                return;
+            }
+            Vector3 derriere = vache.transform.position - avantVache * (vache.BoutArriereMetres + 0.5f * BoutAvantMetres);
+            Vector3 versLui = transform.position - vache.transform.position;
+            versLui.y = 0f;
+            // Devant elle ou à côté : il la contourne par son côté avant d'aller derrière (sinon il pousse contre elle).
+            Vector3 cible = derriere;
+            float longueurVache = vache.BoutAvantMetres + vache.BoutArriereMetres;
+            if (Vector3.Dot(versLui, avantVache) > -vache.BoutArriereMetres && versLui.magnitude < longueurVache + 2f)
+            {
+                Vector3 cote = Vector3.Cross(Vector3.up, avantVache) * (Vector3.Dot(versLui, Vector3.Cross(Vector3.up, avantVache)) >= 0f ? 1f : -1f);
+                // (un mètre plus en arrière que sa croupe : une fois là, il n'est plus « à côté », il va derrière elle)
+                cible = vache.transform.position + cote * 2f - avantVache * (vache.BoutArriereMetres + 1f);
+            }
+            Vector3 ecart = derriere - transform.position;
+            ecart.y = 0f;
+            bool arrive = Avancer(cible, reglages.vitesseVersAbreuvoir, 0.4f) && cible == derriere;
+            if (arrive || (tempsBloque > 0.5f && ecart.magnitude < 1.5f))
+            {
+                ensemble = vache.ensemble = true;
+                vache.finEnsemble = Time.time + vache.secondesEnsemble;
+                Debug.Log($"Ranch : {Nom} a rejoint {vache.Nom} en {Time.time - debutReproduction:0.0} s ; ensemble {vache.secondesEnsemble:0} s.", vache);
+            }
         }
 
         // ───── Pour le tutoriel ─────

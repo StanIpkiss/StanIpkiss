@@ -176,9 +176,9 @@ namespace Ranch
             }
             if (caseMains.gameObject.activeSelf)
             {
-                var porte = Mains ? Mains.Porte : null;
-                imageMains.sprite = porte ? porte.Image : null;
-                imageMains.enabled = porte;
+                var tenu = Tenu;
+                imageMains.sprite = tenu != null ? Inventaire.Image(tenu) : null;
+                imageMains.enabled = tenu != null;
                 imageMains.color = depart == caseMains ? ImageEstompee : Color.white;
             }
             return true;
@@ -186,29 +186,48 @@ namespace Ranch
 
         // ───── Glisser-déposer ─────
 
-        IObjetInventaire Objet(CaseGlissable c) => c.deLaMain ? (Mains ? Mains.Porte : null) : c.duStockage ? stockage.Case(c.index) : Inventaire.Cases[c.index];
+        // Ce qui est dans la case « dans les mains » : l'affaire portée (carton, meuble), ou la poule dans les bras (2026-12-08 : elle prend une
+        // case du coffre d'un véhicule, comme un objet).
+        IObjetInventaire Tenu
+        {
+            get
+            {
+                if (!Mains) return null;
+                if (Mains.Porte) return Mains.Porte;
+                if (Mains.PouleTenue) return Mains.PouleTenue;
+                return null;
+            }
+        }
+
+        IObjetInventaire Objet(CaseGlissable c) => c.deLaMain ? Tenu : c.duStockage ? stockage.Case(c.index) : Inventaire.Cases[c.index];
 
         IObjetInventaire Remplacer(CaseGlissable c, IObjetInventaire objet)
         {
             if (!c.deLaMain) return c.duStockage ? stockage.Remplacer(c.index, objet) : Inventaire.Remplacer(c.index, objet);
-            // les mains : ce qu'on y met est porté (une affaire seulement) ; l'ancien objet porté en sort (une case du coffre le range)
-            var ancien = Mains.Porte;
-            if (ancien && objet != (IObjetInventaire)ancien) ancien.Ranger();
+            // les mains : ce qu'on y met est porté (une affaire, ou une poule dans les bras) ; l'ancienne affaire portée en sort (une case du
+            // coffre la range ; une poule, c'est le coffre qui la pose à sa place)
+            var ancien = Tenu;
+            if (ancien is ObjetTransportable porte && objet != ancien) porte.Ranger();
             if (objet is ObjetTransportable affaire) affaire.Prendre(Mains);
+            else if (objet is Poule poule) poule.Interagir(Mains);
             return ancien;
         }
 
-        // Ce déplacement est-il permis ? Les mains ne prennent qu'une affaire (carton, meuble), et seulement si elles ne tiennent rien de
-        // l'inventaire ; une affaire ne va jamais dans la barre d'inventaire.
+        // Ce déplacement est-il permis ? Les mains ne prennent qu'une affaire (carton, meuble) ou une poule, et seulement si elles ne tiennent
+        // rien de l'inventaire ; une affaire ne va jamais dans la barre d'inventaire ; une poule ne va que dans le coffre d'un véhicule.
         bool Permis(CaseGlissable de, CaseGlissable vers)
         {
             var objet = Objet(de);
             var remplace = Objet(vers);
-            bool VaDansLesMains(IObjetInventaire o) => o is ObjetTransportable && (Mains.Porte || ObjetTransportable.MainsPrises(Mains) == null);
+            bool VaDansLesMains(IObjetInventaire o) =>
+                o is ObjetTransportable ? (Mains.Porte || ObjetTransportable.MainsPrises(Mains) == null)
+                : o is Poule && Poule.MainsPrises(Mains) == null;
+            bool VaDansLaCase(IObjetInventaire o, CaseGlissable c) => o is not Poule || c.deLaMain || (c.duStockage && stockage is CoffreVehicule);
             if (vers.deLaMain && !VaDansLesMains(objet)) return false;
             if (de.deLaMain && remplace != null && !VaDansLesMains(remplace)) return false;
             if (!vers.duStockage && !vers.deLaMain && objet is ObjetTransportable) return false;
             if (!de.duStockage && !de.deLaMain && remplace is ObjetTransportable) return false;
+            if (!VaDansLaCase(objet, vers) || (remplace != null && !VaDansLaCase(remplace, de))) return false;
             return true;
         }
 
@@ -256,8 +275,8 @@ namespace Ranch
             // la case « dans les mains » : l'objet porté va dans la première case libre du coffre
             if (c.deLaMain)
             {
-                var porte = Mains.Porte;
-                if (!porte) return;
+                var porte = Tenu;
+                if (porte == null) return;
                 int libre = stockage.CaseLibre;
                 if (libre < 0) { SonsInterface.Sons.commun.refus.Jouer(); return; }
                 SonsInterface.Sons.commun.clic.Jouer();
@@ -280,6 +299,20 @@ namespace Ranch
                 SonsInterface.Sons.commun.clic.Jouer();
                 stockage.Remplacer(c.index, null);
                 affaire.Prendre(Mains);
+                return;
+            }
+            // une poule (2026-12-08) : dans les bras, s'ils sont libres (sa case se libère)
+            if (objet is Poule poule)
+            {
+                string pris = Poule.MainsPrises(Mains);
+                if (pris != null)
+                {
+                    SonsInterface.Sons.commun.refus.Jouer();
+                    Inventaire.Annoncer(pris);
+                    return;
+                }
+                SonsInterface.Sons.commun.clic.Jouer();
+                poule.Interagir(Mains);
                 return;
             }
             if (!Inventaire.APlace)

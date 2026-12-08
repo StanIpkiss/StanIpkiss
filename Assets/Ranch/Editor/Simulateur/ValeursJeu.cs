@@ -19,10 +19,10 @@ namespace Ranch.Editeur.Simulation
 
         // ───── Argent et prix ─────
         public int argentDepart = 0;
-        public int prixBonbonne = 600, prixCiterne = 10000, prixAbreuvoirSimple = 300, prixAbreuvoirDouble = 550;
+        public int prixBonbonne = 35, prixCiterne = 10000, prixAbreuvoirSimple = 300, prixAbreuvoirDouble = 550;
         public int prixBrouetteMoyenne = 150, prixQuad = 3500, prixGrandRatelier = 250, prixPanier = 10;
         public int prixVeauFemelle = 300, prixVeauMale = 500, prixVacheAdulte = 2000, prixTaureauAdulte = 3100;
-        public int prixOeuf = 5, prixStockFoin = 10, salaireEmploye = 50;
+        public int prixOeuf = 5, prixStockFoin = 10, salaireEmploye = 25;
         public float foinParAchat = 200f;
         public int[] prixAbreuvoirsPoules = { 150, 600, 800 }, prixMangeoires = { 150, 600, 800 };
         public float[] eauAbreuvoirsPoules = { 20f, 60f, 100f }, grainesMangeoires = { 5f, 10f, 20f };

@@ -121,7 +121,8 @@ namespace Ranch
         static int Prix(int competences, float etat, ReglagesRanch r)
         {
             float facteur = Mathf.Lerp(r.facteurEtatCheval.x, r.facteurEtatCheval.y, etat);
-            return Mathf.Max(0, Mathf.RoundToInt((r.prixBaseChevalVendu + competences * r.prixParCompetence) * facteur / 10f) * 10);
+            // (2026-12-08, Docs/VentesParPalier.md) × le palier de renommée du joueur
+            return Mathf.Max(0, Mathf.RoundToInt(r.PrixAuPalier((r.prixBaseChevalVendu + competences * r.prixParCompetence) * facteur) / 10f) * 10);
         }
 
         void Vendre(Cheval c)

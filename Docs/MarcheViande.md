@@ -73,7 +73,7 @@ l'est ta boucherie (Joe Hale au comptoir, **ton étal** devant la porte, le rack
 (2e version, même jour, Benjamin : « la vente ne fonctionne pas » : le journal montrait qu'il avait parlé à Joe et aux hommes des Hill,
 jamais au boucher, caché au fond de la boutique, et pris aucune vache : le boucher est sorti, la vache donnée au départ.)
 
-- **[F8] > Viande** : stock et ratio des Hill, prix du boucher, force, ton stock, clients du jour (Hill / toi / perdus), clients pris,
+- **[F8] > Viande** (retiré du menu le 2026-12-08 à la demande de Benjamin ; `MarcheViande.DessinerOnglet` reste dans le code) : stock et ratio des Hill, prix du boucher, force, ton stock, clients du jour (Hill / toi / perdus), clients pris,
   respect, offre ; boutons : vitesse ×1/×3/×6, stock des Hill à 0, livraison, respect ±30, une vache au licol, une bête de plus
   (pâturage), +100 kg à ton étal.
 - **Journal** `Logs/Tests/marche_viande.txt` : une ligne d'état par heure de jeu, chaque événement (livraison, fermeture, vente, offre,

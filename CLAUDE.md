@@ -7,6 +7,14 @@ Projet Unity 6 (URP, nouveau Input System). Jeu de ranch à la première personn
 - Avant de toucher à un système, lire `Docs/INDEX.md` (architecture, scènes, recettes) puis la fiche du système concerné (`Docs/Eau.md`, `Docs/Animaux.md`…) **au lieu de relire le code** ; n'ouvrir que les fichiers qu'on modifie.
 - Quand on change le comportement d'un système, mettre sa fiche à jour dans le même travail (et sa date « Relu le »). Un nouveau système = une nouvelle fiche, ajoutée à l'index.
 
+## Rien d'oublié : la liste des demandes (règle du 2026-12-07)
+
+Benjamin : « tu implémentes qu'une chose ou deux, pas tout ». Pour une tâche **Normale** :
+- **`Docs/EnCours.md`** : ses demandes de la tâche en cours, **une ligne par point**, numérotées, avec ses mots. Je la lui montre avant de coder (« il en manque ? »). Un point ajouté en passant dans un message (« et aussi… ») y entre tout de suite.
+- **Toujours court** : seulement la tâche en cours, pas d'historique, pas d'explications (le détail va dans la fiche du système). Un point validé par Benjamin en jeu sort de la liste ; tâche finie = fichier vidé.
+- **Avant de rendre la main** : je compare la liste avec ce que j'ai vraiment modifié (le diff, pas mon souvenir) et je réponds **point par point** : ✅ fait (à essayer) / ⚠️ à moitié (ce qui manque) / ❌ pas fait (pourquoi). Jamais « c'est fait » en gros, jamais un point remis à plus tard sans le dire.
+- Tâche **Petite** : même compte rendu point par point, sans fichier.
+
 ## Taille de la tâche (règle du 2026-10-29, à décider avant de commencer)
 
 - **Petite** : mécanique locale, réglage, bug ciblé, 1-2 fichiers, pas de prefab ni de scène touchés.

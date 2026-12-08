@@ -10,7 +10,7 @@ supermarché, agence Fox, domaines des clans, épaves de la casse, Beckwood Truc
 1. les retirer de la scène ouverte » (CartePrincipale, Tutoriel, Essais/Temoins ; copie d'avant) puis « 2. supprimer leurs prefabs
 du projet » (refusé tant qu'une scène s'en sert ; copies dans `Sauvegardes/Voitures-decor/`). Les voitures viendront des PNJ, en vrais
 véhicules (`Pnj.md`, circulation). La voiture à voler de la scène des témoins : le modèle du pick-up 4x4.
-Relu le 2026-12-07 (le van à bêtes) ; 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
+Relu le 2026-12-08 (les poules prennent une case du coffre du pick-up, et sont sauvées dedans) ; 2026-12-07 (le van à bêtes) ; 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
 
 ## VehiculeAMoteur — un vrai moteur (2026-11-15)
 
@@ -35,12 +35,16 @@ plus une boîte unique mais des boîtes calculées sur le modèle (`CreationPick
 (bas du hayon) ; le hayon a sa BoxCollider (elle suit son ouverture). Outil « Véhicules › Pick-up 4x4 : collisions par morceaux » (le
 prefab, copie d'avant dans `Sauvegardes/` ; la console donne les cotes). Le dessous de la benne est sa propre boîte « Benne »
 avec **`BennePoules`** (`BennePoules.cs` : rangée d'abord dans `ITransportePoules.cs`, elle était un script manquant dans le prefab ;
-un MonoBehaviour doit être dans un fichier à son nom ; 2026-11-17 : « je ne peux pas mettre la poule dans le pick-up ») : poule dans les bras,
-viser la benne, [E] « Mettre la poule dans la benne » (pas pendant qu'on conduit ; `poulesMax` 4) ; elle suit le véhicule, on la
-reprend en la visant ; sans poule, la benne renvoie au véhicule (monter, ouvrir…). Viser n'importe quel morceau du pick-up, ou y
-LÂCHER la poule, la met aussi dans la benne (`BennePoules.De`) ; transportée, elle ignore tous les colliders du véhicule (2026-11-17 :
+un MonoBehaviour doit être dans un fichier à son nom ; 2026-11-17 : « je ne peux pas mettre la poule dans le pick-up ») : c'est elle qu'on
+vise pour le coffre du pick-up (`CoffreVehicule`, 6 cases). **Les poules prennent une case du coffre** (2026-12-08, Benjamin : « les poules
+ne prennent pas la place des slots, on peut en mettre autant qu'on veut ; reprends le système des slots ») : plus de places à part
+(l'ancien `poulesMax` 4, hors des 6 cases, est retiré). Poule dans les bras, [E] sur la benne ouvre le menu du coffre : la poule est dans
+la case « dans les mains », on la glisse dans une case (ou clic : la première libre) ; elle se pose dans la benne avec le reste, immobile,
+et suit le véhicule. On la reprend en la glissant vers « dans les mains » ou en cliquant sa case (mains libres), ou en la visant. Pas
+pendant qu'on conduit. Viser n'importe quel morceau du pick-up, ou y LÂCHER [G] la poule, la met dans la première case libre
+(`BennePoules.De` / `Accueillir` ; coffre plein : « La benne est pleine ») ; rangée, elle ignore tous les colliders du véhicule (2026-11-17 :
 lâchée, elle était posée libre, flânait et tombait en roulant). Toute poule LIBRE dont le sol est un pick-up à benne y passe
-d'office (`Poule.MonterSiSurUnPickUp`) ; journal `Logs/Tests/poule.txt` (posée sur quoi, mise dans la benne, position chaque seconde ; seulement si `journalDebug` est coché sur une poule, coupé par défaut depuis le 2026-11-17).
+d'office, s'il reste une case (`Poule.MonterSiSurUnPickUp` ; sinon elle descend à côté) ; journal `Logs/Tests/poule.txt` (posée sur quoi, mise dans la benne, position chaque seconde ; seulement si `journalDebug` est coché sur une poule, coupé par défaut depuis le 2026-11-17).
 
 **Colonne des actions** (2026-11-15) : `Vehicule` est un `IActionsColonne` et propose **ce qu'on vise** (`PieceVisee` : le
 regard contre la boîte de chaque `PieceOuvrante`, 4 m) : la pièce d'entrée (`entree`, portière conducteur) → « Monter » puis
@@ -168,7 +172,12 @@ sauvegardés s'ils sont actifs ; la remorque à bétail ne l'est pas (voir `Syst
 
 ## Poules dans la benne du pick-up (2026-10-21)
 
-`ITransportePoules` (`Camionnette` et `Remorque`) : avec une poule dans les bras, viser la benne du pick-up (ou la remorque) et [E] « Mettre la poule dans la benne ». `Camionnette` : `poulesMax` (4) et `placesPoules` (optionnel : sinon deux de front sur le plancher de la benne, une rangée tous les 0,6 m). La poule transportée est immobile (`Poule.Activite.Transportee`, jauges figées), suit le véhicule et ne le gêne pas ; la viser puis [E] la reprend dans les bras. Pas sauvegardé.
+`ITransportePoules` (`Camionnette`, l'ancien pick-up, et `Remorque`) : avec une poule dans les bras, viser la benne (ou la remorque) et [E] « Mettre la poule dans la benne ». `Camionnette` : `poulesMax` (4) et `placesPoules` (optionnel : sinon deux de front sur le plancher de la benne, une rangée tous les 0,6 m). La poule transportée est immobile (`Poule.Activite.Transportee`, jauges figées), suit le véhicule et ne le gêne pas ; la viser puis [E] la reprend dans les bras. Pas sauvegardé.
+**Le pick-up 4x4** (2026-12-08) : ses poules sont dans les CASES de son coffre (`CoffreVehicule` est un `ITransportePoules`, `Poule` un
+`IObjetInventaire` de type `TypeObjet.Poule`, image `ReglagesRanch.imagePoule`) : voir « Collisions par morceaux » plus haut. Une poule ne va
+que dans le coffre d'un véhicule (jamais dans la barre ni une armoire : `MenuStockage.Permis`). **Sauvegardée** : la poule garde son coffre
+et sa case (`PouleSauvee.coffre` / `positionCoffre` / `caseCoffre`, vide dans une ancienne partie) ; au chargement elle y retourne après
+les rangements (`Sauvegarde.RemettreLesPoulesDansLesCoffres`) ; coffre introuvable ou plein : dans son poulailler, comme avant.
 
 ## Modèles 3D des véhicules (Blender, règle du 2026-11-15)
 

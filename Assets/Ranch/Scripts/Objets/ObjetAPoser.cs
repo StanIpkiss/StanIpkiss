@@ -24,6 +24,8 @@ namespace Ranch
         Affaire,
         // L'arme de poing (2026-11-30, Pistolet).
         Pistolet,
+        // Une poule rangée dans le coffre d'un véhicule (2026-12-08, Benjamin : « reprendre le système des slots ») : elle y prend une case.
+        Poule,
     }
 
     // Un objet de l'inventaire.
@@ -86,6 +88,7 @@ namespace Ranch
             TypeObjet.Coffre => "Coffre moyen",
             TypeObjet.CoffreGrand => "Grand coffre",
             TypeObjet.Pistolet => "Pistolet",
+            TypeObjet.Poule => "Poule",
             _ => $"Pâturage niveau {niveau}",
         };
 

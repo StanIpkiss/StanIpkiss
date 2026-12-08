@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_ForetCanopee
+  m_Shader: {fileID: 4800000, guid: e3482ed31de583d4db491048afd3fcec, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Luminosite: 0.86
+    - _NeigeDessus: 0.7
+    m_Colors:
+    - _Aiguilles: {r: 0.2745098, g: 0.47843128, b: 0.26666665, a: 1}
+    - _AiguillesHiver: {r: 0.2980392, g: 0.4078431, b: 0.41568625, a: 1}
+    - _AiguillesPrintemps: {r: 0.4313725, g: 0.6039216, b: 0.30588233, a: 1}
+    - _Neige: {r: 0.8666667, g: 0.8901961, b: 0.9098039, a: 1}
+    - _Nuance0: {r: 0.3607843, g: 0.18823525, b: 0.09803919, a: 1}
+    - _Nuance1: {r: 0.5019608, g: 0.25098038, b: 0.10980389, a: 1}
+    - _Nuance2: {r: 0.65882355, g: 0.3215686, b: 0.1333333, a: 1}
+    - _Nuance3: {r: 0.8156863, g: 0.4313725, b: 0.17254898, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

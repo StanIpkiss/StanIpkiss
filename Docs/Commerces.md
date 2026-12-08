@@ -310,7 +310,9 @@ compteurs), puis `MenuBoucher.OuvrirEssai` ; celles qui restent sont retirées �
 
 - `Acheteur` (base) : un PNJ immobile qui n'achète que la bête qu'on lui apporte, à moins de `rayonVente` (100 m) : la
   bête menée en priorité, sinon une de la remorque (`BeteApportee`). [E] « Montrer Gaston à l'abattoir » → `MenuVente`.
-- Chaque acheteur donne : `PrixAuKg(bete)` (prix au kilo du prefab de la bête), `NomAffiche`, `Titre`, `Refus(bete)`, `PrixPropose(bete)`,
+- **Le palier du joueur** (2026-12-08, `VentesParPalier.md`) : `Acheteur.Facteur` = le marché de la viande × `FacteurPalier` (le
+  multiplicateur de prix du palier de renommée du joueur) : tous les prix au kilo (boucher, ses colonnes ; abattoir) et le veau à l'abattoir.
+- Chaque acheteur donne : `PrixAuKg(bete)` (prix au kilo du prefab de la bête, × `Facteur`), `NomAffiche`, `Titre`, `Refus(bete)`, `PrixPropose(bete)`,
   `DetailPrix(bete)`, `Tableau(bete)` (lignes alignées : Santé, Poids, Âge, Qualité ; `Ligne(...)`, `Exigence(...)`).
 - **Abattoir** : prix = poids × `prixKgAbattoir` de la bête (sur son prefab Vache ou Taureau) ; ne regarde pas la qualité.
 - **Boucher** : `paliersBoucher` (Supérieur, Excellent : santé min, poids min, âge en mois min–max, qualité d'élevage
@@ -393,7 +395,7 @@ le pack de routes ? […] les lampadaires, on peut s'en passer » → l'entrée 
 - **Les poulaillers chez Reed** (2026-11-18) : `MenuBoutiqueTutoriel`, rayon « Poulaillers », livrés au stock de Ton terrain (voir `Poulailler.md`).
 - **MenuTerrains** : `ZoneRanch.RecevoirTerrain(niveau)` sur la propriété choisie ; limite `Propriete.TerrainsMax`. **Poulaillers** (depuis le 2026-10-18) : petit, moyen, grand à `ReglagesRanch.prixPoulaillers` (170, 340, 510), `ZoneRanch.RecevoirPoulailler(rang)` ; modèles sur `Propriete.modelesPoulailler`.
 - **MarchandFoin** : `tas.Livrer(foinParAchat)` ; sacs : `sac.Nouveau()` dans l'inventaire ; œufs : vend un œuf à la
-  fois depuis les paniers de l'inventaire (`prixOeuf`). `ImposerPrix` (tutoriel).
+  fois depuis les paniers de l'inventaire (`prixOeuf` × le palier de renommée du joueur, 2026-12-08, `VentesParPalier.md`). `ImposerPrix` (tutoriel).
 
 ## VendeurMenu, VenteParcelle
 

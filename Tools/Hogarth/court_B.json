@@ -1,0 +1,638 @@
+{
+ "categories": [
+  {
+   "titre": "Vendre",
+   "sujets": [
+    {
+     "titre": "Commandes au téléphone",
+     "icone": "📱",
+     "phrase": "Les clients t'envoient leurs offres sur le téléphone.",
+     "notes": [
+      {
+       "titre": "Le téléphone sonne",
+       "lignes": [
+        "Deux bips, une pastille sur l'appli Commandes",
+        "Les offres arrivent de 7 h à 18 h"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Une carte par offre",
+       "lignes": [
+        "Client, étoiles, quantité, prix total, délai",
+        "Refuser ou accepter"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Toujours trois offres",
+       "lignes": [
+        "Une 1★, une 2★, une 3★ en même temps",
+        "Pas acceptée à temps : elle s'en va"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Les étoiles",
+       "lignes": [
+        "1★ : peu à livrer, temps large",
+        "3★ : plus à livrer, plus serré, mieux payé"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "La distance",
+       "lignes": [
+        "Plus de délai et un bonus au prix",
+        "Ne change pas les étoiles"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Œufs et bêtes, même appli",
+       "lignes": [
+        "Commandes acceptées en haut, puis les offres"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Chaque client, 3 niveaux",
+       "lignes": [
+        "Plus d'étoiles : plus dur, mieux payé",
+        "Vrai chez tous les clients (2026-12-07)"
+       ],
+       "statut": "jeu"
+      }
+     ]
+    },
+    {
+     "titre": "Livrer les œufs",
+     "icone": "🥚",
+     "phrase": "Porter les œufs commandés jusqu'à la caisse du client.",
+     "notes": [
+      {
+       "titre": "Les clients",
+       "lignes": [
+        "La voisine et les familles du quartier",
+        "Commerces, restaurants, hôtels et coopérative de la ville"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Accepter",
+       "lignes": [
+        "Un objectif et un repère sur la boussole",
+        "Une caisse de livraison devant chez le client"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Déposer",
+       "lignes": [
+        "Panier en main, [E] sur la caisse",
+        "Plusieurs passages possibles"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Livrée à l'heure",
+       "lignes": [
+        "Payée, +3 de renommée"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Ratée",
+       "lignes": [
+        "Œufs déjà livrés payés, −2 de renommée",
+        "Le client reste"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Gardée par les Hill",
+       "lignes": [
+        "Seul indice : un prix un peu plus haut",
+        "Vu par leurs gardes : racket, poursuite, bagarre"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Passer sans être vu",
+       "lignes": [
+        "Une 2e caisse derrière le bâtiment",
+        "Accroupi : vu deux fois moins loin"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Sans commande",
+       "lignes": [
+        "Reed Feed rachète les œufs à tout moment"
+       ],
+       "statut": "jeu"
+      }
+     ]
+    },
+    {
+     "titre": "Vendre ses bêtes",
+     "icone": "🐄",
+     "phrase": "Livrer les bêtes demandées à un acheteur, avant l'heure.",
+     "notes": [
+      {
+       "titre": "Les acheteurs",
+       "lignes": [
+        "Abattoir, boucherie, parc d'engraissement, ranchs du fleuve et des Reed",
+        "Jamais les Hill, tes rivaux"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Ce qu'ils demandent",
+       "lignes": [
+        "Quelle bête, combien, âge, santé, poids, qualité",
+        "Abattoir : adultes ; ranchs : reproducteurs de qualité"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Parc d'engraissement",
+       "lignes": [
+        "Achète les veaux sevrés, vite et moins cher",
+        "Pas encore sur la carte"
+       ],
+       "statut": "valide"
+      },
+      {
+       "titre": "Accepter",
+       "lignes": [
+        "Un objectif, la boussole montre l'enclos du client",
+        "Chez les ranchs, l'éleveur attend à l'enclos"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Livrer, c'est vendre",
+       "lignes": [
+        "Lâcher les bêtes, puis parler à l'acheteur",
+        "Son menu de vente a une colonne Commande"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "La colonne Commande",
+       "lignes": [
+        "Chaque exigence en vert ou en rouge",
+        "Bête qui convient : payée tout de suite"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Le bilan",
+       "lignes": [
+        "À l'heure : +4 de renommée",
+        "En retard : −2, bêtes vendues payées quand même"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Dès le premier pâturage",
+       "lignes": [
+        "Avant : aucune commande de bêtes",
+        "Les acheteurs t'écrivent au téléphone"
+       ],
+       "statut": "jeu"
+      }
+     ]
+    },
+    {
+     "titre": "Le van à bêtes",
+     "icone": "🚐",
+     "phrase": "Une remorque pour emmener deux bêtes derrière un véhicule.",
+     "notes": [
+      {
+       "titre": "L'atteler",
+       "lignes": [
+        "Véhicule arrêté, [E] près de l'attelage",
+        "Tout véhicule peut le tirer"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "La porte",
+       "lignes": [
+        "[E] sur la porte : elle descend en rampe"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Charger une bête",
+       "lignes": [
+        "Viser une place : un cerne jaune au sol",
+        "La bête qui suit y monte seule"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Deux places",
+       "lignes": [],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Décharger",
+       "lignes": [
+        "[E] sur la bête : elle sort à reculons",
+        "Puis elle suit le joueur"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Un cheval aussi",
+       "lignes": [
+        "Mené à la longe, il monte aussi",
+        "L'acheteur de chevaux le voit dans le van"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Plus tard",
+       "lignes": [
+        "Un véhicule qui prend plus de bêtes",
+        "Jamais de camion"
+       ],
+       "statut": "valide"
+      }
+     ]
+    },
+    {
+     "titre": "Le parc de vente",
+     "icone": "🥩",
+     "phrase": "Où vendre ses bêtes : boucherie ou abattoir.",
+     "notes": [
+      {
+       "titre": "Où",
+       "lignes": [
+        "Au sud de la ville, près de la rivière",
+        "Une cour avec parking"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Ce qu'il y a",
+       "lignes": [
+        "La boucherie à l'ouest, l'abattoir à l'est",
+        "Un enclos de vente devant chacun"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "L'enclos de vente",
+       "lignes": [
+        "On y lâche ses bêtes, elles y restent",
+        "Sortie seulement au licol ou au lasso"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Le boucher",
+       "lignes": [
+        "Paie la qualité : Supérieur ou Excellent",
+        "Refuse une bête sous ces paliers"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "L'abattoir",
+       "lignes": [
+        "Prend toute bête, au kilo, prix bas"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Le menu de vente",
+       "lignes": [
+        "Chaque bête avec son verdict et son prix",
+        "On choisit le palier atteint"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Vendre",
+       "lignes": [
+        "Oui / Non, son de caisse, pièces qui sautent"
+       ],
+       "statut": "jeu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "Grandir",
+   "sujets": [
+    {
+     "titre": "La renommée",
+     "icone": "⭐",
+     "phrase": "À quel point la ville te connaît, de 0 à 100.",
+     "notes": [
+      {
+       "titre": "Une seule valeur",
+       "lignes": [
+        "De 0 à 100, une par joueur"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "La barre à l'écran",
+       "lignes": [
+        "Apparaît quelques secondes quand elle change",
+        "Le gain ou la perte en vert ou rouge"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "L'appli Réputation",
+       "lignes": [
+        "Ta renommée, ton rang, le prochain palier",
+        "Le respect de chaque clan"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Ce qui la monte",
+       "lignes": [
+        "Œufs livrés +3, bêtes livrées +4",
+        "Commerce acheté, bagarre gagnée +1"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Ce qui la baisse",
+       "lignes": [
+        "Commande ratée : −2"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Les rangs",
+       "lignes": [
+        "Inconnu 0, Un nom 20, Quelqu'un 40",
+        "Une figure 60, Le boss 80"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "La progression",
+       "lignes": [
+        "En cours de définition par Benjamin"
+       ],
+       "statut": "valide"
+      }
+     ]
+    },
+    {
+     "titre": "Plafond et clients",
+     "icone": "🔒",
+     "phrase": "Ta renommée ne dépasse pas ce que tu possèdes.",
+     "notes": [
+      {
+       "titre": "Le plafond",
+       "lignes": [
+        "Les missions montent la renommée jusqu'au plafond",
+        "Seules tes possessions montent le plafond"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Ce qui le monte",
+       "lignes": [
+        "Terrains, bâtiments, propriétés, commerces",
+        "Employés et bêtes"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Au plafond",
+       "lignes": [
+        "Un cadenas qui tremble à chaque gain",
+        "Une perte descend toujours"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Renommée minimum",
+       "lignes": [
+        "Chaque client exige une renommée, parfois un permis"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Un nouveau client écrit",
+       "lignes": [
+        "Un message au téléphone dès qu'il s'ouvre",
+        "Sa première offre passe avant les autres"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Assez connu",
+       "lignes": [
+        "Dès 40 : plus de missions 1★"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Les bêtes : un pâturage",
+       "lignes": [
+        "Commandes de bêtes au 1er pâturage acheté"
+       ],
+       "statut": "jeu"
+      }
+     ]
+    },
+    {
+     "titre": "Le bureau du comté",
+     "icone": "🏛️",
+     "phrase": "Où acheter les permis que certains clients exigent.",
+     "notes": [
+      {
+       "titre": "Ruth Calloway",
+       "lignes": [
+        "Devant la mairie, aux heures des marchands"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Le guichet",
+       "lignes": [
+        "Chaque permis : un prix, une renommée minimum",
+        "Payé : le permis est délivré"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Vente alimentaire",
+       "lignes": [
+        "Pour le motel, le fast-food, le Grand Hotel"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Licence de grossiste",
+       "lignes": [
+        "Pour la coopérative, les plus grosses commandes"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Client qui attend un permis",
+       "lignes": [
+        "Il faut la renommée ET le permis",
+        "Il t'écrit une fois au téléphone"
+       ],
+       "statut": "jeu"
+      }
+     ]
+    },
+    {
+     "titre": "Acheter des terrains",
+     "icone": "🗺️",
+     "phrase": "Agrandir ton domaine en achetant des terrains.",
+     "notes": [
+      {
+       "titre": "L'agence des Fox",
+       "lignes": [
+        "La carte des terrains à vendre",
+        "Fiche : photo, surface, prix, Acheter"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Les piquets",
+       "lignes": [
+        "Piquets plantés : terrain à vendre"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Prix selon les Fox",
+       "lignes": [
+        "Ennemi +100 %, mal vu +50 %",
+        "Apprécié −25 %, allié −40 %"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Un terrain acheté",
+       "lignes": [
+        "Une petite maison avec lit et PC",
+        "Un seul stock pour toutes tes propriétés"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Les pâturages",
+       "lignes": [
+        "4 tailles, de 3 à 18 bêtes",
+        "De 300 $ à 2 600 $, posés depuis le PC"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Grange et poulaillers",
+       "lignes": [
+        "Chez Reed : grange 150 $, poulaillers en 3 tailles",
+        "Posés depuis le PC"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Sur la carte",
+       "lignes": [
+        "À toi en orange, à vendre en bleu-vert",
+        "« Y aller » : un repère sur la boussole"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Tout finit par s'acheter",
+       "lignes": [
+        "Aucun terrain fermé pour de bon"
+       ],
+       "statut": "valide"
+      }
+     ]
+    },
+    {
+     "titre": "Acheter des commerces",
+     "icone": "🏬",
+     "phrase": "Racheter des boutiques en ville pour toucher leur recette.",
+     "notes": [
+      {
+       "titre": "Local à louer",
+       "lignes": [
+        "Pancarte « À LOUER », un agent Fox devant"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Choisir le commerce",
+       "lignes": [
+        "Une carte par type, chacune son prix",
+        "Le prix suit le respect des Fox"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Signer",
+       "lignes": [
+        "Signer l'acte à la souris",
+        "Échap : rien n'est acheté"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Il est à toi",
+       "lignes": [
+        "L'enseigne prend ton nom",
+        "La renommée monte"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "La recette",
+       "lignes": [
+        "Des clients paient au comptoir, 8 h – 20 h",
+        "[E] sur la caisse : l'argent est à toi"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "Les employés",
+       "lignes": [
+        "2 au plus par boutique",
+        "Personne au comptoir : pas de recette"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "La paie",
+       "lignes": [
+        "Un salaire chaque jour, payé à la main ou auto"
+       ],
+       "statut": "jeu"
+      },
+      {
+       "titre": "À venir",
+       "lignes": [
+        "Plus gros commerce : plus de renommée exigée",
+        "Tout gérer depuis le PC de la maison"
+       ],
+       "statut": "valide"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

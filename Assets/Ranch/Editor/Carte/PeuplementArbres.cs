@@ -496,21 +496,7 @@ namespace Ranch.Editeur
 
             var sol = new SolArbres(terrain);
             Vector3 origine = terrain.transform.position;
-            var routes = new GrilleTraces();
-            foreach (var trace in RoutesCarte) routes.AjouterLigne(AxeRouteKit(trace));   // la courbe où le pack pose la chaussée
-            routes.AjouterLigne(AxeRouteSud());
-            var chemins = new GrilleTraces();
-            foreach (var groupe in new[] { CheminsOuest, PistesCarte, PistesDesert })
-                foreach (var trace in groupe) chemins.AjouterLigne(AxeVoieSud(trace));
-            var fleuve = new GrilleTraces();
-            fleuve.AjouterLigne(FleuveCarte);
-            var pres = new List<(Rect boite, Vector2[] contour)>();
-            foreach (var (_, contour) in PresVallee)
-            {
-                float x0 = float.MaxValue, x1 = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
-                foreach (var q in contour) { x0 = Mathf.Min(x0, q.x); x1 = Mathf.Max(x1, q.x); y0 = Mathf.Min(y0, q.y); y1 = Mathf.Max(y1, q.y); }
-                pres.Add((Rect.MinMaxRect(x0 - MargeLieuxArbres, y0 - MargeLieuxArbres, x1 + MargeLieuxArbres, y1 + MargeLieuxArbres), contour));
-            }
+            var (routes, chemins, fleuve, pres) = TracesPourArbres();
 
             // 2. Les anciens arbres qui ne vont pas sont cachés.
             var caches = new int[RaisonsCacherArbre.Length];
@@ -535,20 +521,7 @@ namespace Ranch.Editeur
             // La place déjà prise : les troncs gardés et les rochers.
             var place = new GrilleDisques();
             foreach (var t in gardes) place.Ajouter(t.position.x, t.position.z, EcartMinArbre * 0.5f * Mathf.Clamp(t.lossyScale.y, 0.5f, 2f));
-            int rochers = 0;
-            foreach (var racine in scene.GetRootGameObjects())
-                foreach (var t in racine.GetComponentsInChildren<Transform>(false))
-                {
-                    if (!PrefabUtility.IsOutermostPrefabInstanceRoot(t.gameObject)) continue;
-                    string chemin = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(t.gameObject);
-                    if (string.IsNullOrEmpty(chemin) || !(chemin.Contains("/Exterieur/Pierres/") || chemin.EndsWith("/Decor/Rocher.prefab") || chemin.EndsWith("/Decor/RocherRouge.prefab"))) continue;
-                    var rendus = t.GetComponentsInChildren<Renderer>();
-                    if (rendus.Length == 0) continue;
-                    var boite = rendus[0].bounds;
-                    foreach (var r in rendus) boite.Encapsulate(r.bounds);
-                    place.Ajouter(boite.center.x, boite.center.z, Mathf.Max(boite.extents.x, boite.extents.z));
-                    rochers++;
-                }
+            int rochers = AjouterRochers(scene, place);
 
             // 3. Les brise-vent, d'abord : ils passent avant la forêt.
             var prevus = new List<ArbrePrevu>();
@@ -774,6 +747,48 @@ namespace Ranch.Editeur
                 + $"{rochers} rochers évités. Enregistre la scène.";
             Debug.Log("Ranch : " + bilan);
             return bilan;
+        }
+
+        // Les voies, le fleuve et les prés, là où un arbre gêne (GeneArbre). Aussi pour la forêt des collines (ForetCollinesCarte.cs).
+        static (GrilleTraces routes, GrilleTraces chemins, GrilleTraces fleuve, List<(Rect boite, Vector2[] contour)> pres) TracesPourArbres()
+        {
+            var routes = new GrilleTraces();
+            foreach (var trace in RoutesCarte) routes.AjouterLigne(AxeRouteKit(trace));   // la courbe où le pack pose la chaussée
+            routes.AjouterLigne(AxeRouteSud());
+            var chemins = new GrilleTraces();
+            foreach (var groupe in new[] { CheminsOuest, PistesCarte, PistesDesert })
+                foreach (var trace in groupe) chemins.AjouterLigne(AxeVoieSud(trace));
+            var fleuve = new GrilleTraces();
+            fleuve.AjouterLigne(FleuveCarte);
+            var pres = new List<(Rect boite, Vector2[] contour)>();
+            foreach (var (_, contour) in PresVallee)
+            {
+                float x0 = float.MaxValue, x1 = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
+                foreach (var q in contour) { x0 = Mathf.Min(x0, q.x); x1 = Mathf.Max(x1, q.x); y0 = Mathf.Min(y0, q.y); y1 = Mathf.Max(y1, q.y); }
+                pres.Add((Rect.MinMaxRect(x0 - MargeLieuxArbres, y0 - MargeLieuxArbres, x1 + MargeLieuxArbres, y1 + MargeLieuxArbres), contour));
+            }
+            return (routes, chemins, fleuve, pres);
+        }
+
+        // La place prise par les rochers de la scène (pierres d'extérieur, rochers du décor), ajoutée à « place » ; rend leur nombre.
+        static int AjouterRochers(UnityEngine.SceneManagement.Scene scene, GrilleDisques place)
+        {
+            int rochers = 0;
+            if (!scene.IsValid() || !scene.isLoaded) return 0;
+            foreach (var racine in scene.GetRootGameObjects())
+                foreach (var t in racine.GetComponentsInChildren<Transform>(false))
+                {
+                    if (!PrefabUtility.IsOutermostPrefabInstanceRoot(t.gameObject)) continue;
+                    string chemin = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(t.gameObject);
+                    if (string.IsNullOrEmpty(chemin) || !(chemin.Contains("/Exterieur/Pierres/") || chemin.EndsWith("/Decor/Rocher.prefab") || chemin.EndsWith("/Decor/RocherRouge.prefab"))) continue;
+                    var rendus = t.GetComponentsInChildren<Renderer>();
+                    if (rendus.Length == 0) continue;
+                    var boite = rendus[0].bounds;
+                    foreach (var r in rendus) boite.Encapsulate(r.bounds);
+                    place.Ajouter(boite.center.x, boite.center.z, Mathf.Max(boite.extents.x, boite.extents.z));
+                    rochers++;
+                }
+            return rochers;
         }
 
         // Pourquoi cacher cet ancien arbre (indice dans RaisonsCacherArbre), ou -1. Les arbres posés par les lieux (jardins, rues, parcs : sous « Lieux »,

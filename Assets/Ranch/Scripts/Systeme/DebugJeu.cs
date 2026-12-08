@@ -20,6 +20,9 @@ namespace Ranch
 
         // Vrai dès qu'une action a changé la partie : la sauvegarde est refusée jusqu'à la fin du Play.
         public static bool Utilise { get; private set; }
+        // (2026-12-08, Benjamin : « dans l'autre carte, des parties de debug où je peux sauvegarder ce que j'ai fait en debug ») : sur la
+        // carte de debug (ScenesRanch.CarteDebug, copie de la carte principale), le debug ne bloque pas la sauvegarde ; partout ailleurs, si.
+        public static bool BloqueLaSauvegarde => Utilise && !ScenesRanch.EstCarteDebug;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Oublier() => Utilise = false;
@@ -35,9 +38,12 @@ namespace Ranch
 
         bool ouvert;
         int onglet;
+        int sousOnglet;
         string recherche = "";
         Vector2 defilement;
-        Rect fenetre = new Rect(20f, 20f, 560f, 640f);   // (560 : les lignes de l'onglet Commerces)
+        Rect fenetre = new Rect(20f, 20f, 780f, 720f);
+        // les sections repliables (▾ ouverte, ▸ fermée) : ce qui sert souvent est ouvert, le détail fermé
+        bool voirEtapes = true, voirPermis = true, voirMissions = true, voirQui, voirDetail, voirTerrains, voirVehicules;
         readonly List<(string groupe, string nom, Transform cible)> lieux = new List<(string, string, Transform)>();
         string dernier = "";
         float heureVoulue = 8f;
@@ -49,7 +55,26 @@ namespace Ranch
         // (2026-12-01) « Clans » : le moteur des clans (chaque jour, chaque clan tire s'il t'attaque)
         // (2026-12-02, Benjamin : « dans le debug je dois pouvoir spawn n'importe quel véhicule ») « Véhicules »
         // (2026-12-02) « Viande » : le prototype du marché de la viande des Hill (MarcheViande)
-        static readonly string[] Onglets = { "Aller", "Missions", "Partie", "Commerces", "Arme", "Clans", "Véhicules", "Viande", "Boucle", "Commandes" };
+        // (2026-12-07) « Progression » : l'essai de chaque étape (EssaiProgression)
+        // (2026-12-08, Benjamin : « beaucoup trop de boutons, c'est vraiment pas lisible, réorganise tout » ; « enlève rien ») : 11 onglets
+        // devenus 5. VENDRE (les étapes de la progression, les permis, les missions d'œufs et de bêtes ; le détail replié), PARTIE (argent,
+        // heure, terrains, véhicules), ALLER, CLANS, et les essais plus anciens rangés dans AUTRES ESSAIS (un second rang d'onglets).
+        static readonly string[] Onglets = { "Vendre", "Partie", "Aller", "Clans", "Autres essais" };
+        // (même jour, Benjamin : « supprime l'onglet viande et boucle » : retirés du menu ; MarcheViande et BoucleClans restent dans le jeu)
+        static readonly string[] AutresEssais = { "Dette et contrats", "Commerces", "Arme" };
+        public const int OngletProgression = 0;   // (le TOUT LANCER de la progression ouvre « Vendre »)
+
+        // Ouvre la fenêtre sur cet onglet (le TOUT LANCER de la progression).
+        public static void OuvrirSur(int onglet)
+        {
+            var d = FindAnyObjectByType<DebugJeu>();
+            if (!d) return;
+            d.onglet = Mathf.Clamp(onglet, 0, Onglets.Length - 1);
+            // plus grande : les lignes de la progression sont longues
+            d.fenetre.width = Mathf.Max(d.fenetre.width, Mathf.Min(860f, Screen.width - 40f));
+            d.fenetre.height = Mathf.Max(d.fenetre.height, Mathf.Min(820f, Screen.height - 40f));
+            if (!d.ouvert) d.Basculer();
+        }
         // Les lieux nommés de la carte (s'ils existent dans la scène).
         static readonly string[] NomsLieux = { "HILL NATIONAL BANK", "REED FEED & SUPPLY", "GENERAL STORE", "STOCKMAN DINER" };
 
@@ -87,33 +112,114 @@ namespace Ranch
         void OnGUI()
         {
             if (!ouvert) return;
-            fenetre = GUILayout.Window(84211, fenetre, Dessiner, "Debug [F8]");
+            var avant = GUI.skin;
+            GUI.skin = StyleDebug.Skin;
+            fenetre.width = Mathf.Min(fenetre.width, Screen.width - 20f);
+            fenetre.height = Mathf.Min(fenetre.height, Screen.height - 20f);
+            fenetre = GUILayout.Window(84211, fenetre, Dessiner, GUIContent.none, StyleDebug.Skin.window);
+            GUI.skin = avant;
         }
 
         void Dessiner(int id)
         {
-            if (Utilise)
-            {
-                var avant = GUI.color;
-                GUI.color = new Color(1f, 0.45f, 0.4f);
-                GUILayout.Label("Debug utilisé : la sauvegarde est bloquée jusqu'à la fin du Play.");
-                GUI.color = avant;
-            }
-            onglet = GUILayout.Toolbar(onglet, Onglets);
+            GUI.skin = StyleDebug.Skin;
+            // l'en-tête : le titre, la sauvegarde bloquée, fermer (on déplace la fenêtre en la tirant par là)
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Debug", StyleDebug.Titre);
+            if (BloqueLaSauvegarde) GUILayout.Label("SAUVEGARDE BLOQUÉE JUSQU'À LA FIN DU PLAY", StyleDebug.Badge);
+            else if (ScenesRanch.EstCarteDebug) GUILayout.Label("CARTE DE DEBUG : [F5] SAUVE TOUT", StyleDebug.Vert);
+            GUILayout.FlexibleSpace();
+            GUILayout.Label("[F8]", StyleDebug.Doux, GUILayout.ExpandWidth(false));
+            bool fermer = GUILayout.Button("×", StyleDebug.Fermer);
+            GUILayout.EndHorizontal();
+            GUILayout.Space(6f);
+
+            onglet = GUILayout.Toolbar(onglet, Onglets, StyleDebug.Onglet);
+            if (onglet == 4) sousOnglet = GUILayout.Toolbar(Mathf.Clamp(sousOnglet, 0, AutresEssais.Length - 1), AutresEssais, StyleDebug.SousOnglet);
+            GUILayout.Space(6f);
             defilement = GUILayout.BeginScrollView(defilement);
-            if (onglet == 0) OngletAller();
-            else if (onglet == 1) OngletMissions();
-            else if (onglet == 2) OngletPartie();
-            else if (onglet == 3) EssaiAchatCommerce.DessinerOnglet();
-            else if (onglet == 4) EssaiArme.DessinerOnglet();
-            else if (onglet == 5) OngletClans();
-            else if (onglet == 6) OngletVehicules();
-            else if (onglet == 7) MarcheViande.DessinerOnglet();
-            else if (onglet == 8) BoucleClans.DessinerOnglet();
-            else CommandesOeufs.DessinerOnglet();
+            if (onglet == 0) OngletVendre();
+            else if (onglet == 1) OngletPartie();
+            else if (onglet == 2) OngletAller();
+            else if (onglet == 3) OngletClans();
+            else if (sousOnglet == 0) OngletMissions();
+            else if (sousOnglet == 1) EssaiAchatCommerce.DessinerOnglet();
+            else EssaiArme.DessinerOnglet();
             GUILayout.EndScrollView();
-            if (!string.IsNullOrEmpty(dernier)) GUILayout.Label(dernier);
-            GUI.DragWindow();
+            if (!string.IsNullOrEmpty(dernier)) GUILayout.Label(dernier, StyleDebug.Doux);
+            GUI.DragWindow(new Rect(0f, 0f, 10000f, 44f));
+            if (fermer) Basculer();
+        }
+
+        // ───── Outils de dessin communs ─────
+
+        // Une section : son titre (un clic la replie : « − » ouverte, « + » fermée), puis son contenu dans une carte.
+        static void Section(string titre, ref bool ouverte, System.Action contenu)
+        {
+            if (GUILayout.Button($"{(ouverte ? "−" : "+")}    {titre}", StyleDebug.Section)) ouverte = !ouverte;
+            if (!ouverte) return;
+            GUILayout.BeginVertical(StyleDebug.CarteStyle);
+            contenu();
+            GUILayout.EndVertical();
+        }
+
+        // Une ligne verte (ouvert, obtenu) ou rouge (fermé, manque).
+        public static void Ligne(string texte, bool bon) => GUILayout.Label(texte, bon ? StyleDebug.Vert : StyleDebug.Rouge);
+
+        // Une précision en plus petit, plus pâle (ce qu'un permis débloque, « aucune offre »…).
+        public static void Note(string texte) => GUILayout.Label(texte, StyleDebug.Doux);
+
+        // Un petit titre à l'intérieur d'une section (ŒUFS, BÊTES…).
+        public static void SousTitre(string texte)
+        {
+            GUILayout.Space(4f);
+            GUILayout.Label($"<b>{texte}</b>");
+        }
+
+        // ───── Vendre ─────
+
+        void OngletVendre()
+        {
+            if (!Joueur.Actuel) { GUILayout.Label("Pas de joueur dans la scène."); return; }
+            float renommee = Renommee.ValeurDe(null);
+            // la ligne de l'état : renommée (son palier), argent
+            GUILayout.BeginHorizontal(StyleDebug.CarteStyle);
+            GUILayout.Label($"<b>Renommée {renommee:0}</b>  ({Renommee.NomPalier(Renommee.PalierDe(renommee))})        <b>{Argent.Solde} $</b>");
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("−10", GUILayout.Width(50f))) PoserRenommee(renommee - 10f);
+            if (GUILayout.Button("+10", GUILayout.Width(50f))) PoserRenommee(renommee + 10f);
+            GUILayout.EndHorizontal();
+
+            Section("ÉTAPES DE LA PROGRESSION", ref voirEtapes, EssaiProgression.DessinerEtapes);
+            Section("PERMIS", ref voirPermis, BureauDuComte.DessinerPermis);
+            Section("MISSIONS", ref voirMissions, () =>
+            {
+                CommandesOeufs.DessinerMissions();
+                GUILayout.Space(10f);
+                CommandesBetes.DessinerMissions();
+                GUILayout.Space(10f);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Remplir mes paniers d'œufs")) EssaiProgression.RemplirPaniers();
+                if (GUILayout.Button("Me donner les bêtes des commandes acceptées")) EssaiProgression.DonnerBetes();
+                GUILayout.EndHorizontal();
+            });
+            Section("QUI T'ACHÈTE, ET POURQUOI PAS ENCORE", ref voirQui, EssaiProgression.DessinerOuvertures);
+            Section("DÉTAIL DES CLIENTS (lieux, distances, enclos)", ref voirDetail, () =>
+            {
+                CommandesOeufs.DessinerClients();
+                GUILayout.Space(10f);
+                CommandesBetes.DessinerClients();
+            });
+        }
+
+        // La renommée posée (le plafond ignoré, comme l'essai de la progression).
+        void PoserRenommee(float valeur)
+        {
+            var ren = Renommee.De(Joueur.Actuel);
+            if (!ren) { dernier = "Pas de renommée sur le joueur."; return; }
+            Renommee.IgnorerPlafond = true;
+            ren.Poser(valeur);
+            Marquer($"Renommée : {Renommee.ValeurDe(null):0}");
         }
 
         // ───── Aller ─────
@@ -177,7 +283,7 @@ namespace Ranch
             {
                 if (!cible) continue;
                 if (recherche.Length > 0 && nom.IndexOf(recherche, System.StringComparison.CurrentCultureIgnoreCase) < 0) continue;
-                if (g != groupe) { groupe = g; GUILayout.Label($"— {g} —"); }
+                if (g != groupe) { groupe = g; DebugJeu.SousTitre(g.ToUpperInvariant()); }
                 if (GUILayout.Button(nom)) AllerA(cible, nom);
             }
         }
@@ -340,45 +446,54 @@ namespace Ranch
 
         // ───── Partie ─────
 
+        bool voirArgent = true, voirHeure = true;
+
         void OngletPartie()
         {
-            GUILayout.Label($"Argent : {Argent.Solde} $");
-            GUILayout.BeginHorizontal();
-            foreach (int somme in new[] { 100, 1000, 10000, 100000 })
-                if (GUILayout.Button($"+{somme} $")) { Argent.Ajouter(somme); Marquer($"+{somme} $"); }
-            GUILayout.EndHorizontal();
+            Section($"ARGENT : {Argent.Solde} $", ref voirArgent, () =>
+            {
+                GUILayout.BeginHorizontal();
+                foreach (int somme in new[] { 100, 1000, 10000, 100000 })
+                    if (GUILayout.Button($"+{somme} $")) { Argent.Ajouter(somme); Marquer($"+{somme} $"); }
+                GUILayout.EndHorizontal();
+            });
+
+            var temps = FindAnyObjectByType<Temps>();
+            Section(temps ? $"HEURE : jour {temps.Jour}, {Temps.FormatHeure(temps.Heure)}" : "HEURE", ref voirHeure, () =>
+            {
+                if (!temps) { GUILayout.Label("Pas d'horloge dans cette scène."); return; }
+                GUILayout.BeginHorizontal();
+                GUILayout.Label($"{heureVoulue:0.0} h", GUILayout.Width(60f));
+                heureVoulue = GUILayout.HorizontalSlider(heureVoulue, 0f, 23.9f, GUILayout.ExpandWidth(true));
+                if (GUILayout.Button("Régler", GUILayout.Width(80f))) { temps.Restaurer(temps.Jour, heureVoulue); Marquer($"Heure réglée : {heureVoulue:0.0} h"); }
+                GUILayout.EndHorizontal();
+                if (GUILayout.Button("Jour suivant (comme une nuit au lit)")) { temps.Dormir(); Marquer("Jour suivant."); }
+            });
+
+            Section("VÉHICULES (en faire apparaître un devant John)", ref voirVehicules, OngletVehicules);
 
             // (2026-12-02, Benjamin : « débloquer un terrain, celui que je veux, plus rapidement ») : chaque terrain de l'agence des Fox,
             // acheté d'un clic sans payer (sa maison est livrée comme à l'agence), et y aller.
-            GUILayout.Space(6f);
-            GUILayout.Label("Terrains de l'agence des Fox :");
-            foreach (var t in TerrainAVendre.Tous)
+            Section("TERRAINS DE L'AGENCE DES FOX", ref voirTerrains, () =>
             {
-                if (!t) continue;
-                GUILayout.BeginHorizontal();
-                GUILayout.Label($"{t.nomTerrain} ({t.taille.x:0} × {t.taille.y:0} m){(t.Achete ? " : à toi" : "")}");
-                if (!t.Achete && GUILayout.Button("Débloquer", GUILayout.Width(90f)))
+                foreach (var t in TerrainAVendre.Tous)
                 {
-                    t.Acheter();
-                    ProprietesJoueur.Invalider();
-                    RelireLieux();
-                    Marquer($"Terrain débloqué : {t.nomTerrain}");
+                    if (!t) continue;
+                    GUILayout.BeginHorizontal();
+                    if (t.Achete) Ligne($"{t.nomTerrain} ({t.taille.x:0} × {t.taille.y:0} m) : à toi", true);
+                    else GUILayout.Label($"{t.nomTerrain} ({t.taille.x:0} × {t.taille.y:0} m)");
+                    if (!t.Achete && GUILayout.Button("Débloquer", GUILayout.Width(100f)))
+                    {
+                        t.Acheter();
+                        ProprietesJoueur.Invalider();
+                        RelireLieux();
+                        Marquer($"Terrain débloqué : {t.nomTerrain}");
+                    }
+                    if (GUILayout.Button("Y aller", GUILayout.Width(80f)))
+                        AllerA(t.Achete && t.Maison ? t.Maison.transform : t.transform, t.nomTerrain);
+                    GUILayout.EndHorizontal();
                 }
-                if (GUILayout.Button("Y aller", GUILayout.Width(70f)))
-                    AllerA(t.Achete && t.Maison ? t.Maison.transform : t.transform, t.nomTerrain);
-                GUILayout.EndHorizontal();
-            }
-
-            var temps = FindAnyObjectByType<Temps>();
-            GUILayout.Space(6f);
-            if (!temps) { GUILayout.Label("Pas d'horloge dans cette scène."); return; }
-            GUILayout.Label($"Jour {temps.Jour}, {Temps.FormatHeure(temps.Heure)}");
-            GUILayout.BeginHorizontal();
-            GUILayout.Label($"Heure : {heureVoulue:0.0} h", GUILayout.Width(90f));
-            heureVoulue = GUILayout.HorizontalSlider(heureVoulue, 0f, 23.9f);
-            if (GUILayout.Button("Régler", GUILayout.Width(60f))) { temps.Restaurer(temps.Jour, heureVoulue); Marquer($"Heure réglée : {heureVoulue:0.0} h"); }
-            GUILayout.EndHorizontal();
-            if (GUILayout.Button("Jour suivant (comme une nuit au lit)")) { temps.Dormir(); Marquer("Jour suivant."); }
+            });
         }
 
         // LE MOTEUR DES CLANS (2026-12-01) : pour chaque clan, ce qu'il pense de toi, sa chance de t'attaquer aujourd'hui et pourquoi, l'heure
@@ -492,7 +607,6 @@ namespace Ranch
                 }
                 modelesVehicules.Sort((a, b) => string.Compare(a.name, b.name, System.StringComparison.CurrentCultureIgnoreCase));
             }
-            GUILayout.Label("Faire apparaître (8 m devant John) :");
             foreach (var modele in modelesVehicules)
                 if (modele && GUILayout.Button(modele.name)) FaireApparaitre(modele);
 #else
@@ -537,14 +651,42 @@ namespace Ranch
             Marquer($"Véhicule posé : {modele.name}");
         }
 
-        // Une action a changé la partie : la sauvegarde est refusée jusqu'à la fin du Play.
+        // Pour les onglets dessinés ailleurs (CommandesBetes…) : une action qui change la partie bloque aussi la sauvegarde.
+        public static void MarquerUtilise(string quoi)
+        {
+            if (!Utilise) DireUtilise();
+            Utilise = true;
+            Debug.Log($"Ranch : debug [F8] : {quoi}");
+        }
+
+        static void DireUtilise() => Debug.Log(ScenesRanch.EstCarteDebug
+            ? "Ranch : debug [F8] utilisé sur la carte de debug : la sauvegarde reste permise."
+            : "Ranch : debug [F8] utilisé : la sauvegarde est bloquée jusqu'à la fin du Play.");
+
+        // Une action a changé la partie : la sauvegarde est refusée jusqu'à la fin du Play (sauf sur la carte de debug).
         void Marquer(string quoi)
         {
-            if (!Utilise) Debug.Log("Ranch : debug [F8] utilisé : la sauvegarde est bloquée jusqu'à la fin du Play.");
+            if (!Utilise) DireUtilise();
             Utilise = true;
             dernier = quoi;
             Debug.Log($"Ranch : debug [F8] : {quoi}");
         }
+    }
+}
+#else
+namespace Ranch
+{
+    // Le jeu final : pas de fenêtre de debug ; ce que les autres scripts en appellent ne fait rien.
+    public static class DebugJeu
+    {
+        public static bool Utilise => false;
+        public static bool BloqueLaSauvegarde => false;
+        public const int OngletProgression = 0;
+        public static void OuvrirSur(int onglet) { }
+        public static void MarquerUtilise(string quoi) { }
+        public static void Ligne(string texte, bool bon) => UnityEngine.GUILayout.Label(texte);
+        public static void Note(string texte) => UnityEngine.GUILayout.Label(texte);
+        public static void SousTitre(string texte) => UnityEngine.GUILayout.Label(texte);
     }
 }
 #endif

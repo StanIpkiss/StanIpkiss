@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/EleveurFleuve.asset ».
+title: EleveurFleuve
+---
+<<oublier_cartes>>
+<<jump EleveurFleuve__normal>>
+===
+title: EleveurFleuve__normal
+---
+<<jump EleveurFleuve_c6>>
+===
+title: EleveurFleuve_c3
+---
+<<retenir_carte "EleveurFleuve_c3">>
+Lou Brennan: Bonjour. Vous venez pour notre commande de bêtes ? #qui:01fdf4675337
+-> Voir les bêtes
+    <<jump EleveurFleuve_c5>>
+-> Pas maintenant.
+    <<jump EleveurFleuve_c4>>
+===
+title: EleveurFleuve_c4
+---
+<<stop>>
+===
+title: EleveurFleuve_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: EleveurFleuve_c6
+---
+<<if connait_nom()>>
+    <<jump EleveurFleuve_c7>>
+<<else>>
+    <<jump EleveurFleuve_c3>>
+<<endif>>
+===
+title: EleveurFleuve_c7
+---
+<<retenir_carte "EleveurFleuve_c7">>
+Lou Brennan: Re-bonjour {nom_joueur()}. Vous amenez les bêtes ? #qui:01fdf4675337
+-> Voir les bêtes
+    <<jump EleveurFleuve_c9>>
+-> Pas maintenant.
+    <<jump EleveurFleuve_c8>>
+===
+title: EleveurFleuve_c8
+---
+<<stop>>
+===
+title: EleveurFleuve_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: EleveurFleuve__fin
+---
+<<stop>>
+===

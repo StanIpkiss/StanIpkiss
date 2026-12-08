@@ -8,6 +8,17 @@ namespace Ranch
     public static class ScenesRanch
     {
         public const string BacASable = "BacASable";
+        public const string CartePrincipale = "CartePrincipale";
+        // (2026-12-08, Benjamin : « un copier-coller de la carte principale ; dans l'autre carte, des parties de debug où je peux
+        // sauvegarder ce que j'ai fait en debug ») : la CARTE DE DEBUG, copie de la carte principale (outil « Carte de debug : recopier la
+        // carte principale ») ; tout s'y passe comme sur la carte principale, ses sauvegardes sont à part (un fichier par scène), et le
+        // debug [F8] n'y bloque pas la sauvegarde (DebugJeu.BloqueLaSauvegarde).
+        public const string CarteDebug = "CarteDebug";
+        public const string CheminCarteDebug = "Assets/Ranch/Scenes/Essais/CarteDebug.unity";
+
+        // La carte principale ou sa copie de debug (ce qui est posé tout seul sur la carte principale l'est aussi sur la copie).
+        public static bool EstCartePrincipale(string scene) => scene == CartePrincipale || scene == CarteDebug;
+        public static bool EstCarteDebug => SceneManager.GetActiveScene().name == CarteDebug;
     }
 
     // Pose un composant tout seul dans les scènes qui le demandent (sans cela, il faudrait l'ajouter à la main) : à appeler depuis une

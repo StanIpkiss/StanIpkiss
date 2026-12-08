@@ -8,7 +8,7 @@ namespace Ranch
     // la barre de Renommée : « Loyauté de Earl », un rail de 0 à 100 rempli jusqu'au curseur (rouge s'il peut démissionner, orange s'il peut
     // râler, vert sinon, or quand elle est verrouillée), trois repères aux seuils des réglages (démission 25, râle 50, verrou 80), et l'écart
     // (« −15 », « +5 ») au-dessus du curseur pendant qu'il glisse de l'ancienne valeur à la nouvelle. Elle apparaît :
-    //  - quand sa loyauté change (prime, journée pas payée, essai) ;
+    //  - quand sa loyauté change (prime, essai) ;
     //  - à l'embauche (sa loyauté de départ ; après une négociation, la baisse depuis son trait) ;
     //  - quand le joueur parle à un employé.
     // Montrée par un dialogue, elle reste tant que la conversation est ouverte (l'interface du joueur est alors cachée). Créée toute seule.

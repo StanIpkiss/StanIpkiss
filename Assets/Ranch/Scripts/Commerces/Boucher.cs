@@ -89,16 +89,16 @@ namespace Ranch
         // ───── pour son menu (MenuBoucher, 2026-11-10) ; le nom de sa boutique est sur Acheteur (même champ « nomBoutique ») ─────
 
         protected override string NomBoutiqueParDefaut => "Boucherie de Beckwood";
-        public override Palier[] LesPaliers => Paliers ?? new Palier[0];
-        public override bool SanteRemplie(Bovin bete, Palier p) => SanteOk(bete, p);
-        public override bool PoidsRempli(Bovin bete, Palier p) => PoidsOk(bete, p);
-        public override bool AgeRempli(Bovin bete, Palier p) => AgeOk(bete, p);
-        public override bool QualiteRemplie(Bovin bete, Palier p) => QualiteOk(bete, p);
-        public override bool PalierAtteint(Bovin bete, Palier p) => Atteint(bete, p);
+        protected override Palier[] PaliersPropres => Paliers ?? new Palier[0];
+        protected override bool SanteRemplieAuPalier(Bovin bete, Palier p) => SanteOk(bete, p);
+        protected override bool PoidsRempliAuPalier(Bovin bete, Palier p) => PoidsOk(bete, p);
+        protected override bool AgeRempliAuPalier(Bovin bete, Palier p) => AgeOk(bete, p);
+        protected override bool QualiteRemplieAuPalier(Bovin bete, Palier p) => QualiteOk(bete, p);
+        protected override bool PalierAtteintPropre(Bovin bete, Palier p) => Atteint(bete, p);
         // Ce qu'il paierait pour cette bête à ce palier (le prix « estimé » du menu, même si elle ne l'atteint pas encore).
-        public override int PrixAuPalier(Bovin bete, Palier p) => Mathf.RoundToInt(bete.Poids * PrixAuKg(bete) * p.multiplicateur);
+        protected override int PrixAuPalierPropre(Bovin bete, Palier p) => Mathf.RoundToInt(bete.Poids * PrixAuKg(bete) * p.multiplicateur);
         // Ses exigences : texte en français à trous (le menu traduit « à » et « mois » ; les nombres restent).
-        public override string TexteExigence(int critere, Palier p) => critere switch
+        protected override string TexteExigencePropre(int critere, Palier p) => critere switch
         {
             0 => $"> {p.santeMin:0}",
             1 => $"> {p.poidsMin:0} kg",

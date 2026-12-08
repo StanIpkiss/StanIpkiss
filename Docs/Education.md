@@ -9,7 +9,7 @@ Voir aussi : `Elevage.md` (du sauvage au cheval monté : approche, rodéo, licol
 - Le joueur **spécialise** un cheval (Compétition ou Particulier ; Centre équestre pas encore) par des **séances actives** (un geste par compétence), lancées depuis la **fiche du box**. Le but final : le vendre à l'acheteur de son profil.
 - **La vente (2026-12-02, compile, pas vue en jeu)** : `Commerces/AcheteurChevaux`, deux acheteurs posés par Benjamin (« Poser l'acheteur
   de chevaux de compétition / de particulier ici »). Sa boutique montre les chevaux du joueur à moins de `rayonAcheteurChevaux` (30 m) ;
-  prix = (`prixBaseChevalVendu` 1 500 + `prixParCompetence` 2 000 × compétences ACQUISES de son profil) × l'état (`facteurEtatCheval` 0,5
+  prix (× le palier de renommée du joueur depuis le 2026-12-08, `VentesParPalier.md`) = (`prixBaseChevalVendu` 1 500 + `prixParCompetence` 2 000 × compétences ACQUISES de son profil) × l'état (`facteurEtatCheval` 0,5
   à 1,15 : moyenne des jauges marquées « état », Jauge.etat : faim, soif, santé, propreté, pas l'endurance ; et pelage brossé) ; FICTIFS.
   Refusé : monté dessus, sellé (« Enlève d'abord la selle de … » : la selle partait avec lui), ou en séance. Vendu : longe détachée, le
   cheval part ; un cheval DE LA SCÈNE vendu est noté (`Sauvegarde.NoterChevalVendu`, `Partie.chevauxVendus`) et retiré au chargement (il

@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/EleveurReed.asset ».
+title: EleveurReed
+---
+<<oublier_cartes>>
+<<jump EleveurReed__normal>>
+===
+title: EleveurReed__normal
+---
+<<jump EleveurReed_c6>>
+===
+title: EleveurReed_c3
+---
+<<retenir_carte "EleveurReed_c3">>
+Ellis Reed: Bonjour. Vous venez pour notre commande de bêtes ? #qui:381e0aeeda86
+-> Voir les bêtes
+    <<jump EleveurReed_c5>>
+-> Pas maintenant.
+    <<jump EleveurReed_c4>>
+===
+title: EleveurReed_c4
+---
+<<stop>>
+===
+title: EleveurReed_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: EleveurReed_c6
+---
+<<if connait_nom()>>
+    <<jump EleveurReed_c7>>
+<<else>>
+    <<jump EleveurReed_c3>>
+<<endif>>
+===
+title: EleveurReed_c7
+---
+<<retenir_carte "EleveurReed_c7">>
+Ellis Reed: Re-bonjour {nom_joueur()}. Vous amenez les bêtes ? #qui:381e0aeeda86
+-> Voir les bêtes
+    <<jump EleveurReed_c9>>
+-> Pas maintenant.
+    <<jump EleveurReed_c8>>
+===
+title: EleveurReed_c8
+---
+<<stop>>
+===
+title: EleveurReed_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: EleveurReed__fin
+---
+<<stop>>
+===

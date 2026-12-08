@@ -293,9 +293,11 @@ namespace Ranch
             FermerConfirmation();
             if (!boucher || !bete || boucher.RefusPour(bete) != null) return;
             int prix = PrixDeVente(bete);
+            int j = PalierDeVente(bete);
+            var paliers = boucher.LesPaliers;
             JouerSonVente();
             AnimerVente(prix);
-            boucher.Vendre(bete, prix);   // au palier choisi
+            boucher.Vendre(bete, prix, j >= 0 && j < paliers.Length ? paliers[j] : null);   // au palier choisi (la commande : elle compte pour elle)
             essai?.Remove(bete);
             choisie = null;
             palierChoisi = -1;
@@ -621,7 +623,7 @@ namespace Ranch
                 float x = colCritere + colBete + j * colPalier;
                 bool dernier = j == paliers.Length - 1;
                 Centre(Icone(tableau, j == 0 ? IconesBoucher.Medaille() : IconesBoucher.Couronne(), dernier ? OrPalier : VertOk), x + colPalier / 2f - 66f, entete / 2f, 22f);
-                Case(Ecrire(tableau, paliers[j].nom, 26, Encre, StyleRanch.Titre, TextAlignmentOptions.MidlineLeft).rectTransform, x + colPalier / 2f - 50f, 0f, colPalier / 2f + 40f, entete);
+                Case(Reduire(Ecrire(tableau, paliers[j].nom, 26, Encre, StyleRanch.Titre, TextAlignmentOptions.MidlineLeft), 14f).rectTransform, x + colPalier / 2f - 50f, 0f, colPalier / 2f + 40f, entete);
                 Case(FabriqueUI.Panneau(tableau, "Souligne", dernier ? OrPalier : VertOk).rectTransform, x + 12f, entete - 3f, colPalier - 24f, 2.5f);
             }
 
@@ -655,14 +657,14 @@ namespace Ranch
                         StyleRanch.Centrer(fond.rectTransform);
                         var bord = StyleRanch.Filet(fond.rectTransform, "Bord", Trait, 2f);
                         FabriqueUI.Etirer(bord.rectTransform);
-                        var texte = Ecrire(fond.rectTransform, "", 26, Encre, StyleRanch.Grasse, TextAlignmentOptions.Center);
+                        var texte = Reduire(Ecrire(fond.rectTransform, "", 26, Encre, StyleRanch.Grasse, TextAlignmentOptions.Center), 16f);
                         Case(texte.rectTransform, 0f, 0f, colPalier - 20f, hLigne - 14f);
                         prixPaliers.Add((fond, bord, texte));
                         continue;
                     }
                     var marque = Icone(fond.rectTransform, IconesBoucher.Coche(), VertOk);
                     Centre(marque, 22f, (hLigne - 14f) / 2f, 20f);
-                    var t = Ecrire(fond.rectTransform, "", 23, Encre, StyleRanch.Grasse, TextAlignmentOptions.MidlineLeft);
+                    var t = Reduire(Ecrire(fond.rectTransform, "", 23, Encre, StyleRanch.Grasse, TextAlignmentOptions.MidlineLeft), 14f);
                     Case(t.rectTransform, 42f, 0f, colPalier - 20f - 48f, hLigne - 14f);
                     rang[j] = (fond, marque, t);
                 }
@@ -688,6 +690,8 @@ namespace Ranch
             var betes = Betes();
             if (betes.Count == 0) return fermerA > 0f && Time.unscaledTime < fermerA;   // la dernière vendue : l'animation finit, puis il se ferme
             Apparaitre();
+            // une commande de bêtes acceptée ou finie pendant que le menu est ouvert : sa colonne arrive ou s'en va
+            if (boucher.LesPaliers.Length != prixPaliers.Count) ConstruireTableau();
             if (!choisie || !betes.Contains(choisie)) choisie = betes[0];
             bool listeRefaite = RemplirListe(betes);
             survolImage = -1;
@@ -1003,6 +1007,15 @@ namespace Ranch
             image.preserveAspect = true;
             image.raycastTarget = false;
             return image;
+        }
+
+        // Un texte de case qui rapetisse s'il ne tient pas (jusqu'à `mini`) : avec une colonne « Commande » de plus, les cases sont étroites.
+        static TMP_Text Reduire(TMP_Text t, float mini)
+        {
+            t.fontSizeMax = t.fontSize;
+            t.fontSizeMin = mini;
+            t.enableAutoSizing = true;
+            return t;
         }
 
         static TMP_Text Ecrire(Transform parent, string texte, int taille, Color couleur, TMP_FontAsset police, TextAlignmentOptions alignement) =>
