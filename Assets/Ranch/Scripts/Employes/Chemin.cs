@@ -252,13 +252,26 @@ namespace Ranch
         // Solide et immobile, sans compter « ignores » : pas un sol (route, trottoir : on marche dessus), pas ce qui bouge ou se pousse
         // (corps physique libre, bête, joueur, employé, homme de main des clans : 2026-12-08, ils se barraient la route entre eux et chaque
         // « suis le chef » devenait une longue recherche). Retenu le temps d'une image (une recherche regarde des milliers de fois les
-        // mêmes colliders).
+        // mêmes colliders) ; 2026-12-09 : gardé 1,5 s au lieu d'une image (un collider ne change pas de nature en si peu de temps, et chaque
+        // image refaisait ses GetComponentInParent).
+        const float DureeSolides = 1.5f;
         static readonly Dictionary<Collider, bool> solides = new Dictionary<Collider, bool>();
-        static int imageSolides = -1;
+        static float finSolides = -1f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OublierLesSolides()
+        {
+            solides.Clear();
+            finSolides = -1f;
+        }
 
         static bool SolideFixe(Collider c)
         {
-            if (imageSolides != Time.frameCount || !Application.isPlaying) { solides.Clear(); imageSolides = Time.frameCount; }
+            if (!Application.isPlaying || Time.unscaledTime >= finSolides || finSolides - Time.unscaledTime > DureeSolides)
+            {
+                solides.Clear();
+                finSolides = Time.unscaledTime + DureeSolides;
+            }
             if (solides.TryGetValue(c, out bool connu)) return connu;
             bool solide = !c.TryGetComponent<SolMarchable>(out _)
                           && !(c.attachedRigidbody && !c.attachedRigidbody.isKinematic)

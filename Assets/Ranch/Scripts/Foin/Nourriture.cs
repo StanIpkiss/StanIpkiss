@@ -91,12 +91,21 @@ namespace Ranch
             return ajoute;
         }
 
+        // Le dernier visuel teinté et sa couleur (pas sauvés) : « Afficher » est appelé à chaque image, et la teinte ne change presque jamais
+        // (chaque appel cherchait les rendus et lisait « material », qui fabrique une copie du matériau).
+        [NonSerialized] Transform visuelTeinte;
+        [NonSerialized] Color couleurTeinte;
+
         // Le foin visible prend la couleur de debug de la nourriture contenue.
         public void Teinter(Transform visuel)
         {
             if (Vide) return;
+            var couleur = nourriture.CouleurDebug;
+            if (visuelTeinte == visuel && couleurTeinte == couleur) return;
             foreach (var rendu in visuel.GetComponentsInChildren<Renderer>(true))
-                if (rendu.material.color != nourriture.CouleurDebug) rendu.material.color = nourriture.CouleurDebug;
+                if (rendu.material.color != couleur) rendu.material.color = couleur;
+            visuelTeinte = visuel;
+            couleurTeinte = couleur;
         }
 
         public float Retirer(float q)

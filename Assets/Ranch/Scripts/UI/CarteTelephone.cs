@@ -499,7 +499,7 @@ namespace Ranch
         {
             const float l = 470f, h = 170f;
             var f = FabriqueUI.Panneau(vue, "Fiche", Color.white);
-            f.sprite = StyleRanch.Relief(l, h, 18f, new Color(0.15f, 0.16f, 0.18f), FondFiche, new Color(0f, 0f, 0f, 0.9f), 0.12f);
+            StyleRanch.PoserRelief(f, l, h, 18f, new Color(0.15f, 0.16f, 0.18f), FondFiche, new Color(0f, 0f, 0f, 0.9f), 0.12f);
             f.raycastTarget = true;
             fiche = f.rectTransform;
             FabriqueUI.Placer(fiche, new Vector2(0f, 0f), new Vector2(18f, 18f), new Vector2(l, h));
@@ -662,7 +662,8 @@ namespace Ranch
                 FabriqueUI.Etirer(m.nom.rectTransform);
                 float largeur = Mathf.Ceil(Mathf.Min(300f, m.nom.preferredWidth + 20f));
                 m.etiquette.sizeDelta = new Vector2(largeur, 26f);
-                etiquette.sprite = StyleRanch.Relief(largeur, 26f, 13f, Color.white, Color.white, Color.white, 0f);
+                // (2026-12-09) étirée : une texture pour toutes les étiquettes, plus une par largeur de nom (saccade à l'ouverture de la carte)
+                StyleRanch.PoserRelief(etiquette, largeur, 26f, 13f, Color.white, Color.white, Color.white, 0f);
                 etiquette.color = FondEtiquette;
                 marquesLieux.Add(m);
             }

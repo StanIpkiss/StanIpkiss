@@ -107,42 +107,98 @@ namespace Ranch
             bras.rotation = (dPlus >= dMoins ? plus : moins) * bras.rotation;
         }
 
+        // Les formes ne changent presque jamais : l'indice des 5 formes est mémorisé par pièce (Fort, Mince, Large, Etroit, Muscle ; -1 si
+        // la pièce ne l'a pas) et les poids ne sont poussés que quand ils changent, que les pièces sont relues, ou toutes les ~1 s (au cas
+        // où un clip d'animation remettrait les formes à 0). Les échelles ne sont écrites que si elles diffèrent.
+        const int NbFormes = 5;
+        const float IntervalleRepousse = 1f;
+        static readonly string[] NomsFormes = { "Fort", "Mince", "Large", "Etroit", "Muscle" };
+        int[] indicesFormes = new int[0];
+        Mesh[] maillagesVus = new Mesh[0];
+        int enfantsVus = -1;
+        bool aPousser = true;
+        float prochaineRepousse;
+        readonly float[] poidsPousses = new float[NbFormes];
+        readonly float[] poids = new float[NbFormes];
+
         void LateUpdate()
         {
             if (!pret) Preparer();
             if (!modele) return;
-            modele.localScale = echelleModele * tailleTiree;
-            if (osTete) osTete.localScale = echelleTete * teteTiree;
+            var echelle = echelleModele * tailleTiree;
+            if (!modele.localScale.Equals(echelle)) modele.localScale = echelle;
+            if (osTete)
+            {
+                var echelleDeTete = echelleTete * teteTiree;
+                if (!osTete.localScale.Equals(echelleDeTete)) osTete.localScale = echelleDeTete;
+            }
             // un ventre fort ou de gros bras écartent les bras (2026-11-09 : l'avant-bras rentrait dans le ventre « Fort »)
             float ecart = ecartBrasFort * Mathf.Max(0f, corpulenceTiree) + ecartBrasMuscle * muscleTire;
             Ecarter(brasG, mainG, ecart);
             Ecarter(brasD, mainD, ecart);
 
-            if (pieces.Count == 0) modele.GetComponentsInChildren(false, pieces);
-            float fort = Mathf.Max(0f, corpulenceTiree) * 100f, mince = Mathf.Max(0f, -corpulenceTiree) * 100f;
-            float large = Mathf.Max(0f, carrureTiree) * 100f, etroit = Mathf.Max(0f, -carrureTiree) * 100f;
-            float muscle = muscleTire * 100f;
-            foreach (var piece in pieces)
+            if (pieces.Count == 0 || modele.childCount != enfantsVus)
             {
+                modele.GetComponentsInChildren(false, pieces);
+                enfantsVus = modele.childCount;
+                IndexerFormes();
+                aPousser = true;
+            }
+            poids[0] = Mathf.Max(0f, corpulenceTiree) * 100f;    // Fort
+            poids[1] = Mathf.Max(0f, -corpulenceTiree) * 100f;   // Mince
+            poids[2] = Mathf.Max(0f, carrureTiree) * 100f;       // Large
+            poids[3] = Mathf.Max(0f, -carrureTiree) * 100f;      // Etroit
+            poids[4] = muscleTire * 100f;                        // Muscle
+            if (!aPousser)
+            {
+                for (int k = 0; k < NbFormes; k++)
+                    if (poids[k] != poidsPousses[k]) { aPousser = true; break; }
+                if (!aPousser && Time.time >= prochaineRepousse) aPousser = true;
+            }
+            if (!aPousser) return;
+            aPousser = false;
+            for (int k = 0; k < NbFormes; k++) poidsPousses[k] = poids[k];
+            // décalage par PNJ : les mises à jour d'une seconde ne tombent pas toutes sur la même image
+            prochaineRepousse = Time.time + IntervalleRepousse + (GetInstanceID() & 15) * 0.0125f;
+            for (int p = 0; p < pieces.Count; p++)
+            {
+                var piece = pieces[p];
                 if (!piece) continue;
-                var maillage = piece.sharedMesh;
-                if (!maillage || maillage.blendShapeCount == 0) continue;
-                Pousser(piece, maillage, "Fort", fort);
-                Pousser(piece, maillage, "Mince", mince);
-                Pousser(piece, maillage, "Large", large);
-                Pousser(piece, maillage, "Etroit", etroit);
-                Pousser(piece, maillage, "Muscle", muscle);
+                if (piece.sharedMesh != maillagesVus[p]) IndexerPiece(p);   // maillage changé depuis : indices relus
+                for (int k = 0; k < NbFormes; k++)
+                {
+                    int i = indicesFormes[p * NbFormes + k];
+                    if (i >= 0) piece.SetBlendShapeWeight(i, poids[k]);
+                }
             }
         }
 
+        // Relit l'indice des 5 formes de chaque pièce (à chaque relecture des pièces).
+        void IndexerFormes()
+        {
+            int n = pieces.Count;
+            if (indicesFormes.Length != n * NbFormes) indicesFormes = new int[n * NbFormes];
+            if (maillagesVus.Length != n) maillagesVus = new Mesh[n];
+            for (int p = 0; p < n; p++) IndexerPiece(p);
+        }
+
+        void IndexerPiece(int p)
+        {
+            var piece = pieces[p];
+            var maillage = piece ? piece.sharedMesh : null;
+            maillagesVus[p] = maillage;
+            for (int k = 0; k < NbFormes; k++)
+                indicesFormes[p * NbFormes + k] = maillage && maillage.blendShapeCount > 0 ? IndiceForme(maillage, NomsFormes[k]) : -1;
+        }
+
         // Le nom exact, ou « ….Fort » si l'import FBX a préfixé le nom de la forme.
-        static void Pousser(SkinnedMeshRenderer piece, Mesh maillage, string forme, float poids)
+        static int IndiceForme(Mesh maillage, string forme)
         {
             int i = maillage.GetBlendShapeIndex(forme);
             if (i < 0)
                 for (int j = 0; j < maillage.blendShapeCount; j++)
                     if (maillage.GetBlendShapeName(j).EndsWith("." + forme)) { i = j; break; }
-            if (i >= 0) piece.SetBlendShapeWeight(i, poids);
+            return i;
         }
     }
 }

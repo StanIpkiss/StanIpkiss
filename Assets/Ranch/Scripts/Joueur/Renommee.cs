@@ -79,13 +79,24 @@ namespace Ranch
 
         // ───── pour les autres systèmes ─────
 
+        static Joueur joueurVu;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OublierLeJoueur() => joueurVu = null;
+
         // La renommée du joueur à qui appartient cet objet (ses Mains…) ; sans objet : le joueur de la scène. Posée s'il manque.
         public static Renommee De(Component c)
         {
             var r = c ? c.GetComponentInParent<Renommee>() : null;
             if (r) return r;
             var joueur = c ? c.GetComponentInParent<Joueur>() : null;
-            if (!joueur) joueur = Object.FindAnyObjectByType<Joueur>();
+            if (!joueur)
+            {
+                // le joueur de la scène, gardé (la recherche dans toute la scène à chaque lecture de la renommée coûtait) ; recherché de nouveau
+                // s'il est détruit ou éteint
+                if (!joueurVu || !joueurVu.gameObject.activeInHierarchy) joueurVu = Object.FindAnyObjectByType<Joueur>();
+                joueur = joueurVu;
+            }
             if (!joueur) return null;
             return joueur.TryGetComponent(out Renommee s) ? s : joueur.gameObject.AddComponent<Renommee>();
         }

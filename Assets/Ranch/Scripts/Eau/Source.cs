@@ -42,6 +42,13 @@ namespace Ranch
 
         readonly Vector3[] trajectoire = new Vector3[64];
         readonly Gradient degrade = new Gradient();
+        // Les clés du dégradé (toujours trois) : les mêmes tableaux à chaque image ; le dégradé n'est reposé que s'il change.
+        readonly GradientColorKey[] clesCouleur = new GradientColorKey[3];
+        readonly GradientAlphaKey[] clesAlpha = new GradientAlphaKey[3];
+        bool degradePose;
+        float basculePosee;
+        Color finPosee;
+        bool filetPoseSansSeau;
         Color couleurDehors;
 
         void Start()
@@ -141,9 +148,15 @@ namespace Ranch
                 precedent = p;
             }
 
-            filet.positionCount = n;
-            for (int i = 0; i < n; i++) filet.SetPosition(i, trajectoire[i]);
-            DessinerFilet(n, impact == Impact.Ouverture ? indexEntree : -1);
+            // Sans seau, le filet est toujours le même arc jusqu'au bassin : si aucune caméra ne le voit (et qu'il est déjà posé dans cet état),
+            // il n'est pas redessiné. Dès qu'un seau est là ou que le filet est vu, il est dessiné comme avant.
+            if (avecRecipient || !filetPoseSansSeau || filet.isVisible)
+            {
+                filet.positionCount = n;
+                for (int i = 0; i < n; i++) filet.SetPosition(i, trajectoire[i]);
+                DessinerFilet(n, impact == Impact.Ouverture ? indexEntree : -1);
+                filetPoseSansSeau = !avecRecipient;
+            }
 
             // Ce que devient l'eau au point d'impact.
             float rejaillit = 0.3f;
@@ -183,13 +196,21 @@ namespace Ranch
             float fractionEntree = DessinerEpaisseur(filet, trajectoire, n, PasTrajectoire, new Vector2(vitesseSortie, 0f),
                 epaisseurBec, entree, epaisseurDedans);
 
-            // Bascule nette de couleur au passage de l'ouverture.
+            // Bascule nette de couleur au passage de l'ouverture (rien à refaire si ni la bascule ni la couleur n'ont changé).
             Color fin = entree >= 0 ? couleurDedans : couleurDehors;
             float bascule = Mathf.Clamp(fractionEntree, 0.002f, 1f);
-            degrade.SetKeys(
-                new[] { new GradientColorKey(couleurDehors, 0f), new GradientColorKey(couleurDehors, bascule - 0.002f), new GradientColorKey(fin, bascule) },
-                new[] { new GradientAlphaKey(couleurDehors.a, 0f), new GradientAlphaKey(couleurDehors.a, bascule - 0.002f), new GradientAlphaKey(fin.a, bascule) });
+            if (degradePose && bascule == basculePosee && fin == finPosee) return;
+            clesCouleur[0] = new GradientColorKey(couleurDehors, 0f);
+            clesCouleur[1] = new GradientColorKey(couleurDehors, bascule - 0.002f);
+            clesCouleur[2] = new GradientColorKey(fin, bascule);
+            clesAlpha[0] = new GradientAlphaKey(couleurDehors.a, 0f);
+            clesAlpha[1] = new GradientAlphaKey(couleurDehors.a, bascule - 0.002f);
+            clesAlpha[2] = new GradientAlphaKey(fin.a, bascule);
+            degrade.SetKeys(clesCouleur, clesAlpha);
             filet.colorGradient = degrade;
+            degradePose = true;
+            basculePosee = bascule;
+            finPosee = fin;
         }
     }
 }

@@ -106,10 +106,16 @@ namespace Ranch
         readonly System.Collections.Generic.List<Coque> coques = new System.Collections.Generic.List<Coque>();
         MaterialPropertyBlock bloc;
         Texture2D textureBoue;
-        float prochaineLecture, prochainRendu;
+        float prochaineLecture, prochainRendu, prochainRenduPoussiere;
         MatiereSale matiereSol;
         float forceSol;
         bool aChange = true;
+        // (2026-12-09, mesure des saccades sur la carte de debug : 4,8 ms à chaque image pour 5 chevaux) La poussière de l'air s'ajoute à
+        // chaque image (0,012 par minute, ~37 min jusqu'au plafond) : elle redessinait toute la peau 10 fois par seconde pour un changement
+        // invisible. Elle seule : un rendu toutes les `RenduPoussiere` s ; ce qui se voit (marcher dans la boue, laver, sécher) : 10 par seconde.
+        bool poussiereChange;
+        const float RenduPoussiere = 2f;
+        readonly Color[] couleurZones = new Color[NombrePattes + 1];
 
         static readonly int IdCouleur = Shader.PropertyToID("_BaseColor");
         static readonly int IdSeuil = Shader.PropertyToID("_Cutoff");
@@ -321,8 +327,10 @@ namespace Ranch
             float vitesse = Mathf.Abs(cheval.Vitesse);
             if (forceSol > 0f && vitesse > 0.05f && cheval.AuSol) Marcher(vitesse * dt, vitesse);
 
-            // La poussière de l'air, doucement ; la boue qui sèche.
+            // La poussière de l'air, doucement (elle seule : rendu lent) ; la boue qui sèche.
+            bool avantPoussiere = aChange;
             Empoussierer(Temps.MinutesEcoulees);
+            if (aChange && !avantPoussiere) { aChange = false; poussiereChange = true; }
             bool humide = false;
             for (int i = 0; i < NombrePattes; i++) humide |= Secher(ref pattes[i], dt);
             humide |= Secher(ref corps, dt);
@@ -334,10 +342,14 @@ namespace Ranch
                 }
 
             SuivreMorpho();
-            if ((aChange || humide) && Time.time >= prochainRendu)
+            bool vite = (aChange || humide) && Time.time >= prochainRendu;
+            bool lent = poussiereChange && Time.time >= prochainRenduPoussiere;
+            if (vite || lent)
             {
                 prochainRendu = Time.time + 0.1f;
+                prochainRenduPoussiere = Time.time + RenduPoussiere;
                 aChange = false;
+                poussiereChange = false;
                 Appliquer();
             }
         }
@@ -661,14 +673,20 @@ namespace Ranch
             float humide = corps.humide;
             for (int i = 0; i < NombrePattes; i++) humide = Mathf.Max(humide, pattes[i].humide);
             peau.rendu.sharedMaterial.SetFloat(IdLustreBoue, Mathf.Lerp(0.05f, 0.55f, humide));
-            for (int i = 0; i < peau.couleurs.Length; i++)
+            // (2026-12-09) la couleur de chaque zone, calculée une fois (5 zones), plus pour chaque sommet ; alpha : le niveau de la zone
+            for (int z = 0; z <= NombrePattes; z++)
             {
-                int z = peau.zones[i];
                 var zone = z >= NombrePattes ? corps : pattes[z];
                 float niveau = Mathf.Clamp01(niveauGele[z] >= 0f ? niveauGele[z] : zone.quantite);
                 Color couleur = Color.Lerp(zone.couleur, zone.couleur * 0.7f, zone.humide).linear;
+                couleur.a = niveau < 0.03f ? 0f : niveau;
+                couleurZones[z] = couleur;
+            }
+            for (int i = 0; i < peau.couleurs.Length; i++)
+            {
                 // Le shader en fait son voile de poussière, et choisit où elle se pose.
-                couleur.a = niveau < 0.03f ? 0f : niveau * (1f - peau.laves[i]);
+                Color couleur = couleurZones[peau.zones[i]];
+                couleur.a *= 1f - peau.laves[i];
                 peau.couleurs[i] = couleur;
             }
             peau.mesh.colors = peau.couleurs;

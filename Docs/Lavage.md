@@ -3,7 +3,9 @@
 Dossier : `Assets/Ranch/Scripts/Chevaux/` (`Salissure`, `PosteLavage`, `RangementTuyau`, `LavageCheval`, `Pelage`, `PelageModele`), `Scripts/Objets/` (`TuyauArrosage`,
 `Brosse`, `CordeSimulee`), `Scripts/Meteo/` (`ZoneSalissante`), `Scripts/Commun/MiniJeu.cs`.
 Générateurs : `Editor/ConstructeurSalissure.cs` (texture et matériau de boue, zones d'essai), `Editor/ConstructeurLavage.cs` (poste, pistolet).
-Résumé court dans `Chevaux.md`. Relu le 2026-11-12 (fiche allégée : historique retiré).
+Résumé court dans `Chevaux.md`. Relu le 2026-12-09 (performances : la poussière de l'air seule ne redessine la peau sale que toutes
+les 2 s, au lieu de 10 fois par seconde ; ce qui se voit — boue, lavage, séchage — reste à 10 par seconde ; couleur calculée par zone,
+plus par sommet. Mesuré : 4,8 ms par image pour 5 chevaux avant) ; 2026-11-12 (fiche allégée : historique retiré).
 
 ## En une phrase
 

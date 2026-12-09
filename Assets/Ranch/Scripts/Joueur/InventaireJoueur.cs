@@ -345,8 +345,58 @@ namespace Ranch
                 fondsCases[i].color = Time.time < finEclat[i] ? FondCaseNouvelle : i == caseEnMain ? FondCaseEnMain : FondCase;
                 imagesCases[i].sprite = Image(cases[i]);
                 imagesCases[i].enabled = cases[i] != null;
-                if (fondsCases[i]) MettreCompteur(fondsCases[i].transform, cases[i]);
+                if (fondsCases[i]) MettreCompteurDeLaCase(i);
             }
+        }
+
+        // Le compteur de chaque case de la barre, sans rien chercher ni fabriquer à chaque image : la pastille est cherchée une fois par case
+        // (Transform.Find), son texte et les nombres affichés sont gardés ; le texte « 3/10 » n'est refait que si le nombre change.
+        // Même résultat que MettreCompteur (utilisé par MenuStockage, qui garde sa version).
+        readonly Transform[] blocsCompteur = new Transform[NombreCases];
+        readonly TextMeshProUGUI[] textesCompteur = new TextMeshProUGUI[NombreCases];
+        readonly bool[] blocCherche = new bool[NombreCases];
+        readonly int[] oeufsAffiches = FabriquerMoinsUn();
+        readonly int[] contenancesAffichees = FabriquerMoinsUn();
+
+        static int[] FabriquerMoinsUn()
+        {
+            var t = new int[NombreCases];
+            for (int i = 0; i < t.Length; i++) t[i] = -1;
+            return t;
+        }
+
+        void MettreCompteurDeLaCase(int i)
+        {
+            var caseFond = fondsCases[i].transform;
+            var panier = cases[i] as Panier;
+            var bloc = blocsCompteur[i];
+            if (!bloc && !blocCherche[i])
+            {
+                blocCherche[i] = true;
+                bloc = blocsCompteur[i] = caseFond.Find(NomCompteur);
+            }
+            if (panier == null)
+            {
+                if (bloc && bloc.gameObject.activeSelf) bloc.gameObject.SetActive(false);
+                return;
+            }
+            if (!bloc)
+            {
+                bloc = blocsCompteur[i] = CreerCompteur(caseFond);
+                textesCompteur[i] = null;
+                oeufsAffiches[i] = contenancesAffichees[i] = -1;
+            }
+            if (!bloc.gameObject.activeSelf) bloc.gameObject.SetActive(true);
+            if (bloc.GetSiblingIndex() != caseFond.childCount - 1) bloc.SetAsLastSibling();   // (par-dessus l'icône)
+            int oeufs = panier.Oeufs, contenance = panier.Contenance;
+            if (oeufs == oeufsAffiches[i] && contenance == contenancesAffichees[i]) return;
+            var t = textesCompteur[i];
+            if (!t) t = textesCompteur[i] = bloc.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (!t) return;
+            string texte = $"{oeufs}/{contenance}";
+            if (t.text != texte) t.text = texte;
+            oeufsAffiches[i] = oeufs;
+            contenancesAffichees[i] = contenance;
         }
 
         // ───── Le compteur d'une case (2026-12-03, Benjamin : « le nombre d'œufs du panier sur son icône, genre x/x ») : au centre de la

@@ -258,8 +258,11 @@ namespace Ranch
 
             if (texteMission)
             {
-                texteMission.gameObject.SetActive(!string.IsNullOrWhiteSpace(mission));
-                texteMission.text = Langue.T(mission);
+                bool aMission = !string.IsNullOrWhiteSpace(mission);
+                if (texteMission.gameObject.activeSelf != aMission) texteMission.gameObject.SetActive(aMission);
+                // (écrit seulement si le texte change : un TMP_Text réécrit la même chaîne reconstruit son maillage)
+                string texteDeMission = Langue.T(mission) ?? "";
+                if (texteMission.text != texteDeMission) texteMission.text = texteDeMission;
             }
             MontrerTaches(cap, demiLargeur, demiChamp);
             bool aObjectif = objectif.HasValue;

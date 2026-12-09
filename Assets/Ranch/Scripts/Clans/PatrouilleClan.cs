@@ -535,7 +535,8 @@ namespace Ranch
             Commerce = premier;
             Clan = clan;
             voiture.gameObject.AddComponent<ChocVoitureHill>().patrouille = this;
-            CreerHommes(prefabs, voiture.transform.position + voiture.transform.right * 4f, voiture.transform.rotation);
+            // les hommes apparaissent un par image au début de Derouler (instancier toute l'équipe d'un coup faisait une saccade)
+            ApparitionDesHommes(prefabs, voiture.transform.position + voiture.transform.right * 4f, voiture.transform.rotation);
             Temps.NuitSautee += NuitPassee;
             StartCoroutine(Derouler());
         }
@@ -559,30 +560,61 @@ namespace Ranch
             commerceOeufs = oeufs;
             Commerce = premier;
             Clan = clan;
-            CreerHommes(prefabs, depart, sens);
+            ApparitionDesHommes(prefabs, depart, sens);
             Temps.NuitSautee += NuitPassee;
             StartCoroutine(DeroulerAPied());
         }
 
+        // Ce qu'il faut pour faire apparaître l'équipe (Derouler / DeroulerAPied : un homme par image, le premier tout de suite).
+        GameObject[] equipeAFaire;
+        Vector3 ouApparition;
+        Quaternion sensApparition;
+
+        void ApparitionDesHommes(GameObject[] prefabs, Vector3 ou, Quaternion sens)
+        {
+            equipeAFaire = prefabs;
+            ouApparition = ou;
+            sensApparition = sens;
+        }
+
+        // Un homme par image : le premier au moment où la coroutine démarre, les autres aux images suivantes ; le déroulé attend la fin.
+        IEnumerator CreerHommesParImage()
+        {
+            int n = 0;
+            foreach (var prefab in equipeAFaire)
+            {
+                if (!prefab) continue;
+                if (n > 0) yield return null;
+                CreerUnHomme(prefab, ouApparition, sensApparition, n++);
+            }
+            equipeAFaire = null;
+        }
+
+        // Tous d'un coup (la garde d'une livraison).
         void CreerHommes(GameObject[] prefabs, Vector3 ou, Quaternion sens)
         {
             int n = 0;
             foreach (var prefab in prefabs)
             {
                 if (!prefab) continue;
-                Vector3 p = ou + sens * Vector3.right * (n++ * 1.1f);
-                p.y = TerrainJeu.SolOuRoute(p, ou.y) + 0.05f;
-                var pnj = Instantiate(prefab, p, sens).transform;
-                pnj.name = $"{prefab.name} (patrouille)";
-                var h = pnj.GetComponent<HommeDeMain>();
-                if (!h) h = pnj.gameObject.AddComponent<HommeDeMain>();
-                var vie = Vie.De(pnj);
-                vie.Touche += (degats, frappeur) =>
-                {
-                    if (frappeur && frappeur.GetComponentInParent<Joueur>()) Bagarre(Time.time - Pistolet.DernierTir < 0.2f ? "le joueur leur tire dessus" : "le joueur frappe");
-                };
-                hommes.Add(h);
+                CreerUnHomme(prefab, ou, sens, n++);
             }
+        }
+
+        void CreerUnHomme(GameObject prefab, Vector3 ou, Quaternion sens, int n)
+        {
+            Vector3 p = ou + sens * Vector3.right * (n * 1.1f);
+            p.y = TerrainJeu.SolOuRoute(p, ou.y) + 0.05f;
+            var pnj = Instantiate(prefab, p, sens).transform;
+            pnj.name = $"{prefab.name} (patrouille)";
+            var h = pnj.GetComponent<HommeDeMain>();
+            if (!h) h = pnj.gameObject.AddComponent<HommeDeMain>();
+            var vie = Vie.De(pnj);
+            vie.Touche += (degats, frappeur) =>
+            {
+                if (frappeur && frappeur.GetComponentInParent<Joueur>()) Bagarre(Time.time - Pistolet.DernierTir < 0.2f ? "le joueur leur tire dessus" : "le joueur frappe");
+            };
+            hommes.Add(h);
         }
 
         void OnDestroy()
@@ -647,6 +679,7 @@ namespace Ranch
 
         IEnumerator Derouler()
         {
+            yield return CreerHommesParImage();
             // (leur apparence se monte au lancement : on les assoit habillés)
             yield return new WaitForSeconds(0.5f);
             bool Habille(HommeDeMain h) { var a = h ? h.GetComponentInChildren<Animator>() : null; return a && a.isHuman; }
@@ -756,6 +789,7 @@ namespace Ranch
 
         IEnumerator DeroulerAPied()
         {
+            yield return CreerHommesParImage();
             yield return new WaitForSeconds(0.5f);
             Passer(Etape.Arrive, $"un groupe à pied arrive dans son quartier ({hommes.Count} hommes)");
             // LA RONDE (2026-12-03, « une routine habituelle, qu'ils tournent ») : un circuit fermé dans leur quartier, toujours le même, de

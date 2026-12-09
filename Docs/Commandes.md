@@ -1,6 +1,6 @@
 # Les commandes d'œufs
 
-Relu le 2026-12-08 (la quantité et le prix viennent du palier, `VentesParPalier.md` ; même jour : les missions par palier, un onglet
+Relu le 2026-12-09 (un seul permis : le permis de vente alimentaire ouvre aussi les missions de bêtes ; licence de grossiste supprimée) ; 2026-12-08 (la quantité et le prix viennent du palier, `VentesParPalier.md` ; même jour : les missions par palier, un onglet
 par palier dans l'appli, chaque palier coché donne ses offres) ; 2026-12-07 (les étoiles ne dépendent plus de la distance : tout client donne tous les niveaux) ; 2026-12-04 (les étoiles classent les missions ; plus de 1★ dès 40 de renommée ; le bureau du comté et les permis de vente : codés, pas encore essayés en jeu). Le reste : codé, essayé par Benjamin.
 
 Code : `Scripts/Economie/CommandesOeufs.cs` (le système), `PointLivraison.cs` (la caisse), `BureauDuComte.cs` et `MenuBureauComte.cs`
@@ -57,7 +57,7 @@ Puis l'équilibre (délais, prix, quantités), d'après le journal.
   chaque client avait ses quantités, de 6/12/18 à 36/48/60 pour la coopérative : à 40 de renommée on passait de 18 à 42 œufs d'un coup.)
 - **Les clients** (`clientsOeufs`, chiffres fictifs) : Mme Parker (la maison du quartier la plus proche du ranch, `@voisine`),
   l'épicerie (`BatimentGeneralStore`), dès 0 de renommée ; le Stockman Diner (`BatimentDiner`) dès 10 ; le motel (`Motel`) et le
-  fast-food (`FastFood`) dès 25 ; la coopérative dès 40. **Depuis le 2026-12-04** (Benjamin : « diversifie les endroits, ce sont les
+  fast-food (`FastFood`) dès 25. **Depuis le 2026-12-04** (Benjamin : « diversifie les endroits, ce sont les
   mêmes ; le quartier résidentiel… ») : **les habitants** (`@quartier` : chaque maison du quartier résidentiel sauf celle de la voisine
   est un client, une famille par maison, « Famille Johnson »… par le numéro de la maison ; sa distance le met dans sa tranche
   d'étoiles), la boulangerie (`BAKERY`, 0), le café (`CAFE`, 5), la supérette (`GROCERY`), la pizzeria (`PIZZA`) et le saloon
@@ -133,18 +133,26 @@ Puis l'équilibre (délais, prix, quantités), d'après le journal.
     fois plus près).
   Ou bien il se fait racketter un panier : ensuite, plus aucun Hill ne lui demande rien jusqu'à ce qu'il dorme, il livre devant.
   [F8] > Vendre : « Une offre GARDÉE maintenant ».
-- **Les PERMIS DE VENTE et le BUREAU DU COMTÉ** (2026-12-04, `BureauDuComte`) : `permisVente` (chiffres fictifs) : **« Permis de
-  vente alimentaire »** (800 $, renommée 20) et **« Licence de grossiste »** (3 000 $, renommée 40). Un client qui a un `permisRequis`
-  ne propose rien tant que le joueur n'a pas CE permis, en plus de sa renommée : le motel et le fast-food (25) demandent le permis de
-  vente alimentaire ; **la coopérative** (`Cooperative`, 40 ; 36/48/60 œufs, 9,5 $, 16 h), nouveau client, la licence de grossiste.
+- **Les PERMIS DE VENTE et le BUREAU DU COMTÉ** (2026-12-04, `BureauDuComte` ; refait le 2026-12-09, Benjamin : « le permis sert à
+  rien, je veux sentir une différence » ; « à chaque permis, on puisse débloquer la possibilité de vendre des bêtes ») : **sans permis,
+  la vente directe reste toujours ouverte** (abattoir, boucher, acheteur de chevaux : « le joueur a toujours le moyen de faire de
+  l'argent ») ; **les missions sont le bonus**, elles paient plus. `permisVente` (chiffres fictifs) : un seul, **« Permis de vente
+  alimentaire »** (800 $, renommée 20) : il ouvre **toutes les missions de bêtes** (les 5 `clientsBetes` : abattoir, boucherie Miller,
+  parc d'engraissement, ranchs du fleuve et des Reed ; sans lui, aucune mission de bêtes) **et ses contacts d'œufs** (motel, fast-food,
+  Grand Hotel). Un client qui a un `permisRequis` ne propose rien tant que le joueur n'a pas CE permis, en plus de sa
+  renommée. La « Licence de grossiste » est supprimée (« elle sert à rien »), et la coopérative avec (2026-12-09 : un client que j'avais inventé, sans bâtiment dans sa carte) ; le **« Permis pour les chevaux »**
+  (1 500 $, renommée 40, codé le 2026-12-09) ouvre les **missions de chevaux** (`CommandesChevaux`, voir `Education.md` « Missions de
+  chevaux ») ; ses clients qui l'attendent l'écrivent quand le joueur a un cheval.
   - **L'employée du comté, Ruth Calloway** (`PnjEmployeComte`, créée toute seule comme les marchands, jamais retouchée ; apparence à
-    retoucher dans le créateur de personnages) : posée au lancement de la carte **devant le bâtiment `lieuBureauComte` (« CITY HALL »)**,
-    contre la façade, tournée vers la rue (aucune scène ni prefab de Benjamin touché ; son enseigne dit toujours « CITY HALL »). On lui
+    retoucher dans le créateur de personnages) : posée au lancement de la carte **devant le bâtiment `lieuBureauComte` (« SHERIFF »
+    depuis le 2026-12-09, Benjamin : « je veux que tu l'ajoutes au bureau du shérif » ; avant : « CITY HALL »)**,
+    contre la façade, tournée vers la rue (aucune scène ni prefab de Benjamin touché). On lui
     parle ; « Voir les permis » ouvre le **guichet** (`MenuBureauComte`) : chaque permis à son prix ; refusé « Déjà à toi » ou « Il faut
     20 de renommée (tu as 12) » ; payé et délivré sinon. Ses heures d'ouverture : celles des marchands (`HorairesOuverture`).
-  - **Le client qui attend un permis l'écrit** : dès que sa renommée est atteinte et que le permis manque, il envoie **une fois** un
-    message dans le téléphone (« … il nous faut votre Permis de vente alimentaire, c'est la loi. » / « Ça se demande au bureau du
-    comté. ») ; il devient un contact.
+  - **Le client qui attend un permis l'écrit** : dès que sa renommée ET celle du permis sont atteintes et que le permis manque, il
+    envoie **une fois** un message dans le téléphone (« On a entendu parler de vos œufs / de vos bêtes… il nous faut votre Permis de
+    vente alimentaire, c'est la loi. » / « Ça se demande au bureau du comté. ») ; il devient un contact. Les acheteurs de bêtes aussi
+    (2026-12-09 ; clé du message avec « |betes »).
   - Sauvé : `Partie.permisVente` (les noms des permis obtenus ; vide pour une ancienne partie) ; les messages, par le téléphone.
   - [F8] > Vendre > Permis (2026-12-08) : chaque permis, ce qu'il débloque, « Acheter (prix) » (payé, sans la renommée exigée),
     « Retirer », « Renommée → N » si elle manque ; l'employée du comté (où, active, maillages visibles) et « Aller la voir » ; le détail des clients dit leur permis « (ok) » ou « (MANQUE) ». Journal : `commandes_oeufs.txt`.

@@ -28,6 +28,11 @@ namespace Ranch
         bool ouvert, focusDonne;
         string phrase = "", etat, dossier;
         byte[] image;
+        // La fenêtre de saisie est dessinée par un composant à part, allumé seulement quand elle est ouverte (un OnGUI permanent est appelé
+        // plusieurs fois par image même sans rien dessiner) ; la lecture de [F11] reste dans Update.
+        DessinIMGUI dessin;
+
+        void Awake() => dessin = DessinIMGUI.Poser(gameObject, Dessiner);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Ecouter()
@@ -72,6 +77,7 @@ namespace Ranch
             figeage.Figer(this);
             phrase = "";
             focusDonne = false;
+            if (dessin) dessin.enabled = true;
         }
 
         void Fermer(bool enregistrer)
@@ -79,6 +85,7 @@ namespace Ranch
             if (enregistrer) Enregistrer();
             figeage.Rendre(this);
             ouvert = false;
+            if (dessin) dessin.enabled = false;
         }
 
         void OnDestroy()
@@ -86,7 +93,7 @@ namespace Ranch
             if (ouvert) figeage.Rendre(this);
         }
 
-        void OnGUI()
+        void Dessiner()
         {
             if (!ouvert || image == null) return;
             var e = Event.current;

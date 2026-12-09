@@ -93,6 +93,7 @@ namespace Ranch.Editeur
             ("Essais/TOUT LANCER : la progression", "1. Tester en jeu", "La progression", "TOUT LANCER : la progression", "Ouvre une scène à part (la crée la 1re fois) avec TOUS les acheteurs le long d'une rue (les clients des œufs, les maisons, le bureau du comté, la boucherie, l'abattoir, les ranchs), ton ranch, ton pick-up, le van et 10 paniers pleins ; lance le Play et ouvre [F8] > Progression : 5 boutons, un par palier de renommée (Inconnu → Le boss). Chaque clic met ta partie à l'étape (renommée, argent, permis, offres refaites) ; la liste dit qui t'achète (vert) et ce qui reste fermé (rouge, pourquoi). Journal Logs/Tests/progression.txt."),
             ("Essais/Refaire la scène de la progression", "1. Tester en jeu", "La progression", "Refaire la scène de la progression", "Reconstruit la scène d'essai de la progression (après un changement des clients ou des prefabs)."),
             ("Essais/TOUT LANCER : les commandes de bêtes (carte principale)", "1. Tester en jeu", "La vente des bêtes", "TOUT LANCER : les commandes de bêtes (carte principale)", "Dans TA carte : ouvre la carte principale, lance le Play ; ton pick-up et le van garés au bord de la route près de ton ranch, porte ouverte, une bête de chaque sorte demandée derrière (veaux sevrés, vache, génisses, taureau d'élite, bête pour le boucher), l'enclos de livraison de chaque client posé, une offre 1★, 2★ et 3★ dans l'appli Commandes du téléphone. Journal : Logs/Tests/commandes_betes.txt."),
+            ("Essais/TOUT LANCER : les missions de chevaux (carte de debug)", "1. Tester en jeu", "La carte de debug", "TOUT LANCER : les missions de chevaux", "Dans la carte de debug : lance le Play, te donne la renommée 40 et le « Permis pour les chevaux », t'achète le « Ranch de la prairie » (135 × 130 m, à côté du tien) et y pose une écurie, une carrière et une grange (de vrais bâtiments : déplaçables au PC, sauvés à [F5]), grange pleine de foin, râteliers et bacs des box pleins ; tes chevaux d'essai dans les box (sans compétence, une compétence, celui qu'il faut pour la 2★ et pour la 3★ ; licol mis) ; ton pick-up et le van garés à la route la plus proche (porte ouverte), une longe dans tes mains, et une offre 1★, 2★ et 3★ dans l'appli Commandes. Relancé sur une partie sauvée : rien n'est posé deux fois. Journal : Logs/Tests/commandes_chevaux.txt."),
             ("Essais/TOUT LANCER : la vente des bêtes", "1. Tester en jeu", "La vente des bêtes", "TOUT LANCER : la vente des bêtes", "Ouvre une petite scène à part (la crée la 1re fois) et lance le Play : ton pâturage avec 3 taureaux et 3 vaches (prête Excellent, prête Supérieur, pas prête), ton pick-up et le van à bêtes, le boucher et l'abattoir avec leur enclos de vente. État : inspecteur de « Essai de la vente des bêtes » ; journal Logs/Tests/vente_betes.txt."),
             ("Essais/Refaire la scène de la vente des bêtes", "1. Tester en jeu", "La vente des bêtes", "Refaire la scène de la vente des bêtes", "Reconstruit la scène d'essai de la vente des bêtes."),
             ("Essais/TOUT LANCER : le vol de bêtes", "1. Tester en jeu", "Le vol de bêtes", "TOUT LANCER : le vol de bêtes", "Ouvre la scène du vol (la crée la 1re fois) et lance le Play : la nuit, deux hommes des Hill viennent charger des vaches. État et boutons sur « Essai du vol » ; journal Logs/Tests/vol_betes.txt."),
@@ -247,6 +248,10 @@ namespace Ranch.Editeur
             ("Effacer les sauvegardes", "9. Vérifier et réglages de travail", "Réglages de travail", "Effacer les sauvegardes", "Repartir d'une partie neuve."),
             ("Simulateur d'économie", "9. Vérifier et réglages de travail", "Réglages de travail", "Simulateur d'économie (fenêtre)", "Les prix et les gains sur la durée."),
             ("Migrations/Pâturages : supprimer le 18 × 14 m et mettre les nouveaux prix", "10. Migrations (à lancer une fois)", "Pâturages", "Supprimer le 18 × 14 m + nouveaux prix", "À lancer une fois : le pâturage 18 × 14 m disparaît, les niveaux d'au-dessus descendent d'un cran, prix 300 / 1 200 / 2 000 / 2 600 $. Copies dans Sauvegardes/Paturage-18x14."),
+            ("Migrations/Occlusion : marquer et calculer (scène ouverte)", "10. Migrations (à lancer une fois)", "Performances", "Occlusion : marquer et calculer",
+             "Sur la carte ouverte (principale, puis debug) : les objets fixes sont marqués, puis Unity calcule ce qui cache quoi (plusieurs minutes, en arrière-plan). Ce qui est caché derrière un bâtiment ou une colline n'est plus dessiné. Rien ne change à l'image. Copie de la scène avant ; bilan dans Logs/Tests/occlusion.txt."),
+            ("Migrations/Occlusion : retirer le calcul (scène ouverte)", "10. Migrations (à lancer une fois)", "Performances", "Occlusion : retirer le calcul",
+             "Efface le calcul de l'occlusion de la carte ouverte (tout redevient dessiné, comme avant)."),
             ("Migrations/Routes : ajouter les collisions", "10. Migrations (à lancer une fois)", "Routes et voitures", "Routes : ajouter les collisions", ""),
             ("Migrations/Voitures de décor : 1. les retirer de la scène ouverte", "10. Migrations (à lancer une fois)", "Routes et voitures", "Voitures de décor : 1. retirer de la scène ouverte", ""),
             ("Migrations/Voitures de décor : 2. supprimer leurs prefabs du projet", "10. Migrations (à lancer une fois)", "Routes et voitures", "Voitures de décor : 2. supprimer leurs prefabs", ""),
@@ -393,6 +398,10 @@ namespace Ranch.Editeur
         // outil, ou un outil qui a changé, s'ajoute ici en première ligne ; au-delà de 8 lignes, les plus vieilles s'enlèvent.
         static readonly (string date, string chemin, string quoi)[] Nouveautes =
         {
+            ("09/12", "Ranch/Migrations/Occlusion : marquer et calculer (scène ouverte)", "Nouveau (optimisation) : ouvre la carte principale, clique, et laisse Unity calculer quelques minutes (l'éditeur reste utilisable). Ce qui est caché derrière les bâtiments et les collines ne sera plus dessiné. Puis pareil sur la carte de debug."),
+            ("09/12", "Ranch/Débogage/Mesurer les saccades (60 s en Play)", "Rien à cliquer : quand Claude le demande, la mesure se lance seule au Play suivant (« mesure 12 / 60 s » en haut à gauche). Elle mesure maintenant aussi l'éditeur de Unity, et ce que coûte une image ordinaire, pas seulement les à-coups."),
+            ("09/12", "Ranch/Essais/TOUT LANCER : les missions de chevaux (carte de debug)", "Changé : au lieu d'une carrière seule, il t'achète le « Ranch de la prairie » (à côté du tien) et y pose une écurie (chevaux dans les box, foin et eau), une carrière et une grange pleine de foin : de vrais bâtiments, sauvés à [F5]. Le van est garé à la route la plus proche de ce terrain."),
+            ("09/12", "Ranch/Essais/TOUT LANCER : les missions de chevaux (carte de debug)", "Nouveau : les commandes de chevaux dans l'appli Commandes (ranch du fleuve, Reed, acheteur de compétition), ouvertes par le « Permis pour les chevaux ». Ce bouton ouvre la carte de debug, te donne le permis, gare le van près de ton ranch, pose une carrière avec tes chevaux d'essai (licol mis, une longe dans tes mains) et fait arriver une offre 1★, 2★, 3★."),
             ("08/12", "Ranch/Carte/Retirer tous les arbres du désert", "Retire maintenant TOUT le côté désert (zone des Reed, sable, roche rouge, collines du désert), aussi les arbres dessinés en série (zone de jeu et forêt des collines) et leurs collisions dans toutes les scènes de ce terrain. Copie avant ; bilan dans Logs/Tests/arbres_desert.txt."),
             ("08/12", "Ranch/Carte/Arbres de la zone : dessiner en série (plus d'images par seconde)", "Nouveau : sur la carte principale ouverte, un clic : les arbres de la zone de jeu sont dessinés en série comme ceux des collines (mêmes sapins, mêmes détails, on bute toujours dedans). Pour les peindre ou les gommer : « Arbres de la zone : remettre dans le terrain », puis recommence."),
             ("08/12", "Ranch/Débogage/Comparer les réglages de rendu (50 s en Play)", "3e série : sans arbres du terrain, sans les arbres en série, sans aucun arbre, sans herbe, sans ombres. Même façon : ne bouge pas, tout est remis après."),
@@ -481,6 +490,7 @@ namespace Ranch.Editeur
                 "# La carte de debug (parties sauvées)",
                 "Ranch/Essais/TOUT LANCER : la carte de debug (parties sauvées)",
                 "Ranch/Essais/Carte de debug : la refaire depuis la carte principale",
+                "Ranch/Essais/TOUT LANCER : les missions de chevaux (carte de debug)",
                 "# La progression",
                 "Ranch/Essais/TOUT LANCER : la progression",
                 "Ranch/Essais/Refaire la scène de la progression",
@@ -666,7 +676,7 @@ namespace Ranch.Editeur
         void EssaiEnCours()
         {
             if (!Application.isPlaying) return;
-            var conducteurs = Object.FindObjectsByType<ConducteurPnj>(FindObjectsSortMode.InstanceID);
+            var conducteurs = conducteursEnCours;   // (cherchés une fois par seconde : OnInspectorUpdate)
             if (conducteurs.Length == 0) return;
             EditorGUILayout.Space(10f);
             EditorGUILayout.LabelField("En cours", EditorStyles.boldLabel);
@@ -685,7 +695,22 @@ namespace Ranch.Editeur
             if (CameraSuiviPnj.Active && GUILayout.Button("Revenir à la vue de John")) CameraSuiviPnj.Arreter();
         }
 
-        void OnInspectorUpdate() { if (Application.isPlaying && onglet == 1) Repaint(); }
+        // (2026-12-09, Benjamin : « ça saccade quand je joue », mesure : 94 saccades sur 107 dans l'éditeur, 65 à 100 ms) L'onglet Tester,
+        // ouvert pendant le Play (on y lance les « TOUT LANCER »), se redessinait 10 fois par seconde EN ENTIER (tous ses boutons et leurs
+        // phrases) et cherchait les conducteurs dans la scène à chaque fois. Maintenant : une fois par seconde, la liste des conducteurs ;
+        // un redessin seulement s'il y en a un en route (la ligne « En cours » à tenir à jour).
+        ConducteurPnj[] conducteursEnCours = new ConducteurPnj[0];
+        double prochainsConducteurs;
+
+        void OnInspectorUpdate()
+        {
+            if (!Application.isPlaying || onglet != 1) return;
+            if (EditorApplication.timeSinceStartup < prochainsConducteurs) return;
+            prochainsConducteurs = EditorApplication.timeSinceStartup + 1.0;
+            conducteursEnCours = Object.FindObjectsByType<ConducteurPnj>(FindObjectsSortMode.InstanceID);
+            foreach (var c in conducteursEnCours)
+                if (c && c.EtapeEnCours != ConducteurPnj.Etape.Attend) { Repaint(); return; }
+        }
 
         void OnGUI()
         {

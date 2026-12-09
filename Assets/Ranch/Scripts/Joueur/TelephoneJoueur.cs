@@ -24,6 +24,8 @@ namespace Ranch
         {
             recus.Clear();
             lus.Clear();
+            Change();
+            contactsJusqua = -1f;
             PoseAutomatique.Abonner<TelephoneJoueur>("Téléphone du joueur", scene => FindAnyObjectByType<Mains>() != null);
         }
 
@@ -32,6 +34,32 @@ namespace Ranch
         static readonly List<string> recus = new List<string>();
         static readonly HashSet<string> lus = new HashSet<string>();
         static TelephoneJoueur instance;
+
+        // (2026-12-09, Benjamin : « c'est le téléphone… il reçoit gavé de messages, l'interface bug complet », sur la carte de debug où il a
+        // tous les contacts) Avant, CHAQUE IMAGE : la liste des contacts refaite (chaque système interrogé), et pour chaque contact tous les
+        // messages relus ; téléphone ouvert, deux à trois fois de plus, plus les bulles de la conversation refaites. Maintenant : un numéro
+        // qui change quand un message arrive ou est lu (Version) ; les contacts refaits au plus 2 fois par seconde (ou à un message) ; les
+        // contacts qui ont un non-lu, refaits seulement quand l'un ou l'autre change.
+        static int version;
+        public static int Version => version;
+        static void Change() => version++;
+        const float ContactsToutesLes = 0.5f;
+        static float contactsJusqua = -1f;
+        static int contactsVersion = -1, nonLusVersion = -1;
+        static readonly HashSet<string> contactsNonLus = new HashSet<string>();
+
+        static void CalculerNonLus()
+        {
+            if (nonLusVersion == version) return;
+            nonLusVersion = version;
+            contactsNonLus.Clear();
+            foreach (var cle in recus)
+            {
+                if (lus.Contains(cle)) continue;
+                var c = ContactDe(cle);
+                if (!string.IsNullOrEmpty(c)) contactsNonLus.Add(c);
+            }
+        }
 
         // ───── LES SORTES DE MESSAGES ET LES CONTACTS, déclarés par leur système (audit 2026-12-02 : chaque système ajoutait ici son préfixe,
         // sa clé et ses bulles ; le téléphone connaissait les boutiques, les Hill, la banque) ─────
@@ -75,6 +103,10 @@ namespace Ranch
         {
             get
             {
+                if (Application.isPlaying && Time.unscaledTime < contactsJusqua && contactsVersion == version) return contacts;
+                contactsJusqua = Time.unscaledTime + ContactsToutesLes;
+                contactsVersion = version;
+                nonLusVersion = -1;   // (le contact d'un message peut dépendre de l'état du jeu : revu avec la liste)
                 contacts.Clear();
                 contacts.Add(ContactStanley);
                 foreach (var (_, ajouter) in sourcesDeContacts)
@@ -100,6 +132,7 @@ namespace Ranch
             lus.Clear();
             if (messagesRecus != null) foreach (var m in messagesRecus) if (!string.IsNullOrEmpty(m) && !recus.Contains(m)) recus.Add(m);
             if (messagesLus != null) foreach (var m in messagesLus) if (!string.IsNullOrEmpty(m)) lus.Add(m);
+            Change();
         }
 
         // Le contact d'un message : Stanley pour ses graphes, sinon celui de sa sorte.
@@ -227,18 +260,26 @@ namespace Ranch
 
         public static bool NonLu(string contact)
         {
-            foreach (var cle in recus) if (ContactDe(cle) == contact && !lus.Contains(cle)) return true;
-            return false;
+            CalculerNonLus();
+            return !string.IsNullOrEmpty(contact) && contactsNonLus.Contains(contact);
         }
         public static bool UnMessageNonLu
         {
-            get { foreach (var c in Contacts) if (NonLu(c)) return true; return false; }
+            get
+            {
+                CalculerNonLus();
+                if (contactsNonLus.Count == 0) return false;
+                foreach (var c in Contacts) if (contactsNonLus.Contains(c)) return true;
+                return false;
+            }
         }
 
-        // La conversation de ce contact ouverte à l'écran : ses messages sont lus.
+        // La conversation de ce contact ouverte à l'écran : ses messages sont lus (rien à faire s'il n'a pas de non-lu).
         public static void MarquerLu(string contact)
         {
+            if (!NonLu(contact)) return;
             foreach (var cle in recus) if (ContactDe(cle) == contact) lus.Add(cle);
+            Change();
         }
 
         // (2026-12-03) une offre de commande d'œufs : les deux bips, sans message (elle est dans l'appli « Commandes »)
@@ -250,7 +291,8 @@ namespace Ranch
             if (Recu(cle)) return false;
             recus.Add(cle);
             lus.Remove(cle);
-            if (instance) instance.Bip();
+            Change();
+            if (instance && !CoupePourEssai) instance.Bip();
             Debug.Log($"Ranch : téléphone : message reçu de {ContactDe(cle)} ({cle}).");
             return true;
         }
@@ -264,6 +306,32 @@ namespace Ranch
         AudioSource haut;
         Temps temps;
         bool sorti;
+
+        // (2026-12-09, Benjamin : « tu peux désactiver le téléphone pour tester ? », chasse aux FPS de la carte de debug) [F6] dans
+        // l'éditeur et les versions de développement (CompteurFps) : tout le téléphone s'arrête (en main, écran, notifications) ; les
+        // messages reçus sont gardés. Pas gardé d'un Play à l'autre.
+        // (Benjamin : « je te demande de pouvoir couper tout rapport avec le téléphone ») et tout ce qui l'alimente : les missions
+        // (commandes d'œufs, de bêtes, de chevaux) et le bureau du comté s'arrêtent (plus d'offres, d'échéances, de messages) ; leur
+        // état reste tel quel (sauvé à [F5], il reprend à [F6]). Les messages des autres (clans, dette, boutiques) arrivent sans bip.
+        public static bool CoupePourEssai { get; private set; }
+        public static void CouperPourEssai(bool coupe)
+        {
+            CoupePourEssai = coupe;
+            foreach (var t in FindObjectsByType<TelephoneJoueur>(FindObjectsSortMode.None))
+            {
+                if (coupe && t.sorti) t.Ranger();
+                t.enabled = !coupe;
+            }
+            EcranTelephone.CouperPourEssai(coupe);
+            int arretes = 0;
+            foreach (var m in FindObjectsByType<CommandesOeufs>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { m.enabled = !coupe; arretes++; }
+            foreach (var m in FindObjectsByType<CommandesBetes>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { m.enabled = !coupe; arretes++; }
+            foreach (var m in FindObjectsByType<CommandesChevaux>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { m.enabled = !coupe; arretes++; }
+            foreach (var m in FindObjectsByType<BureauDuComte>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { m.enabled = !coupe; arretes++; }
+            Debug.Log(coupe ? $"Ranch : téléphone et missions COUPÉS pour l'essai ({arretes} systèmes de missions arrêtés ; [F6] pour les remettre)"
+                            : $"Ranch : téléphone et missions remis ({arretes} systèmes de missions)");
+        }
+
         // Ce que le téléphone a changé en s'ouvrant (rendu en le rangeant).
         bool regardAvant, menuAvant, curseurVisibleAvant;
         CursorLockMode curseurAvant;
@@ -276,6 +344,8 @@ namespace Ranch
             // Une nouvelle scène : la partie qui y commence n'a reçu aucun message (une sauvegarde relue les remet ensuite).
             recus.Clear();
             lus.Clear();
+            Change();
+            contactsJusqua = -1f;
         }
 
         void OnDestroy()
@@ -322,7 +392,7 @@ namespace Ranch
             MessageDuLendemain();
             // (l'ancien message du 2e poulailler n'est plus envoyé : 2026-11-27, Benjamin : un seul message, aux 2 enclos, pâturages ou poulaillers)
             MessagePaturage();
-            EcranTelephone.Notifier(!sorti && (UnMessageNonLu || CommandesOeufs.NouvelleOffre || CommandesBetes.NouvelleOffre));
+            EcranTelephone.Notifier(!sorti && (UnMessageNonLu || CommandesOeufs.NouvelleOffre || CommandesBetes.NouvelleOffre || CommandesChevaux.NouvelleOffre));
 
             var clavier = Keyboard.current;
             if (clavier != null && clavier[reglages.toucheTelephone].wasPressedThisFrame) Basculer();

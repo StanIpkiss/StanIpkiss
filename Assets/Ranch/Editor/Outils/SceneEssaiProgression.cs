@@ -11,7 +11,7 @@ namespace Ranch.Editeur
     // tester chaque palier ») : Assets/Ranch/Scenes/Essais/Progression.unity (générée : rien de Benjamin dedans), sur un sol de 160 × 160 m
     // (murs invisibles à 78 m), tous les acheteurs du jeu le long d'UNE rue (est-ouest, z 0, son réseau routier : SceneProgression) :
     //  - au nord, les clients des œufs, un bâtiment chacun avec son enseigne : l'épicerie, la boulangerie, le café, le Stockman Diner, la
-    //    supérette, la pizzeria, le saloon, le Mint Bar, le motel, le fast-food, la coopérative ;
+    //    supérette, la pizzeria, le saloon, le Mint Bar, le motel, le fast-food ;
     //  - au sud, d'ouest en est : 4 maisons (le quartier résidentiel : Mme Parker, puis les habitants), le bureau du comté (CITY HALL,
     //    l'employée et ses permis), le Grand Hotel, puis les acheteurs de bêtes, chacun son enclos ouvert sur la rue : la boucherie Miller,
     //    l'abattoir, le ranch du fleuve, le ranch des Reed, le parc d'engraissement (leurs éleveurs arrivent avec leur commande) ;
@@ -35,8 +35,7 @@ namespace Ranch.Editeur
             ("SALOON", "Le saloon", 560f),
             ("MINT BAR", "Le Mint Bar", 450f),
             ("Motel", "Le motel", 700f),
-            ("FastFood", "Le fast-food", 320f),
-            ("Cooperative", "La coopérative", 800f),
+            ("FastFood", "Le fast-food", 320f),   // (la coopérative : supprimée le 2026-12-09)
         };
         static readonly float[] DistancesMaisons = { 150f, 200f, 350f, 600f };   // la 1re : Mme Parker (la plus proche du ranch)
 

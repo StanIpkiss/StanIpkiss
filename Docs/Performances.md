@@ -1,6 +1,6 @@
 # Performances : ce qui fait baisser les FPS
 
-Relu le 2026-12-08 (audit complet : réglages de rendu + tout le code qui tourne à chaque image ; ombres raccourcies, le reste pas encore corrigé).
+Relu le 2026-12-09 (passe d'optimisation : points 1-10, 13, 14, 18 ; saccades de la carte de debug = la Hierarchy de l'éditeur) ; 2026-12-08 (audit complet : réglages de rendu + tout le code qui tourne à chaque image ; ombres raccourcies).
 Source des chiffres : `Logs/Tests/performances.txt` du 2026-12-07 (outil « Mesurer les performances », carte principale, au ranch).
 
 ## À savoir sur la mesure du 2026-12-07
@@ -97,6 +97,73 @@ Source des chiffres : `Logs/Tests/performances.txt` du 2026-12-07 (outil « Mesu
   - Pas touchés (une seule fois, ou éditeur seulement) : compilation à la volée de `Interaction` au 1er dialogue (62 ms, éditeur),
     police TMP qui ajoute des caractères (42 ms), arrivée d'une patrouille (`PatrouillesClans`, 12 ms).
 
+- **2e mesure (2026-12-09, carte de debug, 43 s)** : 36 images/s (médiane 25,9 ms, contre 19,5 sur la carte principale), 107 saccades
+  dont **94 de l'éditeur** (`EditorLoop` 65-100 ms : pas le jeu ; 10 seulement sur la carte principale). Le jeu :
+  - `Salissure.Update` **4,8 ms à chaque image** (5 chevaux d'essai) → corrigé (`Docs/Lavage.md`), à re-mesurer ;
+  - `EcranTelephone.Update` 123 ms à l'ouverture d'une page (contacts : taille de texte automatique retirée des noms) ;
+  - `PatrouilleClan` : `Chemin.Trouver` (6 saccades, jusqu'à 29 ms ; connu, plus bas) ; `RessortsCrins` 64 ms deux fois (réveil
+    des crinières d'un cheval proche) : pas touchés.
+  - Les 94 saccades « éditeur » : piste (pas mesurée dans l'éditeur) : la fenêtre « Outils et debug » ouverte sur l'onglet **Tester**
+    (d'où partent les « TOUT LANCER ») se redessinait en entier 10 fois par seconde pendant le Play. Corrigé : une fois par seconde, et
+    seulement s'il y a un PNJ conducteur en route. À re-mesurer.
+- **3e mesure (2026-12-09 14:22, carte de debug, 30 s)** : 32 images/s (médiane 28,3 ms), 86 saccades dont 61 « éditeur » (surtout
+  les 3 premières secondes, et `Profiler.CollectUIStats` : la mesure elle-même qui compte l'interface). `Salissure` a disparu de la
+  liste (corrigé). **Coupable du jeu : le téléphone**, `EcranTelephone.Update` 125 à 160 ms à l'ouverture d'une page, 4 fois en 30 s.
+  Étiquettes du Profiler posées par page (`Telephone.Contacts`, `.Commandes`, `.Conversation`, `.Carte`, `.Taches`, `.Reputation`,
+  `.Pastilles`, `.Construire`) : la prochaine mesure dit laquelle.
+- **Cause trouvée dans le code (2026-12-09, Benjamin : « cherche ce qui va pas, je vais pas faire des tests à chaque fois »)** : le temps
+  était « propre » à `EcranTelephone.Update` (du code C#, pas Unity) = la boucle de `StyleRanch.Forme`, qui **dessine pixel par pixel**
+  une texture à 3 pixels par unité **pour chaque taille différente** d'élément arrondi. Chaque bulle de message a sa taille (~700 × 200
+  pixels chacune, plusieurs par conversation), chaque étiquette de lieu de la carte sa largeur, la coque 1 000 × 1 700 pixels (et plus
+  grande couchée pour la carte), refaites à chaque Play. → `StyleRanch.PoserRelief` : **une petite texture étirée en 9 tranches**
+  (image identique : on n'étire que les colonnes loin du bord) ; branché sur les bulles, les cartes des commandes, la coque, la fiche
+  et les étiquettes de la carte. Reste à faire si besoin : les autres interfaces appellent encore `Relief` à leur taille (une fois chacune).
+- **Toujours lent après ça (2026-12-09, Benjamin : « 20-30 FPS », « ça va que dans la carte debug »)**. Ce que disent les mesures :
+  les à-coups de la carte de debug sont surtout **l'éditeur de Unity** (`EditorLoop` 60-100 ms : 94 sur 107 puis 61 sur 86, contre 10
+  sur la carte principale), pas le jeu ; et l'image ordinaire coûte 26-28 ms (19,5 sur la carte principale), sans qu'on sache encore
+  quoi (la mesure ne détaillait que les à-coups, et pas l'éditeur). Trouvé dans le code : `InterfaceCacheeDansScene` (éditeur) parcourait
+  toute la scène à **chaque** changement de la hiérarchie et recachait toutes les interfaces (avec leurs enfants) dès qu'il y en avait
+  une de plus ; en Play, la hiérarchie change sans arrêt → corrigé : au plus une fois toutes les 2 s en Play. La mesure détaille
+  maintenant l'éditeur et l'image ordinaire, et se lance seule au prochain Play (`Docs/Outils.md`) : une seule mesure pour tout voir.
+- **[F6] (téléphone + missions coupés) : aucun changement** (Benjamin, 2026-12-09). **4e mesure (14:35, carte de debug, 12 s, éditeur
+  détaillé)** : 31 images/s, médiane 29,5 ms. **Coupable des à-coups : la fenêtre Hierarchy de Unity**, `Search Engine Classic (Scene)
+  ← SceneHierarchyWindow.FetchData` : **56 ms à chaque fois, toutes les ~1,2 s** (10 fois en 12 s) : la Hiérarchie refait sa recherche
+  dans toute la scène à chaque changement (une recherche tapée dans son champ, ou la Hiérarchie dépliée sur une carte pleine d'objets).
+  Pas le jeu : ça n'existe pas dans le jeu final. Aussi : la fenêtre [F8] ouverte (~3-5 ms par image, 26 ms au clic). Le jeu lui-même
+  (scripts) est petit dans l'image ordinaire ; le reste est le rendu.
+- **Passe d'optimisation (2026-12-09, Benjamin : « même dans la carte principale on descend à 35 fps » ; rapport de l'agent, points
+  validés « 1-10, 13, 14, 18 »)**. Mesure de départ (`performances.txt` 14:43, carte principale, ranch) : 20 ms par image dans
+  l'éditeur (rendu ~10 ms, 9 941 batches ; scripts 2,5-3 ms ; éditeur ~3 ms).
+  - **14, sondes de lumière** : aucune scène n'a de sondes cuites (0 `LightProbeGroup`, système classique) → `SondesLumiere`
+    (`Scripts/Systeme`) passe les objets en « Off » au chargement (et 5 s après), et les sapins en série (`ForetDesCollines`) aussi.
+    Même lumière (avec « Off », Unity donne la sonde ambiante au shader, celle que « Blend Probes » prend sans sondes). Rien dans les
+    scènes ni les prefabs ; si on cuit des sondes un jour, tout repasse en « Blend Probes » seul. Avant : 12 899 recherches par image.
+  - **13, occlusion** : outil « Occlusion : marquer et calculer » (`Editor/Migrations/OcclusionCarte.cs`, à lancer sur la carte
+    principale puis la carte de debug) : copie de la scène, objets fixes marqués (gros objets opaques = « cachent » ; jamais ce qui
+    bouge, s'ouvre, se prend, vit, les interfaces, le verre), relief compris ; calcul en arrière-plan (plus petit objet qui cache 10 m,
+    trou 0,5 m) ; bilan `Logs/Tests/occlusion.txt`. « Occlusion : retirer le calcul » l'efface.
+  - **1-10, code (même comportement, même image)** :
+    1. `MorphologiePnj` : indices des formes mémorisés, poids poussés sur changement (et toutes les ~1 s, décalé par PNJ, au cas où
+       un clip les remettrait à 0), échelles écrites seulement si elles diffèrent ;
+    2. `MarchePnj.Regler` (`OrientationPnj`) : « a le paramètre Avant » mémorisé par contrôleur, plus de copie d'`animator.parameters` ;
+    3. [F11] `Signalement` et [F8] `DebugJeu` : dessinés par `DessinIMGUI`, allumé seulement fenêtre ouverte (touches lues dans Update) ;
+    4. `Boussole` (texte et activation de la mission) et l'heure du téléphone : écrits seulement s'ils changent ;
+    5. patrouilles : hommes de main créés un par image (`PatrouilleClan.CreerHommesParImage`, la garde de livraison reste immédiate) ;
+       liste des commerces gardée 30 s (`PatrouillesClans`) ;
+    6. `HommeDeMain` : une recherche de chemin par image pour tous (sinon il part tout droit vers son but quelques images, le vrai chemin
+       suit) ; `Chemin.SolideFixe` gardé 1,5 s au lieu d'une image ;
+    7. `RessortsCrins` : préparation des crins faite en avance (un cheval par image), plus à la première approche ;
+    8. `Nourriture.Lot.Teinter` : visuel et couleur mémorisés (`[NonSerialized]`, sauvegarde inchangée) ;
+    9. `Source` / `PointEauMiniJeu` : tableaux réutilisés, filet pas redessiné invisible et sans seau ;
+    10. `Paturage` (couleur du sol), `ConducteurPnj` (texte `Detail` fait à la lecture), `CorpsPnj` (`GestePnj` mémorisé), `TerrainJeu`
+       (colliders gardés jusqu'au chargement suivant), `Employe` (« pas de PC » gardé 5 s), `Renommee`/`StatutSocial` (joueur mémorisé),
+       `InventaireJoueur` (pastilles et compteurs mis en cache).
+    Pas mesuré ni essayé en jeu.
+  - **18, interfaces dans le monde** : vérifié, rien à faire : aucun des 34 prefabs à canvas monde n'a de `GraphicRaycaster` (un seul
+    dans la carte) ; leurs textes ne coûtent donc rien aux clics. Les 0,13 ms d'`EventSystem` viennent des écrans cliquables.
+- **Compteur FPS** (2026-12-09) : `CompteurFps` (`Scripts/Systeme`), en haut à gauche dans l'éditeur et les versions de développement :
+  images par seconde, ms par image, pire image de la dernière seconde ; [F7] le cache ou le remontre.
+
 - Une recherche alloue jusqu'à **3,5 Mo** (grille de 250 000 cases) et fait un `OverlapCapsule` par case explorée (jusqu'à 40 000) :
   449 par image en moyenne, **85 ms** dans une image. `Gene` (`:209`) fait un `GetComponent<SolMarchable>` qui échoue presque toujours.
 - Appelée trop souvent :
@@ -109,8 +176,12 @@ Source des chiffres : `Logs/Tests/performances.txt` du 2026-12-07 (outil « Mesu
 
 ## 4. Recherches dans toute la scène (pics de 30 à 40 ms)
 
-- `CommandesOeufs.cs:184, 263, 298` : `FindObjectsByType<Transform>` (**tous** les objets de la carte) + `ToLowerInvariant` sur chaque nom,
-  sans mémoire. Appelé à chaque offre, toutes les 2 s par `BureauDuComte.cs:155`, chaque seconde si un lieu est introuvable.
+- ~~`CommandesOeufs.cs:184, 263, 298` : `FindObjectsByType<Transform>` (**tous** les objets de la carte) + `ToLowerInvariant` sur chaque nom,
+  sans mémoire. Appelé à chaque offre, toutes les 2 s par `BureauDuComte.cs:155`, chaque seconde si un lieu est introuvable.~~
+  **Corrigé le 2026-12-09** (Benjamin : « ça bug encore trop à cause des messages ») : `CommandesOeufs.Lieu`, recherche commune qui retient
+  le lieu trouvé (tant que l'objet existe) ; introuvable : recherché de nouveau à une nouvelle scène ou au bout de 60 s. Aussi pour le
+  bâtiment du bureau du comté (cherché plusieurs fois par image dans [F8]). Il ne reste que le repère « Livraison arrière » (une fois par
+  client, gardé). Pas mesuré.
 - `Employe.cs:575-584` (`Poste`) : `FindObjectsByType<PosteDeGestion>` 2 fois par seconde **par habitant** tant qu'il n'y a pas de PC
   (un `Employe` est posé sur chaque habitant sans métier). `PointAttente` calculé même pour ceux qui ne sont pas embauchés.
 - `TerrainJeu.cs:43-46` : `FindObjectsByType<TerrainCollider>` toutes les 5 s.
@@ -120,7 +191,8 @@ Source des chiffres : `Logs/Tests/performances.txt` du 2026-12-07 (outil « Mesu
 
 ## 5. Scripts qui travaillent pour rien à chaque image
 
-- `TelephoneJoueur.cs:325` : chaque image, relit tous les messages de tous les contacts (copies de listes, `Split`) pour savoir s'il y a un non-lu.
+- ~~`TelephoneJoueur.cs:325` : chaque image, relit tous les messages de tous les contacts (copies de listes, `Split`) pour savoir s'il y a un non-lu.~~
+  **Corrigé le 2026-12-09** (Benjamin : la carte de debug ramait, téléphone plein de contacts et de messages) : `Docs/Telephone.md`. Pas mesuré.
 - `Nourriture.cs:95-99` (`Teinter`) : chaque image tant qu'il y a du foin (râtelier, grange, brouette, camionnette, quad, mangeoire,
   fourche) : `GetComponentsInChildren` + **`renderer.material`** (crée une copie du matériau à chaque rendu, jamais détruite, casse le regroupement).
 - `Source.cs:69-193` (via `MiniJeu.cs:136`) : jet d'eau recalculé chaque image partout sur la carte, même loin ; tableaux neufs (`PointEauMiniJeu.cs:163`).

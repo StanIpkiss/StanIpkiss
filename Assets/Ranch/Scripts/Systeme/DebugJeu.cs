@@ -86,9 +86,16 @@ namespace Ranch
             if (clavier != null && clavier[Touche].wasPressedThisFrame) Basculer();
         }
 
+        // La fenêtre est dessinée par un composant à part, allumé seulement quand elle est ouverte (un OnGUI permanent est appelé plusieurs
+        // fois par image même sans rien dessiner) ; la lecture de [F8] reste dans Update.
+        DessinIMGUI dessin;
+
+        void Awake() => dessin = DessinIMGUI.Poser(gameObject, DessinerFenetre);
+
         void Basculer()
         {
             ouvert = !ouvert;
+            if (dessin) dessin.enabled = ouvert;
             var mains = Mains;
             if (ouvert)
             {
@@ -109,7 +116,7 @@ namespace Ranch
             }
         }
 
-        void OnGUI()
+        void DessinerFenetre()
         {
             if (!ouvert) return;
             var avant = GUI.skin;
@@ -197,6 +204,8 @@ namespace Ranch
                 CommandesOeufs.DessinerMissions();
                 GUILayout.Space(10f);
                 CommandesBetes.DessinerMissions();
+                GUILayout.Space(10f);
+                CommandesChevaux.DessinerMissions();
                 GUILayout.Space(10f);
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Remplir mes paniers d'œufs")) EssaiProgression.RemplirPaniers();

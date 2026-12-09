@@ -62,22 +62,45 @@ namespace Ranch
     {
         public const float VitesseClip = 1.53f, VitesseCourse = 4f, DebutCourse = 2.6f;
 
+        static readonly int Avant = Animator.StringToHash("Avant");
+
+        // « Ce contrôleur a-t-il le paramètre Avant ? », mémorisé par contrôleur (animator.parameters alloue un tableau à chaque appel).
+        static readonly System.Collections.Generic.Dictionary<int, bool> aAvant = new System.Collections.Generic.Dictionary<int, bool>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Oublier() => aAvant.Clear();
+
+        static bool ALeParametre(Animator animator)
+        {
+            var controleur = animator.runtimeAnimatorController;
+            if (!controleur) return false;
+            int cle = controleur.GetInstanceID();
+            if (!aAvant.TryGetValue(cle, out bool a))
+            {
+                a = false;
+                foreach (var p in animator.parameters)
+                    if (p.name == "Avant") { a = true; break; }
+                aAvant[cle] = a;
+            }
+            return a;
+        }
+
         public static void Regler(Animator animator, float vitesse)
         {
-            if (!animator || !animator.isActiveAndEnabled || !System.Array.Exists(animator.parameters, p => p.name == "Avant")) return;
+            if (!animator || !animator.isActiveAndEnabled || !ALeParametre(animator)) return;
             if (vitesse <= 0.05f)
             {
-                animator.SetFloat("Avant", 0f);
+                animator.SetFloat(Avant, 0f);
                 animator.speed = 1f;
                 return;
             }
             if (vitesse >= DebutCourse)
             {
-                animator.SetFloat("Avant", VitesseCourse);
+                animator.SetFloat(Avant, VitesseCourse);
                 animator.speed = Mathf.Clamp(vitesse / VitesseCourse, 0.7f, 1.4f);
                 return;
             }
-            animator.SetFloat("Avant", VitesseClip);
+            animator.SetFloat(Avant, VitesseClip);
             animator.speed = Mathf.Clamp(vitesse / VitesseClip, 0.5f, 1.6f);
         }
     }

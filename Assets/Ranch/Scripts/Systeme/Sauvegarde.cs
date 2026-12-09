@@ -309,6 +309,8 @@ namespace Ranch
             public string commandesOeufs;
             // (2026-12-07) les commandes de bêtes (CommandesBetes : offres, commandes, bêtes livrées) ; vide : ancienne partie, aucune
             public string commandesBetes;
+            // (2026-12-09) les commandes de chevaux (CommandesChevaux : offres, commandes) ; vide : ancienne partie, aucune
+            public string commandesChevaux;
             // (2026-12-04) les permis de vente obtenus au bureau du comté (BureauDuComte) ; vide : ancienne partie, aucun
             public List<string> permisVente = new List<string>();
             // (2026-12-08) les paliers dont le joueur a coupé les missions dans le téléphone (PaliersMissions) ; vide : tous cochés (ancienne partie aussi)
@@ -973,6 +975,7 @@ namespace Ranch
                 racketHillLibreA = PatrouilleClan.RacketLibreA,
                 commandesOeufs = CommandesOeufs.Sauver(),
                 commandesBetes = CommandesBetes.Sauver(),
+                commandesChevaux = CommandesChevaux.Sauver(),
                 permisVente = BureauDuComte.Sauver(),
                 paliersMissionsCoupes = PaliersMissions.Sauver(),
                 repereCarte = CarteTelephone.Instantane(),
@@ -1259,6 +1262,7 @@ namespace Ranch
             PatrouilleClan.RacketLibreA = partie.racketHillLibreA;
             CommandesOeufs.Restaurer(partie.commandesOeufs);
             CommandesBetes.Restaurer(partie.commandesBetes);
+            CommandesChevaux.Restaurer(partie.commandesChevaux);
             BureauDuComte.Restaurer(partie.permisVente);
             PaliersMissions.Restaurer(partie.paliersMissionsCoupes);
             CarteTelephone.Restaurer(partie.repereCarte, partie.repereCarteNom);

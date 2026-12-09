@@ -62,7 +62,8 @@ namespace Ranch
         bool visible, notifie;
         Page page;
         string contact;
-        int bullesAffichees = -1;
+        int bullesAffichees = -1, versionBulles = -1;
+        float bullesJusqua;
         Temps temps;
 
         static EcranTelephone Instance
@@ -80,7 +81,7 @@ namespace Ranch
                 scaler.matchWidthOrHeight = 0.5f;
                 FabriqueUI.AssurerClics(canvas);
                 instance = o.AddComponent<EcranTelephone>();
-                instance.Construire();
+                using (MarqueConstruire.Auto()) instance.Construire();
                 return instance;
             }
         }
@@ -101,6 +102,8 @@ namespace Ranch
             Instance.Aller(Page.Contacts);
         }
         public static void Fermer() { if (instance) instance.visible = false; }
+        // (TelephoneJoueur.CouperPourEssai, [F6]) l'écran entier éteint : plus de canvas, plus d'Update
+        public static void CouperPourEssai(bool coupe) { if (instance) instance.gameObject.SetActive(!coupe); }
         // Rangé, un message non lu : l'icône qui bat.
         public static void Notifier(bool oui) { if (oui || instance) Instance.notifie = oui; }
 
@@ -116,7 +119,7 @@ namespace Ranch
             if (panneau.sizeDelta != taille)
             {
                 panneau.sizeDelta = taille;
-                coque.sprite = StyleRanch.Relief(taille.x, taille.y, 38f, FondHaut, Fond, Bord, 0.18f);
+                StyleRanch.PoserRelief(coque, taille.x, taille.y, 38f, FondHaut, Fond, Bord, 0.18f);
                 titre.rectTransform.sizeDelta = new Vector2(taille.x - 120f, 44f);
                 heure.rectTransform.sizeDelta = new Vector2(taille.x - 40f, 30f);
             }
@@ -124,9 +127,11 @@ namespace Ranch
             barre.gameObject.SetActive(p != Page.Accueil);
             titre.text = p == Page.Taches ? Langue.T("Tâches") : p == Page.Contacts ? Langue.T("Contacts") : p == Page.Conversation ? contact
                 : p == Page.Carte ? Langue.T("Carte") : p == Page.Commandes ? Langue.T("Commandes") : p == Page.Reputation ? Langue.T("Réputation") : "";
-            if (p == Page.Commandes) { signatureCommandes = -1; CommandesOeufs.OffresVues(); CommandesBetes.OffresVues(); }
+            if (p == Page.Commandes) { signatureCommandes = -1; CommandesOeufs.OffresVues(); CommandesBetes.OffresVues(); CommandesChevaux.OffresVues(); }
             if (p == Page.Reputation) signatureReputation = -1;
             bullesAffichees = -1;
+            versionBulles = -1;
+            if (p == Page.Accueil) lettreContacts = null;   // (retour à l'accueil : la prochaine fois, tous les contacts)
             if (p == Page.Contacts) RemplirContacts();
             if (p == Page.Carte && carte)
             {
@@ -159,7 +164,7 @@ namespace Ranch
             groupe.alpha = 0f;
             groupe.blocksRaycasts = false;
             coque = panneau.gameObject.AddComponent<Image>();
-            coque.sprite = StyleRanch.Relief(Largeur, Hauteur, 38f, FondHaut, Fond, Bord, 0.18f);
+            StyleRanch.PoserRelief(coque, Largeur, Hauteur, 38f, FondHaut, Fond, Bord, 0.18f);
 
             heure = FabriqueUI.Texte(panneau, "Heure", "", 20, TextAnchor.MiddleCenter, Blanc);
             heure.font = StyleRanch.Moyenne;
@@ -286,13 +291,58 @@ namespace Ranch
             return bouton;
         }
 
+        // ───── Les CONTACTS (2026-12-09, Benjamin : « refais bien les contacts : je peux plus cliquer » (21 contacts serrés dans la page, les
+        // lignes se chevauchaient) ; « catégoriser avec les lettres de l'alphabet : quand on clique sur une lettre, ça te met tous les contacts
+        // de cette lettre » ; « avec une molette, qu'on puisse descendre et monter ») : en haut, « Tous » et les lettres qui ont des contacts ;
+        // dessous, une liste qui défile à la molette (comme les commandes), des lignes de taille fixe. « Tous » : rangés sous leur lettre.
+        // Le rang et la lettre d'un nom sans son article (« Le motel » : M, « L'abattoir » : A) et sans accents. ─────
+        const float HauteurLigneContact = 50f, EcartLignesContacts = 6f, HauteurTitreLettre = 26f;
+        const float CoteLettre = 26f, LargeurTous = 54f, EcartLettres = 4f;
+        RectTransform lettresContacts, listeContacts;
+        string lettreContacts, lettreAffichee;   // null : tous
+
         void ConstruireContacts()
         {
-            pages[Page.Contacts] = NouvellePage("Contacts", -104f);
+            var page = NouvellePage("Contacts", -104f);
+            pages[Page.Contacts] = page;
+            lettresContacts = FabriqueUI.Rect("Lettres", page);
+            lettresContacts.anchorMin = new Vector2(0f, 1f);
+            lettresContacts.anchorMax = new Vector2(1f, 1f);
+            lettresContacts.pivot = new Vector2(0.5f, 1f);
+            lettresContacts.anchoredPosition = Vector2.zero;
+            lettresContacts.sizeDelta = new Vector2(0f, CoteLettre);
+            listeContacts = FabriqueUI.Rect("Liste", page);
+            listeContacts.anchorMin = Vector2.zero;
+            listeContacts.anchorMax = Vector2.one;
+            listeContacts.offsetMin = Vector2.zero;
+            listeContacts.offsetMax = new Vector2(0f, -CoteLettre - 10f);
             RemplirContacts();
         }
 
-        // Les contacts du moment (les employés arrivent et partent) ; nombreux : les lignes se serrent.
+        static readonly string[] Articles = { "Le ", "La ", "Les ", "L'", "L’", "The " };
+
+        // Le nom pour le rang : sans article, sans accents, en capitales.
+        static string CleContact(string nom)
+        {
+            if (string.IsNullOrEmpty(nom)) return "";
+            foreach (var a in Articles)
+                if (nom.Length > a.Length && nom.StartsWith(a, System.StringComparison.OrdinalIgnoreCase)) { nom = nom.Substring(a.Length); break; }
+            var decompose = nom.Normalize(System.Text.NormalizationForm.FormD);
+            var sb = new System.Text.StringBuilder(decompose.Length);
+            foreach (char c in decompose)
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark) sb.Append(c);
+            return sb.ToString().Trim().ToUpperInvariant();
+        }
+
+        static string LettreContact(string cle) => cle.Length > 0 && char.IsLetter(cle[0]) ? cle.Substring(0, 1) : "#";
+
+        void ChoisirLettre(string lettre)
+        {
+            lettreContacts = lettre;
+            RemplirContacts();
+        }
+
+        // Les contacts du moment (les employés arrivent et partent).
         readonly List<string> contactsAffiches = new List<string>();
 
         static bool Memes(List<string> a, List<string> b)
@@ -304,42 +354,101 @@ namespace Ranch
 
         void RemplirContacts()
         {
+            if (!listeContacts) return;
             var contacts = TelephoneJoueur.Contacts;
-            if (Memes(contacts, contactsAffiches)) return;
+            if (Memes(contacts, contactsAffiches) && lettreAffichee == lettreContacts) return;
             contactsAffiches.Clear();
             contactsAffiches.AddRange(contacts);
             pastillesContacts.Clear();
-            var liste = pages[Page.Contacts];
-            for (int i = liste.childCount - 1; i >= 0; i--) Destroy(liste.GetChild(i).gameObject);
-            float pas = Mathf.Min(70f, (Hauteur - 130f) / Mathf.Max(1, contactsAffiches.Count));
-            for (int i = 0; i < contactsAffiches.Count; i++)
+
+            // dans l'ordre de l'alphabet ; les lettres qui ont des contacts
+            var tries = new List<(string nom, string cle, string lettre)>();
+            foreach (var c in contactsAffiches)
             {
-                string qui = contactsAffiches[i];
-                var ligne = Bouton(liste, qui, Ligne, 0f, 14f);
+                string cle = CleContact(c);
+                tries.Add((c, cle, LettreContact(cle)));
+            }
+            tries.Sort((a, b) => string.CompareOrdinal(a.cle, b.cle) != 0 ? string.CompareOrdinal(a.cle, b.cle) : string.CompareOrdinal(a.nom, b.nom));
+            var lettres = new List<string>();
+            foreach (var t in tries) if (!lettres.Contains(t.lettre)) lettres.Add(t.lettre);
+            if (lettreContacts != null && !lettres.Contains(lettreContacts)) lettreContacts = null;   // (sa lettre n'a plus personne)
+            bool autreLettre = lettreAffichee != lettreContacts;
+            lettreAffichee = lettreContacts;
+
+            // les lettres : « Tous », puis chaque lettre (à la ligne si elles ne tiennent pas) ; la choisie, en bleu
+            for (int i = lettresContacts.childCount - 1; i >= 0; i--) Destroy(lettresContacts.GetChild(i).gameObject);
+            float largeur = Largeur - 40f, x = 0f, y = 0f;
+            void Puce(string texte, string lettre, float l)
+            {
+                if (x > 0f && x + l > largeur) { x = 0f; y += CoteLettre + EcartLettres; }
+                bool choisie = lettre == lettreContacts;
+                var puce = Bouton(lettresContacts, "Lettre " + texte, choisie ? CouleurContacts : Bulle, 0f, 8f);
+                var r = (RectTransform)puce.transform;
+                r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+                r.anchoredPosition = new Vector2(x, -y);
+                r.sizeDelta = new Vector2(l, CoteLettre);
+                var t = FabriqueUI.Texte(puce.transform, "Texte", texte, 16, TextAnchor.MiddleCenter, choisie ? Blanc : Gris);
+                t.font = StyleRanch.Grasse;
+                FabriqueUI.Etirer(t.rectTransform);
+                puce.onClick.AddListener(() => ChoisirLettre(lettre));
+                x += l + EcartLettres;
+            }
+            Puce(Langue.T("Tous"), null, LargeurTous);
+            foreach (var l in lettres) Puce(l, l, CoteLettre);
+            float hautLettres = y + CoteLettre;
+            lettresContacts.sizeDelta = new Vector2(0f, hautLettres);
+            listeContacts.offsetMax = new Vector2(0f, -hautLettres - 10f);
+
+            // la liste, qui défile à la molette ; « Tous » : chaque lettre en titre au-dessus de ses contacts
+            var contenu = ContenuDefilant(listeContacts);
+            for (int i = contenu.childCount - 1; i >= 0; i--) Destroy(contenu.GetChild(i).gameObject);
+            float yListe = 0f;
+            string titreFait = null;
+            foreach (var (qui, _, lettre) in tries)
+            {
+                if (lettreContacts != null && lettre != lettreContacts) continue;
+                if (lettreContacts == null && lettre != titreFait)
+                {
+                    titreFait = lettre;
+                    var titreLettre = FabriqueUI.Texte(contenu, "Titre " + lettre, lettre, 17, TextAnchor.LowerLeft, CouleurContacts);
+                    titreLettre.font = StyleRanch.Grasse;
+                    var rt = titreLettre.rectTransform;
+                    rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(0.5f, 1f);
+                    rt.offsetMin = new Vector2(8f, -yListe - (HauteurTitreLettre - 4f));
+                    rt.offsetMax = new Vector2(0f, -yListe);
+                    yListe += HauteurTitreLettre;
+                }
+                var ligne = Bouton(contenu, qui, Ligne, 0f, 14f);
                 var r = (RectTransform)ligne.transform;
                 r.anchorMin = new Vector2(0f, 1f);
                 r.anchorMax = new Vector2(1f, 1f);
                 r.pivot = new Vector2(0.5f, 1f);
-                r.anchoredPosition = new Vector2(0f, -i * pas);
-                r.sizeDelta = new Vector2(0f, pas - 8f);
-                // L'avatar : un rond et l'initiale.
+                r.anchoredPosition = new Vector2(0f, -yListe);
+                r.sizeDelta = new Vector2(0f, HauteurLigneContact);
+                // L'avatar : un rond et la lettre du contact.
                 var avatar = FabriqueUI.Panneau(ligne.transform, "Avatar", CouleurContacts);
-                avatar.sprite = StyleRanch.Relief(44f, 44f, 22f, Color.white, new Color(0.85f, 0.85f, 0.85f), new Color(0f, 0f, 0f, 0.4f), 0.2f);
-                FabriqueUI.Placer(avatar.rectTransform, new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(44f, 44f));
-                var initiale = FabriqueUI.Texte(avatar.transform, "Initiale", qui.Substring(0, 1), 22, TextAnchor.MiddleCenter, Blanc);
+                avatar.sprite = StyleRanch.Relief(38f, 38f, 19f, Color.white, new Color(0.85f, 0.85f, 0.85f), new Color(0f, 0f, 0f, 0.4f), 0.2f);
+                FabriqueUI.Placer(avatar.rectTransform, new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(38f, 38f));
+                var initiale = FabriqueUI.Texte(avatar.transform, "Initiale", lettre, 19, TextAnchor.MiddleCenter, Blanc);
                 initiale.font = StyleRanch.Grasse;
                 FabriqueUI.Etirer(initiale.rectTransform);
-                var nom = FabriqueUI.Texte(ligne.transform, "Nom", qui, 22, TextAnchor.MiddleLeft, Blanc);
+                // le nom, sur UNE ligne (trop long : « … ») ; taille fixe (la taille automatique de 21 noms coûtait à l'ouverture)
+                var nom = FabriqueUI.Texte(ligne.transform, "Nom", qui, 18, TextAnchor.MiddleLeft, Blanc);
                 nom.font = StyleRanch.Moyenne;
+                nom.textWrappingMode = TextWrappingModes.NoWrap;
+                nom.overflowMode = TextOverflowModes.Ellipsis;
                 nom.rectTransform.anchorMin = Vector2.zero;
                 nom.rectTransform.anchorMax = Vector2.one;
-                nom.rectTransform.offsetMin = new Vector2(66f, 0f);
-                nom.rectTransform.offsetMax = new Vector2(-40f, 0f);
+                nom.rectTransform.offsetMin = new Vector2(56f, 0f);
+                nom.rectTransform.offsetMax = new Vector2(-34f, 0f);
                 var p = Pastille(ligne.transform, Vector2.zero);
-                FabriqueUI.Placer(p.rectTransform, new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(16f, 16f));
+                FabriqueUI.Placer(p.rectTransform, new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(14f, 14f));
                 pastillesContacts[qui] = p;
                 ligne.onClick.AddListener(() => OuvrirConversation(qui));
+                yListe += HauteurLigneContact + EcartLignesContacts;
             }
+            contenu.sizeDelta = new Vector2(-LargeurDefilement, yListe);
+            if (autreLettre) contenu.anchoredPosition = new Vector2(contenu.anchoredPosition.x, 0f);   // (une autre lettre : en haut de la liste)
         }
 
         // Un bouton arrondi (survol et clic de l'interface).
@@ -425,25 +534,36 @@ namespace Ranch
                 string texte = $"{jour}  ·  {Langue.T(temps.HeureAffichee)}";
                 if (heure.text != texte) heure.text = texte;
             }
-            else heure.text = "";
-            bool offre = CommandesOeufs.NouvelleOffre || CommandesBetes.NouvelleOffre;
+            else if (heure.text.Length > 0) heure.text = "";
+            bool offre = CommandesOeufs.NouvelleOffre || CommandesBetes.NouvelleOffre || CommandesChevaux.NouvelleOffre;
             if (pastilleCommandes && pastilleCommandes.gameObject.activeSelf != offre) pastilleCommandes.gameObject.SetActive(offre);
-            bool nonLu = TelephoneJoueur.UnMessageNonLu;
-            if (pastilleContacts.gameObject.activeSelf != nonLu) pastilleContacts.gameObject.SetActive(nonLu);
-            foreach (var kv in pastillesContacts)
+            using (MarquePastilles.Auto())
             {
-                bool p = TelephoneJoueur.NonLu(kv.Key);
-                if (kv.Value.gameObject.activeSelf != p) kv.Value.gameObject.SetActive(p);
+                bool nonLu = TelephoneJoueur.UnMessageNonLu;
+                if (pastilleContacts.gameObject.activeSelf != nonLu) pastilleContacts.gameObject.SetActive(nonLu);
+                foreach (var kv in pastillesContacts)
+                {
+                    bool p = TelephoneJoueur.NonLu(kv.Key);
+                    if (kv.Value.gameObject.activeSelf != p) kv.Value.gameObject.SetActive(p);
+                }
             }
             // un employé embauché ou parti, l'écran ouvert : sa ligne ; sa conversation ouverte se ferme
-            if (page == Page.Contacts) RemplirContacts();
+            if (page == Page.Contacts) { using (MarqueContacts.Auto()) RemplirContacts(); }
             else if (page == Page.Conversation && !TelephoneJoueur.Contacts.Contains(contact)) Aller(Page.Contacts);
-            if (page == Page.Taches) MettreAJourTaches();
-            else if (page == Page.Conversation) MettreAJourConversation();
-            else if (page == Page.Carte && carte) carte.MettreAJour();
-            else if (page == Page.Commandes) MettreAJourCommandes();
-            else if (page == Page.Reputation) MettreAJourReputation();
+            if (page == Page.Taches) { using (MarqueTaches.Auto()) MettreAJourTaches(); }
+            else if (page == Page.Conversation) { using (MarqueConversation.Auto()) MettreAJourConversation(); }
+            else if (page == Page.Carte && carte) { using (MarqueCarte.Auto()) carte.MettreAJour(); }
+            else if (page == Page.Commandes) { using (MarqueCommandes.Auto()) MettreAJourCommandes(); }
+            else if (page == Page.Reputation) { using (MarqueReputation.Auto()) MettreAJourReputation(); }
         }
+
+        // (2026-12-09, mesure des saccades : `EcranTelephone.Update` 125 à 160 ms à l'ouverture d'une page, 4 fois en 30 s) une étiquette par
+        // page pour le Profiler : la mesure dit laquelle coûte (« Telephone.Commandes »…) au lieu de tout mettre sur Update.
+        static readonly Unity.Profiling.ProfilerMarker MarquePastilles = new Unity.Profiling.ProfilerMarker("Telephone.Pastilles"),
+            MarqueContacts = new Unity.Profiling.ProfilerMarker("Telephone.Contacts"), MarqueTaches = new Unity.Profiling.ProfilerMarker("Telephone.Taches"),
+            MarqueConversation = new Unity.Profiling.ProfilerMarker("Telephone.Conversation"), MarqueCarte = new Unity.Profiling.ProfilerMarker("Telephone.Carte"),
+            MarqueCommandes = new Unity.Profiling.ProfilerMarker("Telephone.Commandes"), MarqueReputation = new Unity.Profiling.ProfilerMarker("Telephone.Reputation"),
+            MarqueConstruire = new Unity.Profiling.ProfilerMarker("Telephone.Construire");
 
         // ───── L'appli Réputation (2026-12-04, Benjamin : « une icône dans le téléphone avec les infos de la renommée et le respect des
         // clans ») : en haut la RENOMMÉE (toute la ville : son palier, sa valeur sur 100, le rail en or avec un trait par palier, le palier
@@ -682,6 +802,7 @@ namespace Ranch
         {
             var liste = CommandesOeufs.Commandes;
             var betes = CommandesBetes.Commandes;
+            var chevaux = CommandesChevaux.Commandes;
             int palierJoueur = PaliersMissions.DuJoueur;
             if (palierVu < 0) palierVu = palierJoueur;
             bool atteint = PaliersMissions.Atteint(palierVu), coche = PaliersMissions.Coche(palierVu);
@@ -694,6 +815,7 @@ namespace Ranch
             for (int p = 0; p < PaliersMissions.Nombre; p++) signature = signature * 3 + (PaliersMissions.Coche(p) ? 1 : 0);
             foreach (var c in liste) signature = signature * 31 + c.id * 13 + c.livres * 7 + (c.acceptee ? 1 : 0) + c.Etoiles * 3;
             foreach (var c in betes) signature = signature * 37 + c.id * 17 + c.livrees * 11 + (c.acceptee ? 1 : 0) + c.Etoiles * 5;
+            foreach (var c in chevaux) signature = signature * 41 + c.id * 19 + (c.acceptee ? 1 : 0) + c.Etoiles * 7;
             if (signature == signatureCommandes) return;
             signatureCommandes = signature;
 
@@ -703,7 +825,8 @@ namespace Ranch
                 var o = ongletsPaliers[p];
                 bool ouvert = PaliersMissions.Atteint(p), vu = p == palierVu;
                 int palier = p;
-                bool offre = ouvert && (System.Linq.Enumerable.Any(liste, c => !c.acceptee && c.Palier == palier) || System.Linq.Enumerable.Any(betes, c => !c.acceptee && c.Palier == palier));
+                bool offre = ouvert && (System.Linq.Enumerable.Any(liste, c => !c.acceptee && c.Palier == palier) || System.Linq.Enumerable.Any(betes, c => !c.acceptee && c.Palier == palier)
+                                     || System.Linq.Enumerable.Any(chevaux, c => !c.acceptee && c.Palier == palier));
                 // choisi : plus grand, couleur de l'appli ; atteint : gris clair (coupé : plus terne) ; pas atteint : sombre, son cadenas
                 o.fond.color = vu ? CouleurCommandes : ouvert ? (PaliersMissions.Coche(p) ? new Color(0.32f, 0.34f, 0.37f, 1f) : Bulle)
                                                              : new Color(0.12f, 0.13f, 0.15f, 1f);
@@ -762,6 +885,22 @@ namespace Ranch
                     accepter = () => CommandesBetes.Accepter(id), refuser = () => CommandesBetes.Refuser(id),
                 });
             }
+            // (2026-12-09) les commandes de chevaux : le cheval (sa race s'il en demande une) et ce qu'il paie ; ce qu'il exige sur sa ligne
+            foreach (var c in chevaux)
+            {
+                if (c.Palier != palierVu) continue;
+                int id = c.id;
+                cartes.Add(new CarteCommande
+                {
+                    acceptee = c.acceptee, etoiles = c.Etoiles, ordre = 200000 + c.id, client = Langue.T(c.client),
+                    quoi = CommandesChevaux.Quoi(c), total = Prix(c.prix),
+                    exigences = CommandesChevaux.Exigences(c),
+                    quand = c.acceptee
+                        ? string.Format(Langue.T("Livré {0}/{1} · avant {2}"), 0, 1, CommandesChevaux.Avant(c.echeance))
+                        : CommandesChevaux.Delai(c),
+                    accepter = () => CommandesChevaux.Accepter(id), refuser = () => CommandesChevaux.Refuser(id),
+                });
+            }
             cartes.Sort((a, b) => a.acceptee != b.acceptee ? (a.acceptee ? -1 : 1) : a.etoiles != b.etoiles ? a.etoiles.CompareTo(b.etoiles) : a.ordre.CompareTo(b.ordre));
             if (cartes.Count == 0)
             {
@@ -782,7 +921,7 @@ namespace Ranch
                 float bas = avecExigences ? 128f : 90f;                 // le bas de la dernière ligne de texte
                 float h = c.acceptee ? bas + 8f : bas + 48f;            // une offre : ses boutons en dessous
                 var carte = FabriqueUI.Panneau(page, "Commande", c.acceptee ? new Color(0.18f, 0.24f, 0.2f, 1f) : Bulle);
-                carte.sprite = StyleRanch.Relief(290f, h, 14f, Color.white, Color.white, Color.white, 0f);
+                StyleRanch.PoserRelief(carte, 290f, h, 14f, Color.white, Color.white, Color.white, 0f);
                 carte.raycastTarget = true;   // la molette, sur la carte : la page défile
                 var r = carte.rectTransform;
                 r.anchorMin = new Vector2(0f, 1f); r.anchorMax = new Vector2(1f, 1f); r.pivot = new Vector2(0.5f, 1f);
@@ -1003,6 +1142,10 @@ namespace Ranch
         void MettreAJourConversation()
         {
             TelephoneJoueur.MarquerLu(contact);
+            // (2026-12-09) les bulles refaites seulement si un message a changé (au plus tard une fois par seconde), plus à chaque image
+            if (TelephoneJoueur.Version == versionBulles && Time.unscaledTime < bullesJusqua) return;
+            versionBulles = TelephoneJoueur.Version;
+            bullesJusqua = Time.unscaledTime + 1f;
             TelephoneJoueur.Bulles(contact, bulles);
             if (bulles.Count == bullesAffichees) return;
             bullesAffichees = bulles.Count;
@@ -1025,8 +1168,8 @@ namespace Ranch
                 t.rectTransform.sizeDelta = new Vector2(largeur, taille.y);
                 r.anchoredPosition = new Vector2(0f, -y);
                 r.sizeDelta = new Vector2(Mathf.Round(largeur + 2f * marge), Mathf.Round(taille.y + marge * 1.4f));
-                // La forme arrondie à la taille de la bulle (les coins ne s'étirent pas).
-                fond.sprite = StyleRanch.Relief(r.sizeDelta.x, r.sizeDelta.y, 14f, Color.white, Color.white, Color.white, 0f);
+                // La forme arrondie, étirée à la taille de la bulle (les coins ne s'étirent pas ; une seule petite texture pour toutes).
+                StyleRanch.PoserRelief(fond, r.sizeDelta.x, r.sizeDelta.y, 14f, Color.white, Color.white, Color.white, 0f);
                 y += r.sizeDelta.y + 10f;
             }
         }

@@ -925,7 +925,7 @@ namespace Ranch
             new ClientOeufs { nom = "Le Stockman Diner", lieu = "BatimentDiner", renommeeRequise = 10f, prixOeufTroisEtoiles = 8.5f },
             new ClientOeufs { nom = "Le motel", lieu = "Motel", renommeeRequise = 25f, prixOeufTroisEtoiles = 9f, permisRequis = "Permis de vente alimentaire" },
             new ClientOeufs { nom = "Le fast-food", lieu = "FastFood", renommeeRequise = 25f, prixOeufTroisEtoiles = 9f, permisRequis = "Permis de vente alimentaire" },
-            new ClientOeufs { nom = "La coopérative", lieu = "Cooperative", renommeeRequise = 40f, prixOeufTroisEtoiles = 9.5f, permisRequis = "Licence de grossiste" },
+            // (la coopérative : supprimée le 2026-12-09, Benjamin : « supprime-la » ; inventée, sans bâtiment dans sa carte)
             // (2026-12-04, Benjamin : « diversifie les endroits, ce sont les mêmes ; le quartier résidentiel… ») : chaque maison du quartier
             // (« @quartier ») et des commerces de la ville
             new ClientOeufs { nom = "Les habitants", lieu = "@quartier", renommeeRequise = 0f, prixOeufTroisEtoiles = 7f },
@@ -955,11 +955,14 @@ namespace Ranch
         [Header("Le bureau du comté (permis de vente)")]
         public PermisVente[] permisVente =
         {
-            new PermisVente { nom = "Permis de vente alimentaire", prix = 800, renommeeRequise = 20f, description = "Vendre tes œufs aux restaurants et aux hôtels." },
-            new PermisVente { nom = "Licence de grossiste", prix = 3000, renommeeRequise = 40f, description = "Vendre en gros aux magasins et à la coopérative." },
+            // (2026-12-09, Benjamin : « à chaque permis, on puisse débloquer la possibilité de vendre des bêtes » ; la licence de grossiste
+            // supprimée, « elle sert à rien » ; sans permis, la vente directe reste ouverte)
+            new PermisVente { nom = "Permis de vente alimentaire", prix = 800, renommeeRequise = 20f, description = "Recevoir des commandes de bêtes, et vendre tes œufs aux restaurants et aux hôtels." },
+            // (2026-12-09, Benjamin : « on peut faire aussi le permis pour les chevaux » ; prix et renommée du tableau, onglet « Chevaux »)
+            new PermisVente { nom = "Permis pour les chevaux", prix = 1500, renommeeRequise = 40f, description = "Recevoir des commandes de chevaux dressés." },
         };
         [Tooltip("Le bâtiment du bureau du comté : le nom (ou un morceau du nom) d'un objet de la carte ; l'employé se tient devant.")]
-        public string lieuBureauComte = "CITY HALL";
+        public string lieuBureauComte = "SHERIFF";   // (2026-12-09, Benjamin : « je veux que tu l'ajoutes au bureau du shérif » ; avant : CITY HALL)
         [Tooltip("L'employé du bureau du comté (son menu : MenuBureauComte). Rempli tout seul dans l'éditeur.")]
         public GameObject employeBureauComte;
         [Tooltip("Les commandes arrivent de cette heure à celle-ci (de, à).")]
@@ -1072,7 +1075,7 @@ namespace Ranch
         {
             new ClientBetes
             {
-                nom = "L'abattoir", lieu = "@abattoir", demandes = new[]
+                nom = "L'abattoir", lieu = "@abattoir", permisRequis = "Permis de vente alimentaire", demandes = new[]
                 {
                     new DemandeBetes { etoiles = 1, nomUne = "bête adulte", nomPlusieurs = "bêtes adultes", quantite = new Vector2Int(1, 2), ageMois = new Vector2(4f, 1000f), prixParBete = 650 },
                     new DemandeBetes { etoiles = 2, nomUne = "bête de plus de 450 kg", nomPlusieurs = "bêtes de plus de 450 kg", quantite = new Vector2Int(2, 3), ageMois = new Vector2(4f, 1000f), poidsMin = 450f, prixParBete = 750 },
@@ -1082,7 +1085,7 @@ namespace Ranch
             },
             new ClientBetes
             {
-                nom = "La boucherie Miller", lieu = "@boucher", renommeeRequise = 40f, demandes = new[]
+                nom = "La boucherie Miller", lieu = "@boucher", renommeeRequise = 40f, permisRequis = "Permis de vente alimentaire", demandes = new[]
                 {
                     new DemandeBetes { etoiles = 2, nomUne = "bête de boucherie", nomPlusieurs = "bêtes de boucherie", quantite = new Vector2Int(1, 1), ageMois = new Vector2(18f, 24f), santeMin = 80f, poidsMin = 500f, qualiteMin = 70f, prixParBete = 1500 },
                     new DemandeBetes { etoiles = 3, nomUne = "bête d'exception", nomPlusieurs = "bêtes d'exception", quantite = new Vector2Int(2, 2), ageMois = new Vector2(20f, 22f), santeMin = 90f, poidsMin = 560f, qualiteMin = 90f, prixParBete = 2100 },
@@ -1090,7 +1093,7 @@ namespace Ranch
             },
             new ClientBetes
             {
-                nom = "Le parc d'engraissement", lieu = "Parc d'engraissement", demandes = new[]
+                nom = "Le parc d'engraissement", lieu = "Parc d'engraissement", permisRequis = "Permis de vente alimentaire", demandes = new[]
                 {
                     new DemandeBetes { etoiles = 1, nomUne = "veau sevré", nomPlusieurs = "veaux sevrés", quantite = new Vector2Int(2, 2), ageMois = new Vector2(6f, 10f), prixParBete = 600 },
                     new DemandeBetes { etoiles = 2, nomUne = "veau sevré", nomPlusieurs = "veaux sevrés", quantite = new Vector2Int(3, 4), ageMois = new Vector2(6f, 10f), santeMin = 60f, prixParBete = 650 },
@@ -1099,7 +1102,7 @@ namespace Ranch
             },
             new ClientBetes
             {
-                nom = "Le ranch du fleuve", lieu = "Ranch du fleuve", renommeeRequise = 20f, demandes = new[]
+                nom = "Le ranch du fleuve", lieu = "Ranch du fleuve", renommeeRequise = 20f, permisRequis = "Permis de vente alimentaire", demandes = new[]
                 {
                     new DemandeBetes { etoiles = 1, nomUne = "vache", nomPlusieurs = "vaches", quantite = new Vector2Int(1, 1), sexe = SexeDemande.Femelle, ageMois = new Vector2(24f, 1000f), prixParBete = 1300 },
                     new DemandeBetes { etoiles = 2, nomUne = "génisse", nomPlusieurs = "génisses", quantite = new Vector2Int(2, 2), sexe = SexeDemande.Femelle, ageMois = new Vector2(12f, 24f), qualiteMin = 50f, prixParBete = 1700 },
@@ -1109,7 +1112,7 @@ namespace Ranch
             },
             new ClientBetes
             {
-                nom = "Le ranch des Reed", lieu = "Clan des Reed", demandes = new[]
+                nom = "Le ranch des Reed", lieu = "Clan des Reed", permisRequis = "Permis de vente alimentaire", demandes = new[]
                 {
                     new DemandeBetes { etoiles = 1, nomUne = "vache", nomPlusieurs = "vaches", quantite = new Vector2Int(1, 1), sexe = SexeDemande.Femelle, ageMois = new Vector2(12f, 1000f), prixParBete = 1100 },
                     new DemandeBetes { etoiles = 2, nomUne = "taureau", nomPlusieurs = "taureaux", quantite = new Vector2Int(1, 1), sexe = SexeDemande.Male, ageMois = new Vector2(18f, 1000f), prixParBete = 2200 },
@@ -1134,6 +1137,53 @@ namespace Ranch
         [Min(0f)] public float renommeeCommandeBetesReussie = 4f;
         [Tooltip("Renommée perdue pour une commande de bêtes ratée.")]
         [Min(0f)] public float renommeeCommandeBetesRatee = 2f;
+
+        // ───── LES COMMANDES DE CHEVAUX (2026-12-09, Benjamin : « plus ça monte, plus c'est précis » ; Docs/Education.md « Missions de
+        // chevaux » ; chiffres du tableau Google, onglet « Chevaux ») : CommandesChevaux. 1★ : un cheval avec au moins une compétence,
+        // n'importe laquelle ; 2★ : + une précision (sa race, ou une compétence de la spécialité du client) ; 3★ : sa race + toute la
+        // spécialité du client (ses 3 compétences) + en pleine forme. Une mission paie toujours plus que l'achat et que la vente directe. ─────
+        [System.Serializable]
+        public class ClientChevaux
+        {
+            [Tooltip("Son nom (téléphone, objectif).")]
+            public string nom = "Client";
+            [Tooltip("Où livrer : « @competition » / « @particulier » (l'acheteur de chevaux de ce profil, posé dans la carte) ; sinon le NOM " +
+                     "d'un client des bêtes (« Le ranch du fleuve ») : son éleveur, à l'enclos de livraison de son ranch, achète le cheval.")]
+            public string lieu = "";
+            [Tooltip("Sa spécialité : les compétences qu'il demande à 2★ et 3★ (compétition : saut, arrêt glissé, sprint ; particulier : " +
+                     "désensibilisation, tenir la corde, diriger le troupeau).")]
+            public AcheteurChevaux.Profil specialite = AcheteurChevaux.Profil.Particulier;
+            [Tooltip("Il ne commande qu'à partir de cette renommée.")]
+            [Range(0f, 100f)] public float renommeeRequise;
+            [Tooltip("Il ne commande que si le joueur a CE permis (vide : aucun).")]
+            public string permisRequis = "Permis pour les chevaux";
+        }
+
+        [Header("Commandes de chevaux")]
+        [Tooltip("Les clients qui commandent des chevaux (en plus de la vente directe aux acheteurs de chevaux, toujours ouverte).")]
+        public ClientChevaux[] clientsChevaux =
+        {
+            // (2026-12-09, Benjamin : « je garde les ranchs voisins ; le centre équestre à côté de l'école ; et l'acheteur de compète. Pour
+            // l'instant. » ; le centre équestre n'existe pas encore dans la carte : il viendra avec lui)
+            new ClientChevaux { nom = "Le ranch du fleuve", lieu = "Le ranch du fleuve", specialite = AcheteurChevaux.Profil.Particulier },
+            new ClientChevaux { nom = "Le ranch des Reed", lieu = "Le ranch des Reed", specialite = AcheteurChevaux.Profil.Particulier },
+            new ClientChevaux { nom = "L'acheteur de compétition", lieu = "@competition", specialite = AcheteurChevaux.Profil.Competition },
+        };
+        [Tooltip("Le prix d'une mission = la valeur du cheval demandé (le plus haut de son prix chez l'éleveur et de sa vente directe en " +
+                 "parfait état) × ça, à 1★, 2★, 3★ (tableau Google, onglet « Chevaux »), × le palier de la mission.")]
+        public float[] bonusChevauxParEtoiles = { 1.15f, 1.25f, 1.4f };
+        [Tooltip("Le temps pour livrer une fois acceptée (jours du jeu), à 1★, 2★, 3★ (le temps de dresser).")]
+        public float[] joursChevauxParEtoiles = { 1f, 3f, 7f };
+        [Tooltip("3★ : « en pleine forme » = son état (jauges et pelage brossé, comme chez l'acheteur) au moins à ça (0-1).")]
+        [Range(0f, 1f)] public float etatPleineFormeCheval = 0.9f;
+        [Tooltip("Commandes de chevaux : une offre pas acceptée en tant d'heures du jeu s'en va.")]
+        [Min(0.25f)] public float heuresPourAccepterChevaux = 6f;
+        [Tooltip("Commandes de chevaux : la suivante d'un niveau arrive au bout de tant d'heures du jeu.")]
+        [Min(0.25f)] public float heuresEntreCommandesChevaux = 3f;
+        [Tooltip("Renommée gagnée pour un cheval livré à temps.")]
+        [Min(0f)] public float renommeeCommandeChevauxReussie = 4f;
+        [Tooltip("Renommée perdue pour une commande de cheval ratée.")]
+        [Min(0f)] public float renommeeCommandeChevauxRatee = 2f;
         // (2026-12-03, Benjamin : « la ville est vide ; des petits groupes, pas tous au même endroit ») : 4 groupes, chacun son quartier
         // (même jour : « je vois encore très peu de gens du clan des Hill » ; journal : 4 groupes de 2 sur 240 × 120 m) : 6 groupes de 3
         [Tooltip("Combien de petits groupes de Hill MARCHENT en ville en même temps (pris dans « Hommes A Pied ») ; chacun a son quartier.")]

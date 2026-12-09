@@ -33,27 +33,51 @@ namespace Ranch
         // l'air ») : le plus haut des terrains AVEC collision (le relief, l'alpage) touché par un rayon vertical. Les terrains de décor « Fond »
         // passent 3 m sous le relief et n'ont pas de collision : Terrain.activeTerrains / SampleHeight pouvait tomber sur eux. Aucun
         // bâtiment, toit ni objet n'est compté. Faux : aucun terrain sous ce point.
+        // Les terrains avec collision sont gardés jusqu'au prochain chargement de scène (avant : relus toutes les 5 s, et la recherche alloue un
+        // tableau). Ceux qui sont détruits ou éteints entre-temps sont sautés ; s'il n'en reste aucun de vivant (un terrain créé en jeu par un
+        // essai), on relit toutes les 5 s comme avant.
         static TerrainCollider[] collisions;
         static float collisionsLues = float.NegativeInfinity;
+        static bool sceneChangee = true;
+        static bool aucunVivant;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OublierLesCollisions()
+        {
+            collisions = null;
+            collisionsLues = float.NegativeInfinity;
+            sceneChangee = true;
+            aucunVivant = false;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= SceneChargee;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += SceneChargee;
+        }
+
+        static void SceneChargee(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) => sceneChangee = true;
 
         public static bool Sol(Vector3 point, out float hauteur)
         {
             hauteur = point.y;
             float maintenant = Time.unscaledTime;
-            if (collisions == null || !Application.isPlaying || maintenant < collisionsLues || maintenant - collisionsLues > 5f)
+            if (collisions == null || sceneChangee || !Application.isPlaying || maintenant < collisionsLues || (aucunVivant && maintenant - collisionsLues > 5f))
             {
                 collisions = Object.FindObjectsByType<TerrainCollider>(FindObjectsSortMode.None);
                 collisionsLues = maintenant;
+                sceneChangee = false;
+                aucunVivant = false;
             }
             bool trouve = false;
+            bool vivant = false;
             var rayon = new Ray(new Vector3(point.x, 5000f, point.z), Vector3.down);
             foreach (var c in collisions)
             {
-                if (!c || !c.enabled || !c.gameObject.activeInHierarchy) continue;
+                if (!c) continue;
+                vivant = true;
+                if (!c.enabled || !c.gameObject.activeInHierarchy) continue;
                 if (!c.Raycast(rayon, out var impact, 10000f)) continue;
                 if (!trouve || impact.point.y > hauteur) hauteur = impact.point.y;
                 trouve = true;
             }
+            aucunVivant = !vivant;
             if (trouve) return true;
             var terrain = Principal;
             if (!terrain) return false;

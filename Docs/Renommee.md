@@ -57,13 +57,13 @@ la scène d'essai, Play, étape 1, [F8] ouvert sur l'onglet).
 - **La scène d'essai** (même jour, Benjamin : « une scène avec tout ce qu'il faut pour vendre, tester chaque palier ») :
   `Scenes/Essais/Progression.unity`, faite par `Editor/Outils/SceneEssaiProgression.cs` (« Refaire la scène de la progression ») ; sol
   160 × 160 m, une rue est-ouest (son propre réseau routier : `SceneProgression`, comme l'essai du vol). Au nord, un bâtiment par client
-  des œufs avec son enseigne (épicerie, boulangerie, café, Diner, supérette, pizzeria, saloon, Mint Bar, motel, fast-food,
-  coopérative) ; au sud, 4 maisons (Mme Parker, les habitants), le bureau du comté (l'employée, les permis), le Grand Hotel, puis la
+  des œufs avec son enseigne (épicerie, boulangerie, café, Diner, supérette, pizzeria, saloon, Mint Bar, motel, fast-food ;
+  la coopérative retirée le 2026-12-09 : refaire la scène pour l'enlever) ; au sud, 4 maisons (Mme Parker, les habitants), le bureau du comté (l'employée, les permis), le Grand Hotel, puis la
   boucherie, l'abattoir, le ranch du fleuve et celui des Reed, chacun son enclos ouvert sur la rue ; au sud-ouest, le ranch de John
   (pick-up, van, 10 paniers pleins). Les commandes d'œufs, de bêtes et le bureau du comté y sont posés.
   **Chaque lieu compte une distance au ranch** (`DistanceSimulee`, réglable sur l'objet ; le trajet dans le délai et le bonus du prix en
   dépendent, pas les étoiles) : boulangerie 180, supérette 220, Mme Parker 150, maisons 200 / 350 / 600 m, Diner 300, fast-food 320, pizzeria 380,
-  épicerie 429, Mint Bar 450, Grand Hotel 520, saloon 560, café 650, motel 700, coopérative 800 ; boucherie 450, abattoir 600, fleuve
+  épicerie 429, Mint Bar 450, Grand Hotel 520, saloon 560, café 650, motel 700 ; boucherie 450, abattoir 600, fleuve
   900, Reed 1 200, parc d'engraissement 700 (son gérant, Dale Whitaker, `PnjParcEngraissement`, attend à son enclos comme les
   éleveurs). La scène a une version (`SceneProgression.VersionActuelle`) : plus ancienne, le TOUT LANCER la refait. Aucune n'existe sur la carte : elle garde ses vraies distances.
 - Dans l'onglet : « Donner les permis de l'étape » (décoché : les acheter au bureau du comté), « Remplir mes paniers d'œufs », « Me

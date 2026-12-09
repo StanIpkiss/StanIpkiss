@@ -306,8 +306,23 @@ namespace Ranch
 
         // Les commerces de la ville : les PNJ qui tiennent une boutique ou achètent des bêtes, à moins de 350 m de celui des œufs (pas
         // l'éleveur ou l'abattoir hors de la ville), un par endroit (12 m).
-        static List<Transform> CommercesDeLaVille(Transform oeufs)
+        // Les trois recherches dans toute la scène sont gardées 30 s (chaque lancement de voiture ou de groupe les refaisait) ; ce qui change
+        // d'un appel à l'autre (actif ou non, boutique ou non, distance à celui des œufs) est relu à chaque fois sur les objets gardés.
+        const float DureeListeCommerces = 30f;
+        float commercesLusA = float.NegativeInfinity;
+        VendeurMenu[] vendeursVus = new VendeurMenu[0];
+        Acheteur[] acheteursVus = new Acheteur[0];
+        MenuBoutiqueTutoriel[] menusVus = new MenuBoutiqueTutoriel[0];
+
+        List<Transform> CommercesDeLaVille(Transform oeufs)
         {
+            if (Time.time - commercesLusA >= DureeListeCommerces)
+            {
+                commercesLusA = Time.time;
+                vendeursVus = FindObjectsByType<VendeurMenu>(FindObjectsSortMode.None);
+                acheteursVus = FindObjectsByType<Acheteur>(FindObjectsSortMode.None);
+                menusVus = FindObjectsByType<MenuBoutiqueTutoriel>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            }
             var liste = new List<Transform>();
             void Ajouter(Component c)
             {
@@ -319,9 +334,9 @@ namespace Ranch
                 liste.Add(pnj);
             }
             if (oeufs) liste.Add(oeufs);
-            foreach (var v in FindObjectsByType<VendeurMenu>(FindObjectsSortMode.None)) if (v.ABoutique) Ajouter(v);
-            foreach (var a in FindObjectsByType<Acheteur>(FindObjectsSortMode.None)) Ajouter(a);
-            foreach (var m in FindObjectsByType<MenuBoutiqueTutoriel>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Ajouter(m);
+            foreach (var v in vendeursVus) if (v && v.ABoutique) Ajouter(v);
+            foreach (var a in acheteursVus) Ajouter(a);
+            foreach (var m in menusVus) Ajouter(m);
             return liste;
         }
 

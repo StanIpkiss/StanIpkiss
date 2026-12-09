@@ -80,6 +80,11 @@ namespace Ranch
 
         // ───── pour les autres systèmes ─────
 
+        static Joueur joueurVu;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OublierLeJoueur() => joueurVu = null;
+
         // Le statut du joueur à qui appartient cet objet (ses Mains…) ; sans objet : le joueur de la scène (un seul pour l'instant).
         // Posé sur le joueur s'il manque.
         public static StatutSocial De(Component c)
@@ -87,7 +92,13 @@ namespace Ranch
             var id = c ? c.GetComponentInParent<StatutSocial>() : null;
             if (id) return id;
             var joueur = c ? c.GetComponentInParent<Joueur>() : null;
-            if (!joueur) joueur = Object.FindAnyObjectByType<Joueur>();
+            if (!joueur)
+            {
+                // le joueur de la scène, gardé (la recherche dans toute la scène à chaque lecture du statut coûtait) ; recherché de nouveau
+                // s'il est détruit ou éteint
+                if (!joueurVu || !joueurVu.gameObject.activeInHierarchy) joueurVu = Object.FindAnyObjectByType<Joueur>();
+                joueur = joueurVu;
+            }
             if (!joueur) return null;
             return joueur.TryGetComponent(out StatutSocial s) ? s : joueur.gameObject.AddComponent<StatutSocial>();
         }

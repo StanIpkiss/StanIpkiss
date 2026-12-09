@@ -506,9 +506,25 @@ namespace Ranch
 
         // En marchant : la tête regarde où il va (le point visé, un peu plus loin), en avance sur le corps. Pas pendant une conversation ni
         // un geste (RegardConversation et GestePnj s'en occupent alors).
+        // Son GestePnj (celui que GestePnj.Occupe trouverait), gardé : on ne le cherche qu'à la naissance d'un GestePnj (GestePnj.Creations).
+        GestePnj gesteGarde;
+        int gestesVus = -1;
+
+        bool GesteEnCours()
+        {
+            if (!gesteGarde && gestesVus != GestePnj.Creations)
+            {
+                var animatorDuPnj = GetComponentInChildren<Animator>();
+                if (!animatorDuPnj) return false;   // (pas de corps animé pour l'instant : on cherchera à la prochaine image)
+                gestesVus = GestePnj.Creations;
+                gesteGarde = animatorDuPnj.GetComponent<GestePnj>();
+            }
+            return gesteGarde && gesteGarde.EnCours;
+        }
+
         void LateUpdate()
         {
-            bool marcheLibre = vitesse > 0.2f && !CheminFini && !GestePnj.Occupe(transform) && !DialoguePnj.Parle(transform);
+            bool marcheLibre = vitesse > 0.2f && !CheminFini && !GesteEnCours() && !DialoguePnj.Parle(transform);
             poidsTete = Mathf.MoveTowards(poidsTete, marcheLibre ? Mathf.Clamp01(vitesse / 0.8f) : 0f, Time.deltaTime * 2.5f);
             if (poidsTete <= 0.001f || !tete) return;
             var vers = Plat(pointRegard - tete.position);

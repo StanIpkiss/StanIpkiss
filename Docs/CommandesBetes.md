@@ -1,12 +1,14 @@
 # Les commandes de bêtes
 
-Relu le 2026-12-08 (nombre de bêtes et prix × le palier, `VentesParPalier.md` ; même jour : les missions par palier) ; 2026-12-07 (ouvertes au premier pâturage acheté ; la vente se fait chez l'acheteur, plus dans l'enclos ; avant : création, essayée par Benjamin).
+Relu le 2026-12-09 (toutes les missions de bêtes demandent le « Permis de vente alimentaire » : sans lui, seulement la vente directe ; `Commandes.md` « Les permis ») ; 2026-12-08 (nombre de bêtes et prix × le palier, `VentesParPalier.md` ; même jour : les missions par palier) ; 2026-12-07 (ouvertes au premier pâturage acheté ; la vente se fait chez l'acheteur, plus dans l'enclos ; avant : création, essayée par Benjamin).
 
 **Ouvertes au premier pâturage acheté (2026-12-07, Benjamin : « dès le pâturage acheté ; comme ça, on annonce au joueur qu'il pourra
 vendre des bêtes »)** : sans pâturage acheté (posé ou en attente au PC ; pas un pâturage de départ de la scène), aucune offre de bêtes
 dans l'appli (seulement les œufs). Au premier : chaque acheteur déjà ouvert (renommée, permis) écrit au téléphone « On a appris que
 vous avez acheté des terres. Quand vous aurez des bêtes, on vous les achète. » et sa première offre passe avant les autres ; ceux qui
-s'ouvrent plus tard (le ranch du fleuve à 20…) écrivent le message habituel. Reste ouvert ensuite (sauvé : `Etat.ouvertes` ; ancienne
+s'ouvrent plus tard (le ranch du fleuve à 20…) écrivent le message habituel. **Depuis le 2026-12-09**, tous demandent le permis de
+vente alimentaire : sans lui, personne n'est ouvert au premier pâturage (pas d'annonce) ; dès 20 de renommée, chacun écrit qu'il attend
+le permis (`BureauDuComte`). Reste ouvert ensuite (sauvé : `Etat.ouvertes` ; ancienne
 partie : s'ouvre dès qu'elle a un pâturage acheté). Essai : [F8] > Vendre (Étapes), étape 1 = fermées, bouton « Comme si j'achetais un
 pâturage » ; étapes 2 à 5 = ouvertes.
 

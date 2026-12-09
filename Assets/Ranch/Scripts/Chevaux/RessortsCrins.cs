@@ -148,14 +148,25 @@ namespace Ranch
 
         // Le départ se fait à la première image, APRÈS l'Animator (sinon les masses partent de la pose du FBX et rebondissent).
         bool aRepartir = true;
-        void OnEnable() => aRepartir = true;
+        int imageActivation = -1;
+        void OnEnable()
+        {
+            aRepartir = true;
+            imageActivation = Time.frameCount;
+        }
+
+        // La préparation d'un cheval loin ou hors champ se fait en avance, un cheval par image (2026-12-09) : elle tombait sinon d'un coup à sa
+        // première approche (portées, triangles voisins de la peau : ~264 os). Même calcul, même résultat : seul le moment change.
+        static int imagePreparee = -1;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OublierLaPreparation() => imagePreparee = -1;
 
         // Toutes les masses à leur pose de repos (au démarrage, après une téléportation, au retour près de la caméra). La préparation (portées, côtés,
         // triangles voisins de la peau : long, ~264 os) n'est faite qu'une fois.
         bool prepare;
-        public void Repartir()
+        void RemettreAuRepos()
         {
-            if (!pret) return;
             foreach (var c in chaines)
                 foreach (var os in c)
                 {
@@ -164,9 +175,20 @@ namespace Ranch
                     os.teteAvant = os.t.position;
                     os.prochesBout = null;   // triangles proches rechoisis à la première image
                 }
+        }
+
+        public void Repartir()
+        {
+            if (!pret) return;
+            RemettreAuRepos();
             positionAvant = transform.position;
             reste = 0f;
             aRepartir = false;
+            Preparer();
+        }
+
+        void Preparer()
+        {
             if (prepare) return;
             prepare = true;
             peau?.Restreindre(null);
@@ -237,6 +259,13 @@ namespace Ranch
         void LateUpdate()
         {
             if (!pret) return;
+            // Préparation en avance : une image après l'apparition (l'Animator a posé le cheval), un cheval par image.
+            if (!prepare && imagePreparee != Time.frameCount && Time.frameCount > imageActivation)
+            {
+                imagePreparee = Time.frameCount;
+                RemettreAuRepos();
+                Preparer();
+            }
             if (!DoitCalculer())
             {
                 if (!endormie)

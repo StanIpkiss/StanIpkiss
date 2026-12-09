@@ -20,25 +20,78 @@ namespace Ranch
 
         ReglagesRanch R => ReglagesRanch.Charges;
 
-        protected override string Titre => profil == Profil.Competition ? "Chevaux de compétition" : "Chevaux de particulier";
+        // (2026-12-09, les commandes de chevaux : CommandesChevaux) les acheteurs de la scène, et celui qui n'achète que pour une commande :
+        // posé en jeu sur l'éleveur d'un ranch (EleveurAcheteur), il ne montre que la colonne « Commande » de son client.
+        static readonly List<AcheteurChevaux> tous = new List<AcheteurChevaux>();
+        public static IReadOnlyList<AcheteurChevaux> Tous => tous;
+        void OnEnable() { if (!tous.Contains(this)) tous.Add(this); }
+        void OnDisable() => tous.Remove(this);
+
+        public bool CommandesSeulement { get; private set; }
+        public string ClientCommandes { get; private set; }
+
+        public void PourCommandes(string client, Profil p)
+        {
+            CommandesSeulement = true;
+            ClientCommandes = client;
+            profil = p;
+        }
+
+        protected override string Titre => CommandesSeulement ? (string.IsNullOrEmpty(ClientCommandes) ? "Commande" : ClientCommandes)
+            : profil == Profil.Competition ? "Chevaux de compétition" : "Chevaux de particulier";
+
+        bool AmenePres(Cheval c, ReglagesRanch r) =>
+            c && !c.Sauvage && (c.transform.position - transform.position).sqrMagnitude <= r.rayonAcheteurChevaux * r.rayonAcheteurChevaux;
+
+        // Ce qui empêche de vendre ce cheval maintenant (null : rien).
+        // (audit 2026-12-02) un cheval sellé est refusé : la selle, enfant de son dos, partait avec lui
+        public static string RefusDeBase(Cheval c)
+        {
+            var education = c.GetComponent<EducationCheval>();
+            return c.EnSelle ? $"Descends d'abord de {c.name}"
+                : c.EstSelle ? $"Enlève d'abord la selle de {c.name}"
+                : education && (education.EnSeance || education.EnDesensibilisation || education.EnCorde || education.EnTroupeau) ? $"{c.name} est en séance" : null;
+        }
 
         protected override List<Produit> Produits()
         {
             var liste = new List<Produit>();
             var r = R;
             if (!r) return liste;
+            // (2026-12-09) la commande acceptée chez lui : chaque cheval amené, à son prix, grisé s'il ne convient pas (et pourquoi)
+            var commande = CommandesChevaux.AccepteeChez(this);
+            if (commande != null)
+                foreach (var c in Cheval.Tous)
+                {
+                    if (!AmenePres(c, r)) continue;
+                    var cheval = c;
+                    int id = commande.id;
+                    liste.Add(new Produit
+                    {
+                        groupe = "Commande",
+                        nom = $"{c.name} (commande)",
+                        prix = commande.prix,
+                        limite = 1,
+                        vente = true,
+                        refus = RefusDeBase(c) ?? CommandesChevaux.Refus(c, commande),
+                        details = CommandesChevaux.Exigences(commande),
+                        description = $"{CommandesChevaux.Quoi(commande)} : {CommandesChevaux.Exigences(commande)}",
+                        donner = () =>
+                        {
+                            CommandesChevaux.Vendu(id, cheval);
+                            Vendre(cheval);
+                        },
+                    });
+                }
             foreach (var c in Cheval.Tous)
             {
-                if (!c || c.Sauvage || (c.transform.position - transform.position).sqrMagnitude > r.rayonAcheteurChevaux * r.rayonAcheteurChevaux) continue;
+                if (CommandesSeulement) break;
+                if (!AmenePres(c, r)) continue;
                 var cheval = c;
                 int competences = Competences(c, profil, out string lesquelles);
                 float etat = Etat(c);
                 int prix = Prix(competences, etat, r);   // (audit 2026-12-02 : compétences et état calculés une seule fois)
-                var education = c.GetComponent<EducationCheval>();
-                // (audit 2026-12-02) un cheval sellé est refusé : la selle, enfant de son dos, partait avec lui
-                string refus = c.EnSelle ? $"Descends d'abord de {c.name}"
-                    : c.EstSelle ? $"Enlève d'abord la selle de {c.name}"
-                    : education && (education.EnSeance || education.EnDesensibilisation || education.EnCorde || education.EnTroupeau) ? $"{c.name} est en séance" : null;
+                string refus = RefusDeBase(c);
                 liste.Add(new Produit
                 {
                     groupe = "Tes chevaux",
@@ -57,7 +110,7 @@ namespace Ranch
             if (liste.Count == 0)
                 liste.Add(new Produit
                 {
-                    groupe = "Tes chevaux",
+                    groupe = commande != null ? "Commande" : "Tes chevaux",
                     nom = "Aucun cheval",
                     prix = 0,
                     limite = 0,

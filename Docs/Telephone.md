@@ -1,6 +1,8 @@
 # Le téléphone de John
 
-Relu le 2026-12-04 (appli Réputation) ; 2026-12-02 (audit : zone de la carte commune `ZoneDuMonde`, boutiques classées par ce qu'elles vendent, `CarteIllustree` dans `Editor/`) ; 2026-11-29 (employés des boutiques : contacts et messages du racket) ; 2026-11-27 (message du 2e pâturage) ; 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
+Relu le 2026-12-09 (il ramait avec beaucoup de contacts et de messages, carte de debug : `TelephoneJoueur.Version` change à chaque
+message reçu ou lu ; contacts refaits au plus 2 fois par seconde ; contacts non lus, bulles de la conversation et « marquer lu » refaits
+seulement quand un message change, plus à chaque image) ; 2026-12-04 (appli Réputation) ; 2026-12-02 (audit : zone de la carte commune `ZoneDuMonde`, boutiques classées par ce qu'elles vendent, `CarteIllustree` dans `Editor/`) ; 2026-11-29 (employés des boutiques : contacts et messages du racket) ; 2026-11-27 (message du 2e pâturage) ; 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
 compile ; pas vu en jeu.
 
 ## Ce que Benjamin a décidé (2026-11-18)
@@ -30,11 +32,16 @@ compile ; pas vu en jeu.
   - Ouvert avec un message non lu : il s'ouvre directement sur la conversation.
   - Son : `ReglagesRanch.sonMessage` ; vide, deux bips fabriqués par code (mi, sol).
 - **`EcranTelephone`** (`Scripts/UI`) : canvas créé par code (tri 44, clics : `FabriqueUI.AssurerClics`), 330 × 560 en bas à droite (le
-  dialogue, centré, ne le recouvre pas). En haut, le jour et l'heure (« Mercredi · 14:20 », 2026-11-18). Pages : **Accueil** ( les icônes Tâches — liste cochée sur fond ambre — et Contacts —
+  dialogue, centré, ne le recouvre pas). Coque, bulles, cartes des commandes, fiche et étiquettes de la carte : `StyleRanch.PoserRelief`
+  (2026-12-09, saccades : une petite texture étirée, plus une texture dessinée par taille). En haut, le jour et l'heure (« Mercredi · 14:20 », 2026-11-18). Pages : **Accueil** ( les icônes Tâches — liste cochée sur fond ambre — et Contacts —
   silhouette sur fond bleu —, une pastille rouge sur Contacts s'il y a un message non lu), **Tâches** (`Objectifs.Taches` ; 2026-11-18,
   Benjamin : « que le joueur puisse gérer ses tâches comme bon lui semble » : chacune a un **interrupteur** ; allumé (vert), elle est
   **suivie** : écrite à gauche de l'écran et marquée sur la boussole à son lieu ; éteint (gris, texte grisé), seulement dans le
-  téléphone ; un clic sur la ligne bascule ; sauvé, voir `UI.md` « Tâches suivies »), **Contacts** (Stanley : rond et initiale, pastille), **Conversation** (les bulles ; lue à l'ouverture). Flèche de retour en haut
+  téléphone ; un clic sur la ligne bascule ; sauvé, voir `UI.md` « Tâches suivies »), **Contacts** (2026-12-09, Benjamin : « je peux plus cliquer », « catégoriser avec les lettres de l'alphabet », « avec une molette » :
+  en haut « Tous » et les lettres qui ont des contacts, la choisie en bleu ; un clic sur une lettre ne montre que ses contacts ;
+  dessous, une liste qui défile à la molette, lignes de 50 px : rond avec la lettre, nom sur une ligne, pastille rouge ; « Tous » :
+  chaque lettre en titre au-dessus des siens. Rang et lettre sans l'article ni les accents : « Le motel » sous M, « L'abattoir »
+  sous A. Retour à l'accueil : de nouveau « Tous »), **Conversation** (les bulles ; lue à l'ouverture). Flèche de retour en haut
   à gauche. Boutons avec les sons de l'interface (`SonsInterface.Brancher`). Rangé avec un message non lu : une icône verte (une bulle)
   bat en bas à droite.
 - **`Telephone`** (`Scripts/Objets`, sur le prefab `Objets/Telephone`) : levé devant la vue du côté de la main libre (la droite, ou la

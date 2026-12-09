@@ -27,7 +27,25 @@ namespace Ranch
 
         public override void OuvrirVente(Mains mains)
         {
-            if (BeteApportee(mains)) MenuBoucher.Ouvrir(this, mains);
+            if (BeteApportee(mains)) { MenuBoucher.Ouvrir(this, mains); return; }
+            // (2026-12-09, les commandes de chevaux : CommandesChevaux) une commande de cheval de son ranch, acceptée : la vente des chevaux
+            // amenés près de lui (la colonne « Commande » seulement)
+            var commande = CommandesChevaux.AccepteePour(Client);
+            if (commande != null) VenteChevaux(commande).Ouvrir(mains);
+        }
+
+        AcheteurChevaux venteChevaux;
+
+        AcheteurChevaux VenteChevaux(CommandesChevaux.Commande commande)
+        {
+            if (!venteChevaux)
+            {
+                var objet = new GameObject("Vente des chevaux (commande)");
+                objet.transform.SetParent(transform, false);
+                venteChevaux = objet.AddComponent<AcheteurChevaux>();
+            }
+            venteChevaux.PourCommandes(Client, (AcheteurChevaux.Profil)commande.specialite);
+            return venteChevaux;
         }
     }
 }

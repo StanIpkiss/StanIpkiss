@@ -567,18 +567,23 @@ namespace Ranch
         {
             terrain = nouveau;
             posteGarde = null;
+            prochaineRecherchePoste = 0f;
             Evenement?.Invoke(this, $"envoyé sur « {(nouveau ? nouveau.Nom : "aucun terrain")} »");
         }
 
         // Le poste de gestion (le PC de la maison) : celui de son terrain (un PC actif), sinon le premier ; cherché une fois, puis gardé.
         PosteDeGestion posteGarde;
+        // Pas de PC trouvé : on ne refait pas la recherche (toute la scène) avant 5 s.
+        float prochaineRecherchePoste;
         PosteDeGestion Poste
         {
             get
             {
                 if (posteGarde) return posteGarde;
+                if (Time.time < prochaineRecherchePoste) return null;
                 foreach (var p in FindObjectsByType<PosteDeGestion>(FindObjectsSortMode.None))
                     if (p && (!terrain || p.Zone == terrain)) return posteGarde = p;
+                prochaineRecherchePoste = Time.time + 5f;
                 return null;
             }
         }

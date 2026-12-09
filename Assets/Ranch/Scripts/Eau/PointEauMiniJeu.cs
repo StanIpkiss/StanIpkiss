@@ -20,6 +20,7 @@ namespace Ranch
 
         float gerbes;
         readonly AnimationCurve courbeEpaisseur = new AnimationCurve();
+        Keyframe[] clesEpaisseur;
 
         // Le récipient qui fait le geste : celui de l'employé qui s'en sert, sinon celui du joueur.
         protected Recipient recipient => utilisateur ? recipientEmploye : mains ? mains.Recipient : null;
@@ -160,7 +161,9 @@ namespace Ranch
             for (int i = 1; i < n; i++) longueurTotale += Vector3.Distance(points[i - 1], points[i]);
             if (longueurTotale <= 0f) return 1f;
 
-            var cles = new Keyframe[n];
+            // (le même tableau d'une image à l'autre : « keys » en copie le contenu ; il n'est refait que si le nombre de points change)
+            if (clesEpaisseur == null || clesEpaisseur.Length != n) clesEpaisseur = new Keyframe[n];
+            var cles = clesEpaisseur;
             float longueur = 0f, fractionEntree = 1f;
             float vitesseInitiale = Mathf.Max(vitesseDepart.magnitude, 0.01f);
             for (int i = 0; i < n; i++)

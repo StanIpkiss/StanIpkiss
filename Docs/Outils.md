@@ -1,6 +1,6 @@
 # Outils de travail : aller plus vite entre Benjamin, Unity, Blender et Claude
 
-Relu le 2026-12-08 (Comparer les réglages de rendu ; TOUT LANCER : la forêt des collines ; [F8] réorganisé : Vendre, Partie, Aller, Clans, Autres essais ; les permis ; la carte de debug, où [F8] ne bloque pas la sauvegarde) ; 2026-12-04 (Mesurer les performances) ; 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
+Relu le 2026-12-09 ([F11] et [F8] dessinés seulement fenêtre ouverte (`DessinIMGUI`) ; mesures automatiques au prochain Play ; [F6] ; occlusion) ; 2026-12-08 (Comparer les réglages de rendu ; TOUT LANCER : la forêt des collines ; [F8] réorganisé : Vendre, Partie, Aller, Clans, Autres essais ; les permis ; la carte de debug, où [F8] ne bloque pas la sauvegarde) ; 2026-12-04 (Mesurer les performances) ; 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
 vérifier, exporter plus vite. Scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
 
 ## Copie de sécurité avant écrasement (`Editor/SauvegardeAvant.cs`, 2026-11-17)
@@ -134,6 +134,19 @@ en debug ; tester le nombre de terrains, acheter des terrains, y poser des chose
   partie n'est jamais touchée. Une partie neuve commence comme une vraie (l'argent de départ normal, choix de Benjamin).
 - (À ne pas confondre avec `CartePrincipaleBoucle`, l'ancienne copie de la boucle des clans du 2026-12-03, avec la mairie et le shérif.)
 
+## Compteur FPS [F7] (`Scripts/Systeme/CompteurFps.cs`, éditeur et builds de développement ; 2026-12-09)
+
+- Benjamin : « mets-moi un compteur de FPS, pour que je puisse voir ». En haut à gauche : « 58 FPS · 17,2 ms · max 95 ms » (la pire
+  image de la dernière seconde : une saccade s'y voit). Vert ≥ 50, orange ≥ 30, rouge en dessous. [F7] le cache / le remontre (gardé).
+  Pendant « Mesurer les saccades », il ajoute où elle en est (« mesure dans 5 s », « mesure 12 / 60 s », puis « mesure finie » 5 s :
+  `CompteurFps.Note`, posée par `MesureSaccades`) ; la mesure est en 1re ligne de l'onglet Récent.
+- **[F6] : téléphone coupé** (2026-12-09, Benjamin : « tu peux désactiver le téléphone pour tester ? ») : `TelephoneJoueur.CouperPourEssai`
+  arrête tout le téléphone (en main, écran, notifications ; les messages restent) **et tout ce qui l'alimente** (« tout rapport avec le
+  téléphone ») : commandes d'œufs, de bêtes, de chevaux et bureau du comté à l'arrêt (leur état gardé tel quel) ; les messages des clans,
+  de la dette et des boutiques arrivent sans bip. Le compteur affiche « téléphone et missions coupés ». [F6] remet tout. Pas gardé d'un Play à l'autre.
+- La fenêtre « Outils et debug », onglet Tester, ne se redessine plus en Play qu'une fois par seconde et seulement avec un PNJ
+  conducteur en route (avant : 10 fois par seconde, en entier : piste des saccades « éditeur », `Docs/Performances.md`).
+
 ## Signaler [F11] (`Scripts/Systeme/Signalement.cs`, éditeur et builds de développement)
 
 - **F11** fige le jeu (`JoueurFigePourMenu`), prend une image (960 px, JPG) **avant** la fenêtre, relève l'état et demande une phrase
@@ -154,6 +167,10 @@ en debug ; tester le nombre de terrains, acheter des terrains, y poser des chose
   lit le Profiler au fil de l'eau pendant 60 s ; chaque image de plus de 40 ms est détaillée (temps propres + chaîne des appelants,
   ex. « Physics.OverlapCapsule ← Chemin.Trouver ← CerveauPnj.Update ») ; les à-coups dus surtout à l'éditeur sont notés à part.
   Écrit `Logs/Tests/saccades.txt` (statistiques, coupables qui reviennent, 25 pires images).
+  2026-12-09 (Benjamin : « je vais pas faire des tests à chaque fois ») : **l'éditeur est mesuré aussi** (`profileEditor`, son travail
+  marqué [éditeur] au lieu d'un « EditorLoop » muet) ; **une image ordinaire sur 10 est détaillée** (« ce que coûte une image
+  ordinaire » : jeu et éditeur, ms par image) ; **lancement seul** : si `Logs/Tests/mesurer_au_prochain_play.txt` existe (posé par
+  Claude), la mesure part au Play suivant et le fichier est effacé. Benjamin n'a rien à cliquer.
 - **Comparer les réglages de rendu** (`Editor/Outils/ComparaisonRendu.cs`, 2026-12-08, onglet Voir) : en Play (ou il lance le Play, 8 s de
   chauffe), joueur bloqué au même endroit, essaie un à un (1,2 s pour se poser, 3 s mesurées) : référence, ombres 250 m / 150 m (1re tranche
   gardée à 60 m), ombres douces moyennes, sans ombres, SSAO demi-résolution / coupé, sans SMAA, arbres du terrain à 400 m / coupés, sans herbe,

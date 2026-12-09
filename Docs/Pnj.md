@@ -4,7 +4,7 @@
 > À lire **avant chaque étape** de développement de ce système.
 > Il décrit la cible finale. Chaque étape n'en construit qu'une partie, mais aucune étape ne doit bloquer les suivantes.
 
-Relu le 2026-11-17 (le commerçant et le promeneur deviennent des habitants, plus personne ne disparaît ; corrections de l'audit : nuit
+Relu le 2026-12-09 (optimisation de MorphologiePnj, MarchePnj, CorpsPnj, ConducteurPnj) ; 2026-11-17 (le commerçant et le promeneur deviennent des habitants, plus personne ne disparaît ; corrections de l'audit : nuit
 sautée, places prises, voiture bloquée, prises du corps ; relecture : horaire commencé après la fermeture, « dedans » trop large,
 ouverture du matin après une nuit, corps rendu par un témoin/combattant désactivé). Les sections 1 à 6 sont la vision (inchangée) ; « Décisions de Benjamin »
 la corrige là où elle a changé ; « État du prototype » dit ce qui existe.
@@ -192,7 +192,9 @@ Tirage au hasard pour le prototype ; plus tard un style par région (= un catalo
   jamais enregistrées ; pas de morphologie hors Play, elle changerait l'échelle des os enregistrée). « Tenue Tiree » = ce qui a été tiré.
 - **`MorphologiePnj`** (`LateUpdate`) : taille `tailleMin` 0,93 – `tailleMax` 1,07 (échelle ; 1 = 1,79 m) ; corpulence -1..1 (Mince/Fort) ;
   carrure -1..1 (Etroit/Large, moyenne de deux tirages) ; muscle (chance 0,25, 40-100 %) ; tête 0,97-1,03. Bras écartés après
-  l'animation (`ecartBrasFort` 8°, `ecartBrasMuscle` 5°). `Imposer` pose une morphologie sans hasard. Non mesuré en jeu : « Take_floor »
+  l'animation (`ecartBrasFort` 8°, `ecartBrasMuscle` 5°). `Imposer` pose une morphologie sans hasard. (2026-12-09, optimisation : formes
+  poussées seulement quand elles changent et toutes les ~1 s ; aussi `MarchePnj` (paramètre « Avant » mémorisé), `CorpsPnj` (`GestePnj`
+  mémorisé), `ConducteurPnj` (texte `Detail` fait à la lecture) : `Docs/Performances.md`.) Non mesuré en jeu : « Take_floor »
   passe 8 cm devant un ventre Fort, c'est l'écart des bras qui doit le régler.
 - **Couleurs** (`ApparencePnj.Colorier`) : écrites dans les SOMMETS d'une copie de chaque pièce (matériau `PnjCouleurs`, shader
   `Ranch/CouleurSommets`). Chaque sommet lit sa couleur d'origine dans `PalettePnj.png` (copie lisible de la palette du joueur) : peau du

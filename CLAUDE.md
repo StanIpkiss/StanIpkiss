@@ -30,7 +30,7 @@ Benjamin : « tu implémentes qu'une chose ou deux, pas tout ». Pour une tâche
 
 Ce protocole s'applique aux tâches **Normales** ; pour une tâche **Petite**, suivre « Taille de la tâche » ci-dessus.
 
-1. **Pas de banc d'essai (règle du 2026-11-04).** On ne lance plus de scénario : Benjamin teste en jeu, là où il joue. Le banc seulement s'il le redemande. Ne jamais demander à Benjamin de fermer son éditeur.
+1. **Pas de banc d'essai (règle du 2026-11-04).** Benjamin teste en jeu, là où il joue ; un banc ou un scénario seulement s'il le demande. Ne jamais demander à Benjamin de fermer son éditeur.
 2. **Compiler, puis Benjamin essaie** ce qui change.
    - **Tester seulement ce qui ne marche pas (règle du 2026-10-30).** En phase de test, on isole le défaut signalé et on ne teste que lui : pas de vérification globale du système, pas de mesures sur ce qui marche déjà, pas de reprise de tout le travail. On élargit seulement si la correction touche autre chose.
 3. **Mesurer avant de régler.** Un défaut se chiffre d'abord (vitesse de rotation, écart de vitesse, distance...) par une mesure (logs du jeu, signalement [F11]), puis on règle, puis on compare les chiffres. Les images servent à juger la forme du mouvement, pas à remplacer les mesures.
@@ -52,9 +52,9 @@ Le fichier Blender du cheval (`D:\Blender\Projects\MyRanch\Animals\Horses\Quarte
 
 ## Les objets tenus sont dans la main du joueur (règle du 2026-10-26)
 
-Le joueur a un corps visible (modèle animé, voir `Docs/Joueur.md` « Corps du joueur ») : **un objet tenu n'est plus posé devant la caméra, il est dans la main**.
+Le joueur a un corps visible (modèle animé, voir `Docs/Joueur.md` « Corps du joueur ») : **un objet tenu est dans la main**, jamais posé devant la caméra.
 
-- **Tout objet tenu ou ramassé s'accroche à la main** (os `hand_r` / `hand_l` du squelette, via `Animator.GetBoneTransform`) : il suit le bras et les animations. Plus aucun objet qui flotte en l'air devant la caméra (lasso, seau, bonbonne, sac, panier, pancarte, poule…).
+- **Tout objet tenu ou ramassé s'accroche à la main** (os `hand_r` / `hand_l` du squelette, via `Animator.GetBoneTransform`) : il suit le bras et les animations. Aucun objet ne flotte en l'air devant la caméra (lasso, seau, bonbonne, sac, panier, pancarte, poule…).
 - **Chaque objet a son point de prise** (où la main le tient, et dans quel sens), réglé sur le script de l'objet (`SerializeField`), pas en surcharge de prefab.
 - **Un objet à deux mains** (brouette, objet lourd, pancarte lue…) : les deux mains se posent dessus (IK des bras), le corps suit.
 - **Prendre, poser, ranger** : la main va chercher l'objet ou le lâche ; l'objet passe d'un parent à l'autre sans saut.
@@ -101,7 +101,7 @@ Pour toute mécanique à essayer (PNJ, conduite, mini-jeu…), avant de lui rend
 
 - **Signalement [F11]** : Benjamin fige le jeu et écrit une phrase ; quand il dit qu'il a signalé, lire le dernier dossier de `Logs/Retours/` (`retour.txt` : état chiffré du joueur, des mains, du visé, du cheval, de la console ; `vue.jpg`) et partir de ces chiffres.
 - **Garder les réglages du jeu** : retiré à sa demande le 2026-10-26 (gardé dans `Sauvegardes/Outils-retires/`) ; ne pas le remettre sans lui demander.
-- **Vérifier le projet** (Ranch > Outils) : lire `Logs/Verification/rapport.txt` quand quelque chose échoue bizarrement. Il contrôle aussi les équipements du cheval (maillages animés et lisibles).
+- **Vérifier le projet** (fenêtre « Outils et debug ») : lire `Logs/Verification/rapport.txt` quand quelque chose échoue bizarrement. Il contrôle aussi les équipements du cheval (maillages animés et lisibles).
 - **Play rapide** (2026-10-29, accord de Benjamin) : Play sans rechargement des scripts ; `PlayRapide` remet les variables `static` à leur valeur de départ à chaque Play (sauf celles qui visent un asset du projet). Une valeur qui doit survivre à un Play vient d'un asset, d'un fichier ou d'`EditorPrefs`. Comportement bizarre au 2e Play : couper le menu pour voir si c'est lui.
 
 ## Travailler plus vite (leçons du licol et de la longe, 2026-10-29)
@@ -115,9 +115,9 @@ Pour toute mécanique à essayer (PNJ, conduite, mini-jeu…), avant de lui rend
 
 ## Où est le code
 
-- `Assets/Ranch/Scripts/` : scripts du jeu (namespace `Ranch`), rangés par domaine : `Commun` (IInteractif, MiniJeu, ReglagesRanch), `Joueur`, `Animaux` (Animal, Bovin, Poule, Chien), `Chevaux` (cheval monté, carrière, obstacles), `Poulailler`, `Paturage` (dont Barriere), `Eau`, `Foin` (dont Nourriture), `Objets` (objets tenus et à poser), `Stockage` (rangements : base Stockage, Coffre…), `Employes` (PNJ qu'on embauche), `Vehicules`, `Commerces`, `Ferme` (propriété, PC, lit), `Systeme` (temps, sauvegarde, pause), `Meteo` (poussière, et la météo à venir), `UI`, `Tutoriel`. Un nouveau script va dans le dossier de son domaine.
+- `Assets/Ranch/Scripts/` : scripts du jeu (namespace `Ranch`), rangés par domaine : `Commun` (IInteractif, MiniJeu, ReglagesRanch), `Joueur`, `Animaux` (Animal, Bovin, Poule, Chien), `Chevaux` (cheval monté, carrière, obstacles), `Poulailler`, `Paturage` (dont Barriere), `Eau`, `Foin` (dont Nourriture), `Objets` (objets tenus et à poser), `Stockage` (rangements : base Stockage, Coffre…), `Employes` (PNJ qu'on embauche), `Vehicules`, `Commerces`, `Ferme` (propriété, PC, lit), `Systeme` (temps, sauvegarde, pause), `Meteo` (poussière, et la météo à venir), `Economie` (commandes, bureau du comté, marché de la viande), `Clans` (Hill, Reed, Fox : contrats, boucle des clans), `Combat` (armes, coups, vie), `Loi` (délits, témoins), `UI`, `Tutoriel`, `Test` (banc et scénarios, à ne lancer que si Benjamin le demande). Un nouveau script va dans le dossier de son domaine.
 - `Assets/Ranch/Scenes/` : toutes les scènes (le jeu à la racine, `Essais/`, `Vitrines/`) ; une nouvelle scène va là, jamais ailleurs.
-- `Assets/Ranch/Prefabs/` : les prefabs, rangés par domaine de la même façon (`Animaux`, `Chevaux`, `Poulailler`, `Paturage`, `Ferme`, `Objets`, `Stockage`, `Employes`, `Vehicules`, `NPC`, `Ville`, `Decor`, `Meteo`, `Joueur`). Le générateur les cherche dans tous les sous-dossiers ; il crée chaque nouveau prefab dans le dossier de son domaine (constantes `Dossier…` de `ConstructeurScene`).
+- `Assets/Ranch/Prefabs/` : les prefabs, rangés par domaine de la même façon (`Animaux`, `Chevaux`, `Poulailler`, `Paturage`, `Ferme`, `Objets`, `Stockage`, `Employes`, `Vehicules`, `Commerces`, `NPC`, `Ville`, `Maisons`, `Mobilier`, `Exterieur`, `Decor`, `Meteo`, `Joueur`). Le générateur les cherche dans tous les sous-dossiers ; il crée chaque nouveau prefab dans le dossier de son domaine (constantes `Dossier…` de `ConstructeurScene`).
 - `Assets/Ranch/Editor/` : les générateurs de scènes (`ConstructeurScene`, classe partielle sur plusieurs fichiers ; menus « Ranch > Construire… ») et leurs outils communs (`OutilsScenes.cs`, `OutilsPnj.cs`). Sous-dossiers : `Carte/` (passes de la carte principale : relief, vallée, désert, arbres, herbe, nature ; menus « Ranch > Carte »), `Tutoriel/` (Ton terrain et suite du tutoriel dans la carte), `Pnj/`, `Outils/`, `Tests/`, `Simulateur/`.
 - `Assets/Ranch/Editor/Migrations/` : **seulement** les commandes ponctuelles qui modifient des scènes ou prefabs existants (menu « Ranch > Migrations »). Aucun générateur n'en dépend : le code qu'un générateur appelle va dans le dossier de son domaine. Une migration jouée partout se range (« Ranch > Outils > Ranger les migrations jouées » → `Sauvegardes/Migrations-rangees/`, récupérable).
 - `Assets/test.cs` : script de test isolé, hors du prototype.

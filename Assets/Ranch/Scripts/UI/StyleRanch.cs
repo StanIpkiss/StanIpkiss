@@ -101,18 +101,51 @@ namespace Ranch
 
         // Une surface bombée : un dégradé de haut en bas, une bordure, un reflet clair en haut, un peu d'ombre en bas.
         public static Sprite Relief(float largeur, float hauteur, float rayon, Color haut, Color bas, Color bord, float reflet = 0.45f, float densite = Densite) =>
-            Forme($"relief{largeur}x{hauteur}r{rayon}{haut}{bas}{bord}{reflet}", largeur, hauteur, rayon, 0, (t, e) =>
+            Forme($"relief{largeur}x{hauteur}r{rayon}{haut}{bas}{bord}{reflet}", largeur, hauteur, rayon, 0, PeintureRelief(haut, bas, bord, reflet), densite);
+
+        static System.Func<float, float, Color> PeintureRelief(Color haut, Color bas, Color bord, float reflet) => (t, e) =>
+        {
+            Color c = Color.Lerp(bas, haut, t);
+            if (e < 1.2f) return Color.Lerp(bord, c, e / 1.2f);
+            // Le bord bombé : très clair en haut, sombre en bas, et il se fond dans la surface.
+            if (e < 4f)
             {
-                Color c = Color.Lerp(bas, haut, t);
-                if (e < 1.2f) return Color.Lerp(bord, c, e / 1.2f);
-                // Le bord bombé : très clair en haut, sombre en bas, et il se fond dans la surface.
-                if (e < 4f)
-                {
-                    float part = 1f - (e - 1.2f) / 2.8f;
-                    return Color.Lerp(c, t > 0.5f ? Color.white : bord, (t > 0.5f ? reflet * 1.6f : reflet) * part * part);
-                }
-                return c;
-            }, densite);
+                float part = 1f - (e - 1.2f) / 2.8f;
+                return Color.Lerp(c, t > 0.5f ? Color.white : bord, (t > 0.5f ? reflet * 1.6f : reflet) * part * part);
+            }
+            return c;
+        };
+
+        // (2026-12-09, saccades du téléphone : chaque bulle de message, à sa taille, faisait dessiner pixel par pixel une texture
+        // neuve de ~700 × 200 pixels, 125-160 ms à l'ouverture d'une conversation ; la coque, 1 000 × 2 000 pixels au premier
+        // affichage.) Le même relief, posé sur l'image en 9 tranches : une petite texture étirée, l'image identique à l'écran.
+        // - sans dégradé ni reflet (haut = bas, reflet 0) : un carré, un seul par rayon et par couleur, étiré dans les deux sens ;
+        // - sinon : une bande étroite à la hauteur de l'élément, étirée seulement en largeur (le dégradé reste exact).
+        // Les colonnes à plus de (rayon + 4) du bord sont toutes pareilles (le coin et le bord bombé tiennent dans 4 unités) : c'est elles qu'on étire.
+        public static void PoserRelief(UnityEngine.UI.Image image, float largeur, float hauteur, float rayon, Color haut, Color bas, Color bord, float reflet = 0.45f)
+        {
+            float marge = rayon + 4f, cote = 2f * marge + 2f;
+            if (largeur <= cote)
+            {
+                image.sprite = Relief(largeur, hauteur, rayon, haut, bas, bord, reflet);
+                image.type = UnityEngine.UI.Image.Type.Simple;
+                return;
+            }
+            bool carre = haut == bas && reflet == 0f && hauteur > cote;
+            float h = carre ? cote : hauteur;
+            string cle = $"etire{h}r{rayon}{haut}{bas}{bord}{reflet}";
+            if (!reliefs.TryGetValue(cle, out var sprite) || !sprite)
+            {
+                var plein = Forme(cle + "plein", cote, h, rayon, 0, PeintureRelief(haut, bas, bord, reflet));
+                float bx = marge * Densite, by = carre ? marge * Densite : 0f;
+                sprite = Sprite.Create(plein.texture, plein.rect, new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(bx, by, bx, by));
+                reliefs[cle] = sprite;
+            }
+            image.sprite = sprite;
+            image.type = UnityEngine.UI.Image.Type.Sliced;
+            image.fillCenter = true;
+            image.pixelsPerUnitMultiplier = Densite;
+        }
 
         // Une feuille de papier : un grain léger, et des bords un peu plus sombres, comme usés. Grande : un pixel par unité suffit.
         public static Sprite Feuille(float largeur, float hauteur, float rayon, Color couleur) =>

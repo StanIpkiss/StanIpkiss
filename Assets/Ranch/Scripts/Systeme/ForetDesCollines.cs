@@ -313,7 +313,8 @@ namespace Ranch
                     layer = gameObject.layer,
                     shadowCastingMode = l.ombre,
                     receiveShadows = true,
-                    lightProbeUsage = LightProbeUsage.BlendProbes,
+                    // (2026-12-09) sans sondes cuites : « Off », même lumière, plus de recherche de sonde par arbre (SondesLumiere)
+                    lightProbeUsage = SondesLumiere.Usage,
                     worldBounds = bornesTout,
                 };
                 for (int debut = 0; debut < l.nombre; debut += ParDessin)
@@ -330,7 +331,7 @@ namespace Ranch
                     layer = gameObject.layer,
                     shadowCastingMode = ln.ombre,
                     receiveShadows = true,
-                    lightProbeUsage = LightProbeUsage.BlendProbes,
+                    lightProbeUsage = SondesLumiere.Usage,
                 };
                 foreach (var (maillage, bornes) in nappe)
                 {

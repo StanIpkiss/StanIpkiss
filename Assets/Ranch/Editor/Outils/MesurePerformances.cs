@@ -28,10 +28,18 @@ namespace Ranch.Editeur
         static int premiereImage;
         static readonly List<(int batches, int setPass, int triangles, int ombres)> rendus = new List<(int, int, int, int)>();
 
+        // (2026-12-09, comme MesureSaccades) ce fichier posé par Claude : la mesure part seule au prochain Play (une fois), rien à cliquer
+        const string FichierAuto = "Logs/Tests/mesurer_perf_au_prochain_play.txt";
+
         static MesurePerformances()
         {
             EditorApplication.playModeStateChanged += changement =>
             {
+                if (changement == PlayModeStateChange.EnteredPlayMode && File.Exists(FichierAuto))
+                {
+                    try { File.Delete(FichierAuto); } catch { }
+                    if (etat == Etat.Rien) Demarrer(Chauffe);
+                }
                 if (changement == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(CleAttente, false))
                 {
                     SessionState.SetBool(CleAttente, false);
@@ -86,10 +94,14 @@ namespace Ranch.Editeur
             if (!Application.isPlaying) { Arreter(); return; }
             if (etat == Etat.Chauffe)
             {
+                CompteurFps.Note = $"mesure dans {finEtape - EditorApplication.timeSinceStartup:0} s";
+                CompteurFps.NoteJusqua = -1f;
                 if (EditorApplication.timeSinceStartup >= finEtape) CommencerEnregistrement();
                 return;
             }
             if (etat != Etat.Mesure) return;
+            CompteurFps.Note = $"mesure {Duree - (finEtape - EditorApplication.timeSinceStartup):0} / {Duree:0} s";
+            CompteurFps.NoteJusqua = -1f;
             if (premiereImage < 0 && ProfilerDriver.lastFrameIndex >= 0) premiereImage = ProfilerDriver.firstFrameIndex;
             rendus.Add((UnityStats.batches, UnityStats.setPassCalls, UnityStats.triangles, UnityStats.shadowCasters));
             if (EditorApplication.timeSinceStartup < finEtape) return;
@@ -97,7 +109,7 @@ namespace Ranch.Editeur
             ProfilerDriver.enabled = false;
             try { Ecrire(); }
             catch (System.Exception e) { Debug.LogError("Ranch : mesure des performances : " + e); }
-            finally { EditorUtility.ClearProgressBar(); Arreter(); }
+            finally { EditorUtility.ClearProgressBar(); Arreter(); CompteurFps.Note = "mesure finie"; CompteurFps.NoteJusqua = Time.unscaledTime + 5f; }
         }
 
         static void Arreter()
@@ -105,6 +117,7 @@ namespace Ranch.Editeur
             EditorApplication.update -= Tic;
             if (etat == Etat.Mesure) ProfilerDriver.enabled = false;
             etat = Etat.Rien;
+            CompteurFps.Note = null;
         }
 
         class Cumul { public double total, propre, appels, memoire; public int images; }

@@ -36,14 +36,30 @@ namespace Ranch.Editeur
         static double derniereAnalyse;
         static int imagesEditeur;
 
+        // (2026-12-09, Benjamin : « je vais pas faire des tests à chaque fois ») Ce fichier posé par Claude : la mesure se lance seule au
+        // prochain Play (une seule fois, le fichier est effacé) ; Benjamin joue comme d'habitude, rien à cliquer.
+        const string FichierAuto = "Logs/Tests/mesurer_au_prochain_play.txt";
+
+        // Ce que coûte une image ORDINAIRE (pas seulement les saccades) : une image sur PasMoyenne est détaillée, jeu ET éditeur.
+        const int PasMoyenne = 10;
+        static readonly List<int> aMoyenner = new List<int>();
+        static readonly Dictionary<string, float> parImage = new Dictionary<string, float>();
+        static int imagesMoyennees;
+        static float totalJeu, totalEditeur;
+
         static MesureSaccades()
         {
             EditorApplication.playModeStateChanged += changement =>
             {
+                if (changement == PlayModeStateChange.EnteredPlayMode && File.Exists(FichierAuto))
+                {
+                    try { File.Delete(FichierAuto); } catch { }
+                    if (etat == Etat.Rien) Demarrer(Chauffe);
+                }
                 if (changement == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(CleAttente, false))
                 {
                     SessionState.SetBool(CleAttente, false);
-                    Demarrer(Chauffe);
+                    if (etat == Etat.Rien) Demarrer(Chauffe);
                 }
                 if (changement == PlayModeStateChange.ExitingPlayMode && etat == Etat.Mesure)
                 {
@@ -81,7 +97,8 @@ namespace Ranch.Editeur
         static void Commencer()
         {
             ProfilerDriver.ClearAllFrames();
-            ProfilerDriver.profileEditor = false;
+            // (2026-12-09) l'éditeur aussi : sinon tout son travail n'est qu'un « EditorLoop » sans détail (61 à 94 saccades sur la carte de debug)
+            ProfilerDriver.profileEditor = true;
             ProfilerDriver.deepProfiling = false;
             ProfilerDriver.enabled = true;
             dernierLu = -1;
@@ -89,6 +106,10 @@ namespace Ranch.Editeur
             lentes.Clear();
             coupables.Clear();
             aDetailler.Clear();
+            aMoyenner.Clear();
+            parImage.Clear();
+            imagesMoyennees = 0;
+            totalJeu = totalEditeur = 0f;
             imagesEditeur = 0;
             derniereAnalyse = EditorApplication.timeSinceStartup;
             debutMesure = EditorApplication.timeSinceStartup;
@@ -102,16 +123,21 @@ namespace Ranch.Editeur
             if (!Application.isPlaying) { Arreter(); return; }
             if (etat == Etat.Chauffe)
             {
+                // (2026-12-09) sur le compteur FPS du jeu : on voit que la mesure va commencer, puis où elle en est
+                CompteurFps.Note = $"mesure dans {finEtape - EditorApplication.timeSinceStartup:0} s";
+                CompteurFps.NoteJusqua = -1f;
                 if (EditorApplication.timeSinceStartup >= finEtape) Commencer();
                 return;
             }
             if (etat != Etat.Mesure) return;
+            CompteurFps.Note = $"mesure {EditorApplication.timeSinceStartup - debutMesure:0} / {Duree:0} s";
+            CompteurFps.NoteJusqua = -1f;
             LireNouvelles();
             if (EditorApplication.timeSinceStartup < finEtape) return;
             ProfilerDriver.enabled = false;
             try { Ecrire(false); }
             catch (System.Exception e) { Debug.LogError("Ranch : mesure des saccades : " + e); }
-            finally { Arreter(); }
+            finally { Arreter(); CompteurFps.Note = "mesure finie"; CompteurFps.NoteJusqua = Time.unscaledTime + 5f; }
         }
 
         static void Arreter()
@@ -119,6 +145,7 @@ namespace Ranch.Editeur
             EditorApplication.update -= Tic;
             if (etat == Etat.Mesure) ProfilerDriver.enabled = false;
             etat = Etat.Rien;
+            CompteurFps.Note = null;
         }
 
         // Les images arrivées depuis la dernière lecture : leur temps ; le détail des lentes.
@@ -136,6 +163,7 @@ namespace Ranch.Editeur
                 }
                 temps.Add(ms);
                 if (ms > Seuil) aDetailler.Add((i, ms, EditorApplication.timeSinceStartup - debutMesure));
+                else if (temps.Count % PasMoyenne == 0) aMoyenner.Add(i);
             }
             dernierLu = Mathf.Max(dernierLu, derniere);
             DetaillerEnAttente(false);
@@ -143,6 +171,14 @@ namespace Ranch.Editeur
 
         static void DetaillerEnAttente(bool tout)
         {
+            // les images ordinaires : ce que coûte chaque partie, en moyenne
+            if (aMoyenner.Count > 0 && (tout || aMoyenner[0] < ProfilerDriver.lastFrameIndex - 150 || EditorApplication.timeSinceStartup - derniereAnalyse >= 1.0))
+            {
+                foreach (int index in aMoyenner)
+                    if (index >= ProfilerDriver.firstFrameIndex) Moyenner(index);
+                aMoyenner.Clear();
+                if (aDetailler.Count == 0) derniereAnalyse = EditorApplication.timeSinceStartup;
+            }
             if (aDetailler.Count == 0) return;
             bool presOubli = aDetailler[0].index < ProfilerDriver.lastFrameIndex - 150;
             if (!tout && !presOubli && EditorApplication.timeSinceStartup - derniereAnalyse < 1.0) return;
@@ -150,6 +186,44 @@ namespace Ranch.Editeur
                 if (index >= ProfilerDriver.firstFrameIndex) lentes.Add((index, ms, quand, Detailler(index)));
             aDetailler.Clear();
             derniereAnalyse = EditorApplication.timeSinceStartup;
+        }
+
+        // Une image ordinaire : le temps propre de chaque marqueur (avec ses 3 premiers appelants), ajouté au total.
+        static void Moyenner(int index)
+        {
+            using (var vue = ProfilerDriver.GetHierarchyFrameDataView(index, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName,
+                       HierarchyFrameDataView.columnSelfTime, false))
+            {
+                if (vue == null || !vue.valid) return;
+                imagesMoyennees++;
+                var pile = new Stack<int>();
+                var enfants = new List<int>();
+                var ancetres = new List<int>();
+                pile.Push(vue.GetRootItemID());
+                while (pile.Count > 0)
+                {
+                    int id = pile.Pop();
+                    vue.GetItemChildren(id, enfants);
+                    foreach (int e in enfants) pile.Push(e);
+                    float propre = vue.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnSelfTime);
+                    if (propre < 0.05f) continue;
+                    vue.GetItemAncestors(id, ancetres);
+                    string nomIci = vue.GetItemName(id);
+                    var chaine = new List<string> { nomIci };
+                    bool dansEditeur = nomIci == "EditorLoop";
+                    foreach (int a in ancetres)
+                    {
+                        string nom = vue.GetItemName(a);
+                        if (nom == "EditorLoop") dansEditeur = true;
+                        if (nom.StartsWith("PlayerLoop") || nom == "Main Thread" || nom.Length == 0 || chaine.Count >= 4) continue;
+                        chaine.Add(nom);
+                    }
+                    if (dansEditeur) totalEditeur += propre; else totalJeu += propre;
+                    string cle = (dansEditeur ? "[éditeur] " : "") + string.Join(" ← ", chaine);
+                    parImage.TryGetValue(cle, out float total);
+                    parImage[cle] = total + propre;
+                }
+            }
         }
 
         // Ce qui a pris le temps dans une image lente : les plus gros temps propres, chacun avec la chaîne de ses appelants.
@@ -173,10 +247,20 @@ namespace Ranch.Editeur
                 }
                 var ancetres = new List<int>();
                 int rang = 0;
-                bool editeur = lignes.Count > 0 && vue.GetItemName(lignes.OrderByDescending(x => x.propre).First().id) == "EditorLoop";
-                if (editeur) { imagesEditeur++; t.AppendLine("      (surtout l'éditeur : à-coup de Unity ou de la mesure elle-même, pas compté)"); }
+                // (2026-12-09) l'éditeur est mesuré aussi : ce qui est sous « EditorLoop » est marqué [éditeur] ; une saccade dont le plus
+                // gros temps est l'éditeur est comptée à part (pas un coupable du jeu, mais son détail est là)
+                bool SousEditeur(int id)
+                {
+                    if (vue.GetItemName(id) == "EditorLoop") return true;
+                    vue.GetItemAncestors(id, ancetres);
+                    foreach (int a in ancetres) if (vue.GetItemName(a) == "EditorLoop") return true;
+                    return false;
+                }
+                bool editeur = lignes.Count > 0 && SousEditeur(lignes.OrderByDescending(x => x.propre).First().id);
+                if (editeur) { imagesEditeur++; t.AppendLine("      (surtout l'éditeur de Unity, pas le jeu : son détail ci-dessous, marqué [éditeur])"); }
                 foreach (var (id, propre) in lignes.OrderByDescending(x => x.propre).Take(8))
                 {
+                    bool ligneEditeur = SousEditeur(id);
                     vue.GetItemAncestors(id, ancetres);
                     // la chaîne : le marqueur, puis ses appelants (sans les grandes boucles de Unity, qui n'apprennent rien)
                     var chaine = new List<string> { vue.GetItemName(id) };
@@ -187,10 +271,10 @@ namespace Ranch.Editeur
                         chaine.Add(nom);
                         if (chaine.Count >= 5) break;
                     }
-                    string cle = string.Join(" ← ", chaine);
+                    string cle = (ligneEditeur ? "[éditeur] " : "") + string.Join(" ← ", chaine);
                     float appels = vue.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnCalls);
                     t.AppendLine($"      {propre,7:0.0} ms propre, {appels,5:0} appels  {cle}");
-                    if (!editeur && rang++ < CoupablesParImage && propre > 1f)
+                    if (rang++ < CoupablesParImage && propre > 1f)
                     {
                         coupables.TryGetValue(cle, out var c);
                         coupables[cle] = (c.fois + 1, c.ms + propre);
@@ -221,8 +305,16 @@ namespace Ranch.Editeur
                              $"médiane {tri[tri.Count / 2]:0.0} ms, 99 % sous {tri[(int)(tri.Count * 0.99f)]:0.0} ms, pire {tri[tri.Count - 1]:0.0} ms");
                 t.AppendLine($"Saccades : {temps.Count(x => x > Seuil)} images de plus de {Seuil:0} ms, {temps.Count(x => x > 100f)} de plus de 100 ms, " +
                              $"{temps.Count(x => x > 250f)} de plus de 250 ms.");
-                t.AppendLine($"Dont {imagesEditeur} saccades surtout dues à l'éditeur (pas comptées dans les coupables).");
+                t.AppendLine($"Dont {imagesEditeur} saccades surtout dues à l'éditeur (leurs coupables marqués [éditeur]).");
                 t.AppendLine("(Mesuré dans l'éditeur, Profiler allumé : un peu plus lent que le vrai jeu.)");
+            }
+            t.AppendLine();
+            t.AppendLine($"== Ce que coûte une image ordinaire, en moyenne ({imagesMoyennees} images détaillées, jeu et éditeur ; temps propre) ==");
+            if (imagesMoyennees > 0)
+            {
+                t.AppendLine($"  (en gros : jeu et rendu {totalJeu / imagesMoyennees:0.0} ms, éditeur {totalEditeur / imagesMoyennees:0.0} ms par image)");
+                foreach (var kv in parImage.OrderByDescending(k => k.Value).Take(40))
+                    t.AppendLine($"  {kv.Value / imagesMoyennees,7:0.00} ms  {kv.Key}");
             }
             t.AppendLine();
             t.AppendLine($"== Les coupables qui reviennent (les {CoupablesParImage} plus gros de chaque saccade, temps propre cumulé) ==");

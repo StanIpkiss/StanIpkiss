@@ -66,7 +66,17 @@ namespace Ranch
             return geste && geste.EnCours;
         }
 
-        void Awake() => animator = GetComponent<Animator>();
+        // Combien de GestePnj sont nés depuis le début du Play : CorpsPnj ne cherche le sien que si ce nombre a bougé (voir CorpsPnj.LateUpdate).
+        public static int Creations { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OublierLesCreations() => Creations = 0;
+
+        void Awake()
+        {
+            animator = GetComponent<Animator>();
+            Creations++;
+        }
 
         // (2026-11-17, audit) Coupé en pleine ouverture : il rend sa prise sur le corps (les prises sont comptées : sans ça, le corps
         // resterait suspendu pour toujours).

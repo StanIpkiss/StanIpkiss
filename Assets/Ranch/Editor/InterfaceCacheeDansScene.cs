@@ -29,13 +29,32 @@ namespace Ranch.Editeur
             EditorSceneManager.sceneSaved += _ => Appliquer();
             EditorApplication.delayCall += Appliquer;
             // Une interface de plus (créée par une construction ou un menu en jeu) : on la cache aussi.
+            // (2026-12-09, saccades de l'éditeur sur la carte de debug) En Play, la hiérarchie change sans arrêt (objets créés, détruits,
+            // déplacés) : à chaque fois, toute la scène était parcourue pour compter les interfaces, et chaque interface en plus les
+            // faisait toutes recacher (avec tous leurs enfants). En Play : au plus une fois toutes les 2 s.
             EditorApplication.hierarchyChanged += () =>
             {
-                int nombre = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
-                if (nombre == canvasVus) return;
-                canvasVus = nombre;
-                Appliquer();
+                if (EditorApplication.isPlaying) { aVoir = true; return; }
+                Compter();
             };
+            EditorApplication.update += () =>
+            {
+                if (!aVoir || !EditorApplication.isPlaying || EditorApplication.timeSinceStartup < prochainCompte) return;
+                aVoir = false;
+                prochainCompte = EditorApplication.timeSinceStartup + 2.0;
+                Compter();
+            };
+        }
+
+        static bool aVoir;
+        static double prochainCompte;
+
+        static void Compter()
+        {
+            int nombre = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            if (nombre == canvasVus) return;
+            canvasVus = nombre;
+            Appliquer();
         }
 
         [OutilRanch(CheminMenu, Coche = nameof(Visible))]

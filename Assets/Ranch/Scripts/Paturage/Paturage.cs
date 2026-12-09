@@ -377,8 +377,21 @@ namespace Ranch
             if (!reglages.repousseSeulementSansBetes || Occupants == 0)
                 Herbe += reglages.RepousseHerbeParMinute * DeltaMinutes;
             Herbe = Mathf.Clamp(Herbe, 0f, reglages.herbeMax);
-            if (materiauSol) materiauSol.color = CouleurSol(reglages.herbeMax > 0f ? Herbe / reglages.herbeMax : 0f);
+            if (materiauSol)
+            {
+                // (écrite seulement si elle change : l'herbe bouge lentement, et chaque écriture passe par le matériau)
+                var couleur = CouleurSol(reglages.herbeMax > 0f ? Herbe / reglages.herbeMax : 0f);
+                if (!couleurSolPosee || !couleur.Equals(derniereCouleurSol))
+                {
+                    materiauSol.color = couleur;
+                    derniereCouleurSol = couleur;
+                    couleurSolPosee = true;
+                }
+            }
         }
+
+        Color derniereCouleurSol;
+        bool couleurSolPosee;
 
         // Feedback d'un coup d'œil : vert tant qu'il reste plus de la moitié de l'herbe,
         // puis orange-marron quand elle s'abîme, puis terre nue quand il n'y a plus rien.

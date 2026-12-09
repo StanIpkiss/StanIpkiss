@@ -14,7 +14,7 @@ Un gain de performance n'est accepté que s'il est invisible. Si une optimisatio
 ## Avant de commencer
 
 1. Lire `Docs/INDEX.md`, puis la fiche du système concerné (`Docs/Eau.md`, `Docs/Animaux.md`…) au lieu de relire le code. N'ouvrir que les fichiers que tu modifies ou que tu analyses.
-2. Ne pas lire `Library/`, `Temp/`, `Logs/`, ni les fichiers `.meta`, `.unity`, `.prefab`, `.asset`.
+2. Ne pas lire `Library/`, `Temp/`, `Logs/` (sauf `Logs/Tests`, où sont les journaux de mesure, dont ceux de « Mesurer les performances »), ni les fichiers `.meta`, `.unity`, `.prefab`, `.asset`.
 3. Si on te donne un système ou un symptôme précis, reste dessus. Sinon, parcours `Assets/Ranch/Scripts/` domaine par domaine.
 
 ## Ce que tu cherches (par ordre de rentabilité)
@@ -43,7 +43,7 @@ Un gain de performance n'est accepté que s'il est invisible. Si une optimisatio
 
 ## Vérification
 
-- Vérification rapide uniquement : le code compile, puis **un seul** test Unity ciblé sur le système modifié, s'il existe. Pas de captures d'écran, pas de relance de tous les tests.
+- Vérification rapide uniquement : le code compile ; Benjamin teste ensuite en jeu (pas de banc d'essai ni de scénario, sauf s'il le demande). Pas de captures d'écran.
 - Relis ton diff : chaque ligne modifiée doit produire exactement le même résultat qu'avant.
 
 ## Documentation

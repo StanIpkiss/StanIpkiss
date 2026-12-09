@@ -49,7 +49,11 @@ namespace Ranch
         [SerializeField] string detail;
 
         public Etape EtapeEnCours => etape;
-        public string Detail => detail;
+        // En route, le texte (état du pilote, vitesse) n'est fabriqué qu'à la lecture, pas à chaque image ; le champ « detail » de
+        // l'inspecteur garde alors le dernier texte posé à un changement d'étape.
+        public string Detail => detailEnRoute && etape == Etape.Roule && pilote && vehicule ? TexteEnRoute() : detail;
+        bool detailEnRoute;
+        string TexteEnRoute() => $"roule : {pilote.Etat}, {vehicule.Vitesse * 3.6f:0} km/h";
         // Le dernier trajet s'est fini garé sur sa place (faux : bloqué ou sans itinéraire, la voiture est restée où elle était).
         public bool Gare { get; private set; }
 
@@ -145,6 +149,7 @@ namespace Ranch
             apresDescente = null;
             etape = Etape.Attend;
             detail = "";
+            detailEnRoute = false;
         }
 
         // En boucle : un point d'une voie (tronçon de plus de 40 m, à 15 m de ses bouts), entre distanceDestination.x et .y de la voiture.
@@ -181,13 +186,7 @@ namespace Ranch
             {
                 case Etape.VersPortiere:
                     if (corps.Arrive) { if (portiere && !portiere.Ouverte) portiere.Basculer(); Passer(Etape.Ouvre, "ouvre la portière", 0.7f); break; }
-                    Suivre("la portière", APortiere, 20f, () =>
-                    {
-                        // garde-fou : posé à la portière, la suite se joue quand même
-                        corps.Teleporter(QuartierResidentiel.AuSol(APortiere, vehicule.transform.position.y), vehicule.transform.right);
-                        if (portiere && !portiere.Ouverte) portiere.Basculer();
-                        Passer(Etape.Ouvre, "ouvre la portière (posé là par le garde-fou)", 0.7f);
-                    });
+                    Suivre("la portière", APortiere, 20f, gardeFouPortiere ??= GardeFouPortiere);
                     break;
                 case Etape.Ouvre:
                     if (Time.time >= finEtape) Monter();
@@ -207,7 +206,7 @@ namespace Ranch
                     }
                     break;
                 case Etape.Roule:
-                    detail = $"roule : {pilote.Etat}, {vehicule.Vitesse * 3.6f:0} km/h";
+                    detailEnRoute = true;   // (le texte « roule : … » se fabrique dans Detail)
                     if (pilote.Arrive && enBoucle)
                     {
                         place = NouvelleDestination();
@@ -228,6 +227,17 @@ namespace Ranch
                     Suivre("la boutique", butMarche, 60f, null);
                     break;
             }
+        }
+
+        // Le garde-fou de la marche vers la portière : un seul délégué gardé (la lambda en refabriquait un à chaque image).
+        System.Action gardeFouPortiere;
+
+        void GardeFouPortiere()
+        {
+            // garde-fou : posé à la portière, la suite se joue quand même
+            corps.Teleporter(QuartierResidentiel.AuSol(APortiere, vehicule.transform.position.y), vehicule.transform.right);
+            if (portiere && !portiere.Ouverte) portiere.Basculer();
+            Passer(Etape.Ouvre, "ouvre la portière (posé là par le garde-fou)", 0.7f);
         }
 
         // (mesure) à pied : toutes les 3 s, ce qui reste ; au-delà de « limite » s, les chiffres de son corps, puis le garde-fou
@@ -255,6 +265,7 @@ namespace Ranch
             limiteDite = false;
             etape = e;
             detail = quoi;
+            detailEnRoute = false;
             finEtape = Time.time + duree;
             Debug.Log($"Circulation (PNJ en voiture) : {name} — {quoi}.", this);
         }
@@ -274,6 +285,7 @@ namespace Ranch
         {
             etape = Etape.Echec;
             detail = pourquoi;
+            detailEnRoute = false;
             Debug.LogWarning($"Circulation (PNJ en voiture) : {name} — ÉCHEC : {pourquoi}.", this);
         }
 

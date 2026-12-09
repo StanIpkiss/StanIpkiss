@@ -55,6 +55,7 @@ namespace Ranch
                 coupes.Add(palier);
                 CommandesOeufs.RetirerOffresDuPalier(palier);
                 CommandesBetes.RetirerOffresDuPalier(palier);
+                CommandesChevaux.RetirerOffresDuPalier(palier);
             }
             CommandesOeufs.NoterJournal($"palier {Renommee.NomPalier(palier)} : missions {(oui ? "ACTIVÉES" : "COUPÉES")}");
         }

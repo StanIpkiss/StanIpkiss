@@ -1,6 +1,6 @@
 # La boucle complète des clans (copie de la carte principale)
 
-Relu le 2026-12-07 (camion des Hill garé au parc de vente) ; 2026-12-03 (voitures des Hill et Hill à pied en ville ; 1, 2 ou 3 paniers au choix ; outil des réverbères sur la chaussée ; compile, pas encore joué). Copie de la carte : étapes 1 à 4 codées, mises de côté.
+Relu le 2026-12-09 (patrouilles : hommes créés un par image, une recherche de chemin par image) ; 2026-12-07 (camion des Hill garé au parc de vente) ; 2026-12-03 (voitures des Hill et Hill à pied en ville ; 1, 2 ou 3 paniers au choix ; outil des réverbères sur la chaussée ; compile, pas encore joué). Copie de la carte : étapes 1 à 4 codées, mises de côté.
 
 ## NOUVELLE DIRECTION (2026-12-03, Benjamin : « je sais ce qui ne va pas »)
 
@@ -36,6 +36,10 @@ renommée, les permis, le système** ; on se concentre d'abord sur **BÂTIR, VEN
   ratée = une étoile de moins (il commande toujours, moins cher, moins) ; réussie = une étoile de plus.
 
 ## La patrouille des Hill (codée le 2026-12-03, carte principale) : `Scripts/Clans/PatrouilleClan.cs`, `PatrouillesClans.cs`
+
+(2026-12-09, optimisation des à-coups) Les hommes d'une patrouille apparaissent un par image (hors de vue) ; la liste des commerces est
+gardée 30 s ; une seule recherche de chemin par image pour tous les hommes de main (`HommeDeMain` : sinon il part tout droit vers son
+but le temps qu'une image se libère). Détail : `Docs/Performances.md`.
 
 Posée toute seule dans les scènes de la dette (`scenesAvecDette` : la carte principale). Réglages : `ReglagesRanch` > « Patrouilles des
 clans ».

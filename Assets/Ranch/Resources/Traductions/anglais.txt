@@ -1742,6 +1742,7 @@ Tu vas le regretter. => You'll regret that.
 # ───── Les commandes d'œufs (CommandesOeufs, 2026-12-03) ─────
 Commandes => Orders
 Aucune commande => No orders
+Tous => All
 Recevoir ces missions => Receive these jobs
 Accepter => Accept
 Refuser => Decline
@@ -1760,18 +1761,41 @@ Le fast-food => The fast-food place
 # ───── Le bureau du comté : les permis de vente (BureauDuComte, 2026-12-04) ─────
 Bureau du comté => County Office
 Permis de vente alimentaire => Food sales permit
-Licence de grossiste => Wholesale license
-Vendre tes œufs aux restaurants et aux hôtels. => Sell your eggs to restaurants and hotels.
-Vendre en gros aux magasins et à la coopérative. => Sell wholesale to stores and the co-op.
-La coopérative => The co-op
+Recevoir des commandes de bêtes, et vendre tes œufs aux restaurants et aux hôtels. => Get orders for your animals, and sell your eggs to restaurants and hotels.
 Bureau du comté, bonjour. C'est pour un permis ? => County Office, hello. Is it for a permit?
 Bonjour. On a entendu parler de vos œufs, on aimerait vous en commander. Mais il nous faut votre {0}, c'est la loi. => Hello. We've heard about your eggs and we'd like to order some. But we need your {0}, it's the law.
+Bonjour. On a entendu parler de vos bêtes, on aimerait vous en acheter. Mais il nous faut votre {0}, c'est la loi. => Hello. We've heard about your animals and we'd like to buy some. But we need your {0}, it's the law.
 Ça se demande au bureau du comté. => You can get it at the County Office.
 Livrer en {0} h · répondre avant {1} => Deliver within {0} h · answer before {1}
 Livrer en {0} h => Deliver within {0} h
 Bonjour. On entend parler de vos œufs : on aimerait vous en commander. => Hello. We keep hearing about your eggs: we'd like to order some.
 Bonjour. On entend parler de vos bêtes : on aimerait vous en acheter. => Hello. We keep hearing about your cattle: we'd like to buy some.
 Bonjour. On a appris que vous avez acheté des terres. Quand vous aurez des bêtes, on vous les achète. => Hello. We heard you bought some land. Once you have cattle, we'll buy them from you.
+Permis pour les chevaux => Horse sales permit
+Recevoir des commandes de chevaux dressés. => Get orders for your trained horses.
+Bonjour. On a entendu parler de vos chevaux, on aimerait vous en acheter. Mais il nous faut votre {0}, c'est la loi. => Hello. We've heard about your horses and we'd like to buy some. But we need your {0}, it's the law.
+
+# ───── Les commandes de chevaux (CommandesChevaux, 2026-12-09) ─────
+Bonjour. On entend parler de vos chevaux : on aimerait vous en acheter. => Hello. We keep hearing about your horses: we'd like to buy some.
+L'acheteur de compétition => The competition buyer
+1 cheval => 1 horse
+au moins une compétence => at least one skill
+toute la spécialité {0} => the whole {0} specialty
+en pleine forme => in top shape
+compétition => competition
+particulier => private use
+Pas de commande => No order
+{0} est encore sauvage => {0} is still wild
+Il faut un cheval de race {0} => It must be a {0}
+Il lui manque {0} compétence(s) de la spécialité {1} => It still lacks {0} skill(s) of the {1} specialty
+Il faut la compétence « {0} » => It needs the "{0}" skill
+Il faut au moins une compétence acquise => It needs at least one learned skill
+Pas en pleine forme ({0} % sur {1} %) => Not in top shape ({0} % out of {1} %)
+dans {0} jours à {1} => in {0} days at {1}
+Livrer en 1 jour => Deliver within 1 day
+Livrer en {0} jours => Deliver within {0} days
+Livrer un cheval : {0}, avant {1} => Deliver a horse: {0}, by {1}
+{0} (commande) => {0} (order)
 
 # ───── Les commandes de bêtes (CommandesBetes, 2026-12-07) ─────
 {0} {1} · {2} $ la bête · {3} $ => {0} {1} · ${2} per head · ${3}

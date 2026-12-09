@@ -49,7 +49,8 @@ namespace Ranch
         // Son corps s'en va le lendemain à partir de 6 h, dès que le joueur ne le regarde pas.
         void Update()
         {
-            if (jourTombe < 0 || !AuSol || !temps || temps.Jour <= jourTombe || temps.Heure < HeureDisparition) return;
+            if (rechercheEnAttente) ChercherLeCheminEnAttente();
+            if (jourTombe < 0|| !AuSol || !temps || temps.Jour <= jourTombe || temps.Heure < HeureDisparition) return;
             if (!Vu(transform.position, 60f)) gameObject.SetActive(false);
         }
 
@@ -126,27 +127,73 @@ namespace Ranch
             }
         }
 
+        // UNE RECHERCHE DE CHEMIN PAR IMAGE, tous les hommes ensemble (quatre ordres dans la même image, ou six groupes qui repartent à
+        // la fois, faisaient quatre à dix A* d'un coup). Si le budget de l'image est pris, l'ordre est mémorisé : l'homme part tout droit
+        // vers le but (le corps a un chemin, il n'est pas « arrivé ») et la recherche se fait dans son Update, dès qu'une image est libre.
+        static int imageDeRecherche = -1;
+        bool rechercheEnAttente, rechercheEnVille;
+        Vector3 butEnAttente;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OublierLaRecherche() => imageDeRecherche = -1;
+
+        void ChercherLeCheminEnAttente()
+        {
+            // assis, tombé ou arrêté depuis (Arreter) ou arrivé : l'ordre n'est plus à chercher
+            if (Assis || AuSol || Corps.CheminFini) { rechercheEnAttente = false; return; }
+            if (Pris || imageDeRecherche == Time.frameCount) return;   // (une bagarre, ou une autre recherche dans cette image : plus tard)
+            rechercheEnAttente = false;
+            Chercher(butEnAttente, rechercheEnVille);
+        }
+
+        // Le chemin jusqu'à « but » (par les trottoirs en ville), ou tout droit s'il n'y en a pas ; prend le budget de l'image.
+        bool Chercher(Vector3 but, bool enVille)
+        {
+            imageDeRecherche = Time.frameCount;
+            bool trouve;
+            if (enVille)
+            {
+                var reseau = ReseauRoutier.Charge;
+                trouve = Chemin.Trouver(transform.position, but, 0.35f, new[] { transform }, chemin, reseau ? reseau.CoutPieton : null);
+            }
+            else trouve = Chemin.Trouver(transform.position, but, 0.35f, new[] { transform }, chemin);
+            if (!trouve) { chemin.Clear(); chemin.Add(but); }
+            Corps.SuivreChemin(chemin);
+            return trouve;
+        }
+
+        // Le budget de l'image est pris : tout droit vers le but en attendant (chemin d'un point), la recherche viendra.
+        void MemoriserLaRecherche(Vector3 but, bool enVille)
+        {
+            rechercheEnAttente = true;
+            rechercheEnVille = enVille;
+            butEnAttente = but;
+            chemin.Clear();
+            chemin.Add(but);
+            Corps.SuivreChemin(chemin);
+        }
+
         public void Ordonner(Vector3 but, bool courir = false, bool toutDroit = false)
         {
             but.y = transform.position.y;
             Corps.Precis = true;
             Corps.Courir(courir);
-            if (toutDroit || !Chemin.Trouver(transform.position, but, 0.35f, new[] { transform }, chemin)) { chemin.Clear(); chemin.Add(but); }
-            Corps.SuivreChemin(chemin);
+            rechercheEnAttente = false;   // (un nouvel ordre remplace celui qui attendait)
+            if (toutDroit) { chemin.Clear(); chemin.Add(but); Corps.SuivreChemin(chemin); }
+            else if (imageDeRecherche == Time.frameCount) MemoriserLaRecherche(but, false);
+            else Chercher(but, false);
         }
 
         // En ville : par les trottoirs d'abord (le coût du sol des passants, ReseauRoutier.CoutPieton ; 2026-12-03, les Hill à pied). Faux : pas
-        // de chemin (il y va tout droit).
+        // de chemin (il y va tout droit). (Le retour n'est plus connu quand la recherche attend une image libre : vrai alors ; personne ne s'en sert.)
         public bool MarcherEnVille(Vector3 but, bool courir = false)
         {
             but.y = transform.position.y;
             Corps.Precis = false;
             Corps.Courir(courir);
-            var reseau = ReseauRoutier.Charge;
-            bool trouve = Chemin.Trouver(transform.position, but, 0.35f, new[] { transform }, chemin, reseau ? reseau.CoutPieton : null);
-            if (!trouve) { chemin.Clear(); chemin.Add(but); }
-            Corps.SuivreChemin(chemin);
-            return trouve;
+            rechercheEnAttente = false;
+            if (imageDeRecherche == Time.frameCount) { MemoriserLaRecherche(but, true); return true; }
+            return Chercher(but, true);
         }
 
         public void Regarder(Vector3 point)

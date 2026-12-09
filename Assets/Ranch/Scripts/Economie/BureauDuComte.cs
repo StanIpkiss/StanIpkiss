@@ -104,17 +104,8 @@ namespace Ranch
         {
             var r = Reglages;
             if (!r || string.IsNullOrEmpty(r.lieuBureauComte)) return null;
-            Transform trouve = null;
-            int profondeur = int.MaxValue;
-            string cherche = r.lieuBureauComte.ToLowerInvariant();
-            foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
-            {
-                if (!t.name.ToLowerInvariant().Contains(cherche)) continue;
-                int p = 0;
-                for (var x = t.parent; x; x = x.parent) p++;
-                if (p < profondeur) { profondeur = p; trouve = t; }
-            }
-            return trouve;
+            // (2026-12-09) la recherche commune, qui retient le lieu trouvé (elle se faisait plusieurs fois par image dans [F8])
+            return CommandesOeufs.Lieu(r.lieuBureauComte);
         }
 
         void PoserEmploye()
@@ -145,17 +136,48 @@ namespace Ranch
             if (Time.time < prochainRegard) return;
             prochainRegard = Time.time + 2f;
             var r = Reglages;
-            if (!r || r.clientsOeufs == null || !CommandesOeufs.Instance) return;
+            if (!r) return;
             float renommee = Renommee.ValeurDe(null);
-            foreach (var c in r.clientsOeufs)
-            {
-                if (c == null || string.IsNullOrEmpty(c.permisRequis) || A(c.permisRequis) || renommee < c.renommeeRequise) continue;
-                string cle = $"{PrefixeMessage}{c.nom}|{c.permisRequis}";
-                if (TelephoneJoueur.Recu(cle)) continue;
-                if (!CommandesOeufs.OuLivrer(c, out _, out _)) continue;
-                if (TelephoneJoueur.Recevoir(cle))
-                    CommandesOeufs.NoterJournal($"{c.nom} écrit : il attend le « {c.permisRequis} » (renommée {renommee:0} ≥ {c.renommeeRequise:0})");
-            }
+            if (r.clientsOeufs != null && CommandesOeufs.Instance)
+                foreach (var c in r.clientsOeufs)
+                {
+                    if (c == null || !AttendSonPermis(c.permisRequis, c.renommeeRequise, renommee)) continue;
+                    string cle = $"{PrefixeMessage}{c.nom}|{c.permisRequis}";
+                    if (TelephoneJoueur.Recu(cle)) continue;
+                    if (!CommandesOeufs.OuLivrer(c, out _, out _)) continue;
+                    if (TelephoneJoueur.Recevoir(cle))
+                        CommandesOeufs.NoterJournal($"{c.nom} écrit : il attend le « {c.permisRequis} » (renommée {renommee:0} ≥ {c.renommeeRequise:0})");
+                }
+            // (2026-12-09, Benjamin : « à chaque permis, on puisse débloquer la possibilité de vendre des bêtes ») : les acheteurs de bêtes
+            // aussi écrivent (une 3e part « betes » dans la clé : leurs bulles parlent des bêtes)
+            if (r.clientsBetes != null && CommandesBetes.Ouvertes)   // (pas avant le premier pâturage acheté)
+                foreach (var c in r.clientsBetes)
+                {
+                    if (c == null || !AttendSonPermis(c.permisRequis, c.renommeeRequise, renommee)) continue;
+                    string cle = $"{PrefixeMessage}{c.nom}|{c.permisRequis}|betes";
+                    if (TelephoneJoueur.Recu(cle)) continue;
+                    if (TelephoneJoueur.Recevoir(cle))
+                        CommandesOeufs.NoterJournal($"{c.nom} écrit : il attend le « {c.permisRequis} » pour acheter des bêtes (renommée {renommee:0})");
+                }
+            // (2026-12-09) les acheteurs de chevaux aussi, quand le joueur a un cheval à lui (une 3e part « chevaux » dans la clé)
+            if (r.clientsChevaux != null && CommandesChevaux.Instance && CommandesChevaux.JoueurAUnCheval())
+                foreach (var c in r.clientsChevaux)
+                {
+                    if (c == null || !AttendSonPermis(c.permisRequis, c.renommeeRequise, renommee)) continue;
+                    string cle = $"{PrefixeMessage}{c.nom}|{c.permisRequis}|chevaux";
+                    if (TelephoneJoueur.Recu(cle)) continue;
+                    if (TelephoneJoueur.Recevoir(cle))
+                        CommandesOeufs.NoterJournal($"{c.nom} écrit : il attend le « {c.permisRequis} » pour acheter des chevaux (renommée {renommee:0})");
+                }
+        }
+
+        // Le client a besoin d'un permis qui manque, et le joueur a la renommée du client ET celle que le comté exige pour le délivrer
+        // (sinon il écrirait d'aller au bureau, qui refuserait).
+        static bool AttendSonPermis(string permis, float renommeeClient, float renommee)
+        {
+            if (string.IsNullOrEmpty(permis) || A(permis) || renommee < renommeeClient) return false;
+            var p = Regle(permis);
+            return p != null && renommee >= p.renommeeRequise;
         }
 
         const string PrefixeMessage = "permisclient|";
@@ -167,7 +189,12 @@ namespace Ranch
             var v = cle.Substring(PrefixeMessage.Length).Split('|');
             if (v.Length < 2) return;
             string permis = Langue.T(v[1]);
-            bulles.Add(Langue.T($"Bonjour. On a entendu parler de vos œufs, on aimerait vous en commander. Mais il nous faut votre {permis}, c'est la loi."));
+            if (v.Length >= 3 && v[2] == "betes")
+                bulles.Add(Langue.T($"Bonjour. On a entendu parler de vos bêtes, on aimerait vous en acheter. Mais il nous faut votre {permis}, c'est la loi."));
+            else if (v.Length >= 3 && v[2] == "chevaux")
+                bulles.Add(Langue.T($"Bonjour. On a entendu parler de vos chevaux, on aimerait vous en acheter. Mais il nous faut votre {permis}, c'est la loi."));
+            else
+                bulles.Add(Langue.T($"Bonjour. On a entendu parler de vos œufs, on aimerait vous en commander. Mais il nous faut votre {permis}, c'est la loi."));
             bulles.Add(Langue.T("Ça se demande au bureau du comté."));
         }
 

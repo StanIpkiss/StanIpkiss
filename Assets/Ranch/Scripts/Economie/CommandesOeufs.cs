@@ -177,21 +177,56 @@ namespace Ranch
                 regard = proche.position;
                 return true;
             }
-            // un objet de la carte dont le nom contient le lieu (le moins profond : le bâtiment, pas un de ses morceaux)
-            Transform trouve = null;
-            int profondeur = int.MaxValue;
-            string cherche = c.lieu.ToLowerInvariant();
-            foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
-            {
-                if (!t.name.ToLowerInvariant().Contains(cherche)) continue;
-                int p = 0;
-                for (var x = t.parent; x; x = x.parent) p++;
-                if (p < profondeur) { profondeur = p; trouve = t; }
-            }
+            var trouve = Lieu(c.lieu);
             if (!trouve) return false;
             point = PatrouilleClan.Trottoir(trouve.position);
             regard = trouve.position;
             return true;
+        }
+
+        // ───── LE LIEU D'UN CLIENT dans la carte : l'objet dont le nom contient ce lieu (le moins profond : le bâtiment, pas un de ses
+        // morceaux). (2026-12-09, Benjamin : « ça bug encore trop à cause des messages ») La recherche parcourt TOUS les objets de la carte
+        // (pics de 30 à 40 ms, Docs/Performances.md) et se faisait à chaque offre POUR CHAQUE CLIENT (Destinataires), toutes les 2 s au
+        // bureau du comté, plusieurs fois par image dans [F8] : un lieu trouvé est retenu (tant que l'objet existe) ; un lieu introuvable
+        // n'est recherché de nouveau qu'à une nouvelle scène ou au bout de `RechercheIntrouvable` s. ─────
+        const float RechercheIntrouvable = 60f;
+        static readonly Dictionary<string, Transform> lieux = new Dictionary<string, Transform>();
+        static readonly Dictionary<string, float> lieuxIntrouvables = new Dictionary<string, float>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void BrancherLieux()
+        {
+            OublierLieux();
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= SceneChargee;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += SceneChargee;
+        }
+
+        static void SceneChargee(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) => OublierLieux();
+
+        static void OublierLieux()
+        {
+            lieux.Clear();
+            lieuxIntrouvables.Clear();
+        }
+
+        public static Transform Lieu(string lieu)
+        {
+            if (string.IsNullOrEmpty(lieu)) return null;
+            if (lieux.TryGetValue(lieu, out var connu) && connu) return connu;
+            if (lieuxIntrouvables.TryGetValue(lieu, out float jusqua) && Time.unscaledTime < jusqua) return null;
+            Transform trouve = null;
+            int profondeur = int.MaxValue;
+            string cherche = lieu.ToLowerInvariant();
+            foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            {
+                if (t.name.IndexOf(cherche, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                int p = 0;
+                for (var x = t.parent; x; x = x.parent) p++;
+                if (p < profondeur) { profondeur = p; trouve = t; }
+            }
+            if (trouve) { lieux[lieu] = trouve; lieuxIntrouvables.Remove(lieu); }
+            else { lieux.Remove(lieu); lieuxIntrouvables[lieu] = Time.unscaledTime + RechercheIntrouvable; }
+            return trouve;
         }
 
         // ───── LES HABITANTS (2026-12-04) : un client « @quartier » = chaque maison du quartier résidentiel (sauf celle de la voisine), une
@@ -257,17 +292,7 @@ namespace Ranch
                     if (lot && (!proche || Vector3.Distance(lot.position, depuis) < Vector3.Distance(proche.position, depuis))) proche = lot;
                 return proche;
             }
-            Transform trouve = null;
-            int profondeur = int.MaxValue;
-            string cherche = c.lieu.ToLowerInvariant();
-            foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
-            {
-                if (!t.name.ToLowerInvariant().Contains(cherche)) continue;
-                int p = 0;
-                for (var x = t.parent; x; x = x.parent) p++;
-                if (p < profondeur) { profondeur = p; trouve = t; }
-            }
-            return trouve;
+            return Lieu(c.lieu);
         }
 
         public static bool EntreeArriere(ReglagesRanch.ClientOeufs c, out Vector3 point, out string comment)

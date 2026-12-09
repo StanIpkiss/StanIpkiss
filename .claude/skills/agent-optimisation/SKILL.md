@@ -4,7 +4,7 @@ description: Cherche des optimisations de performance invisibles pour le joueur 
 disable-model-invocation: true
 ---
 
-Tu mènes une optimisation en deux phases. Ne saute jamais la phase 2.
+Tu mènes une optimisation en deux phases. Ne passe jamais à la phase 2 sans la réponse de l'utilisateur.
 
 ## Phase 1 : rapport (aucune modification)
 
@@ -26,7 +26,7 @@ Tu mènes une optimisation en deux phases. Ne saute jamais la phase 2.
 - Applique uniquement les points explicitement validés (via l'agent `optimiseur` en lui donnant la liste exacte, ou directement).
 - Relis chaque fichier avant de le modifier ; si le code a changé depuis le rapport, signale-le au lieu de forcer.
 - Aucun changement de réglage, de scène, de prefab ou de visuel sans validation explicite du point concerné.
-- Vérification rapide : compilation, puis un seul test Unity ciblé sur le système modifié. Donne le résultat réel.
+- Vérification rapide : compilation ; Benjamin teste ensuite en jeu. Donne le résultat réel de la compilation.
 - Mets à jour la fiche `Docs/` des systèmes dont le fonctionnement a changé (avec la date « Relu le »).
 - Termine par la liste de ce qui a été modifié et de ce qui a été ignoré, avec la raison.
 - Ne commite rien toi-même : propose à l'utilisateur de commiter s'il est satisfait.

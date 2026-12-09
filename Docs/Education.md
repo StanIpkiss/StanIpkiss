@@ -1,6 +1,6 @@
 # Éducation des chevaux : compétences de compétition et de particulier
 
-Relu le 2026-12-02 (audit : vente refusée d'un cheval sellé, cheval vendu retiré au chargement, gardes des séances communes `RefusCommun`) ; 2026-11-17 (objectif unique de la séance de la corde) ; avant : 2026-11-12
+Relu le 2026-12-09 (missions de chevaux codées) ; 2026-12-02 (audit : vente refusée d'un cheval sellé, cheval vendu retiré au chargement, gardes des séances communes `RefusCommun`) ; 2026-11-17 (objectif unique de la séance de la corde) ; avant : 2026-11-12
 
 Voir aussi : `Elevage.md` (du sauvage au cheval monté : approche, rodéo, licol, longe, races), `Peur.md` (désensibilisation, peur en jeu), `Chevaux.md` (le cheval, l'écurie, les soins), `MiniJeux.md`.
 
@@ -134,6 +134,47 @@ Frein d'urgence (un veau coupe la route), bulle à pied (à la longe, le faire r
 
 ## Centre équestre (rien de codé)
 Filtrage des aides (ignore les ordres maladroits), parasites (ignore les gestes du cavalier), file indienne (garde son rang), polyvalence.
+
+## Missions de chevaux (codé le 2026-12-09, à essayer)
+
+**Le code** (`Economie/CommandesChevaux.cs`, comme `CommandesBetes`) :
+- Clients `ReglagesRanch.clientsChevaux` : « Le ranch du fleuve » et « Le ranch des Reed » (spécialité particulier ; on vend à
+  **l'éleveur de leur ranch**, posé à l'enclos de livraison des bêtes : `lieu` = nom du client des bêtes) et « L'acheteur de
+  compétition » (`@competition` : l'acheteur de chevaux de compétition de la carte). Tous demandent le **« Permis pour les chevaux »**
+  (1 500 $, renommée 40, dans `permisVente`). Le centre équestre n'est pas branché (rien dans la carte).
+- La demande, **un cheval** : 1★ au moins une compétence, n'importe laquelle (les 6) ; 2★ en plus sa race (une fois sur deux) OU une
+  compétence précise de la spécialité du client ; 3★ sa race + les 3 compétences de la spécialité + en pleine forme
+  (`etatPleineFormeCheval` 0,9 : l'état de `AcheteurChevaux.Etat`, jauges et pelage brossé).
+- Le prix, fixé à l'offre : `max(prix de la race chez l'éleveur — de toutes les races si elle n'est pas demandée —, (prixBaseChevalVendu
+  + compétences demandées × prixParCompetence) × facteurEtatCheval.y)` × `bonusChevauxParEtoiles` (1,15 / 1,25 / 1,40) × palier. Délai
+  `joursChevauxParEtoiles` (1 / 3 / 7 jours). Offres : une de chaque niveau par palier atteint et coché (comme les bêtes), un client =
+  une commande à la fois ; `heuresPourAccepterChevaux` 6 h, `heuresEntreCommandesChevaux` 3 h ; renommée +4 / −2 (comme les bêtes,
+  pas fixés avec Benjamin).
+- Livrer : amener le cheval à moins de `rayonAcheteurChevaux` (30 m) du client (à la longe, ou dans le van garé là), lui parler, « sa
+  boutique » : groupe **« Commande »**, chaque cheval amené au prix de la commande, grisé avec la raison s'il ne convient pas. Vendu :
+  payé, commande réussie. L'éleveur d'un ranch ouvre cette vente (`EleveurAcheteur.OuvrirVente` : un `AcheteurChevaux` « commandes
+  seulement » posé sur lui) quand on n'a pas amené de bovin.
+- Téléphone : cartes dans l'appli « Commandes » ; un client qui s'ouvre écrit ; un client qui attend le permis l'écrit (`BureauDuComte`,
+  seulement si le joueur a un cheval). Sauvé : `Partie.commandesChevaux`. Journal `Logs/Tests/commandes_chevaux.txt`. [F8] > Vendre >
+  Missions. Essai : « TOUT LANCER : les missions de chevaux (carte de debug) » : achète le « Ranch de la prairie » (135 × 130 m) et y
+  pose, comme au PC, une écurie (chevaux d'essai dans les box, râteliers et bacs pleins), une carrière et une grange pleine de foin,
+  sur les places les plus plates ; van garé à la route la plus proche ; relancé sur une partie sauvée, ne repose rien.
+
+Validé par Benjamin le 2026-12-09 :
+- Comme les missions de bêtes : ouvertes par un **permis pour les chevaux** (« similaire aux autres permis ») ; sans permis, la vente
+  directe aux deux acheteurs reste ouverte.
+- **Les étoiles = la précision de la demande** : 1★ « juste une compétence, n'importe laquelle » (2026-12-09 ; avant : n'importe quel
+  cheval, mais acheter puis revendre tout de suite rapportait sans dresser) ; 2★ une précision en plus
+  (« une race spécifique », « un cheval avec une compétence ») ; « plus on monte, plus c'est précis, il demande plus de choses ».
+- Le nombre de chevaux reste petit au début (4 box, un cheval demande du temps : « on peut pas demander direct 10 chevaux »).
+- **Les clients, pour l'instant** : les ranchs voisins (« quelqu'un qui a un terrain avec des chevaux » : ranch du fleuve, Reed),
+  **un centre équestre à côté de l'école** (sa « zone avec les chevaux », rien n'existe encore) et l'acheteur de compétition. Pas les
+  habitants du quartier (« que des petites maisons, aucune place pour un cheval »).
+- **Chiffres** (tableau Google « equilibrage_ranch », onglet **« Chevaux »**, créé le 2026-12-09 ; codés tels quels) :
+  valeur du cheval en mission = le plus haut de son prix d'achat (sa race) et de sa vente directe ; prix = valeur × bonus 1,15 / 1,25 /
+  1,40 (1★ / 2★ / 3★) × prix du palier ; délais 1 / 3 / 7 jours ; 1 cheval par mission ; permis 1 500 $, renommée 40. Règle de
+  Benjamin : une mission ne fait jamais perdre d'argent par rapport à l'achat (« plus que le prix d'achat, un peu plus quand même »).
+- À décider : quand on demande plus d'un cheval, le détail du 3★, prix et chiffres du permis.
 
 ## Reste à faire / à décider
 
