@@ -22,6 +22,13 @@ namespace Ranch
         [SerializeField] bool ombres = true;
         [Tooltip("La canopée (cônes et nappe) disparaît au-delà de tant de mètres de la caméra.")]
         [SerializeField, Min(100f)] float distanceCanopee = 2500f;
+        // (2026-12-09, Benjamin : « les LOD des arbres changent vite alors qu'on est proche, faut faire attention ») Les seuils des prefabs
+        // (0,3 / 0,1) faisaient passer un sapin au niveau simplifié dès 26 à 47 m (biais 2). Les changements de niveau sont repoussés d'autant
+        // (la disparition au loin ne bouge pas) : 2 = un sapin reste détaillé jusqu'à 50 à 95 m. Plus haut : plus beau de près, un peu plus cher.
+        [Tooltip("Repousse les changements de niveau de détail des sapins (1 = les seuils du prefab ; 2 = deux fois plus loin). La disparition au loin ne change pas.")]
+        [SerializeField, Range(1f, 4f)] float eloignementDetail = 2f;
+        [Tooltip("Marge avant de repasser à un niveau plus simple (0,15 = 15 % plus loin que le seuil) : un sapin à la limite ne clignote plus entre deux niveaux.")]
+        [SerializeField, Range(0f, 0.5f)] float margeDetail = 0.15f;
 
         const int ParDessin = 1023;
 
@@ -43,7 +50,11 @@ namespace Ranch
             public float taille;                         // taille du sapin le plus grand de la case (m) : décide du niveau, comme son LODGroup
             public float[] seuils;                       // seuils de la sorte (hauteur relative à l'écran), décroissants
             public (int lot, Matrix4x4[] matrices)[][] niveaux;
+            public int niveauJeu = -1;                   // le niveau montré à la caméra du jeu (la marge avant de simplifier part de lui)
         }
+
+        // Le seuil du niveau n : repoussé par eloignementDetail, sauf le dernier (la disparition au loin, inchangée).
+        float Seuil(float[] seuils, int n) => n < seuils.Length - 1 ? seuils[n] / eloignementDetail : seuils[n];
 
         class CaseCanopee
         {
@@ -292,7 +303,14 @@ namespace Ranch
                 float relative = c.taille / (d * k);
                 int niveau = -1;
                 for (int n = 0; n < c.seuils.Length; n++)
-                    if (relative >= c.seuils[n]) { niveau = n; break; }
+                    if (relative >= Seuil(c.seuils, n)) { niveau = n; break; }
+                // (2026-12-09) la caméra du jeu : on ne simplifie qu'une fois nettement passé le seuil (plus de va-et-vient à la limite)
+                if (camera.cameraType == CameraType.Game)
+                {
+                    int avant = c.niveauJeu;
+                    if (avant >= 0 && (niveau < 0 || niveau > avant) && relative * (1f + margeDetail) >= Seuil(c.seuils, avant)) niveau = avant;
+                    c.niveauJeu = niveau;
+                }
                 if (niveau < 0) continue;                       // plus petit que le dernier seuil : le vrai sapin aurait disparu aussi
                 foreach (var (lot, matrices) in c.niveaux[niveau]) Ajouter(lot, matrices);
             }

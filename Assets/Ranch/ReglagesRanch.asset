@@ -22,7 +22,7 @@ MonoBehaviour:
   faimDepart: 80
   santeDepart: 100
   multiplicateurCroissanceVeau: 3
-  secondesParMois: 60
+  secondesParMois: 120
   seuilSoif: 60
   seuilAppelEau: 85
   seuilFaim: 60
@@ -287,7 +287,7 @@ MonoBehaviour:
   prixBrouetteMoyenne: 150
   prixQuad: 3500
   prixGrandRatelier: 250
-  prixRemorqueBetail: 2500
+  prixRemorqueBetail: 1000
   prixLasso: 120
   prixPanier: 10
   prixSelle: 800
@@ -522,9 +522,9 @@ MonoBehaviour:
   - 500
   renommeeSans1Etoile: 40
   heuresPreparationParEtoiles:
-  - 2
-  - 1.5
-  - 1
+  - 6
+  - 4
+  - 3
   margeTrajetParEtoiles:
   - 4
   - 2.5
@@ -559,8 +559,8 @@ MonoBehaviour:
     permisRequis: Permis de vente alimentaire
     demandes:
     - etoiles: 1
-      nomUne: "b\xEAte adulte"
-      nomPlusieurs: "b\xEAtes adultes"
+      nomUne: "vache ou taureau"
+      nomPlusieurs: "vaches ou taureaux"
       quantite: {x: 1, y: 2}
       sexe: 0
       ageMois: {x: 4, y: 1000}
@@ -569,8 +569,8 @@ MonoBehaviour:
       qualiteMin: 0
       prixParBete: 650
     - etoiles: 2
-      nomUne: "b\xEAte de plus de 450 kg"
-      nomPlusieurs: "b\xEAtes de plus de 450 kg"
+      nomUne: "vache ou taureau"
+      nomPlusieurs: "vaches ou taureaux"
       quantite: {x: 2, y: 3}
       sexe: 0
       ageMois: {x: 4, y: 1000}
@@ -579,8 +579,8 @@ MonoBehaviour:
       qualiteMin: 0
       prixParBete: 750
     - etoiles: 3
-      nomUne: "bête de plus de 500 kg"
-      nomPlusieurs: "bêtes de plus de 500 kg"
+      nomUne: "vache ou taureau"
+      nomPlusieurs: "vaches ou taureaux"
       quantite: {x: 4, y: 4}
       sexe: 0
       ageMois: {x: 4, y: 1000}
@@ -595,8 +595,8 @@ MonoBehaviour:
     permisRequis: Permis de vente alimentaire
     demandes:
     - etoiles: 2
-      nomUne: "b\xEAte de boucherie"
-      nomPlusieurs: "b\xEAtes de boucherie"
+      nomUne: "vache ou taureau"
+      nomPlusieurs: "vaches ou taureaux"
       quantite: {x: 1, y: 1}
       sexe: 0
       ageMois: {x: 18, y: 24}
@@ -605,8 +605,8 @@ MonoBehaviour:
       qualiteMin: 70
       prixParBete: 1500
     - etoiles: 3
-      nomUne: "b\xEAte d'exception"
-      nomPlusieurs: "b\xEAtes d'exception"
+      nomUne: "vache ou taureau"
+      nomPlusieurs: "vaches ou taureaux"
       quantite: {x: 2, y: 2}
       sexe: 0
       ageMois: {x: 20, y: 22}
@@ -621,8 +621,8 @@ MonoBehaviour:
     permisRequis: Permis de vente alimentaire
     demandes:
     - etoiles: 1
-      nomUne: "veau sevr\xE9"
-      nomPlusieurs: "veaux sevr\xE9s"
+      nomUne: veau
+      nomPlusieurs: veaux
       quantite: {x: 2, y: 2}
       sexe: 0
       ageMois: {x: 6, y: 10}
@@ -631,8 +631,8 @@ MonoBehaviour:
       qualiteMin: 0
       prixParBete: 600
     - etoiles: 2
-      nomUne: "veau sevr\xE9"
-      nomPlusieurs: "veaux sevr\xE9s"
+      nomUne: veau
+      nomPlusieurs: veaux
       quantite: {x: 3, y: 4}
       sexe: 0
       ageMois: {x: 6, y: 10}
@@ -641,8 +641,8 @@ MonoBehaviour:
       qualiteMin: 0
       prixParBete: 650
     - etoiles: 3
-      nomUne: "veau sevr\xE9 en bonne sant\xE9"
-      nomPlusieurs: "veaux sevr\xE9s en bonne sant\xE9"
+      nomUne: veau
+      nomPlusieurs: veaux
       quantite: {x: 5, y: 6}
       sexe: 0
       ageMois: {x: 6, y: 10}
@@ -657,8 +657,8 @@ MonoBehaviour:
     permisRequis: Permis de vente alimentaire
     demandes:
     - etoiles: 1
-      nomUne: vache
-      nomPlusieurs: vaches
+      nomUne: vache adulte
+      nomPlusieurs: vaches adultes
       quantite: {x: 1, y: 1}
       sexe: 2
       ageMois: {x: 24, y: 1000}
@@ -667,8 +667,8 @@ MonoBehaviour:
       qualiteMin: 0
       prixParBete: 1300
     - etoiles: 2
-      nomUne: "g\xE9nisse"
-      nomPlusieurs: "g\xE9nisses"
+      nomUne: jeune vache
+      nomPlusieurs: jeunes vaches
       quantite: {x: 2, y: 2}
       sexe: 2
       ageMois: {x: 12, y: 24}
@@ -677,8 +677,8 @@ MonoBehaviour:
       qualiteMin: 50
       prixParBete: 1700
     - etoiles: 3
-      nomUne: taureau reproducteur
-      nomPlusieurs: taureaux reproducteurs
+      nomUne: taureau adulte
+      nomPlusieurs: taureaux adultes
       quantite: {x: 1, y: 1}
       sexe: 1
       ageMois: {x: 24, y: 1000}
@@ -713,8 +713,8 @@ MonoBehaviour:
       qualiteMin: 0
       prixParBete: 2200
     - etoiles: 3
-      nomUne: "génisse"
-      nomPlusieurs: "génisses"
+      nomUne: jeune vache
+      nomPlusieurs: jeunes vaches
       quantite: {x: 2, y: 2}
       sexe: 2
       ageMois: {x: 12, y: 24}
@@ -807,7 +807,7 @@ MonoBehaviour:
   joursEntrePrimes: 2
   renommeePalierBas: 30
   renommeePalierHaut: 70
-  majorationStatutBas: 0.3
+  majorationStatutBas: 0
   remiseStatutHaut: 0.2
   chanceNegociationBas: {x: 0.5, y: 0.15}
   chanceNegociationMoyen: {x: 0.8, y: 0.45}

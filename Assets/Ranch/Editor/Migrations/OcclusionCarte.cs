@@ -10,9 +10,11 @@ namespace Ranch.Editeur
     // bâtiment est quand même dessiné »). Sur la scène ouverte (la carte principale, puis la carte de debug) :
     // 1. une copie de la scène part dans Sauvegardes/ ;
     // 2. les objets FIXES sont marqués « Occludee Static » (cachables) et, parmi eux, les gros objets opaques « Occluder Static » (ceux
-    //    qui cachent : murs, bâtiments, rochers) ; le relief aussi cache (les collines) ;
+    //    qui cachent : bâtiments, gros rochers) ;
     //    ne sont JAMAIS marqués : ce qui bouge ou s'ouvre (portes, barrières, fenêtres, pièces de véhicules, objets qu'on prend ou qu'on
     //    déplace, bêtes, PNJ, tout ce qui a un Rigidbody ou un Animator), les maillages animés, les interfaces ; ni le verre (transparent) ;
+    //    (2e version, 2026-12-09 : la 1re faisait 188 Mo de données pour un gain « sans plus ») seuls les objets de 8 m et plus cachent,
+    //    le relief ne cache plus, cellules de 25 m et trous de 1 m ;
     // 3. Unity calcule l'occlusion en arrière-plan (l'éditeur reste utilisable ; plusieurs minutes sur la carte) ; à la fin, la scène est
     //    enregistrée et le bilan écrit dans Logs/Tests/occlusion.txt.
     // Rien ne change à l'image : un objet n'est plus dessiné que s'il est entièrement caché. Les objets qui bougent sont cachés aussi
@@ -22,7 +24,8 @@ namespace Ranch.Editeur
     {
         const string Journal = "Logs/Tests/occlusion.txt";
         // Un objet qui cache : au moins deux côtés de cette taille (un mur, un bâtiment ; pas une clôture ni un poteau).
-        const float CoteOccultant = 3f;
+        // (2026-12-09, 2e version : 3 m faisait 5 243 objets qui cachent et 188 Mo de données) : un bâtiment, pas un mur de jardin.
+        const float CoteOccultant = 8f;
 
         static string bilan;
         static double debut;
@@ -49,14 +52,18 @@ namespace Ranch.Editeur
                     if (!r.enabled || Bouge(r.transform)) { refuses++; continue; }
                     var drapeaux = GameObjectUtility.GetStaticEditorFlags(r.gameObject);
                     var voulus = drapeaux | StaticEditorFlags.OccludeeStatic;
+                    // (2026-12-09, 2e version) seuls les gros objets cachent ; un objet marqué par la 1re version et trop petit ne cache plus
                     if (Occultant(r)) { voulus |= StaticEditorFlags.OccluderStatic; occultants++; }
+                    else voulus &= ~StaticEditorFlags.OccluderStatic;
                     cachables++;
                     if (voulus != drapeaux) GameObjectUtility.SetStaticEditorFlags(r.gameObject, voulus);
                 }
+                // (2026-12-09, 2e version) le relief ne cache plus : à l'échelle de la vallée, il faisait l'essentiel des 188 Mo de données
+                // (1re version : 4,4 min de calcul, 188 Mo, « correct mais sans plus » en jeu). La marque posée par la 1re version est retirée.
                 foreach (var t in racine.GetComponentsInChildren<Terrain>(false))
                 {
                     var drapeaux = GameObjectUtility.GetStaticEditorFlags(t.gameObject);
-                    var voulus = drapeaux | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic;
+                    var voulus = drapeaux & ~StaticEditorFlags.OccluderStatic;
                     if (voulus != drapeaux) GameObjectUtility.SetStaticEditorFlags(t.gameObject, voulus);
                     terrains++;
                 }
@@ -64,14 +71,14 @@ namespace Ranch.Editeur
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
 
-            // Une grande carte ouverte : des cellules un peu plus grosses que les valeurs de Unity (5 m ; trous de 0,25 m), sinon le calcul
-            // dure des heures pour un gain nul (un objet de moins de 10 m ne cache presque rien à l'échelle de la vallée).
-            StaticOcclusionCulling.smallestOccluder = 10f;
-            StaticOcclusionCulling.smallestHole = 0.5f;
+            // (2026-12-09, 2e version) des cellules grossières pour une grande carte ouverte : les données restent petites (lues à chaque image
+            // en jeu) ; ce qui cache vraiment, ce sont les bâtiments de la ville, bien plus grands que ça. 1re version : 10 m et 0,5 m (188 Mo).
+            StaticOcclusionCulling.smallestOccluder = 25f;
+            StaticOcclusionCulling.smallestHole = 1f;
             StaticOcclusionCulling.backfaceThreshold = 100f;
 
             bilan = $"Scène : {scene.path}\nCopie d'avant : {copie}\n" +
-                    $"Objets fixes marqués cachables : {cachables} (dont {occultants} qui cachent) ; relief : {terrains} terrain(s) ; " +
+                    $"Objets fixes marqués cachables : {cachables} (dont {occultants} qui cachent) ; relief : {terrains} terrain(s), ne cache pas ; " +
                     $"laissés tels quels (bougent, s'ouvrent, animés, interfaces) : {refuses}\n" +
                     $"Réglages : plus petit objet qui cache {StaticOcclusionCulling.smallestOccluder} m, plus petit trou {StaticOcclusionCulling.smallestHole} m\n";
             debut = EditorApplication.timeSinceStartup;
@@ -96,7 +103,11 @@ namespace Ranch.Editeur
             var t = new StringBuilder();
             t.AppendLine($"Occlusion calculée : {System.DateTime.Now:yyyy-MM-dd HH:mm:ss} ({minutes:0.0} min)");
             t.Append(bilan);
-            t.AppendLine($"Taille des données : {StaticOcclusionCulling.umbraDataSize / 1024f / 1024f:0.0} Mo");
+            // la taille du fichier des données (à côté de la scène, dans le dossier à son nom) : lu par le jeu, et gardé sous 100 Mo pour GitHub
+            string fichier = Path.Combine(Path.GetDirectoryName(scene.path), scene.name, "OcclusionCullingData.asset");
+            float mo = File.Exists(fichier) ? new FileInfo(fichier).Length / 1024f / 1024f : -1f;
+            t.AppendLine(mo >= 0f ? $"Taille des données : {mo:0.0} Mo ({fichier})" : "Taille des données : fichier introuvable");
+            if (mo > 100f) Debug.LogWarning($"Ranch : occlusion : données de {mo:0} Mo, trop grosses pour GitHub (plus de 100 Mo).");
             Directory.CreateDirectory(Path.GetDirectoryName(Journal));
             File.WriteAllText(Journal, t.ToString(), Encoding.UTF8);
             Debug.Log($"Ranch : occlusion calculée en {minutes:0.0} min, scène enregistrée ; {Journal}");

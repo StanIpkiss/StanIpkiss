@@ -283,6 +283,8 @@ namespace Ranch
             // La renommée (0 à 100) ; renommeeSauvee faux = ancienne sauvegarde (on garde la valeur de départ).
             public bool renommeeSauvee;
             public float renommee;
+            // (2026-12-10) les missions réussies du paquet en cours (Renommee.MissionReussie) ; ancienne partie : 0
+            public int missionsDuPaquet;
             // La dette envers les Hill (Dette.Instantane : restant, à payer cette semaine, payé, semaine, retards) ; vide = pas de dette
             // dans la scène, ou ancienne sauvegarde.
             public int[] dette;
@@ -963,6 +965,7 @@ namespace Ranch
                 statutFox = StatutSocial.ValeurDe(joueur, Clan.Fox),
                 renommeeSauvee = true,
                 renommee = Renommee.ValeurDe(joueur),
+                missionsDuPaquet = Renommee.De(joueur) ? Renommee.De(joueur).MissionsDuPaquet : 0,
                 dette = Dette.Instantane(),
                 contratFox = ContratFox.Instantane(),
                 contratFoxOeufs = ContratFox.InstantaneOeufs(),
@@ -1247,7 +1250,7 @@ namespace Ranch
                 statut.Poser(Clan.Fox, partie.statutFox);
             }
             var renommee = partie.renommeeSauvee ? Renommee.De(joueur) : null;
-            if (renommee) renommee.Poser(partie.renommee);
+            if (renommee) { renommee.Poser(partie.renommee); renommee.PoserPaquet(partie.missionsDuPaquet); }
             if (temps && partie.jour > 0) temps.Restaurer(partie.jour, partie.heure);
             // après l'horloge : une sauvegarde d'avant la dette la fait commencer à la semaine du jour sauvé
             Dette.Restaurer(partie.dette);

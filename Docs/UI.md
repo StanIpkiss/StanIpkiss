@@ -76,7 +76,7 @@ Une **photo fixe** (Benjamin : pas une vidéo), tête et encolure de trois quart
 Règle de Benjamin (exception voulue à « aucun texte d'aide ») :
 - **Phrase courte, en gras, à gauche, un peu au-dessus du milieu** (140 px de référence), avec une **case** ; fait : case **cochée** (deux traits verts), texte **vert**, puis fondu (1,4 s + 0,5 s).
 - Un objectif dit **quoi faire, jamais quelle touche**, et c'est un **vrai but** à finir, pas chaque action pour y arriver (refusé : « Poser la couverture », une ligne par pièce ou par étape), jamais un constat ou une explication.
-- API : `Objectifs.Ajouter(clé, texte)`, `Cocher(clé)`, `Retirer(clé)` (effacé sans coche), `Echouer(clé, raison)` (croix rouge, raison en rouge, 2,5 s) ; `Affiche`, `Coche`, `Texte` pour les essais. Créé tout seul (un canvas par-dessus le jeu).
+- API : `Objectifs.Ajouter(clé, texte)` ou `Ajouter(clé, texte, détail)` (2026-12-10, Benjamin : « trop d'informations » sur une ligne ; une **petite ligne grise** de 18 px sous la phrase, la ligne grandit de 22 px ; les missions de bêtes y mettent leurs exigences), `Cocher(clé)`, `Retirer(clé)` (effacé sans coche), `Echouer(clé, raison)` (croix rouge, raison en rouge, 2,5 s) ; `Affiche`, `Coche`, `Texte` pour les essais. Créé tout seul (un canvas par-dessus le jeu).
 - **Tâches suivies** (2026-11-18, Benjamin : « que le joueur puisse gérer ses tâches comme bon lui semble ; chaque tâche doit désigner
   l'endroit dans la boussole avec l'objectif ») : `Placer(clé, point | Transform)` donne son lieu à une tâche (après `Ajouter`) ;
   `Suivre(clé, oui)` / `Suivie(clé)` : le joueur l'allume ou l'éteint dans le téléphone (Tâches). Éteinte : plus écrite à gauche (sans

@@ -6,12 +6,12 @@ namespace Ranch
     // L'ESSAI DE LA PROGRESSION (2026-12-07, Benjamin : « je veux tester, voir l'évolution de chaque étape ; il faut du concret ») :
     // [F8] > Progression (ou le TOUT LANCER « la progression »). Cinq boutons, un par palier de renommée (Inconnu, Un nom, Quelqu'un,
     // Une figure, Le boss) ; un clic met la partie EN COURS dans l'état de cette étape :
-    //  - la renommée au milieu du palier (5, 25, 45, 65, 85), le plafond ignoré pendant l'essai (Renommee.IgnorerPlafond) ;
+    //  - la renommée au milieu du palier (5, 25, 45, 65, 85) ;
     //  - l'argent qu'on a à peu près à cette étape (au moins `Argents`) ;
     //  - les permis que la renommée permet (achetés), les autres retirés ;
     //  - 8 h si on est hors des heures des commandes ; les offres refaites tout de suite (œufs et bêtes) : le téléphone sonne avec
     //    les clients de cette étape.
-    // Puis la liste, en clair, de ce qui est OUVERT et FERMÉ (et pourquoi) : à qui on vend les œufs, les bêtes, les permis, le plafond.
+    // Puis la liste, en clair, de ce qui est OUVERT et FERMÉ (et pourquoi) : à qui on vend les œufs, les bêtes, les permis.
     // La sauvegarde est bloquée jusqu'à la fin du Play (DebugJeu.MarquerUtilise). Journal : Logs/Tests/progression.txt.
     public static class EssaiProgression
     {
@@ -45,8 +45,7 @@ namespace Ranch
             Etape = etape;
             DebugJeu.MarquerUtilise($"progression : étape {etape + 1}");
 
-            // la renommée (le plafond ignoré : on essaie l'étape sans tout acheter)
-            Renommee.IgnorerPlafond = true;
+            // la renommée
             var renommee = Renommee.De(joueur);
             float valeur = Renommees[etape];
             if (renommee) renommee.Poser(valeur);
@@ -173,8 +172,6 @@ namespace Ranch
             if (r.clientsBetes != null)
                 foreach (var c in r.clientsBetes)
                     if (c != null) { string t = LigneBetes(c, renommee, out bool ouvert); Ligne(t, ouvert); }
-            DebugJeu.SousTitre($"PLAFOND DE RENOMMÉE (ce que tu possèdes) : {PlafondRenommee.Valeur:0}{(Renommee.IgnorerPlafond ? " (ignoré pendant l'essai)" : "")}");
-            foreach (var part in PlafondRenommee.Parts) DebugJeu.Note($"   +{part.valeur:0}  {part.quoi}");
         }
 
         // Chaque panier de la scène plein (ceux qu'on porte et les autres).

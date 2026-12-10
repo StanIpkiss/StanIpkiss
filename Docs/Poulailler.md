@@ -7,7 +7,7 @@ nids, une mangeoire, un abreuvoir, un coffre, une barrière, une pancarte), Oeuf
 Mangeoire, MangeoireMoyenne, MangeoireGrande, AbreuvoirPoule (+ Moyen, Grand), BarrierePoulailler.
 Générateurs : `ConstructeurPoules`, `ConstructeurGraines`, `ConstructeurAbreuvoirPoule`,
 `ConstructeurBarrierePoulailler`, `ConstructeurStockage` (coffre).
-Relu le 2026-12-08 (vente au PC) ; 2026-11-18 (poulaillers vendus chez Reed) ; avant : 2026-11-17 (journal du ramassage derrière `journalDebug` ; `Plein` compte les œufs qui couvent, poussin à sa place) ; avant : 2026-11-16.
+Relu le 2026-12-10 (il épouse le relief : voir `Paturage.md` « Sur le relief » ; plus de dalle de béton sous l'enclos) ; 2026-12-08 (vente au PC) ; 2026-11-18 (poulaillers vendus chez Reed) ; avant : 2026-11-17 (journal du ramassage derrière `journalDebug` ; `Plein` compte les œufs qui couvent, poussin à sa place) ; avant : 2026-11-16.
 
 - **Vente** (2026-12-08) : un poulailler acheté se vend au PC (bouton « Vendre ») pour la moitié de son prix, sans poule, sans œuf qui couve, coffre vide ; ses mangeoires et abreuvoirs posés retournent au stock du PC. Voir `Ferme.md` (`Revente`).
 

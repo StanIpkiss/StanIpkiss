@@ -1,6 +1,6 @@
 # Système : les assets d'extérieur (pierres, cactus, sapins, herbe, sols, saisons, vent)
 
-Relu le 2026-12-08 (arbres de la zone en série ; forêt des collines : essai des faux sapins et de la canopée ; le reste relu le 2026-11-12).
+Relu le 2026-12-09 (niveaux de détail des sapins repoussés, marge avant de simplifier) ; 2026-12-08 (arbres de la zone en série ; forêt des collines : essai des faux sapins et de la canopée ; le reste relu le 2026-11-12).
 
 | Quoi | Où |
 |---|---|
@@ -156,6 +156,12 @@ Prefabs et matériaux créés s'ils manquent, **jamais écrasés** (« Ranch > O
 - Abandonné : fusionner les maillages des sapins par carrés (~240 Ko par sapin sur le disque).
 
 ### Arbres de la zone en série (2026-12-08, `Editor/Carte/ArbresZoneEnSerie.cs`, voir `Docs/Performances.md`)
+
+- **Niveaux de détail (2026-12-09, Benjamin : « les LOD des arbres changent vite alors qu'on est proche, faut faire attention »)** :
+  `ForetDesCollines` (zone et collines) repousse les changements de niveau des sapins (`eloignementDetail`, 2 par défaut : un sapin
+  reste détaillé jusqu'à ~50-95 m au lieu de 26-47 m ; la disparition au loin ne bouge pas) et ne simplifie qu'une fois 15 % au-delà du
+  seuil (`margeDetail` : plus de va-et-vient à la limite, caméra du jeu). Réglables dans l'inspecteur de chaque objet ; plus haut = plus
+  beau de près, un peu plus cher. Ne jamais rapprocher ces niveaux pour gagner des images.
 
 - Benjamin : « tu peux optimiser ? » → les arbres de la zone de jeu (tout ce qui reste dans le terrain) dessinés par `ForetDesCollines`,
   comme les sapins du pied des collines : mêmes prefabs, mêmes niveaux de détail, vent, saisons, neige ; cases de 16 m. Les capsules

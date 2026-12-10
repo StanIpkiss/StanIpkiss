@@ -304,7 +304,62 @@ namespace Ranch
 
         void Start()
         {
+            SuivreLeRelief();
             for (int n = 0; n < oeufsAuDepart && !NidsPleins; n++) PoserOeuf(n % nids.Length);
+        }
+
+        // ───── Le relief (2026-12-10, Benjamin : les pâturages « prennent pas la forme du terrain », « aussi les poulaillers ») ─────
+        // Seulement un poulailler qu'on pose (Deplacable) : le grillage (poteaux, fils, murs invisibles) suit le sol ; la cabane se pose à
+        // la hauteur du sol sous son milieu, ses murs descendent jusqu'au sol le plus bas (ils s'enfoncent du côté haut), ses nids sont
+        // posés au sol ; la mangeoire, l'abreuvoir, la pancarte au sol ; la barrière à la hauteur moyenne de ses deux bouts. Voir SuiviRelief.
+        SuiviRelief relief;
+
+        public void SuivreLeRelief()
+        {
+            if (!Application.isPlaying || !GetComponent<Deplacable>()) return;
+            relief ??= new SuiviRelief(transform);
+            relief.Remettre();
+            float base_ = transform.position.y;
+            var enfants = new List<Transform>();
+            foreach (Transform enfant in transform) enfants.Add(enfant);
+            Transform cabane = enfants.Find(e => e.name == "Cabane");
+            float montee = 0f;
+            if (cabane)
+            {
+                // le milieu de la cabane : entre ses deux murs de côté (sinon son mur du fond)
+                var murs = new List<Transform>();
+                foreach (Transform morceau in cabane) if (morceau.name == "MurCote" || morceau.name == "MurFond") murs.Add(morceau);
+                var cotes = murs.FindAll(m => m.name == "MurCote");
+                Vector3 milieu = cotes.Count == 2 ? (cotes[0].position + cotes[1].position) / 2f : murs.Count > 0 ? murs[0].position : cabane.position;
+                montee = relief.Sol(milieu) - base_;
+                relief.Monter(cabane, montee);
+                foreach (var mur in murs) relief.PiedAuSol(mur, 0.1f);
+                float baseCabane = base_ + montee;
+                foreach (Transform morceau in cabane)
+                    if (morceau.name == "Paille" || morceau.name == "Nid") relief.AuSol(morceau, baseCabane);
+            }
+            foreach (var enfant in enfants)
+            {
+                if (enfant == cabane) continue;
+                if (enfant.name == "Grillage")
+                {
+                    var morceaux = new List<Transform>();
+                    foreach (Transform morceau in enfant) morceaux.Add(morceau);
+                    foreach (var morceau in morceaux)
+                    {
+                        if (morceau.name == "Poteau") relief.Poteau(morceau, 0.15f);
+                        else if (morceau.name == "Fil") relief.Lisse(morceau, Mathf.Max(1, Mathf.CeilToInt(morceau.localScale.z / 1.5f)));
+                        else if (morceau.TryGetComponent<BoxCollider>(out var mur) && !morceau.GetComponent<Renderer>()) relief.Mur(mur, 0.75f);
+                    }
+                    continue;
+                }
+                if (enfant.name == "EmplacementBarriere") relief.BarriereAuSol(enfant, enfant.GetComponentInChildren<Ranch.Barriere>(true));
+                // le coffre est accroché au mur de la cabane : il monte avec elle
+                else if (enfant.name == "EmplacementCoffre") relief.Monter(enfant, montee);
+                else relief.AuSol(enfant, base_);
+            }
+            Physics.SyncTransforms();
+            relief.Journal("poulailler");
         }
 
         void OnEnable() => tous.Add(this);
@@ -556,7 +611,8 @@ namespace Ranch
                 Debug.LogError("Ranch : le poulailler n'a pas de prefab d'œuf au sol (champ « Modele Oeuf Au Sol » vide).", this);
                 return;
             }
-            position.y = transform.position.y;
+            // (2026-12-10) sur le sol sous lui : le poulailler suit le relief (SuiviRelief)
+            position.y = TerrainJeu.Sol(position, transform.position.y);
             Instantiate(modeleOeufAuSol, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
         }
 

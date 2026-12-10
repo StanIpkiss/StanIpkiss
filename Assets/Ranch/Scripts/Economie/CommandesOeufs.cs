@@ -179,9 +179,54 @@ namespace Ranch
             }
             var trouve = Lieu(c.lieu);
             if (!trouve) return false;
-            point = PatrouilleClan.Trottoir(trouve.position);
+            point = DevantLaPorte(trouve, PatrouilleClan.Trottoir(trouve.position));
             regard = trouve.position;
             return true;
+        }
+
+        // (2026-12-10, Benjamin : « mets les points de livraison devant les maisons, que ce soit visible ; si c'est un bâtiment, à la porte
+        // d'entrée ») avant : sur le trottoir le plus proche du centre du bâtiment, parfois loin de l'entrée. Maintenant : devant SA porte
+        // (une PorteMaison, ou un enfant nommé « Porte » / « Door » / « Entree ») la plus proche de la rue ; sans porte, contre la façade
+        // côté rue (visée depuis le trottoir vers le bâtiment) ; sinon le trottoir.
+        static Vector3 DevantLaPorte(Transform batiment, Vector3 trottoir)
+        {
+            Transform porte = null;
+            float meilleure = float.MaxValue;
+            foreach (var t in batiment.GetComponentsInChildren<Transform>())
+            {
+                string n = t.name.ToLowerInvariant();
+                bool estPorte = t.GetComponent<PorteMaison>() || n == "porte" || n.StartsWith("porte_entree") || n.Contains("door") || n.Contains("entree");
+                if (!estPorte || n.Contains("interieur")) continue;
+                float d = Vector3.ProjectOnPlane(t.position - trottoir, Vector3.up).sqrMagnitude;
+                if (d < meilleure) { meilleure = d; porte = t; }
+            }
+            if (porte)
+            {
+                Vector3 versRue = Vector3.ProjectOnPlane(trottoir - porte.position, Vector3.up);
+                Vector3 p = porte.position + (versRue.sqrMagnitude > 0.01f ? versRue.normalized : Vector3.zero) * 1.2f;
+                p.y = TerrainJeu.SolOuRoute(p, trottoir.y);
+                return p;
+            }
+            // contre la façade : du trottoir vers le centre du bâtiment, à hauteur d'homme, le premier mur du bâtiment touché
+            var boite = new Bounds(batiment.position, Vector3.zero);
+            foreach (var r in batiment.GetComponentsInChildren<Renderer>()) boite.Encapsulate(r.bounds);
+            Vector3 depart = trottoir + Vector3.up * 1.2f;
+            Vector3 vers = Vector3.ProjectOnPlane(boite.center - trottoir, Vector3.up);
+            if (vers.sqrMagnitude > 0.01f)
+            {
+                var touches = Physics.RaycastAll(depart, vers.normalized, vers.magnitude + 2f, ~0, QueryTriggerInteraction.Ignore);
+                System.Array.Sort(touches, (a, b) => a.distance.CompareTo(b.distance));
+                foreach (var touche in touches)
+                {
+                    if (!touche.transform.IsChildOf(batiment)) continue;
+                    Vector3 normale = Vector3.ProjectOnPlane(touche.normal, Vector3.up);
+                    if (normale.sqrMagnitude < 0.01f) normale = -vers;
+                    Vector3 p = touche.point + normale.normalized * 1f;
+                    p.y = TerrainJeu.SolOuRoute(p, trottoir.y);
+                    return p;
+                }
+            }
+            return trottoir;
         }
 
         // ───── LE LIEU D'UN CLIENT dans la carte : l'objet dont le nom contient ce lieu (le moins profond : le bâtiment, pas un de ses
@@ -374,6 +419,13 @@ namespace Ranch
             for (int i = etat.commandes.Count - 1; i >= 0; i--)
             {
                 var c = etat.commandes[i];
+                // (2026-12-10) une offre d'une partie d'avant l'heure fixe : son heure de livraison = l'heure de l'offre + son délai
+                if (!c.acceptee && c.echeance <= 0f)
+                {
+                    float delai = c.delai > 0f ? c.delai : 8f;
+                    c.echeance = c.offreJusqua - Reglages.heuresPourAccepter + delai;
+                    c.offreJusqua = Mathf.Min(c.offreJusqua, c.echeance - HeuresTrajet(c.distance));
+                }
                 if (!c.acceptee && maintenant >= c.offreJusqua)
                 {
                     Noter($"offre {c.Etoiles}★ de {c.client} ({c.quantite} œufs) pas acceptée à temps : elle s'en va");
@@ -384,6 +436,7 @@ namespace Ranch
             }
             // la caisse de chaque commande acceptée (posée au chargement aussi)
             foreach (var c in etat.commandes) if (c.acceptee && !caisses.ContainsKey(c.id)) PoserCaisse(c);
+            foreach (var c in etat.commandes) MettreAJourObjectif(c);
             VoirNouveauxClients();
 
             // une nouvelle offre ?
@@ -611,7 +664,8 @@ namespace Ranch
             int quantite = r.OeufsDeMission(etoiles, palier);
             float delai = Par(r.heuresPreparationParEtoiles, etoiles, 1f) + trajet * Par(r.margeTrajetParEtoiles, etoiles, 2f);
             delai = Mathf.Max(1f, Mathf.Round(delai * 4f) / 4f);
-            bool gardee = Random.value < Par(r.chanceGardeeParEtoiles, etoiles, 0f) && r.hommesGardes != null && System.Array.Exists(r.hommesGardes, h => h);
+            // (2026-12-10) plus de commandes gardées par les Hill : « on va retravailler les Hill qui nous barrent la route »
+            bool gardee = false;
             float prix = r.PrixAuPalier(client.prixOeufTroisEtoiles, palier) * Par(r.prixParEtoiles, etoiles, 1f) * (1f + r.bonusPrixParKm * distance / 1000f) * (gardee ? 1f + r.bonusPrixGardee : 1f);
             var commande = new Commande
             {
@@ -621,8 +675,10 @@ namespace Ranch
                 lot = qui.lot,
                 quantite = quantite,
                 prixOeuf = Mathf.Round(prix * 10f) / 10f,
-                offreJusqua = Maintenant + r.heuresPourAccepter,
-                echeance = -1f,
+                // (2026-12-10, Benjamin : « il faut une heure fixe ») l'heure de livraison est FIXÉE dès l'offre (maintenant + le délai) :
+                // accepter tard laisse moins de temps ; l'offre s'en va quand il ne reste plus le temps du trajet
+                echeance = Maintenant + delai,
+                offreJusqua = Mathf.Max(Maintenant + 0.25f, Mathf.Min(Maintenant + r.heuresPourAccepter, Maintenant + delai - trajet)),
                 etoiles = etoiles,
                 distance = distance,
                 delai = delai,
@@ -634,7 +690,7 @@ namespace Ranch
             TelephoneJoueur.Sonner();
             Noter($"OFFRE {Renommee.NomPalier(palier)} {etoiles}★ de {qui.nom}{(qui.lot >= 0 ? $" (maison {qui.lot})" : "")}{(gardee ? " GARDÉE PAR LES HILL" : "")} : " +
                   $"{quantite} œufs en {delai:0.##} h (trajet {trajet:0.##} h, {distance:0} m), à {commande.prixOeuf:0.0} $ (total {commande.Total} $), " +
-                  $"à accepter avant {Temps.FormatHeure(commande.offreJusqua % 24f)}");
+                  $"à livrer avant {Temps.FormatHeure(commande.echeance % 24f)}, à accepter avant {Temps.FormatHeure(commande.offreJusqua % 24f)}");
             return null;
         }
 
@@ -647,7 +703,7 @@ namespace Ranch
             if (c == null || c.acceptee) return;
             c.acceptee = true;
             instance.PlusDOffre(c.Etoiles, c.Palier);
-            c.echeance = instance.Maintenant + (c.delai > 0f ? c.delai : 8f);
+            if (c.echeance <= 0f) c.echeance = instance.Maintenant + (c.delai > 0f ? c.delai : 8f);   // (offre d'une ancienne partie : pas encore d'heure fixée)
             instance.PoserCaisse(c);
             instance.Noter($"ACCEPTÉE : {c.client}, {c.quantite} œufs avant {Temps.FormatHeure(c.echeance % 24f)} (jour {Mathf.FloorToInt(c.echeance / 24f)})");
         }
@@ -666,8 +722,27 @@ namespace Ranch
 
         static string CleObjectif(Commande c) => $"commande_oeufs_{c.id}";
 
+        // (2026-12-10, Benjamin : « combien le joueur a d'œufs sur lui / combien il faut », dans l'objectif à l'écran)
         string TexteObjectif(Commande c) =>
-            string.Format(Langue.T("Livrer {0} œufs : {1}, avant {2}"), c.Reste, Langue.T(c.client), Temps.FormatHeure(c.echeance % 24f));
+            string.Format(Langue.T("Livrer {3}/{0} œufs : {1}, avant {2}"), c.Reste, Langue.T(c.client), Temps.FormatHeure(c.echeance % 24f), OeufsSurLui());
+
+        Mains mainsJoueur;
+        int OeufsSurLui()
+        {
+            if (!mainsJoueur) mainsJoueur = FindAnyObjectByType<Mains>();
+            return ContratFox.OeufsDuJoueur(mainsJoueur);
+        }
+
+        // L'objectif suit les œufs des paniers (chaque seconde) : refait seulement quand son texte change.
+        readonly Dictionary<int, string> textesObjectifs = new Dictionary<int, string>();
+        void MettreAJourObjectif(Commande c)
+        {
+            if (!c.acceptee || c.Reste <= 0 || !caisses.ContainsKey(c.id)) return;
+            string texte = TexteObjectif(c);
+            if (textesObjectifs.TryGetValue(c.id, out var avant) && avant == texte) return;
+            textesObjectifs[c.id] = texte;
+            Objectifs.Ajouter(CleObjectif(c), texte);
+        }
 
         void PoserCaisse(Commande c)
         {
@@ -676,18 +751,10 @@ namespace Ranch
             caisses[c.id] = caisse;
             Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c));
             Objectifs.Placer(CleObjectif(c), caisse.transform);
-            // L'ENTRÉE ARRIÈRE (l'objectif la montre), pour TOUTES les commandes depuis le 2026-12-04 (Benjamin : « je ne veux pas que le
-            // joueur soit notifié des Hill dans les missions » : seulement aux gardées, elle les annonçait)
-            if (EntreeArriere(c, out var arriere, out string comment))
-            {
-                var derriere = PointLivraison.Creer(arriere, regard, c.id);
-                derriere.name += " (arrière)";
-                caissesArriere[c.id] = derriere;
-                Objectifs.Placer(CleObjectif(c), derriere.transform);
-                Noter($"{c.client} : entrée arrière en ({arriere.x:0},{arriere.z:0}), {comment}");
-            }
-            else Noter($"{c.client} : pas d'entrée arrière ({comment})");
-            if (c.gardee) PoserGardes(c, point, regard);
+            Noter($"{c.client} : caisse devant l'entrée en ({point.x:0},{point.z:0})");
+            // (2026-12-10, Benjamin : « tu peux annuler la règle d'un colis derrière un bâtiment et devant ; on va retravailler les Hill qui
+            // nous barrent la route ») plus de caisse à l'entrée arrière ni d'hommes de garde : une seule caisse, devant l'entrée. Une
+            // commande « gardée » d'une ancienne partie se livre comme les autres.
         }
 
         void PoserGardes(Commande c, Vector3 caisse, Vector3 batiment)
@@ -743,15 +810,15 @@ namespace Ranch
 
         void Reussir(Commande c, Mains mains)
         {
-            var r = Reglages;
             Argent.Ajouter(c.Total);
             MenuBoucher.JouerSonVente();
             if (mains && mains.Inventaire) mains.Inventaire.Annoncer(string.Format(Langue.T("+ {0} $ : commande livrée ({1})"), c.Total, Langue.T(c.client)));
-            Renommee.Changer(null, r ? r.renommeeCommandeReussie : 2f);
+            // (2026-12-10) plus de renommée à chaque mission : elle compte dans le paquet (Renommee.MissionReussie)
+            float gain = Renommee.MissionReussie(null);
             etat.reussies++;
             Objectifs.Cocher(CleObjectif(c));
             Finir(c);
-            Noter($"RÉUSSIE : {c.client}, {c.Total} $, renommée +{(r ? r.renommeeCommandeReussie : 2f):0.#}, mission {c.Etoiles}★");
+            Noter($"RÉUSSIE : {c.client}, {c.Total} $, {(gain > 0f ? $"paquet rempli : renommée +{gain:0.#}" : $"paquet {Renommee.Paquet(null)}")}, mission {c.Etoiles}★");
         }
 
         void Rater(Commande c)

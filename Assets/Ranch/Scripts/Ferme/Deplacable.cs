@@ -169,6 +169,8 @@ namespace Ranch
             // Un bâtiment posé ici : l'herbe ne traverse pas ses meshes (un pâturage, lui, garde son herbe).
             if (!paturage) HerbeTerrain.DegagerSous(transform);
             AjusterSocle();
+            // (2026-12-10) un pâturage ou un poulailler épouse le relief de sa nouvelle place (SuiviRelief)
+            if (TryGetComponent<ISuitLeRelief>(out var relief)) relief.SuivreLeRelief();
             // (2026-12-08, Benjamin : « si je suis à l'intérieur et que je déplace la cabane, je reste freeze ») : le corps n'est remis
             // qu'une fois la maison arrivée et son socle refait, posé sur ce qu'il y a sous ses pieds ici, écarté de ce qui le coince.
             if (corpsJoueur)
@@ -240,7 +242,12 @@ namespace Ranch
 
         public void AjusterSocle()
         {
-            if (!Application.isPlaying || GetComponent<Paturage>()) return;
+            // (2026-12-10) ni un poulailler : il épouse le relief comme le pâturage (SuiviRelief), plus de dalle sous tout l'enclos
+            if (!Application.isPlaying || GetComponent<Paturage>() || TryGetComponent<ISuitLeRelief>(out _))
+            {
+                if (socle) socle.gameObject.SetActive(false);
+                return;
+            }
             var e = EmpriseActuelle;
             float bas = float.MaxValue;
             for (int i = 0; i < 4; i++)

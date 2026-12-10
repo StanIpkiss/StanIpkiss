@@ -1,6 +1,6 @@
 # Animaux : bœufs, poules, cervidés, bêtes sauvages
 
-Relu le 2026-12-07 (reproduction lancée par le joueur dans la colonne des actions, plus automatique ; une bête LIVRÉE à un client, `Bovin.Livrer` (CommandesBetes.md) : plus au joueur, ni sauvée ni comptée, ni licol ni lasso, reste dans l'enclos de livraison ; le van : la bête y va seule et sort à reculons ; écart au licol compté jusqu'au bout du corps ; la colonne des actions pour suivre et lâcher, plus de [G]) ; 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-12-10 (rythme de la vente : une ponte par minute, 1 mois de bête = 2 min ; prix des adultes corrigés) ; 2026-12-07 (reproduction lancée par le joueur dans la colonne des actions, plus automatique ; une bête LIVRÉE à un client, `Bovin.Livrer` (CommandesBetes.md) : plus au joueur, ni sauvée ni comptée, ni licol ni lasso, reste dans l'enclos de livraison ; le van : la bête y va seule et sort à reculons ; écart au licol compté jusqu'au bout du corps ; la colonne des actions pour suivre et lâcher, plus de [G]) ; 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
 
 - Code : `Assets/Ranch/Scripts/Animaux/` (`Animal`, `Bovin`, `Veau`, `Poule`, `PouleAnimation`, `BeteSauvage`, `IApprivoisable`, `Detresse`, `SonsBetes`, `Cervide` ; `Bruits` : voir `Docs/Peur.md`).
 - Prefabs : `Prefabs/Animaux/` (Bovin, Vache, Taureau, Veau, Poule, TaureauNoir, Cerf, Biche, Wapiti). Ceux de `Prefabs/Decor` (VacheDecor, PouleDecor…) sont des maquettes sans script.
@@ -29,11 +29,11 @@ Implémente `IInteractif`, `ICibleLasso`, `IApprivoisable`, `ITenuParCheval`. Re
 ### Réglages
 - **Trois prefabs, un composant `Bovin`** (`sexe` ; `cornes` taureau, `pis` vache). **Vache** et **Taureau** ont leurs réglages sur le prefab : `poidsNaissance`, `poidsAdulteDepart`, `poidsMax`, `minutesCroissance`, `secondesFaimPleineAVide`, `secondesSoifPleineAVide`, `kgFoinParMinute`, `minutesGestation`, `minutesRepos`.
   Dans `ReglagesRanch` reste seulement le commun (seuils soif/faim/appel, vitesses, valeurs de départ, santé, `multiplicateurPrisePoids`, `multiplicateurCroissanceVeau`).
-- Prix sur le prefab : `prixAchatAdulte`, `prixKgAbattoir`, `prixKgBoucher` (vache 2000 €, 1 / 2 €/kg ; taureau 3100 €, 1,2 / 2,5 €/kg). Prix du **veau** (achat, abattoir, prix fixe) sur le prefab Veau (composant `Veau`, champ `veau` des trois prefabs). Poule : `prixAchat` (40 €).
+- Prix sur le prefab : `prixAchatAdulte`, `prixKgAbattoir`, `prixKgBoucher` (relu sur les prefabs le 2026-12-10 : vache 1 100 €, taureau 1 500 €, tous deux 1,9 €/kg à l'abattoir et 2 €/kg au boucher ; prefab Bovin 2 000 €). Prix du **veau** (achat, abattoir, prix fixe) sur le prefab Veau (composant `Veau`, champ `veau` des trois prefabs). Poule : `prixAchat` (40 €).
 - Valeurs de départ : vache 60 / 250 / 600 kg, 3,3 min de croissance, 225 s de faim, 300 s de soif, 26,7 kg/min de foin, 1,1 min de gestation, 5 min de repos ; taureau 750 kg, 187,5 s de faim, 32,04 kg/min.
 - Piège : le prefab Bovin d'origine (et les bêtes déjà posées en Bovin) a les valeurs de la vache ; un « taureau » posé en Bovin reste une vache tant qu'il n'est pas remplacé par le prefab Taureau.
 - `ModelePour(sexe)` (`modeleVache` / `modeleTaureau`) donne le bon prefab : naissances, marché (`MenuMarche`), sauvegarde, tutoriel.
-- Nom et robe tirés du numéro d'arrivée (`Paturage.AttribuerNumero()`) : 5 robes. Taille = √(poids / poidsAdulteDepart). `AgeMois` = minutes × 60 / `secondesParMois`. Un veau grossit × `multiplicateurCroissanceVeau`.
+- Nom et robe tirés du numéro d'arrivée (`Paturage.AttribuerNumero()`) : 5 robes. Taille = √(poids / poidsAdulteDepart). `AgeMois` = minutes × 60 / `secondesParMois` (120 depuis le 2026-12-10, avant 60 : 1 mois = 2 min ; un veau acheté a 12 mois en 24 min). Un veau grossit × `multiplicateurCroissanceVeau`.
 
 ### Temps et comportement
 - Évolue sur `paturage.DeltaMinutes`. Figé dans la remorque. Sans pâturage, il rejoint le plus proche.
@@ -93,7 +93,7 @@ Le chien (script, prefab, niche, [C]) est **supprimé** : c'est le joueur qui gu
 Tous ses réglages sont sur le prefab (sauf la note des nourritures et `secondesParMois`).
 - Vit dans un `Poulailler` (le champ, sinon celui qui la contient). Poulailler plein → pas comptée, flâne, ne pond pas.
 - Évolue sur `Temps.MinutesEcoulees` : soif 600 s, faim 120 s. Âge : `estNee` coché = poussin ; adulte à `minutesCroissance` (**4 sur le prefab**) ; taille linéaire de `tailleNaissance` à 1.
-- **Ponte** : compte à rebours `minutesEntrePontes` (3 min) si adulte, bien nourrie, dans son poulailler, ni échappée ni tenue → `ReserverNid` → `secondesDansLeNid` → `Poulailler.Pondre`.
+- **Ponte** : compte à rebours `minutesEntrePontes` (prefab : 1 min depuis le 2026-12-10, avant 0,5 ; défaut du code 3) si adulte, bien nourrie, dans son poulailler, ni échappée ni tenue → `ReserverNid` → `secondesDansLeNid` → `Poulailler.Pondre`.
   Nids pleins → `PondreAuSol` (délai `minutesEntrePontesAuSol`, 0 = le même) ; `pondParTerre` décoché : elle attend un nid libre.
 - Boire/manger : abreuvoir avec eau, mangeoire avec ce qu'elle accepte (`nourrituresAcceptees` : Graines, Foin). Se place au bord, jamais dessus (`marcheMax` bas ; redescend si perchée).
 - Manger : sous `seuilFaim` (60) elle mange jusqu'à 98 (`secondesPourManger`). Consommation moyenne `kgParMinute` (0,25 adulte, poussin au prorata). La mangeoire ne perd que quand une poule y mange.

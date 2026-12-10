@@ -50,21 +50,10 @@ namespace Ranch
             return fond.gameObject;
         }
 
-        // (2026-12-04) Un gain refusé parce qu'il est AU PLAFOND (ce qu'il possède : PlafondRenommee) : la barre se montre, le curseur ne
-        // bouge pas et le cadenas tremble (pas de texte : on voit qu'on bute).
-        public static void MontrerBloquee(float valeur)
-        {
-            Montrer(valeur, valeur);
-            Instance.bute = Time.unscaledTime + TempsApparition;
-        }
-
-        float bute = -10f;
-
         public static void Montrer(float avant, float apres)
         {
             var b = Instance;
             b.forcee = false;
-            b.bute = -10f;
             float t = Time.unscaledTime;
             bool visible = t < b.fin;
             b.depart = visible ? b.affichee : avant;
@@ -102,7 +91,7 @@ namespace Ranch
             }
         }
 
-        RectTransform bloc, rail, zoneBloquee, cadenas;
+        RectTransform bloc, rail;
         RectTransform[] traits;
 
         // Un cadenas dessiné (l'anse : deux montants et un haut ; le corps : un carré arrondi), centré sur son parent, de ce côté.
@@ -161,15 +150,6 @@ namespace Ranch
                 traits[i].sizeDelta = new Vector2(2f, HauteurRail + 6f);
             }
 
-            // (2026-12-04) le PLAFOND : au-delà, le rail est grisé ; un cadenas à la limite
-            var bloquee = FabriqueUI.Panneau(rail, "AuDelaDuPlafond", new Color(0.55f, 0.55f, 0.55f, 0.55f));
-            zoneBloquee = bloquee.rectTransform;
-            zoneBloquee.anchorMax = Vector2.one;
-            zoneBloquee.offsetMin = zoneBloquee.offsetMax = Vector2.zero;
-            cadenas = Cadenas(rail, 22f, StyleRanch.CremeClair);
-            cadenas.anchorMin = cadenas.anchorMax = new Vector2(0f, 0.5f);
-            cadenas.pivot = new Vector2(0.5f, 0f);
-
             // le curseur : un losange crème cerclé de brun (comme celui du respect)
             curseur = FabriqueUI.Rect("Curseur", rail);
             curseur.anchorMin = curseur.anchorMax = new Vector2(0f, 0.5f);
@@ -212,14 +192,6 @@ namespace Ranch
                 noms[i].rectTransform.anchoredPosition = new Vector2(X((precedent + seuil) / 2f), -14f);
                 precedent = seuil;
             }
-            // le plafond du moment (rien au-delà de 100)
-            float plafond = PlafondRenommee.Valeur;
-            bool limite = plafond < Renommee.Maximum - 0.01f;
-            zoneBloquee.gameObject.SetActive(limite);
-            cadenas.gameObject.SetActive(limite);
-            if (!limite) return;
-            zoneBloquee.anchorMin = new Vector2(Mathf.Clamp01(X(plafond) / Largeur), 0f);
-            cadenas.anchoredPosition = new Vector2(X(plafond), HauteurRail * 0.5f + 3f);
         }
 
         static float Seuil(int i)
@@ -241,14 +213,6 @@ namespace Ranch
             float x = X(affichee);
             remplissage.sizeDelta = new Vector2(x, 0f);
             curseur.anchoredPosition = new Vector2(x, 0f);
-            // au plafond : le cadenas tremble et grossit un instant
-            if (cadenas.gameObject.activeSelf)
-            {
-                float b = Mathf.Clamp01((t - bute) / 0.6f);
-                bool tremble = t >= bute && b < 1f;
-                cadenas.localRotation = Quaternion.Euler(0f, 0f, tremble ? Mathf.Sin(b * Mathf.PI * 6f) * 14f * (1f - b) : 0f);
-                cadenas.localScale = Vector3.one * (tremble ? 1f + 0.35f * Mathf.Sin(b * Mathf.PI) : 1f);
-            }
 
             // le palier où il est : en or ; il grossit un instant quand il change
             int palier = Renommee.PalierDe(affichee);

@@ -842,7 +842,7 @@ MonoBehaviour:
   vitessePrisePoids: 0.025
   minutesCroissance: 1
   tailleNaissance: 0.05
-  minutesEntrePontes: 0.5
+  minutesEntrePontes: 1
   minutesEntrePontesAuSol: 2
   pondParTerre: 0
   secondesDansLeNid: 3

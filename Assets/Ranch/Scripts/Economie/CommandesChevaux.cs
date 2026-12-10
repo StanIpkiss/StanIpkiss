@@ -566,15 +566,14 @@ namespace Ranch
 
         void Reussir(Commande c)
         {
-            var r = Reglages;
             var mains = Joueur.Actuel ? Joueur.Actuel.GetComponent<Mains>() : null;
             if (mains && mains.Inventaire) mains.Inventaire.Annoncer(string.Format(Langue.T("Commande livrée : {0}"), Langue.T(c.client)));
-            float gain = r ? r.renommeeCommandeChevauxReussie : 4f;
-            Renommee.Changer(null, gain);
+            // (2026-12-10) plus de renommée à chaque mission : elle compte dans le paquet (Renommee.MissionReussie)
+            float gain = Renommee.MissionReussie(null);
             etat.reussies++;
             Objectifs.Cocher(CleObjectif(c));
             Finir(c);
-            Noter($"RÉUSSIE : {c.client}, {c.prix} $, renommée +{gain:0.#}, mission {c.Etoiles}★");
+            Noter($"RÉUSSIE : {c.client}, {c.prix} $, {(gain > 0f ? $"paquet rempli : renommée +{gain:0.#}" : $"paquet {Renommee.Paquet(null)}")}, mission {c.Etoiles}★");
         }
 
         void Rater(Commande c)

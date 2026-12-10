@@ -9,7 +9,7 @@ namespace Ranch
     // Le pâturage est aussi la « maison » des bêtes qui y vivent : il leur donne
     // l'accès à son abreuvoir, son râtelier et à l'horloge. Il y en a plusieurs ;
     // l'herbe ne repousse que dans celui où il n'y a pas de bêtes (il faut alterner).
-    public class Paturage : MonoBehaviour
+    public class Paturage : MonoBehaviour, ISuitLeRelief
     {
         [SerializeField] ReglagesRanch reglages;
         [SerializeField] Temps temps;
@@ -298,7 +298,8 @@ namespace Ranch
             float dehors = ligne + signe * (0.1f + tailleCoffre.y * 0.5f);
             Vector3 centreLocal = lateral ? new Vector3(dehors, 0f, place) : new Vector3(place, 0f, dehors);
             centre = transform.TransformPoint(centreLocal);
-            centre.y = transform.position.y + HauteurCoffre;
+            // (2026-12-10) au-dessus du sol sous lui : le pâturage suit le relief (SuiviRelief)
+            centre.y = TerrainJeu.Sol(centre, transform.position.y) + HauteurCoffre;
             versDehors = transform.TransformDirection(new Vector3(cote.x, 0f, cote.y));
             versDehors.y = 0f;
             return true;
@@ -368,6 +369,48 @@ namespace Ranch
             barrieres = GetComponentsInChildren<Barriere>(true);
             Herbe =Mathf.Clamp(reglages.herbeDepart, 0f, reglages.herbeMax);
             if (sol) materiauSol = sol.material;
+        }
+
+        void Start() => SuivreLeRelief();
+
+        // ───── Le relief (2026-12-10, Benjamin : « les pâturages sont complètement droits, ils prennent pas la forme du terrain ») ─────
+        // Seulement un pâturage qu'on pose (Deplacable : ceux du joueur) : l'herbe suit le sol, chaque poteau s'y plante, les lisses vont
+        // d'un poteau à l'autre en suivant la pente, la barrière se met à la hauteur moyenne de ses deux bouts, l'abreuvoir, le râtelier,
+        // le coffre et la pancarte se posent au sol. Voir SuiviRelief.
+        SuiviRelief relief;
+
+        public void SuivreLeRelief()
+        {
+            if (!Application.isPlaying || !GetComponent<Deplacable>()) return;
+            relief ??= new SuiviRelief(transform);
+            relief.Remettre();
+            float base_ = transform.position.y;
+            foreach (Transform enfant in Enfants(transform))
+            {
+                if (sol && enfant == sol.transform) continue;
+                if (enfant.name == "Cloture")
+                {
+                    foreach (Transform morceau in Enfants(enfant))
+                    {
+                        if (morceau.name == "Poteau" || morceau.name == "Barriere") relief.Poteau(morceau, 0.25f);
+                        else if (morceau.name == "Lisse") relief.Lisse(morceau, Mathf.Max(1, Mathf.RoundToInt(morceau.localScale.z / 3f)));
+                        else if (morceau.name == "EmplacementBarriere") relief.BarriereAuSol(morceau, morceau.GetComponentInChildren<Barriere>(true));
+                    }
+                    continue;
+                }
+                relief.AuSol(enfant, base_);
+            }
+            if (sol) relief.SolHerbe(sol.GetComponent<MeshFilter>(), 1f, 0.04f);
+            Physics.SyncTransforms();
+            relief.Journal("pâturage");
+        }
+
+        // Les enfants d'un objet, copiés (les lisses ajoutent des morceaux pendant qu'on les parcourt).
+        static List<Transform> Enfants(Transform t)
+        {
+            var liste = new List<Transform>(t.childCount);
+            foreach (Transform enfant in t) liste.Add(enfant);
+            return liste;
         }
 
         void Update()

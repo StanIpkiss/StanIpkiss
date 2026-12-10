@@ -12,7 +12,7 @@ namespace Ranch
     // Créé tout seul à la première demande (un canvas par-dessus le jeu) ; non sauvegardé.
     public class Objectifs : MonoBehaviour
     {
-        const float Hauteur = 34f, TempsVert = 1.4f, TempsRouge = 2.5f, TempsFondu = 0.5f, TempsApparition = 0.25f;
+        const float Hauteur = 34f, HauteurDetail = 22f, TempsVert = 1.4f, TempsRouge = 2.5f, TempsFondu = 0.5f, TempsApparition = 0.25f;
         static readonly Color Blanc = new Color(1f, 1f, 1f, 0.95f), Vert = new Color(0.45f, 0.95f, 0.45f, 1f), Rouge = new Color(1f, 0.35f, 0.3f, 1f);
 
         class Ligne
@@ -21,6 +21,10 @@ namespace Ranch
             public RectTransform rect;
             public CanvasGroup groupe;
             public TextMeshProUGUI texte;
+            // (2026-12-10, Benjamin : « il y a trop d'informations » sur une ligne ; choisi : « court + petite ligne grise ») le détail,
+            // plus petit et en gris, sous la phrase (vide : pas de 2e ligne)
+            public TextMeshProUGUI detail;
+            public float HauteurLigne => detail && detail.text.Length > 0 ? Hauteur + HauteurDetail : Hauteur;
             public GameObject coche, croix;
             public float debut, finVert = -1f, finFondu = -1f;
             public bool faite;
@@ -120,11 +124,16 @@ namespace Ranch
 
         // ───── Ce que le jeu demande ─────
 
-        public static void Ajouter(string cle, string texte)
+        public static void Ajouter(string cle, string texte) => Ajouter(cle, texte, "");
+
+        // Avec un détail : une petite ligne grise sous la phrase (les exigences d'une mission de bêtes).
+        public static void Ajouter(string cle, string texte, string detail)
         {
             var ligne = Instance.Trouver(cle);
             if (ligne == null || ligne.faite) ligne = Instance.Creer(cle);
             ligne.texte.text = Langue.T(texte);
+            string d = string.IsNullOrEmpty(detail) ? "" : Langue.T(detail);
+            if (ligne.detail.text != d) ligne.detail.text = d;
         }
 
         public static void Cocher(string cle)
@@ -155,6 +164,7 @@ namespace Ranch
             var ligne = Instance.Trouver(cle);
             if (ligne == null || ligne.faite) ligne = Instance.Creer(cle);
             ligne.texte.text = Langue.T(raison);
+            ligne.detail.text = "";
             ligne.texte.color = Rouge;
             ligne.croix.SetActive(true);
             ligne.faite = true;
@@ -182,7 +192,7 @@ namespace Ranch
             var groupe = rect.gameObject.AddComponent<CanvasGroup>();
             // La case : un cadre blanc, un fond sombre, et la coche (deux traits verts) cachée.
             var cadre = FabriqueUI.Panneau(rect, "Case", Blanc);
-            FabriqueUI.Placer(cadre.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(24f, 24f));
+            FabriqueUI.Placer(cadre.rectTransform, new Vector2(0f, 1f), new Vector2(0f, -Hauteur / 2f), new Vector2(24f, 24f));
             cadre.rectTransform.pivot = new Vector2(0f, 0.5f);
             var fond = FabriqueUI.Panneau(cadre.transform, "Fond", new Color(0.08f, 0.08f, 0.08f, 0.85f));
             FabriqueUI.Etirer(fond.rectTransform, 3f);
@@ -197,12 +207,20 @@ namespace Ranch
             Trait(croix.transform, Vector2.zero, new Vector2(18f, 4f), -45f, Rouge);
             croix.SetActive(false);
             var texte = FabriqueUI.Texte(rect, "Texte", "", 24, TextAnchor.MiddleLeft, Blanc);
-            FabriqueUI.Placer(texte.rectTransform, new Vector2(0f, 0.5f), new Vector2(36f, 0f), new Vector2(560f, Hauteur));
+            FabriqueUI.Placer(texte.rectTransform, new Vector2(0f, 1f), new Vector2(36f, -Hauteur / 2f), new Vector2(560f, Hauteur));
             texte.rectTransform.pivot = new Vector2(0f, 0.5f);
             texte.textWrappingMode = TextWrappingModes.NoWrap;
             texte.fontStyle = FontStyles.Bold;
             FabriqueUI.Contourer(texte, new Color(0f, 0f, 0f, 0.8f));
-            var ligne = new Ligne { cle = cle, rect = rect, groupe = groupe, texte = texte, coche = coche, croix = croix, debut = Time.time };
+            // le détail : sous la phrase, aligné sur elle, plus petit, gris
+            var detail = FabriqueUI.Texte(rect, "Detail", "", 18, TextAnchor.UpperLeft, new Color(0.8f, 0.8f, 0.8f, 0.95f));
+            detail.rectTransform.anchorMin = detail.rectTransform.anchorMax = new Vector2(0f, 1f);
+            detail.rectTransform.pivot = new Vector2(0f, 1f);
+            detail.rectTransform.anchoredPosition = new Vector2(36f, -Hauteur + 4f);
+            detail.rectTransform.sizeDelta = new Vector2(560f, HauteurDetail);
+            detail.textWrappingMode = TextWrappingModes.NoWrap;
+            FabriqueUI.Contourer(detail, new Color(0f, 0f, 0f, 0.8f));
+            var ligne = new Ligne { cle = cle, rect = rect, groupe = groupe, texte = texte, detail = detail, coche = coche, croix = croix, debut = Time.time };
             groupe.alpha = 0f;
             lignes.Add(ligne);
             return ligne;
@@ -237,19 +255,20 @@ namespace Ranch
                 }
             }
             // Seules les tâches suivies prennent une place (les autres ne laissent pas de trou).
-            int montrees = 0;
-            foreach (var l in lignes) if (Suivie(l.cle)) montrees++;
-            float haut = (montrees - 1) * Hauteur / 2f;
-            int rang = 0;
+            // (2026-12-10) chaque ligne a sa hauteur (plus haute avec son détail) : empilées depuis le haut, l'ensemble centré
+            float total = 0f;
+            foreach (var l in lignes) if (Suivie(l.cle)) total += l.HauteurLigne;
+            float y = total / 2f;   // le haut de la première ligne
             for (int i = 0; i < lignes.Count; i++)
             {
                 var r = lignes[i].rect;
+                float h = lignes[i].HauteurLigne;
                 r.anchorMin = r.anchorMax = new Vector2(0f, 0.5f);
-                r.pivot = new Vector2(0f, 0.5f);
-                r.sizeDelta = new Vector2(600f, Hauteur);
+                r.pivot = new Vector2(0f, 1f);
+                r.sizeDelta = new Vector2(600f, h);
                 if (!Suivie(lignes[i].cle)) continue;
-                r.anchoredPosition = Vector2.Lerp(r.anchoredPosition, new Vector2(0f, haut - rang * Hauteur), 1f - Mathf.Exp(-12f * Time.deltaTime));
-                rang++;
+                r.anchoredPosition = Vector2.Lerp(r.anchoredPosition, new Vector2(0f, y), 1f - Mathf.Exp(-12f * Time.deltaTime));
+                y -= h;
             }
         }
     }

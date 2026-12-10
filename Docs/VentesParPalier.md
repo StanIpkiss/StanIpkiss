@@ -1,6 +1,6 @@
 # Les ventes par palier de renommée
 
-Relu le 2026-12-08 (création ; le même jour : les missions par palier, un onglet par palier dans le téléphone). Codé, compile ; pas
+Relu le 2026-12-10 (le nombre de bêtes ne dépend plus du palier mais du troupeau : `CommandesBetes.md`) ; 2026-12-08 (création ; le même jour : les missions par palier, un onglet par palier dans le téléphone). Codé, compile ; pas
 encore vu en jeu. Chiffres de départ, à régler (tableau Google « equilibrage_ranch », onglet « Paliers de vente »).
 
 ## Les missions par palier (2026-12-08)
@@ -12,7 +12,7 @@ les paliers pas encore atteints : **onglet visible, fermé**.
 
 - **Chaque palier ATTEINT et COCHÉ donne ses offres** : une 1★, une 2★ et une 3★ qui attendent, comme avant, mais pour chaque palier
   (un joueur à Quelqu'un avec tout coché : les offres d'Inconnu, d'Un nom et de Quelqu'un). Une mission garde son palier
-  (`Commande.palier`) : sa quantité (`oeufsParEtoiles`, `betes`) et son prix (`prix`) sont ceux de SON palier, pas celui du joueur.
+  (`Commande.palier`) : sa quantité d'œufs (`oeufsParEtoiles`) et son prix (`prix`) sont ceux de SON palier, pas celui du joueur.
   L'attente entre deux offres est comptée par palier et par niveau (`prochaineParPalier`).
 - **Plus de 1★ dès 40 de renommée (règle du 2026-12-04), devenue par palier** : les paliers à partir de celui de `renommeeSans1Etoile`
   (Quelqu'un) n'ont pas d'offre 1★ ; Inconnu et Un nom en gardent, s'ils sont cochés (`PaliersMissions.Sans1Etoile`).
@@ -56,8 +56,8 @@ dépendait pas du palier.
 - **Le palier du joueur** : `Renommee.PalierDe(renommée)` (Inconnu < 20, Un nom < 40, Quelqu'un < 60, Une figure < 80, Le boss).
   Les ventes directes (boucher, abattoir, Reed, chevaux) prennent son palier ; une MISSION prend le sien (voir plus haut).
 - **Les réglages** : `ReglagesRanch > Ventes par palier de renommée > Paliers De Vente`, un rang par palier (`PalierVente`) :
-  `prix` (multiplicateur de tous les prix de vente), `oeufsParEtoiles` (les œufs d'une mission 1★ / 2★ / 3★), `betes` (multiplicateur
-  du nombre de bêtes d'une mission). Fonctions : `PalierDeVente(renommée)`, `PalierDeVenteDuJoueur`, `PrixAuPalier(prix)`,
+  `prix` (multiplicateur de tous les prix de vente), `oeufsParEtoiles` (les œufs d'une mission 1★ / 2★ / 3★), `betes` (PLUS UTILISÉ depuis le
+  2026-12-10 : le nombre de bêtes vient du troupeau du joueur, `CommandesBetes.md`). Fonctions : `PalierDeVente(renommée)`, `PalierDeVenteDuJoueur`, `PrixAuPalier(prix)`,
   `OeufsDeMission(étoiles, palier)`, `BetesDeMission(nombre, palier)`, `PrixAuPalier(prix, palier)` (une mission : son palier).
 - **Ce qui est multiplié par le prix du palier** (au moment de l'offre ou de la vente) :
   - les commandes d'œufs : le prix de base du client × palier × étoiles × distance × Hill (`CommandesOeufs.Proposer`) ;
@@ -68,8 +68,8 @@ dépendait pas du palier.
   - les chevaux : `AcheteurChevaux.Prix`.
   Pas multiplié : les prix imposés par le tutoriel (le veau de Walt), la recette des commerces possédés (ce n'est pas une vente du
   joueur).
-- **La taille des missions** : œufs = `oeufsParEtoiles` du palier, chez n'importe quel client ; bêtes = le « de… à… » de la demande ×
-  `betes`, arrondi, au moins 1.
+- **La taille des missions** : œufs = `oeufsParEtoiles` du palier, chez n'importe quel client ; bêtes = selon le TROUPEAU du joueur
+  et les étoiles (2026-12-10, `CommandesBetes.md`), plus selon le palier.
 
 ## Les chiffres de départ
 

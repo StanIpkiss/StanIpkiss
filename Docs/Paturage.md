@@ -3,9 +3,26 @@
 Dossier : `Assets/Ranch/Scripts/Paturage/` (`Paturage`, `Barriere`, `Pancarte`, `Ratelier`).
 Prefabs : `Prefabs/Paturage/` (TerrainNiveau1…4, AbreuvoirSimple/Double/Source, Ratelier, Barriere). Les pâturages de
 départ sont construits dans chaque scène par le générateur.
-Relu le 2026-12-08 (revente au PC) ; 2026-11-25 (niveaux et prix) ; 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
+Relu le 2026-12-10 (sur le relief) ; 2026-12-08 (revente au PC) ; 2026-11-25 (niveaux et prix) ; 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
 
 - **Revente** (2026-12-08) : un pâturage acheté, sans bête, se vend au PC (bouton « Vendre ») pour la moitié de son prix ; voir `Ferme.md` (`Revente`).
+
+## Sur le relief (2026-12-10, à essayer)
+
+Benjamin : « les pâturages sont complètement droits, ils prennent pas la forme du terrain » ; « aussi les poulaillers » ; sur une forte
+pente : « il suit, toujours » (aucune pose refusée). Le PC pose un enclos au plus haut du sol sous lui (`PosteDeGestion.HauteurDePose`) :
+son côté bas flottait. Maintenant `SuiviRelief` (`Commun/SuiviRelief.cs`, interface `ISuitLeRelief`) le recale **en jeu** sur
+`TerrainJeu.Sol`, à son `Start` et après chaque `Deplacable.Poser` ; seulement un enclos `Deplacable` (ceux du joueur). Rien dans les
+prefabs ni la scène ; rien à sauver (refait au chargement). Chaque morceau garde sa place d'origine (remise avant chaque calage).
+- **Pâturage** : l'herbe devient une grille de 1 m, 4 cm au-dessus du sol ; chaque « Poteau » et grand poteau « Barriere » de `Cloture`
+  garde sa hauteur au-dessus du sol et s'enfonce de 25 cm ; chaque « Lisse » est remplacée par des morceaux d'un poteau à l'autre (tous
+  les ~3 m, même collider) ; la barrière (« EmplacementBarriere ») à la hauteur moyenne du sol sous ses deux bouts (elle reste droite :
+  un jour possible sous un côté sur forte pente) ; les autres enfants (abreuvoir, râtelier, coffre, pancarte, porte) au sol sous eux.
+- **Poulailler** : poteaux (enfoncés de 15 cm), fils (morceaux tous les ~1,5 m), murs invisibles (du sol le plus bas au plus haut + 1 m) ;
+  la cabane à la hauteur du sol sous son milieu, ses murs descendent jusqu'au sol le plus bas (côté haut, ils s'enfoncent), paille et nids
+  au sol ; le coffre accroché monte avec la cabane ; mangeoire, abreuvoir, pancarte au sol ; plus de dalle de béton (`AjusterSocle`).
+  L'œuf pondu par terre et le coffre accroché à la clôture d'un pâturage se posent sur le sol sous eux.
+- Console : « Ranch : relief : pâturage « … » calé sur le sol : sol de a à b m (écart), base, N morceaux ».
 
 ## Paturage
 

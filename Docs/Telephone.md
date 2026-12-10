@@ -1,6 +1,10 @@
 # Le téléphone de John
 
-Relu le 2026-12-09 (il ramait avec beaucoup de contacts et de messages, carte de debug : `TelephoneJoueur.Version` change à chaque
+Relu le 2026-12-10 (appli Commandes : une offre d'œufs ou de bêtes affiche « Livrer avant 09:00 », son heure de livraison FIXÉE
+dès l'offre (« il faut une heure fixe »), au lieu de « Livrer en 2 h » ; le compte « Livrer 4/9 œufs » est dans l'OBJECTIF à l'écran, pas sur
+la carte (Benjamin : « l'objectif à l'écran, pas ailleurs », voir Commandes.md) ; les chevaux gardent
+« Livrer en N jours » ; sur une carte, ce qu'il veut prend toute la largeur, sur deux lignes si besoin, plus coupé
+par « … » ; le prix est à droite de la ligne du temps) ; 2026-12-09 (il ramait avec beaucoup de contacts et de messages, carte de debug : `TelephoneJoueur.Version` change à chaque
 message reçu ou lu ; contacts refaits au plus 2 fois par seconde ; contacts non lus, bulles de la conversation et « marquer lu » refaits
 seulement quand un message change, plus à chaque image) ; 2026-12-04 (appli Réputation) ; 2026-12-02 (audit : zone de la carte commune `ZoneDuMonde`, boutiques classées par ce qu'elles vendent, `CarteIllustree` dans `Editor/`) ; 2026-11-29 (employés des boutiques : contacts et messages du racket) ; 2026-11-27 (message du 2e pâturage) ; 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
 compile ; pas vu en jeu.

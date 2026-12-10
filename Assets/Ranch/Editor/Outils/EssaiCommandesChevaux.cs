@@ -134,9 +134,8 @@ namespace Ranch.Editeur
                 var ren = Renommee.De(Joueur.Actuel);
                 if (ren)
                 {
-                    Renommee.IgnorerPlafond = true;
                     ren.Poser(voulue);
-                    Noter($"renommée {renommee:0} → {Renommee.ValeurDe(null):0} (celle du permis ; le plafond ignoré)");
+                    Noter($"renommée {renommee:0} → {Renommee.ValeurDe(null):0} (celle du permis)");
                 }
             }
             if (permis == null) Noter($"PAS DE « {Permis} » dans les réglages (Réglages > Permis Vente)");

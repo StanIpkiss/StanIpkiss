@@ -45032,6 +45032,8 @@ MonoBehaviour:
   cote: 16
   ombres: 1
   distanceCanopee: 2500
+  eloignementDetail: 2
+  margeDetail: 0.15
 --- !u!4 &94870257
 Transform:
   m_ObjectHideFlags: 0
@@ -130733,7 +130735,6 @@ MonoBehaviour:
   renommeeAchat: 5
   localVide: 1
   renommeeOuverture: 3
-  plafondRenommee: 0
   tenuParLeClan: 0
   commercant: {fileID: 0}
   salaireParSemaine: 150
@@ -161538,6 +161539,8 @@ MonoBehaviour:
   cote: 32
   ombres: 1
   distanceCanopee: 2500
+  eloignementDetail: 2
+  margeDetail: 0.15
 --- !u!4 &327484917
 Transform:
   m_ObjectHideFlags: 0
@@ -412140,7 +412143,6 @@ MonoBehaviour:
   nomTerrain: Terrain G
   taille: {x: 70, y: 55}
   prixDeBase: 0
-  plafondRenommee: 0
   centre: {x: -215, y: 0, z: 42.5}
   photo: {fileID: 2800000, guid: c4c995df5e4de234182deaf09d667284, type: 3}
 --- !u!1 &794765757
@@ -489979,7 +489981,6 @@ MonoBehaviour:
   nomTerrain: Terrain C
   taille: {x: 72, y: 56}
   prixDeBase: 0
-  plafondRenommee: 0
   centre: {x: 66, y: 0, z: 222}
   photo: {fileID: 2800000, guid: 3a11b4331ee6189458fab3f9d98982fb, type: 3}
 --- !u!1 &953726593
@@ -548193,7 +548194,6 @@ MonoBehaviour:
   nomTerrain: Ranch de l'ouest
   taille: {x: 85, y: 165}
   prixDeBase: 0
-  plafondRenommee: 0
   centre: {x: -862.5, y: 0, z: 267.5}
   photo: {fileID: 2800000, guid: 44e7e42eb31f0ed40928c57c78526a41, type: 3}
 --- !u!1 &1067187433
@@ -556790,7 +556790,6 @@ MonoBehaviour:
   nomTerrain: Terrain D
   taille: {x: 70, y: 56}
   prixDeBase: 0
-  plafondRenommee: 0
   centre: {x: 30, y: 0, z: -418}
   photo: {fileID: 2800000, guid: 7f33db5c10e913c44a220ac10ecd98c0, type: 3}
 --- !u!1001 &1081200518
@@ -676613,7 +676612,6 @@ MonoBehaviour:
   nomTerrain: Ranch du col
   taille: {x: 80, y: 77}
   prixDeBase: 0
-  plafondRenommee: 0
   centre: {x: -600, y: 0, z: 556.5}
   photo: {fileID: 2800000, guid: 3144071ce20c2604ba8bd4554c741c4d, type: 3}
 --- !u!1001 &1198671777
@@ -714188,7 +714186,6 @@ MonoBehaviour:
   renommeeAchat: 5
   localVide: 1
   renommeeOuverture: 3
-  plafondRenommee: 0
   tenuParLeClan: 0
   commercant: {fileID: 0}
   salaireParSemaine: 150
@@ -870203,7 +870200,6 @@ MonoBehaviour:
   nomTerrain: Ranch de la prairie
   taille: {x: 135, y: 130}
   prixDeBase: 0
-  plafondRenommee: 0
   centre: {x: -182.5, y: 0, z: 65}
   photo: {fileID: 2800000, guid: a8c2152fb8462074cb90c01da462655a, type: 3}
 --- !u!1001 &1609619542
@@ -880537,7 +880533,6 @@ MonoBehaviour:
   nomTerrain: Terrain B
   taille: {x: 85, y: 58}
   prixDeBase: 0
-  plafondRenommee: 0
   centre: {x: -107.5, y: 0, z: -329}
   photo: {fileID: 2800000, guid: 0025855f45b67ff4c8c43a8ee043aa24, type: 3}
 --- !u!1001 &1629857920
@@ -892040,7 +892035,6 @@ MonoBehaviour:
   nomTerrain: Terrain E
   taille: {x: 60, y: 56}
   prixDeBase: 0
-  plafondRenommee: 0
   centre: {x: 145, y: 0, z: 242}
   photo: {fileID: 2800000, guid: 280f1a2b86a162a4b98b824b866ac153, type: 3}
 --- !u!1001 &1652706681
@@ -1026098,7 +1026092,6 @@ MonoBehaviour:
   nomTerrain: Grand ranch
   taille: {x: 290, y: 140}
   prixDeBase: 0
-  plafondRenommee: 0
   centre: {x: 285, y: 0, z: -675}
   photo: {fileID: 2800000, guid: 4959dff75d6ea8a49b0e583947e14e99, type: 3}
 --- !u!1001 &1922895066
@@ -1068767,7 +1068760,6 @@ MonoBehaviour:
   nomTerrain: Terrain F
   taille: {x: 70, y: 56}
   prixDeBase: 0
-  plafondRenommee: 0
   centre: {x: -305, y: 0, z: -228}
   photo: {fileID: 2800000, guid: 0e7d49188d5e71c4a86495a2cb284b06, type: 3}
 --- !u!1001 &2021024424

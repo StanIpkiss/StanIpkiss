@@ -71,7 +71,7 @@ namespace Ranch
         [Tooltip("Un veau prend ce multiple du gain de poids de sa nourriture (il grandit plus vite qu'un adulte).")]
         public float multiplicateurCroissanceVeau = 3f;
         [Tooltip("Secondes réelles pour qu'une bête vieillisse d'un mois (âge affiché en mois).")]
-        [Min(1f)] public float secondesParMois = 60f;
+        [Min(1f)] public float secondesParMois = 120f;
 
         [Section("Bœuf — comportement")]
         [Tooltip("En dessous, la bête va à l'abreuvoir. S'il est vide, elle l'attend devant.")]
@@ -471,33 +471,12 @@ namespace Ranch
         [Section("Renommée (0 personne, 100 le boss de Beckwood)")]
         [Tooltip("Où commencent les paliers : Un nom, Quelqu'un, Une figure, Le boss (en dessous du premier : Inconnu). Proposés, à régler.")]
         public float[] seuilsRenommee = { 20f, 40f, 60f, 80f };
-        // LE PLAFOND (2026-12-04, Benjamin : « si je ne fais que des missions, je peux aller au max ; un joueur avec un terrain, aucune
-        // boutique, à 100 de renommée, il y a un problème » ; validé : « ta renommée ne peut pas dépasser ce que tu possèdes ») : rien ne
-        // fait monter la renommée au-dessus ; seul ce que le joueur possède le fait monter (PlafondRenommee ; Docs/Renommee.md).
-        [Tooltip("Le plafond de départ (le ranch, rien d'autre) : les missions seules mènent jusque-là.")]
-        [Range(0f, 100f)] public float plafondDepart = 20f;
-        [Tooltip("En plus par terrain (pâturage) acheté, selon son niveau : 1, 2, 3, 4.")]
-        public float[] plafondParTerrain = { 5f, 8f, 10f, 12f };
-        [Tooltip("En plus par poulailler acheté, selon sa taille : petit, moyen, grand.")]
-        public float[] plafondParPoulailler = { 1f, 2f, 3f };
-        [Tooltip("En plus par grange achetée.")]
-        [Min(0f)] public float plafondGrange = 2f;
-        [Tooltip("En plus par carrière achetée.")]
-        [Min(0f)] public float plafondCarriere = 4f;
-        [Tooltip("En plus par écurie achetée.")]
-        [Min(0f)] public float plafondEcurie = 6f;
-        [Tooltip("En plus par propriété achetée aux Fox (une parcelle avec sa maison), si elle n'a pas sa propre valeur.")]
-        [Min(0f)] public float plafondPropriete = 10f;
-        [Tooltip("En plus par commerce possédé (un local doit être aménagé), si le commerce n'a pas sa propre valeur (champ « Plafond Renommee » du commerce).")]
-        [Min(0f)] public float plafondCommerce = 10f;
-        [Tooltip("En plus par employé (du ranch ou d'un commerce)…")]
-        [Min(0f)] public float plafondParEmploye = 2f;
-        [Tooltip("… mais jamais plus que ça au total pour les employés.")]
-        [Min(0f)] public float plafondEmployesMax = 10f;
-        [Tooltip("En plus par groupe de tant de bêtes au ranch (bovins et chevaux du joueur)…")]
-        [Min(1)] public int betesParPointDePlafond = 10;
-        [Tooltip("… mais jamais plus que ça au total pour les bêtes.")]
-        [Min(0f)] public float plafondBetesMax = 10f;
+        [Tooltip("Les missions réussies (œufs, bêtes, chevaux ; une = une) qu'il faut pour gagner de la renommée, par palier du joueur : Inconnu, " +
+                 "Un nom, Quelqu'un, Une figure, Le boss (2026-12-10, Benjamin : « au palier 1, 3 missions → +2 ; le palier suivant, 6 » ; " +
+                 "avant : chaque mission donnait de la renommée). Plus de gain par mission.")]
+        public int[] missionsParPaquet = { 3, 6, 9, 12, 15 };
+        [Tooltip("La renommée gagnée à chaque paquet de missions rempli.")]
+        [Min(0f)] public float renommeeParPaquet = 2f;
 
         [Section("Dialogues")]
         [Tooltip("PNJ ordinaires (pas les commerçants, qui attendent le clic) : avant des choix, le PNJ parle d'abord seul : temps de lecture minimum (s) de sa réplique avant que les réponses du joueur apparaissent.")]
@@ -575,8 +554,8 @@ namespace Ranch
         public int prixGrandRatelier = 250;
 
         [Section("Véhicules de travail (Beckwood Trucks)")]
-        [Tooltip("La remorque à bétail (elle s'attelle au pick-up). Prix FICTIF (2026-11-14), à régler. La voiture citerne et le quad : leurs prix plus haut (eau, foin).")]
-        public int prixRemorqueBetail = 2500;
+        [Tooltip("La remorque à bétail (elle s'attelle au pick-up). 1 000 € (2026-12-10, Benjamin ; avant 2 500 : trop cher pour entrer dans la vente des bêtes). La voiture citerne et le quad : leurs prix plus haut (eau, foin).")]
+        public int prixRemorqueBetail = 1000;
 
         [Section("Matériel pour les bêtes (magasin)")]
         [Tooltip("Le lasso : attraper une bête (même échappée, même à cheval) et la mener comme au licol.")]
@@ -858,7 +837,7 @@ namespace Ranch
             [Min(0.1f)] public float prix = 1f;
             [Tooltip("Combien d'œufs demande une mission à 1, 2 et 3 étoiles, chez n'importe quel client.")]
             public int[] oeufsParEtoiles = { 6, 9, 12 };
-            [Tooltip("Le nombre de bêtes d'une mission (son « de… à… ») est multiplié par ça, arrondi.")]
+            [Tooltip("PLUS UTILISÉ depuis le 2026-12-10 : le nombre de bêtes d'une mission vient du troupeau du joueur, pas du palier.")]
             [Min(0.1f)] public float betes = 1f;
         }
         [Header("Ventes par palier de renommée")]
@@ -895,9 +874,6 @@ namespace Ranch
             if (p == null || p.oeufsParEtoiles == null || p.oeufsParEtoiles.Length == 0) return 6;
             return p.oeufsParEtoiles[Mathf.Clamp(etoiles - 1, 0, p.oeufsParEtoiles.Length - 1)];
         }
-
-        // Le nombre de bêtes d'une mission d'un palier donné (au moins 1).
-        public int BetesDeMission(int nombre, int palier) => Mathf.Max(1, Mathf.RoundToInt(nombre * (PalierDeVenteNumero(palier)?.betes ?? 1f)));
 
         // ───── LES COMMANDES D'ŒUFS (2026-12-03, Benjamin : « vendre, c'est chiant, il faut du jeu » ; validé : les commandes, la renommée,
         // 1 à 3 étoiles par client ; CommandesOeufs, Docs/Commandes.md) : chiffres FICTIFS, à régler en jeu ─────
@@ -981,8 +957,8 @@ namespace Ranch
         // (2026-12-04, Benjamin : « quand le joueur arrive à x renommée, il n'a que les missions niveau 2 et 3 »)
         [Tooltip("À partir de cette renommée, plus de missions 1★ : seulement des 2★ et des 3★ (l'offre 1★ qui attendait s'en va ; une 1★ déjà acceptée se livre). 101 : jamais.")]
         [Range(0f, 101f)] public float renommeeSans1Etoile = 40f;
-        [Tooltip("Le temps pour livrer = ces heures (prendre les œufs, charger) + …")]
-        public float[] heuresPreparationParEtoiles = { 2f, 1.5f, 1f };
+        [Tooltip("Le temps pour livrer = ces heures (prendre les œufs, charger) + … (1 h du jeu = 37,5 s). 6 / 4 / 3 h (2026-12-10, Benjamin : « très très juste, il faut courir », puis « encore très serrés » ; avant 2 / 1,5 / 1).")]
+        public float[] heuresPreparationParEtoiles = { 6f, 4f, 3f };
         [Tooltip("… + le trajet (un aller) × ça : large à 1★, serré à 3★.")]
         public float[] margeTrajetParEtoiles = { 4f, 2.5f, 1.6f };
         [Tooltip("Le trajet estimé : la distance à vol d'oiseau × ça (les routes font des détours).")]
@@ -997,7 +973,7 @@ namespace Ranch
         [Min(0f)] public float bonusPrixGardee = 0.25f;
         [Tooltip("La chance qu'une mission à 1★, 2★, 3★ soit GARDÉE par des Hill devant chez le client.")]
         public float[] chanceGardeeParEtoiles = { 0f, 0.25f, 0.6f };
-        [Tooltip("Renommée gagnée pour une commande livrée complète, à l'heure.")]
+        [Tooltip("PLUS UTILISÉ depuis le 2026-12-10 : la renommée vient des paquets de missions (Renommée > Missions Par Paquet).")]
         [Min(0f)] public float renommeeCommandeReussie = 3f;   // (2026-12-04, Benjamin : « on en gagne 3, et si on perd, c'est 2 »)
         [Tooltip("Renommée perdue pour une commande ratée (l'heure passée sans tout livrer).")]
         [Min(0f)] public float renommeeCommandeRatee = 2f;
@@ -1022,11 +998,11 @@ namespace Ranch
         {
             [Tooltip("Le niveau de la mission (1 facile … 3 dure) : il y a toujours une offre de chaque niveau.")]
             [Range(1, 3)] public int etoiles = 1;
-            [Tooltip("Le nom d'UNE bête demandée (« génisse »), dans le téléphone et l'objectif.")]
+            [Tooltip("Le nom d'UNE bête demandée (« jeune vache », jamais un mot d'éleveur : 2026-12-10, Benjamin « mets des noms explicites »), dans le téléphone et l'objectif.")]
             public string nomUne = "bête";
-            [Tooltip("Le nom de PLUSIEURS (« génisses »).")]
+            [Tooltip("Le nom de PLUSIEURS (« jeunes vaches »).")]
             public string nomPlusieurs = "bêtes";
-            [Tooltip("Combien de bêtes (tiré entre les deux, compris).")]
+            [Tooltip("PLUS UTILISÉ depuis le 2026-12-10 : le nombre de bêtes vient du troupeau du joueur (Part Troupeau Par Etoiles).")]
             public Vector2Int quantite = new Vector2Int(1, 1);
             public SexeDemande sexe = SexeDemande.Tous;
             [Tooltip("L'âge en mois (de, à ; 1 mois = « Secondes Par Mois »). 0 à 1000 : tout âge.")]
@@ -1071,43 +1047,45 @@ namespace Ranch
 
         [Header("Commandes de bêtes")]
         [Tooltip("Les clients qui commandent des bêtes (en plus de la vente directe au boucher et à l'abattoir).")]
+        // (2026-12-10, Benjamin : « ce n'est pas clair sur la bête qu'on veut vendre ») le nom dit seulement la bête (vache adulte, jeune
+        // vache, taureau adulte, veau, vache ou taureau) ; les chiffres (âge, santé, poids, qualité) sont écrits à part, mot et chiffre.
         public ClientBetes[] clientsBetes =
         {
             new ClientBetes
             {
                 nom = "L'abattoir", lieu = "@abattoir", permisRequis = "Permis de vente alimentaire", demandes = new[]
                 {
-                    new DemandeBetes { etoiles = 1, nomUne = "bête adulte", nomPlusieurs = "bêtes adultes", quantite = new Vector2Int(1, 2), ageMois = new Vector2(4f, 1000f), prixParBete = 650 },
-                    new DemandeBetes { etoiles = 2, nomUne = "bête de plus de 450 kg", nomPlusieurs = "bêtes de plus de 450 kg", quantite = new Vector2Int(2, 3), ageMois = new Vector2(4f, 1000f), poidsMin = 450f, prixParBete = 750 },
+                    new DemandeBetes { etoiles = 1, nomUne = "vache ou taureau", nomPlusieurs = "vaches ou taureaux", quantite = new Vector2Int(1, 2), ageMois = new Vector2(4f, 1000f), prixParBete = 650 },
+                    new DemandeBetes { etoiles = 2, nomUne = "vache ou taureau", nomPlusieurs = "vaches ou taureaux", quantite = new Vector2Int(2, 3), ageMois = new Vector2(4f, 1000f), poidsMin = 450f, prixParBete = 750 },
                     // (2026-12-07, Benjamin : « oui, ajoute-les » : chaque client donne chaque niveau)
-                    new DemandeBetes { etoiles = 3, nomUne = "bête de plus de 500 kg", nomPlusieurs = "bêtes de plus de 500 kg", quantite = new Vector2Int(4, 4), ageMois = new Vector2(4f, 1000f), poidsMin = 500f, prixParBete = 800 },
+                    new DemandeBetes { etoiles = 3, nomUne = "vache ou taureau", nomPlusieurs = "vaches ou taureaux", quantite = new Vector2Int(4, 4), ageMois = new Vector2(4f, 1000f), poidsMin = 500f, prixParBete = 800 },
                 },
             },
             new ClientBetes
             {
                 nom = "La boucherie Miller", lieu = "@boucher", renommeeRequise = 40f, permisRequis = "Permis de vente alimentaire", demandes = new[]
                 {
-                    new DemandeBetes { etoiles = 2, nomUne = "bête de boucherie", nomPlusieurs = "bêtes de boucherie", quantite = new Vector2Int(1, 1), ageMois = new Vector2(18f, 24f), santeMin = 80f, poidsMin = 500f, qualiteMin = 70f, prixParBete = 1500 },
-                    new DemandeBetes { etoiles = 3, nomUne = "bête d'exception", nomPlusieurs = "bêtes d'exception", quantite = new Vector2Int(2, 2), ageMois = new Vector2(20f, 22f), santeMin = 90f, poidsMin = 560f, qualiteMin = 90f, prixParBete = 2100 },
+                    new DemandeBetes { etoiles = 2, nomUne = "vache ou taureau", nomPlusieurs = "vaches ou taureaux", quantite = new Vector2Int(1, 1), ageMois = new Vector2(18f, 24f), santeMin = 80f, poidsMin = 500f, qualiteMin = 70f, prixParBete = 1500 },
+                    new DemandeBetes { etoiles = 3, nomUne = "vache ou taureau", nomPlusieurs = "vaches ou taureaux", quantite = new Vector2Int(2, 2), ageMois = new Vector2(20f, 22f), santeMin = 90f, poidsMin = 560f, qualiteMin = 90f, prixParBete = 2100 },
                 },
             },
             new ClientBetes
             {
                 nom = "Le parc d'engraissement", lieu = "Parc d'engraissement", permisRequis = "Permis de vente alimentaire", demandes = new[]
                 {
-                    new DemandeBetes { etoiles = 1, nomUne = "veau sevré", nomPlusieurs = "veaux sevrés", quantite = new Vector2Int(2, 2), ageMois = new Vector2(6f, 10f), prixParBete = 600 },
-                    new DemandeBetes { etoiles = 2, nomUne = "veau sevré", nomPlusieurs = "veaux sevrés", quantite = new Vector2Int(3, 4), ageMois = new Vector2(6f, 10f), santeMin = 60f, prixParBete = 650 },
-                    new DemandeBetes { etoiles = 3, nomUne = "veau sevré en bonne santé", nomPlusieurs = "veaux sevrés en bonne santé", quantite = new Vector2Int(5, 6), ageMois = new Vector2(6f, 10f), santeMin = 80f, prixParBete = 750 },
+                    new DemandeBetes { etoiles = 1, nomUne = "veau", nomPlusieurs = "veaux", quantite = new Vector2Int(2, 2), ageMois = new Vector2(6f, 10f), prixParBete = 600 },
+                    new DemandeBetes { etoiles = 2, nomUne = "veau", nomPlusieurs = "veaux", quantite = new Vector2Int(3, 4), ageMois = new Vector2(6f, 10f), santeMin = 60f, prixParBete = 650 },
+                    new DemandeBetes { etoiles = 3, nomUne = "veau", nomPlusieurs = "veaux", quantite = new Vector2Int(5, 6), ageMois = new Vector2(6f, 10f), santeMin = 80f, prixParBete = 750 },
                 },
             },
             new ClientBetes
             {
                 nom = "Le ranch du fleuve", lieu = "Ranch du fleuve", renommeeRequise = 20f, permisRequis = "Permis de vente alimentaire", demandes = new[]
                 {
-                    new DemandeBetes { etoiles = 1, nomUne = "vache", nomPlusieurs = "vaches", quantite = new Vector2Int(1, 1), sexe = SexeDemande.Femelle, ageMois = new Vector2(24f, 1000f), prixParBete = 1300 },
-                    new DemandeBetes { etoiles = 2, nomUne = "génisse", nomPlusieurs = "génisses", quantite = new Vector2Int(2, 2), sexe = SexeDemande.Femelle, ageMois = new Vector2(12f, 24f), qualiteMin = 50f, prixParBete = 1700 },
+                    new DemandeBetes { etoiles = 1, nomUne = "vache adulte", nomPlusieurs = "vaches adultes", quantite = new Vector2Int(1, 1), sexe = SexeDemande.Femelle, ageMois = new Vector2(24f, 1000f), prixParBete = 1300 },
+                    new DemandeBetes { etoiles = 2, nomUne = "jeune vache", nomPlusieurs = "jeunes vaches", quantite = new Vector2Int(2, 2), sexe = SexeDemande.Femelle, ageMois = new Vector2(12f, 24f), qualiteMin = 50f, prixParBete = 1700 },
                     // (2026-12-07 : 3 200 → 4 000 $ ; la 3★ payait moins que la 2★, 2 génisses à 1 700 $ = 3 400 $)
-                    new DemandeBetes { etoiles = 3, nomUne = "taureau reproducteur", nomPlusieurs = "taureaux reproducteurs", quantite = new Vector2Int(1, 1), sexe = SexeDemande.Male, ageMois = new Vector2(24f, 1000f), santeMin = 80f, qualiteMin = 70f, prixParBete = 4000 },
+                    new DemandeBetes { etoiles = 3, nomUne = "taureau adulte", nomPlusieurs = "taureaux adultes", quantite = new Vector2Int(1, 1), sexe = SexeDemande.Male, ageMois = new Vector2(24f, 1000f), santeMin = 80f, qualiteMin = 70f, prixParBete = 4000 },
                 },
             },
             new ClientBetes
@@ -1116,7 +1094,7 @@ namespace Ranch
                 {
                     new DemandeBetes { etoiles = 1, nomUne = "vache", nomPlusieurs = "vaches", quantite = new Vector2Int(1, 1), sexe = SexeDemande.Femelle, ageMois = new Vector2(12f, 1000f), prixParBete = 1100 },
                     new DemandeBetes { etoiles = 2, nomUne = "taureau", nomPlusieurs = "taureaux", quantite = new Vector2Int(1, 1), sexe = SexeDemande.Male, ageMois = new Vector2(18f, 1000f), prixParBete = 2200 },
-                    new DemandeBetes { etoiles = 3, nomUne = "génisse", nomPlusieurs = "génisses", quantite = new Vector2Int(2, 2), sexe = SexeDemande.Femelle, ageMois = new Vector2(12f, 24f), qualiteMin = 60f, prixParBete = 1900 },
+                    new DemandeBetes { etoiles = 3, nomUne = "jeune vache", nomPlusieurs = "jeunes vaches", quantite = new Vector2Int(2, 2), sexe = SexeDemande.Femelle, ageMois = new Vector2(12f, 24f), qualiteMin = 60f, prixParBete = 1900 },
                 },
             },
             // (2026-12-07, Benjamin : « les Hill ne m'achètent jamais les bêtes, ce sont mes rivaux ») : pas de client Hill.
@@ -1133,7 +1111,13 @@ namespace Ranch
         [Min(0.25f)] public float heuresEntreCommandesBetes = 2f;
         [Tooltip("Le prix d'une bête : + cette part par kilomètre entre le ranch et le client.")]
         [Min(0f)] public float bonusPrixParKmBetes = 0.15f;
-        [Tooltip("Renommée gagnée pour une commande de bêtes livrée complète, à l'heure.")]
+        // (2026-12-10, Benjamin : « les missions s'adaptent à ce que le joueur a » ; « un pâturage avec 2 bêtes → entre 2 ou 3 bêtes ») :
+        // le nombre de bêtes d'une mission vient de SON TROUPEAU (CommandesBetes.QuantitePourTroupeau), plus du palier ni du client.
+        [Tooltip("La part de son troupeau qu'une mission 1★, 2★, 3★ demande (environ un tiers, deux tiers, tout). Au moins 1 bête.")]
+        public float[] partTroupeauParEtoiles = { 1f / 3f, 2f / 3f, 1f };
+        [Tooltip("Un peu plus, au plus (part de cette quantité), par niveau : la 3★ demande tout le troupeau ou un peu plus, pour pousser à grandir.")]
+        public float[] enPlusTroupeauParEtoiles = { 0f, 0f, 0.1f };
+        [Tooltip("PLUS UTILISÉ depuis le 2026-12-10 : la renommée vient des paquets de missions (Renommée > Missions Par Paquet).")]
         [Min(0f)] public float renommeeCommandeBetesReussie = 4f;
         [Tooltip("Renommée perdue pour une commande de bêtes ratée.")]
         [Min(0f)] public float renommeeCommandeBetesRatee = 2f;
@@ -1180,7 +1164,7 @@ namespace Ranch
         [Min(0.25f)] public float heuresPourAccepterChevaux = 6f;
         [Tooltip("Commandes de chevaux : la suivante d'un niveau arrive au bout de tant d'heures du jeu.")]
         [Min(0.25f)] public float heuresEntreCommandesChevaux = 3f;
-        [Tooltip("Renommée gagnée pour un cheval livré à temps.")]
+        [Tooltip("PLUS UTILISÉ depuis le 2026-12-10 : la renommée vient des paquets de missions (Renommée > Missions Par Paquet).")]
         [Min(0f)] public float renommeeCommandeChevauxReussie = 4f;
         [Tooltip("Renommée perdue pour une commande de cheval ratée.")]
         [Min(0f)] public float renommeeCommandeChevauxRatee = 2f;
@@ -1504,8 +1488,8 @@ namespace Ranch
         [Tooltip("À partir de cette Renommée, le joueur paie MOINS cher (palier haut). Entre les deux : le salaire des réglages.")]
         [UnityEngine.Serialization.FormerlySerializedAs("statutPalierHaut")]
         [Range(0f, 100f)] public float renommeePalierHaut = 70f;
-        [Tooltip("Palier bas : le salaire demandé est majoré de… (0,3 = +30 %).")]
-        [Range(0f, 2f)] public float majorationStatutBas = 0.3f;
+        [Tooltip("Palier bas : le salaire demandé est majoré de… (0,3 = +30 %). 0 (2026-12-10, Benjamin : « enlève le +30 % du début » ; avant 0,3).")]
+        [Range(0f, 2f)] public float majorationStatutBas = 0f;
         [Tooltip("Palier haut : le salaire demandé est réduit de… (0,2 = −20 %).")]
         [Range(0f, 0.9f)] public float remiseStatutHaut = 0.2f;
         // La négociation (2026-11-23, Benjamin : « il n'y a aucune négo vu qu'à chaque fois il dit non » → une CHANCE d'accepter, et s'il

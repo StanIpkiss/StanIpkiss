@@ -254,7 +254,6 @@ namespace Ranch
                     DebugJeu.Note($"      ta renommée ({renommee:0}) est sous {p.renommeeRequise:0} : ses clients ne commandent pas encore");
                     if (GUILayout.Button($"Renommée → {p.renommeeRequise:0}", GUILayout.Width(130f)))
                     {
-                        Renommee.IgnorerPlafond = true;
                         var ren = Renommee.De(Joueur.Actuel);
                         if (ren) ren.Poser(p.renommeeRequise);
                         DebugJeu.MarquerUtilise($"renommée posée à {p.renommeeRequise:0} (permis {p.nom})");

@@ -191,7 +191,7 @@ namespace Ranch
             float renommee = Renommee.ValeurDe(null);
             // la ligne de l'état : renommée (son palier), argent
             GUILayout.BeginHorizontal(StyleDebug.CarteStyle);
-            GUILayout.Label($"<b>Renommée {renommee:0}</b>  ({Renommee.NomPalier(Renommee.PalierDe(renommee))})        <b>{Argent.Solde} $</b>");
+            GUILayout.Label($"<b>Renommée {renommee:0}</b>  ({Renommee.NomPalier(Renommee.PalierDe(renommee))}, missions du paquet {Renommee.Paquet(null)})        <b>{Argent.Solde} $</b>");
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("−10", GUILayout.Width(50f))) PoserRenommee(renommee - 10f);
             if (GUILayout.Button("+10", GUILayout.Width(50f))) PoserRenommee(renommee + 10f);
@@ -226,7 +226,6 @@ namespace Ranch
         {
             var ren = Renommee.De(Joueur.Actuel);
             if (!ren) { dernier = "Pas de renommée sur le joueur."; return; }
-            Renommee.IgnorerPlafond = true;
             ren.Poser(valeur);
             Marquer($"Renommée : {Renommee.ValeurDe(null):0}");
         }

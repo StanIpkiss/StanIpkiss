@@ -572,8 +572,7 @@ namespace Ranch
         void MettreAJourReputation()
         {
             float renommee = Renommee.ValeurDe(null);
-            float plafond = PlafondRenommee.Valeur;
-            int signature = Mathf.RoundToInt(renommee) * 1009 + Mathf.RoundToInt(plafond);
+            int signature = Mathf.RoundToInt(renommee) * 1009;
             foreach (var clan in Clans.Tous) signature = signature * 211 + Mathf.RoundToInt(StatutSocial.ValeurDe(null, clan)) + 100;
             if (signature == signatureReputation) return;
             signatureReputation = signature;
@@ -588,15 +587,6 @@ namespace Ranch
             var rail = RailEn(page, -84f, 12f);
             Remplir(rail, 0f, renommee / Renommee.Maximum, StyleRanch.Or);
             foreach (float s in Renommee.Seuils) Trait(rail, s / Renommee.Maximum, StyleRanch.Creme);
-            // (2026-12-04) le PLAFOND (ce qu'il possède : PlafondRenommee) : au-delà, le rail est grisé ; un cadenas à la limite
-            if (plafond < Renommee.Maximum - 0.01f)
-            {
-                Remplir(rail, plafond / Renommee.Maximum, 1f, new Color(0.55f, 0.55f, 0.55f, 0.55f));
-                var cadenas = BarreRenommee.Cadenas(rail, 20f, StyleRanch.CremeClair);
-                cadenas.anchorMin = cadenas.anchorMax = new Vector2(plafond / Renommee.Maximum, 1f);
-                cadenas.pivot = new Vector2(0.5f, 0f);
-                cadenas.anchoredPosition = new Vector2(0f, 3f);
-            }
             var seuils = Renommee.Seuils;
             if (palier < seuils.Length && palier < Renommee.Paliers.Length - 1)
                 TexteEn(page, string.Format(Langue.T("Prochain palier : {0} à {1} (encore {2})"), Langue.T(Renommee.NomPalier(palier + 1)),
@@ -676,8 +666,7 @@ namespace Ranch
         {
             public bool acceptee;
             public int etoiles, ordre;
-            public string client, quoi, total, exigences, quand;
-            public System.Action accepter, refuser;
+            public string client, quoi, total, exigences, quand;            public System.Action accepter, refuser;
         }
 
         // ───── LES ONGLETS DES PALIERS (2026-12-08, Benjamin : « dans l'icône des missions, fais pour chaque palier, en onglet ; quand tu
@@ -798,6 +787,13 @@ namespace Ranch
             listeCommandes.offsetMax = new Vector2(0f, -HautEntete);
         }
 
+        // (2026-12-10, Benjamin : mission ratée « avant l'heure fixée » : il avait retenu l'heure pour répondre, pas celle pour livrer)
+        // une offre montre son heure de livraison, FIXÉE dès l'offre (Benjamin : « il faut une heure fixe », pas une heure qui avance) ;
+        // la même que la carte et l'objectif montreront une fois acceptée. (Offre d'une ancienne partie, sans heure : « Livrer en 2 h ».)
+        static string LivrerAvant(float echeance, float delai) => echeance > 0f
+            ? string.Format(Langue.T("Livrer avant {0}"), CommandesBetes.Avant(echeance))
+            : string.Format(Langue.T("Livrer en {0} h"), delai.ToString("0.#"));
+
         void MettreAJourCommandes()
         {
             var liste = CommandesOeufs.Commandes;
@@ -861,9 +857,10 @@ namespace Ranch
                 {
                     acceptee = c.acceptee, etoiles = c.Etoiles, ordre = c.id, client = Langue.T(c.client),
                     quoi = string.Format(Langue.T("{0} œufs"), c.quantite), total = Prix(c.Total),
+                    // ce qu'il a sur lui / ce qu'il faut encore (acceptée : ce qui reste à livrer)
                     quand = c.acceptee
                         ? string.Format(Langue.T("Livré {0}/{1} · avant {2}"), c.livres, c.quantite, Temps.FormatHeure(c.echeance % 24f))
-                        : string.Format(Langue.T("Livrer en {0} h"), c.delai.ToString("0.#")),
+                        : LivrerAvant(c.echeance, c.delai),
                     accepter = () => CommandesOeufs.Accepter(id), refuser = () => CommandesOeufs.Refuser(id),
                 });
             }
@@ -881,7 +878,7 @@ namespace Ranch
                     exigences = CommandesBetes.Exigences(d),
                     quand = c.acceptee
                         ? string.Format(Langue.T("Livré {0}/{1} · avant {2}"), c.livrees, c.quantite, CommandesBetes.Avant(c.echeance))
-                        : string.Format(Langue.T("Livrer en {0} h"), c.delai.ToString("0.#")),
+                        : LivrerAvant(c.echeance, c.delai),
                     accepter = () => CommandesBetes.Accepter(id), refuser = () => CommandesBetes.Refuser(id),
                 });
             }
@@ -918,14 +915,27 @@ namespace Ranch
             foreach (var c in cartes)
             {
                 bool avecExigences = !string.IsNullOrEmpty(c.exigences);
-                float bas = avecExigences ? 128f : 90f;                 // le bas de la dernière ligne de texte
-                float h = c.acceptee ? bas + 8f : bas + 48f;            // une offre : ses boutons en dessous
+                // (2026-12-10, Benjamin : « on ne comprend pas et c'est coupé » : « 3 jeunes vaches de qu… » à côté du prix) ce qu'il veut
+                // prend toute la largeur, sur deux lignes s'il le faut ; le prix descend sur la ligne du temps, à droite
                 var carte = FabriqueUI.Panneau(page, "Commande", c.acceptee ? new Color(0.18f, 0.24f, 0.2f, 1f) : Bulle);
-                StyleRanch.PoserRelief(carte, 290f, h, 14f, Color.white, Color.white, Color.white, 0f);
                 carte.raycastTarget = true;   // la molette, sur la carte : la page défile
                 var r = carte.rectTransform;
                 r.anchorMin = new Vector2(0f, 1f); r.anchorMax = new Vector2(1f, 1f); r.pivot = new Vector2(0.5f, 1f);
                 r.anchoredPosition = new Vector2(0f, -y);
+                r.sizeDelta = new Vector2(0f, 100f);
+                // ce qu'il veut (toute la largeur) : sa hauteur mesurée, une ou deux lignes
+                var quoi = LigneCarte(r, "Quoi", c.quoi, TailleQuoi, TailleQuoi, TextAlignmentOptions.Left, Blanc, StyleRanch.Grasse, 12f, -38f, -12f, 24f);
+                quoi.enableAutoSizing = false;
+                quoi.textWrappingMode = TextWrappingModes.Normal;
+                quoi.alignment = TextAlignmentOptions.TopLeft;
+                float largeurQuoi = quoi.rectTransform.rect.width > 10f ? quoi.rectTransform.rect.width : 250f;
+                float hQuoi = Mathf.Clamp(Mathf.Ceil(quoi.GetPreferredValues(c.quoi, largeurQuoi, 0f).y) + 2f, 24f, 50f);
+                quoi.rectTransform.offsetMin = new Vector2(12f, -38f - hQuoi);
+                float yExig = -38f - hQuoi - 4f;
+                float yTemps = avecExigences ? yExig - 38f : yExig;
+                float bas = -yTemps + 22f;                              // le bas de la dernière ligne de texte
+                float h = c.acceptee ? bas + 8f : bas + 48f;            // une offre : ses boutons en dessous
+                StyleRanch.PoserRelief(carte, 290f, h, 14f, Color.white, Color.white, Color.white, 0f);
                 r.sizeDelta = new Vector2(0f, h);
                 // le client et les étoiles de la mission (la difficulté et la récompense)
                 LigneCarte(r, "Client", c.client, 19f, 14f, TextAlignmentOptions.Left, Blanc, StyleRanch.Grasse, 12f, -8f, -82f, 24f);
@@ -937,23 +947,19 @@ namespace Ranch
                     FabriqueUI.Placer(e.rectTransform, new Vector2(1f, 1f), new Vector2(-12f - (2 - k) * 21f, -10f), new Vector2(19f, 19f));
                     e.rectTransform.pivot = new Vector2(1f, 1f);
                 }
-                // ce qu'il veut, et ce que ça paie
-                LigneCarte(r, "Quoi", c.quoi, 22f, 15f, TextAlignmentOptions.Left, Blanc, StyleRanch.Grasse, 12f, -38f, -110f, 28f);
-                var total = LigneCarte(r, "Total", c.total, 22f, 16f, TextAlignmentOptions.Right, Etoile, StyleRanch.Grasse, 0f, -38f, 0f, 28f);
-                total.rectTransform.anchorMin = total.rectTransform.anchorMax = new Vector2(1f, 1f);
-                total.rectTransform.pivot = new Vector2(1f, 1f);
-                total.rectTransform.anchoredPosition = new Vector2(-12f, -38f);
-                total.rectTransform.sizeDelta = new Vector2(96f, 28f);
-                float yTemps = -68f;
                 if (avecExigences)
                 {
                     // (au plus 2 lignes : âge, santé, poids, qualité ne tiennent pas toujours sur une)
-                    var exig = LigneCarte(r, "Exigences", c.exigences, 15f, 12f, TextAlignmentOptions.Left, Gris, StyleRanch.Courante, 12f, -66f, -12f, 36f);
+                    var exig = LigneCarte(r, "Exigences", c.exigences, 15f, 12f, TextAlignmentOptions.Left, Gris, StyleRanch.Courante, 12f, yExig, -12f, 36f);
                     exig.textWrappingMode = TextWrappingModes.Normal;
                     exig.alignment = TextAlignmentOptions.TopLeft;
-                    yTemps = -104f;
-                }
-                LigneCarte(r, "Heure", c.quand, 16f, 12f, TextAlignmentOptions.Left, c.acceptee ? Vert : Blanc, StyleRanch.Moyenne, 12f, yTemps, -24f, 22f);
+                }                // le temps à gauche, ce que ça paie à droite
+                LigneCarte(r, "Heure", c.quand, 16f, 12f, TextAlignmentOptions.Left, c.acceptee ? Vert : Blanc, StyleRanch.Moyenne, 12f, yTemps, -112f, 22f);
+                var total = LigneCarte(r, "Total", c.total, 20f, 15f, TextAlignmentOptions.Right, Etoile, StyleRanch.Grasse, 0f, yTemps, 0f, 22f);
+                total.rectTransform.anchorMin = total.rectTransform.anchorMax = new Vector2(1f, 1f);
+                total.rectTransform.pivot = new Vector2(1f, 1f);
+                total.rectTransform.anchoredPosition = new Vector2(-12f, yTemps + 2f);
+                total.rectTransform.sizeDelta = new Vector2(96f, 26f);
                 if (!c.acceptee)
                 {
                     var accepterAction = c.accepter;
@@ -975,6 +981,9 @@ namespace Ranch
             }
             page.sizeDelta = new Vector2(-LargeurDefilement, y);
         }
+
+        // La taille de « ce qu'il veut » sur une carte de commande (2026-12-10 : fixe, sur deux lignes si besoin, plus de « … »).
+        const float TailleQuoi = 18f;
 
         // Une ligne de texte d'une carte : sur UNE ligne, de « gauche » au bord droit moins « droite », en haut à « haut » ; trop longue,
         // elle rapetisse jusqu'à « mini », puis finit par « … ».

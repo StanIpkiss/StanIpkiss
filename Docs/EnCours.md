@@ -30,9 +30,13 @@ Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un po
 14. « est-ce que tu avais mis à jour tout ce qu'on a fait » dans la carte de debug ?
 15. les contacts : « catégoriser avec les lettres de l'alphabet », « avec une molette »
 16. « règle encore les saccades du jeu, ça bug encore trop à cause des messages » ; puis « toujours à 20-30 FPS », « ça va que dans la carte debug », « peut-être toutes les missions qui s'affichent en même temps » ; « cherche ce qui va pas, je vais pas faire des tests à chaque fois »
-17. PLUS TARD : « les pâturages, etc., ne s'adaptent pas à l'inclinaison du terrain », « il faut qu'on le règle »
+17. « les pâturages, etc., ne s'adaptent pas à l'inclinaison du terrain », « il faut qu'on le règle » ; (2026-12-10) « aussi les poulaillers » ; forte pente : « il suit, toujours »
 18. PLUS TARD : la carrière posée par l'essai : « tu as mis une plateforme en dessous, c'est pas du tout ce que je veux, je voulais juste la plateforme pour les chevaux »
 19. « un compteur de FPS, pour que je puisse voir »
+20. (2026-12-10) « l'acheteur à qui je veux vendre mes bêtes, son menu ne marche pas » : celui « qui se trouve dans le désert »
+21. (2026-12-10) « si je veux vendre 3 chevaux je ne peux pas, la remorque n'a que deux places » → un plus grand van (4 places), le petit reste
+22. (2026-12-10) « génisse, c'est quoi ? » → « mets des noms explicites »
+23. (2026-12-10) « attention à l'UI des missions, on ne comprend pas et c'est coupé »
 
 ## Optimisation (2026-12-08)
 

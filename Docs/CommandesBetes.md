@@ -1,6 +1,6 @@
 # Les commandes de bêtes
 
-Relu le 2026-12-09 (toutes les missions de bêtes demandent le « Permis de vente alimentaire » : sans lui, seulement la vente directe ; `Commandes.md` « Les permis ») ; 2026-12-08 (nombre de bêtes et prix × le palier, `VentesParPalier.md` ; même jour : les missions par palier) ; 2026-12-07 (ouvertes au premier pâturage acheté ; la vente se fait chez l'acheteur, plus dans l'enclos ; avant : création, essayée par Benjamin).
+Relu le 2026-12-10 (le nombre de bêtes d'une mission vient du troupeau du joueur, plus du palier ; noms des bêtes demandées explicites, plus de « génisse ») ; 2026-12-09 (toutes les missions de bêtes demandent le « Permis de vente alimentaire » : sans lui, seulement la vente directe ; `Commandes.md` « Les permis ») ; 2026-12-08 (nombre de bêtes et prix × le palier, `VentesParPalier.md` ; même jour : les missions par palier) ; 2026-12-07 (ouvertes au premier pâturage acheté ; la vente se fait chez l'acheteur, plus dans l'enclos ; avant : création, essayée par Benjamin).
 
 **Ouvertes au premier pâturage acheté (2026-12-07, Benjamin : « dès le pâturage acheté ; comme ça, on annonce au joueur qu'il pourra
 vendre des bêtes »)** : sans pâturage acheté (posé ou en attente au PC ; pas un pâturage de départ de la scène), aucune offre de bêtes
@@ -36,8 +36,17 @@ Essai : `Editor/Outils/EssaiCommandesBetes.cs`.
 ## Comment ça marche
 
 - **Les clients** (`clientsBetes`, chiffres FICTIFS) : un nom, un lieu, la renommée et le permis qu'il faut, et ses **demandes**, chacune à
-  un niveau (1★ à 3★) : le nom d'une bête et de plusieurs (« génisse » / « génisses »), combien (de, à), le sexe, l'âge en mois (de, à),
+  un niveau (1★ à 3★) : le nom d'une bête et de plusieurs (« jeune vache » / « jeunes vaches »), combien (de, à), le sexe, l'âge en mois (de, à),
   la santé, le poids et la qualité d'élevage minimum, le prix d'une bête. Au départ :
+  - **Noms explicites** (2026-12-10, Benjamin : « génisse, c'est quoi ? » → « mets des noms explicites ») : jamais un mot d'éleveur.
+    **Refait le 2026-12-10** (Benjamin : « j'ai eu un taureau de qualité, je ne sais pas de quelle qualité il faut qu'il soit ») : le
+    nom dit SEULEMENT la bête : abattoir et boucherie « vache ou taureau » ; parc d'engraissement « veau » ; ranch du fleuve « vache
+    adulte », « jeune vache », « taureau adulte » ; Reed « vache », « taureau », « jeune vache ». **Chaque exigence a son mot et son
+    chiffre** : carte du téléphone « Âge : 24 mois ou plus · Santé : 80 ou plus · Qualité : 70 ou plus » (`Exigences` ; sans exigence :
+    « Âge, poids, qualité : peu importe ») ; objectif à l'écran court, « Livrer 0/1 taureau adulte : Le ranch du fleuve, avant 04:26 »,
+    et dessous une **petite ligne grise** « 24 mois et plus · santé 80+ · qualité 70+ » (`ExigencesCourtes`, `Objectifs.Ajouter(clé,
+    texte, détail)` ; Benjamin : « la grosse ligne, c'est énorme » → son choix « court + petite ligne grise »). La pancarte du pâturage montre aussi la **santé** de chaque bête, pour
+    comparer. Les anciens noms ci-dessous (génisse, veau sevré…) = ces demandes-là.
   - Renommée qu'il faut (2026-12-07, proposition pour l'essai de la progression, `Renommee.md`) : abattoir et Reed 0, ranch du
     fleuve 20, boucherie Miller 40.
   - **L'abattoir** (`@abattoir`) : 1★ 1-2 bêtes adultes (4 mois et plus) 650 $ ; 2★ 2-3 bêtes de plus de 450 kg 750 $ ; 3★ 4 bêtes
@@ -62,8 +71,13 @@ Essai : `Editor/Outils/EssaiCommandesBetes.cs`.
 - **Un nouveau client t'écrit** (2026-12-07, comme les œufs, `Commandes.md`) : le ranch du fleuve à 20, la boucherie à 40… écrivent
   au téléphone quand ils s'ouvrent (« On entend parler de vos bêtes : on aimerait vous en acheter. ») ; leur première offre passe avant.
 - **Le délai** : `heuresPreparationBetesParEtoiles` (10 / 8 / 6 h) + un aller × `margeTrajetBetesParEtoiles` (6 / 4 / 3) ; l'aller comme
-  pour les œufs (`CommandesOeufs.HeuresTrajet`). **Le nombre de bêtes** : tiré entre le « de… à… » de la demande, × le palier du joueur (`paliersDeVente`, « betes », arrondi, au
-  moins 1 ; 2026-12-08, `VentesParPalier.md`). **Le prix d'une bête** : celui de la demande × le palier du joueur (« prix ») × (1 + `bonusPrixParKmBetes` 0,15 × km),
+  pour les œufs (`CommandesOeufs.HeuresTrajet`). Comme les œufs (2026-12-10) : **l'heure de livraison est fixée dès l'offre** (offre +
+  délai, « Livrer avant … » sur la carte) ; l'offre s'en va à `heuresPourAccepterBetes` ou quand il ne reste plus que le trajet. **Le nombre de bêtes** (2026-12-10, Benjamin : « les missions s'adaptent à ce que le
+  joueur a », « un pâturage avec 2 bêtes → entre 2 ou 3 bêtes ») vient de **son troupeau** (VALIDÉ EN JEU le 2026-12-10 avec toute la boucle de vente) (`TroupeauDuJoueur` : ses bovins, veaux
+  compris, posés ou en attente au stock) et des étoiles (`QuantitePourTroupeau`) : `partTroupeauParEtoiles` (1/3, 2/3, 1) du troupeau,
+  jusqu'à + `enPlusTroupeauParEtoiles` (0, 0, 10 %), au moins 1 ; une 3★ demande tout ou un de plus. Tableau validé : 2 bêtes → 1 / 1-2 /
+  2-3 ; 5 → 1-2 / 3-4 / 5-6 ; 10 → 3-4 / 6-7 / 10-11 ; 20 → 6-7 / 13-14 / 20-22. Le palier et le « de… à… » de la demande (`quantite`)
+  ne comptent plus. Journal : « OFFRE … (troupeau : N) ». **Le prix d'une bête** : celui de la demande × le palier du joueur (« prix ») × (1 + `bonusPrixParKmBetes` 0,15 × km),
   arrondi à 10 $.
 - **L'appli « Commandes »** : les cartes des œufs et des bêtes ensemble (acceptées d'abord, puis par étoiles). Une carte de bêtes :
   « 2 génisses » et le total « 3 400 $ », ce qu'il demande (« 12 à 24 mois · qualité 50+ », au plus 2 lignes), puis l'heure (« Livrer

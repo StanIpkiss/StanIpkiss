@@ -1,6 +1,6 @@
 # Les commandes d'œufs
 
-Relu le 2026-12-09 (un seul permis : le permis de vente alimentaire ouvre aussi les missions de bêtes ; licence de grossiste supprimée) ; 2026-12-08 (la quantité et le prix viennent du palier, `VentesParPalier.md` ; même jour : les missions par palier, un onglet
+Relu le 2026-12-10 (un seul permis : le permis de vente alimentaire ouvre aussi les missions de bêtes ; licence de grossiste supprimée) ; 2026-12-08 (la quantité et le prix viennent du palier, `VentesParPalier.md` ; même jour : les missions par palier, un onglet
 par palier dans l'appli, chaque palier coché donne ses offres) ; 2026-12-07 (les étoiles ne dépendent plus de la distance : tout client donne tous les niveaux) ; 2026-12-04 (les étoiles classent les missions ; plus de 1★ dès 40 de renommée ; le bureau du comté et les permis de vente : codés, pas encore essayés en jeu). Le reste : codé, essayé par Benjamin.
 
 Code : `Scripts/Economie/CommandesOeufs.cs` (le système), `PointLivraison.cs` (la caisse), `BureauDuComte.cs` et `MenuBureauComte.cs`
@@ -91,8 +91,14 @@ Puis l'équilibre (délais, prix, quantités), d'après le journal.
     le niveau fait la quantité, le délai et le prix ; la distance ajoute seulement le trajet au délai et son bonus au prix. (Avant : une
     tranche de distance par client, `distanceMinParEtoiles`, plus lue : la boulangerie ne donnait jamais de 2★, et plus rien dès 40.)
   - **les œufs** : `paliersDeVente[palier du joueur].oeufsParEtoiles` (2026-12-08 ; le champ `quantiteParEtoiles` des clients est retiré) ;
-  - **le délai, tiré du vrai trajet** : `heuresPreparationParEtoiles` (2 / 1,5 / 1 h) + un aller × `margeTrajetParEtoiles` (4 / 2,5 /
+  - **le délai, tiré du vrai trajet** : `heuresPreparationParEtoiles` (6 / 4 / 3 h ; avant 2 / 1,5 / 1, le 2026-12-10, Benjamin : « très très juste, il faut courir », « encore très serrés ») + un aller × `margeTrajetParEtoiles` (4 / 2,5 /
     1,6) ; l'aller = distance × `detourRoute` (1,4) à `vitesseTrajetKmh` (40), converti en heures du jeu (`minutesParJour`) ;
+    **heure de livraison FIXÉE dès l'offre** (VALIDÉ EN JEU avec la boucle de vente ; 2026-12-10, Benjamin : « il faut une heure fixe ») : `echeance` = heure de l'offre + le
+    délai, écrite sur la carte (« Livrer avant 09:00 ») ; accepter tard laisse moins de temps ; l'offre s'en va à
+    `heuresPourAccepter` OU quand il ne reste plus que le trajet (avant : les 2 h partaient de l'acceptation, il croyait avoir jusqu'à 10 h) ;
+    **l'objectif à l'écran dit ce qu'il a** (2026-12-10) : « Livrer 4/9 œufs : Le Mint Bar, avant 11:16 » (ce qu'il a / ce qu'il faut) (les œufs de ses
+    paniers, `ContratFox.OeufsDuJoueur`), suivi chaque seconde ; bêtes : « Livrer 3/4 jeunes vaches : … » (`CommandesBetes.BetesQuiConviennent` : ses
+    bovins posés qui passent `Refus`, pas ceux du stock du PC) ;
   - **le prix de l'œuf** : prix de base du client × le palier du joueur (`paliersDeVente`, « prix ») × `prixParEtoiles` (0,75 / 1 / 1,35) × (1 + `bonusPrixParKm` 0,3 × km) × (gardée :
     1 + `bonusPrixGardee` 0,25) ;
   - **gardée par les Hill** : `chanceGardeeParEtoiles` (0 / 25 / 60 %).
@@ -118,6 +124,13 @@ Puis l'équilibre (délais, prix, quantités), d'après le journal.
   sont payés, renommée −`renommeeCommandeRatee` (2), l'objectif en rouge (« Commande ratée :
   L'épicerie ») ; le client reste. **Refuser** une offre : rien.
 - Les Hill (patrouilles, `BoucleClans.md`) sont déjà sur le chemin : racket, poursuite.
+- **La caisse de livraison : UNE SEULE, devant l'entrée** (2026-12-10, Benjamin : « mets les points de livraison devant les maisons, que
+  ce soit visible ; si c'est un bâtiment, à la porte d'entrée » ; « annule la règle d'un colis derrière un bâtiment et devant ; on va
+  retravailler les Hill qui nous barrent la route ») : maison des habitants : devant sa porte (`QuartierResidentiel.DevantPorte`, comme
+  avant) ; bâtiment d'un client : `CommandesOeufs.DevantLaPorte` (sa porte la plus proche de la rue, `PorteMaison` ou enfant « Porte » /
+  « Door » / « Entree » ; sans porte, contre la façade côté rue, visée depuis le trottoir ; sinon le trottoir). **Plus de caisse
+  arrière ni d'hommes de garde, plus d'offre gardée** (`gardee` toujours faux ; une ancienne commande gardée se livre comme les autres).
+  Ce qui suit (gardées, entrée arrière) est EN PAUSE, à retravailler.
 - **Les commandes GARDÉES** (2026-12-03, Benjamin : « sur certaines commandes, des Hill qui attendent, qui nous gênent ; quelque chose
   pour les contourner » ; « on peut tester ») : `chanceGardeeParEtoiles` des offres (0 / 25 / 60 % selon les étoiles) ; rien ne l'annonce (l'icône « H » de
   sa carte retirée le 2026-12-04). Acceptée : `gardesParCommande` (2) Hill (`hommesGardes` : Hoyt, Lyle, Rhett, Zeke,

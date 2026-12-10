@@ -44,34 +44,59 @@ namespace Ranch
             }
         }
 
-        // Change la renommée (bornée) et montre la barre. Rien si l'écart ne change rien (déjà au bout).
-        // (2026-12-04) Elle ne monte jamais au-dessus du PLAFOND (ce que le joueur possède : PlafondRenommee) ; déjà au plafond, un gain
-        // montre la barre qui bute sur le cadenas. Une perte la fait toujours descendre. Au-dessus du plafond (une vieille partie, un bien
-        // perdu), elle ne redescend pas d'elle-même : seulement plus de gain.
-        // Essai (inspecteur de Renommee, en Play) : les gains passent au-dessus du plafond.
-        public static bool IgnorerPlafond;
-
+        // Change la renommée (bornée de 0 à 100) et montre la barre. Rien si l'écart ne change rien (déjà au bout).
+        // (2026-12-10, Benjamin : « enlève cette limite ») : plus de plafond lié à ce que le joueur possède.
         public void Changer(float ecart)
         {
             float avant = valeur;
-            PlafondRenommee.Invalider();   // (un bien qu'on vient d'acheter compte déjà : sa renommée d'achat passe)
-            float plafond = IgnorerPlafond ? Maximum : PlafondRenommee.Valeur;
-            float haut = ecart > 0f ? Mathf.Max(avant, plafond) : Maximum;
-            valeur = Mathf.Clamp(valeur + ecart, Minimum, Mathf.Min(haut, Maximum));
-            if (Mathf.Approximately(avant, valeur))
-            {
-                if (ecart > 0f && avant < Maximum)
-                {
-                    BarreRenommee.MontrerBloquee(valeur);   // au plafond : la barre bute sur le cadenas
-                    Debug.Log($"[Renommée] au plafond ({plafond:0}) : +{ecart:0.#} refusé, reste à {valeur:0}");
-                }
-                return;
-            }
+            valeur = Mathf.Clamp(valeur + ecart, Minimum, Maximum);
+            if (Mathf.Approximately(avant, valeur)) return;
             BarreRenommee.Montrer(avant, valeur);
         }
 
         // Sans barre (relecture d'une sauvegarde).
         public void Poser(float v) => valeur = Mathf.Clamp(v, Minimum, Maximum);
+
+        // ───── Les missions par PAQUET (2026-12-10, Benjamin : « c'est une mauvaise chose qu'il gagne de la renommée à chaque mission ;
+        // au palier 1, 3 missions → +2 ; le palier suivant, 6 missions ; que ça ne monte pas en quelques minutes de jeu ») : chaque mission
+        // réussie (œufs, bêtes, chevaux ; une = une, quelle que soit son étoile) compte ; le paquet du palier du joueur rempli : +2 et il
+        // repart à 0. Une mission ratée garde sa perte (−2) et ne touche pas au paquet. Réglages : ReglagesRanch > Renommée. ─────
+
+        [Tooltip("Missions réussies du paquet en cours (sauvé).")]
+        [SerializeField, Min(0)] int missionsDuPaquet;
+        public int MissionsDuPaquet => missionsDuPaquet;
+        public void PoserPaquet(int n) => missionsDuPaquet = Mathf.Max(0, n);
+
+        // Combien de missions fait un paquet à ce palier (0 Inconnu … 4 Le boss).
+        public static int TaillePaquet(int palier)
+        {
+            var r = ReglagesRanch.Charges;
+            var t = r ? r.missionsParPaquet : null;
+            if (t == null || t.Length == 0) return 3 * (Mathf.Max(0, palier) + 1);
+            return Mathf.Max(1, t[Mathf.Clamp(palier, 0, t.Length - 1)]);
+        }
+
+        // Une mission réussie : compte dans le paquet ; rend la renommée gagnée (0 tant que le paquet n'est pas plein).
+        public static float MissionReussie(Component source)
+        {
+            var r = De(source);
+            if (!r) return 0f;
+            r.missionsDuPaquet++;
+            int taille = TaillePaquet(r.Palier);
+            if (r.missionsDuPaquet < taille) return 0f;
+            r.missionsDuPaquet = 0;
+            var reglages = ReglagesRanch.Charges;
+            float gain = reglages ? reglages.renommeeParPaquet : 2f;
+            r.Changer(gain);
+            return gain;
+        }
+
+        // « 2/6 » : où en est le paquet (journal, [F8]).
+        public static string Paquet(Component source)
+        {
+            var r = De(source);
+            return r ? $"{r.missionsDuPaquet}/{TaillePaquet(r.Palier)}" : "";
+        }
 
         // Posé sur le joueur dès le début de la scène : visible dans l'inspecteur pour les essais.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

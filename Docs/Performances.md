@@ -142,6 +142,9 @@ Source des chiffres : `Logs/Tests/performances.txt` du 2026-12-07 (outil « Mesu
     principale puis la carte de debug) : copie de la scène, objets fixes marqués (gros objets opaques = « cachent » ; jamais ce qui
     bouge, s'ouvre, se prend, vit, les interfaces, le verre), relief compris ; calcul en arrière-plan (plus petit objet qui cache 10 m,
     trou 0,5 m) ; bilan `Logs/Tests/occlusion.txt`. « Occlusion : retirer le calcul » l'efface.
+    1er calcul (carte principale, 4,4 min) : 15 775 objets marqués dont 5 243 qui cachent, relief compris : **188 Mo de données** (trop
+    gros pour GitHub, gardé hors du commit ; lu en jeu à chaque image), gain « correct mais sans plus ». **2e version** de l'outil : seuls
+    les objets de 8 m et plus cachent, le relief ne cache plus, cellules de 25 m, trous de 1 m ; taille du fichier écrite dans le bilan. À relancer.
   - **1-10, code (même comportement, même image)** :
     1. `MorphologiePnj` : indices des formes mémorisés, poids poussés sur changement (et toutes les ~1 s, décalé par PNJ, au cas où
        un clip les remettrait à 0), échelles écrites seulement si elles diffèrent ;

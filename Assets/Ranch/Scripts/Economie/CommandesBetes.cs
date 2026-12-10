@@ -152,8 +152,26 @@ namespace Ranch
         // Le nom des bêtes demandées (une ou plusieurs), traduit.
         public static string NomBetes(ReglagesRanch.DemandeBetes d, int n) => d == null ? Langue.T("bêtes") : Langue.T(n > 1 ? d.nomPlusieurs : d.nomUne);
 
-        // Ce qu'il demande en plus de la sorte de bête (l'âge, la santé, le poids, la qualité), en clair : la carte du téléphone.
+        // Ce qu'il demande en plus de la sorte de bête, en clair : la carte du téléphone.
+        // (2026-12-10, Benjamin : « j'ai eu un taureau de qualité, je ne sais pas de quelle qualité il faut qu'il soit ; il faut que ce soit
+        // clair sur la bête qu'on veut vendre ») le nom dit la bête (vache, taureau, jeune vache, veau, vache ou taureau) ; CHAQUE exigence
+        // a son mot et son chiffre, comme sur la fiche de la bête (« Âge : 24 mois ou plus · Santé : 80 ou plus · Qualité : 70 ou plus »).
+        // Sans exigence : « Âge, poids, qualité : peu importe ».
         public static string Exigences(ReglagesRanch.DemandeBetes d)
+        {
+            if (d == null) return "";
+            var parts = new List<string>();
+            if (d.ageMois.x > 0f && d.ageMois.y < 999f) parts.Add(string.Format(Langue.T("Âge : {0} à {1} mois"), d.ageMois.x.ToString("0"), d.ageMois.y.ToString("0")));
+            else if (d.ageMois.x > 0f) parts.Add(string.Format(Langue.T("Âge : {0} mois ou plus"), d.ageMois.x.ToString("0")));
+            else if (d.ageMois.y < 999f) parts.Add(string.Format(Langue.T("Âge : {0} mois au plus"), d.ageMois.y.ToString("0")));
+            if (d.santeMin > 0f) parts.Add(string.Format(Langue.T("Santé : {0} ou plus"), d.santeMin.ToString("0")));
+            if (d.poidsMin > 0f) parts.Add(string.Format(Langue.T("Poids : {0} kg ou plus"), d.poidsMin.ToString("0")));
+            if (d.qualiteMin > 0f) parts.Add(string.Format(Langue.T("Qualité : {0} ou plus"), d.qualiteMin.ToString("0")));
+            return parts.Count > 0 ? string.Join(" · ", parts) : Langue.T("Âge, poids, qualité : peu importe");
+        }
+
+        // La même chose en court, pour la petite ligne grise de l'objectif (« 24 mois et plus · santé 80+ · qualité 70+ ») ; vide : aucune exigence.
+        public static string ExigencesCourtes(ReglagesRanch.DemandeBetes d)
         {
             if (d == null) return "";
             var parts = new List<string>();
@@ -179,6 +197,17 @@ namespace Ranch
             if (b.Poids < d.poidsMin) return $"poids {b.Poids:0} kg < {d.poidsMin:0}";
             if (b.Qualite < d.qualiteMin) return $"qualité {b.Qualite:0} < {d.qualiteMin:0}";
             return null;
+        }
+
+        // (2026-12-10, Benjamin : comme « Œufs sur toi : X/Y ») combien de ses bêtes conviennent à cette commande (les bovins du joueur
+        // posés dans le monde ; pas celles encore dans le stock du PC, pas encore sorties).
+        public static int BetesQuiConviennent(Commande c)
+        {
+            var d = c != null ? Demande(c) : null;
+            if (d == null) return 0;
+            int n = 0;
+            foreach (var b in Bovin.Toutes) if (b && b.AuJoueur && Refus(b, d) == null) n++;
+            return n;
         }
 
         // ───── Où livrer : l'enclos du client ─────
@@ -399,6 +428,29 @@ namespace Ranch
         static float Par(float[] valeurs, int etoiles, float sinon) =>
             valeurs != null && valeurs.Length >= etoiles && etoiles >= 1 ? valeurs[etoiles - 1] : sinon;
 
+        // Le TROUPEAU du joueur (2026-12-10) : ses bovins (veaux compris), posés ou en attente au stock d'une de ses propriétés.
+        public static int TroupeauDuJoueur()
+        {
+            int n = 0;
+            foreach (var b in Bovin.Toutes) if (b && b.AuJoueur) n++;
+            foreach (var zone in ZoneRanch.DuJoueurToutes()) if (zone) n += zone.BetesEnAttente.Count;
+            return n;
+        }
+
+        // Combien de bêtes demande une mission de ce niveau pour ce troupeau (2026-12-10, tableau validé par Benjamin : 2 bêtes → 1 / 2 / 3 ;
+        // 5 → 2 / 3-4 / 5-6 ; 10 → 3 / 6-7 / 10-11 ; 20 → 7 / 13 / 20-22) : tiré entre la part du troupeau (arrondie en dessous) et cette
+        // part + « un peu plus » (arrondie au-dessus) ; au moins 1.
+        public static int QuantitePourTroupeau(int troupeau, int etoiles)
+        {
+            var r = ReglagesRanch.Charges;
+            float part = Par(r ? r.partTroupeauParEtoiles : null, etoiles, etoiles / 3f) * Mathf.Max(0, troupeau);
+            float enPlus = Par(r ? r.enPlusTroupeauParEtoiles : null, etoiles, etoiles >= 3 ? 0.1f : 0f);
+            int bas = Mathf.Max(1, Mathf.FloorToInt(part + 0.001f));
+            int haut = Mathf.Max(bas, Mathf.CeilToInt(part * (1f + enPlus) - 0.001f));
+            if (etoiles >= 3 && troupeau > 0) haut = Mathf.Max(haut, bas + 1);   // la 3★ : « ou un peu plus » même pour un petit troupeau
+            return Random.Range(bas, haut + 1);
+        }
+
         // ───── Chaque seconde ─────
 
         void Update()
@@ -413,6 +465,13 @@ namespace Ranch
             for (int i = etat.commandes.Count - 1; i >= 0; i--)
             {
                 var c = etat.commandes[i];
+                // (2026-12-10) une offre d'une partie d'avant l'heure fixe : son heure de livraison = l'heure de l'offre + son délai
+                if (!c.acceptee && c.echeance <= 0f)
+                {
+                    float delai = c.delai > 0f ? c.delai : 10f;
+                    c.echeance = c.offreJusqua - Reglages.heuresPourAccepterBetes + delai;
+                    c.offreJusqua = Mathf.Min(c.offreJusqua, c.echeance - CommandesOeufs.HeuresTrajet(c.distance));
+                }
                 if (!c.acceptee && maintenant >= c.offreJusqua)
                 {
                     Noter($"offre {c.Etoiles}★ de {c.client} ({c.quantite} {NomBetes(Demande(c), c.quantite)}) pas acceptée à temps : elle s'en va");
@@ -423,7 +482,7 @@ namespace Ranch
             }
             // les commandes acceptées : leur enclos et leur objectif (au chargement aussi)
             foreach (var c in new List<Commande>(etat.commandes))
-                if (c.acceptee) Suivre(c);
+                if (c.acceptee) { Suivre(c); MettreAJourObjectif(c); }
 
             // (2026-12-07, Benjamin : « dès le pâturage acheté ; comme ça, on annonce au joueur qu'il pourra vendre des bêtes ») : pas de
             // commande de bêtes tant que le joueur n'a pas acheté de pâturage ; au premier, les acheteurs écrivent (Ouvrir)
@@ -616,9 +675,10 @@ namespace Ranch
             float trajet = CommandesOeufs.HeuresTrajet(distance);
             float delai = Par(r.heuresPreparationBetesParEtoiles, niveau, 8f) + trajet * Par(r.margeTrajetBetesParEtoiles, niveau, 4f);
             delai = Mathf.Max(2f, Mathf.Round(delai * 2f) / 2f);
-            // (2026-12-08, Docs/VentesParPalier.md) le nombre de bêtes × le palier de la mission (`paliersDeVente`, « betes »), le prix
-            // d'une bête × son multiplicateur de prix (PaliersMissions : chaque palier atteint et coché donne les siennes)
-            int quantite = r.BetesDeMission(Random.Range(Mathf.Max(1, d.quantite.x), Mathf.Max(d.quantite.x, d.quantite.y) + 1), palier);
+            // (2026-12-10, Benjamin : « les missions s'adaptent à ce que le joueur a ») le nombre de bêtes vient de son troupeau et des
+            // étoiles ; le prix d'une bête × le multiplicateur de prix du palier de la mission (Docs/VentesParPalier.md)
+            int troupeau = TroupeauDuJoueur();
+            int quantite = QuantitePourTroupeau(troupeau, niveau);
             int prix = Mathf.RoundToInt(r.PrixAuPalier((float)d.prixParBete, palier) * (1f + r.bonusPrixParKmBetes * distance / 1000f) / 10f) * 10;
             var commande = new Commande
             {
@@ -627,8 +687,10 @@ namespace Ranch
                 demande = index,
                 quantite = quantite,
                 prixParBete = prix,
-                offreJusqua = Maintenant + r.heuresPourAccepterBetes,
-                echeance = -1f,
+                // (2026-12-10, Benjamin : « il faut une heure fixe ») l'heure de livraison est FIXÉE dès l'offre (maintenant + le délai) :
+                // accepter tard laisse moins de temps ; l'offre s'en va quand il ne reste plus le temps du trajet
+                echeance = Maintenant + delai,
+                offreJusqua = Mathf.Max(Maintenant + 0.25f, Mathf.Min(Maintenant + r.heuresPourAccepterBetes, Maintenant + delai - trajet)),
                 etoiles = niveau,
                 distance = distance,
                 delai = delai,
@@ -637,8 +699,8 @@ namespace Ranch
             etat.commandes.Add(commande);
             NouvelleOffre = true;
             TelephoneJoueur.Sonner();
-            Noter($"OFFRE {Renommee.NomPalier(palier)} {niveau}★ de {client.nom} : {quantite} {d.nomPlusieurs} ({Exigences(d)}) en {delai:0.#} h (trajet {trajet:0.##} h, {distance:0} m), " +
-                  $"à {prix} $ la bête (total {commande.Total} $), à accepter avant {Temps.FormatHeure(commande.offreJusqua % 24f)}");
+            Noter($"OFFRE {Renommee.NomPalier(palier)} {niveau}★ de {client.nom} : {quantite} {d.nomPlusieurs} (troupeau : {troupeau}) ({Exigences(d)}) en {delai:0.#} h (trajet {trajet:0.##} h, {distance:0} m), " +
+                  $"à {prix} $ la bête (total {commande.Total} $), à livrer avant {Temps.FormatHeure(commande.echeance % 24f)}, à accepter avant {Temps.FormatHeure(commande.offreJusqua % 24f)}");
             return null;
         }
 
@@ -651,7 +713,7 @@ namespace Ranch
             if (c == null || c.acceptee) return;
             c.acceptee = true;
             instance.PlusDOffre(c.Etoiles, c.Palier);
-            c.echeance = instance.Maintenant + (c.delai > 0f ? c.delai : 10f);
+            if (c.echeance <= 0f) c.echeance = instance.Maintenant + (c.delai > 0f ? c.delai : 10f);   // (offre d'une ancienne partie : pas encore d'heure fixée)
             instance.Noter($"ACCEPTÉE : {c.client}, {c.quantite} {NomBetes(Demande(c), c.quantite)} avant {Temps.FormatHeure(c.echeance % 24f)} (jour {Mathf.FloorToInt(c.echeance / 24f)})");
             instance.Suivre(c);
         }
@@ -678,8 +740,26 @@ namespace Ranch
 
         static string CleObjectif(Commande c) => $"commande_betes_{c.id}";
 
+        // (2026-12-10, Benjamin : « dans l'objectif à l'écran, pas ailleurs ») + combien de ses bêtes conviennent / combien il en reste
+        // (2026-12-10, Benjamin : « la grosse ligne, c'est énorme, trop d'informations » ; choisi : « court + petite ligne grise ») la
+        // phrase courte (« Livrer 0/1 taureau adulte : Le ranch du fleuve, avant 04:26 ») ; ce que la bête doit avoir va dans le détail
+        // (DetailObjectif : « 24 mois et plus · santé 80+ · qualité 70+ »), une petite ligne grise dessous.
         static string TexteObjectif(Commande c) =>
-            string.Format(Langue.T("Livrer {0} {1} : {2}, avant {3}"), c.Reste, NomBetes(Demande(c), c.Reste), Langue.T(c.client), Avant(c.echeance));
+            string.Format(Langue.T("Livrer {4}/{0} {1} : {2}, avant {3}"), c.Reste, NomBetes(Demande(c), c.Reste), Langue.T(c.client),
+                          Temps.FormatHeure(c.echeance % 24f), BetesQuiConviennent(c));
+
+        static string DetailObjectif(Commande c) => ExigencesCourtes(Demande(c));
+
+        // L'objectif suit ce compte (chaque seconde) : refait seulement quand son texte change.
+        readonly Dictionary<int, string> textesObjectifs = new Dictionary<int, string>();
+        void MettreAJourObjectif(Commande c)
+        {
+            if (!suivies.Contains(c.id) || c.Reste <= 0) return;
+            string texte = TexteObjectif(c);
+            if (textesObjectifs.TryGetValue(c.id, out var avant) && avant == texte) return;
+            textesObjectifs[c.id] = texte;
+            Objectifs.Ajouter(CleObjectif(c), texte, DetailObjectif(c));
+        }
 
         readonly HashSet<int> suivies = new HashSet<int>();
 
@@ -692,7 +772,7 @@ namespace Ranch
             if (!suivies.Contains(c.id))
             {
                 suivies.Add(c.id);
-                Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c));
+                Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c), DetailObjectif(c));
                 if (enclos) Objectifs.Placer(CleObjectif(c), enclos.transform);
                 Noter(enclos ? $"{c.client} : livrer dans « {enclos.name} » ({comment}) à ({enclos.transform.position.x:0},{enclos.transform.position.z:0})"
                              : $"{c.client} : PAS D'ENCLOS ({comment})");
@@ -814,20 +894,20 @@ namespace Ranch
             instance.Noter($"vendue pour la commande : {b.Nom} ({(b.SexeBete == Bovin.Sexe.Taureau ? "mâle" : "femelle")}, {b.AgeMois:0.0} mois, santé {b.Sante:0}, " +
                            $"{b.Poids:0} kg, qualité {b.Qualite:0}) à {c.client}, {prix} $ ({c.livrees}/{c.quantite})");
             if (c.Reste <= 0) instance.Reussir(c);
-            else Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c));
+            else Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c), DetailObjectif(c));
         }
 
         // Toutes vendues avant l'heure (chacune déjà payée à sa vente) : la renommée.
         void Reussir(Commande c)
         {
-            var r = Reglages;
             var mains = Joueur.Actuel ? Joueur.Actuel.GetComponent<Mains>() : null;
             if (mains && mains.Inventaire) mains.Inventaire.Annoncer(string.Format(Langue.T("Commande livrée : {0}"), Langue.T(c.client)));
-            Renommee.Changer(null, r ? r.renommeeCommandeBetesReussie : 4f);
+            // (2026-12-10) plus de renommée à chaque mission : elle compte dans le paquet (Renommee.MissionReussie)
+            float gain = Renommee.MissionReussie(null);
             etat.reussies++;
             Objectifs.Cocher(CleObjectif(c));
             Finir(c);
-            Noter($"RÉUSSIE : {c.client}, {c.Total} $ en tout, renommée +{(r ? r.renommeeCommandeBetesReussie : 4f):0.#}, mission {c.Etoiles}★");
+            Noter($"RÉUSSIE : {c.client}, {c.Total} $ en tout, {(gain > 0f ? $"paquet rempli : renommée +{gain:0.#}" : $"paquet {Renommee.Paquet(null)}")}, mission {c.Etoiles}★");
         }
 
         void Rater(Commande c)
