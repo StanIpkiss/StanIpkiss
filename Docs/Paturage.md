@@ -35,6 +35,7 @@ prefabs ni la scène ; rien à sauver (refait au chargement). Chaque morceau gar
   (ou toujours, si `repousseSeulementSansBetes` est décoché). Plus il y a de bêtes, plus elle s'épuise vite : il faut
   alterner. Le sol se colore : vert au-dessus de 50 %, abîmé entre 15 et 50 %, terre nue en dessous (sa copie du matériau, `sol.material`, est détruite avec le pâturage). `RestaurerHerbe`.
   `Brouter()` (2026-10-28) : une bête qui n'habite pas le pâturage (un cheval qui broute) use l'herbe cette image comme un occupant de plus.
+  Avec le composant `HerbePaturage` (prototype, `Fumier.md`) : de vrais brins, broutés et repoussés par endroits ; `Herbe` reste le total.
 - **Horloge** : `temps` (Temps) → `DeltaMinutes`, lu par l'herbe et par les bœufs qui y vivent. Sans horloge : erreur,
   tout reste figé.
 - **Abreuvoirs** : `Abreuvoir` = celui d'origine (lien) ; `Abreuvoirs` = tous ceux dont la position est dans la zone

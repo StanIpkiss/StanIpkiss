@@ -33,6 +33,11 @@ namespace Ranch
         static readonly List<Paturage> tous = new List<Paturage>();
         static int prochainNumero;
         Material materiauSol;
+        // L'herbe en brins, par endroits (prototype du fumier) ; null : seulement la couleur du sol.
+        public HerbePaturage HerbeLocale { get; private set; }
+        public Renderer Sol => sol;
+        public Material MateriauSol => materiauSol;
+        public float HerbeMax => reglages.herbeMax;
 
         public float Herbe { get; private set; }
         // Les minutes de cette frame, pour ce pâturage et ses bêtes (0 sans horloge : signalé au lancement).
@@ -98,7 +103,24 @@ namespace Ranch
         }
 
         // Le râtelier où aller manger : le plus proche qui a du foin, sinon le plus proche.
-        public Ratelier RatelierPour(Vector3 position) => PlusProche(rateliers, position, r => r.Contenu.quantite >= 1f);
+        // (2026-12-17) un râtelier garni de mieux que l'herbe (foin de qualité) : les bêtes le mangent d'abord.
+        public bool MeilleurQueLHerbe
+        {
+            get
+            {
+                foreach (var r in rateliers) if (r && BonRatelier(r)) return true;
+                return false;
+            }
+        }
+
+        bool BonRatelier(Ratelier r) => r.Contenu.quantite >= 1f && r.Contenu.nourriture && herbe
+            && r.Contenu.nourriture.gainPoids * herbe.valeurNutritive > herbe.gainPoids * r.Contenu.nourriture.valeurNutritive * 1.01f;
+
+        public Ratelier RatelierPour(Vector3 position)
+        {
+            bool bon = MeilleurQueLHerbe;
+            return PlusProche(rateliers, position, r => bon ? BonRatelier(r) : r.Contenu.quantite >= 1f);
+        }
 
         // Le plus proche des points « remplis » ; s'il n'y en a aucun, le plus proche de tous (null si aucun).
         static T PlusProche<T>(List<T> points, Vector3 position, System.Func<T, bool> rempli) where T : Component
@@ -369,6 +391,7 @@ namespace Ranch
             barrieres = GetComponentsInChildren<Barriere>(true);
             Herbe =Mathf.Clamp(reglages.herbeDepart, 0f, reglages.herbeMax);
             if (sol) materiauSol = sol.material;
+            HerbeLocale = GetComponent<HerbePaturage>();
         }
 
         void Start() => SuivreLeRelief();
@@ -416,11 +439,11 @@ namespace Ranch
         void Update()
         {
             // L'herbe s'use au fil du temps selon le nombre de bêtes présentes ; elle repousse sans elles.
-            Herbe -= Occupants * reglages.ConsommationHerbeParBeteParMinute * DeltaMinutes;
+            Herbe -= Occupants * reglages.ConsommationHerbeParBeteParMinute * (HerbeLocale ? HerbeLocale.PartConsommee : 1f) * DeltaMinutes;
             if (!reglages.repousseSeulementSansBetes || Occupants == 0)
                 Herbe += reglages.RepousseHerbeParMinute * DeltaMinutes;
             Herbe = Mathf.Clamp(Herbe, 0f, reglages.herbeMax);
-            if (materiauSol)
+            if (materiauSol && !HerbeLocale)   // (HerbeLocale colore le sol case par case)
             {
                 // (écrite seulement si elle change : l'herbe bouge lentement, et chaque écriture passe par le matériau)
                 var couleur = CouleurSol(reglages.herbeMax > 0f ? Herbe / reglages.herbeMax : 0f);
@@ -445,6 +468,9 @@ namespace Ranch
             return Color.Lerp(reglages.couleurSolNu, reglages.couleurHerbeAbimee, niveau / 0.15f);
         }
 
+        // Sous les brins (HerbePaturage) : de la terre nue au vert, sans l'orange (il se lisait comme du sable, pas comme une herbe usée).
+        public Color CouleurSousLesBrins(float part) => Color.Lerp(reglages.couleurSolNu, reglages.couleurHerbeRiche * 0.8f, Mathf.Sqrt(Mathf.Clamp01(part)));
+
         // Numéro d'arrivée (commun à tous les pâturages), utilisé par la bête pour choisir son nom et sa robe.
         public static int AttribuerNumero()
         {
@@ -454,7 +480,28 @@ namespace Ranch
         // Après un rechargement : les prochaines bêtes reprennent la numérotation après les bêtes sauvées.
         public static void ReprendreNumeros(int prochain) => prochainNumero = Mathf.Max(prochainNumero, prochain);
 
+        // L'herbe qui repousse grâce au fumier épandu, même avec des bêtes (HerbePaturage).
+        public void PousserHerbe(float points) => Herbe = Mathf.Clamp(Herbe + points, 0f, reglages.herbeMax);
+
         public void RestaurerHerbe(float herbe) => Herbe = Mathf.Clamp(herbe, 0f, reglages.herbeMax);
+
+        // Y a-t-il de quoi brouter ici ? (Sans herbe par endroits : partout pareil.)
+        public bool HerbeSous(Vector3 position) => !HerbeLocale || HerbeLocale.Appetissante(position) >= 0.15f;
+
+        // Où flâner : un point au hasard ; avec l'herbe par endroits, le plus vert de quelques-uns (elles vont où ça repousse).
+        public Vector3 PointOuFlaner()
+        {
+            Vector3 point = PointAleatoire();
+            if (!HerbeLocale) return point;
+            float vert = HerbeLocale.Appetissante(point);
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 autre = PointAleatoire();
+                float v = HerbeLocale.Appetissante(autre);
+                if (v > vert) { vert = v; point = autre; }
+            }
+            return point;
+        }
 
         public Vector3 PointAleatoire()
         {

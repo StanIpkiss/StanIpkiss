@@ -10,7 +10,7 @@ supermarché, agence Fox, domaines des clans, épaves de la casse, Beckwood Truc
 1. les retirer de la scène ouverte » (CartePrincipale, Tutoriel, Essais/Temoins ; copie d'avant) puis « 2. supprimer leurs prefabs
 du projet » (refusé tant qu'une scène s'en sert ; copies dans `Sauvegardes/Voitures-decor/`). Les voitures viendront des PNJ, en vrais
 véhicules (`Pnj.md`, circulation). La voiture à voler de la scène des témoins : le modèle du pick-up 4x4.
-Relu le 2026-12-08 (les poules prennent une case du coffre du pick-up, et sont sauvées dedans) ; 2026-12-07 (le van à bêtes) ; 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
+Relu le 2026-12-17 (caméra et radar de recul ; remorque de 8 places, camion de 12 places) ; 2026-12-08 (les poules prennent une case du coffre du pick-up, et sont sauvées dedans) ; 2026-12-07 (le van à bêtes) ; 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
 
 ## VehiculeAMoteur — un vrai moteur (2026-11-15)
 
@@ -61,6 +61,16 @@ Blender sort la palette emballée sans extension (véhicule gris) et les roues a
 import, les `Wheel_*` sous un `SteerPivot_*` sont remises sur leur pivot et la palette passe en filtre Point.
 `M_Ranch_Palette` est relié (remap de l'importeur) à un vrai matériau `M_Ranch_Palette.mat` (URP Lit + `ranch_palette.png`),
 créé à côté du modèle par `ImportVehicules.AssurerPalette` (appelé par les menus du pick-up). Ranch > Véhicules > Réparer le pick-up 4x4 : réimporte et recale le modèle dans le prefab existant.
+
+## Caméra et radar de recul (`CameraRecul`, 2026-12-17, à essayer)
+
+Benjamin : « on ne voit rien quand on recule, pourquoi pas mettre un radar de recul avec une caméra ».
+- Tout `VehiculeAMoteur` conduit par le joueur (pas le quad) : dès qu'il recule, l'arrière (de la remorque si elle est accrochée) en bas de
+  l'écran, en miroir ; l'image reste à l'arrêt, disparaît en repartant en avant ou en descendant.
+- Lignes au sol (`LignesRecul`) : largeur de l'arrière, 1 m rouge, 3 m orange, 6 m vert. Elles vont tout droit (pas la trajectoire braquée).
+- Radar : 8 m, bips de plus en plus rapprochés (muet à l'arrêt) et 8 barres. Devant un quai (`QuaiLivraison.Vise`), il compte la distance qui reste
+  avant d'être à quai ; à quai : cadre vert, deux notes.
+- Réglages sur le prefab du véhicule : `cameraDeRecul`, `volumeRadar`. Coût : une 2e vue en 640 × 344, 30 images/s, sans ombres.
 
 ## Les roues sur la route (`RouesAuSol`, 2026-11-16)
 
@@ -127,16 +137,50 @@ de suite). Même façon que Stanley dans le tutoriel (`EtapeEnCamionnette`, pas 
   - **La porte** (`porte` : pivot en bas de l'arrière) : la viser, [E] « Ouvrir / Fermer la porte » ; ouverte, elle descend en
     **rampe** jusqu'au sol (`angleOuverture` 104,5°, `longueurPorte` 2,4 m, `dureePorte` 0,8 s). Elle ne se ferme pas sur une bête qui
     passe. Une bête qui suit le joueur, porte fermée : viser le van, [E] l'ouvre.
-  - **Mettre une bête** : porte ouverte, la bête qui suit le joueur, viser une place (le couloir, de la rampe à l'avant) : un **cerne
-    jaune** au plancher, [E] « Mettre X dans cette place » (sans place visée : « dans le van », la première libre). La bête y va
+  - **Mettre une bête** : porte ouverte, la bête qui suit le joueur, [E] sur le bouton, « Faire monter X ». La bête y va
     **seule** (`Bovin.EntrerDansVan`) : au pied de la rampe dans l'axe de sa place (avec son corps, en contournant le van ; bloquée,
-    elle passe sans corps), se tourne vers le van, monte (`vitesseMontee` 1,1 m/s, penchée selon la pente sous ses pattes avant et
+    elle passe sans corps), se tourne vers le van, monte (`vitesseMontee` 1,8 m/s, 1,1 avant le 2026-12-17, penchée selon la pente sous ses pattes avant et
     arrière : `HauteurSol`), et s'arrête le museau derrière l'avant (`avantInterieur`). Les mains du joueur sont libres dès l'ordre.
-  - **La sortir** : [E] sur elle, « Faire sortir X » (porte ouverte ; fermée : « La porte est fermée ») : elle **recule** le long du
-    même axe (`vitesseRecul` 0,7 m/s) jusqu'au sol derrière la rampe, sa place se libère, puis elle suit le joueur.
+  - **À quai** (`QuaiLivraison`, 2026-12-17, à l'essai ; voir `NegociationBoucherie.md`) : les bêtes descendent droit dans l'enclos, on n'y monte pas.
+    Porte laissée ouverte : elle se referme quand on repart (plus de 1,5 m/s, aucune bête en chemin).
+  - **Le bouton** (`BoutonVan`, 2026-12-17, Benjamin : « un bouton à l'intérieur du van où il faut interagir avec celui-ci » ; le cadre jaune
+    au sol : refusé) : gros bouton rouge dans le coin droit de l'entrée, créé au lancement (`hauteurBouton`), visible porte ouverte, visé
+    jusqu'à 5 m. [E] : sa colonne (monter / toutes descendre / une). Ailleurs sur le van : la porte, accrocher, décrocher. On ne vise plus
+    une place : la bête va à la plus en avant.
+  - **Plusieurs à la fois** (2026-12-17, à l'essai) : plusieurs bêtes suivent le joueur (`Mains.BetesMenees`, par rangs de trois ;
+    `BeteMenee` = la première) ; le bouton, [E] ouvre la colonne « Faire monter toutes les bêtes » / « Retour »
+    (« N bêtes » s'il manque des places), [E] : la porte s'ouvre, les files se remplissent en même temps
+    (`MonterToutes`). L'enclos de vente : « Mettre N bêtes dans l'enclos », ou une seule. [E] sur l'une d'elles : « Lâcher toutes les bêtes ici ».
+  - **Les faire descendre** (2026-12-17, Benjamin : « une action qui les fait toutes descendre et une action pour faire descendre une bête
+    qu'on choisit » ; `RemorqueDescente.cs`) : le bouton, [E] : « Faire descendre toutes les bêtes » (l'arrière d'abord ; elles suivent
+    toutes le joueur, en dégageant la rampe : `Bovin.DegagerLaRampe`) et chaque bête par son nom et
+    son poids (cerne jaune sous elle ; elle suit le joueur), même si d'autres le suivent déjà. Celles qui sont derrière elle sortent, puis remontent seules.
+    La porte s'ouvre toute seule.
+  - **La sortir** en la visant : [E] sur elle, « Faire sortir X » (pareil) : elle **recule** le long du
+    même axe (`vitesseRecul` 1,3 m/s ; 0,7 avant le 2026-12-17) jusqu'au sol derrière la rampe, sa place se libère, puis elle suit le joueur.
   - Les chevaux et les voleurs des Hill (`ChargerParPnj`) y sont encore **posés** (comme avant). Sans `porte` (ancienne remorque) :
     tout est posé comme avant.
   - Journal : `Logs/Tests/vente_betes.txt`, lignes « (van) » (étape, position, hauteur, pente, longueur du modèle).
+- **Le grand van** (2026-12-16, prefab `GrandVan`, blockout, **vendu nulle part** : seulement dans l'essai de la progression) : 4 places, deux
+  couloirs de deux, 8,8 m, deux essieux (`ConstruireCaisseVan` avec `rangs`). L'avant d'un couloir se remplit d'abord (`PlaceDuCouloir`) .
+- **Remorque de 8 places** (2026-12-17, Benjamin : « livrer avec d'autres remorques de 4, 8, 12 places » ; prefab `Remorque8`, blockout,
+  **vendue nulle part**, seulement dans l'essai de la négociation) : 2 couloirs de 4 (17,6 m × 3,1 m). Modèle : `PrefabRemorqueLongue`.
+- **Elles pivotent sur l'attelage** (`articulee`, toutes) : en avant,
+  l'essieu suit l'attelage, jusqu'à `pliageMax` ; en reculant : voir « Conduite ».
+  La remorque ne se cogne toujours à rien en roulant (seul le pick-up a un corps qui bloque).
+- **LE CAMION À BÊTES, 12 places** (2026-12-17, Benjamin : « je veux un véhicule entier et pas avec une remorque » ; prefab `CamionBetail`,
+  `ConstructeurCamionBetes.cs`, blockout, à l'essai, vendu nulle part, pas sauvegardé) : d'un seul bloc, 17 m, `VehiculeAMoteur` ; sa caisse
+  (3 couloirs de 4, places de 3,7 m) est une `Remorque` avec `camion` réglé, fixée à lui : porte, bouton et quai comme les remorques.
+  `carrosserie` se balance d'un bloc. `Vehicule.descente` : où l'on se retrouve en descendant. La version articulée (`CamionBetes`) : refusée.
+- **Accrocher / Décrocher** (2026-12-17) : colonne des actions ([E]) sur la remorque ou son timon ; « Accrocher » grisé sans véhicule à
+  `distanceAccroche`.
+- **Conduite** (2026-12-17, « elle est trop statique », à essayer ; `RemorqueConduite.cs`, `Remorque.Pivoter`) : toutes pivotent (le van 2
+  places aussi). Vraie géométrie en avant et en arrière : l'essieu roule, ne glisse
+  jamais de côté, et elle se plie jusqu'à `pliageMax` (78° ; **avant, bloquée à 35° : « beaucoup trop raide »**) ; timon allongé en
+  l'accrochant (`timonMin`). En reculant, la touche dit où va la remorque, le véhicule contre-braque seul (`Remorque.Braquer`,
+  `pliageRecul`, `reponseRecul`). Refusés : sens inverse à gérer soi-même ; remorque qui glisse de côté. La caisse penche, plonge, tangue (`pencheVirage`, `plongeFreinage`, `cahots`, `balancement`, `amorti`), les roues
+  tournent et restent au sol. Elle pèse (`Tonnes` → `VehiculeAMoteur.ChargeTiree` : reprise et freinage ; `lourdeurReprise`,
+  `lourdeurFreinage` sur le véhicule ; même vitesse max). Console à chaque arrêt : angle et penchée max.
 - `Betes` (les places), `Accrochee`, `CorpsPickUp` (le pick-up roule à travers sa remorque).
 - Les acheteurs prennent aussi une bête de la remorque si elle est à portée.
 - **Un cheval aussi** (2026-12-02, Benjamin : « je ne peux pas vendre un cheval, il lui faut une remorque ; on peut le faire avec une

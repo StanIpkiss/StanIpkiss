@@ -1,0 +1,98 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/NegocierSupermarche.asset ».
+title: NegocierSupermarche
+---
+<<oublier_cartes>>
+<<jump NegocierSupermarche__normal>>
+===
+title: NegocierSupermarche__normal
+---
+<<jump NegocierSupermarche_c2>>
+===
+title: NegocierSupermarche_c1
+---
+<<stop>>
+===
+title: NegocierSupermarche_c2
+---
+<<if nego_etat() == "libre">>
+    <<jump NegocierSupermarche_c4>>
+<<elseif nego_etat() == "attend">>
+    <<jump NegocierSupermarche_c6>>
+<<elseif nego_etat() == "livre">>
+    <<jump NegocierSupermarche_c7>>
+<<elseif nego_etat() == "retard">>
+    <<jump NegocierSupermarche_c5>>
+<<else>>
+    <<jump NegocierSupermarche_c4>>
+<<endif>>
+===
+title: NegocierSupermarche_c4
+---
+<<retenir_carte "NegocierSupermarche_c4">>
+Gérant du supermarché: Salut. Qu'est-ce que je peux faire pour toi ? #qui:5df7db750e1c
+-> J'ai des bêtes à vendre. <<if nego_possible()>>
+    <<jump NegocierSupermarche_c8>>
+-> Tu en prends combien ?
+    <<jump NegocierSupermarche_c9>>
+-> Au revoir.
+    <<jump NegocierSupermarche_c1>>
+===
+title: NegocierSupermarche_c5
+---
+<<retenir_carte "NegocierSupermarche_c5">>
+Gérant du supermarché: Tu m'avais promis des bêtes. Je ne les ai pas toutes eues. #qui:5df7db750e1c
+-> J'ai des bêtes à vendre. <<if nego_possible()>>
+    <<jump NegocierSupermarche_c8>>
+-> Tu en prends combien ?
+    <<jump NegocierSupermarche_c9>>
+-> Au revoir.
+    <<jump NegocierSupermarche_c1>>
+===
+title: NegocierSupermarche_c6
+---
+<<retenir_carte "NegocierSupermarche_c6">>
+Gérant du supermarché: Alors, mes bêtes ? Il m'en manque encore {nego_mot_reste()}. #qui:5df7db750e1c
+-> Elles arrivent.
+    <<jump NegocierSupermarche_c1>>
+===
+title: NegocierSupermarche_c7
+---
+<<retenir_carte "NegocierSupermarche_c7">>
+Gérant du supermarché: Elles sont toutes là. #qui:5df7db750e1c
+-> Marché conclu. <<if nego_compte_bon()>>
+    <<jump NegocierSupermarche_c11>>
+===
+title: NegocierSupermarche_c8
+---
+<<negocier>>
+<<stop>>
+===
+title: NegocierSupermarche_c9
+---
+Gérant du supermarché: Dix au minimum, d'au moins 500 kg. En dessous, ça ne remplit pas mes rayons. #qui:5df7db750e1c
+<<jump NegocierSupermarche_c10>>
+===
+title: NegocierSupermarche_c10
+---
+<<retenir_carte "NegocierSupermarche_c10">>
+Gérant du supermarché: Autre chose ? #qui:5df7db750e1c
+-> J'ai des bêtes à vendre. <<if nego_possible()>>
+    <<jump NegocierSupermarche_c8>>
+-> Au revoir.
+    <<jump NegocierSupermarche_c1>>
+===
+title: NegocierSupermarche_c11
+---
+<<nego_conclure>>
+<<jump NegocierSupermarche_c12>>
+===
+title: NegocierSupermarche_c12
+---
+Gérant du supermarché: Belles bêtes. Voilà ton argent. #qui:5df7db750e1c
+<<jump NegocierSupermarche_c10>>
+===
+title: NegocierSupermarche__fin
+---
+<<stop>>
+===

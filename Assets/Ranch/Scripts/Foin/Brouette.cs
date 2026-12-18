@@ -84,6 +84,15 @@ namespace Ranch
             if (proche && distance < 0.05f) Emplacement = proche;
         }
 
+        // (2026-12-17, Benjamin : « je dois prendre et remettre la brouette ») à son Awake, les granges de la scène n'étaient pas encore toutes
+        // dans Grange.Toutes : posée à sa place, elle ne se savait pas garée. On regarde de nouveau, toutes les granges réveillées.
+        void Start()
+        {
+            if (Emplacement || pousseur || Employe) return;
+            var proche = EmplacementLePlusProche(out float distance);
+            if (proche && distance < 0.05f) Emplacement = proche;
+        }
+
         void OnDestroy() => toutes.Remove(this);
 
         // Une nouvelle brouette, vide et rangée : un exemplaire acheté au magasin.
@@ -135,11 +144,12 @@ namespace Ranch
         {
             peutAgir = false;
             if (Employe) return $"{Employe.Nom} pousse la brouette";
+            // (la fourche chargée s'y vide au clic gauche : Fourche ; [E] ne sert qu'à prendre la brouette)
             if (mains.BeteMenee) return $"Les mains sont prises par le licol de {mains.BeteMenee.Nom}";
             if (mains.Pancarte) return "Les mains sont prises par la pancarte (remets-la sur son poteau)";
             if (!mains.Inventaire.APlace) return "Inventaire plein";
             peutAgir = true;
-            return "Pousser la brouette";
+            return "Prendre la brouette";
         }
 
         public void Interagir(Mains mains) => mains.Inventaire.Prendre(this);

@@ -1195,8 +1195,8 @@ MonoBehaviour:
   longueurPorte: 2.4
   dureePorte: 0.8
   avantInterieur: 2.1
-  vitesseMontee: 1.1
-  vitesseRecul: 0.7
+  vitesseMontee: 1.8
+  vitesseRecul: 1.3
 --- !u!1 &5819903016859678092
 GameObject:
   m_ObjectHideFlags: 0

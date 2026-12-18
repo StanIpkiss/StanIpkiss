@@ -65,7 +65,7 @@ Utilisable à pied et à cheval (`[DefaultExecutionOrder(100)]` : après Cheval)
 
 | État | Ce qui se passe | Sortie |
 |---|---|---|
-| Roule | rouleau en main | clic gauche (pas de bête déjà menée) → Tourne |
+| Roule | rouleau en main | clic gauche (même si des bêtes suivent déjà) → Tourne |
 | Tourne | la boucle tourne au-dessus de la tête, la charge monte (`dureeCharge`) | relâché → Vole |
 | Vole | lancée vers le centre de l'écran (`vitesseLancer` selon la charge + élan), gravité, corde limitée à `longueurCorde` (16 m) | bête sous la boucle → Attache ; sol → AuSol |
 | AuSol | corde simulée posée au sol | clic → Enroule |
@@ -76,7 +76,11 @@ Utilisable à pied et à cheval (`[DefaultExecutionOrder(100)]` : après Cheval)
 - En vol : SphereCast ; un sol assez large (3 appuis sur 4) la pose ; le dessus d'une barre la fait glisser ; de côté, elle rebondit. Prise si une cible libre est à moins de `rayonPrise` du centre.
 - Attaché : clic droit = `EnleverLeLasso` ; bête sauvage qui se débat : clic (ou appui si `TenuDoux`) = `Tirer()`. `ChangerDeCible(nouvelle)` : la bête sauvage maîtrisée laisse sa place à son espèce.
 - **Sur un cheval** (Benjamin : « le lasso doit correctement s'attacher au cou ») : la boucle serre le vrai cou du modèle animé entre `neck_1` et `neck_2` (`placeSurLeCou` 0,6), dans le plan en travers du cou, sur son **profil réel** : 36 rayons sur les triangles de la peau (`PeauAnimee`) + `margeCou` 2 cm, remesuré toutes les 4 images ; nœud en haut. Pièges évités : un cercle flotte (cou haut et étroit) ; les sommets seuls (épars en low poly) sous-estiment le cou ; entre `neck_2` et la tête, la boucle passe derrière la mâchoire. Autres bêtes : un point fixe de leur repère (`CouDe`).
-- `Lasso.Retient(bovin)` : vrai si un lasso tient cette bête (on peut monter à cheval avec elle au bout).
+- **Une bête du ranch prise** (2026-12-17) : `FicheLasso` montre son nom, son poids et sa qualité sous le viseur tant qu'elle est au bout ;
+  la colonne du choix s'ouvre toute seule (`Interaction.ChoixDuLasso`), à pied comme à cheval : « Faire suivre X » (`Detacher` : la corde
+  revient, elle suit), « Relâcher X » (= clic droit), « Retour » (elle reste au bout ; à pied [E] rouvre la colonne, sans la viser).
+- `Lasso.Retient(bovin)` / `QuiTient` : le lasso qui tient cette bête. Les bêtes qui suivent n'empêchent plus de monter à cheval ni de
+  sortir le lasso.
 - **Le cheval peut tenir la corde** (`CordeDeSelle`, voir `Education.md`) : viser la selle et y poser la corde ; le lasso quitte l'inventaire, la bête reste au cheval ; `Attachee`, `Rattacher`.
 - Dessin : deux LineRenderer (boucle 36 points, corde 64). En l'air, forme calculée (goutte pincée, irrégularités, ondulation). Au sol : `CordeSimulee` (Verlet : gravité, frottement, raideur de la boucle, pas d'étirement, dégagement par `Physics.ComputePenetration` avec une sonde « SondeCorde » en trigger, couche Ignore Raycast). `CordeSimulee.FixerFin(position)` tient le dernier point (tuyau d'arrosage, longe).
 - `ICibleLasso` : `Nom`, `transform`, `PeutEtreAttrapee`, `Attraper(mains, lasso)`, `TenueAuLasso(mains, lasso)`, `EnleverLeLasso(mains)`. Implémenté par `Bovin` (libre, pas sauvage) et `BeteSauvage`.

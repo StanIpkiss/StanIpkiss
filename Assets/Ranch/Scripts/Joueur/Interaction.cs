@@ -18,6 +18,33 @@ namespace Ranch
         [Tooltip("Distance max pour utiliser un objet avec [E].")]
         [SerializeField] float porteeInteraction = 3f;
 
+        // ───── LA RÈGLE (2026-12-16, Benjamin : « je ne peux pas mettre le tas avec E, seulement avec clic gauche ; quand je veux prendre la
+        // brouette, le menu d'interaction s'ouvre et marque prendre la brouette ; cette règle est pour tous les objets ») ─────
+        //  - CLIC GAUCHE : utiliser ce qu'on tient (verser le seau, remplir la mangeoire, vider la brouette, poser un abreuvoir…) ;
+        //  - [E] : le monde. Sur un objet à prendre, la colonne s'ouvre avec son nom (« Prendre la brouette »), [E] encore le prend.
+
+        // L'image où un clic a servi à ce qu'on tient : il ne donne pas en plus un coup de poing (PoingsJoueur).
+        public static int ImageClic { get; private set; } = -1;
+
+        // Le clic gauche de cette image, s'il est pour ce qu'on tient (pas pour un menu ni un dialogue).
+        bool ClicObjet(bool tenu = false)
+        {
+            var souris = Mouse.current;
+            if (souris == null || Cursor.lockState != CursorLockMode.Locked || mains.MenuOuvert || DialoguePnj.DialogueBloquant) return false;
+            if (tenu) return souris.leftButton.isPressed;
+            if (!souris.leftButton.wasPressedThisFrame) return false;
+            ImageClic = Time.frameCount;
+            return true;
+        }
+
+        // Un objet qu'on prend dans les mains : la colonne s'ouvre, même pour cette seule action. (Une bête a déjà sa colonne.)
+        bool SePrend(IInteractif cible) => cible is (IObjetInventaire or PoigneeTuyau) and not Animal
+            || (cible is RangementTuyau && mains.Inventaire.EnMain is not TuyauArrosage);
+
+        // Ce qu'on vise s'utilise avec ce qu'on tient (seau, graines, panier, selle, tuyau, brouette pleine) : au clic.
+        static bool SUtiliseAvecLObjetTenu(IInteractif cible) =>
+            cible is PointEauMiniJeu or RemplissageMangeoire or RamassageOeufs or OeufAuSol or SupportSelle or RangementTuyau or Ratelier or BacCompost;
+
         // Le nom de la touche de dépose, en texte : refait seulement si le réglage change (pas une chaîne neuve à chaque image).
         Key toucheLacherVue;
         string texteToucheLacherVu;
@@ -90,6 +117,8 @@ namespace Ranch
                 interfaceJeu.AfficherConsigne(cheval.TexteSeance);
                 // La selle visée, une corde à y poser ou à y reprendre : [E] le fait, au lieu de descendre.
                 bool corde = cheval.PeutManierCorde(mains);
+                // une bête vient d'être prise au lasso : le choix est ouvert ; refermé, [E] descend comme d'habitude
+                if (!corde && !mains.Occupe && !mains.MenuOuvert && clavier != null && ChoixDuLasso(clavier, true)) return;
                 interfaceJeu.Viser(corde);
                 if (clavier != null && clavier[toucheInteraction].wasPressedThisFrame)
                 {
@@ -182,6 +211,21 @@ namespace Ranch
                 var regarde = Cheval.Regarde(rayon, porteeInteraction, out float distanceCheval);
                 if (regarde && (!vise || distanceCheval < impact.distance + 0.3f) && (cible == null || distanceCheval < impact.distance)) cible = regarde;
             }
+            // (2026-12-16) une bête suit le joueur : l'enclos de vente se vise en entier, d'un peu plus loin ([E] : elle y va seule)
+            if (mains.BeteMenee && (cible == null || (cible is Bovin autre && autre != mains.BeteMenee)))
+            {
+                var enclos = EnclosVente.Vise(rayon);
+                if (enclos) cible = enclos;
+            }
+            // (2026-12-17) le bouton dans le van se vise d'un peu plus loin : du pied de la rampe
+            if (cible == null || cible is Remorque)
+            {
+                var bouton = BoutonVan.Vise(rayon);
+                if (bouton) cible = bouton;
+            }
+            // (2026-12-17) une bête au bout du lasso et rien d'autre de visé : le choix (la faire suivre, la relâcher), sans devoir la viser
+            if (!mains.Occupe && !mains.MenuOuvert && clavier != null && !Menace.EnCours && !MenuDialogue.SuiteAffichee
+                && (cible == null || ReferenceEquals(cible, BeteAuLasso)) && ChoixDuLasso(clavier, false)) return;
             // Le tutoriel n'a pas encore expliqué [E] (sauf pour cet objet-là) : rien à utiliser.
             if (cible != null && !ActionsJoueur.PeutUtiliser(cible)) cible = null;
             // Un véhicule exposé à vendre (parking d'un concessionnaire) : rien tant qu'il n'est pas acheté.
@@ -202,7 +246,7 @@ namespace Ranch
                 return;
             }
             // la colonne des actions (ChoixActions) disparaît dès qu'on ne vise plus ce qui la proposait, ou qu'on a les mains prises
-            if (cible is not IActionsColonne || mains.Occupe || mains.PouleTenue || mains.Porte) ChoixActions.Cacher();
+            if ((cible is not IActionsColonne && !SePrend(cible)) || mains.Occupe || mains.PouleTenue || mains.Porte) ChoixActions.Cacher();
 
             // Un objet porté à deux mains (carton, meuble) : on ne fait rien d'autre que le ranger dans le coffre d'un véhicule ([E] : le
             // menu du coffre s'ouvre) ou le poser.
@@ -266,16 +310,24 @@ namespace Ranch
                 return;
             }
             // Un rangement visé s'ouvre même avec un objet à poser en main (pour l'y ranger).
-            if (cible is not Stockage && ActionsJoueur.Poser && pose && pose.Gerer(rayon, clavier, toucheInteraction)) return;
+            if (cible is not Stockage && ActionsJoueur.Poser && pose && pose.Gerer(rayon, clavier, ClicObjet)) return;
             // Le tuyau de la citerne en main : seuls ses gestes (le mettre dans la source, le poser, le ranger).
             if (mains.Tuyau)
             {
-                mains.Tuyau.GererEnMain(cible, clavier, interfaceJeu);
+                mains.Tuyau.GererEnMain(cible, ClicObjet(), interfaceJeu);
                 return;
             }
             if (cible == null)
             {
-                interfaceJeu.Viser(false);
+                // (2026-12-16) la brouette de fumier poussée dans un pâturage : clic gauche TENU, elle s'épand en marchant
+                var lieu = FumierPaturage.PourEpandre(mains);
+                // la fourche en main : le viseur s'ouvre sur un tas qu'elle peut prendre (clic gauche, Fourche)
+                interfaceJeu.Viser(lieu || (mains.Inventaire.EnMain is Fourche fourche && fourche.TasVise(rayon)));
+                // (un nouvel appui ; tenu, il reprend dès que le sol a de la place)
+                bool tenu = ClicObjet(true);
+                if (!tenu || !mains.Brouette) epand = false;
+                else if (lieu && ClicObjet()) epand = true;
+                if (epand && lieu) lieu.Epandre(mains.Brouette, Time.deltaTime);
                 return;
             }
 
@@ -290,16 +342,26 @@ namespace Ranch
             string texte = cible.Decrire(mains, out bool peutAgir);
             // Ce qui propose plusieurs actions (le cheval…) : leur COLONNE à côté de [E] (ChoixActions ; 2026-11-14, Benjamin : « ce game
             // feel est beaucoup mieux que la roue, on garde ce système » ; la roue d'actions est supprimée)
-            if (cible is IActionsColonne colonne && clavier != null)
+            var colonne = cible as IActionsColonne;
+            if (clavier != null && (colonne != null || (peutAgir && SePrend(cible))))
             {
                 GererColonne(colonne, cible, texte, peutAgir, clavier);
                 return;
             }
+            ChoixActions.Cacher();   // (un objet qu'on ne peut plus prendre)
             interfaceJeu.AfficherInvite(texte, peutAgir);
 
+            if (SUtiliseAvecLObjetTenu(cible))
+            {
+                // (la fourche fait elle-même son geste dans le bac : Fourche)
+                if (peutAgir && mains.Inventaire.EnMain is not Fourche && ClicObjet()) cible.Interagir(mains);
+                return;
+            }
             if (peutAgir && clavier != null && clavier[toucheInteraction].wasPressedThisFrame)
                 cible.Interagir(mains);
         }
+
+        bool epand;   // l'épandage du fumier est en cours (clic gauche tenu)
 
         // ───── la colonne des actions (ChoixActions) ─────
 
@@ -308,12 +370,12 @@ namespace Ranch
         readonly System.Collections.Generic.List<bool> possiblesColonne = new System.Collections.Generic.List<bool>();
         // Ses actions : l'habituelle d'abord (monter, mener…), puis les autres qui font quelque chose (pas son état : les jauges).
         // [E] ouvre la colonne ; molette ; [E] fait l'action ; « Retour » ou regarder ailleurs referme.
-        // Une seule action : [E] la fait tout de suite, comme avant.
+        // Une seule action : [E] la fait tout de suite, sauf un objet à prendre (« source » vide : SePrend), dont le nom s'affiche d'abord.
         //
         // Les listes ne sont refaites (elles allouent : liste, lambdas, phrases) que si la cible change, si son texte ou son « possible » change,
         // si l'image d'avant n'a pas passé par ici (regard ailleurs, mains prises, monture…), toutes les 0,1 s, et SURTOUT à l'image d'un appui
         // sur [E] : l'action lancée vient toujours d'une liste fraîche.
-        IActionsColonne sourceColonne;
+        IInteractif cibleColonne;
         string texteColonne;
         bool peutAgirColonne;
         object enMainColonne;
@@ -323,17 +385,16 @@ namespace Ranch
 
         void GererColonne(IActionsColonne source, IInteractif cible, string texte, bool peutAgir, Keyboard clavier)
         {
-            interfaceJeu.Viser(true);
             bool appui = clavier[toucheInteraction].wasPressedThisFrame;
             // l'objet en main change les actions (brosse → licol…) sans changer la cible : il fait refaire la liste tout de suite
             object enMain = mains && mains.Inventaire ? mains.Inventaire.EnMain : null;
-            bool refaire = appui || !ReferenceEquals(source, sourceColonne) || imageColonne != Time.frameCount - 1
+            bool refaire = appui || !ReferenceEquals(cible, cibleColonne) || imageColonne != Time.frameCount - 1
                 || Time.unscaledTime >= prochaineColonne || peutAgir != peutAgirColonne || texte != texteColonne
                 || !ReferenceEquals(enMain, enMainColonne);
             imageColonne = Time.frameCount;
             if (refaire)
             {
-                sourceColonne = source;
+                cibleColonne = cible;
                 enMainColonne = enMain;
                 texteColonne = texte;
                 peutAgirColonne = peutAgir;
@@ -348,7 +409,7 @@ namespace Ranch
                     actionsColonne.Add(() => cible.Interagir(mains));
                 }
                 // son état (les jauges) n'y est pas : Benjamin, 2026-11-14 : « le joueur voit les points du cheval quand il monte, ça suffit »
-                foreach (var a in source.ActionsColonne(mains))
+                if (source != null) foreach (var a in source.ActionsColonne(mains))
                 {
                     if (a == null || a.agir == null || string.IsNullOrEmpty(a.nom)) continue;
                     nomsColonne.Add(a.nom);
@@ -356,7 +417,9 @@ namespace Ranch
                     actionsColonne.Add(a.agir);
                 }
             }
-            ChoixActions.Montrer(nomsColonne, possiblesColonne, source.ColonneMemeSeule ? 1 : 2);
+            // rien à proposer : pas de viseur « utilisable » (2026-12-11)
+            interfaceJeu.Viser(nomsColonne.Count > 0);
+            ChoixActions.Montrer(nomsColonne, possiblesColonne, source == null || source.ColonneMemeSeule ? 1 : 2);
 
             if (ChoixActions.Visible)
             {
@@ -375,6 +438,34 @@ namespace Ranch
             }
             int choix = ChoixActions.Choisi;
             if (ChoixActions.Valider() && choix < actionsColonne.Count) actionsColonne[choix]?.Invoke();
+        }
+
+        // La bête du ranch au bout du lasso tenu en main (null : aucune).
+        Bovin BeteAuLasso => mains.Inventaire && mains.Inventaire.EnMain is Lasso lasso ? lasso.BeteTenue : null;
+        Bovin proposee;        // celle dont le choix s'est déjà ouvert tout seul
+        bool choixDuLasso;     // la colonne à l'écran est la sienne
+
+        // (2026-12-17, Benjamin : « une fois qu'on a pris au lasso la bête, on peut choisir qu'elle nous suive ou non ») : sa colonne s'ouvre
+        // toute seule à la prise ; « Retour » la garde au bout de la corde, [E] la rouvre (à pied). Vrai : elle a pris la main sur [E].
+        bool ChoixDuLasso(Keyboard clavier, bool aCheval)
+        {
+            var bete = BeteAuLasso;
+            if (!bete)
+            {
+                proposee = null;
+                if (choixDuLasso) ChoixActions.Cacher();
+                choixDuLasso = false;
+                return false;
+            }
+            bool nouvelle = bete != proposee;
+            if (aCheval && !nouvelle && !ChoixActions.Visible) return false;
+            proposee = bete;
+            choixDuLasso = true;
+            interfaceJeu.AfficherConsigne(null);
+            string texte = bete.Decrire(mains, out bool peutAgir);
+            GererColonne(bete, bete, texte, peutAgir, clavier);
+            if (nouvelle && !ChoixActions.Visible) ChoixActions.Ouvrir();
+            return true;
         }
 
         // Siffle : les bêtes à portée obéissent si une barrière est ouverte (elles sortent et vont dans l'autre pâturage).

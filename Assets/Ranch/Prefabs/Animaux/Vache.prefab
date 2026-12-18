@@ -1160,7 +1160,7 @@ MonoBehaviour:
   poidsNaissance: 60
   poidsAdulteDepart: 250
   poidsMax: 600
-  minutesCroissance: 30
+  minutesCroissance: 10
   secondesFaimPleineAVide: 225
   secondesSoifPleineAVide: 300
   kgFoinParMinute: 0.3

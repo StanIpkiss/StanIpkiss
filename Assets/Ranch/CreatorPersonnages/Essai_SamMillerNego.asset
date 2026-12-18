@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Essai_SamMillerNego
+  m_EditorClassIdentifier: 
+  nom: Sam Miller
+  identifiant: 8d1ac46da25d
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: 8a96d2b5b0c1927418cf24db32d8c437, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: 8971b2d2b7fe5e0418ca3ef541cc1a4d, type: 3}
+  clan: 0
+  tenueDeClan: {fileID: 0}
+  tete: {fileID: 919132149155446097, guid: 2f56c165bfef2774ab1b28d2dcd821e0, type: 3}
+  haut: {fileID: 919132149155446097, guid: 59ce01a3378c51741bd0bf243fa68584, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: 7c496b70fbebe3e41ba58fcef82d70c2, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: da906f1e3f993894f826b2084e636dc0, type: 3}
+  chapeau: {fileID: 919132149155446097, guid: 0db3a729271d9e74c8a5a485900cb18f, type: 3}
+  cheveux: {fileID: 0}
+  barbe: {fileID: 919132149155446097, guid: 20f657637edf05a44ab847065650b3ef, type: 3}
+  lunettes: {fileID: 0}
+  peau: 2
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.22745098, g: 0.16470589, b: 0.1254902, a: 1}
+  couleurHaut: {r: 0.78431374, g: 0.7058824, b: 0.54901963, a: 1}
+  couleurPantalon: {r: 0.24705882, g: 0.3529412, b: 0.47843137, a: 1}
+  couleurChaussures: {r: 0.35686275, g: 0.23137255, b: 0.14509805, a: 1}
+  couleurChapeau: {r: 0.7490196, g: 0.654902, b: 0.49411765, a: 1}
+  taille: 1.0066973
+  corpulence: 0.13097721
+  carrure: 0.32135633
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

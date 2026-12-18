@@ -28,7 +28,7 @@ namespace Ranch
         // À TOI (ton ranch, tes terrains, tes commerces) a UNE couleur, ce qui est À VENDRE (terrains de l'agence, commerces) en a une autre ;
         // le pictogramme dit ce que c'est (maison, clôture, boutique).
         public enum Genre { VendreBetes, AcheterBetes, Nourriture, Materiel, Terrains, Banque, AToi, AVendre, Clans, Famille }
-        public enum Picto { Steak, Couperet, Bovin, Sac, Marteau, FerACheval, Seau, Voiture, Cle, Cloture, Banque, Boutique, Drapeau, Maison }
+        public enum Picto { Steak, Couperet, Bovin, Sac, Marteau, FerACheval, Seau, Voiture, Cle, Cloture, Banque, Drapeau, Maison }
 
         public struct Lieu
         {
@@ -37,7 +37,7 @@ namespace Ranch
             public Picto picto;
             public string description;  // ce qu'on y fait (en français)
             public Vector3 position;
-            public Component source;    // pour la fiche : la caisse ou le prix d'un commerce
+            public Component source;    // pour la fiche : le prix d'un terrain
         }
 
         static readonly (Genre genre, string nom, Color couleur)[] Genres =
@@ -50,7 +50,7 @@ namespace Ranch
             (Genre.Terrains, "Terrains", new Color(0.169f, 0.541f, 0.271f)),
             (Genre.Banque, "Banque", new Color(0.365f, 0.392f, 0.439f)),
             (Genre.AToi, "À toi", new Color(0.941f, 0.498f, 0.075f)),
-            (Genre.AVendre, "À louer, à vendre", new Color(0.078f, 0.604f, 0.604f)),
+            (Genre.AVendre, "À vendre", new Color(0.078f, 0.604f, 0.604f)),
             (Genre.Clans, "Clans", new Color(0.478f, 0.31f, 0.698f)),
             (Genre.Famille, "Famille", new Color(0.753f, 0.337f, 0.498f)),
         };
@@ -71,7 +71,6 @@ namespace Ranch
             Picto.Cle => IconesCarte.De(IconesCarte.Forme.Cle),
             Picto.Cloture => IconesBoucher.Cloture(),
             Picto.Banque => IconesCarte.De(IconesCarte.Forme.Mairie),
-            Picto.Boutique => IconesBoucher.Boutique(),
             Picto.Maison => IconesCarte.De(IconesCarte.Forme.Maison),
             _ => IconesBoucher.Drapeau(),
         };
@@ -130,7 +129,7 @@ namespace Ranch
             foreach (var a in Object.FindObjectsByType<Acheteur>(FindObjectsSortMode.None))
             {
                 if (!a.isActiveAndEnabled) continue;
-                if (a is Abattoir) Ajouter(a, a.NomBoutique, Genre.VendreBetes, Picto.Couperet, "Achète toutes tes bêtes, au poids.");
+                if (a is Abattoir) Ajouter(a, a.NomBoutique, Genre.VendreBetes, Picto.Couperet, "Achète tes bêtes, au poids.");
                 else Ajouter(a, a.NomBoutique, Genre.VendreBetes, Picto.Steak, "Achète tes bêtes selon leur qualité.");
             }
             foreach (var v in Object.FindObjectsByType<VendeurMenu>(FindObjectsSortMode.None))
@@ -172,12 +171,6 @@ namespace Ranch
                     case MenuMagasin _:
                         Ajouter(v, titre, Genre.Materiel, Picto.Marteau, "Seaux, bonbonnes, brouettes, paniers, coffres."); break;
                 }
-            }
-            foreach (var c in CommerceAVendre.Tous)
-            {
-                if (!c || !c.isActiveAndEnabled) continue;
-                // (Benjamin : « pas des noms comme Barber : le joueur doit comprendre qu'il peut LOUER DES LOCAUX ») : « Local à louer »
-                Ajouter(c, c.NomAffiche, c.Achete ? Genre.AToi : Genre.AVendre, Picto.Boutique, "");
             }
             // (2026-12-02, « il manque ce qu'on peut acheter ») tes propriétés : ton ranch (la maison et son PC), tes terrains achetés aux Fox
             var tesZones = ZoneRanch.DuJoueurToutes();
@@ -230,17 +223,9 @@ namespace Ranch
             Genre.Terrains => 6, Genre.Materiel => 7, Genre.Clans => 8, _ => 9,
         };
 
-        // Ce qu'on y fait (la fiche) : pour un commerce achetable, ce qui change (la caisse, le prix pour lui).
+        // Ce qu'on y fait (la fiche).
         static string Description(Lieu l)
         {
-            if (l.source is CommerceAVendre c)
-            {
-                if (c.Achete)
-                    return c.Caisse ? string.Format(Langue.T("Ton commerce. Dans la caisse : {0} $"), Dette.Montant(Mathf.FloorToInt(c.Caisse.Argent))) : Langue.T("Ton commerce.");
-                return c.localVide
-                    ? string.Format(Langue.T("Un local à louer à l'agence des Fox : à partir de {0} $ pour toi. Tu choisis ce qu'il devient."), Dette.Montant(c.Prix(Joueur.Actuel)))
-                    : string.Format(Langue.T("À vendre par l'agence des Fox : {0} $ pour toi."), Dette.Montant(c.Prix(Joueur.Actuel)));
-            }
             if (l.source is TerrainAVendre t)
             {
                 string taille = $"{t.taille.x:0} × {t.taille.y:0} m";

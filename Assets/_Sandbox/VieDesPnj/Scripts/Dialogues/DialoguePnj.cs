@@ -101,9 +101,11 @@ namespace Ranch
             if (lecteur && lecteur.IsDialogueRunning) _ = lecteur.Stop();
         }
 
-        // Ce PNJ (ou une de ses parties) est-il en train de parler avec le joueur ?
+        // Ce PNJ (ou une de ses parties) est-il en train de parler avec le joueur ? (2026-12-16 : la négociation ouverte depuis son dialogue en
+        // fait partie ; Benjamin : « il est revenu à son poste et moi j'étais toujours dans la négociation ; il faut que la personne soit bien là »)
         public static bool Parle(Transform t)
         {
+            if (MenuNegociation.Avec(t)) return true;
             if (!t || !racineEnCours || !lecteur || !lecteur.IsDialogueRunning) return false;
             return t == racineEnCours || t.IsChildOf(racineEnCours) || racineEnCours.IsChildOf(t);
         }

@@ -1,0 +1,553 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Ranch
+{
+    // L'ESSAI DE LA NÉGOCIATION (2026-12-16, Docs/NegociationBoucherie.md) : dans sa scène seulement. Tout le reste est le vrai jeu (bêtes,
+    // pâturage, pick-up, van, enclos de vente). Ici :
+    //  - les bêtes de départ, et celles des boutons de la fenêtre. Plus aucune ne s'ajoute toute seule à une demande de Sam (2026-12-17,
+    //    Benjamin : « enlève l'ajout automatique ») : l'écran montre son vrai troupeau ;
+    //  - l'argent de départ, l'heure de départ (l'horloge tourne comme en jeu : on dort dans la maison), la vitesse du temps ; les bêtes ne meurent pas de faim pendant l'essai ;
+    //  - le journal de ce qui arrive à chaque bête (où elle est), pour mesurer le temps d'une livraison.
+    [DefaultExecutionOrder(-50)]
+    public class EssaiNegociation : MonoBehaviour
+    {
+        [HideInInspector] public int version;   // de la scène générée (SceneEssaiNegociation : elle se reconstruit si elle est ancienne)
+        [SerializeField] NegociationCommercant commercant;
+        [Tooltip("Tous les commerçants de la scène (2026-12-17 : la boucherie, l'abattoir, le supermarché), et où John se met devant chez eux.")]
+        [SerializeField] NegociationCommercant[] commercants = new NegociationCommercant[0];
+        [SerializeField] Vector3[] devantures = new Vector3[0];
+        [SerializeField] Paturage paturage;
+        [Tooltip("Les pâturages déjà pleins, pour les grosses ventes : leur eau et leur foin se remplissent tout seuls.")]
+        [SerializeField] Troupeau[] troupeaux = new Troupeau[0];
+        [SerializeField] Bovin modeleVache, modeleTaureau;
+        [Tooltip("L'argent de John au début de l'essai ($, fictif).")]
+        [Min(0)] [SerializeField] int argentDepart = 1500;
+        [Tooltip("L'heure au début de l'essai (ensuite, l'horloge tourne comme en jeu).")]
+        [SerializeField, Range(0f, 24f)] float heure = 10f;
+
+        [Tooltip("Au départ, le troupeau pour tout essayer : 2 veaux, 5 bêtes assez lourdes pour Sam, 1 trop légère (2026-12-17, Benjamin : « ajoute des bêtes pour que je debug »). Décoché : des bêtes maigres et une de 500 kg.")]
+        [SerializeField] bool troupeauDebug = true;
+
+        [Tooltip("Les remorques garées dans la scène (2, 4, 8, 12 places).")]
+        [SerializeField] Remorque[] remorques = new Remorque[0];
+        [Tooltip("Le pick-up qui les tire.")]
+        [SerializeField] Vehicule pickUp;
+
+        [System.Serializable]
+        public class Troupeau
+        {
+            public Paturage paturage;
+            [Min(0)] public int betes;
+            [Tooltip("Le poids de ses bêtes au départ (kg, de X à Y).")]
+            public Vector2 poids;
+        }
+
+        public NegociationCommercant[] Commercants => commercants;
+        readonly Dictionary<NegociationCommercant, Pose> postes = new Dictionary<NegociationCommercant, Pose>();
+
+        // Celui dont parlent la fenêtre et les boutons ; il change tout seul quand on négocie avec un autre.
+        public void Choisir(NegociationCommercant c)
+        {
+            int i = System.Array.IndexOf(commercants, c);
+            if (i < 0 || !postes.ContainsKey(c)) return;
+            commercant = c;
+            poste = postes[c].position;
+            posteFace = postes[c].forward;
+            if (i < devantures.Length) placeJoueur = devantures[i];
+        }
+
+        // John devant chez lui.
+        public void AllerVoir(NegociationCommercant c)
+        {
+            Choisir(c);
+            PlacerJohn(placeJoueur, Vector3.forward);
+        }
+
+        // LE CONTRAT tout de suite (2026-12-17, Benjamin : « je peux pas tester le contrat ») : ce commerçant est fidèle, John devant lui, l'écran ouvert.
+        public void EssaiContrat()
+        {
+            var mains = FindAnyObjectByType<Mains>();
+            if (!mains || mains.Vehicule || mains.MiniJeuEnCours || MenuNegociation.Affichee || DialoguePnj.UnDialogueEnCours)
+            {
+                Debug.LogWarning("Ranch : pas de contrat maintenant : descends du véhicule, ou ferme l'écran ouvert.");
+                return;
+            }
+            AllerVoir(commercant);
+            commercant.EssaiContrat();
+            MenuNegociation.Ouvrir(commercant, mains);
+        }
+
+        public Remorque[] Remorques => remorques;
+        // Celle qui est accrochée au pick-up (null : aucune).
+        public Remorque Remorque => Tracteur ? Tracteur.GetComponentInChildren<Remorque>() : null;
+        // Avec quoi on livre : celui que le joueur conduit, sinon le dernier choisi (le pick-up, ou le camion des 12 places).
+        Vehicule camion;
+        bool avecCamion;
+        Vehicule Tracteur
+        {
+            get
+            {
+                if (camion && camion.EstConduite) avecCamion = true;
+                else if (pickUp && pickUp.EstConduite) avecCamion = false;
+                return avecCamion && camion ? camion : pickUp;
+            }
+        }
+
+        // ───── LES REMORQUES (2026-12-17, Benjamin : « livrer avec d'autres remorques de 4, 8, 12 places », « je n'ai pas les remorques ») :
+        // garées dans la scène, on les accroche en reculant le pick-up. Le bouton l'accroche tout de suite ; l'autre retourne à sa place. ─────
+        readonly Dictionary<Remorque, Pose> garees = new Dictionary<Remorque, Pose>();
+
+        public void ChangerRemorque(Remorque voulue)
+        {
+            if (!voulue || !pickUp) return;
+            if (voulue.Camion)
+            {
+                avecCamion = true;
+                camion = voulue.Camion;
+                ACoteDe(camion);
+                NegociationCommercant.Noter($"essai : le camion de {voulue.PlacesBetes} places");
+                return;
+            }
+            avecCamion = false;
+            var avant = pickUp.GetComponentInChildren<Remorque>();
+            if (voulue == avant) return;
+            if (avant)
+            {
+                avant.Decrocher();
+                if (garees.TryGetValue(avant, out var place)) avant.transform.SetPositionAndRotation(place.position, place.rotation);
+            }
+            voulue.AccrocherA(pickUp);
+            NegociationCommercant.Noter($"essai : remorque de {voulue.PlacesBetes} places derrière le pick-up");
+        }
+
+        // John à côté de la portière du conducteur (s'il ne conduit pas déjà).
+        static void ACoteDe(Vehicule v)
+        {
+            var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
+            if (!mains || mains.Vehicule) return;
+            float avant = v.GetComponent<CharacterController>() is CharacterController c ? c.center.z : 0f;
+            PlacerJohn(v.transform.position + v.transform.forward * avant - v.transform.right * 2.6f, v.transform.right);
+        }
+
+        // Le pick-up et sa remorque (ou le camion) dans l'allée du quai, à 8 m, droits ; John à côté de sa portière.
+        public void AllerAuQuai()
+        {
+            var v = Tracteur;
+            var r = Remorque;
+            var quai = commercant.Enclos ? commercant.Enclos.GetComponentInChildren<QuaiLivraison>() : null;
+            if (!r || !quai) return;
+            r.Redresser();
+            Vector3 dehors = quai.transform.forward, p = quai.transform.position + dehors * (8f + r.LongueurDerriere);
+            p.y = v.transform.position.y + 0.05f;
+            var corps = v.GetComponent<CharacterController>();
+            if (corps) corps.enabled = false;
+            v.transform.SetPositionAndRotation(p, Quaternion.LookRotation(dehors));
+            if (corps) corps.enabled = true;
+            r.Redresser();
+            ACoteDe(v);
+            NegociationCommercant.Noter($"essai : {v.Nom} et {r.name} dans l'allée du quai de {commercant.Nom}");
+        }
+
+        // Tes bêtes prêtes pour le commerçant choisi (les plus légères d'abord), dedans tout de suite, sans les mener une par une : pour juger la route et le déchargement.
+        public void RemplirRemorque()
+        {
+            var remorque = Remorque;
+            if (!remorque) return;
+            int n = 0;
+            var betes = new List<Bovin>(Bovin.Toutes);
+            betes.Sort((a, b) => a.Poids.CompareTo(b.Poids));
+            foreach (var b in betes)
+            {
+                if (!b || !b.AuJoueur || !b.EstAdulte || b.Poids < commercant.PoidsMin || EssaiVenteBetes.Ou(b) != "au pâturage") continue;
+                if (!remorque.ChargerParPnj(b)) break;
+                n++;
+            }
+            NegociationCommercant.Noter($"essai : {n} bête(s) mises d'un coup dans la remorque ({remorque.NombreBetes} / {remorque.PlacesBetes})");
+        }
+
+        // (2026-12-18) Le van de 4 places accroché au pick-up, porte ouverte, John 6 m derrière, et 4 de tes bêtes adultes qui le suivent.
+        public void EssaiVanOuvert()
+        {
+            var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
+            if (!mains || mains.Vehicule) { Debug.LogWarning("Ranch : descends du véhicule pour cet essai."); return; }
+            Remorque van = null;
+            foreach (var r in remorques) if (r && r.EstUnVan && !r.Camion && (!van || r.PlacesBetes == 4)) van = r;
+            if (!van) { Debug.LogWarning("Ranch : pas de van dans la scène."); return; }
+            ChangerRemorque(van);
+            van.Redresser();
+            van.OuvrirPorteMaintenant();
+            Vector3 arriere = -Vector3.ProjectOnPlane(van.transform.forward, Vector3.up).normalized, cote = Vector3.Cross(Vector3.up, arriere);
+            Vector3 john = van.PiedDeRampe + arriere * 6f;
+            john.y = TerrainJeu.SolOuRoute(john, john.y + 1f, null);
+            PlacerJohn(john + Vector3.up * 0.1f, -arriere);
+            int n = 0;
+            foreach (var b in new List<Bovin>(Bovin.Toutes))
+            {
+                if (n >= 4 || !b || !b.AuJoueur || !b.EstAdulte || b.Transportee || b.DansLeCheminDuVan || b.Sauvage) continue;
+                Vector3 p = john + arriere * (3f + 2.2f * (n / 2)) + cote * (n % 2 == 0 ? -1.4f : 1.4f);
+                p.y = TerrainJeu.SolOuRoute(p, p.y + 1f, null);
+                b.Teleporter(p, Quaternion.LookRotation(-arriere));
+                b.SuivreJoueur(mains);
+                n++;
+            }
+            NegociationCommercant.Noter($"essai : {n} bête(s) te suivent, {van.name} ouvert derrière le pick-up");
+        }
+
+        // ───── (2026-12-18) le marquage au fer ─────
+        public string EtatMarquage
+        {
+            get
+            {
+                int a = 0, marquees = 0;
+                foreach (var b in Bovin.Toutes) if (b && b.AuJoueur) { a++; if (b.Marquee) marquees++; }
+                var fer = FerAMarquer.Tous.Count > 0 ? FerAMarquer.Tous[0] : null;
+                string ou = !fer ? "pas de fer" : fer.EnMain ? (fer.Occupe ? "en train de marquer" : "en main") : fer.EstPose ? (Brasero.Pres(fer.transform.position) ? "sur le brasero" : "posé") : "rangé";
+                return $"{marquees} / {a} de tes bêtes marquées · fer {ou}";
+            }
+        }
+
+        // John dans le pâturage, le fer en main, 3 bêtes adultes pas marquées devant lui.
+        public void EssaiMarquage()
+        {
+            var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
+            if (!mains || mains.Vehicule) { Debug.LogWarning("Ranch : descends du véhicule pour cet essai."); return; }
+            var fer = FerAMarquer.Tous.Count > 0 ? FerAMarquer.Tous[0] : null;
+            if (!fer) { Debug.LogWarning("Ranch : pas de fer dans la scène (reconstruire la scène)."); return; }
+            Vector3 john = new Vector3(0f, 0f, -10.5f);
+            john.y = TerrainJeu.SolOuRoute(john, 1f, null);
+            PlacerJohn(john + Vector3.up * 0.1f, Vector3.back);
+            if (!fer.EnMain) mains.Inventaire.Prendre(fer);
+            int n = 0;
+            foreach (var b in new List<Bovin>(Bovin.Toutes))
+            {
+                if (n >= 3 || !b || !b.AuJoueur || !b.EstAdulte || b.Marquee || b.Transportee || b.Sauvage || b.AvecLeJoueur) continue;
+                Vector3 p = new Vector3(-3f + 3f * n, 0f, -14f);
+                p.y = TerrainJeu.SolOuRoute(p, 1f, null);
+                b.Teleporter(p, Quaternion.LookRotation(Vector3.right));
+                n++;
+            }
+            MarqueFer.Noter($"essai : le fer en main, {n} bête(s) pas marquée(s) devant John");
+        }
+
+        // (2026-12-18) les Hill « volent » 2 bêtes adultes du pâturage : une marquée (marquée d'office s'il n'y en a pas) et une pas marquée.
+        // La marquée part dans un enclos d'acheteur (BetesVolees) ; l'autre est perdue. Comme la fin d'un vrai vol (VolDeBetes), sans le pick-up.
+        public void EssaiVol()
+        {
+            Bovin marquee = null, nue = null;
+            foreach (var b in Bovin.Toutes)
+            {
+                if (!b || !b.AuJoueur || !b.EstAdulte || b.AvecLeJoueur || b.Sauvage || b.Volee) continue;
+                if (b.Marquee) { if (!marquee) marquee = b; }
+                else if (!nue) nue = b;
+                else if (!marquee) marquee = b;
+            }
+            if (marquee && !marquee.Marquee) marquee.Marquer(1, false);
+            if (nue)
+            {
+                BetesVolees.Noter($"essai : {nue.NomEtPoids} (pas marquée) volée : perdue");
+                Destroy(nue.gameObject);
+            }
+            if (marquee && !BetesVolees.Revendre(marquee, commercant)) Debug.LogWarning("Ranch : pas d'enclos d'acheteur dans la scène pour la bête volée.");
+        }
+
+        // Le jour est passé : la bête volée qui n'a pas été reprise s'en va (dès qu'on ne la voit plus).
+        public void EssaiFinVol()
+        {
+            foreach (var b in Bovin.Toutes) if (b && b.Volee) b.EssaiFinDuVol();
+        }
+
+        // John devant l'enclos de Sam, tourné vers lui.
+        public void DevantEnclosDeSam()
+        {
+            var enclos = commercant ? commercant.Enclos : null;
+            if (!enclos) return;
+            Vector3 p = enclos.transform.position + Vector3.back * 6.5f;
+            p.y = TerrainJeu.SolOuRoute(p, 1f, null);
+            PlacerJohn(p + Vector3.up * 0.1f, Vector3.forward);
+        }
+
+        public string EtatVol
+        {
+            get
+            {
+                var texte = new System.Text.StringBuilder();
+                foreach (var b in Bovin.Toutes) if (b && b.Volee) texte.Append($"{b.Nom} volée (jusqu'au jour {b.VoleeJusqua}) · ");
+                return texte.Length > 0 ? texte.ToString() : "aucune bête volée en vente";
+            }
+        }
+
+        // (2026-12-18) le suivi sur la trace : John devant les granges, 3 bêtes adultes qui le suivent (pour tourner autour, revenir sur ses pas).
+        public void EssaiSuivre()
+        {
+            var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
+            if (!mains || mains.Vehicule) { Debug.LogWarning("Ranch : descends du véhicule pour cet essai."); return; }
+            foreach (var b in mains.BetesMenees.ToArray()) b.Lacher();
+            Vector3 john = new Vector3(10f, 0f, 0f);
+            john.y = TerrainJeu.SolOuRoute(john, 1f, null);
+            PlacerJohn(john + Vector3.up * 0.1f, Vector3.right);
+            int n = 0;
+            foreach (var b in new List<Bovin>(Bovin.Toutes))
+            {
+                if (n >= 3 || !b || !b.AuJoueur || !b.EstAdulte || b.Transportee || b.Sauvage || b.AvecLeJoueur) continue;
+                Vector3 p = john + Vector3.left * (4f + 3.2f * n);
+                p.y = TerrainJeu.SolOuRoute(p, 1f, null);
+                b.Teleporter(p, Quaternion.LookRotation(Vector3.right));
+                b.SuivreJoueur(mains);
+                n++;
+            }
+            Debug.Log($"Ranch : essai du suivi : {n} bête(s) te suivent (journal Logs/Tests/suivre.txt).");
+        }
+
+        // (2026-12-18, tout passe par le lasso) John devant les granges, le lasso en main, 3 bêtes adultes libres éparpillées devant lui.
+        public void EssaiLasso()
+        {
+            var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
+            if (!mains || mains.Vehicule) { Debug.LogWarning("Ranch : descends du véhicule pour cet essai."); return; }
+            var lasso = Lasso.Tous.Count > 0 ? Lasso.Tous[0] : null;
+            if (!lasso) { Debug.LogWarning("Ranch : pas de lasso dans la scène (reconstruire la scène)."); return; }
+            foreach (var b in mains.BetesMenees.ToArray()) b.Lacher();
+            Vector3 john = new Vector3(10f, 0f, 0f);
+            john.y = TerrainJeu.SolOuRoute(john, 1f, null);
+            PlacerJohn(john + Vector3.up * 0.1f, Vector3.right);
+            if (!lasso.EnMain) mains.Inventaire.Prendre(lasso);
+            int n = 0;
+            foreach (var b in new List<Bovin>(Bovin.Toutes))
+            {
+                if (n >= 3 || !b || !b.AuJoueur || !b.EstAdulte || b.Transportee || b.Sauvage || b.AvecLeJoueur || b.Volee) continue;
+                Vector3 p = john + new Vector3(7f + 1.5f * n, 0f, -4f + 4f * n);
+                p.y = TerrainJeu.SolOuRoute(p, 1f, null);
+                b.Teleporter(p, Quaternion.LookRotation(Vector3.left));
+                n++;
+            }
+            Debug.Log($"Ranch : essai du lasso : {n} bête(s) devant toi, le lasso en main (journal Logs/Tests/suivre.txt).");
+        }
+
+        public void EffacerMarques()
+        {
+            int n = 0;
+            foreach (var b in Bovin.Toutes) if (b && b.Marquee) { b.EffacerMarque(); n++; }
+            MarqueFer.Noter($"essai : {n} marque(s) effacée(s)");
+        }
+
+        public static EssaiNegociation Instance { get; private set; }
+        public NegociationCommercant Commercant => commercant;
+        public Paturage Paturage => paturage;
+        public float Vitesse { get; private set; } = 1f;
+
+        readonly Dictionary<Bovin, string> ou = new Dictionary<Bovin, string>();
+        float prochainRegard;
+        Vector3 placeJoueur, poste, posteFace;
+
+        void Awake()
+        {
+            Instance = this;
+            Argent.Restaurer(argentDepart);
+            Bovin.Immortelles = true;
+            NegociationCommercant.DemandeFaite += Choisir;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            Bovin.Immortelles = false;
+            NegociationCommercant.DemandeFaite -= Choisir;
+            Time.timeScale = 1f;
+        }
+
+        void Start()
+        {
+            StartCoroutine(DonnerLeLasso());
+            foreach (var r in remorques) if (r && r.Camion) camion = r.Camion;
+            foreach (var r in remorques) if (r) garees[r] = new Pose(r.transform.position, r.transform.rotation);
+            var temps = FindAnyObjectByType<Temps>();
+            if (temps) { temps.Restaurer(temps.Jour, heure); }
+            poste = commercant.transform.position;
+            posteFace = CorpsPnj.De(commercant.transform).Avant;
+            if (Joueur.Actuel) placeJoueur = Joueur.Actuel.transform.position;
+            foreach (var c in commercants) if (c) postes[c] = new Pose(c.transform.position, Quaternion.LookRotation(CorpsPnj.De(c.transform).Avant));
+            foreach (var t in troupeaux)
+            {
+                if (!t.paturage) continue;
+                for (int i = 0; i < t.betes; i++) Creer(0f, Random.Range(t.poids.x, t.poids.y), t.paturage);
+                NegociationCommercant.Noter($"essai : {t.betes} bêtes de {t.poids.x:0} à {t.poids.y:0} kg dans « {t.paturage.name} »");
+            }
+            if (troupeauDebug && !FindAnyObjectByType<EssaiProgressionBetes>())
+            {
+                AjouterVeau(true);
+                AjouterVeau(false);
+                Ajouter(5);   // une pour son problème, quatre pour une première vente
+                AjouterLegere();
+                return;
+            }
+            for (int i = 0; i < 4; i++) Creer(0f, Random.Range(250f, 330f));   // (comme des bêtes achetées : maigres)
+            AjouterBelle();   // (Benjamin : « mets-moi déjà une bête à 500 kg, les chiffres on verra plus tard »)
+            Creer(Mathf.Lerp(commercant.MinutesPour(0), commercant.MinutesPour(1), 0.5f));
+        }
+
+        // Le lasso de la scène, tout de suite dans son inventaire (sauf s'il en a déjà un : partie rechargée).
+        System.Collections.IEnumerator DonnerLeLasso()
+        {
+            yield return null;
+            var inventaire = FindAnyObjectByType<InventaireJoueur>();
+            if (inventaire && Lasso.Tous.Count > 0 && !inventaire.Possede(TypeObjet.Lasso)) inventaire.Ajouter(Lasso.Tous[0]);
+        }
+
+        // Un veau qui vient de naître (60 kg) : on le voit grandir jusqu'à l'âge adulte.
+        public void AjouterVeau(bool male)
+        {
+            var modele = male ? modeleTaureau : modeleVache;
+            Creer(modele.MinutesCroissance, 0f, null, modele);
+        }
+
+        public void ChangerVitesse(float v)
+        {
+            Vitesse = Mathf.Clamp(v, 0.25f, 8f);
+            Time.timeScale = Vitesse;
+            NegociationCommercant.Noter($"essai : vitesse ×{Vitesse:0.#}");
+        }
+
+        // ───── Le troupeau ─────
+
+        // Une vraie bête dans le pâturage, réglée comme une bête rechargée : adulte, ou jeune qui sera adulte dans ce nombre de minutes.
+        public void Creer(float minutes, float poids = 0f, Paturage dans = null, Bovin de = null)
+        {
+            var paturage = dans ? dans : this.paturage;
+            var modele = de ? de : minutes <= 0f && Random.value < 0.35f ? modeleTaureau : modeleVache;
+            float grandir = modele.MinutesCroissance;
+            float age = minutes > 0f ? Mathf.Max(0f, grandir - minutes) : grandir + Random.Range(5f, 30f);
+            var sauvee = new BeteSauvee
+            {
+                numero = Paturage.AttribuerNumero(), sexe = (int)(modele == modeleTaureau ? Bovin.Sexe.Taureau : Bovin.Sexe.Vache), paturage = paturage.name,
+                position = paturage.PointAleatoire(), rotationY = Random.Range(0f, 360f),
+                soif = 90f, faim = 90f, sante = 90f, ageMinutes = age,
+                poids = poids > 0f ? poids : Mathf.Lerp(modele.PoidsNaissance, modele.PoidsDepart, age / Mathf.Max(0.1f, grandir)),
+                cumulJauges = 70f * 100000f, minutesSuivies = 100000f,
+            };
+            var bete = Instantiate(modele, sauvee.position, Quaternion.Euler(0f, sauvee.rotationY, 0f));
+            bete.PreparerRestauration(sauvee, paturage);
+        }
+
+        public void Ajouter(int n)
+        {
+            for (int i = 0; i < n; i++) Creer(0f, commercant.PoidsMin + Random.Range(5f, 40f));
+        }
+
+        // Des taureaux assez lourds pour la grosse commande, et des bêtes trop légères pour Sam (le compte de l'enclos).
+        public void AjouterTaureaux(int n)
+        {
+            for (int i = 0; i < n; i++) Creer(0f, commercant.PoidsGrosse + Random.Range(5f, 40f), null, modeleTaureau);
+        }
+
+        public void AjouterLegere() => Creer(0f, commercant.PoidsMin - 150f);
+
+        // Ce foin dans tous les râteliers du pâturage (à la place de l'autre ; les deux granges gardent chacune le leur), pour comparer la prise de poids.
+        public void EssaiFoin(Nourriture foin)
+        {
+            if (!foin) return;
+            foreach (var r in paturage.Rateliers) if (r) { r.Contenu.nourriture = foin; r.Contenu.quantite = r.CapacitePlace; r.Contenu.age = 0f; }
+            NegociationCommercant.Noter($"essai : {foin.Nom} dans {paturage.Rateliers.Count} râtelier(s)");
+        }
+
+        // LA GROSSE COMMANDE, tout de suite : Sam fidèle (son problème réglé) et des taureaux au pâturage ; reste à lui parler.
+        public void EssaiGrosse()
+        {
+            commercant.EssaiNiveau(NegociationCommercant.NomsNiveaux.Length - 1);
+            AjouterTaureaux(3);
+        }
+
+        // SAM TE PAYE, tout de suite (Benjamin : « un bouton pour tester, pour qu'il me donne l'argent ») : les deux sont mis en place, face à face
+        // sur le trottoir, ou lui derrière son comptoir. Autant de fois qu'on veut.
+        public void EssaiPaiement(bool auComptoir, int montant)
+        {
+            var joueur = Joueur.Actuel;
+            var mains = joueur ? joueur.GetComponentInChildren<Mains>() : null;
+            if (!mains || mains.Vehicule || mains.MiniJeuEnCours || MenuNegociation.Affichee) { Debug.LogWarning("Ranch : Sam ne peut pas te payer maintenant (descends du véhicule, ferme la négociation)."); return; }
+            MenuDialogue.FermerMaintenant();
+            Vector3 lui = auComptoir ? poste : new Vector3(placeJoueur.x, poste.y, placeJoueur.z + 1.6f);
+            Vector3 face = auComptoir ? posteFace : Vector3.back;
+            CorpsPnj.De(commercant.transform).Teleporter(lui, face);
+            PlacerJohn(lui + face * (auComptoir ? 1.8f : 1.6f) + Vector3.up * 0.05f, -face);
+            RemiseArgent.Donner(commercant.transform, montant);
+        }
+
+        // John ici, le regard par là (les boutons des fenêtres d'essai) ; rien s'il conduit, monte à cheval ou est dans un mini-jeu.
+        public static void PlacerJohn(Vector3 position, Vector3 regard)
+        {
+            var joueur = Joueur.Actuel;
+            var mains = joueur ? joueur.GetComponentInChildren<Mains>() : null;
+            if (!mains || mains.Vehicule || mains.MiniJeuEnCours || joueur.transform.parent) { Debug.LogWarning("Ranch : John ne peut pas être déplacé maintenant (descends du véhicule ou du cheval)."); return; }
+            var controleur = joueur.GetComponent<CharacterController>();
+            if (controleur) controleur.enabled = false;
+            joueur.transform.position = position;
+            if (controleur) controleur.enabled = true;
+            var camera = joueur.GetComponentInChildren<Camera>();
+            if (camera)
+            {
+                camera.transform.rotation = Quaternion.LookRotation(regard) * Quaternion.Euler(10f, 0f, 0f);
+                joueur.ReprendreRegard();
+            }
+            var corps = joueur.GetComponentInChildren<CorpsJoueur>();
+            if (corps) corps.AlignerCorps();
+        }
+
+        // Une bête assez lourde pour le problème de Sam, sans attendre.
+        public void AjouterBelle() => Creer(0f, PoidsVoulu + 10f);
+
+        float PoidsVoulu => commercant.Probleme is ProblemeBetesMaigres p ? p.PoidsMin : 500f;
+
+        // L'eau se remplit toute seule (l'essai porte sur le foin et la vente), et le poids des bêtes au journal, toutes les minutes.
+        readonly HashSet<Bovin> lourdes = new HashSet<Bovin>(), jeunes = new HashSet<Bovin>();
+        float prochainPoids;
+
+        // (coupée par l'essai de la progression : on y apporte l'eau pour de vrai)
+        public bool EauAutomatique { get; set; } = true;
+
+        void SuivrePoids()
+        {
+            if (EauAutomatique) foreach (var a in paturage.Abreuvoirs) if (a && a.Eau < a.Capacite * 0.3f) a.Restaurer(a.Capacite);
+            // les pâturages déjà pleins : eau et foin moyen tout seuls (ici on essaie la vente)
+            foreach (var t in troupeaux)
+            {
+                if (!t.paturage) continue;
+                foreach (var a in t.paturage.Abreuvoirs) if (a && a.Eau < a.Capacite * 0.3f) a.Restaurer(a.Capacite);
+                foreach (var r in t.paturage.Rateliers)
+                    if (r && r.Contenu.quantite < r.CapacitePlace * 0.3f) { r.Contenu.nourriture = ReglagesRanch.Charges.foinVendu; r.Contenu.quantite = r.CapacitePlace; r.Contenu.age = 0f; }
+            }
+            foreach (var b in Bovin.Toutes)
+            {
+                if (!b || !b.AuJoueur) continue;
+                if (b.Poids >= PoidsVoulu && lourdes.Add(b))
+                    NegociationCommercant.Noter($"{b.Nom} atteint {b.Poids:0} kg ({Time.time / 60f:0.0} min depuis le début)");
+                if (!b.EstAdulte) jeunes.Add(b);
+                else if (jeunes.Remove(b))
+                    NegociationCommercant.Noter($"{b.Nom} devient adulte : {b.Description}, {b.Poids:0} kg ({Time.time / 60f:0.0} min depuis le début)");
+            }
+            if (Time.time < prochainPoids) return;
+            prochainPoids = Time.time + 60f;
+            var texte = new System.Text.StringBuilder();
+            foreach (var b in Bovin.Toutes) if (b && b.AuJoueur) texte.Append($" {b.Nom}{(b.EstAdulte ? "" : $" ({b.Description})")} {b.Poids:0} kg (faim {b.Faim:0}),");
+            NegociationCommercant.Noter($"poids à {Time.time / 60f:0} min :{texte} herbe {paturage.Herbe:0} %");
+        }
+
+        // ───── Le journal : chaque bête qui change de place ─────
+
+        void Update()
+        {
+            if (Time.unscaledTime < prochainRegard) return;
+            prochainRegard = Time.unscaledTime + 0.5f;
+            SuivrePoids();
+            foreach (var b in Bovin.Toutes)
+            {
+                if (!b || !b.AuJoueur) continue;
+                string ici = EssaiVenteBetes.Ou(b);
+                if (ici.StartsWith("dehors")) ici = "dehors";
+                if (ou.TryGetValue(b, out var avant) && avant != ici) NegociationCommercant.Noter($"{b.Nom} : {avant} → {ici}");
+                ou[b] = ici;
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Oublier() => Instance = null;
+    }
+}

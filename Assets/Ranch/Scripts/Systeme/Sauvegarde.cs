@@ -20,6 +20,10 @@ namespace Ranch
         // Une bête sauvage de la scène apprivoisée (le taureau noir…) : son chemin ; au chargement, c'est elle (copiée) qui revient, pas une
         // bête ordinaire, et la sauvage de la scène s'en va (2026-11-26 : elle revenait en double, sauvage).
         public string cheminSauvage;
+        // (2026-12-18) la marque du ranch : 0 pas marquée (et toute ancienne partie), 1 hanche droite, −1 gauche.
+        public int marque;
+        // (2026-12-18) volée, marquée, dans l'enclos d'un acheteur jusqu'à ce jour (0 : chez toi) ; « position » est alors dans cet enclos.
+        public int voleeJusqua;
     }
 
     // Un box de l'écurie (2026-11-26) : son foin, l'amélioration de son râtelier, l'eau de son bac.
@@ -85,6 +89,8 @@ namespace Ranch
             public float abreuvoirRotationY;
             // Les abreuvoirs posés en plus (repère du pâturage).
             public List<AbreuvoirSauve> abreuvoirsPoses = new List<AbreuvoirSauve>();
+            // Le fumier, l'herbe par endroits, ce qui y repousse (2026-12-16) ; « present » faux : ancienne partie, ou pâturage sans fumier.
+            public EtatFumier fumier;
         }
 
         [Serializable]
@@ -192,25 +198,6 @@ namespace Ranch
             public int niveau;
             public Vector3 position;
             public float rotationY;
-        }
-
-        // Un commerce de la ville que le joueur peut posséder (CommerceAVendre, 2026-11-29) : acheté ou non, et sa caisse.
-        [Serializable]
-        class CommerceSauve
-        {
-            public string nom;
-            public bool achete;
-            public float caisse;
-            // un local vide : ce qu'il est devenu (nom du type ; vide : rien encore)
-            public string amenagement;
-            // son équipe (2026-11-29, 2 au plus) : chacun son nom, recruté ou commerçant d'origine, salaire, salaire dû, qualité ;
-            // equipeSauvee faux (ancienne sauvegarde) : l'équipe de la scène
-            public bool equipeSauvee;
-            public List<CommerceAVendre.EmployeSauve> equipe = new List<CommerceAVendre.EmployeSauve>();
-            // son racket (RacketClan, audit 2026-12-02) : l'état qui dure (payé, défendu, puni, reculé ; une visite en cours repart au
-            // calme) et les humiliations du clan ; -1 : absent (ancienne partie : le racket de la scène, au calme)
-            public int racket = -1;
-            public int racketHumiliations;
         }
 
         // Un bâtiment acheté et posé au PC (grange, écurie, carrière… : la table de BatimentAchete), recréé à sa place ; une grange, avec son
@@ -392,8 +379,6 @@ namespace Ranch
             public List<GrangeSauvee> grangesAchetees = new List<GrangeSauvee>();
             public List<EcurieSauvee> ecuriesAchetees = new List<EcurieSauvee>();
             public List<EcurieSauvee> carrieresAchetees = new List<EcurieSauvee>();
-            // Les commerces que le joueur peut posséder (vide dans les anciennes sauvegardes : tous à vendre, comme dans la scène).
-            public List<CommerceSauve> commerces = new List<CommerceSauve>();
             // Ancien format : les terrains achetés, chargés dans le pick-up.
             public List<int> inventaire = new List<int>();
             public List<ObjetSauve> objets = new List<ObjetSauve>();
@@ -407,6 +392,11 @@ namespace Ranch
             public bool lassosSauves;
             // Même chose pour les pistolets (2026-11-30).
             public bool pistoletsSauves;
+            // Même chose pour les fourches à fumier, et les bacs à compost (2026-12-16).
+            public bool fourchesSauvees;
+            // Même chose pour le fer à marquer (2026-12-18) : faux (ancienne partie) : celui de la scène reste sur son brasero.
+            public bool fersSauves;
+            public List<EtatBac> bacs = new List<EtatBac>();
             // Vrai depuis le 2026-11-17 : selles, brosses, licols et longes ACHETÉS sont dans « objets » (ceux de la scène n'y sont jamais :
             // ils restent à leur place). Faux (ancienne sauvegarde) : une brosse, un licol ou une longe de « objets » est ignoré (c'était
             // celui de la scène, resté à sa place).
@@ -834,6 +824,18 @@ namespace Ranch
             if (Ecrire(json, chemin) && interfaceJeu) interfaceJeu.AfficherMessage("Partie sauvegardée");
         }
 
+#if UNITY_EDITOR
+        // L'essai (fenêtre « Fumier : en direct ») : écrit la partie et relance la scène dessus, d'un clic. Faux : pas prête, ou pas écrite.
+        public bool EssaiSauverEtRecharger()
+        {
+            if (!prete || !Ecrire(JsonUtility.ToJson(AvecPlaytest(Construire()), true), chemin)) return false;
+            DemanderChargement(chemin);
+            Time.timeScale = 1f;
+            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(SceneManager.GetActiveScene().path, new LoadSceneParameters(LoadSceneMode.Single));
+            return true;
+        }
+#endif
+
         // Sauvé en conduisant : John est remis à côté de la portière (pas assis dans le vide au rechargement).
         Vector3 PositionJoueurASauver()
         {
@@ -1073,17 +1075,6 @@ namespace Ranch
             // (achetés : leur pancarte est cachée, d'où « Include »)
             foreach (var terrain in FindObjectsByType<TerrainAVendre>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (terrain.Achete) partie.terrainsFox.Add(terrain.name);
-            foreach (var commerce in CommerceAVendre.Tous)
-            {
-                if (!commerce) continue;
-                var racket = commerce.GetComponent<RacketClan>();
-                partie.commerces.Add(new CommerceSauve
-                {
-                    nom = commerce.nomCommerce, achete = commerce.Achete, caisse = commerce.Caisse ? commerce.Caisse.Argent : 0f, amenagement = commerce.Amenagement,
-                    equipeSauvee = true, equipe = commerce.SauverEquipe(),
-                    racket = racket ? racket.EtatASauver : -1, racketHumiliations = racket ? racket.Humiliations : 0,
-                });
-            }
             // Tous les pâturages, même rangés au stock (inactifs) : le chargement les relit tous aussi.
             foreach (var paturage in FindObjectsByType<Paturage>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
@@ -1106,8 +1097,10 @@ namespace Ranch
                             rotationY = a.transform.eulerAngles.y - paturage.transform.eulerAngles.y,
                             eau = a.Eau, amelioration = (int)a.Genre, stock = a.StockCiterne,
                         });
+                if (paturage.TryGetComponent<FumierPaturage>(out var fumier) && fumier.Paturage) sauve.fumier = fumier.Sauver();
                 partie.paturages.Add(sauve);
             }
+            foreach (var bac in FindObjectsByType<BacCompost>(FindObjectsSortMode.None)) partie.bacs.Add(bac.Sauver());
             partie.herbeBroutee = HerbeTerrain.Sauver();
             foreach (var tas in FindObjectsByType<Fournisseur>(FindObjectsSortMode.None))
                 partie.tas.Add(new TasSauve { nom = tas.name, quantite = tas.Quantite });
@@ -1281,18 +1274,6 @@ namespace Ranch
             if (partie.terrainsFox != null && partie.terrainsFox.Count > 0)
                 foreach (var terrain in FindObjectsByType<TerrainAVendre>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                     if (!terrain.Achete && partie.terrainsFox.Contains(terrain.name)) terrain.Acheter();
-            // Les commerces possédés (2026-11-29) : leur enseigne, leur caisse.
-            if (partie.commerces != null)
-                foreach (var sauve in partie.commerces)
-                {
-                    var commerce = CommerceAVendre.ParNom(sauve.nom);
-                    if (!commerce) continue;
-                    commerce.Restaurer(sauve.achete, sauve.caisse, sauve.amenagement);
-                    if (sauve.achete && sauve.equipeSauvee) commerce.RestaurerEquipe(sauve.equipe);
-                    var racket = commerce.GetComponent<RacketClan>();
-                    if (racket && sauve.racket >= 0) racket.Restaurer(sauve.racket, sauve.racketHumiliations);
-                }
-
             // La disposition d'abord (elle emmène ce qu'elle contient), puis le reste à sa place.
             foreach (var sauve in partie.elements)
                 foreach (var element in Deplacable.Tous)
@@ -1439,7 +1420,11 @@ namespace Ranch
                     paturage.Ratelier.RestaurerAmelioration(sauve.ratelierAmelioration);
                     RestaurerLot(paturage.Ratelier.Contenu, sauve.ratelier);
                 }
+                if (paturage.TryGetComponent<FumierPaturage>(out var fumier)) fumier.Restaurer(sauve.fumier, NourritureNommee);
             }
+            foreach (var bac in FindObjectsByType<BacCompost>(FindObjectsSortMode.None))
+                foreach (var e in partie.bacs)
+                    if ((e.position - bac.transform.position).sqrMagnitude < 1f) { bac.Restaurer(e); break; }
             RestaurerPoules(partie);
             // (après les poulaillers : un coffre se recale contre le grillage du sien, même acheté)
             RestaurerCoffres(partie);
@@ -1709,7 +1694,12 @@ namespace Ranch
                 if (l.EstPose && !portes.Contains(l)) partie.objets.Add(SauverObjet(l, -1));
             foreach (var p in Pistolet.Tous)
                 if (p && p.EstPose && !portes.Contains(p)) partie.objets.Add(SauverObjet(p, -1));
-            partie.paniersSauves = partie.sacsSauves = partie.cigarettesSauvees = partie.lassosSauves = partie.pistoletsSauves = true;
+            partie.paniersSauves = partie.sacsSauves = partie.cigarettesSauvees = partie.lassosSauves = partie.pistoletsSauves = partie.fourchesSauvees = true;
+            foreach (var f in Fourche.Toutes)
+                if (f && f.EstPose && !portes.Contains(f)) partie.objets.Add(SauverObjet(f, -1));
+            partie.fersSauves = true;
+            foreach (var f in FerAMarquer.Tous)
+                if (f && f.EstPose && !portes.Contains(f)) partie.objets.Add(SauverObjet(f, -1));
             SauverStockages(partie);
             SauverObjetsPortes(partie);
         }
@@ -1821,6 +1811,7 @@ namespace Ranch
                     {
                         case Recipient r: r.RestaurerEau(o.eau); break;
                         case Brouette b: RestaurerLot(b.Contenu, o.lot); break;
+                        case Fourche f: RestaurerLot(f.Contenu, o.lot); break;
                         case Panier p: p.RestaurerOeufs(o.oeufs); break;
                         case SacGraines sac: sac.RestaurerQuantite(o.graines); break;
                         case Cigarette c: c.RestaurerReste(o.reste); break;
@@ -1841,6 +1832,7 @@ namespace Ranch
             }
             if (objet is Recipient r) sauve.eau = r.Eau;
             if (objet is Brouette b) sauve.lot = SauverLot(b.Contenu);
+            if (objet is Fourche f) sauve.lot = SauverLot(f.Contenu);
             if (objet is Panier p) sauve.oeufs = p.Oeufs;
             if (objet is SacGraines s) sauve.graines = s.Quantite;
             if (objet is Cigarette c) sauve.reste = c.Reste;
@@ -2063,6 +2055,10 @@ namespace Ranch
             if (partie.lassosSauves) foreach (var l in lassos) l.Ranger();
             var pistolets = new List<Pistolet>(Pistolet.Tous);
             if (partie.pistoletsSauves) foreach (var p in pistolets) if (p) p.Ranger();
+            var fourches = new List<Fourche>(Fourche.Toutes);
+            if (partie.fourchesSauvees) foreach (var f in fourches) if (f) f.Ranger();
+            var fers = new List<FerAMarquer>(FerAMarquer.Tous);
+            if (partie.fersSauves) foreach (var f in fers) if (f) f.Ranger();
 
             var cases = new IObjetInventaire[InventaireJoueur.NombreCases];
             foreach (var sauve in partie.objets)
@@ -2136,6 +2132,25 @@ namespace Ranch
                     p.RestaurerBalles(sauve.balles);
                     if (sauve.caseInventaire < 0) p.PoserA(sauve.position, sauve.rotationY);
                     objet = p;
+                }
+                else if (type == TypeObjet.Fourche)
+                {
+                    // (2026-12-16) une fourche de la scène, sinon une neuve ; ce qu'elle porte
+                    var f = fourches.Count > 0 ? fourches[0] : inventaireJoueur.Nouveau(type) as Fourche;
+                    if (!f) continue; // aucun modèle (signalé par l'inventaire)
+                    fourches.Remove(f);
+                    RestaurerLot(f.Contenu, sauve.lot);
+                    if (sauve.caseInventaire < 0) f.RemettreA(sauve.position, sauve.rotationY);
+                    objet = f;
+                }
+                else if (type == TypeObjet.FerAMarquer)
+                {
+                    // (2026-12-18) le fer de la scène (sur son brasero au départ), sinon un neuf
+                    var f = fers.Count > 0 ? fers[0] : inventaireJoueur.Nouveau(type) as FerAMarquer;
+                    if (!f) continue; // aucun modèle (signalé par l'inventaire)
+                    fers.Remove(f);
+                    if (sauve.caseInventaire < 0) f.PoserA(sauve.position, sauve.rotationY);
+                    objet = f;
                 }
                 else if (type == TypeObjet.Terrain)
                 {

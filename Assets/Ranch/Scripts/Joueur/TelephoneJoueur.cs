@@ -64,16 +64,29 @@ namespace Ranch
         // ───── LES SORTES DE MESSAGES ET LES CONTACTS, déclarés par leur système (audit 2026-12-02 : chaque système ajoutait ici son préfixe,
         // sa clé et ses bulles ; le téléphone connaissait les boutiques, les Hill, la banque) ─────
         // Une sorte de message : les clés qui commencent par « prefixe » ; le contact qui l'envoie ; ses bulles (déjà traduites). Chaque système
-        // la déclare au chargement du jeu ([RuntimeInitializeOnLoadMethod]) : MessagesBoutique (Commerces), MessagesVolHill et MessagesBanque
+        // la déclare au chargement du jeu ([RuntimeInitializeOnLoadMethod]) : MessagesVolHill et MessagesBanque
         // (Clans). Les messages de Stanley, eux, sont des graphes de Ranch > Dialogues (GrapheDe).
         public sealed class SorteMessage
         {
             public string prefixe;
             public System.Func<string, string> contact;
             public System.Action<string, List<string>> bulles;
+            // (2026-12-17) ce contact attend une réponse : « Accepter » et « Refuser » sous ses bulles (null : rien à répondre)
+            public System.Func<string, (System.Action oui, System.Action non)?> reponses;
         }
+        // Une bulle qui commence par ça est une réponse du joueur (à droite).
+        public const string DeMoi = "\u0001";
+
+        public static (System.Action oui, System.Action non)? ReponsesDe(string contact)
+        {
+            foreach (var s in sortes) if (s.reponses?.Invoke(contact) is { } r) return r;
+            return null;
+        }
+
+        // Un message déjà reçu a changé (une réponse) : la conversation se refait.
+        public static void MessageChange() => Change();
         static readonly List<SorteMessage> sortes = new List<SorteMessage>();
-        // Ceux qui ajoutent leurs contacts, par ordre croissant (la banque 10, les employés recrutés 20, ceux des boutiques 30…).
+        // Ceux qui ajoutent leurs contacts, par ordre croissant (la banque 10, les employés recrutés 20…).
         static readonly List<(int ordre, System.Action<List<string>> ajouter)> sourcesDeContacts = new List<(int, System.Action<List<string>>)>();
 
         public static void Declarer(SorteMessage sorte)
@@ -98,7 +111,7 @@ namespace Ranch
         }
 
         // Les contacts du téléphone (Benjamin : « un icône Contact avec dedans Stanley ») ; puis ceux que les systèmes ajoutent (la banque, chaque
-        // employé tant qu'il travaille pour lui, ceux de ses boutiques…), une fois chacun.
+        // employé tant qu'il travaille pour lui…), une fois chacun.
         public static List<string> Contacts
         {
             get

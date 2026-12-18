@@ -881,8 +881,7 @@ namespace Ranch
         string Refus(Mains mains)
         {
             if (mains.Brouette) return mains.LibererBrouette;
-            // Une bête au licol empêche de monter ; au bout d'un lasso, on l'emmène à cheval.
-            if (mains.BeteMenee && !Lasso.Retient(mains.BeteMenee)) return $"Lâche d'abord {mains.BeteMenee.Nom}";
+            // (2026-12-17) les bêtes qui suivent n'empêchent plus de monter : elles suivent sans corde, prises au lasso à pied ou à cheval.
             if (mains.PouleTenue) return "Pose d'abord la poule";
             if (mains.Tuyau) return "Pose d'abord le tuyau";
             return null;

@@ -544,6 +544,7 @@ anciens menus « Circulation ». Quatre parties repliables, chacune avec une phr
   tout sans toucher la fiche : le chef de la patrouille des Hill, 2026-12-03) ; champ « Ce qu'il sait » (lecture en Play). Retient tout seul
   `rencontre_joueur` (0,6) au début ; `connait()` regarde s'il le savait AVANT la conversation (`ConnaissaitAuDebut`).
   `DialogueCommercant` (l'ancienne version sans Yarn) est remplacé ; son fichier existe encore dans `Scripts/`.
+- **Avancer pendant une conversation** (2026-12-16) : un PNJ qui parle reste sur place, sauf `CorpsPnj.AvanceEnParlant` (`RemiseArgent` : il s'approche pour payer).
 - **On ne monte pas sur les objets** (2026-11-25) : en suivant le sol, `CorpsPnj` ignore bacs, râteliers, brouettes, rangements, seaux, bêtes… (`EstUnObjet`) ;
   `Precis` : il suit son chemin de près sans couper les virages (les employés ; les autres PNJ gardent leurs virages arrondis).
 - **LE CORPS D'UN PNJ : la base de tous ses déplacements** (`CorpsPnj`, `Scripts/CorpsPnj.cs` ; 2026-11-13, Benjamin : « ça fait très

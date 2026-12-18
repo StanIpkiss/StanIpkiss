@@ -1,0 +1,467 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: NegocierSamMiller
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: NegocierSamMiller
+  personnage: {fileID: 11400000, guid: 8d4613a708a551143a5b0d5d9718ac53, type: 2}
+  nomListe: 
+  aideListe: 
+  rubriqueListe: 
+  cartes:
+  - id: c1
+    type: 2
+    position: {x: 1000, y: 2108}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c2
+    type: 7
+    position: {x: 620, y: 212}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: nego_etat
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: libre
+      suivante: c15
+    - texte: attend
+      suivante: c17
+    - texte: livre
+      suivante: c21
+    - texte: retard
+      suivante: c16
+    sinon: c15
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c3
+    type: 7
+    position: {x: 240, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: probleme_etat
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: inconnu
+      suivante: c5
+    - texte: cherche
+      suivante: c10
+    - texte: presque
+      suivante: c11
+    - texte: fait
+      suivante: c12
+    - texte: regle
+      suivante: c2
+    sinon: c2
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c4
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c5
+    type: 1
+    position: {x: 620, y: 490}
+    qui: {fileID: 0}
+    texte: Salut. Qu'est-ce que je peux faire pour toi ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes \xE0 vendre."
+      suivante: c6
+    - texte: Comment vont les affaires ?
+      suivante: c9
+    - texte: Au revoir.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c6
+    type: 1
+    position: {x: 1000, y: 1480}
+    qui: {fileID: 0}
+    texte: "Les Hill me fournissent d\xE9j\xE0. Leurs b\xEAtes sont maigres, mais
+      je n'ai personne d'autre."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Je peux faire mieux.
+      suivante: c7
+    - texte: Je vois. Au revoir.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c7
+    type: 1
+    position: {x: 1380, y: 1649.003}
+    qui: {fileID: 0}
+    texte: "On va voir. Am\xE8ne-moi une b\xEAte d'au moins @ProblemeDemande kg,
+      et on fera affaire."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Tu vas l'avoir.
+      suivante: c8
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c8
+    type: 5
+    position: {x: 1760, y: 1705.3358}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c1
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: probleme_accepter
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c9
+    type: 1
+    position: {x: 1000, y: 1794}
+    qui: {fileID: 0}
+    texte: "Mal. Les Hill me vendent des b\xEAtes maigres, et mes clients s'en plaignent."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Je peux faire mieux.
+      suivante: c7
+    - texte: Je vois. Au revoir.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c10
+    type: 1
+    position: {x: 620, y: 828}
+    qui: {fileID: 0}
+    texte: "Alors, cette b\xEAte d'au moins @ProblemeDemande kg ?"
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Elle arrive.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c11
+    type: 1
+    position: {x: 620, y: 1118}
+    qui: {fileID: 0}
+    texte: "Pas mal, mais trop l\xE9g\xE8re. Il lui manque encore @ProblemeManque
+      kg."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Je reviendrai.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c12
+    type: 1
+    position: {x: 620, y: 1408}
+    qui: {fileID: 0}
+    texte: "\xC7a, c'est une belle b\xEAte. Les Hill ne m'en ont jamais amen\xE9
+      une comme \xE7a."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "Elle est \xE0 toi."
+      suivante: c13
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c13
+    type: 5
+    position: {x: 1000, y: 2214}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c14
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: probleme_regler
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c14
+    type: 1
+    position: {x: 1380, y: 2172.004}
+    qui: {fileID: 0}
+    texte: "Voil\xE0 ton argent. Si tu en as d'autres, viens me voir."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c20
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c15
+    type: 1
+    position: {x: 1000, y: 200}
+    qui: {fileID: 0}
+    texte: Salut. Qu'est-ce que je peux faire pour toi ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes \xE0 vendre."
+      suivante: c18
+    - texte: Comment vont les affaires ?
+      suivante: c19
+    - texte: Au revoir.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c16
+    type: 1
+    position: {x: 1000, y: 1142}
+    qui: {fileID: 0}
+    texte: "Tu m'avais promis des b\xEAtes. Je ne les ai pas toutes eues."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes \xE0 vendre."
+      suivante: c18
+    - texte: Comment vont les affaires ?
+      suivante: c19
+    - texte: Au revoir.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c17
+    type: 1
+    position: {x: 1000, y: 538}
+    qui: {fileID: 0}
+    texte: "Alors, mes b\xEAtes ? Il m'en manque encore @NegoReste."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Comment vont les affaires ?
+      suivante: c19
+    - texte: Elles arrivent.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c18
+    type: 5
+    position: {x: 1380, y: 924.66766}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: negocier
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c19
+    type: 1
+    position: {x: 1380, y: 658.66766}
+    qui: {fileID: 0}
+    texte: "Mieux, depuis que tu m'as donn\xE9 un coup de main. Mais les Hill me
+      surveillent."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c20
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c20
+    type: 1
+    position: {x: 1760, y: 1391.3358}
+    qui: {fileID: 0}
+    texte: Autre chose ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes \xE0 vendre."
+      suivante: c18
+    - texte: Au revoir.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c21
+    type: 1
+    position: {x: 1000, y: 852}
+    qui: {fileID: 0}
+    texte: "Elles sont toutes l\xE0."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "March\xE9 conclu."
+      suivante: c22
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c22
+    type: 5
+    position: {x: 1380, y: 1106.6677}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c23
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: nego_conclure
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c23
+    type: 1
+    position: {x: 1760, y: 1064.6687}
+    qui: {fileID: 0}
+    texte: "Belles b\xEAtes. Voil\xE0 ton argent."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c20
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 24

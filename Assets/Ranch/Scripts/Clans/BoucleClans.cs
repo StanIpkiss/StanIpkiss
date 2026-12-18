@@ -26,6 +26,8 @@ namespace Ranch
     // Sauvé (Sauvegarde : boucleClans). Debug [F8] > Boucle ; journal Logs/Tests/boucle_clans.txt.
     public class BoucleClans : MonoBehaviour
     {
+        // (Commerce : plus vendu depuis le 2026-12-16, on n'achète plus de commerces ; il garde son numéro : les parties sauvées et la liste
+        // ReglagesRanch.permis en dépendent)
         public enum Permis { Elevage, Commerce, GrandTerrain, VenteEnGros }
         const int NombrePermis = 4;
 
@@ -88,7 +90,7 @@ namespace Ranch
             if (etat.semaineFoin < 0) NouveauPrixFoin();
             MenuBoutiqueTutoriel.FacteurPrixFoin = etat.facteurFoin;
             MontrerFox();
-            Noter($"début : jour {jourVu} ; permis {ListePermis()} ; faveur {etat.faveur:0} $ ; renommée {RenommeeJoueur:0} ; {Betes()} bête(s), {Commerces()} commerce(s), " +
+            Noter($"début : jour {jourVu} ; permis {ListePermis()} ; faveur {etat.faveur:0} $ ; renommée {RenommeeJoueur:0} ; {Betes()} bête(s), " +
                   $"{GrandsTerrains()} grand(s) terrain(s) ; foin ×{etat.facteurFoin:0.00}");
         }
 
@@ -358,13 +360,6 @@ namespace Ranch
             return n;
         }
 
-        public static int Commerces()
-        {
-            int n = 0;
-            foreach (var c in CommerceAVendre.Tous) if (c && c.Achete) n++;
-            return n;
-        }
-
         public static int GrandsTerrains()
         {
             int n = 0;
@@ -378,7 +373,6 @@ namespace Ranch
         {
             var liste = new List<Permis>();
             if (!A(Permis.Elevage) && Betes() > (R ? R.betesSansPermis : 10)) liste.Add(Permis.Elevage);
-            if (!A(Permis.Commerce) && Commerces() > 0) liste.Add(Permis.Commerce);
             if (!A(Permis.GrandTerrain) && GrandsTerrains() > 0) liste.Add(Permis.GrandTerrain);
             return liste;
         }
@@ -387,7 +381,7 @@ namespace Ranch
         {
             etat.jourControle = jour;
             var infractions = Infractions();
-            if (infractions.Count == 0) { Noter($"contrôle du shérif : tout est en règle ({Betes()} bête(s), {Commerces()} commerce(s), {GrandsTerrains()} grand(s) terrain(s))"); return; }
+            if (infractions.Count == 0) { Noter($"contrôle du shérif : tout est en règle ({Betes()} bête(s), {GrandsTerrains()} grand(s) terrain(s))"); return; }
             var r = R;
             int amende = 0;
             var noms = new List<string>();
@@ -534,7 +528,7 @@ namespace Ranch
             var inf = Infractions();
             var noms = new List<string>();
             foreach (var p in inf) noms.Add(Regle(p)?.nom);
-            GUILayout.Label($"Tu as : {Betes()} bête(s) (sans permis : {r.betesSansPermis}), {Commerces()} commerce(s), {GrandsTerrains()} grand(s) terrain(s)");
+            GUILayout.Label($"Tu as : {Betes()} bête(s) (sans permis : {r.betesSansPermis}), {GrandsTerrains()} grand(s) terrain(s)");
             GUILayout.Label(inf.Count == 0 ? "En règle." : $"EN INFRACTION : il manque {string.Join(", ", noms)} ; prochain contrôle le jour {etat.jourControle + r.joursEntreControles}");
             var reserve = Terrain(etat.terrainReserve);
             GUILayout.Label(reserve ? $"Fox : « {reserve.nomTerrain} » réservé, à eux le jour {etat.jourFinReservation}" : $"Fox : prochaine réservation le jour {etat.jourReservation}");

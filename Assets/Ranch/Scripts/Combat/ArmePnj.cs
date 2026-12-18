@@ -13,7 +13,8 @@ namespace Ranch
     //    joueur : sa Vie (K.O. à 0, pas la mort) ;
     //  - chaque tir : le son, l'éclair, un bruit déclaré (les bêtes ont peur), la conversation en cours se coupe (DialoguePnj.Combat).
     // Tant qu'il vise, son corps est à lui (CorpsPnj.Suspendre : sa routine attend) et il ne se bat plus aux poings. K.O. ou mort : l'arme
-    // tombe (rangée). Celui qui le commande (le racket) choisit ses cibles ; ArmePnj ne décide rien.
+    // tombe (rangée). Celui qui le commande choisit ses cibles ; ArmePnj ne décide rien.
+    // (2026-12-16) Personne ne s'en sert pour l'instant : c'était le racket des boutiques, parti avec les commerces à acheter.
     public class ArmePnj : MonoBehaviour
     {
         static ReglagesRanch R => ReglagesRanch.Charges;
@@ -37,7 +38,7 @@ namespace Ranch
         public bool Tire => feu && cible;
         public Transform Cible => cible;
         public int Tirs { get; private set; }
-        // Ce qui se passe (le racket l'écrit dans son journal).
+        // Ce qui se passe (pour le journal de celui qui le commande).
         public System.Action<string> Journal;
 
         GameObject arme;

@@ -1,0 +1,221 @@
+{
+ "id": "musiques-pour-le-projet-beckwood-bsx9",
+ "name": "Beckwood",
+ "sort_order": 1796567812381,
+ "archived": false,
+ "style": "low poly, flat colors, une couleur unie par face, aucune texture",
+ "mood": "",
+ "refs": "",
+ "shapes": "",
+ "palette": "",
+ "avoid": "",
+ "poly_budget": "1500",
+ "grid": "",
+ "prefix": "SM_MusiquesPourLeProjetBeckwood",
+ "platforms": "Fab",
+ "analysis": {},
+ "da_proposal": null,
+ "ideas": [],
+ "listing": {},
+ "img_workflow": null,
+ "img_balance": null,
+ "img_cost": null,
+ "extra": {
+  "board": {
+   "items": [
+    {
+     "w": 200,
+     "x": 100,
+     "y": -330,
+     "id": "cznj5zfc",
+     "icon": "🌾",
+     "type": "board",
+     "board": "1-entretenir-le-ranch-o385"
+    },
+    {
+     "w": 200,
+     "x": 360,
+     "y": -330,
+     "id": "4kgsk91d",
+     "icon": "🛒",
+     "type": "board",
+     "board": "2-acheter-lm1g"
+    },
+    {
+     "w": 200,
+     "x": 620,
+     "y": -330,
+     "id": "rck2xhgr",
+     "icon": "🐄",
+     "type": "board",
+     "board": "3-e-lever-qrbn"
+    },
+    {
+     "w": 200,
+     "x": 880,
+     "y": -330,
+     "id": "46ezopsp",
+     "icon": "💰",
+     "type": "board",
+     "board": "4-vendre-e92d"
+    },
+    {
+     "w": 200,
+     "x": 1140,
+     "y": -330,
+     "id": "gosc2tct",
+     "icon": "⚙️",
+     "type": "board",
+     "board": "5-automatiser-kwxd"
+    },
+    {
+     "w": 200,
+     "x": 100,
+     "y": 90,
+     "id": "yerwh84a",
+     "icon": "🤠",
+     "type": "board",
+     "board": "l-univers-6pm3"
+    },
+    {
+     "w": 200,
+     "x": 360,
+     "y": 90,
+     "id": "5m9tk95m",
+     "icon": "🤝",
+     "type": "board",
+     "board": "le-social-zmqj"
+    },
+    {
+     "w": 200,
+     "x": 620,
+     "y": 90,
+     "id": "w5vxc83e",
+     "icon": "📈",
+     "type": "board",
+     "board": "grandir-h5lq"
+    },
+    {
+     "w": 200,
+     "x": 880,
+     "y": 90,
+     "id": "h3ky4bax",
+     "icon": "🎨",
+     "type": "board",
+     "board": "le-style-du-jeu-qygm"
+    },
+    {
+     "w": 420,
+     "x": 100,
+     "y": -900,
+     "id": "i11gdjc6",
+     "html": "<h3>Beckwood</h3><ul><li>Ton ranch grandit, en affaires et en ville.</li><li>L'argent seul ne te protège pas.</li></ul>",
+     "text": "Beckwood\n• Ton ranch grandit, en affaires et en ville.\n• L'argent seul ne te protège pas.",
+     "type": "note",
+     "color": "violet"
+    },
+    {
+     "w": 420,
+     "x": 580,
+     "y": -900,
+     "id": "w0bleqgr",
+     "html": "<h3>Ta vision</h3><ul><li>Créer un empire et le protéger.</li><li>Grandir, protéger, être puissant en ville.</li></ul>",
+     "text": "Ta vision\n• Créer un empire et le protéger.\n• Grandir, protéger, être puissant en ville.",
+     "type": "note",
+     "color": "violet"
+    },
+    {
+     "w": 340,
+     "x": 100,
+     "y": -700,
+     "id": "amezo4of",
+     "html": "<h3>Construire</h3><ul><li>Élever, vendre, ouvrir des commerces.</li><li>Plus tu as, plus tu es une cible.</li></ul>",
+     "text": "Construire\n• Élever, vendre, ouvrir des commerces.\n• Plus tu as, plus tu es une cible.",
+     "type": "note",
+     "color": "violet"
+    },
+    {
+     "w": 340,
+     "x": 490,
+     "y": -700,
+     "id": "n1gupcqv",
+     "html": "<h3>Protéger</h3><ul><li>Défendre ton troupeau, choisir tes alliés.</li><li>Mauvaise réputation : plus d'affaires.</li></ul>",
+     "text": "Protéger\n• Défendre ton troupeau, choisir tes alliés.\n• Mauvaise réputation : plus d'affaires.",
+     "type": "note",
+     "color": "violet"
+    },
+    {
+     "w": 340,
+     "x": 880,
+     "y": -700,
+     "id": "r7ztxxq5",
+     "html": "<h3>Corrompre</h3><ul><li>Payer, menacer, rendre une faveur.</li><li>Plus vite, mais tu dois des faveurs.</li></ul>",
+     "text": "Corrompre\n• Payer, menacer, rendre une faveur.\n• Plus vite, mais tu dois des faveurs.",
+     "type": "note",
+     "color": "violet"
+    },
+    {
+     "w": 1240,
+     "x": 100,
+     "y": -440,
+     "id": "w2z0lkl3",
+     "html": "<h1 style=\"text-align: center;\">LA BOUCLE DU JEU   ·   entretenir → acheter → élever → vendre → automatiser</h1>",
+     "text": "LA BOUCLE DU JEU · entretenir → acheter → élever → vendre → automatiser",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 220,
+     "x": 1140,
+     "y": -900,
+     "id": "euwy3ucx",
+     "html": "<h3>Couleurs</h3><ul><li>Vert : dans le jeu</li><li>Jaune : validé, pas codé</li><li>Rose : refusé</li><li>Violet : ton Milanote</li></ul>",
+     "text": "Couleurs\n• Vert : dans le jeu\n• Jaune : validé, pas codé\n• Rose : refusé\n• Violet : ton Milanote",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 200,
+     "x": 1140,
+     "y": 90,
+     "id": "na7cmyki",
+     "icon": "🏆",
+     "type": "board",
+     "board": "les-paliers-de-renommee-87y8"
+    },
+    {
+     "w": 1000,
+     "x": 211,
+     "y": -26,
+     "id": "c0x1roc3",
+     "html": "<h1 style=\"text-align: center;\">AUTOUR DE LA BOUCLE</h1>",
+     "text": "AUTOUR DE LA BOUCLE",
+     "type": "note",
+     "color": "none"
+    },
+    {
+     "w": 200,
+     "x": 1400,
+     "y": 90,
+     "id": "vudcqzlh",
+     "icon": "💰",
+     "type": "board",
+     "board": "tous-les-prix-f1qq"
+    },
+    {
+     "w": 200,
+     "x": -139,
+     "y": -349,
+     "id": "yy886xeu",
+     "icon": "📣",
+     "type": "board",
+     "board": "musiques-9cau"
+    }
+   ],
+   "parent": null
+  },
+  "space": "board"
+ },
+ "created_at": "2026-12-06T14:36:51.352159+00:00",
+ "updated_at": "2026-12-10T16:27:39.533852+00:00"
+}

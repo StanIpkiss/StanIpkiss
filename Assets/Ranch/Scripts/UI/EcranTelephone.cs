@@ -42,7 +42,7 @@ namespace Ranch
         static readonly Color Bord = new Color(0.02f, 0.02f, 0.02f, 1f), Blanc = new Color(1f, 1f, 1f, 0.95f), Gris = new Color(1f, 1f, 1f, 0.55f);
         static readonly Color Vert = new Color(0.3f, 0.78f, 0.45f, 1f), Rouge = new Color(0.9f, 0.27f, 0.25f, 1f);
         static readonly Color CouleurTaches = new Color(0.93f, 0.66f, 0.24f, 1f), CouleurContacts = new Color(0.27f, 0.62f, 0.85f, 1f);
-        static readonly Color Bulle = new Color(0.22f, 0.24f, 0.27f, 1f), Ligne = new Color(1f, 1f, 1f, 0.06f);
+        static readonly Color BulleDeMoi = new Color(0.16f, 0.42f, 0.72f, 1f), Bulle = new Color(0.22f, 0.24f, 0.27f, 1f), Ligne = new Color(1f, 1f, 1f, 0.06f);
 
         static EcranTelephone instance;
 
@@ -1147,7 +1147,18 @@ namespace Ranch
             return l;
         }
 
-        // Les bulles du contact (refaites quand leur nombre change) ; ouverte, la conversation est lue.
+        void BoutonReponse(Transform liste, string nom, Color couleur, float cote, float y, System.Action agir)
+        {
+            var bouton = Bouton(liste, nom, couleur, 0f, 10f);
+            var r = (RectTransform)bouton.transform;
+            FabriqueUI.Placer(r, new Vector2(cote, 1f), new Vector2(0f, -y - 4f), new Vector2(124f, 34f));
+            var t = FabriqueUI.Texte(r, "Texte", nom, 17, TextAnchor.MiddleCenter, Blanc);
+            t.font = StyleRanch.Grasse;
+            FabriqueUI.Etirer(t.rectTransform);
+            bouton.onClick.AddListener(() => { agir(); bullesJusqua = 0f; });
+        }
+
+        // Les bulles du contact (refaites quand elles changent) ; ouverte, la conversation est lue.
         void MettreAJourConversation()
         {
             TelephoneJoueur.MarquerLu(contact);
@@ -1156,16 +1167,23 @@ namespace Ranch
             versionBulles = TelephoneJoueur.Version;
             bullesJusqua = Time.unscaledTime + 1f;
             TelephoneJoueur.Bulles(contact, bulles);
-            if (bulles.Count == bullesAffichees) return;
-            bullesAffichees = bulles.Count;
+            var reponses = TelephoneJoueur.ReponsesDe(contact);
+            int signature = (reponses != null ? 1 : 0) + 2 * bulles.Count;
+            foreach (var b in bulles) signature = signature * 31 + b.GetHashCode();
+            if (signature == -1) signature = 0;   // (−1 : à refaire)
+            if (signature == bullesAffichees) return;
+            bullesAffichees = signature;
             var liste = pages[Page.Conversation];
             for (int i = liste.childCount - 1; i >= 0; i--) Destroy(liste.GetChild(i).gameObject);
             float y = 0f;
-            foreach (var texte in bulles)
+            foreach (var recue in bulles)
             {
-                var fond = FabriqueUI.Panneau(liste, "Bulle", Bulle);
+                // sa réponse à lui : à droite, en bleu
+                bool deMoi = recue.StartsWith(TelephoneJoueur.DeMoi, System.StringComparison.Ordinal);
+                string texte = deMoi ? recue.Substring(TelephoneJoueur.DeMoi.Length) : recue;
+                var fond = FabriqueUI.Panneau(liste, "Bulle", deMoi ? BulleDeMoi : Bulle);
                 var r = fond.rectTransform;
-                r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+                r.anchorMin = r.anchorMax = r.pivot = new Vector2(deMoi ? 1f : 0f, 1f);
                 var t = FabriqueUI.Texte(r, "Texte", "", 20, TextAnchor.UpperLeft, Blanc);
                 t.font = StyleRanch.Courante;
                 t.text = texte;   // (déjà traduit)
@@ -1180,6 +1198,11 @@ namespace Ranch
                 // La forme arrondie, étirée à la taille de la bulle (les coins ne s'étirent pas ; une seule petite texture pour toutes).
                 StyleRanch.PoserRelief(fond, r.sizeDelta.x, r.sizeDelta.y, 14f, Color.white, Color.white, Color.white, 0f);
                 y += r.sizeDelta.y + 10f;
+            }
+            if (reponses is { } rep)
+            {
+                BoutonReponse(liste, "Refuser", new Color(0.35f, 0.36f, 0.38f, 1f), 0f, y, rep.non);
+                BoutonReponse(liste, "Accepter", Vert, 1f, y, rep.oui);
             }
         }
     }

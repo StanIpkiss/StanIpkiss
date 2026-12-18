@@ -293,7 +293,8 @@ namespace Ranch
             int dedans = Chargees;
             bool rendues = EtapeEnCours == Etape.Repousse;
             if (rendues) remorque.ToutDecharger();
-            else foreach (var b in remorque.Betes) if (b) Destroy(b.gameObject);
+            // (2026-12-18) emmenées : une bête marquée est revendue dans l'enclos d'un acheteur (on peut la reprendre) ; sans marque, perdue
+            else foreach (var b in remorque.Betes) if (b && !BetesVolees.Revendre(b)) Destroy(b.gameObject);
             pickUp.gameObject.SetActive(false);   // la remorque et ceux qui sont assis dedans en sont les enfants
             // (resté à pied : parti aussi ; au sol : son corps s'en va de son côté)
             foreach (var h in new[] { chargeur, guetteur }) if (!h.Assis && !h.AuSol) h.gameObject.SetActive(false);

@@ -1,0 +1,81 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/NegocierSamMiller.asset ».
+title: NegocierSamMiller
+---
+<<oublier_cartes>>
+<<jump NegocierSamMiller__normal>>
+===
+title: NegocierSamMiller__normal
+---
+<<jump NegocierSamMiller_c2>>
+===
+title: NegocierSamMiller_c1
+---
+<<stop>>
+===
+title: NegocierSamMiller_c2
+---
+<<if nego_etat() == "libre">>
+    <<jump NegocierSamMiller_c4>>
+<<elseif nego_etat() == "attend">>
+    <<jump NegocierSamMiller_c6>>
+<<elseif nego_etat() == "retard">>
+    <<jump NegocierSamMiller_c5>>
+<<else>>
+    <<jump NegocierSamMiller_c4>>
+<<endif>>
+===
+title: NegocierSamMiller_c4
+---
+<<retenir_carte "NegocierSamMiller_c4">>
+Sam Miller: Salut. Qu'est-ce que je peux faire pour toi ? #qui:8d1ac46da25d
+-> J'ai des bêtes à vendre. <<if nego_possible()>>
+    <<jump NegocierSamMiller_c7>>
+-> Comment vont les affaires ?
+    <<jump NegocierSamMiller_c8>>
+-> Au revoir.
+    <<jump NegocierSamMiller_c1>>
+===
+title: NegocierSamMiller_c5
+---
+<<retenir_carte "NegocierSamMiller_c5">>
+Sam Miller: Tu m'avais promis des bêtes. Je ne les ai pas toutes eues. #qui:8d1ac46da25d
+-> J'ai des bêtes à vendre. <<if nego_possible()>>
+    <<jump NegocierSamMiller_c7>>
+-> Comment vont les affaires ?
+    <<jump NegocierSamMiller_c8>>
+-> Au revoir.
+    <<jump NegocierSamMiller_c1>>
+===
+title: NegocierSamMiller_c6
+---
+<<retenir_carte "NegocierSamMiller_c6">>
+Sam Miller: Alors, mes bêtes ? Il m'en manque encore {nego_mot_reste()}. #qui:8d1ac46da25d
+-> Comment vont les affaires ?
+    <<jump NegocierSamMiller_c8>>
+-> Elles arrivent.
+    <<jump NegocierSamMiller_c1>>
+===
+title: NegocierSamMiller_c7
+---
+<<negocier>>
+<<stop>>
+===
+title: NegocierSamMiller_c8
+---
+Sam Miller: Mieux, depuis que tu m'as donné un coup de main. Mais les Hill me surveillent. #qui:8d1ac46da25d
+<<jump NegocierSamMiller_c9>>
+===
+title: NegocierSamMiller_c9
+---
+<<retenir_carte "NegocierSamMiller_c9">>
+Sam Miller: Autre chose ? #qui:8d1ac46da25d
+-> J'ai des bêtes à vendre. <<if nego_possible()>>
+    <<jump NegocierSamMiller_c7>>
+-> Au revoir.
+    <<jump NegocierSamMiller_c1>>
+===
+title: NegocierSamMiller__fin
+---
+<<stop>>
+===

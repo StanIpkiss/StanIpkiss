@@ -11,7 +11,7 @@ namespace Ranch
     // - une mangeoire ou un abreuvoir de poulailler : comme un abreuvoir, mais dans l'enclos d'un poulailler
     //   (en plus de ceux qui y sont déjà).
     // (Les terrains ne passent pas par l'inventaire : ils s'installent depuis le PC de la propriété.)
-    // Tant qu'il est en main, [E] ne sert qu'à ça (la touche de sa case le range ; le magasin reste accessible
+    // Tant qu'il est en main, le clic gauche (avant : [E]) ne sert qu'à ça (la touche de sa case le range ; le magasin reste accessible
     // en rangeant l'objet).
     public class PoseObjets : MonoBehaviour
     {
@@ -36,7 +36,7 @@ namespace Ranch
 
         float rotation;
         int frameGeree;
-        Key touche;
+        const string touche = "clic gauche";
         // L'aperçu de l'objet à sa future place (le contour montre la place qu'il prend).
         readonly Fantome apercu = new Fantome();
 
@@ -66,14 +66,13 @@ namespace Ranch
         }
 
         // Vrai si un objet à poser est en main : l'interaction habituelle est alors remplacée.
-        public bool Gerer(Ray regard, Keyboard clavier, Key toucheInteraction)
+        public bool Gerer(Ray regard, Keyboard clavier, System.Func<bool, bool> clic)
         {
             contour.enabled = false;
             apercu.Cacher();
             if (mains.Inventaire.EnMain is not ObjetAPoser objet) return false;
             frameGeree = Time.frameCount;
-            touche = toucheInteraction;
-            bool agir = clavier != null && clavier[toucheInteraction].wasPressedThisFrame;
+            bool agir = clic(false);   // (Interaction.ClicObjet : ce qu'on tient s'utilise au clic gauche)
             string ranger = $"[{mains.Inventaire.Touche(objet)}] ranger";
             switch (objet.Type)
             {

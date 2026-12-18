@@ -10,11 +10,18 @@ namespace Ranch
     // un point à l'arrière de sa carrosserie ; accrochée, elle suit le relief (essieu au sol, penchée) ; décrochée, elle se pose au sol.
     // (2026-12-07) Avec une porte arrière (« porte »), c'est un VAN : la porte visée s'ouvre en rampe ; la bête qui suit le joueur va seule
     // dans la place visée (cerne jaune) ; [E] sur elle, « Faire sortir », elle sort à reculons (Bovin.EntrerDansVan / SortirDuVan).
+    // (2026-12-16) Le GRAND VAN : 4 places, deux couloirs de deux places (prefab GrandVan ; l'avant se remplit d'abord).
+    // (2026-12-17) Remorque8 (2 couloirs de 4), à l'essai ; elles pivotent sur l'attelage (« articulee »).
     // Sans porte, l'ancienne remorque ouverte : les bêtes y sont posées. Les chevaux et les voleurs (ChargerParPnj) y sont encore posés.
-    public class Remorque : MonoBehaviour, IInteractif, ITransportePoules
+    public partial class Remorque : MonoBehaviour, IInteractif, IActionsColonne, ITransportePoules
     {
         [Tooltip("Le pick-up réglé d'avance (tutoriel). Vide : le véhicule garé devant elle.")]
         [SerializeField] Camionnette pickUp;
+        [Tooltip("Le camion dont elle est la caisse : un seul véhicule, rien ne s'accroche ni ne plie. Vide : une remorque.")]
+        [SerializeField] Vehicule camion;
+        [Tooltip("Camion : ce qui se balance d'un bloc (cabine et caisse, sans les roues).")]
+        [SerializeField] Transform carrosserie;
+        public Vehicule Camion => camion;
         // Le véhicule devant elle (à qui elle s'accroche) ou auquel elle est accrochée.
         Vehicule tracteur;
         Transform attelageTracteur;
@@ -44,9 +51,21 @@ namespace Ranch
         [Tooltip("Où est la face intérieure de l'avant du van (z, dans le repère du van) : le museau de la bête s'arrête juste derrière.")]
         [SerializeField] float avantInterieur = 2.1f;
         [Tooltip("Vitesse de la bête qui monte la rampe et va à sa place (m/s).")]
-        [SerializeField, Min(0.1f)] float vitesseMontee = 1.1f;
+        [SerializeField, Min(0.1f)] float vitesseMontee = 1.8f;
         [Tooltip("Vitesse de la bête qui sort à reculons (m/s).")]
-        [SerializeField, Min(0.1f)] float vitesseRecul = 0.7f;
+        [SerializeField, Min(0.1f)] float vitesseRecul = 1.3f;
+
+        [Header("Attelage")]
+        [Tooltip("Coché : elle pivote sur l'attelage dans les virages. Décoché : elle tourne d'un bloc avec le véhicule.")]
+        [SerializeField] bool articulee = true;
+        [Tooltip("Jusqu'où elle se plie derrière le véhicule (degrés) : une vraie va presque à l'équerre.")]
+        [SerializeField, Range(20f, 85f)] float pliageMax = 78f;
+        [Tooltip("En marche arrière, volant à fond : l'angle cherché (degrés). Plus haut : elle tourne plus serré.")]
+        [SerializeField, Range(5f, 70f)] float pliageRecul = 42f;
+        [Tooltip("En marche arrière, à quelle vitesse elle répond au volant.")]
+        [SerializeField, Range(0.2f, 3f)] float reponseRecul = 1f;
+        [Tooltip("Timon le plus court (m), de la caisse à l'attelage : plus court, son coin toucherait le véhicule en se pliant (allongé en l'accrochant).")]
+        [SerializeField, Min(0f)] float timonMin = 1.3f;
 
         Bovin[] betes;
         // (2026-12-02) les chevaux, une place de bête chacun (ChevalRemorque)
@@ -109,6 +128,8 @@ namespace Ranch
             betes = new Bovin[placesBetes.Length];
             chevaux = new Cheval[placesBetes.Length];
             poules = new Poule[poulesMax];
+            if (porte) CreerBouton();
+            RendreTimonVisable();
             colliders = GetComponentsInChildren<Collider>();
             if (porte)
             {
@@ -156,6 +177,36 @@ namespace Ranch
         Vector3 Charniere => transform.InverseTransformPoint(porte.position);
         Vector3 PiedRampe => Charniere + Quaternion.Euler(-angleOuverture, 0f, 0f) * Vector3.up * longueurPorte;
         float XPlace(int i) => transform.InverseTransformPoint(placesBetes[i].position).x;
+        float ZPlace(int i) => transform.InverseTransformPoint(placesBetes[i].position).z;
+
+        // LE GRAND VAN (2026-12-16) : plusieurs places l'une derrière l'autre dans le même couloir. On remplit l'avant d'abord ; pour sortir
+        // celle de l'avant, celles de derrière s'écartent (RemorqueDescente).
+        bool MemeCouloir(int i, int j) => Mathf.Abs(XPlace(i) - XPlace(j)) < 0.1f;
+        bool Prise(int i) => betes[i] || chevaux[i];
+        int Rangs
+        {
+            get
+            {
+                int n = 0;
+                for (int j = 0; j < placesBetes.Length; j++) if (MemeCouloir(0, j)) n++;
+                return Mathf.Max(1, n);
+            }
+        }
+        // L'avant et l'arrière de cette place (z, repère du van).
+        float AvantPlace(int i) => Mathf.Min(avantInterieur, ZPlace(i) + (avantInterieur - Charniere.z) / Rangs / 2f);
+        float ArrierePlace(int i) => Mathf.Max(Charniere.z, ZPlace(i) - (avantInterieur - Charniere.z) / Rangs / 2f);
+
+        // La place où va une bête qui entre dans ce couloir : la plus à l'avant, si rien ne barre le chemin ; -1 : plus de place.
+        int PlaceDuCouloir(int couloir)
+        {
+            int choix = -1;
+            float barre = float.MaxValue;   // la place prise la plus à l'arrière
+            for (int j = 0; j < placesBetes.Length; j++)
+                if (MemeCouloir(couloir, j) && Prise(j)) barre = Mathf.Min(barre, ZPlace(j));
+            for (int j = 0; j < placesBetes.Length; j++)
+                if (MemeCouloir(couloir, j) && !Prise(j) && ZPlace(j) < barre && (choix < 0 || ZPlace(j) > ZPlace(choix))) choix = j;
+            return choix;
+        }
         public Transform PlaceBete(int i) => placesBetes[i];
 
         // La hauteur du sol sous ce z (repère du van) : le plancher dedans, la rampe, puis le sol derrière.
@@ -171,7 +222,7 @@ namespace Ranch
         public Vector3 FinDePlace(int i, float boutAvant)
         {
             Vector3 p = transform.InverseTransformPoint(placesBetes[i].position);
-            return new Vector3(p.x, Charniere.y, Mathf.Max(Charniere.z + 0.3f, Mathf.Min(p.z, avantInterieur - boutAvant - 0.05f)));
+            return new Vector3(p.x, Charniere.y, Mathf.Max(Charniere.z + 0.3f, Mathf.Min(p.z, AvantPlace(i) - boutAvant - 0.05f)));
         }
 
         // Jusqu'où elle recule (repère du van) : ses pattes avant descendues de la rampe.
@@ -250,30 +301,7 @@ namespace Ranch
         bool PorteVisee => colliderPorte && RayonJoueur(out var r)
                            && Physics.Raycast(r, out var touche, 8f, ~0, QueryTriggerInteraction.Ignore) && touche.collider == colliderPorte;
 
-        // La place visée (le couloir de la place, de la rampe jusqu'à l'avant) ; -1 : aucune.
-        int PlaceVisee()
-        {
-            if (!RayonJoueur(out var r) || placesBetes.Length == 0) return -1;
-            var local = new Ray(transform.InverseTransformPoint(r.origin), transform.InverseTransformDirection(r.direction));
-            float largeur = 2f * demiLargeur;
-            for (int i = 0; i < placesBetes.Length; i++)
-                for (int j = i + 1; j < placesBetes.Length; j++)
-                {
-                    float ecart = Mathf.Abs(XPlace(i) - XPlace(j));
-                    if (ecart > 0.1f) largeur = Mathf.Min(largeur, ecart);
-                }
-            float bas = PiedRampe.z, haut = avantInterieur;
-            int choix = -1;
-            float meilleure = 8f;
-            for (int i = 0; i < placesBetes.Length; i++)
-            {
-                var couloir = new Bounds(new Vector3(XPlace(i), Charniere.y + 1f, (bas + haut) / 2f), new Vector3(largeur, 2.6f, haut - bas));
-                if (couloir.IntersectRay(local, out float d) && d < meilleure) { meilleure = d; choix = i; }
-            }
-            return choix;
-        }
-
-        // Le cerne jaune au plancher de la place visée (là où la bête ira).
+        // Le cerne jaune au plancher d'une place (« Faire descendre une bête » : laquelle).
         void Cerner(int place)
         {
             imageCerne = Time.frameCount;
@@ -293,8 +321,9 @@ namespace Ranch
                 cerne.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 cerne.positionCount = 4;
             }
-            float x = XPlace(place), demi = 0.7f, y = Charniere.y + 0.03f, z0 = Charniere.z + 0.15f, z1 = avantInterieur - 0.1f;
-            if (placesBetes.Length > 1) demi = Mathf.Min(demi, Mathf.Abs(XPlace(0) - XPlace(placesBetes.Length - 1)) / (placesBetes.Length - 1) / 2f - 0.06f);
+            float x = XPlace(place), demi = 0.7f, y = Charniere.y + 0.03f, z0 = ArrierePlace(place) + 0.15f, z1 = AvantPlace(place) - 0.1f;
+            for (int i = 0; i < placesBetes.Length; i++)
+                if (!MemeCouloir(place, i)) demi = Mathf.Min(demi, Mathf.Abs(XPlace(place) - XPlace(i)) / 2f - 0.06f);
             cerne.SetPositions(new[] { new Vector3(x - demi, y, z0), new Vector3(x + demi, y, z0), new Vector3(x + demi, y, z1), new Vector3(x - demi, y, z1) });
             cerne.enabled = true;
         }
@@ -303,6 +332,8 @@ namespace Ranch
         void AnimerPorte()
         {
             if (!porte) return;
+            // on repart la porte ouverte : elle se referme
+            if (porteVoulue && Accrochee && !Occupee && tracteur is VehiculeAMoteur m && Mathf.Abs(m.Vitesse) > 1.5f) OuvrirOuFermer();
             float voulue = porteVoulue ? 1f : 0f;
             if (ouverture != voulue)
             {
@@ -316,7 +347,8 @@ namespace Ranch
         void Start()
         {
             if (corpsTracteur) return;
-            if (pickUp) Choisir(pickUp);
+            if (camion) { tracteur = camion; Accrochee = true; }
+            else if (pickUp) Choisir(pickUp);
             // posée par le debug, achetée : au sol (elle restait en l'air, sur le toit qu'un rayon avait touché)
             else if (!transform.parent) PoserAuSol();
         }
@@ -359,7 +391,12 @@ namespace Ranch
 
         int PlaceLibre()
         {
-            for (int i = 0; i < betes.Length; i++) if (!betes[i] && !chevaux[i]) return i;
+            for (int i = 0; i < betes.Length; i++)
+            {
+                if (Prise(i)) continue;
+                int place = porte ? PlaceDuCouloir(i) : i;
+                if (place >= 0) return place;
+            }
             return -1;
         }
         int PlacePouleLibre() => System.Array.FindIndex(poules, p => !p);
@@ -440,6 +477,7 @@ namespace Ranch
         void LateUpdate()
         {
             AnimerPorte();
+            if (camion) { RoulerEnCamion(); return; }
             if (!Accrochee || corpsTracteur || !tracteur || !attelageTracteur) return;
             Vector3 avant = tracteur.transform.position;
             float solAvant = TerrainJeu.SolOuRoute(avant, avant.y, tracteur.transform), solEssieu = TerrainJeu.SolOuRoute(transform.position, avant.y, tracteur.transform);
@@ -448,8 +486,95 @@ namespace Ranch
             hauteurRelief = Mathf.Lerp(hauteurRelief, Mathf.Clamp(solEssieu - solAvant, -1.5f, 1.5f), k);
             penteRelief = Mathf.Lerp(penteRelief, Mathf.Clamp(Mathf.Atan2(solEssieu - solAvant, longueur) * Mathf.Rad2Deg, -12f, 12f), k);
             var t = transform;
-            t.localPosition = new Vector3(t.localPosition.x, hauteurBase + hauteurRelief, t.localPosition.z);
-            t.localRotation = Quaternion.Euler(penteRelief, 0f, 0f);
+            if (articulee) Pivoter();
+            Vector3 place = articulee ? pivot - Quaternion.Euler(0f, angle, 0f) * bras : t.localPosition;
+            Rouler(new Vector3(place.x, hauteurBase + hauteurRelief, place.z), Quaternion.Euler(penteRelief, angle, 0f));
+        }
+
+        // ───── Elle pivote sur l'attelage (2026-12-17, les remorques de 4, 8 et 12 places) : d'un seul bloc avec le pick-up, 17 m balayaient
+        // toute la rue ─────
+        // Son essieu suit l'attelage comme une vraie remorque, en avant ET en arrière : il roule, il ne glisse jamais de côté ; seul le timon la
+        // tient, elle se plie librement. (2026-12-17, Benjamin : « beaucoup trop raide, elle ne fait pas comme une remorque en vrai » : elle
+        // était bloquée à 35°, atteints à chaque virage, puis d'un bloc avec le pick-up.) Le joueur n'a rien à contre-braquer : Braquer.
+        float angle, longueurBras;              // son angle par rapport au véhicule ; de l'attelage à l'essieu (m)
+        Vector3 pivot, bras, dernierAttelage;   // l'attelage, et le bras essieu → attelage remorque droite (repère du véhicule)
+        float capAvant;                         // son cap dans le monde, à l'image d'avant
+
+        // Droite derrière le véhicule, tout de suite (déplacés d'un coup : l'essai).
+        public void Redresser()
+        {
+            if (!Accrochee || !tracteur || !attelageTracteur) return;
+            angle = 0f;
+            dernierAttelage = Vector3.ProjectOnPlane(attelageTracteur.position, Vector3.up);
+            capAvant = tracteur.transform.eulerAngles.y;
+        }
+
+        void PreparerPivot()
+        {
+            angle = 0f;
+            pivot = tracteur.transform.InverseTransformPoint(attelageTracteur.position);
+            bras = pivot - transform.localPosition;
+            bras.y = 0f;
+            dernierAttelage = Vector3.ProjectOnPlane(attelageTracteur.position, Vector3.up);
+            longueurBras = Mathf.Max(1f, (dernierAttelage - Vector3.ProjectOnPlane(transform.position, Vector3.up)).magnitude);
+            capAvant = tracteur.transform.eulerAngles.y;
+        }
+
+        public bool Articulee => articulee;
+        // De l'origine du véhicule à l'arrière de la remorque, droite derrière lui (m).
+        public float LongueurDerriere => camion ? -camion.transform.InverseTransformPoint(PointArriere).z : Accrochee ? -pivot.z + bras.z - (porte ? porte.localPosition.z : 0f) : 0f;
+
+        // Le braquage des roues du véhicule (degrés) quand il la tire ou la pousse ; « voulu » : celui du volant, sans elle.
+        //  - En reculant, la touche dit où va la REMORQUE (à droite : son arrière part à droite) : le véhicule contre-braque tout seul pour
+        //    la plier de ce côté, puis la suit ; volant lâché, il se remet droit devant elle. C'est ce que fait un bon conducteur.
+        //  - En avant, il ne la plie pas au-delà de la limite (ils ne se bloquent jamais d'un seul bloc).
+        public float Braquer(float voulu, float tourner, bool recule, float empattement, float max)
+        {
+            float a = angle * Mathf.Deg2Rad, effet = (1f + Mathf.Max(0f, -pivot.z) * Mathf.Cos(a) / longueurBras) / empattement, plie = Mathf.Sin(a) / longueurBras;
+            float t;
+            if (recule)
+            {
+                float but = -tourner * Mathf.Min(pliageRecul, pliageMax * 0.9f) * Mathf.Deg2Rad;
+                t = (reponseRecul * (but - a) - plie) / effet;
+            }
+            else
+            {
+                const float Approche = 0.5f;   // (par m)
+                float limite = pliageMax * Mathf.Deg2Rad;
+                t = Mathf.Tan(voulu * Mathf.Deg2Rad);
+                if (t > 0f) t = Mathf.Min(t, Mathf.Max(0f, (Approche * (limite + a) - plie) / effet));
+                else t = Mathf.Max(t, Mathf.Min(0f, (-Approche * (limite - a) - plie) / effet));
+            }
+            return Mathf.Clamp(Mathf.Atan(t) * Mathf.Rad2Deg, -max, max);
+        }
+
+        // Le timon assez long pour se plier sans que la caisse entre dans le véhicule (une fois).
+        void AllongerTimon()
+        {
+            if (!articulee || !porte || attache.parent != transform) return;
+            float manque = timonMin - (attache.localPosition.z - avantInterieur - 0.1f);
+            if (manque < 0.01f) return;
+            attache.localPosition += Vector3.forward * manque;
+            var timon = transform.Find("Timon");
+            if (!timon) return;
+            timon.localPosition += Vector3.forward * (manque / 2f);
+            timon.localScale += Vector3.forward * manque;
+        }
+
+        void Pivoter()
+        {
+            pivot = tracteur.transform.InverseTransformPoint(attelageTracteur.position);
+            Vector3 ici = Vector3.ProjectOnPlane(attelageTracteur.position, Vector3.up), pas = ici - dernierAttelage;
+            dernierAttelage = ici;
+            float cap = tracteur.transform.eulerAngles.y;
+            if (pas.sqrMagnitude > longueurBras * longueurBras) angle = 0f;   // (déplacée d'un coup : droite)
+            else
+            {
+                Vector3 versAttelage = pas + Quaternion.Euler(0f, capAvant, 0f) * Vector3.forward * longueurBras;
+                angle = Mathf.DeltaAngle(cap, Mathf.Atan2(versAttelage.x, versAttelage.z) * Mathf.Rad2Deg);
+            }
+            angle = Mathf.Clamp(angle, -pliageMax, pliageMax);
+            capAvant = cap + angle;
         }
 
         // Le cheval mené à la longe (null : aucun).
@@ -471,24 +596,12 @@ namespace Ranch
                 return porteVoulue ? "Fermer la porte" : "Ouvrir la porte";
             }
             // la bête qui suit le joueur : porte fermée, on l'ouvre ; ouverte, elle va dans la place visée (cerne jaune), sinon la première libre
+            // des bêtes le suivent : porte fermée, on l'ouvre ; ensuite, c'est le bouton à l'intérieur (BoutonVan, 2026-12-17)
             if (mains.BeteMenee && porte)
             {
-                if (!porteVoulue)
-                {
-                    peutAgir = true;
-                    return "Ouvrir la porte";
-                }
-                int visee = PlaceVisee();
-                if (visee >= 0 && (betes[visee] || chevaux[visee]))
-                {
-                    Cerner(-1);
-                    return "Cette place est prise";
-                }
-                int place = visee >= 0 ? visee : PlaceLibre();
-                if (place < 0) return "Le van est plein";
-                Cerner(place);
-                peutAgir = PorteOuverte;
-                return visee >= 0 ? $"Mettre {mains.BeteMenee.Nom} dans cette place" : $"Mettre {mains.BeteMenee.Nom} dans le van";
+                if (porteVoulue) return null;
+                peutAgir = true;
+                return "Ouvrir la porte";
             }
             if (mains.BeteMenee)
             {
@@ -503,15 +616,44 @@ namespace Ranch
                 peutAgir = true;
                 return $"Faire monter {cheval.Nom} dans la remorque";
             }
-            if (Accrochee)
-            {
-                peutAgir = !tracteur || !tracteur.EstConduite;
-                return "Décrocher la remorque";
-            }
-            if (!PickUpAPortee) return "Recule le pick-up devant la remorque pour l'accrocher";
-            if (tracteur is Camionnette c && c.GareeAuStock) return "Éloigne d'abord le pick-up du stock pour accrocher la remorque";
-            peutAgir = true;
-            return "Accrocher la remorque au pick-up";
+            if (camion || corpsTracteur) return null;   // (celle des Hill ; la caisse d'un camion : sa porte et son bouton, rien à décrocher)
+            peutAgir = PeutAtteler;
+            return Accrochee ? "Décrocher" : "Accrocher";
+        }
+
+        // ───── ACCROCHER / DÉCROCHER dans la colonne des actions (2026-12-17, Benjamin : « je ne peux pas décrocher la remorque, mets des
+        // actions Accrocher / Décrocher » : [E] la décrochait sans rien montrer, le suivant la raccrochait). Toujours la colonne, même pour
+        // une seule action ; « Accrocher » grisé : aucun véhicule devant son attache. ─────
+        bool PeutAtteler => Accrochee ? (!tracteur || !tracteur.EstConduite) && !Occupee && !BeteEnChemin
+            : PickUpAPortee && !(tracteur is Camionnette c && c.GareeAuStock);
+
+        public bool ColonneMemeSeule => true;
+
+        // En plus de l'action habituelle (Decrire), quand c'est autre chose (sa porte, une bête à faire monter).
+        public System.Collections.Generic.List<ActionColonne> ActionsColonne(Mains mains)
+        {
+            actionsAttelage.Clear();
+            if (camion || corpsTracteur || mains.PouleTenue) return actionsAttelage;
+            string habituelle = Decrire(mains, out _);
+            if (habituelle == "Accrocher" || habituelle == "Décrocher") return actionsAttelage;
+            actionsAttelage.Add(new ActionColonne { nom = Accrochee ? "Décrocher" : "Accrocher", possible = PeutAtteler, agir = Atteler });
+            return actionsAttelage;
+        }
+        readonly System.Collections.Generic.List<ActionColonne> actionsAttelage = new System.Collections.Generic.List<ActionColonne>();
+
+        void Atteler()
+        {
+            if (!PeutAtteler) return;
+            if (Accrochee) Decrocher();
+            else Accrocher();
+        }
+
+        // Le timon se vise (et ne se traverse plus) : on décroche là où c'est accroché.
+        void RendreTimonVisable()
+        {
+            var timon = camion || !porte ? null : transform.Find("Timon");
+            if (!timon || timon.GetComponent<Collider>()) return;
+            timon.gameObject.AddComponent<BoxCollider>().size = new Vector3(4f, 5f, 1f);   // (la barre fait 12 × 10 cm)
         }
 
         public void Interagir(Mains mains)
@@ -527,18 +669,7 @@ namespace Ranch
             else if (PorteAction(mains)) OuvrirOuFermer();
             else if (mains.BeteMenee && porte)
             {
-                if (!porteVoulue)
-                {
-                    OuvrirOuFermer();
-                    return;
-                }
-                if (!PorteOuverte) return;
-                int visee = PlaceVisee();
-                int place = visee < 0 ? PlaceLibre() : (!betes[visee] && !chevaux[visee] ? visee : -1);
-                if (place < 0) return;
-                betes[place] = mains.BeteMenee;
-                Cerner(-1);
-                betes[place].EntrerDansVan(this, place);
+                if (!porteVoulue) OuvrirOuFermer();
             }
             else if (mains.BeteMenee)
             {
@@ -554,8 +685,7 @@ namespace Ranch
                 cheval.MonterDans(this, placesBetes[place]);
                 Debug.Log($"Ranch : remorque {name} : {cheval.name} monte dedans (place {place}).", this);
             }
-            else if (Accrochee) Decrocher();
-            else Accrocher();
+            else if (!camion) Atteler();
         }
 
         // Alignée sur le pick-up, l'attache posée sur l'attelage, puis elle le suit.
@@ -563,19 +693,24 @@ namespace Ranch
         {
             if (!tracteur || !attelageTracteur) return;
             transform.rotation = Quaternion.Euler(0f, tracteur.transform.eulerAngles.y, 0f);
+            AllongerTimon();
             transform.position += attelageTracteur.position - attache.position;
             transform.SetParent(tracteur.transform, true);
             hauteurBase = transform.localPosition.y;
             hauteurRelief = penteRelief = 0f;
+            PreparerPivot();
+            CaisseAuRepos();
             Accrochee = true;
             if (tracteur is Camionnette c) c.RemorqueAccrochee = this;
             Debug.Log($"Ranch : remorque {name} accrochée à {tracteur.name} (attelage {attelageTracteur.name}).", this);
         }
 
-        void Decrocher()
+        public void Decrocher()
         {
             transform.SetParent(null, true);
             Accrochee = false;
+            Debug.Log($"Ranch : remorque {name} décrochée.", this);
+            CaisseAuRepos();
             if (tracteur is Camionnette c) c.RemorqueAccrochee = null;
             PoserAuSol();
         }
@@ -611,7 +746,7 @@ namespace Ranch
             if (place < 0) return;
             if (porte)
             {
-                if (PorteOuverte) bete.SortirDuVan(mains);
+                FaireDescendre(bete, mains);
                 return;
             }
             Vector3 sol = placesBetes[place].position - transform.right * 2.5f;

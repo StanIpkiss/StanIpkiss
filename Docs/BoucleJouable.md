@@ -56,8 +56,8 @@ concourir) → grandir → les clans mettent la pression → se défendre ou s'a
 | Vendre le bétail | boucher (paliers), abattoir, enclos de vente | — |
 | Dresser les chevaux | (bac à sable seulement) monter, allures, sauts, séances depuis la fiche du box | écurie, éleveur, chevaux sur la carte |
 | Vendre un cheval | — | l'acheteur de chevaux |
-| Grandir | terrains (agence des Fox), commerces à acheter (clients), employés, véhicules | prix cohérents |
-| Les clans | moteur des clans (vol, racket, hausse des Fox), dette, saisies | Reed sur la route |
-| Se défendre / s'allier | bagarre, pistolet, employés armés, contrats Fox et Reed | — |
+| Grandir | terrains (agence des Fox), employés, véhicules | prix cohérents |
+| Les clans | moteur des clans (vol), patrouilles des Hill, dette, saisies | Reed sur la route |
+| Se défendre / s'allier | bagarre, pistolet, contrats Fox et Reed | — |
 | Contrôler Beckwood | — | le but de fin (quartiers à revoir) |
 | Voir les commerces | [F8] seulement | la carte du joueur |

@@ -50,6 +50,13 @@ namespace Ranch
         [Tooltip("Le volant tourne à l'envers des roues : cocher.")]
         [SerializeField] bool inverserVolant;
 
+        [Header("Caméra et radar de recul (CameraRecul)")]
+        [Tooltip("En marche arrière, le joueur voit derrière lui (derrière la remorque si elle est accrochée).")]
+        [SerializeField] bool cameraDeRecul = true;
+        [Tooltip("Le volume des bips du radar (0 : muet).")]
+        [SerializeField, Range(0f, 1f)] float volumeRadar = 0.25f;
+        bool enArriere;
+
         float braquage, verticale, tourRoues;
         bool piecesAuRepos;   // la dernière pose des pièces a été faite à l'arrêt complet
         Quaternion[] departPivots, departRoues;
@@ -67,6 +74,16 @@ namespace Ranch
         // (2026-12-03, la chasse des Hill : « en voiture, il faut qu'ils soient vraiment plus rapides ») : leur moteur, × ça (vitesse max et
         // reprise) pendant une poursuite ; 1 : normal.
         public float FacteurMoteur { get; set; } = 1f;
+        // (2026-12-17) La remorque qu'il tire (tonnes, avec ses bêtes ; 0 : aucune) : il reprend, freine et ralentit moins fort. Même vitesse max.
+        public float ChargeTiree { get; set; }
+        public Remorque RemorqueTiree { get; set; }
+        // Quelque chose l'arrête en marche arrière (cette image : à rappeler tant que ça touche).
+        public void Buter() { buteArriere = Time.frameCount; if (vitesse < 0f) vitesse = 0f; }
+        int buteArriere = -10;
+        [Tooltip("De combien une remorque le rend mou à l'accélération (par tonne tirée). 0 : pas du tout.")]
+        [SerializeField, Min(0f)] float lourdeurReprise = 0.1f;
+        [Tooltip("De combien une remorque allonge son freinage (par tonne tirée). 0 : pas du tout.")]
+        [SerializeField, Min(0f)] float lourdeurFreinage = 0.04f;
         // Sa vitesse max d'origine (m/s, sans FacteurMoteur).
         public float VitesseMaxMs => vitesseMaxKmh * KmhVersMs;
         public float Empattement => empattement;
@@ -159,7 +176,7 @@ namespace Ranch
             }
 
             float vMax = vitesseMaxKmh * KmhVersMs * FacteurMoteur, vMaxArriere = vitesseMaxArriereKmh * KmhVersMs;
-            float freinage = freinageKmh * KmhVersMs * dt * (frein ? partFrein : 1f);
+            float freinage = freinageKmh * KmhVersMs * dt * (frein ? partFrein : 1f) / (1f + lourdeurFreinage * ChargeTiree);
             if (frein || (gaz && vitesse < -0.1f) || (recul && vitesse > 0.1f))
                 vitesse = Mathf.MoveTowards(vitesse, 0f, freinage);          // S en avançant (ou Z en reculant) freine d'abord
             else if (gaz)
@@ -167,11 +184,26 @@ namespace Ranch
             else if (recul)
                 vitesse = Mathf.MoveTowards(vitesse, -vMaxArriere, Poussee(-vitesse, vMaxArriere) * partGaz * dt);
             else
-                vitesse = Mathf.MoveTowards(vitesse, 0f, ralentissementKmh * KmhVersMs * dt);
+                vitesse = Mathf.MoveTowards(vitesse, 0f, ralentissementKmh * KmhVersMs * dt / (1f + lourdeurFreinage * ChargeTiree));
+
+            if (vitesse < 0f && Time.frameCount - buteArriere <= 1) vitesse = 0f;
+
+            // la caméra de recul : dès qu'il recule, jusqu'à ce qu'il reparte en avant (à l'arrêt, elle reste : on peut viser le quai)
+            if (EstConduite)
+            {
+                if (recul && vitesse <= 0.1f) enArriere = true;
+                else if (gaz && vitesse > 0.3f) enArriere = false;
+                if (cameraDeRecul) CameraRecul.Suivre(this, enArriere, volumeRadar);
+            }
+            else enArriere = false;
 
             // Braquage des roues : moins sec en allant vite.
             float part = Mathf.Lerp(1f, braquageAVitesseMax, Mathf.Clamp01(Mathf.Abs(vitesse) / vMax));
-            braquage = Mathf.MoveTowards(braquage, tourner * braquageMax * part, vitesseBraquage * dt);
+            float versBraquage = tourner * braquageMax * part;
+            // une remorque : le volant conduit l'ensemble (Remorque.Braquer)
+            if (RemorqueTiree && RemorqueTiree.Articulee)
+                versBraquage = RemorqueTiree.Braquer(versBraquage, tourner, vitesse < -0.01f || (recul && vitesse < 0.1f), empattement, braquageMax);
+            braquage = Mathf.MoveTowards(braquage, versBraquage, vitesseBraquage * dt);
 
             // Il tourne autour de son essieu arrière, comme une vraie voiture : pas à l'arrêt.
             float lacet = vitesse / empattement * Mathf.Tan(braquage * Mathf.Deg2Rad) * Mathf.Rad2Deg;
@@ -195,7 +227,7 @@ namespace Ranch
         float Poussee(float vitesseDansCeSens, float max)
         {
             float r = Mathf.Clamp01(vitesseDansCeSens / max);
-            return accelerationKmh * KmhVersMs * FacteurMoteur * (1f - 0.7f * r * r);
+            return accelerationKmh * KmhVersMs * FacteurMoteur * (1f - 0.7f * r * r) / (1f + lourdeurReprise * ChargeTiree);
         }
 
         void AnimerPieces(float dt)

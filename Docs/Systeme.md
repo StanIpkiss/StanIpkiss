@@ -2,7 +2,7 @@
 
 Dossier : `Assets/Ranch/Scripts/Systeme/` (`Temps`, `CycleJourNuit`, `Pause`, `Sauvegarde`).
 Générateur : `ConstructeurJourNuit` (soleil, lune, ciel procédural, lit, bilan, heure).
-Relu le 2026-12-02 (audit : chevaux de la scène vendus, racket des commerces) ; 2026-11-18 (messages du téléphone sauvés, nom des jours) ; avant : 2026-11-17 (corrections de l'audit : terrains Fox, véhicules achetés, coffres posés, équipement du cheval, garde-robe, prêt, passage tutoriel → carte ;
+Relu le 2026-12-16 (commerces du joueur retirés : `Partie.commerces` n'existe plus, ignoré dans les anciennes parties) ; 2026-12-02 (audit : chevaux de la scène vendus) ; 2026-11-18 (messages du téléphone sauvés, nom des jours) ; avant : 2026-11-17 (corrections de l'audit : terrains Fox, véhicules achetés, coffres posés, équipement du cheval, garde-robe, prêt, passage tutoriel → carte ;
 puis relecture : copie de la partie de la carte avant celle du tutoriel, reprise coupée, John déjà placé, clé d'EditorPrefs morte retirée).
 
 ## LatenceAudio (tampon audio)
@@ -26,6 +26,8 @@ puis relecture : copie de la partie de la carte avant celle du tutoriel, reprise
   `heureDepart`. `Jour` (commence à 1), `JoursEcoules`.
 - **Minuit** : l'heure se bloque à 24 (`Minuit`) tant que le joueur n'a pas dormi. Le reste du ranch continue de vivre.
 - `HeureFigee` : l'heure n'avance plus (cinématiques, tutoriel) ; le ranch, lui, continue.
+- `Temps.Maintenant` (statique) : l'heure absolue (jour × 24 + heure), pour les échéances ; `Temps.MinutesJusqua(heure)` : les minutes réelles à
+  jouer d'ici là, sans les nuits dormies.
 - `Dormir()` : `Jour++`, `Heure = heureReveil`. Seule l'horloge saute : les bêtes, l'herbe et l'eau n'avancent pas
   pendant la nuit sautée.
 - `HeureAffichee`, `FormatHeure(h)` (« 06:30 »), `Duree(jours)` (« 1 an, 2 semaines et 3 jours »), `Restaurer`.
@@ -72,6 +74,7 @@ Les menus et animations qui doivent marcher en pause utilisent `Time.unscaledDel
   illisible est copié en `.illisible` et la partie repart de la scène (le `.bak` est essayé). Une erreur pendant la
   restauration est signalée (« Sauvegarde chargée en partie »).
 - `ReglagesRanch.sauvegardeActive` décoché : rien n'est lu ni écrit. Menu « Ranch > Effacer les sauvegardes ».
+- (2026-12-16) Le fumier (tas, herbe par endroits, bac, fourche) est sauvé : voir `Fumier.md`. La scène d'essai NegociationBoucherie a une Sauvegarde, jamais relue au lancement.
 - **Scènes avec un composant Sauvegarde** : RanchTest et Niveau1 (relue au lancement), BacASable (`chargerAuLancement`
   décoché : chaque Play repart à neuf, seule la partie choisie dans le menu [F10] est relue) et **CartePrincipale** (2026-11-16,
   pour la tranche jouable ; choix de Benjamin : le Play REPREND la dernière sauvegarde, [F5], [F10] parties nommées) : posée par
@@ -188,8 +191,6 @@ de tout ce qui compte.
   selle (celle de la scène reprise sur son support, ou une achetée refaite). Chacun retrouvé par chemin et nom, sinon nom au plus près.
   Joueur sauvé en selle : posé à côté de son cheval. Les chevaux DE LA SCÈNE vendus (`Partie.chevauxVendus`, « chemin|nom », audit
   2026-12-02) sont retirés au chargement ; un cheval acheté vendu n'est simplement plus dans la sauvegarde.
-- **Le racket de chaque commerce** (`CommerceSauve.racket`, `racketHumiliations` ; audit 2026-12-02) : l'état qui dure (payé, défendu,
-  puni, reculé) et les humiliations ; une visite en cours repart au calme (la caisse telle qu'elle était) ; -1 = ancienne partie.
   **La séance d'éducation en cours** (Benjamin : « très important ») reprend au chargement (`EducationCheval.ReprendreSeance`) : il faut
   retourner sur son lieu ; ce qui était fait est gardé (manches et leurs résultats ; objets atteints et erreurs ; prises et erreurs ; ballons
   rentrés, remis dans l'enclos, et le temps restant). Pas gardé : un cabrage ou un lancer en plein milieu (refait), les cabrages tirés au sort.

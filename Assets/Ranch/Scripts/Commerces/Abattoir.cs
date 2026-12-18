@@ -2,10 +2,18 @@ using UnityEngine;
 
 namespace Ranch
 {
-    // L'abattoir : il prend n'importe quelle bête, mais au prix au kilo le plus bas,
+    // L'abattoir : il prend toute bête d'au moins `poidsMin` kg (2026-12-17, Benjamin ; un veau, à prix fixe, quel que soit son poids), mais au prix au kilo le plus bas,
     // sans regarder la qualité de l'élevage.
     public class Abattoir : Acheteur
     {
+        [Tooltip("Il ne prend pas une bête adulte plus légère (kg).")]
+        [SerializeField, Min(0f)] float poidsMin = 350f;
+
+        public override string Refus(Bovin bete) => bete.EstAdulte && bete.Poids < poidsMin ? $"Trop légère : {poidsMin:0} kg et plus" : null;
+        protected override bool PoidsRempliAuPalier(Bovin bete, Boucher.Palier p) => Refus(bete) == null;
+        protected override string TexteExigencePropre(int critere, Boucher.Palier p) =>
+            critere == 1 && poidsMin > 0f ? $"{poidsMin:0} kg et plus" : base.TexteExigencePropre(critere, p);
+
         public override string NomAffiche => "l'abattoir";
         public override string Titre => "Abattoir";
 

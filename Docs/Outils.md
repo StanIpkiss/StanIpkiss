@@ -1,6 +1,6 @@
 # Outils de travail : aller plus vite entre Benjamin, Unity, Blender et Claude
 
-Relu le 2026-12-09 ([F11] et [F8] dessinés seulement fenêtre ouverte (`DessinIMGUI`) ; mesures automatiques au prochain Play ; [F6] ; occlusion) ; 2026-12-08 (Comparer les réglages de rendu ; TOUT LANCER : la forêt des collines ; [F8] réorganisé : Vendre, Partie, Aller, Clans, Autres essais ; les permis ; la carte de debug, où [F8] ne bloque pas la sauvegarde) ; 2026-12-04 (Mesurer les performances) ; 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
+Relu le 2026-12-16 (onglet Commerces de [F8] retiré) ; 2026-12-09 ([F11] et [F8] dessinés seulement fenêtre ouverte (`DessinIMGUI`) ; mesures automatiques au prochain Play ; [F6] ; occlusion) ; 2026-12-08 (Comparer les réglages de rendu ; TOUT LANCER : la forêt des collines ; [F8] réorganisé : Vendre, Partie, Aller, Clans, Autres essais ; les permis ; la carte de debug, où [F8] ne bloque pas la sauvegarde) ; 2026-12-04 (Mesurer les performances) ; 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
 vérifier, exporter plus vite. Scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
 
 ## Copie de sécurité avant écrasement (`Editor/SauvegardeAvant.cs`, 2026-11-17)
@@ -94,8 +94,8 @@ sert souvent ouvert, le détail fermé ; `Section`) ; lignes vertes / rouges (`D
   Hill), chaque offre et commande avec Accepter / Heure passée / Me donner les bêtes ; remplir mes paniers ; bêtes fermées : « Comme si
   j'achetais un pâturage ») ; replié : **Qui t'achète, et pourquoi pas encore** (`EssaiProgression.DessinerOuvertures`, plafond) et
   **Détail des clients** (`DessinerClients` : lieux, distances, enclos, « Offre de lui »).
-- **Autres essais** (second rang d'onglets) : Dette et contrats (l'ancien « Missions », ci-dessous), Commerces, Arme. **Viande et Boucle
-  retirés du menu** (même jour, Benjamin : « supprime l'onglet viande et boucle » ; `MarcheViande`, `BoucleClans` restent dans le jeu).
+- **Autres essais** (second rang d'onglets) : Dette et contrats (l'ancien « Missions », ci-dessous), Arme. **Viande et Boucle
+  retirés du menu** (même jour, Benjamin : « supprime l'onglet viande et boucle » ; `BoucleClans` reste dans le jeu).
 - **L'apparence** (même jour, « c'est la même chose, améliore le design ») : `Systeme/StyleDebug.cs`, une copie du skin d'Unity aux
   couleurs et polices du jeu (`StyleRanch` ; Source Sans 3, titre en Merriweather) : fond brun sombre, en-tête « Debug » + badge rouge
   « SAUVEGARDE BLOQUÉE » + « × » (fermer ; on tire la fenêtre par l'en-tête), onglets plats (ouvert en or), chaque section = un

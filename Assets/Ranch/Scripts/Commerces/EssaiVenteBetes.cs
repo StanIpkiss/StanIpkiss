@@ -164,6 +164,7 @@ namespace Ranch
             if (!b) return "vendue";
             if (b.EtapeDuVan != null) return b.EtapeDuVan;
             if (b.Transportee) return "dans le van";
+            if (b.VaDansEnclos) return "va seule dans l'enclos";
             if (b.AvecLeJoueur) return "suit John";
             if (EnclosVente.Contenant(b.transform.position)) return "dans l'enclos de vente";
             if (b.Paturage && b.Paturage.Contient(b.transform.position)) return "au pâturage";

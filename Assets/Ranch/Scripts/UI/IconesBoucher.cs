@@ -322,21 +322,6 @@ namespace Ranch
             return Mathf.Min(piquets, lisses);
         });
 
-        // un commerce : une boutique (l'auvent rayé, la vitrine, la porte)
-        public static Sprite Boutique() => Faire("boutique", p =>
-        {
-            float auvent = Polygone(p, new Vector2(14f, 80f), new Vector2(114f, 80f), new Vector2(102f, 108f), new Vector2(26f, 108f));
-            float festons = float.MaxValue;
-            for (int i = 0; i < 4; i++) festons = Mathf.Min(festons, Cercle(p, new Vector2(26f + i * 25.3f, 80f), 12.6f));
-            float raies = float.MaxValue;
-            for (int i = 0; i < 3; i++) raies = Mathf.Min(raies, Boite(p, new Vector2(39f + i * 25.3f, 94f), new Vector2(2.5f, 16f), 1f));
-            float haut = Mathf.Max(Mathf.Min(auvent, festons), -raies);
-            float corps = Boite(p, new Vector2(64f, 40f), new Vector2(44f, 30f), 3f);
-            float porte = Boite(p, new Vector2(80f, 32f), new Vector2(11f, 22f), 2f);
-            float vitrine = Boite(p, new Vector2(42f, 44f), new Vector2(14f, 12f), 2f);
-            return Mathf.Min(haut, Mathf.Max(Mathf.Max(corps, -porte), -vitrine));
-        });
-
         // un clan : un drapeau sur son mât
         public static Sprite Drapeau() => Faire("drapeau", p =>
         {

@@ -50,18 +50,16 @@ namespace Ranch
         CursorLockMode verrouAvant;
         bool curseurAvant;
 
-        // (2026-11-29, Benjamin : « ajoute une catégorie et mets le commerce dedans ») : « Commerces » (l'essai de l'achat d'un commerce et le racket)
         // (2026-11-30) « Arme » : l'essai du pistolet
         // (2026-12-01) « Clans » : le moteur des clans (chaque jour, chaque clan tire s'il t'attaque)
         // (2026-12-02, Benjamin : « dans le debug je dois pouvoir spawn n'importe quel véhicule ») « Véhicules »
-        // (2026-12-02) « Viande » : le prototype du marché de la viande des Hill (MarcheViande)
         // (2026-12-07) « Progression » : l'essai de chaque étape (EssaiProgression)
         // (2026-12-08, Benjamin : « beaucoup trop de boutons, c'est vraiment pas lisible, réorganise tout » ; « enlève rien ») : 11 onglets
         // devenus 5. VENDRE (les étapes de la progression, les permis, les missions d'œufs et de bêtes ; le détail replié), PARTIE (argent,
         // heure, terrains, véhicules), ALLER, CLANS, et les essais plus anciens rangés dans AUTRES ESSAIS (un second rang d'onglets).
         static readonly string[] Onglets = { "Vendre", "Partie", "Aller", "Clans", "Autres essais" };
-        // (même jour, Benjamin : « supprime l'onglet viande et boucle » : retirés du menu ; MarcheViande et BoucleClans restent dans le jeu)
-        static readonly string[] AutresEssais = { "Dette et contrats", "Commerces", "Arme" };
+        // (même jour, Benjamin : « supprime l'onglet viande et boucle » : retirés du menu ; BoucleClans reste dans le jeu)
+        static readonly string[] AutresEssais = { "Dette et contrats", "Arme" };
         public const int OngletProgression = 0;   // (le TOUT LANCER de la progression ouvre « Vendre »)
 
         // Ouvre la fenêtre sur cet onglet (le TOUT LANCER de la progression).
@@ -150,7 +148,6 @@ namespace Ranch
             else if (onglet == 2) OngletAller();
             else if (onglet == 3) OngletClans();
             else if (sousOnglet == 0) OngletMissions();
-            else if (sousOnglet == 1) EssaiAchatCommerce.DessinerOnglet();
             else EssaiArme.DessinerOnglet();
             GUILayout.EndScrollView();
             if (!string.IsNullOrEmpty(dernier)) GUILayout.Label(dernier, StyleDebug.Doux);
@@ -583,17 +580,6 @@ namespace Ranch
                 if (GUILayout.Button("Tirer maintenant")) { moteur.Tirer(e, false); Marquer($"tirage forcé ({Clans.Nom(e.clan)})"); }
                 if (GUILayout.Button("Attaque maintenant")) { moteur.Tirer(e, true); Marquer($"attaque forcée ({Clans.Nom(e.clan)})"); }
                 GUILayout.EndHorizontal();
-                if (e.clan == Clan.Fox)
-                {
-                    float h = MoteurClans.HausseFox;
-                    GUILayout.BeginHorizontal();
-                    GUILayout.Label(h > 0f ? $"     hausse des fournisseurs : +{h:P0} jusqu'au jour {MoteurClans.JourFinHausseFox} (compris)" : "     hausse des fournisseurs : aucune");
-                    if (h > 0f && GUILayout.Button("Arrêter la hausse", GUILayout.Width(140))) { MoteurClans.ArreterHausseFox(); Marquer("hausse des Fox arrêtée"); }
-                    GUILayout.EndHorizontal();
-                    foreach (var c in CommerceAVendre.Tous)
-                        if (c && c.Achete)
-                            GUILayout.Label($"       {c.nomCommerce} : recette {c.RecetteParSemaine} $ / semaine, hausse − {c.HausseFoxParSemaine} $, caisse {(c.Caisse ? c.Caisse.Argent : 0f):0} $");
-                }
             }
         }
 

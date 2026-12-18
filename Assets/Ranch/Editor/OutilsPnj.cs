@@ -144,5 +144,16 @@ namespace Ranch.Editeur
             }
             return ajouts;
         }
+
+        // Un personnage d'essai (vrai : fiche au hasard, corps, dialogue de base) : Prefabs/NPC/PnjEssai_<cle> ; jamais écrasé.
+        static GameObject PnjEssai(string cle, string nom, (string texte, string[] choix)[] phrases)
+        {
+            string chemin = $"Assets/Ranch/Prefabs/NPC/PnjEssai_{cle}.prefab";
+            var deja = AssetDatabase.LoadAssetAtPath<GameObject>(chemin);
+            if (deja) return deja;
+            var fiche = FicheDeMarchand($"Assets/Ranch/CreatorPersonnages/Essai_{cle}.asset", nom,
+                $"Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_{cle}.asset", $"Essai_{cle}", phrases);
+            return PrefabDeMarchand(chemin, $"PnjEssai_{cle}", fiche, nom, contenu => null);
+        }
     }
 }

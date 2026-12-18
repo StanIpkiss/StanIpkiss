@@ -178,7 +178,6 @@ namespace Ranch
         // droit dans sa grange) : la carte principale n'a pas de tas à charger à la fourche. Sauvé avec la propriété (ProprieteSauvee.foinEnAttente).
         void AjouterFoin(List<Produit> liste)
         {
-            var foin = reglages.foinVendu;
             var grange = GrangeDuJoueur();
             var zone = ZoneDuJoueur();
             // la grange elle-même (2026-11-29, Benjamin : « réponse B ») : livrée au stock du terrain, posée depuis le PC, vide
@@ -208,6 +207,14 @@ namespace Ranch
             float stock = reglages.foinParAchat;
             var terrains = ZoneRanch.DuJoueurToutes();
             if (terrains.Count == 0 && zone) terrains.Add(zone);
+            AjouterStockFoin(liste, reglages.foinVendu, reglages.prixStockFoin, terrains, grange, stock, "Livré au stock du PC de ton terrain.");
+            // (2026-12-17, Benjamin : « ajouter du foin moyen et du foin de qualité »)
+            if (reglages.foinQualiteVendu)
+                AjouterStockFoin(liste, reglages.foinQualiteVendu, reglages.prixStockFoinQualite, terrains, grange, stock, "Les bêtes grossissent plus vite, mais il s'abîme vite.");
+        }
+
+        void AjouterStockFoin(List<Produit> liste, Nourriture foin, int prixStock, List<ZoneRanch> terrains, Grange grange, float stock, string description)
+        {
             var lieux = new List<Destination>();
             foreach (var z in terrains) lieux.Add(new Destination { nom = z.Nom, annonce = $"Stock de {foin.Nom} : livré à {z.Nom}" });
             var cibles = new List<ZoneRanch>(terrains);
@@ -215,11 +222,11 @@ namespace Ranch
             {
                 groupe = "Foin",
                 nom = $"Stock de {foin.Nom}",
-                prix = Mathf.RoundToInt(reglages.prixStockFoin * FacteurPrixFoin),
+                prix = Mathf.RoundToInt(prixStock * FacteurPrixFoin),
                 limite = 99,
                 refus = cibles.Count > 0 ? null : "Aucune propriété où l'installer",
                 details = grange ? $"Quantité : {stock:0} · dans ta grange : {grange.Contenu.quantite:0}" : $"Quantité : {stock:0}",
-                description = "Livré au stock du PC de ton terrain.",
+                description = description,
                 annonce = cibles.Count > 0 ? $"Stock de {foin.Nom} : livré à {cibles[0].Nom}" : null,
                 livraisons = lieux,
                 questionLivraison = "Où envoyer {0} ?",

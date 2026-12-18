@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_FrankDunn.asset ».
+title: Essai_FrankDunn
+---
+<<oublier_cartes>>
+<<jump Essai_FrankDunn__normal>>
+===
+title: Essai_FrankDunn__normal
+---
+<<jump Essai_FrankDunn_c6>>
+===
+title: Essai_FrankDunn_c3
+---
+<<retenir_carte "Essai_FrankDunn_c3">>
+Frank Dunn: Bonjour. J'élève des bêtes, je fournis la boucherie. #qui:ca02c2059621
+-> Bonne journée.
+    <<jump Essai_FrankDunn_c5>>
+-> …
+    <<jump Essai_FrankDunn_c4>>
+===
+title: Essai_FrankDunn_c4
+---
+<<stop>>
+===
+title: Essai_FrankDunn_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_FrankDunn_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_FrankDunn_c7>>
+<<else>>
+    <<jump Essai_FrankDunn_c3>>
+<<endif>>
+===
+title: Essai_FrankDunn_c7
+---
+<<retenir_carte "Essai_FrankDunn_c7">>
+Frank Dunn: Encore vous ? #qui:ca02c2059621
+-> Je passais.
+    <<jump Essai_FrankDunn_c9>>
+-> …
+    <<jump Essai_FrankDunn_c8>>
+===
+title: Essai_FrankDunn_c8
+---
+<<stop>>
+===
+title: Essai_FrankDunn_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_FrankDunn__fin
+---
+<<stop>>
+===

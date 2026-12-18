@@ -17,6 +17,9 @@ namespace Ranch
 
         public static IconeAppel Montrer(Transform racine) => Creer(racine, IconesBoucher.Telephone(), Rouge, 0.72f);
 
+        // Une autre image sur un fond de couleur, jusqu'à ce qu'on la détruise (2026-12-11 : le boucher bloqué faute d'argent, DEC-004).
+        public static IconeAppel Montrer(Transform racine, Sprite image, Color fond) => Creer(racine, image, fond, 0.66f);
+
         public static IconeAppel Alerte(Transform racine, float duree)
         {
             var icone = Creer(racine, IconesBoucher.Exclamation(), Orange, 0.62f);

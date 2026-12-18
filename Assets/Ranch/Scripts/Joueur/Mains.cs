@@ -39,8 +39,54 @@ namespace Ranch
         // La brouette poussée (null sinon).
         public Brouette Brouette { get; set; }
 
-        // La bête menée au licol (null sinon).
-        public Bovin BeteMenee { get; set; }
+        // Les bêtes qui suivent le joueur (2026-12-17, Benjamin : plusieurs à la fois ; avant, une seule). BeteMenee : la première (null : aucune).
+        readonly System.Collections.Generic.List<Bovin> menees = new System.Collections.Generic.List<Bovin>();
+        public System.Collections.Generic.List<Bovin> BetesMenees
+        {
+            get
+            {
+                for (int i = menees.Count - 1; i >= 0; i--) if (!menees[i]) menees.RemoveAt(i);   // (vendue, détruite)
+                return menees;
+            }
+        }
+        public Bovin BeteMenee => BetesMenees.Count > 0 ? menees[0] : null;
+        public void AjouterMenee(Bovin bete)
+        {
+            if (!bete || menees.Contains(bete)) return;
+            if (BetesMenees.Count == 0) trace.Clear();   // (une nouvelle file : pas le vieux chemin d'avant)
+            menees.Add(bete);
+        }
+        public void RetirerMenee(Bovin bete) => menees.Remove(bete);
+
+        // (2026-12-18, Benjamin : « elle me suit hyper mal, elle prend pas en compte la navigation ; quand je recule, elle va tout droit ») :
+        // la TRACE du joueur, un point tous les 40 cm (le plus récent à la fin) ; les bêtes qui le suivent marchent dessus, en file
+        // (Bovin.SuivreLaTrace). Il revient sur ses pas ou boucle : la partie refaite est coupée (la trace ne revient jamais sur elle-même).
+        readonly System.Collections.Generic.List<Vector3> trace = new System.Collections.Generic.List<Vector3>();
+        int imageTrace = -1;
+        const float PasTrace = 0.4f, CoupeTrace = 0.9f;
+        const int MaxTrace = 150;
+
+        public System.Collections.Generic.List<Vector3> Trace
+        {
+            get
+            {
+                if (imageTrace == Time.frameCount || !joueur) return trace;
+                imageTrace = Time.frameCount;
+                Vector3 p = joueur.transform.position;
+                p.y = 0f;
+                if (trace.Count > 0 && (trace[trace.Count - 1] - p).sqrMagnitude < PasTrace * PasTrace) return trace;
+                // revenu près d'un vieux point (plus de 8 pas en arrière) : tout ce qui suit est coupé
+                for (int k = 0; k < trace.Count - 8; k++)
+                    if ((trace[k] - p).sqrMagnitude < CoupeTrace * CoupeTrace)
+                    {
+                        trace.RemoveRange(k + 1, trace.Count - k - 1);
+                        break;
+                    }
+                trace.Add(p);
+                if (trace.Count > MaxTrace) trace.RemoveRange(0, trace.Count - MaxTrace);
+                return trace;
+            }
+        }
 
         // La poule tenue dans les bras (null sinon) : [G] la pose (dans un poulailler, elle y vit).
         public Poule PouleTenue { get; set; }

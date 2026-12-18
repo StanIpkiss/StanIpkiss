@@ -144,6 +144,18 @@ namespace Ranch
         public bool MainLibreGauche => prise.valide;
         public bool MainLibreDisponible => !prise.valide || !prise.deuxMains;
 
+        // L'épaule de la main libre et la longueur de son bras (m) : pour choisir un geste au coude plié (RemiseArgent).
+        public bool BrasMainLibre(out Vector3 epaule, out float longueur)
+        {
+            var b = mainLibreGauche ? brasGauche : brasDroit;
+            epaule = Vector3.zero;
+            longueur = 0f;
+            if (b == null || b.Length < 3 || !b[0] || !b[1] || !b[2]) return false;
+            epaule = b[0].position;
+            longueur = (b[1].position - b[0].position).magnitude + (b[2].position - b[1].position).magnitude;
+            return true;
+        }
+
         // Pour le banc : l'objet tenu dont les mains suivent la prise, et la distance (m) restante entre chaque poignet et sa cible.
         public PriseEnMain PriseTenue { get; private set; }
         public float ErreurPoignetDroit { get; private set; }

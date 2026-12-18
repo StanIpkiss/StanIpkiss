@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_ClientBoutique3.asset ».
+title: Essai_ClientBoutique3
+---
+<<oublier_cartes>>
+<<jump Essai_ClientBoutique3__normal>>
+===
+title: Essai_ClientBoutique3__normal
+---
+<<jump Essai_ClientBoutique3_c6>>
+===
+title: Essai_ClientBoutique3_c3
+---
+<<retenir_carte "Essai_ClientBoutique3_c3">>
+Client de la boucherie: Il a de la belle viande, Sam. #qui:736bae8f6134
+-> C'est la mienne.
+    <<jump Essai_ClientBoutique3_c5>>
+-> non, au revoir.
+    <<jump Essai_ClientBoutique3_c4>>
+===
+title: Essai_ClientBoutique3_c4
+---
+<<stop>>
+===
+title: Essai_ClientBoutique3_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_ClientBoutique3_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_ClientBoutique3_c7>>
+<<else>>
+    <<jump Essai_ClientBoutique3_c3>>
+<<endif>>
+===
+title: Essai_ClientBoutique3_c7
+---
+<<retenir_carte "Essai_ClientBoutique3_c7">>
+Client de la boucherie: salut {nom_joueur()} il te faut quoi ? #qui:736bae8f6134
+-> Voir la boutique
+    <<jump Essai_ClientBoutique3_c9>>
+-> J'ai besoin de rien
+    <<jump Essai_ClientBoutique3_c8>>
+===
+title: Essai_ClientBoutique3_c8
+---
+<<stop>>
+===
+title: Essai_ClientBoutique3_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_ClientBoutique3__fin
+---
+<<stop>>
+===

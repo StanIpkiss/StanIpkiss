@@ -26,6 +26,10 @@ namespace Ranch
         Pistolet,
         // Une poule rangée dans le coffre d'un véhicule (2026-12-08, Benjamin : « reprendre le système des slots ») : elle y prend une case.
         Poule,
+        // La fourche à fumier (2026-12-16, Fourche).
+        Fourche,
+        // Le fer à marquer (2026-12-18, FerAMarquer).
+        FerAMarquer,
     }
 
     // Un objet de l'inventaire.
@@ -89,6 +93,8 @@ namespace Ranch
             TypeObjet.CoffreGrand => "Grand coffre",
             TypeObjet.Pistolet => "Pistolet",
             TypeObjet.Poule => "Poule",
+            TypeObjet.Fourche => "Fourche",
+            TypeObjet.FerAMarquer => "Fer à marquer",
             _ => $"Pâturage niveau {niveau}",
         };
 

@@ -200,7 +200,6 @@ Source des chiffres : `Logs/Tests/performances.txt` du 2026-12-07 (outil « Mesu
   fourche) : `GetComponentsInChildren` + **`renderer.material`** (crée une copie du matériau à chaque rendu, jamais détruite, casse le regroupement).
 - `Source.cs:69-193` (via `MiniJeu.cs:136`) : jet d'eau recalculé chaque image partout sur la carte, même loin ; tableaux neufs (`PointEauMiniJeu.cs:163`).
 - `PiloteTrajet.cs:129-195`, `EvitementVehicule.cs:33-41`, `PilotePoursuite.cs:191-231` : comme `DevantLibre` (série d'`OverlapBox` + `GetComponent`).
-- `CommerceAVendre.Personnel.cs:104-122`, `.Clients.cs:73-141` : chaque commerce acheté, chaque image : liste + tri (`RecetteParSemaine`), textes.
 - `Boussole.cs:239-289` : textes traduits, `new Tache`, `SetActive`, couleurs réécrites chaque image (reconstruit le Canvas du HUD).
 - `CycleJourNuit.cs:67-100`, `Ambiance.cs:44-56` : lumière ambiante et brouillard réécrits chaque image (recalcul de l'éclairage ambiant).
 - `Bovin.cs:646-698` : 9 `SphereCast` par image et par vache rabattue + boucles sur toutes les vaches.
@@ -215,6 +214,6 @@ Source des chiffres : `Logs/Tests/performances.txt` du 2026-12-07 (outil « Mesu
 
 ## 6. Debug seulement (éditeur et builds de dev, pas le jeu final)
 
-- Fenêtre [F8] : `EssaiAchatCommerce.cs:239-397`, `CommandesOeufs.cs:813-842`, `CommandesBetes.cs:857-891`, `BureauDuComte.cs:243-253`,
-  `MarcheViande.cs:484`, `BoucleClans.cs:526` recalculent tout à chaque appel d'`OnGUI` (plusieurs fois par image). 25 ms et 2,5 Mo par image.
+- Fenêtre [F8] : `CommandesOeufs.cs:813-842`, `CommandesBetes.cs:857-891`, `BureauDuComte.cs:243-253`,
+  `BoucleClans.cs:526` recalculent tout à chaque appel d'`OnGUI` (plusieurs fois par image). 25 ms et 2,5 Mo par image.
 - `TerritoireClan.cs:122` : 11 instances lisent le clavier chaque image en build de dev.

@@ -1,6 +1,6 @@
 # Animaux : bœufs, poules, cervidés, bêtes sauvages
 
-Relu le 2026-12-10 (rythme de la vente : une ponte par minute, 1 mois de bête = 2 min ; prix des adultes corrigés) ; 2026-12-07 (reproduction lancée par le joueur dans la colonne des actions, plus automatique ; une bête LIVRÉE à un client, `Bovin.Livrer` (CommandesBetes.md) : plus au joueur, ni sauvée ni comptée, ni licol ni lasso, reste dans l'enclos de livraison ; le van : la bête y va seule et sort à reculons ; écart au licol compté jusqu'au bout du corps ; la colonne des actions pour suivre et lâcher, plus de [G]) ; 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-12-18 (tout passe par le lasso, corde visible `CordeMenee` ; le suivi sur la TRACE du joueur, en file ; recul quand il revient sur elle ; la marque au fer : `Marquage.md`) ; 2026-12-17 (une génisse est adulte en 10 min au lieu de 30, demandé par Benjamin ; taurillon 5 min) ; 2026-12-10 (rythme de la vente : une ponte par minute, 1 mois de bête = 2 min ; prix des adultes corrigés) ; 2026-12-07 (reproduction lancée par le joueur dans la colonne des actions, plus automatique ; une bête LIVRÉE à un client, `Bovin.Livrer` (CommandesBetes.md) : plus au joueur, ni sauvée ni comptée, ni licol ni lasso, reste dans l'enclos de livraison ; le van : la bête y va seule et sort à reculons ; écart au licol compté jusqu'au bout du corps ; la colonne des actions pour suivre et lâcher, plus de [G]) ; 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
 
 - Code : `Assets/Ranch/Scripts/Animaux/` (`Animal`, `Bovin`, `Veau`, `Poule`, `PouleAnimation`, `BeteSauvage`, `IApprivoisable`, `Detresse`, `SonsBetes`, `Cervide` ; `Bruits` : voir `Docs/Peur.md`).
 - Prefabs : `Prefabs/Animaux/` (Bovin, Vache, Taureau, Veau, Poule, TaureauNoir, Cerf, Biche, Wapiti). Ceux de `Prefabs/Decor` (VacheDecor, PouleDecor…) sont des maquettes sans script.
@@ -30,7 +30,7 @@ Implémente `IInteractif`, `ICibleLasso`, `IApprivoisable`, `ITenuParCheval`. Re
 - **Trois prefabs, un composant `Bovin`** (`sexe` ; `cornes` taureau, `pis` vache). **Vache** et **Taureau** ont leurs réglages sur le prefab : `poidsNaissance`, `poidsAdulteDepart`, `poidsMax`, `minutesCroissance`, `secondesFaimPleineAVide`, `secondesSoifPleineAVide`, `kgFoinParMinute`, `minutesGestation`, `minutesRepos`.
   Dans `ReglagesRanch` reste seulement le commun (seuils soif/faim/appel, vitesses, valeurs de départ, santé, `multiplicateurPrisePoids`, `multiplicateurCroissanceVeau`).
 - Prix sur le prefab : `prixAchatAdulte`, `prixKgAbattoir`, `prixKgBoucher` (relu sur les prefabs le 2026-12-10 : vache 1 100 €, taureau 1 500 €, tous deux 1,9 €/kg à l'abattoir et 2 €/kg au boucher ; prefab Bovin 2 000 €). Prix du **veau** (achat, abattoir, prix fixe) sur le prefab Veau (composant `Veau`, champ `veau` des trois prefabs). Poule : `prixAchat` (40 €).
-- Valeurs de départ : vache 60 / 250 / 600 kg, 3,3 min de croissance, 225 s de faim, 300 s de soif, 26,7 kg/min de foin, 1,1 min de gestation, 5 min de repos ; taureau 750 kg, 187,5 s de faim, 32,04 kg/min.
+- Valeurs de départ : vache 60 / 250 / 600 kg, 10 min de croissance (2026-12-17), 225 s de faim, 300 s de soif, 26,7 kg/min de foin, 1,1 min de gestation, 5 min de repos ; taureau 750 kg, 187,5 s de faim, 32,04 kg/min.
 - Piège : le prefab Bovin d'origine (et les bêtes déjà posées en Bovin) a les valeurs de la vache ; un « taureau » posé en Bovin reste une vache tant qu'il n'est pas remplacé par le prefab Taureau.
 - `ModelePour(sexe)` (`modeleVache` / `modeleTaureau`) donne le bon prefab : naissances, marché (`MenuMarche`), sauvegarde, tutoriel.
 - Nom et robe tirés du numéro d'arrivée (`Paturage.AttribuerNumero()`) : 5 robes. Taille = √(poids / poidsAdulteDepart). `AgeMois` = minutes × 60 / `secondesParMois` (120 depuis le 2026-12-10, avant 60 : 1 mois = 2 min ; un veau acheté a 12 mois en 24 min). Un veau grossit × `multiplicateurCroissanceVeau`.
@@ -58,14 +58,27 @@ Implémente `IInteractif`, `ICibleLasso`, `IApprivoisable`, `ITenuParCheval`. Re
 - **Licol** (le mot du code ; aucun objet : [E] suffit) : `Menee` (suit jusqu'à 10 m/s si distancée). Menée par le joueur (2026-12-07, « elle reste collée à moi ») : elle garde
   `ecartMenee` (2,5 m, sur le prefab) entre lui et le BOUT de son corps (`EcartAuCorps` : le bout du modèle visible, museau ou croupe,
   mesuré une fois sur ses rendus ; pas les colliders, plus courts de ~0,6 m que la tête), repart au-delà de +0,4 m ; avant, 2,5 m entre
-  les centres (~1 m devant sa tête). Cheval et PNJ qui la mènent : toujours 2,5 m entre les centres. « Lâcher / Laisser X ici » (colonne) `Lacher()` : dans un pâturage elle y vit (refusé s'il est plein, `PasDeLacher()`) ; dehors `LaisserIci` → Echappee autour de ce point, `laissee` vrai, compte toujours pour son pâturage. Clic droit du lasso : pareil.
+  les centres (~1 m devant sa tête). **Depuis le 2026-12-18** (Benjamin : « elle me suit hyper mal, elle prend pas en compte la navigation ;
+  quand je recule, elle va tout droit ») : elle marche sur la **trace** du joueur (`Mains.Trace` : un point tous les 40 cm, la partie
+  refaite coupée quand il revient sur ses pas), **en file** (plus par rangs de trois) : la 1re à `ecartMenee` de lui, chaque suivante une
+  longueur de bête + `ecartFile` (1 m) plus loin ; elle vise 1,5 m plus loin sur la trace (`SuivreLaTrace`). Il revient sur elle : elle
+  s'arrête ; à moins de `ecartRecul` (1,3 m) de son museau, elle recule face à lui. Journal : `Logs/Tests/suivre.txt` ; essai : « Négocier :
+  en direct » → « SUIVRE : 3 bêtes me suivent, devant les granges ». **Tout passe par le lasso (2026-12-18**, Benjamin : « que ça passe par le lasso ») : [E] « Faire suivre »
+  reste toujours (Benjamin : « je veux toujours qu'il y ait l'interaction où je peux faire suivre ») ; une bête du ranch attrapée (à pied) garde sa fiche, puis après `delaiCorde` (1,5 s, sur
+  `Lasso`) la boucle revient dans le rouleau et la bête suit avec une **corde visible** de son cou à la main gauche (`CordeMenee`, ajoutée
+  par `Prendre`). **Une seule bête à la fois** (Benjamin : « pas du tout fan de pouvoir attraper plusieurs bêtes en même temps ») : tant
+  qu'une bête suit, le lasso ne se relance pas. Clic droit avec le lasso roulé : lâche la dernière ; [E] sur une bête qui
+  suit : la lâche tout de suite (plusieurs : colonne, « Lâcher toutes »). Pâturage, enclos, van : inchangés (sur `BetesMenees`). Essai : « LASSO : le lasso en main, 3 bêtes libres devant moi ». Le lasso tenu (cavalier,
+  bête sauvage) tire toujours en ligne droite. Cheval et PNJ qui la mènent : toujours 2,5 m entre les centres. « Lâcher / Laisser X ici » (colonne) `Lacher()` : dans un pâturage elle y vit (refusé s'il est plein, `PasDeLacher()`) ; dehors `LaisserIci` → Echappee autour de ce point, `laissee` vrai, compte toujours pour son pâturage. Clic droit du lasso : pareil.
 - **Remorque** : `MonterDans(remorque, place)` ; [E] sur elle → `Remorque.Decharger` → `DescendreA` (au licol).
 - **Van** (2026-12-07) : `EntrerDansVan(van, place)` : activité `Van`, étapes Approche (au pied de la rampe, avec son corps ; bloquée
   `DureeBlocageMax`, elle passe sans corps) → Tourne → Monte (dans le repère du van, hauteur et pente lues sous ses pattes :
   `Remorque.HauteurSol`) → `Transportee` à sa place. [E] sur elle, « Faire sortir X » → `SortirDuVan` : Recule le long du même axe,
   puis elle suit le joueur (`Prendre`), ou reste là s'il mène déjà une bête. Pendant le chemin : ni [E], ni rabattage ; le chemin et
   la longueur du modèle (`BoutAvantMetres`, `BoutArriereMetres`) sont dans le journal de la vente des bêtes. Détails : `Vehicules.md`.
-- **Lasso** : `PeutEtreAttrapee` = pas sauvage et libre ; `Attraper` → Menee.
+- **Lasso** (2026-12-17) : `PeutEtreAttrapee` = pas sauvage et libre ; `Attraper` → Menee, même si d'autres bêtes suivent déjà. Au bout
+  de la corde (`Lasso.QuiTient`), elle reste où elle a été prise et ne vient que tirée (`AuBoutDeLaCorde`). Sa colonne : « Faire suivre X »
+  (`Lasso.Detacher` : la corde revient, elle suit) ou « Relâcher X » (`EnleverLeLasso`).
 - **Conduite (tutoriel)** : `Conduire(cible)` suit `paturage.CheminVers(cible)` ou `cible.CheminDepuisDehors()`.
 
 ### Évasion

@@ -83,7 +83,7 @@ namespace Ranch
             vie.Garde = garde;
             if (corps) corps.Garde = garde;
 
-            if (libre && !garde && souris.leftButton.wasPressedThisFrame && Time.time >= prochainCoup)
+            if (libre && !garde && souris.leftButton.wasPressedThisFrame && Interaction.ImageClic != Time.frameCount && Time.time >= prochainCoup)
             {
                 prochainCoup = Time.time + (R ? R.cadencePoing : 0.55f);
                 droit = !droit;

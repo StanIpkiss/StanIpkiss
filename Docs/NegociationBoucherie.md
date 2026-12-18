@@ -1,0 +1,295 @@
+# Négocier avec un commerçant
+
+Relu le 2026-12-18 (marchander et la vitrine, codés, pas vus en jeu) ; 2026-12-17 (abattoir et supermarché dans la scène d'essai, codés, à essayer ; poids minimum à chaque livraison et grosse commande, codés, à essayer ; Sam prend la bête de son problème, à essayer) ; 2026-12-16 (écran et règles essayés en jeu par Benjamin : « c'est intéressant », le design de l'écran ne lui plaît pas mais reste pour le prototype ; la livraison
+refaite avec le vrai jeu, **pas encore essayée**).
+Dossier : `Assets/Ranch/Scripts/Economie/` ; écran : `Assets/Ranch/Scripts/UI/MenuNegociation.cs`. PROTOTYPE, dans sa scène d'essai.
+La place de cette mécanique dans le jeu (le problème du commerçant d'abord, la négociation ensuite) : `GameDesign.md`.
+
+**Une première version a été refusée le même jour** (les parts des Hill, des réponses dans un dialogue : « c'est juste le gameplay en lui-même
+que j'aime pas du tout »). Retirée ; copie dans `Sauvegardes/Negociation-refusee-2026-12-16/`. Ne pas la reproposer.
+
+## Son problème d'abord (la porte d'entrée, 2026-12-16)
+
+Tant que son problème n'est pas réglé, il ne négocie pas. Un seul par commerçant, toujours le même pour lui. Liste : `GameDesign.md`.
+
+**Sam Miller : « les Hill me vendent des bêtes maigres »** (choisi par Benjamin). On lui propose des bêtes, il refuse ; « Je peux faire mieux. » :
+le joueur accepte (« Tu vas l'avoir. ») ou refuse (« Non, pas maintenant. », 2026-12-17 : rien ne change, il peut revenir) ;
+il veut voir **une bête d'au moins 500 kg** (objectif « Amener une bête d'au moins 500 kg à la boucherie »). Une bête du joueur est dans son
+enclos : **il quitte son comptoir et vient la voir**, devant la clôture ; on lui parle là.
+En chemin, s'il voit le joueur à moins de 5 m, **il s'arrête et l'interpelle** (une fois par bête). Pendant la conversation **et pendant la
+négociation**, il reste là, tourné vers le joueur (`DialoguePnj.Parle` compte aussi l'écran de négociation, pour tout PNJ) ; il ne retourne à son
+comptoir qu'une fois le joueur à 4 m, ou 8 s après. Assez lourde : il accepte de négocier, au niveau « il s'en
+fiche ». **Pas d'argent pour un problème** (Benjamin : « il ne faut pas que le joueur reçoive de l'argent ») : **il prend la bête**, sans la
+payer (2026-12-17, Benjamin ; avant, elle restait dans l'enclos et comptait dans la première vente). Les autres bêtes de l'enclos restent au joueur. Trop légère : il dit les kilos qu'il manque, elle reste au joueur.
+
+Pourquoi 500 kg (calculé sur les réglages, foin moyen ou herbe, bête achetée à 250 kg) : 350 kg en 5 min, trop vite ; 500 kg en 17 min pour une
+vache, 11 min pour un taureau (un jour de jeu = 15 min) ; 1,5 fois plus vite au foin de qualité. Un veau né chez le joueur et bien nourri
+les dépasse à l'âge adulte (la vache) : c'est voulu, il a bien élevé. L'herbe seule ne suffit pas, elle s'épuise en 2 ou 3 minutes : il faut du foin.
+
+## Il paye de la main à la main (`RemiseArgent`, 2026-12-16)
+
+Benjamin : « il lui donne des liasses de billets à la main, et après ça va dans la poche du joueur ». Marché conclu : il s'approche (pas si un
+comptoir les sépare), sort ses liasses (une par 1 000 $, 6 au plus), les met une par une dans la main tendue du joueur (trop loin : il les
+lance), le joueur les empoche : l'argent est compté là, avec « +3 150 $ » en vert sous le solde (`InterfaceJeu`, pour tout gain du jeu).
+`RemiseArgent.Donner(pnj, montant)` marche pour tout PNJ ; coupé (le joueur part, ouvre la négociation, deux mains prises) : payé tout de suite.
+Pas encore branché sur les autres acheteurs. « Le bras est trop tendu » : `brasJoueur` (0,75) et `brasCommercant` (0,8) = l'allonge au plus (1 : à fond) ; le rectangle
+de dialogue s'efface pendant le geste (`MenuDialogue.Effacer`). Essai : « TOUT LANCER : Sam me paye » ; valeurs gardées par Benjamin dans `Logs/Tests/remise_argent.txt`, mesures dans le journal. Réglages : composant `RemiseArgent`, posé tout seul sur le PNJ en jeu (à poser sur le prefab pour garder d'autres valeurs).
+
+## Marchander (2026-12-18, codé, à essayer)
+
+Benjamin : « sentir l'enjeu », « vraiment sentir la négociation » (la grille de cartes − / +, puis la carte « poids promis » : « pas fan », retirée).
+`Negociation.DemanderPlus` / `Partir`, écran `MenuNegociation` (refait). Le contrat garde sa feuille (`MenuContrat`) et ses anciennes règles.
+- **Ta demande** : le **nombre de bêtes** (jamais moins qu'il en veut ; au-dessus de ce qu'il revend, il le dit sans s'agacer : sa demande
+  + 1, + 3 s'il est pressé), le **prix** et le **jour** de livraison (trois boutons : demain, dans 3 jours, dans 7 ; lui veut le 2e)
+  (2026-12-18, Benjamin : « reprendre comme avant… choisir les jours… le nombre de bêtes… cohérent avec ce qu'il veut »). Un jour plus tôt
+  monte son prix et son maximum, plus tard les baisse : ±40 $ par cran, ±150 $ s'il est pressé (`moinsSiLent`, `moinsSiLentPresse`).
+  Sa carte montre **son offre** : son prix, et pour quelles bêtes et quel jour (les conditions de ta dernière demande). Trois gestes :
+  **Accepter** son offre, **Demander** la tienne (− / + gardés appuyés), **Partir**.
+- **Son maximum est caché** : son offre + ce que permet sa fidélité (`humeurs.plusMax` : 50 / 100 / 200 / 400 $) + **100 $ par cran de vitrine
+  vide** (`plusParCranVide` ; à moitié 1 cran, presque vide 2). On le lit dans sa boutique et dans ses réponses, jamais à l'écran.
+- **Demander** sous son maximum : à 30 $ près, ou à la 4e fois, il tope ; sinon contre-offre, il cède la moitié de l'écart, puis 40 %, puis 30 %.
+  Au-dessus : il cède vers son maximum et **s'agace** (+1, +2 si plus de 150 $ au-dessus : « Tu rêves ») ; « C'est mon dernier prix » ;
+  agacé au bout (`essais` + 1) : **« Va voir ailleurs »**, vente perdue, fidélité −1. Son agacement se voit (tête, front baissé), pas de jauge.
+- **Partir** : ta dernière demande était sous son maximum : **il te rappelle et l'accepte** ; sinon, pressé (vitrine presque vide), il te
+  rappelle à son maximum (une fois) ; sinon « Repasse demain » : rien de perdu, plus de vente avec lui ce jour-là.
+- Fidélité : accord au-dessus de son offre +1 (sans l'agacer) ou +½ ; à son prix 0 ; « va voir ailleurs » −1 ; parti 0.
+
+## La vitrine : l'avant et l'après (2026-12-18, codé, à essayer)
+
+Benjamin : « un avant et un après », « des clients qui viennent », « mettre en rayon », « qu'on voit que c'est nos aliments à nous » (« une couleur
+et un symbole suffisent ») ; `VitrineBoucherie` (dans sa boutique, contre le mur de droite).
+- **12 barquettes** visibles, dans l'emballage du fournisseur : **carton bleu** avec une tête de vache sur l'étiquette (toi), **carton
+  rouge** avec le **logo des Hill** (deux collines ; provisoire, Benjamin : « pas le nom du clan, le logo », le design viendra plus tard) ; une fenêtre montre la viande. Le client repart avec une barquette de la marque. Plus de pancarte
+  ni de bannière sur la façade (2026-12-18, Benjamin : « le H devant la boutique, ça n'a pas de sens ») : la marque est sur la marchandise.
+- **Au début** : 5 barquettes des Hill. **Ta livraison payée** : Sam prend une caisse, va à sa vitrine et la remplit, barquette par barquette.
+  **Ta part dépend de sa fidélité** (2026-12-18, Benjamin : « plus on est fidèle et plus on livre ») : il s'en fiche 2 sur 12, il te teste 4,
+  client 6 (moitié-moitié), fidèle ou sous contrat 12 ; le reste, ce sont les Hill (`partParNiveau`). Les tiennes à gauche, les leurs à droite.
+  La nuit, les Hill remplissent seulement les places vides. Les clients prennent ta viande deux fois plus souvent que la leur.
+- **Des clients** viennent du bout de la rue (7 h-20 h, 2 à la fois au plus), prennent un morceau, passent au comptoir (Sam hoche la tête),
+  repartent : toutes les **40 s** pour ta viande, **80 s** pour celle des Hill (FICTIF). C'est ce qui vide la vitrine, donc son **besoin**.
+- **La nuit, les Hill** : vitrine à 4 morceaux ou moins, personne ne lui doit de bêtes, pas de contrat : 1 chance sur 3 (35 %) qu'au matin elle
+  soit pleine de leur viande. Tant qu'il en a plus de la moitié : « Les Hill m'ont livré. Je n'ai besoin de rien. »
+- Clients au bout de la rue et Hill invisibles (la nuit) : **provisoire** pour le proto. Rien n'est sauvé.
+- **La livraison des Hill, en vrai** (2026-12-18, Benjamin : « je vois les bêtes livrées… que ça se voie visuellement » ; `LivraisonHill`, le prefab
+  du vol de bêtes) : leur pick-up et sa remorque (2 bêtes) arrivent par la rue, entrent dans **l'allée du quai** par son bout et **reculent jusqu'au
+  quai** (Benjamin : « qu'il les gare sur l'allée et pas sur la route » ; leur remorque est fixée au pick-up : il recule tout droit, `Recul`) ; le
+  passager descend, la barrière s'ouvre (`QuaiLivraison.OuvertPourPnj`), les bêtes entrent droit dans l'enclos ; elles s'en vont dès qu'on ne
+  les regarde plus ; le pick-up repart par l'allée, retiré au bout de la rue quand on ne le voit plus. La nuit (le joueur dort), ça reste d'un coup.
+- **Il emballe derrière son comptoir** (2026-12-18, Benjamin : « le commerçant qui récupère les bêtes dans le carton, ça va pas du tout… derrière son
+  rayon, ils viennent emballer… et les mettre en rayon ») : pour toute livraison (la tienne ou celle des Hill), Sam va à la **table d'emballage**
+  contre le mur du fond, les barquettes de la marque s'y posent une à une, puis il prend sa caisse et va les mettre en rayon.
+- Essai : fenêtre « Négocier : en direct » : l'état de la vitrine, « Vider de 4 », « Les Hill livrent », « Un client maintenant »,
+  « Sam la remplit avec TA viande » ; son maximum caché y est écrit.
+
+## Son poids minimum et sa grosse commande (2026-12-17, prix validés par Benjamin : « oui les prix me vont »)
+
+**La grosse commande n'est plus proposée** (2026-12-17, Benjamin : « je veux seulement 1 bouton pour la négo, pas 2 ») : sa réponse est retirée du
+dialogue de Sam ; le code (`PeutGrosse`, `negocier_grosse`) reste, sans utilisation.
+
+- **500 kg par bête, à chaque livraison** (`poidsMin`). Plus légère : pas comptée dans l'enclos, elle reste au joueur. Il le dit dans sa demande, la
+  carte du nombre de bêtes et l'objectif le rappellent. Il prend d'abord les plus légères de celles qui conviennent.
+- **Fidèle : une grosse commande EN PLUS**, au choix du joueur : sujet « Tu prends des bêtes plus lourdes ? » (grisé avant) ; 2 ou 3 bêtes d'au moins
+  620 kg (`poidsGrosse`, `betesGrosse` ; seul un taureau y arrive), 2 000 à 2 100 $ (`offreGrosse`), puis la même négociation. Chaque commande
+  garde sa patience ; une seule livraison à la fois.
+- Une bête « prête » = adulte ET assez lourde à l'échéance si elle mange à sa faim (`Bovin.PoidsPrevu`, herbe ou foin moyen) : mal nourrie, elle n'y sera pas.
+- Essai : bouton « LA GROSSE COMMANDE » et « +1 bête trop légère » dans la fenêtre « Négocier : en direct ».
+
+## Comment ça marche
+
+(Les points 3 à 5 décrivent l'ancien écran de cartes, remplacé le 2026-12-18 par « Marchander » ci-dessus.)
+
+1. **Le dialogue d'abord** (Benjamin : « il faut pas que ça lance direct le truc de négociation ») : on choisit « J'ai des bêtes à vendre. »
+   parmi ses sujets ; l'action « Négocier une vente avec lui » (catégorie Commerce, pour tout PNJ qui porte `NegociationCommercant`) ouvre l'écran.
+2. **Sa demande** : combien de bêtes, à quel prix, dans 3 jours. Sa 1re phrase laisse deviner ce qui compte pour lui : « Ma vitrine est vide »
+   (être livré vite), « J'ai un gros banquet » (plus de bêtes), « Les Hill viennent de baisser leurs prix » (le prix, rien d'autre).
+3. **L'offre** : prix, nombre, délai (1, 3 ou 7 jours). On ne promet que les bêtes qui seront prêtes.
+   Sous le nombre (2026-12-17) : « Prêtes maintenant : 35 », TOUTES les bêtes du joueur (vrai total, plus « 1 / 3 » : on croyait que + ajoutait des bêtes),  déjà adultes et au bon poids (`PretesMaintenant`), vert si le compte y est.
+   À droite de chaque délai : « 35 bêtes prêtes », toutes celles qui le seront à ce moment-là (âge et poids prévus) ; délai grisé si le compte n'y est pas,
+   « Accepter son offre » et « Proposer » aussi.
+   **Les jours sont ceux de l'horloge du jeu** (Benjamin : « est-ce que c'est les 5 minutes du jeu ou les 5 minutes réelles ? ») : « demain » =
+   demain avant 18:00 (`heureLimite`, sur Sam). L'objectif dit l'heure limite (« avant demain 18:00, pour gagner 3 150 $ »), jamais un compte
+   à rebours.
+   **Son maximum** (2026-12-17, validé par Benjamin : refus, pas de prix réduit ; avant, 12 bêtes passaient pour 4 demandées) : Sam prend sa
+   demande +1, ou +3 s'il veut plus de bêtes ; abattoir et supermarché +2 / +5 (`betesEnPlusAutrement`, `betesEnPlusMax`). Au-dessus, il dit son
+   maximum (« lui : 4 à 5 » ensuite, le + s'y arrête) et ça ne coûte pas d'essai.
+4. **Il refuse** : chaque refus coûte un essai. Au plus bas il dit qu'il reste à son prix parce qu'il ne connaît pas encore assez le joueur (2026-12-17) ; plus il
+   est fidèle, plus il dit ce qui le gêne (tableau plus bas ; validé par Benjamin le 2026-12-16 : « c'est hyper facile de négocier alors qu'on
+   est personne »). Y répondre, c'est bien négocier.
+5. **Plus de patience** : un client ou un fidèle achète à son prix de départ ; les autres disent non.
+6. **Livrer avec le vrai jeu** (Benjamin : « base-toi sur le gameplay actuel : comment prendre les bêtes, comment les transporter ») : [E] sur la bête,
+   colonne d'actions « Faire suivre », le van (porte, place visée), puis l'**enclos de vente** du commerçant : on le vise, [E] ouvre la colonne (« Mettre Noiraude dans l'enclos »), [E] : la bête y va seule
+   (`Commerces.md`, `EnclosVente`).
+7. **L'enclos les compte** : l'objectif « Livrer 1/4 bêtes d'au moins 500 kg à la boucherie » suit ce qu'il y a dedans (une bête ressortie ne compte plus).
+8. **Payé à la fin, d'un coup** (Benjamin : « il touche l'argent une fois qu'il a réussi la mission ») : le compte y est, l'heure limite ne compte plus,
+   l'objectif devient « Retourner voir Sam » ; il dit « Elles sont toutes là. », on répond « Marché conclu. », il prend les bêtes et paye tout.
+   Le compte n'y est pas à la fin du délai : **rien n'est payé**, les bêtes restent au joueur dans l'enclos, la fidélité baisse.
+
+Une bête « prête » = adulte et assez lourde, ou qui le sera dans le délai (`MinutesAvantAdulte`, `PoidsPrevu`).
+Le compte suppose qu'on reste éveillé jusqu'à minuit : une nuit sautée ne fait pas grandir les bêtes (règle du jeu, `Systeme.md`).
+
+Fermer l'écran ([E], Échap) ne remet rien à zéro : la même demande et la même patience attendent.
+
+## La fidélité
+
+| | Points |
+|---|---|
+| Accord, patience intacte | +1 |
+| Accord, patience entamée (ou son prix de départ après un refus) | +½ |
+| Son offre acceptée sans négocier | 0 |
+| Négociation ratée | −1 |
+| Livraison en retard | ce que la négociation avait donné est repris, et −1 |
+
+Niveaux : il te teste à 2, client à 6, fidèle à 12 (une avance de 3 au-dessus). Par niveau (FICTIF) :
+
+| | Il s'en fiche | Il te teste | Client | Fidèle |
+|---|---|---|---|---|
+| Son offre ($ par bête) | 1 000-1 100 | 1 050-1 150 | 1 100-1 200 | 1 150-1 250 |
+| **Essais** | 2 | 2 | 3 | 3 |
+| **1er refus** | compte | compte | gratuit* | gratuit* |
+| **Quand il refuse** | « Je reste à X $. Je ne te connais pas encore assez. » | ce qui le gêne, sans chiffre | exactement ce qu'il veut | pareil |
+| **Au plus, en plus par bête** | 50 $ | 100 $ | 200 $ | 400 $ |
+| Dont sans rien en échange | 0 | 0 | 60-100 | 150-250 |
+| Bêtes demandées | 3-4 | 4-5 | 5-6 | 6-7 |
+
+\* sauf prix exagéré (plus que son maximum). Le maximum s'obtient en lui donnant ce qui compte : pressé, livrer demain ; il en veut plus, 3 bêtes
+de plus (un tiers chacune) ; il ne regarde que le prix : il monte, au hasard, de la moitié à tout son maximum. Réglages : `humeurs` sur Sam.
+
+Simulé : en comprenant sa phrase et en demandant peu, fidèle en 13 ventes environ ; en proposant au hasard, 88 % de ventes perdues au premier
+niveau, jamais fidèle ; en acceptant toujours son offre, jamais fidèle non plus. Les − / + du prix vont de 10 en 10.
+
+## Le contrat d'un client fidèle (2026-12-17, à l'essai)
+
+Benjamin : « quand on a fidélisé un client, ça n'a plus de sens de négocier », « on pourrait fixer un prix et après c'est lui qui négocie »,
+« fixer son prix, nombre de bêtes par semaine ; faut trouver un bon rythme ». Code : `ContratCommercant` (la suite de `NegociationCommercant`),
+`MessagesContrat`. Chiffres FICTIFS.
+
+1. **Fidèle**, « J'ai des bêtes à vendre » ouvre la dernière négociation : le prix, les bêtes **par semaine**, et en **1, 2 ou 3 livraisons**. Son
+   propre écran (ci-dessous), mêmes règles (patience, maximum, ce qui compte pour lui : des livraisons fréquentes, plus de bêtes, ou le prix). On peut promettre plus
+   que ce qu'on a. Raté : rien de perdu, il en reparle le lendemain ; ce jour-là, on peut encore lui vendre comme avant.
+2. **Les jours sont fixes** : vendredi ; mardi et vendredi ; lundi, mercredi et vendredi, avant 18:00. La 1re au plus tôt après-demain. Chaque
+   livraison est un objectif ordinaire, payée à la livraison ; la suivante ne s'ouvre qu'une fois le jour de la précédente passé.
+3. **Il écrit au téléphone** à la 2e livraison, puis toutes les 2 ou 3 : environ 40 % de bêtes en plus, payées 100 à 200 $ de plus pièce (toute la
+   livraison), ou 40 % en moins. « Accepter » / « Refuser » dans la conversation ; sans réponse, rien ne change. Dire oui à « moins » : +½.
+4. **La fidélité** ne baisse que si une livraison manque (−1, il écrit) ; à l'heure +½, contrat signé +1. Sous « fidèle » : contrat rompu, il écrit.
+
+**Son prix maximum** (« il faut qu'il dise le max pour qu'on puisse négocier ») : un prix au-dessus, il donne son chiffre, et la feuille le garde
+(« il propose 1 200 $, 1 600 $ au plus », le + s'y arrête). Le refus coûte sa patience comme avant. Vaut aussi dans une vente normale, en paroles, dès
+qu'il « dit tout » (client, fidèle) ; avant, il reste sur son prix.
+
+**L'écran : une feuille à signer** (`MenuContrat`, « une autre interface pour comprendre que c'est important et que c'est un contrat ») : le papier à
+droite, le client en vrai à gauche, sa parole et sa patience dessous. Une fois d'accord, les valeurs ne bougent plus : **il signe, puis le joueur
+signe** (`NegociationCommercant.Signer`), et la feuille est tamponnée. Rien ne commence avant la signature du joueur ; fermée avant, la feuille
+l'attend, déjà signée par le client. **Le joueur trace sa signature lui-même** à la souris sur sa ligne dorée
+(« laisse le joueur signer », `SignatureALaMain`), puis « Recommencer » ou « Signer ». `SignatureDessinee` : celle du client, d'après le nom. `BoutonMaintenu` : − / + gardés appuyés vont vite.
+`MenuNegociation.Ouvrir` y mène tout seul.
+
+| | Bêtes par semaine | Au plus |
+|---|---|---|
+| Sam | 10-12 | +2, ou +4 s'il en veut plus |
+| Abattoir | 16-18 | +3 / +6 |
+| Supermarché | 24-28 | +3 / +6 |
+
+Une semaine = environ 80 min réelles (un jour : 11 à 12 min du réveil à minuit). Sous contrat : pas d'autre vente avec lui, ni de grosse commande.
+Essai : « TOUT LANCER : le contrat d'un client fidèle » (Sam fidèle, l'écran ouvert).
+**Pas sauvé** (comme toute la négociation). Plus tard, idées de Benjamin : automatiser les livraisons ; les Hill.
+
+## Le code
+
+- `ProblemeCommercant` (base : accepté, réglé, l'objectif ; sur le prefab du PNJ) et `ProblemeBetesMaigres` (Sam : `poidsMin`, il va à l'enclos et
+  en revient). Un autre problème = une classe de plus. Dialogue : `probleme_etat`, `probleme_accepter`, `probleme_regler`, @ProblemeDemande,
+  @ProblemeManque (`DialoguesProbleme`). Pas de `ProblemeCommercant` sur un PNJ : il négocie tout de suite.
+
+- `Negociation` : les règles d'une négociation (ni écran, ni scène). `NegociationCommercant` (sur le **prefab** du PNJ) : **tous les chiffres**
+  (inspecteur), la fidélité, la vente à livrer, le journal.
+- `MenuNegociation` : l'écran. Le vrai PNJ reste visible (la caméra se tourne vers lui, pas de flou) ; `SigneDeTete` : il dit oui ou non de la
+  tête, et baisse le front quand il s'agace (son visage ne change pas). Un seul petit bloc en bas (refait le 2026-12-16 : « le texte est
+  énorme ») ; tailles en **1600 × 900**, l'échelle du HUD des scènes générées (pas 1920 × 1080), textes de 15 à 20 comme le dialogue.
+- `DialoguesNegociation` : `nego_etat` (libre / attend / livre / retard), `negocier`, `negocier_grosse` (possible : `nego_grosse_possible`), `nego_conclure`, @NegoReste. Dialogue :
+  `NegocierSamMiller`.
+- La livraison est dans `NegociationCommercant` (`Compter`, `Conclure`, l'objectif) : rien de propre à l'essai.
+- L'essai seulement : `EssaiNegociation` (les bêtes de départ, l'heure de départ, la vitesse, les bêtes ne meurent pas de faim,
+  le journal de chaque bête). Les bêtes fictives de la 1re version : retirées (copie `Sauvegardes/Negociation-betes-fictives-2026-12-16/`).
+- `Editor/Outils/SceneEssaiNegociation.cs` : la scène `Scenes/Essais/NegociationBoucherie.unity`, Sam (`PnjEssai_SamMillerNego`), la fenêtre.
+
+## L'essai
+
+**Au départ, 8 bêtes pour tout essayer** (2026-12-17, Benjamin : « pour que je debug ») : 2 veaux, 5 bêtes de 505 à 540 kg, 1 trop légère (350 kg) ;
+`troupeauDebug` sur « Essai de la négociation ». Les autres bêtes s'ajoutent avec les boutons : plus
+rien ne s'ajoute tout seul quand Sam fait une demande (2026-12-17, Benjamin : « enlève l'ajout automatique »).
+**Deux granges côte à côte**, chacune avec sa brouette : foin moyen (jaune) et foin de qualité (vert).
+
+**Un seul pâturage** (niveau 2, 8 places) au sud de la rue depuis le 2026-12-16, avec le fumier (`Fumier.md`).
+« Outils et debug » > **TOUT LANCER : négocier avec la boucherie** (la scène se reconstruit la 1re fois). Fenêtre « Négocier : en direct » :
+passer à un niveau, ce qui compte pour lui, jusqu'où il irait, finir le délai, vitesse ×1 / ×3 / ×6. L'horloge
+tourne comme en jeu (un jour = 15 min) ; la maison au nord-ouest a un lit pour passer la nuit. Granges
+compactes pleines de foin et brouettes devant les pâturages ; l'eau de ton pâturage se remplit toute seule. Une bête de
+510 kg est déjà au pâturage au départ (Benjamin : « les chiffres on verra plus tard ») ; bouton « +1 bête assez lourde » pour en avoir une autre.
+Journal : `Logs/Tests/negociation_boucherie.txt`.
+
+## Les deux gros acheteurs (2026-12-17, à essayer)
+
+Benjamin : « un commerce qui demande plus de bêtes et un supermarché qui demande minimum 10 bêtes », « des pâturages avec des bêtes ».
+La scène fait 300 × 110 m ; tout est le long de la même rue, à l'est de Sam (`Editor/Outils/SceneEssaiCommerces.cs`).
+
+| | Bêtes demandées, par niveau de fidélité | Poids | Offre de départ | Enclos |
+|---|---|---|---|---|
+| Sam | 3-4 / 4-5 / 5-6 / 6-7 | 500 kg | 1 000 à 1 150 $ | 12 places |
+| Abattoir | 6-7 / 7-8 / 8-9 / 9-10 | 350 kg | 650 à 800 $ | 14 places |
+| Supermarché | 10-11 / 11-12 / 12-14 / 14-16 | 500 kg | 1 000 à 1 150 $ | 20 places |
+
+- L'abattoir comme commerce du milieu : choix de Claude (il est déjà dans le jeu), avec son seuil (350 kg) et son prix de mission 1★ (650 $) ; le
+  reste est FICTIF. Chiffres sur leurs prefabs (`PnjEssai_AbattoirNego`, `PnjEssai_SupermarcheNego`).
+- **Le supermarché paye le même prix par bête que Sam** (décidé par Benjamin le 2026-12-17 : « on garde le même prix ») : il rapporte plus parce qu'il en prend plus.
+- **Pas de problème à résoudre** pour eux (à trouver avec Benjamin), pas de grosse commande : ils négocient tout de suite.
+- **Plusieurs ventes en même temps** : un objectif par commerçant ; une bête promise à l'un n'est plus « prête » pour l'autre.
+- **Deux pâturages pleins** : 18 bêtes de 505 à 560 kg (niveau 4) et 12 de 360 à 470 kg (niveau 3) ; eau et foin s'y remplissent tout seuls,
+  pas de fumier. Le camion est garé à côté.
+- Fenêtre « Négocier : en direct » : un bouton par commerçant (John devant chez lui) ; les boutons du quai et du remplissage suivent celui choisi.
+
+## La progression avec les bêtes (2026-12-16, à essayer)
+
+« Outils et debug » > **TOUT LANCER : la progression avec les bêtes** : sa propre scène depuis le 2026-12-16
+(`Scenes/Essais/ProgressionBetes.unity`), la même que la négociation avec quatre pâturages au sud de la rue. Le 4e pâturage est celui de la
+négociation. Scène : `Editor/Outils/SceneProgressionBetes.cs` ; au Play : `EssaiProgressionBetes`.
+
+**Rangée comme un tableau** (2026-12-16, Benjamin : « plus explicite, qu'on comprenne avec l'évolution ») : une bande par étape (l'étape 1 à
+gauche depuis la rue), un grand panneau au bord de la rue (étape, « 3 → 8 bêtes », prix), puis trois rangées de couleur dans le même ordre,
+Bêtes, Foin, Eau, et le pâturage. Les objets se rangent d'après leur taille mesurée ; la pancarte est à côté de l'objet : prix et ce qu'il change.
+
+| | Étape 1 | Étape 2 | Étape 3 | Étape 4 |
+|---|---|---|---|---|
+| Bêtes | lasso | pick-up + van (2), cheval, selle | pick-up + grand van (4) | (rien de nouveau) |
+| Foin | grange, brouette ; petit râtelier | grange, brouette moyenne ; grand râtelier | grange, quad ; grand râtelier | grange, brouette de l'employé ; grand râtelier |
+| Eau | source, seau, bonbonne ; abreuvoir simple | source ; double | source, voiture citerne ; relié à la source | source, employé ; double + source |
+| Pâturage | niveau 1 (3 bêtes) | niveau 2 (8) | niveau 3 (12) | niveau 4 (18) |
+
+- Réserves à 40 % au départ, rien ne se remplit tout seul (dans la négociation seule, l'eau du 4e pâturage se remplit toujours). L'employé est
+  embauché, réglé et payé par l'essai. Lancée par la négociation, la scène ne peuple que le 4e pâturage.
+- Journal : `Logs/Tests/progression_betes.txt` (eau, foin, soif, faim toutes les 30 s ; réglage et activité de l'employé).
+
+## Livrer : à pied ou au quai (2026-12-17, à l'essai)
+
+Benjamin : mener les bêtes à pied « c'est pas fun », la livraison « n'est pas agréable surtout quand on a plus de bêtes ».
+- **Le quai** (`QuaiLivraison`, côté est de l'enclos de Sam, 28 m d'allée) : reculer la remorque vers lui : la barrière s'ouvre dès
+  10 m ; à moins de 3 m (2,2 m de côté, 35° au plus) elle est à quai, lampe verte ; les pneus l'arrêtent à la barrière (avant : zone trop
+  petite, la remorque la traversait). Arrêtée à côté : les écarts sont dans le journal. Bouton rouge du quai (ou celui du van) : les bêtes descendent droit dans l'enclos,
+  toutes ou une. On ne monte pas de bêtes à quai.
+- **À pied** : rien ne change (elles suivent, [E] sur l'enclos).
+- **Sam vient** (`ReceptionCommercant`) : il sort quand des bêtes arrivent à moins de 32 m de l'enclos ; le compte bon, il vient au joueur à
+  pied et ouvre son dialogue ; il paye là. Un son par bête comptée.
+- Debug : « Me mettre dans l'allée du quai, prêt à reculer ».
+
+**Essai de Benjamin (2026-12-17, abattoir, 8 bêtes en 2 voyages, 6 min 50)** : « pas encore convaincu sur le point de livraison ». Le journal dit :
+1er voyage déchargé dans un autre enclos que celui de l'abattoir (rien compté ; 4 bêtes à recharger, environ 2 min perdues) ; 4 arrêts sur 6 entre 6 et
+10 m du quai, barrière déjà ouverte ; à quai une seule vraie fois (bêtes comptées 22 s après). Codé ensuite : caméra et radar de recul (`Vehicules.md`),
+le poids dans la colonne (`Bovin.NomEtPoids`). Proposé, pas décidé : le nom de l'acheteur en grand sur son enclos.
+
+## Pas encore
+
+- **Rien n'est sauvé** (prototype ; dit à Benjamin) : problème réglé, fidélité, demande en cours et vente à livrer à sauver quand ça ira dans la vraie partie.
+- Pas relié à la renommée ni aux Hill.
+- Le van prend 2 bêtes : une demande de 6-7 bêtes (fidèle) = 3 ou 4 voyages. Mesuré le 2026-12-16 : 4 bêtes en 206 s. **À l'essai
+  (2026-12-17)** : remorques de 4, 8 et 12 places garées à l'ouest du pick-up, à accrocher en reculant ; fenêtre « Négocier : en direct » : un
+  bouton par taille (l'accroche tout de suite, l'autre retourne à sa place), et « La remplir tout de suite » (`EssaiNegociation.ChangerRemorque`, `RemplirRemorque`). Prix et vente : à décider.
+- Son enclos dans l'essai : 14 × 10 m, 12 places (le prefab `EnclosVente` n'en a que 5 : à agrandir pour la vraie partie). On ne promet pas plus
+  de bêtes que son enclos n'a de places.

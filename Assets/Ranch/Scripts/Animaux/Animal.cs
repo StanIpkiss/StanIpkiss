@@ -86,6 +86,7 @@ namespace Ranch
 
         // Effet sur la santé : ce que la bête mange, et depuis combien de minutes elle ne mange que ça.
         Nourriture dernierRepas;
+        protected Nourriture DernierRepas => dernierRepas;
         float minutesMemeNourriture;
 
         // À appeler quand elle mange : sa note compte dans la qualité, et la nourriture agit sur la santé.
@@ -125,6 +126,9 @@ namespace Ranch
             if (perdue && perte > 0f && detresse) detresse.Souffrir();
             return gain;
         }
+
+        // Elle souffre : on le voit et on l'entend (Detresse).
+        protected void MontrerDetresse() { if (detresse) detresse.Souffrir(); }
 
         // L'effet de ce qu'elle mange sur sa santé pendant « minutes ».
         float SanteNourriture(float minutes)

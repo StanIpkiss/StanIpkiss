@@ -126,6 +126,7 @@ namespace Ranch
             peutAgir = false;
             var charge = mains.Brouette ? mains.Brouette.Contenu : null;
             if (charge == null || charge.Vide) return "Il te faut la brouette pleine de nourriture";
+            if (charge.nourriture.PourLaTerre) return "La brouette contient du fumier";
             // un salarié a prévu de le remplir (2026-12-03, Benjamin)
             var employe = Employe.QuiFait(this);
             if (employe) return $"{employe.Nom} remplit ce râtelier";
@@ -144,6 +145,7 @@ namespace Ranch
         // Du foin déposé (brouette, remorque du quad) : les bêtes affamées accourent. Retourne ce qui est entré.
         public float Deposer(Nourriture nourriture, float quantite, float age)
         {
+            if (nourriture && nourriture.PourLaTerre) return 0f;
             float depose = contenu.Ajouter(nourriture, quantite, age, CapacitePlace);
             if (depose <= 0f) return 0f;
             brins.transform.SetPositionAndRotation(niveauFoin.position + Vector3.up * 0.3f, Quaternion.LookRotation(Vector3.up, Vector3.forward));

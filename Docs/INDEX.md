@@ -12,6 +12,9 @@ seulement ; l'ancienne version de chaque fiche est dans `Sauvegardes/Docs-avant-
 Une fiche décrit **l'état actuel** : pas de journal des essais (« avant… puis… ») ; on garde les décisions et refus de
 Benjamin, les pièges encore valables et ce qui reste à faire.
 
+**Game design** : [GameDesign.md](GameDesign.md) (en refonte ; cap du 2026-12-16 : devenir le plus gros fournisseur de la carte et prendre les parts des Hill)
+fait foi ; les anciennes fiches de design (clans, boucles, marché de la viande) ne sont plus forcément des règles.
+
 ## Les fiches
 
 | Fiche | Système | Dossier de scripts |
@@ -34,6 +37,8 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 | [Clans : gagner et perdre](ClansMecaniques.md) | CONCEPTION à décider avec Benjamin : ce que chaque clan tient, ce que le joueur gagne et perd par palier, faveurs, progression vers l'empire | — |
 | [Objets](Objets.md) | types d'objets, objets tenus (panier, sac, cigarette, lasso), pose des abreuvoirs/mangeoires | `Objets` |
 | [Animaux](Animaux.md) | bœufs (besoins, comportement, reproduction, évasion), poules, chien, bêtes sauvages | `Animaux` |
+| [Marquage au fer](Marquage.md) | prototype : le fer à marquer, son brasero, la marque du ranch sur la hanche (sauvée) | `Objets`, `Animaux` |
+| [Fumier](Fumier.md) | prototype : le fumier du pâturage, la santé des bêtes, la fourche, l'épandage sur l'herbe | `Paturage`, `Objets` |
 | [Chevaux](Chevaux.md) | monter, allures, sauts, animation calculée, obstacles, besoins, écurie et box | `Chevaux` |
 | [Peur](Peur.md) | les bruits qui font peur : `Bruits.Emettre` côté source, `IEntendBruits` côté bête ; réaction du cheval (`PeurCheval`), klaxon | `Animaux`, `Chevaux`, `Vehicules` |
 | [Mini-jeux](MiniJeux.md) | la liste des mini-jeux du ranch (eau, foin, œufs, graines, lavage), ce qui n'en est pas un (le lasso) | `Commun` |
@@ -59,8 +64,8 @@ Benjamin, les pièges encore valables et ce qui reste à faire.
 | [Les commandes d'œufs](Commandes.md) | 2026-12-03 : la ville commande des œufs (téléphone, appli « Commandes ») ; livrer avant l'heure ; renommée et 1 à 3 étoiles par client | `Economie`, `UI` |
 | [Les ventes par palier](VentesParPalier.md) | 2026-12-08 : le palier de renommée du joueur multiplie le prix de TOUT ce qu'il vend et fait la taille des missions (œufs, bêtes) ; `paliersDeVente` | `Commun`, `Economie`, `Commerces` |
 | [La boucle des clans](BoucleClans.md) | EN COURS (2026-12-03) : construire, vendre, défendre, sur la carte principale ; la patrouille des Hill devant Reed Feed (donner ses œufs ou se battre) ; la copie de la carte (permis, mairie, shérif) mise de côté | `Editor/Outils`, `Clans` |
-| [Marché de la viande](MarcheViande.md) | PROTOTYPE (2026-12-02) : la boucherie des Hill a un stock de viande (ferme vide), leur boucher paie selon le manque, ta boucherie vend ta viande et leur prend leurs clients, les Hill réagissent (offre, racket) ; scène d'essai | `Economie`, `Commerces` |
-| [Commerces possédés](CommercesPossedes.md) | PROTOTYPE (2026-11-29) : acheter un commerce : pancarte « À VENDRE », agent des Fox, signature à la souris, son nom sur la façade, la caisse ; scène d'essai | `Commerces`, `UI` |
+| [La boucherie indépendante](EconomieBoucherie.md) | PROTOTYPE (2026-12-11, Studio DEC-002 / DEC-003) : l'habitant a faim et vient acheter au rayon, le boucher appelle l'éleveur quand le rayon se vide ; le stock se voit sur le rayon, l'argent passe de main en main ; elle ne s'achète pas ; scène d'essai | `Economie` |
+| [Négocier avec un commerçant](NegociationBoucherie.md) | 2026-12-16, prototype : l'écran de négociation (prix, nombre de bêtes, délai, patience), la fidélité du commerçant, la livraison ; scène d'essai avec les vraies bêtes, le pick-up et le van | `Economie`, `UI` |
 | [Vehicules](Vehicules.md) | conduite, pick-up et benne, remorque à bétail, quad | `Vehicules` |
 | [Systeme](Systeme.md) | horloge et heure, jour/nuit, pause, sauvegarde (ce qui est sauvé ou non) | `Systeme` |
 | [Playtest](Playtest.md) | suivi de partie pour les playtests du Bac à sable : argent, achats, ventes, temps (JSON + CSV) | `Systeme` |

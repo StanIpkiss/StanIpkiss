@@ -87,7 +87,7 @@ namespace Ranch
         public void Toucher() => Version++;
 
         // Le nom d'un PNJ : celui de sa fiche (ApparencePnj sous lui), sinon le nom de l'objet. Pour tous les systèmes (journaux, sous-titres,
-        // cible visée, employés) ; avant l'audit du 2026-12-02, c'était CommerceAVendre.NomPnj (le combat dépendait des commerces).
+        // cible visée, employés).
         public static string NomDe(Transform pnj)
         {
             var apparence = pnj.GetComponentInChildren<ApparencePnj>();

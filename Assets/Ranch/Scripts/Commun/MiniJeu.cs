@@ -54,7 +54,7 @@ namespace Ranch
         Transform cameraJoueur;
         Vector3 cameraPositionLocale;
         Quaternion cameraRotationLocale;
-        int frameEntree;
+        protected int frameEntree;
         float poidsCamera;
 
         protected virtual Transform Repere => repere ? repere : transform;

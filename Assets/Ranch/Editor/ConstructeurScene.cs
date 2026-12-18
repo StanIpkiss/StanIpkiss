@@ -208,7 +208,7 @@ namespace Ranch.Editeur
                     valeur: 2f, gain: 0.8f, EffetSante.Neutre, sante: 0f, conservation: 150f, encombrement: 1f),
                 // Élevée : rassasie beaucoup, prise de poids rapide ; s'abîme vite.
                 foinEleve = FicheNourriture("FoinEleve", TypeNourriture.Foin, QualiteNourriture.Elevee,
-                    valeur: 3f, gain: 2.4f, EffetSante.Neutre, sante: 0f, conservation: 50f, encombrement: 1f),
+                    valeur: 3f, gain: 1.8f, EffetSante.Neutre, sante: 0f, conservation: 50f, encombrement: 1f),
             };
         }
 
@@ -961,6 +961,32 @@ namespace Ranch.Editeur
             return t;
         }
 
+        // LE GRAND VAN (2026-12-16, Benjamin : « tous les transports possibles » ; annoncé le 2026-12-07 : « plus tard, un van plus grand pour
+        // emmener plus de bêtes ») : le même, deux fois plus long, 4 places (2 × 2), deux essieux. Blockout. Pas vendu dans le jeu.
+        const float GrandVanAvant = 4.2f, GrandVanArriere = -4.6f;
+
+        static GameObject PrefabGrandVan(Materiaux m) => PrefabRemorqueLongue(m, "GrandVan", GrandVanAvant, GrandVanArriere, 2, 2, 1.3f);
+
+        // (2026-12-17 : les 12 places sont un CAMION, ConstructeurCamionBetes)
+        // LA REMORQUE DE 8 PLACES (2026-12-17) : deux couloirs de quatre (17,6 m, 3,1 m de large). Blockout, vendue nulle part, seulement dans
+        // l'essai de la négociation.
+        static GameObject PrefabRemorque8(Materiaux m) => PrefabRemorqueLongue(m, "Remorque8", 11f, -6.6f, 4, 2, 2.1f);
+
+        // « timon » : de l'avant de la caisse à l'attache.
+        static GameObject PrefabRemorqueLongue(Materiaux m, string nom, float avant, float arriere, int rangs, int couloirs, float timon) => PrefabModele(nom, () =>
+        {
+            var racine = new GameObject(nom);
+            var t = racine.transform;
+            Bloc(PrimitiveType.Cube, "Timon", t, new Vector3(0f, 0.55f, avant + (timon - 0.25f) / 2f), new Vector3(0.12f, 0.1f, timon + 0.25f), m.metal, false);
+            var attache = Vide("Attache", t, new Vector3(0f, 0.55f, avant + timon));
+            racine.AddComponent<BoxCollider>();
+            var remorque = racine.AddComponent<Remorque>();
+            Lier(remorque, "attache", attache);
+            ConstruireCaisseVan(remorque, m.boisSombre, m.boisRatelier, m.metal, m.toitGrange, avant, arriere, rangs, couloirs);
+            Regler(remorque, "articulee", p => p.boolValue = true);
+            return t;
+        }, DossierVehicules);
+
         // ───── Le van à bêtes (2026-12-07, Benjamin : « tu peux transformer la remorque à bétail en van ») ─────
         // Blockout en attendant son modèle : plancher à 60 cm, 2 places côte à côte, parois pleines sur 1,6 m, une bande ouverte (on voit
         // les têtes), un toit à 2,4 m du plancher ; la porte arrière pivote en bas et descend en rampe jusqu'au sol (angle calculé). Repère :
@@ -971,30 +997,36 @@ namespace Ranch.Editeur
                     VanLongueurPorte = VanToit - VanPlancher;
         static readonly string[] PiecesVan = { "Plancher", "Paroi", "Montant", "Toit", "Separation", "PorteArriere", "PlaceBete", "Roue", "Ridelle", "Plateau", "CernePlace" };
 
-        static void ConstruireCaisseVan(Remorque remorque, Material plancher, Material paroi, Material metal, Material roues)
+        static void ConstruireCaisseVan(Remorque remorque, Material plancher, Material paroi, Material metal, Material roues,
+            float avant = VanAvant, float arriere = VanArriere, int rangs = 1, int couloirs = 2)
         {
+            float demiLargeur = VanDemiLargeur * couloirs / 2f;   // (des couloirs de 1,55 m)
             var t = remorque.transform;
-            float longueur = VanAvant + 0.1f - VanArriere, milieu = (VanAvant + 0.1f + VanArriere) / 2f;
-            Bloc(PrimitiveType.Cube, "Plancher", t, new Vector3(0f, VanPlancher - 0.05f, milieu), new Vector3(2f * VanDemiLargeur + 0.1f, 0.1f, longueur), plancher, false);
+            float longueur = avant + 0.1f - arriere, milieu = (avant + 0.1f + arriere) / 2f;
+            Bloc(PrimitiveType.Cube, "Plancher", t, new Vector3(0f, VanPlancher - 0.05f, milieu), new Vector3(2f * demiLargeur + 0.1f, 0.1f, longueur), plancher, false);
             foreach (float cote in new[] { -1f, 1f })
             {
                 // la paroi pleine, puis la bande ouverte entre deux montants, puis le toit
-                Bloc(PrimitiveType.Cube, "Paroi", t, new Vector3(cote * VanDemiLargeur, VanPlancher + VanPleine / 2f, milieu),
+                Bloc(PrimitiveType.Cube, "Paroi", t, new Vector3(cote * demiLargeur, VanPlancher + VanPleine / 2f, milieu),
                     new Vector3(0.08f, VanPleine, longueur), paroi);
-                foreach (float z in new[] { VanArriere + 0.04f, milieu, VanAvant + 0.06f })
-                    Bloc(PrimitiveType.Cube, "Montant", t, new Vector3(cote * VanDemiLargeur, (VanPlancher + VanPleine + VanToit) / 2f, z),
+                int travees = Mathf.Max(2, rangs);
+                for (int k = 0; k <= travees; k++)
+                    Bloc(PrimitiveType.Cube, "Montant", t, new Vector3(cote * demiLargeur, (VanPlancher + VanPleine + VanToit) / 2f, Mathf.Lerp(arriere + 0.04f, avant + 0.06f, k / (float)travees)),
                         new Vector3(0.1f, VanToit - (VanPlancher + VanPleine), 0.1f), metal, false);
-                Bloc(PrimitiveType.Cylinder, "Roue", t, new Vector3(cote * (VanDemiLargeur + 0.14f), 0.35f, 0f), new Vector3(0.7f, 0.1f, 0.7f), roues, false)
-                    .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                // (un essieu par rang de places, autour de l'origine)
+                for (int e = 0; e < rangs; e++)
+                    Bloc(PrimitiveType.Cylinder, "Roue", t, new Vector3(cote * (demiLargeur + 0.14f), 0.35f, (e - (rangs - 1) / 2f) * 0.85f), new Vector3(0.7f, 0.1f, 0.7f), roues, false)
+                        .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
             }
-            Bloc(PrimitiveType.Cube, "Paroi", t, new Vector3(0f, (VanPlancher + VanToit) / 2f, VanAvant + 0.05f), new Vector3(2f * VanDemiLargeur + 0.08f, VanToit - VanPlancher, 0.1f), paroi);
-            Bloc(PrimitiveType.Cube, "Toit", t, new Vector3(0f, VanToit + 0.04f, milieu), new Vector3(2f * VanDemiLargeur + 0.2f, 0.08f, longueur + 0.1f), metal);
-            // la barre entre les deux places (sans collider : la bête la traverse en marchant à sa place)
-            Bloc(PrimitiveType.Cube, "Separation", t, new Vector3(0f, VanPlancher + 1f, (VanArriere + 0.6f + VanAvant) / 2f), new Vector3(0.06f, 0.08f, VanAvant - VanArriere - 0.6f), metal, false);
+            Bloc(PrimitiveType.Cube, "Paroi", t, new Vector3(0f, (VanPlancher + VanToit) / 2f, avant + 0.05f), new Vector3(2f * demiLargeur + 0.08f, VanToit - VanPlancher, 0.1f), paroi);
+            Bloc(PrimitiveType.Cube, "Toit", t, new Vector3(0f, VanToit + 0.04f, milieu), new Vector3(2f * demiLargeur + 0.2f, 0.08f, longueur + 0.1f), metal);
+            // la barre entre deux couloirs (sans collider : la bête la traverse en marchant à sa place)
+            for (int k = 1; k < couloirs; k++)
+                Bloc(PrimitiveType.Cube, "Separation", t, new Vector3((k - couloirs / 2f) * VanDemiLargeur, VanPlancher + 1f, (arriere + 0.6f + avant) / 2f), new Vector3(0.06f, 0.08f, avant - arriere - 0.6f), metal, false);
 
             // la porte : pivot au bas de l'arrière ; fermée, le panneau monte (face intérieure sur la ligne du pivot) ; ouverte, c'est la rampe
-            var porte = Vide("PorteArriere", t, new Vector3(0f, VanPlancher, VanArriere));
-            Bloc(PrimitiveType.Cube, "Panneau", porte, new Vector3(0f, VanLongueurPorte / 2f, -0.04f), new Vector3(2f * VanDemiLargeur + 0.08f, VanLongueurPorte, 0.08f), paroi);
+            var porte = Vide("PorteArriere", t, new Vector3(0f, VanPlancher, arriere));
+            Bloc(PrimitiveType.Cube, "Panneau", porte, new Vector3(0f, VanLongueurPorte / 2f, -0.04f), new Vector3(2f * demiLargeur + 0.08f, VanLongueurPorte, 0.08f), paroi);
             float angle = 90f + Mathf.Asin(Mathf.Clamp01(VanPlancher / VanLongueurPorte)) * Mathf.Rad2Deg;
 
             // le plancher et le bas : le collider de la racine (le timon, les roues n'en ont pas)
@@ -1002,11 +1034,14 @@ namespace Ranch.Editeur
             if (corps)
             {
                 corps.center = new Vector3(0f, (VanPlancher + 0.25f) / 2f, milieu);
-                corps.size = new Vector3(2f * VanDemiLargeur, VanPlancher - 0.25f, longueur);
+                corps.size = new Vector3(2f * demiLargeur, VanPlancher - 0.25f, longueur);
             }
 
-            var places = new[] { Vide("PlaceBete", t, new Vector3(-VanDemiLargeur / 2f, VanPlancher, (VanArriere + VanAvant) / 2f)),
-                                 Vide("PlaceBete", t, new Vector3(VanDemiLargeur / 2f, VanPlancher, (VanArriere + VanAvant) / 2f)) };
+            // les places : couloir par couloir, le rang de l'avant d'abord
+            var places = new Transform[couloirs * rangs];
+            float longueurPlace = (avant - arriere) / rangs;
+            for (int i = 0; i < places.Length; i++)
+                places[i] = Vide("PlaceBete", t, new Vector3((i % couloirs - (couloirs - 1) / 2f) * VanDemiLargeur, VanPlancher, avant - longueurPlace * (i / couloirs + 0.5f)));
             Regler(remorque, "placesBetes", p =>
             {
                 p.arraySize = places.Length;
@@ -1015,7 +1050,7 @@ namespace Ranch.Editeur
             Lier(remorque, "porte", porte);
             Regler(remorque, "angleOuverture", p => p.floatValue = angle);
             Regler(remorque, "longueurPorte", p => p.floatValue = VanLongueurPorte);
-            Regler(remorque, "avantInterieur", p => p.floatValue = VanAvant);
+            Regler(remorque, "avantInterieur", p => p.floatValue = avant);
         }
 
         // Châssis, roues et (sauf le quad) cabine : le pick-up, celui de Beck, la voiture citerne.

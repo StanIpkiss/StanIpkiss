@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_HenryCole.asset ».
+title: Essai_HenryCole
+---
+<<oublier_cartes>>
+<<jump Essai_HenryCole__normal>>
+===
+title: Essai_HenryCole__normal
+---
+<<jump Essai_HenryCole_c6>>
+===
+title: Essai_HenryCole_c3
+---
+<<retenir_carte "Essai_HenryCole_c3">>
+Henry Cole: Bonjour. Je vais chercher de quoi manger. #qui:79c60ae9c168
+-> Bon appétit.
+    <<jump Essai_HenryCole_c5>>
+-> …
+    <<jump Essai_HenryCole_c4>>
+===
+title: Essai_HenryCole_c4
+---
+<<stop>>
+===
+title: Essai_HenryCole_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_HenryCole_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_HenryCole_c7>>
+<<else>>
+    <<jump Essai_HenryCole_c3>>
+<<endif>>
+===
+title: Essai_HenryCole_c7
+---
+<<retenir_carte "Essai_HenryCole_c7">>
+Henry Cole: Encore vous ? #qui:79c60ae9c168
+-> Je passais.
+    <<jump Essai_HenryCole_c9>>
+-> …
+    <<jump Essai_HenryCole_c8>>
+===
+title: Essai_HenryCole_c8
+---
+<<stop>>
+===
+title: Essai_HenryCole_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_HenryCole__fin
+---
+<<stop>>
+===

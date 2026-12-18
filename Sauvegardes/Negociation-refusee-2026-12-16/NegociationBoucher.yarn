@@ -1,0 +1,191 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/NegociationBoucher.asset ».
+title: NegociationBoucher
+---
+<<oublier_cartes>>
+<<jump NegociationBoucher__normal>>
+===
+title: NegociationBoucher__normal
+---
+<<jump NegociationBoucher_c2>>
+===
+title: NegociationBoucher_c1
+---
+<<stop>>
+===
+title: NegociationBoucher_c2
+---
+<<if nego_etat() == "hill">>
+    <<jump NegociationBoucher_c19>>
+<<elseif nego_etat() == "doit">>
+    <<jump NegociationBoucher_c20>>
+<<elseif nego_etat() == "tenu">>
+    <<jump NegociationBoucher_c21>>
+<<elseif nego_etat() == "tout">>
+    <<jump NegociationBoucher_c22>>
+<<elseif nego_etat() == "fache">>
+    <<jump NegociationBoucher_c24>>
+<<else>>
+    <<jump NegociationBoucher_c19>>
+<<endif>>
+===
+title: NegociationBoucher_c4
+---
+<<retenir_carte "NegociationBoucher_c4">>
+Sam Miller: Combien de bêtes par semaine ? #qui:8d1ac46da25d
+-> 2 bêtes.
+    <<jump NegociationBoucher_c6>>
+-> 4 bêtes.
+    <<jump NegociationBoucher_c7>>
+-> 6 bêtes.
+    <<jump NegociationBoucher_c8>>
+-> 8 bêtes.
+    <<jump NegociationBoucher_c9>>
+-> 10 bêtes. Tout ce qu'il vous faut.
+    <<jump NegociationBoucher_c10>>
+-> Laissez tomber.
+    <<jump NegociationBoucher_c1>>
+===
+title: NegociationBoucher_c5
+---
+<<retenir_carte "NegociationBoucher_c5">>
+Sam Miller: {nego_mot_quantite()} bêtes par semaine. À quel prix ? Les Hill me les vendent {nego_mot_prix_hill()} $. #qui:8d1ac46da25d
+-> {nego_mot_prix1()} $ la bête.
+    <<jump NegociationBoucher_c12>>
+-> {nego_mot_prix2()} $ la bête.
+    <<jump NegociationBoucher_c13>>
+-> {nego_mot_prix3()} $ la bête.
+    <<jump NegociationBoucher_c14>>
+-> {nego_mot_prix4()} $ la bête.
+    <<jump NegociationBoucher_c15>>
+-> Je change la quantité.
+    <<jump NegociationBoucher_c4>>
+===
+title: NegociationBoucher_c6
+---
+<<nego_quantite 2>>
+<<jump NegociationBoucher_c5>>
+===
+title: NegociationBoucher_c7
+---
+<<nego_quantite 4>>
+<<jump NegociationBoucher_c5>>
+===
+title: NegociationBoucher_c8
+---
+<<nego_quantite 6>>
+<<jump NegociationBoucher_c5>>
+===
+title: NegociationBoucher_c9
+---
+<<nego_quantite 8>>
+<<jump NegociationBoucher_c5>>
+===
+title: NegociationBoucher_c10
+---
+<<nego_quantite 10>>
+<<jump NegociationBoucher_c5>>
+===
+title: NegociationBoucher_c11
+---
+<<if nego_accepte()>>
+    <<jump NegociationBoucher_c16>>
+<<else>>
+    <<jump NegociationBoucher_c18>>
+<<endif>>
+===
+title: NegociationBoucher_c12
+---
+<<nego_prix 1>>
+<<jump NegociationBoucher_c11>>
+===
+title: NegociationBoucher_c13
+---
+<<nego_prix 2>>
+<<jump NegociationBoucher_c11>>
+===
+title: NegociationBoucher_c14
+---
+<<nego_prix 3>>
+<<jump NegociationBoucher_c11>>
+===
+title: NegociationBoucher_c15
+---
+<<nego_prix 4>>
+<<jump NegociationBoucher_c11>>
+===
+title: NegociationBoucher_c16
+---
+<<retenir_carte "NegociationBoucher_c16">>
+Sam Miller: {nego_mot_quantite()} bêtes par semaine, à {nego_mot_prix()} $. Ça me va. Mais si tu me plantes, je retourne chez les Hill. #qui:8d1ac46da25d
+-> Marché conclu.
+    <<jump NegociationBoucher_c17>>
+-> Attendez, je réfléchis.
+    <<jump NegociationBoucher_c4>>
+===
+title: NegociationBoucher_c17
+---
+<<nego_conclure>>
+<<jump NegociationBoucher_c1>>
+===
+title: NegociationBoucher_c18
+---
+<<retenir_carte "NegociationBoucher_c18">>
+Sam Miller: À {nego_mot_prix()} $, il m'en faut au moins {nego_mot_minimum()} par semaine. Sinon je garde les Hill. #qui:8d1ac46da25d
+-> Je change la quantité.
+    <<jump NegociationBoucher_c4>>
+-> Je change le prix.
+    <<jump NegociationBoucher_c5>>
+-> Tant pis.
+    <<jump NegociationBoucher_c1>>
+===
+title: NegociationBoucher_c19
+---
+<<retenir_carte "NegociationBoucher_c19">>
+Sam Miller: Les Hill me livrent {nego_mot_part_hill()} bêtes par semaine, à {nego_mot_prix_hill()} $ la bête. Qu'est-ce que tu veux ? #qui:8d1ac46da25d
+-> Je peux vous livrer, moi.
+    <<jump NegociationBoucher_c4>>
+-> Rien, merci.
+    <<jump NegociationBoucher_c1>>
+===
+title: NegociationBoucher_c20
+---
+<<retenir_carte "NegociationBoucher_c20">>
+Sam Miller: Il me manque encore {nego_mot_reste()} sur ce que tu m'as promis cette semaine. #qui:8d1ac46da25d
+-> Ça arrive.
+    <<jump NegociationBoucher_c1>>
+===
+title: NegociationBoucher_c21
+---
+<<retenir_carte "NegociationBoucher_c21">>
+Sam Miller: Le compte est bon. Les Hill m'en livrent encore {nego_mot_part_hill()} par semaine. #qui:8d1ac46da25d
+-> Je peux vous en livrer plus.
+    <<jump NegociationBoucher_c4>>
+-> À la semaine prochaine.
+    <<jump NegociationBoucher_c1>>
+===
+title: NegociationBoucher_c22
+---
+<<retenir_carte "NegociationBoucher_c22">>
+Sam Miller: Toutes mes bêtes viennent de chez toi, maintenant. Je n'ai plus besoin des Hill. #qui:8d1ac46da25d
+-> J'aimerais revoir le prix.
+    <<jump NegociationBoucher_c23>>
+-> À la semaine prochaine.
+    <<jump NegociationBoucher_c1>>
+===
+title: NegociationBoucher_c23
+---
+<<nego_quantite 10>>
+<<jump NegociationBoucher_c5>>
+===
+title: NegociationBoucher_c24
+---
+<<retenir_carte "NegociationBoucher_c24">>
+Sam Miller: Tu m'avais promis des bêtes, je ne les ai pas eues. Les Hill, eux, ils livrent. #qui:8d1ac46da25d
+-> Je comprends.
+    <<jump NegociationBoucher_c1>>
+===
+title: NegociationBoucher__fin
+---
+<<stop>>
+===

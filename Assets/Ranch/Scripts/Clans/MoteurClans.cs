@@ -8,16 +8,15 @@ namespace Ranch
     // « on construit le moteur des clans », étape 1). CHAQUE JOUR, POUR CHAQUE CLAN (Hill, Reed, Fox), à une heure au hasard de la journée
     // (`heuresVolBetes`, comme les vols des Hill), un tirage : t'attaque-t-il aujourd'hui ?
     //  - CE QUI DÉCIDE (validé : « respect + taille ») : ce qu'il pense de toi (son palier : ennemi, mal vu, inconnu, apprécié ; ton ALLIÉ
-    //    ne t'attaque jamais) × ta TAILLE (troupeau, terrains, commerces : petit, ×`chanceQuandPetit` ; gros, ×1) × ta RENOMMÉE qui le fait
+    //    ne t'attaque jamais) × ta TAILLE (troupeau, terrains : petit, ×`chanceQuandPetit` ; gros, ×1) × ta RENOMMÉE qui le fait
     //    hésiter (−`dissuasionRenommee` à 100) ; les Hill tes alliés te PROTÈGENT (les autres × `protectionHill`) ; jamais deux attaques du
     //    même clan à moins de `joursEntreAttaquesClan` jours.
-    //  - COMMENT IL ATTAQUE (les attaques qui existent ; validé) : les Hill VOLENT tes bêtes (VolsDesHill, dont ce moteur reprend le tirage
-    //    quotidien ; les saisies de la banque restent là-bas) ou RACKETTENT ta boutique de leur quartier (RacketClan) ; les Reed rackettent
-    //    (l'attaque de tes employés sur la route : étape 3) ; les Fox font monter ce que paient tes commerces (étape 2, `LancerHausseFox`).
+    //  - COMMENT IL ATTAQUE : les Hill VOLENT tes bêtes (VolsDesHill, dont ce moteur reprend le tirage quotidien ; les saisies de la banque
+    //    restent là-bas). Les Reed et les Fox n'ont pas d'attaque à eux pour l'instant : le racket des boutiques et la hausse des
+    //    fournisseurs sont partis avec les commerces à acheter (2026-12-16).
     // Posé tout seul dans les scènes de la dette (la carte principale), comme VolsDesHill. Journal : Logs/Tests/moteur_clans.txt.
-    // Sauvé : Sauvegarde.Partie.moteurClans (le jour de la dernière attaque et du dernier tirage, par clan ; le dernier jour de la hausse des Fox).
-    // (audit 2026-12-02) La hausse des Fox passe aux commerces par MenacesCommerce (IHausseFournisseurs) : le commerce ne connaît pas les clans.
-    public class MoteurClans : MonoBehaviour, IHausseFournisseurs
+    // Sauvé : Sauvegarde.Partie.moteurClans (le jour de la dernière attaque et du dernier tirage, par clan).
+    public class MoteurClans : MonoBehaviour
     {
         static MoteurClans instance;
         public static MoteurClans Instance => instance;
@@ -55,12 +54,10 @@ namespace Ranch
         {
             if (instance && instance != this) { Destroy(this); return; }
             instance = this;
-            MenacesCommerce.DonnerHausse(this);
         }
 
         void OnDestroy()
         {
-            MenacesCommerce.RetirerHausse(this);
             if (instance == this) instance = null;
             journal?.Dispose();
             journal = null;
@@ -114,19 +111,16 @@ namespace Ranch
             return Mathf.Clamp01(chance);
         }
 
-        // Ta taille (0 à 1) : ton troupeau, tes terrains, tes commerces.
+        // Ta taille (0 à 1) : ton troupeau, tes terrains.
         public static float Taille(out string detail)
         {
             var r = R;
             int troupeau = 0;
             foreach (var b in Bovin.Toutes) if (b && b.Paturage && !b.Sauvage) troupeau++;
             int terrains = ZoneRanch.DuJoueurToutes().Count;
-            int commerces = 0;
-            foreach (var c in CommerceAVendre.Tous) if (c && c.Achete) commerces++;
-            detail = $"{troupeau} bête(s), {terrains} terrain(s), {commerces} commerce(s)";
+            detail = $"{troupeau} bête(s), {terrains} terrain(s)";
             if (!r) return 0f;
-            return Mathf.Clamp01(Mathf.Min(1f, troupeau / (float)r.tailleTroupeauRef) * 0.5f + Mathf.Min(1f, terrains / (float)r.tailleTerrainsRef) * 0.25f
-                                 + Mathf.Min(1f, commerces / (float)r.tailleCommercesRef) * 0.25f);
+            return Mathf.Clamp01(Mathf.Min(1f, troupeau / (float)r.tailleTroupeauRef) * 0.5f + Mathf.Min(1f, terrains / (float)r.tailleTerrainsRef) * 0.25f);
         }
 
         static string NomPalier(Palier p) => p switch
@@ -174,75 +168,12 @@ namespace Ranch
                 if (vols && vols.PeutVoler(out pv)) possibles.Add(("vol de bêtes", () => vols.LancerVolDuMoteur()));
                 else pourquoiPas += $"vol : {pv} ; ";
             }
-            if (clan == Clan.Hill || clan == Clan.Reed)
-            {
-                bool racketPossible = false;
-                foreach (var r in RacketClan.Tous)
-                {
-                    if (!r || r.Clan != clan || !r.Commerce || !r.Commerce.Achete) continue;
-                    if (!r.AuCalme) continue;
-                    var racket = r;
-                    possibles.Add(($"racket de « {r.Commerce.nomCommerce} »", () => { racket.Lancer(); return null; }));
-                    racketPossible = true;
-                    break;
-                }
-                if (!racketPossible) pourquoiPas += "racket : aucune de tes boutiques dans son quartier ; ";
-            }
-            if (clan == Clan.Fox)
-            {
-                // un commerce sans personne au comptoir ne vend rien, donc n'achète rien à ses fournisseurs : rien à viser
-                bool unQuiTourne = false, unAchete = false;
-                foreach (var c in CommerceAVendre.Tous)
-                {
-                    if (!c || !c.Achete) continue;
-                    unAchete = true;
-                    if (c.RecetteParSemaine > 0) { unQuiTourne = true; break; }
-                }
-                if (unQuiTourne) possibles.Add(("hausse des fournisseurs", LancerHausseFox));
-                else pourquoiPas += unAchete ? "hausse : aucun de tes commerces n'a d'employé à son poste (il ne vend rien) ; " : "hausse : tu n'as aucun commerce ; ";
-            }
+            else pourquoiPas = "aucune attaque à lui pour l'instant";   // (le racket des boutiques et la hausse des Fox : retirés avec les commerces, 2026-12-16)
             if (possibles.Count == 0) return $"il voulait t'attaquer, mais n'a rien à viser ({pourquoiPas.TrimEnd(' ', ';')})";
             var choix = possibles[Random.Range(0, possibles.Count)];
             string refus = choix.lancer();
             return refus == null ? $"ATTAQUE : {choix.nom}" : $"il voulait t'attaquer ({choix.nom}), mais : {refus}";
         }
-
-        // ───── l'attaque des FOX (étape 2, validé : « ils font monter ce que paient tes commerces ») : leurs fournisseurs augmentent ;
-        // pendant `joursHausseFox` jours, chaque commerce à toi paie en plus `hausseFoxFournisseurs` de sa recette (pris sur ce qui entre
-        // dans la caisse ; montré au PC de la boutique, « Hausse des Fox ») ; un de tes commerçants te l'écrit. Une nouvelle attaque
-        // pendant la hausse la prolonge. ─────
-
-        int jourFinHausseFox = -1; // le dernier jour de la hausse (compris)
-
-        // La part de la recette que tes commerces paient en plus aujourd'hui (0 : pas de hausse).
-        public static float HausseFox => instance && R && Temps.JourActuel <= instance.jourFinHausseFox ? R.hausseFoxFournisseurs : 0f;
-        // (IHausseFournisseurs) ce que les commerces lisent (MenacesCommerce.HausseFournisseurs)
-        public float PartHausse => HausseFox;
-        public static int JourFinHausseFox => instance ? instance.jourFinHausseFox : -1;
-
-        string LancerHausseFox()
-        {
-            int jour = temps ? temps.Jour : Temps.JourActuel;
-            jourFinHausseFox = jour + Mathf.Max(1, R.joursHausseFox) - 1;
-            int pct = Mathf.RoundToInt(R.hausseFoxFournisseurs * 100f);
-            // un de tes commerçants te prévient (le premier à son poste)
-            foreach (var c in CommerceAVendre.Tous)
-            {
-                if (!c || !c.Achete) continue;
-                foreach (var e in c.Equipe)
-                    if (e.AuPoste && !string.IsNullOrEmpty(e.nom))
-                    {
-                        MessagesBoutique.Envoyer(e.nom, "fournisseurs", Clan.Fox, pct);
-                        Noter($"Fox : hausse de {pct} % jusqu'au jour {jourFinHausseFox} ; {e.nom} ({c.nomCommerce}) te prévient");
-                        return null;
-                    }
-            }
-            Noter($"Fox : hausse de {pct} % jusqu'au jour {jourFinHausseFox} ; aucun commerçant pour te prévenir");
-            return null;
-        }
-
-        // L'essai : arrêter la hausse.
-        public static void ArreterHausseFox() { if (instance) instance.jourFinHausseFox = -1; }
 
         void Resultat(EtatClan e, string quoi)
         {
@@ -257,7 +188,6 @@ namespace Ranch
             if (!instance) return null;
             var v = new List<int>();
             foreach (var e in instance.etats) { v.Add(e.derniereAttaque); v.Add(e.dernierTirage); }
-            v.Add(instance.jourFinHausseFox);
             return v.ToArray();
         }
 
@@ -269,9 +199,6 @@ namespace Ranch
                 instance.etats[i].derniereAttaque = valeurs[2 * i];
                 instance.etats[i].dernierTirage = valeurs[2 * i + 1];
             }
-            // la hausse des Fox (absente d'une partie d'avant l'étape 2 : pas de hausse)
-            int iHausse = 2 * instance.etats.Length;
-            instance.jourFinHausseFox = valeurs.Length > iHausse ? valeurs[iHausse] : -1;
         }
 
         // ───── le journal (éditeur) : Logs/Tests/moteur_clans.txt ─────

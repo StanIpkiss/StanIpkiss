@@ -3,7 +3,7 @@
 Dossier : `Assets/Ranch/Scripts/Foin/` (`Nourriture` (+ `Lot`), `Grange`, `Fournisseur`, `MiniJeuFourche`, `Brouette`,
 `IReceptacleFoin`, `SonsFoin`). Fiches : `Assets/Ranch/Nourritures/` (Herbe, FoinFaible, FoinMoyen, FoinEleve, Graines).
 Prefabs : Ferme/Grange, Ferme/GrangeCompacte, Objets/Brouette. Le tas du fournisseur est construit dans la scène.
-Relu le 2026-12-07 (le foin acheté va au stock du PC, puis dans une grange) ; 2026-12-04 (grange compacte vendue chez Reed ; la grange de Reed manquait : modèle cherché dans les enfants du prefab ; la brouette sauvée est recréée au chargement) ; 2026-12-02 (audit : la grange achetée porte `GrangeAchetee`, voir `Ferme.md` « Bâtiments achetés ») ; 2026-11-29 (foin vendu chez Reed Feed, livré dans la grange du joueur : `Commerces.md`) ; avant : 2026-10-16.
+Relu le 2026-12-17 (foin de qualité en vente chez Reed, préféré à l'herbe ; à essayer) ; 2026-12-07 (le foin acheté va au stock du PC, puis dans une grange) ; 2026-12-04 (grange compacte vendue chez Reed ; la grange de Reed manquait : modèle cherché dans les enfants du prefab ; la brouette sauvée est recréée au chargement) ; 2026-12-02 (audit : la grange achetée porte `GrangeAchetee`, voir `Ferme.md` « Bâtiments achetés ») ; 2026-11-29 (foin vendu chez Reed Feed, livré dans la grange du joueur : `Commerces.md`) ; avant : 2026-10-16.
 
 ## Nourriture — une fiche par nourriture (ScriptableObject, Create > Ranch > Nourriture)
 
@@ -15,7 +15,11 @@ Relu le 2026-12-07 (le foin acheté va au stock du PC, puis dans une grange) ; 2
 - `Nom` (« foin faible », « graines de qualité »…), `CouleurDebug` (gris, jaune, vert : la teinte du foin visible).
 - Principe : aucune qualité n'est toujours la meilleure. Valeurs de départ (créées une fois par le générateur, jamais
   réécrites) : Herbe (2 ; 0,8), FoinFaible (1 ; 0,3 ; négatif à la longue ; se garde 400 min), FoinMoyen (2 ; 0,8 ;
-  150 min), FoinEleve (3 ; 2,4 ; 50 min). Graines : créée par `ConstructeurGraines`.
+  150 min), FoinEleve (3 ; 1,8 ; 50 min). Graines : créée par `ConstructeurGraines`.
+
+**Foin de qualité (2026-12-17, Benjamin : « ajouter du foin moyen et du foin de qualité »)** : chez Reed, à côté du moyen (`foinQualiteVendu`,
+`prixStockFoinQualite` 30 $, trois fois le moyen à 10 $ ; 200 $ refusé par Benjamin : « beaucoup trop cher »). Prise de poids × 1,5 (2026-12-17, son choix ; avant × 2), se garde 50 min. Les bêtes le mangent AVANT l'herbe
+(`Paturage.MeilleurQueLHerbe`) ; le moyen, seulement quand l'herbe est finie (règle confirmée par Benjamin le 2026-12-17 : « on la garde »). Une grange ou un râtelier ne garde qu'un foin à la fois.
 
 ## Lot — le contenu d'un contenant
 
@@ -94,6 +98,8 @@ grange → râtelier avec sa brouette.
   après en être sortie, elle s'y gare toute seule (`rayonGarageAuto`). La roue tourne avec la distance.
 - (2026-12-04) Se gare aussi à la place de **n'importe quelle grange** de la scène (`Grange.Toutes`, `EmplacementBrouette`) : une grange
   posée au PC et une brouette achetée (prefab : `emplacements` vide) ne se connaissaient pas, la brouette ne se garait pas.
+- (2026-12-17) Déjà à sa place au lancement : reconnue garée à son `Start` (à son `Awake`, la grange n'était pas encore connue : il fallait la
+  reprendre et la reposer).
 - Employé : `PrendrePar(employe)` / `LacherPar(employe, pos, rot)`, `Employe`, `PousseeParLeJoueur`.
 - `Recaler()` (la grange a été déplacée au PC), `PoserA`, `Copier(moyenne)` (achats), liste `Toutes`.
 - Prix : `prixBrouette`, `prixBrouetteMoyenne`.

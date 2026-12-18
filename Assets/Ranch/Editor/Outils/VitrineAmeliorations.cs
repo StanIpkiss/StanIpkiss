@@ -271,7 +271,7 @@ namespace Ranch.Editeur
         const float LargeurPancarte = 1.9f;
 
         // Une pancarte sur son poteau, tournée vers le sud : le nom, et une ligne (prix, contenance).
-        static void PancarteVitrine(Materiaux m, float x, float z, float echelle, string nom, string detail)
+        static Transform PancarteVitrine(Materiaux m, float x, float z, float echelle, string nom, string detail)
         {
             var racine = new GameObject($"Pancarte {nom}").transform;
             racine.position = new Vector3(x, 0f, z);
@@ -281,10 +281,11 @@ namespace Ranch.Editeur
             TexteVitrine(racine, nom, new Vector3(0f, 0.66f, -0.005f), new Vector2(LargeurPancarte - 0.25f, 0.22f), 2.2f, StyleRanch.CremeClair, true);
             if (!string.IsNullOrEmpty(detail))
                 TexteVitrine(racine, detail, new Vector3(0f, 0.43f, -0.005f), new Vector2(LargeurPancarte - 0.25f, 0.17f), 1.6f, StyleRanch.Creme, false);
+            return racine;
         }
 
         // Le nom d'une famille, en grand, sur deux poteaux.
-        static void TitreVitrine(Materiaux m, float x, float z, float hauteur, string nom)
+        static Transform TitreVitrine(Materiaux m, float x, float z, float hauteur, string nom)
         {
             var racine = new GameObject($"Titre {nom}").transform;
             racine.position = new Vector3(x, 0f, z);
@@ -293,6 +294,7 @@ namespace Ranch.Editeur
                 Bloc(PrimitiveType.Cube, "Poteau", racine, new Vector3(cote * (largeur / 2f - 0.15f), hauteur / 2f, 0.05f), new Vector3(0.1f, hauteur, 0.06f), m.boisSombre, false);
             Bloc(PrimitiveType.Cube, "Planche", racine, new Vector3(0f, hauteur, 0.03f), new Vector3(largeur, 0.6f, 0.04f), m.boisSombre, false);
             TexteVitrine(racine, nom, new Vector3(0f, hauteur, -0.005f), new Vector2(largeur - 0.3f, 0.5f), 4f, StyleRanch.CremeClair, true);
+            return racine;
         }
 
         static void TexteVitrine(Transform parent, string contenu, Vector3 position, Vector2 taille, float tailleMax, Color couleur, bool titre)

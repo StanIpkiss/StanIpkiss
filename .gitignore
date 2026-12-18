@@ -75,3 +75,7 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 Captures/
+
+# Données d'occlusion calculées par Unity (179 Mo pour la carte principale : trop gros pour GitHub ; recréées au calcul de l'occlusion)
+/[Aa]ssets/**/OcclusionCullingData.asset
+/[Aa]ssets/**/OcclusionCullingData.asset.meta

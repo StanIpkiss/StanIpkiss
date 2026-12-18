@@ -81,7 +81,7 @@ namespace Ranch
 
         static readonly List<Pistolet> tous = new List<Pistolet>();
         public static IReadOnlyList<Pistolet> Tous => tous;
-        // Le dernier tir du joueur : quand, et d'où (le racket : un tir près d'eux, c'est la fusillade ; 2026-11-30).
+        // Le dernier tir du joueur : quand, et d'où (2026-11-30).
         public static float DernierTir { get; private set; } = -100f;
         public static Vector3 OuDernierTir { get; private set; }
 

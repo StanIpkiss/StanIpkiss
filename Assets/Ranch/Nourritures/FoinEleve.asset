@@ -15,7 +15,7 @@ MonoBehaviour:
   type: 1
   qualite: 2
   valeurNutritive: 3
-  gainPoids: 2.4
+  gainPoids: 1.8
   effetSante: 1
   santeParMinute: 0
   minutesAvantEffetNegatif: 20

@@ -119,7 +119,7 @@ namespace Ranch
             vie.Garde = false;
             if (vie.EstKO) return;
             // (2026-11-30) il tient une arme (ArmePnj) : il encaisse, mais ne part ni aux poings ni en courant ; c'est celui qui le
-            // commande (le racket) qui décide
+            // commande qui décide
             if (ArmePnj.Tient(transform)) return;
             // une balle : on ne charge pas un homme armé à mains nues ; il fuit (sauf ceux qui ne fuient jamais)
             if (arme && !NeFuitPas && etatActuel == Etat.Combat) { Fuir(frappeur); return; }
@@ -251,21 +251,6 @@ namespace Ranch
             enGarde = false;
             PrendreCorps();
             Jouer(EtatDeplacement, 0.2f);
-            // (2026-11-30, Benjamin : « l'employé s'en va, ce n'est pas bon : il faut qu'il ait peur, mais qu'il reste dans le magasin ») :
-            // l'employé d'une boutique du joueur ne sort pas en courant : il recule d'un pas ou deux, face au danger, et reste à son poste
-            if (CommerceAVendre.EstEmployeDuJoueur(Corps ? Corps.transform : transform))
-            {
-                etat = "a peur : recule, reste dans la boutique";
-                Corps.Courir(false);
-                if (loinDe)
-                {
-                    var loin = Vector3.ProjectOnPlane(transform.position - loinDe.position, Vector3.up);
-                    if (loin.sqrMagnitude < 0.0001f) loin = -transform.forward;
-                    Corps.AllerA(transform.position + loin.normalized * 1.4f, -loin);   // deux pas en arrière, puis face au danger
-                }
-                Debug.Log($"Ranch : {name} (employé du joueur) a peur : il recule et reste dans la boutique.");
-                return;
-            }
             var dir = Vector3.ProjectOnPlane(transform.position - (loinDe ? loinDe.position : transform.position - transform.forward), Vector3.up).normalized;
             var p = QuartierResidentiel.AuSol(transform.position + dir * 15f, transform.position.y);
             Corps.Courir(true);

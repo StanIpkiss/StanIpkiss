@@ -1,0 +1,167 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_CarlVance.asset ».
+title: Essai_CarlVance
+---
+<<oublier_cartes>>
+<<jump Essai_CarlVance__normal>>
+===
+title: Essai_CarlVance__normal
+---
+<<jump Essai_CarlVance_c33>>
+===
+title: Essai_CarlVance_c3
+---
+<<retenir_carte "Essai_CarlVance_c3">>
+Carl Vance: Tu parles au chef, pas à moi. #qui:ef70511ce074
+-> D'accord.
+    <<jump Essai_CarlVance_c5>>
+-> …
+    <<jump Essai_CarlVance_c4>>
+===
+title: Essai_CarlVance_c4
+---
+<<stop>>
+===
+title: Essai_CarlVance_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_CarlVance_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_CarlVance_c7>>
+<<else>>
+    <<jump Essai_CarlVance_c3>>
+<<endif>>
+===
+title: Essai_CarlVance_c7
+---
+<<retenir_carte "Essai_CarlVance_c7">>
+Carl Vance: Quoi encore ? #qui:ef70511ce074
+-> Rien.
+    <<jump Essai_CarlVance_c9>>
+-> …
+    <<jump Essai_CarlVance_c8>>
+===
+title: Essai_CarlVance_c8
+---
+<<stop>>
+===
+title: Essai_CarlVance_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_CarlVance_c18
+---
+<<if racket_demande()>>
+    <<jump Essai_CarlVance_c19>>
+<<else>>
+    <<jump Essai_CarlVance_c6>>
+<<endif>>
+===
+title: Essai_CarlVance_c19
+---
+<<retenir_carte "Essai_CarlVance_c19">>
+Carl Vance: Ici, c'est la ville des Hill. Tout le monde paie sa part : {part_racket()} $ par semaine. #qui:ef70511ce074
+-> Je paie. <<if racket_peut_payer()>> #visible:racket_demande
+    <<jump Essai_CarlVance_c22>>
+-> Sortez de ma boutique. #visible:racket_demande
+    <<jump Essai_CarlVance_c24>>
+-> Je ne paierai rien. #visible:racket_demande
+    <<jump Essai_CarlVance_c26>>
+===
+title: Essai_CarlVance_c20
+---
+<<stop>>
+===
+title: Essai_CarlVance_c21
+---
+Carl Vance: Voilà. C'était pas si dur. #qui:ef70511ce074
+<<jump Essai_CarlVance_c20>>
+===
+title: Essai_CarlVance_c22
+---
+<<racket_payer>>
+<<jump Essai_CarlVance_c21>>
+===
+title: Essai_CarlVance_c23
+---
+<<stop>>
+===
+title: Essai_CarlVance_c24
+---
+<<racket_tenir_tete>>
+<<jump Essai_CarlVance_c23>>
+===
+title: Essai_CarlVance_c25
+---
+<<stop>>
+===
+title: Essai_CarlVance_c26
+---
+<<racket_refuser>>
+<<jump Essai_CarlVance_c25>>
+===
+title: Essai_CarlVance_c27
+---
+<<if racket_recule()>>
+    <<jump Essai_CarlVance_c28>>
+<<else>>
+    <<jump Essai_CarlVance_c18>>
+<<endif>>
+===
+title: Essai_CarlVance_c28
+---
+<<retenir_carte "Essai_CarlVance_c28">>
+Carl Vance: D'accord… D'accord. On reviendra. #qui:ef70511ce074
+-> …
+    <<jump Essai_CarlVance_c29>>
+===
+title: Essai_CarlVance_c29
+---
+<<stop>>
+===
+title: Essai_CarlVance_c30
+---
+<<if racket_enerve()>>
+    <<jump Essai_CarlVance_c31>>
+<<else>>
+    <<jump Essai_CarlVance_c27>>
+<<endif>>
+===
+title: Essai_CarlVance_c31
+---
+<<retenir_carte "Essai_CarlVance_c31">>
+Carl Vance: T'aurais pas dû dire ça. #qui:ef70511ce074
+-> …
+    <<jump Essai_CarlVance_c32>>
+===
+title: Essai_CarlVance_c32
+---
+<<stop>>
+===
+title: Essai_CarlVance_c33
+---
+<<if racket_recule_arme()>>
+    <<jump Essai_CarlVance_c34>>
+<<else>>
+    <<jump Essai_CarlVance_c30>>
+<<endif>>
+===
+title: Essai_CarlVance_c34
+---
+<<retenir_carte "Essai_CarlVance_c34">>
+Carl Vance: Doucement… Doucement. On repassera quand ton patron sera là. #qui:ef70511ce074
+-> …
+    <<jump Essai_CarlVance_c35>>
+===
+title: Essai_CarlVance_c35
+---
+<<stop>>
+===
+title: Essai_CarlVance__fin
+---
+<<stop>>
+===

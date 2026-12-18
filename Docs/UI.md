@@ -67,7 +67,8 @@ Une **photo fixe** (Benjamin : pas une vidéo), tête et encolure de trois quart
 - `Viser(utilisable)` : sur ce qui est utilisable, le point du viseur (« Viseur ») est caché, seul un petit cercle reste (« CercleViseur »). `AfficherInvite(texte, peutAgir)` ne fait plus que ça (texte ignoré).
 - `AfficherConsigne(texte)` (en bas) : seulement le texte d'une séance du cheval (`Interaction`). `AfficherMessage(texte)` (en haut, 2 s en temps réel) : messages courts (refus, « Inventaire plein »).
 - **Retirés à la demande de Benjamin** : invite au centre, commandes en bas, ligne de l'objet tenu, fiche de la bête visée (l'état d'une bête se lisait dans la roue d'actions, supprimée le 2026-11-14). Les vieilles scènes gardent des objets « Invite », « EnMain », « Inspection » vides, inutilisés.
-- L'argent en continu.
+- Un geste à regarder pendant un dialogue : `MenuDialogue.Effacer()` à chaque image, le rectangle s'efface puis revient (2026-12-16, `RemiseArgent`).
+- L'argent en continu ; un gain : « +3 150 $ » en vert dessous (3 s) et le solde qui monte (2026-12-16 ; en $, plus en €). Une partie chargée n'est pas un gain (`Argent.Remplacements`).
 - `AfficherMonture(cheval)` : jauges rondes du cheval monté en bas à droite (`JaugesMonture`, créé par code ; voir `Chevaux.md`).
 - Masquer toute l'interface : `ReglagesRanch.masquerInterface` (aussi en Play), inversé par [F1] (`toucheMasquerInterface`) ; `InterfaceJeu.Masquer(true/false)` (un compteur) quand le jeu la cache un moment (pancarte lue, dialogue).
 
@@ -132,6 +133,9 @@ nom ; il choisit avec la molette ». Ses choix : seulement à partir de 2 action
 d'essai pour voir le rendu, puis le cheval ; validé, elle a remplacé la roue partout.
 - **En visant : seulement le viseur ; [E] OUVRE la colonne, la molette choisit, un 2e [E] fait l'action ; Échap ou regarder ailleurs la
   referme** (Benjamin : « E ouvre, molette, E valide » ; `Ouvrir()`, `Fermer()`, `Disponible`).
+- **La règle pour tous les objets (Benjamin, 2026-12-16)** : **clic gauche = utiliser ce qu'on tient** (seau, graines, panier, selle, tuyaux,
+  brouette pleine, fourche, objet à poser) ; **[E] = le monde**. Un objet à prendre (`IObjetInventaire`, tuyaux) ouvre la colonne même seul
+  (« Prendre la brouette »), [E] encore le prend. `Interaction.SePrend`, `SUtiliseAvecLObjetTenu`, `ClicObjet`. Un nouvel objet suit la règle.
 - À droite du viseur : la touche [E] (carré arrondi sombre, bord blanc) ; à sa droite la colonne des noms ; la ligne choisie reste en face de
   la touche (la colonne glisse), blanche et grasse sur une pastille sombre avec un trait or clair ; les autres s'effacent en s'éloignant ;
   grisée = impossible. Molette : suivante / précédente (son de survol) ; [E] : la touche s'enfonce, la pastille s'éclaire (clic ou refus).

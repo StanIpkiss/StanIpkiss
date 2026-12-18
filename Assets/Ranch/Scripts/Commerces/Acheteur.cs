@@ -230,7 +230,7 @@ namespace Ranch
             var e = Enclos;
             if (e) return e.Betes(mains);
             var liste = new System.Collections.Generic.List<Bovin>();
-            if (mains && mains.BeteMenee && APortee(mains.BeteMenee)) liste.Add(mains.BeteMenee);
+            if (mains) foreach (var menee in mains.BetesMenees) if (APortee(menee)) liste.Add(menee);
             if (remorque)
                 foreach (var bete in remorque.Betes)
                     if (bete && APortee(bete) && !liste.Contains(bete)) liste.Add(bete);
@@ -241,9 +241,9 @@ namespace Ranch
         protected virtual bool AvecFicheDeVente => true;
 
         // `prixChoisi` : le prix d'un palier choisi par le joueur dans le menu du boucher (2026-11-10) ; sinon (-1) son prix habituel.
-        // (2026-12-02, prototype du marché de la viande : Economie/MarcheViande) une bête vendue (l'acheteur, la bête encore là, le prix) ; et
-        // le facteur du marché sur le prix au kilo (la viande vaut plus quand la ville en manque ; 1 sans marché). L'acheteur ne connaît pas
-        // le marché : il s'inscrit ici.
+        // (2026-12-02) une bête vendue (l'acheteur, la bête encore là, le prix) ; et
+        // le facteur du marché sur le prix au kilo (1 s'il n'y en a pas ; BoucleClans : le jour où les Hill livrent). L'acheteur ne sait pas
+        // qui s'y inscrit.
         public static event System.Action<Acheteur, Bovin, int> BeteVendue;
         public static System.Func<Acheteur, float> FacteurMarche;
         // (2026-12-08, Docs/VentesParPalier.md) × le palier de renommée du joueur (`paliersDeVente`) : tous les acheteurs de bêtes (boucher,

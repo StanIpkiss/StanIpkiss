@@ -1,5 +1,13 @@
 # Les clans dans le jeu : ce que le joueur gagne et perd
 
+> **Game design en refonte (2026-12-11)** : la référence est maintenant [GameDesign.md](GameDesign.md). Ce qui suit n'est plus
+> forcément une règle ; les conflits connus sont listés au § 11 de GameDesign.md.
+>
+> **ABANDONNÉ le 2026-12-16 (Benjamin) : acheter, gérer et défendre des COMMERCES** : tout ce qui en parle ci-dessous (achat, signature,
+> local vide, personnel, racket des boutiques, employé armé, hausse des fournisseurs des Fox, « tes commerces vendent ta production »,
+> viande des Hill) n'est plus au programme, et son code est retiré. Le racket des PANIERS D'ŒUFS en ville (`BoucleClans.md`) reste.
+> **ABANDONNÉ aussi : devenir maire** (élections, conseil, votes). Le cap : devenir le plus gros fournisseur (`GameDesign.md`).
+
 ## ★ LE JEU — CE QUI EST VALIDÉ PAR BENJAMIN (2026-11-12) ★
 
 **Seul ce bloc fait foi.** Tout ce qui suit (à partir de « Décidé avec Benjamin ») est le BROUILLON de la discussion : des idées
@@ -302,7 +310,7 @@ progression est à trouver avec lui (en cours).
       Main Street ; ils ont besoin de **terres et de maisons**, donc ils rachètent les ranchs autour. (Pas choisis : l'argent qui finance,
       la vente des terres, l'export.)
     - **PROTOTYPE LANCÉ le même jour** (Benjamin : « fais le prototype, carte blanche ; je te dis honnêtement si ça marche ») : un seul
-      maillon, **la viande des Hill** → `Docs/MarcheViande.md` (stock, prix selon le manque, ta boucherie, offre et racket des Hill, leur
+      maillon, **la viande des Hill** (code et fiche retirés le 2026-12-16 ; stock, prix selon le manque, ta boucherie, offre et racket des Hill, leur
       force visible). Les Fox, les Reed, les zones et les visages : seulement si ce maillon marche.
     - **Les REED dans la chaîne (choisi)** : **ils réparent et équipent** : la casse, le matériel, les pièces, les véhicules d'occasion ;
       ils ont besoin que **les ranchs s'équipent**. (Pas choisis : nourrir les bêtes, transporter, fournir les bras.)
@@ -327,21 +335,14 @@ CHAQUE JOUR, POUR CHAQUE CLAN, comme `VolsDesHill` aujourd'hui pour les Hill (qu
 - **ÉTAPE 1 CODÉE le 2026-12-01 (compile, pas vue en jeu)** : `Scripts/Clans/MoteurClans.cs`, posé tout seul dans les scènes de la dette
   (la carte principale). Chaque jour, pour chaque clan, à une heure au hasard de `heuresVolBetes` : chance = son palier (`attaqueEnnemi`
   35 %, `attaqueMalVu` 22 %, `attaqueInconnu` 12 %, `attaqueApprecie` 4 %, allié 0) × ta taille (troupeau / `tailleTroupeauRef` 30 pour
-  moitié, terrains / 4 et commerces / 4 pour un quart chacun ; petit ×`chanceQuandPetit` 0,3 → gros ×1) × (1 − `dissuasionRenommee` 0,6 ×
+  moitié, terrains / 4 pour un quart (le dernier quart, les commerces, est parti le 2026-12-16 : la taille plafonne à 0,75) ; petit ×`chanceQuandPetit` 0,3 → gros ×1) × (1 − `dissuasionRenommee` 0,6 ×
   renommée / 100) ; Hill alliés : les autres × `protectionHill` 0,5 ; jamais deux attaques du même clan à moins de
   `joursEntreAttaquesClan` 2 jours (ReglagesRanch > Moteur des clans, PROPOSITIONS). Les attaques : Hill → vol de bêtes
-  (`VolsDesHill.LancerVolDuMoteur` ; VolsDesHill ne tire plus seul, ses saisies restent) ou racket de ta boutique de leur quartier ; Reed
-  → racket ; Fox → la hausse des fournisseurs (étape 2, ci-dessous). Sauvé (`Partie.moteurClans`). Journal `Logs/Tests/moteur_clans.txt`. Debug [F8] > **Clans** :
+  (`VolsDesHill.LancerVolDuMoteur` ; VolsDesHill ne tire plus seul, ses saisies restent). **Les Reed et les
+  Fox n'ont plus d'attaque** (le racket des boutiques et la hausse des fournisseurs sont retirés). Sauvé (`Partie.moteurClans`). Journal `Logs/Tests/moteur_clans.txt`. Debug [F8] > **Clans** :
   pour chaque clan son respect, sa chance du jour et pourquoi, l'heure du tirage, la dernière attaque, le dernier résultat ; « Respect
   ±30 », « Tirer maintenant », « Attaque maintenant ». Pas encore : le travail proposé par message quand il t'aime.
-- **ÉTAPE 2 CODÉE le 2026-12-01 (compile, pas vue en jeu)** : les Fox font monter **ce que paient tes commerces** (choisi par Benjamin ;
-  pas choisis : un loyer, le prix des terres et locaux, le salaire de tes employés). Leur attaque (il faut un commerce à toi avec un employé à son poste ; sans lui, il ne vend rien, donc n'achète rien : 1er essai, 2026-12-02, la hausse partait sans effet ni message) :
-  leurs fournisseurs augmentent ; pendant `joursHausseFox` (3) jours, le jour de l'attaque compris, chaque commerce à toi paie en plus
-  `hausseFoxFournisseurs` (30 %, FICTIF) de sa recette, pris sur ce qui entre dans la caisse (`CommerceAVendre.HausseFoxParSemaine`,
-  `CaisseCommerce`) ; une nouvelle attaque pendant la hausse la prolonge. Le PC de la boutique : case « Hausse des Fox » (− X $) entre
-  Recette et Salaires, et « −30 % » en rouge à côté de la recette (Benjamin, 2026-12-02 : le voir sur le PC), le Bénéfice la compte. Un de tes commerçants l'écrit au téléphone (« Les Fox ont parlé à nos fournisseurs : ils
-  nous font payer 30 % plus cher. »). Sauvé (le dernier jour de la hausse, dans `moteurClans`). Debug [F8] > Clans, sous les Fox : la
-  hausse en cours, « Arrêter la hausse », chaque commerce (recette, hausse, caisse).
+- **Étape 2 (la hausse des Fox sur tes commerces)** : codée le 2026-12-01, retirée le 2026-12-16 avec les commerces.
 
 ### Le pouvoir des clans : la boucle des QUARTIERS (validé le 2026-12-01, brainstorm « il manque le fond » ; À REVOIR depuis le cœur ci-dessus)
 Une question à la fois ; seulement ses réponses. Rien de codé.

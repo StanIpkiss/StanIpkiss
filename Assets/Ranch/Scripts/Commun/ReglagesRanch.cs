@@ -1055,7 +1055,7 @@ namespace Ranch
             {
                 nom = "L'abattoir", lieu = "@abattoir", permisRequis = "Permis de vente alimentaire", demandes = new[]
                 {
-                    new DemandeBetes { etoiles = 1, nomUne = "vache ou taureau", nomPlusieurs = "vaches ou taureaux", quantite = new Vector2Int(1, 2), ageMois = new Vector2(4f, 1000f), prixParBete = 650 },
+                    new DemandeBetes { etoiles = 1, nomUne = "vache ou taureau", nomPlusieurs = "vaches ou taureaux", quantite = new Vector2Int(1, 2), ageMois = new Vector2(4f, 1000f), poidsMin = 350f, prixParBete = 650 },
                     new DemandeBetes { etoiles = 2, nomUne = "vache ou taureau", nomPlusieurs = "vaches ou taureaux", quantite = new Vector2Int(2, 3), ageMois = new Vector2(4f, 1000f), poidsMin = 450f, prixParBete = 750 },
                     // (2026-12-07, Benjamin : « oui, ajoute-les » : chaque client donne chaque niveau)
                     new DemandeBetes { etoiles = 3, nomUne = "vache ou taureau", nomPlusieurs = "vaches ou taureaux", quantite = new Vector2Int(4, 4), ageMois = new Vector2(4f, 1000f), poidsMin = 500f, prixParBete = 800 },
@@ -1325,6 +1325,11 @@ namespace Ranch
                 foinVendu = UnityEditor.AssetDatabase.LoadAssetAtPath<Nourriture>("Assets/Ranch/Nourritures/FoinMoyen.asset");
                 if (foinVendu) UnityEditor.EditorUtility.SetDirty(this);
             }
+            if (!foinQualiteVendu)
+            {
+                foinQualiteVendu = UnityEditor.AssetDatabase.LoadAssetAtPath<Nourriture>("Assets/Ranch/Nourritures/FoinEleve.asset");
+                if (foinQualiteVendu) UnityEditor.EditorUtility.SetDirty(this);
+            }
             // (audit 2026-12-02) les modèles des objets tenus achetés : sans eux, hors de l'éditeur, un achat dépendait d'un exemplaire posé
             // dans la scène
             if (modelesObjetsTenus == null || modelesObjetsTenus.Length == 0 || !System.Array.TrueForAll(modelesObjetsTenus, m => m))
@@ -1516,6 +1521,8 @@ namespace Ranch
         [Min(1)] public int uneBeteSur = 4;
         [Tooltip("Jamais plus de … bêtes en un vol.")]
         [Min(1)] public int betesMaxVol = 3;
+        [Tooltip("(2026-12-18) Une bête volée qui porte ta marque est revendue dans l'enclos d'un acheteur : elle y reste tant de jours (puis elle est abattue ou revendue). Sans marque, elle est perdue.")]
+        [Min(1)] public int joursBeteVoleeEnVente = 2;
         [Tooltip("Renommée à partir de laquelle on ne vient plus le voler.")]
         [Range(0f, 100f)] public float renommeeSansVol = 40f;
         [Tooltip("Ce qu'ils demandent, par bête voulue, pour repartir sans rien (provisoire).")]
@@ -1581,8 +1588,8 @@ namespace Ranch
         // t'attaque. Chances PROPOSÉES.
         [Tooltip("La chance qu'un clan t'attaque un jour donné, selon ce qu'il pense de toi (ton allié : jamais).")]
         [Range(0f, 1f)] public float attaqueEnnemi = 0.35f, attaqueMalVu = 0.22f, attaqueInconnu = 0.12f, attaqueApprecie = 0.04f;
-        [Tooltip("Ta TAILLE (0 à 1) : ton troupeau, tes terrains et tes commerces, comparés à ces nombres (au-delà : le maximum).")]
-        [Min(1)] public int tailleTroupeauRef = 30, tailleTerrainsRef = 4, tailleCommercesRef = 4;
+        [Tooltip("Ta TAILLE (0 à 1) : ton troupeau et tes terrains, comparés à ces nombres (au-delà : le maximum).")]
+        [Min(1)] public int tailleTroupeauRef = 30, tailleTerrainsRef = 4;
         [Tooltip("Petit, la chance est multipliée par ceci ; plus tu grossis, plus elle monte jusqu'à ×1.")]
         [Range(0f, 1f)] public float chanceQuandPetit = 0.3f;
         [Tooltip("Ta renommée les fait hésiter : à 100 de renommée, la chance perd cette part (0,6 : −60 %).")]
@@ -1591,100 +1598,6 @@ namespace Ranch
         [Range(0f, 1f)] public float protectionHill = 0.5f;
         [Tooltip("Jamais deux attaques du même clan à moins de tant de jours.")]
         [Min(0)] public int joursEntreAttaquesClan = 2;
-        // L'attaque des FOX (étape 2, validé : « ce que paient tes commerces ») : leurs fournisseurs augmentent ; chaque commerce paie en
-        // plus cette part de sa recette, pendant tant de jours (FICTIF).
-        [Tooltip("Les Fox t'attaquent : chaque commerce paie en plus cette part de sa recette à ses fournisseurs (0,3 = 30 %).")]
-        [Range(0f, 1f)] public float hausseFoxFournisseurs = 0.3f;
-        [Tooltip("Combien de jours dure la hausse des Fox (le jour de l'attaque compris).")]
-        [Min(1)] public int joursHausseFox = 3;
-
-        [Section("Commerces possédés")]
-        [Tooltip("La LOYAUTÉ qu'il faut à un employé pour qu'on puisse l'ARMER (2026-11-29, Benjamin : « le seuil de loyauté, c'est le mieux » ; " +
-                 "le même pour les boutiques et, plus tard, le ranch). FICTIF.")]
-        [Range(0f, 100f)] public float loyautePourArmer = 60f;
-        [Tooltip("Loyauté d'un employé de boutique : gagnée à chaque salaire payé ; gagnée quand le joueur défend sa boutique avec lui ; perdue " +
-                 "par jour quand on lui doit plus d'une semaine ; perdue quand sa boutique est saccagée sans que le joueur la défende. FICTIFS.")]
-        public float loyautePaye = 5f, loyauteDefendu = 10f, loyauteParJourImpaye = 5f, loyauteSaccage = 15f;
-        // LE PROFIL DE L'EMPLOYÉ ARMÉ (2026-11-30, Benjamin : c'est SON CARACTÈRE qui décide ce qu'il fait face au racket ; profils validés :
-        // peureux, prudent, dur ; pas assez fidèle, même un dur fait comme un peureux). Seuils PROPOSÉS.
-        [Tooltip("Employé armé : à partir de cette PEUR (son caractère, 0-100), il est PEUREUX : il braque en tremblant, baisse son arme dès qu'ils sortent les leurs et les laisse prendre la caisse ; il ne tire jamais.")]
-        [Range(0, 100)] public int peurPeureux = 65;
-        [Tooltip("Employé armé : à partir de ce TEMPÉRAMENT, et avec une peur au plus `peurMaxDur`, il est DUR : s'ils sortent une arme, il tire le premier. Entre les deux : PRUDENT (il braque, ne tire que si on lui tire dessus).")]
-        [Range(0, 100)] public int temperamentDur = 60;
-        [Range(0, 100)] public int peurMaxDur = 40;
-        [Tooltip("Employé armé : sous cette LOYAUTÉ envers le joueur, il ne risque pas sa vie pour sa caisse (il fait comme un peureux).")]
-        [Range(0f, 100f)] public float loyautePourRisquerSaVie = 60f;
-        [Tooltip("Le joueur absent, face à l'employé armé : la chance que le clan recule sans sortir ses armes, selon son profil (peureux, prudent, dur).")]
-        [Range(0f, 1f)] public float clanReculePeureux = 0f;
-        [Range(0f, 1f)] public float clanReculePrudent = 0.5f;
-        [Range(0f, 1f)] public float clanReculeDur = 0.8f;
-        // LE SALAIRE D'UN CANDIDAT (2026-12-01, validé : un peureux se paie peu, un courageux cher, un loyal +20 %)
-        [Tooltip("Recrutement : le salaire de base d'un candidat ($ / semaine) ; multiplié par sa vente (qualité), son courage, et `salaireLoyal` s'il arrive déjà assez fidèle pour être armé. Remplace le salaire écrit sur chaque candidat.")]
-        [Min(0)] public int salaireBaseCandidat = 170;
-        [Tooltip("Recrutement : le salaire selon son caractère (peureux, prudent, courageux).")]
-        [Min(0f)] public float salairePeureux = 0.7f;
-        [Min(0f)] public float salairePrudent = 1f;
-        [Min(0f)] public float salaireCourageux = 1.4f;
-        [Tooltip("Recrutement : un candidat déjà loyal (assez pour être armé) coûte tant de fois plus.")]
-        [Min(0f)] public float salaireLoyal = 1.2f;
-        [Tooltip("Ce qu'un LOCAL VIDE acheté peut devenir (Docs/CommercesPossedes.md) : nom, coût d'installation, recette par semaine, avantage. " +
-                 "Chiffres et avantages FICTIFS (les avantages ne sont pas encore appliqués en jeu).")]
-        public TypeCommerce[] typesCommerce =
-        {
-            new TypeCommerce("Garage", 3000, 450, "Tes véhicules réparés gratuitement"),
-            new TypeCommerce("Bar", 2500, 500, "Les rumeurs de la ville"),
-            new TypeCommerce("Boutique de vêtements", 4000, 350, "Tes vêtements à prix coûtant"),
-            new TypeCommerce("Épicerie", 2000, 300, "Tes œufs rachetés plus cher"),
-        };
-
-        [Tooltip("Les candidats qu'on peut recruter au PC d'une boutique (choix A) : nom, personnage, salaire demandé, qualité. FICTIFS ; leurs " +
-                 "personnages sont créés par la scène d'essai de l'achat d'un commerce.")]
-        public CandidatCommerce[] candidatsCommerce =
-        {
-            new CandidatCommerce("Dale Porter", 120, 0.8f, 30f),
-            new CandidatCommerce("Rita Gomez", 170, 1f, 45f),
-            new CandidatCommerce("Hank Ellison", 240, 1.25f, 35f),
-        };
-
-        // LES CLIENTS DES COMMERCES (2026-12-02, Benjamin : « il n'y a pas de clients qui viennent » → choisi : « les clients font la
-        // recette ») : de vrais PNJ entrent, paient au comptoir, repartent ; l'argent entre dans la caisse quand ils paient. Chiffres FICTIFS.
-        [Tooltip("Les personnages des clients (Prefabs/NPC/PnjClientCommerce_…), pris au hasard ; créés par « TOUT LANCER : acheter un commerce » ou « Créer les clients des commerces ».")]
-        public GameObject[] clientsCommerce = new GameObject[0];
-        [Tooltip("Ce qu'un client dépense en moyenne ($) ; la recette de la semaine reste la même : moins il dépense, plus il en vient.")]
-        [Min(1)] public int panierClient = 6;
-        [Tooltip("Chaque client dépense entre (1 − écart) et (1 + écart) fois le panier moyen.")]
-        [Range(0f, 0.9f)] public float ecartPanierClient = 0.5f;
-        [Tooltip("Les heures où les clients viennent (ouverture, fermeture) : toute la recette du jour se fait pendant ces heures.")]
-        public Vector2 heuresClients = new Vector2(8f, 20f);
-        [Tooltip("Clients au plus en même temps dans une boutique (au comptoir et dans la file) ; au-delà, ceux qui ne trouvent pas de place paient quand même (comptés sans corps).")]
-        [Min(1)] public int clientsMaxEnBoutique = 3;
-        [Tooltip("Secondes au comptoir pour payer (Benjamin, 2026-12-02 : « il faut que le paiement soit rapide »).")]
-        [Min(0.2f)] public float secondesPourPayer = 0.8f;
-        [Tooltip("Avant de payer, il flâne dans la boutique : combien d'arrêts (au moins, au plus).")]
-        public Vector2Int arretsClient = new Vector2Int(1, 3);
-        [Tooltip("Secondes à chaque arrêt (il regarde les produits) : au moins, au plus.")]
-        public Vector2 secondesParArret = new Vector2(2f, 4f);
-        [Tooltip("Jusqu'où il flâne (m) autour de l'espace devant le comptoir.")]
-        [Min(0.5f)] public float rayonFlanerBoutique = 2.5f;
-        [Tooltip("À quelle distance devant la place du commerçant se met le client qui paie (m) ; la file s'allonge derrière, tous les 0,9 m.")]
-        [Min(0.5f)] public float distanceClientComptoir = 1.6f;
-        [Tooltip("Le joueur plus loin que ça de la boutique (m) : les clients ne viennent pas en vrai, leurs achats comptent quand même (la boutique tourne sans lui).")]
-        [Min(10f)] public float distanceClientsVisibles = 120f;
-
-        public CandidatCommerce TrouverCandidat(string nom)
-        {
-            if (candidatsCommerce == null || string.IsNullOrEmpty(nom)) return null;
-            foreach (var c in candidatsCommerce) if (c != null && c.nom == nom) return c;
-            return null;
-        }
-
-        public TypeCommerce TrouverTypeCommerce(string nom)
-        {
-            if (typesCommerce == null || string.IsNullOrEmpty(nom)) return null;
-            foreach (var t in typesCommerce) if (t != null && t.nom == nom) return t;
-            return null;
-        }
-
         [Section("Achat de foin (marchand)")]
         [Tooltip("Prix d'un stock de foin chez le marchand.")]
         public int prixStockFoin = 10;
@@ -1692,6 +1605,10 @@ namespace Ranch
         public float foinParAchat = 200f;
         [Tooltip("Le foin vendu chez Reed Feed & Supply (carte principale), livré dans la grange du terrain du joueur. Rempli tout seul (foin moyen).")]
         public Nourriture foinVendu;
+        [Tooltip("Prix d'un stock de foin de qualité chez Reed (même quantité que l'autre) : les bêtes grossissent 1,5 fois plus vite, il se garde 50 min.")]
+        [Min(0)] public int prixStockFoinQualite = 30;
+        [Tooltip("Le foin de qualité vendu chez Reed, à côté de l'autre (vide : rempli tout seul).")]
+        public Nourriture foinQualiteVendu;
 
         [Section("Véhicules (conduite)")]
         [Tooltip("Vitesse max (m/s).")]

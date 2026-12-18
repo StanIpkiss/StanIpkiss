@@ -18,6 +18,9 @@ namespace Ranch
                  + "descendre la caméra dans la cabine (2026-11-16, « caméra mal placée dans la cabine »). Se règle en Play.")]
         [SerializeField] Vector3 decalageYeux;
 
+        [Tooltip("Où le joueur se retrouve en descendant (m, repère du véhicule) : à côté de la portière du conducteur.")]
+        [SerializeField] Vector3 descente = new Vector3(-2.2f, 0f, 0f);
+
         [Header("Garage")]
         [Tooltip("Places où il se gare tout seul quand on en descend assez près (facultatif).")]
         [SerializeField] protected Transform[] places = new Transform[0];
@@ -270,7 +273,7 @@ namespace Ranch
             var portiere = Portiere;
             if (portiere && isActiveAndEnabled) StartCoroutine(OuvrirPuisFermer(portiere));
             var joueur = conducteur.Joueur.transform;
-            joueur.position = transform.position - transform.right * 2.2f + Vector3.up * 0.05f;
+            joueur.position = transform.position + transform.rotation * descente + Vector3.up * 0.05f;
             joueur.GetComponent<CharacterController>().enabled = true;
             conducteur.Vehicule = null;
             if (conducteur.Inventaire) conducteur.Inventaire.ReprendreEnDescendant();

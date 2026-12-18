@@ -14,6 +14,7 @@ namespace Ranch
             for (int i = 0; i < 4; i++)
             {
                 var p = (BoucleClans.Permis)i;
+                if (p == BoucleClans.Permis.Commerce) continue;   // (on n'achète plus de commerces : 2026-12-16)
                 var regle = BoucleClans.Regle(p);
                 if (regle == null) continue;
                 float renommee = BoucleClans.RenommeeJoueur;

@@ -13,7 +13,7 @@ Relu le 2026-12-10 (remorque à bétail à 1 000 €) ; 2026-12-07 (parc de vent
   Modèles : `Propriete.ModeleDeTerrain` (Propriete de la scène, sinon `ReglagesRanch.modelesTerrain`, remplis tout seuls avec
   `Prefabs/Paturage/TerrainNiveau1-4`) ; le PC et la sauvegarde s'en servent aussi. Pas de maximum de pâturages ici (la place au PC décide).
 - **Foin chez Reed Feed** (`MenuBoutiqueTutoriel`, `Objet.Foin`, vendu là où l'on vend la poule) : un stock (`foinParAchat`,
-  `prixStockFoin`, `foinVendu` = foin moyen). **Depuis le 2026-12-07** (Benjamin : « il va dans le PC du terrain ; après on a juste à le
+  `prixStockFoin`, `foinVendu` = foin moyen ; `prixStockFoinQualite`, `foinQualiteVendu` depuis le 2026-12-17). **Depuis le 2026-12-07** (Benjamin : « il va dans le PC du terrain ; après on a juste à le
   mettre ») : après « Oui », « Où envoyer … ? » (ses propriétés, comme les bêtes) ; le stock attend au PC (`ZoneRanch.RecevoirFoin`) et se
   verse dans une grange depuis le PC (`Foin.md`). Plus grisé sans grange ni place (avant : livré droit dans la grange).
 - **Marché aux bêtes : la bête va dans le STOCK, puis le PC** (Benjamin : « stock, puis PC », puis « une fenêtre qui dit où les
@@ -45,7 +45,7 @@ Relu le 2026-12-10 (remorque à bétail à 1 000 €) ; 2026-12-07 (parc de vent
 | Agence foncière (PnjVendeurTerrains) | `VendeurMenu` → `MenuTerrains` | un terrain par niveau des réglages ; on choisit la propriété où l'envoyer, il s'installe depuis son PC |
 | Agent foncier (PnjAgentFoncier) | `VenteParcelle` | la parcelle de Walt, prix imposé (ancien tutoriel) |
 | **Agence des Fox** (2026-11-12, porte du pavillon près de leur villa : « Accueil de l'agence ») | `VendeurMenu` → `MenuAgenceFox` (interface des commerces) | les terrains à vendre de la carte (`TerrainAVendre` sur chaque pancarte « À vendre Terrain … ») au prix des Fox selon le statut chez eux (`ReglagesRanch` > Agence des Fox, prix FICTIFS) ; voir `Clans.md` |
-| Abattoir (PnjAbattoir) | `Abattoir` → `MenuVente` | prend toute bête, au kilo, prix bas |
+| Abattoir (PnjAbattoir) | `Abattoir` → `MenuVente` | prend toute bête de 350 kg et plus (et les veaux), au kilo, prix bas |
 | Boucher (PnjBoucher) | `Boucher` → `MenuVente` | paliers d'exigence, paie la qualité |
 
 Tous les prix sont dans `ReglagesRanch` (sauf ceux des bêtes : prix d'achat et prix au kilo à l'abattoir et chez le boucher sont sur le prefab Vache, Taureau ou Poule) (sections Matériel…, Achat de bêtes, Poules, Achat de foin, Terrains, Vente
@@ -207,6 +207,10 @@ milieu du côté -Z), sol de terre ; matériaux « Cloture » et « Terre » dé
 remet leurs couleurs). Benjamin fera les assets et le pose lui-même.
 **Les bêtes y restent** : lâchée dedans, une bête flâne seulement dans l'enclos (`EnclosVente.PointInterieur`, à `margeBetes` 1,3 m de
 la clôture ; `Bovin.PointDehors`) et ne fuit pas le joueur (`Bovin.Rabattre`) : elle ne sort qu'au licol ou au lasso.
+**Y envoyer une bête** (2026-12-16, Benjamin : « elles se heurtent sur les barrières, elle veut pas rentrer ; que le joueur puisse cliquer dans
+l'enclos ») : la bête qui suit le joueur, l'enclos visé (cerne jaune, jusqu'à `porteeOrdre` 10 m, rien devant), [E] : elle y va **seule**
+(`Bovin.AllerDansEnclos`, comme au van) : avec son corps jusque devant l'entrée en contournant la clôture, puis sans corps par l'entrée
+jusqu'à la place la plus libre. Plein (`capacite`) : rien. Pour tous les enclos de vente du jeu.
 **Essai en jeu** (apparition dans un endroit dégagé à l'air libre, 4 à 12 m autour du joueur) : « Ranch > Essais > Deux bêtes à vendre près du joueur » (en Play) : devant le joueur, une vache réglée sur le plus
 haut palier du boucher (laissée sur place, `Lacher()` hors pâturage) et un taureau sur le premier (au licol : `PreparerAchat`). Les
 mener dans l'enclos ([E] sur la bête, « Laisser X ici »), puis parler au boucher.
@@ -314,7 +318,7 @@ compteurs), puis `MenuBoucher.OuvrirEssai` ; celles qui restent sont retirées �
   multiplicateur de prix du palier de renommée du joueur) : tous les prix au kilo (boucher, ses colonnes ; abattoir) et le veau à l'abattoir.
 - Chaque acheteur donne : `PrixAuKg(bete)` (prix au kilo du prefab de la bête, × `Facteur`), `NomAffiche`, `Titre`, `Refus(bete)`, `PrixPropose(bete)`,
   `DetailPrix(bete)`, `Tableau(bete)` (lignes alignées : Santé, Poids, Âge, Qualité ; `Ligne(...)`, `Exigence(...)`).
-- **Abattoir** : prix = poids × `prixKgAbattoir` de la bête (sur son prefab Vache ou Taureau) ; ne regarde pas la qualité.
+- **Abattoir** : une bête adulte d'au moins 350 kg (`poidsMin`, 2026-12-17 ; un veau, à prix fixe, passe toujours) ; prix = poids × `prixKgAbattoir` de la bête (sur son prefab Vache ou Taureau) ; ne regarde pas la qualité.
 - **Boucher** : `paliersBoucher` (Supérieur, Excellent : santé min, poids min, âge en mois min–max, qualité d'élevage
   min, multiplicateur) ; prix = poids × `prixKgBoucher` de la bête × multiplicateur du plus haut palier atteint ;
   refuse une bête qui n'en atteint aucun. Le tableau a une colonne par palier, exigences en vert ou rouge.

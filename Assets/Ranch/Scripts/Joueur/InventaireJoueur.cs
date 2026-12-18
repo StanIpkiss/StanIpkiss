@@ -522,7 +522,7 @@ namespace Ranch
                 RangerEnMain();
                 return;
             }
-            if (cases[index] != null && mains.BeteMenee)
+            if (cases[index] != null && cases[index] is not Lasso && mains.BeteMenee)   // (le lasso : pour en prendre une autre, 2026-12-17)
             {
                 interfaceJeu.AfficherMessage($"Les mains sont prises par le licol de {mains.BeteMenee.Nom}");
                 return;
@@ -707,7 +707,7 @@ namespace Ranch
             TypeObjet.SacGraines5 or TypeObjet.SacGraines10 or TypeObjet.SacGraines20 => NouveauSac(type),
             TypeObjet.Cigarette => NouvelleCigarette(),
             TypeObjet.Lasso => NouveauLasso(),
-            TypeObjet.Selle or TypeObjet.TuyauArrosage or TypeObjet.Brosse or TypeObjet.Licol or TypeObjet.Longe => NouvelObjetTenu(type),
+            TypeObjet.Selle or TypeObjet.TuyauArrosage or TypeObjet.Brosse or TypeObjet.Licol or TypeObjet.Longe or TypeObjet.Fourche or TypeObjet.FerAMarquer => NouvelObjetTenu(type),
             TypeObjet.Pistolet => NouveauPistolet(),
             _ => new ObjetAPoser(type, niveau),
         };

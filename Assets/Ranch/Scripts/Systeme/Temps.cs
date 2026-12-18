@@ -100,6 +100,20 @@ namespace Ranch
             NuitSautee?.Invoke();
         }
 
+        // L'heure absolue du jeu (jour × 24 + heure) : celle des échéances. Sans horloge : 0 (rien n'arrive à échéance).
+        public static float Maintenant => horloge ? horloge.Jour * 24f + horloge.Heure : 0f;
+
+        // Les minutes réelles à jouer d'ici cette heure absolue, les nuits dormies de minuit au réveil (pendant ce temps-là, rien ne grandit).
+        public static float MinutesJusqua(float heureAbsolue)
+        {
+            if (!horloge) return 0f;
+            var r = horloge.reglages;
+            int jour = Mathf.FloorToInt(heureAbsolue / 24f), nuits = jour - horloge.Jour;
+            float heures = nuits <= 0 ? heureAbsolue - Maintenant
+                : 24f - horloge.Heure + (nuits - 1) * (24f - r.heureReveil) + Mathf.Max(0f, heureAbsolue % 24f - r.heureReveil);
+            return Mathf.Max(0f, heures) * r.minutesParJour / 24f;
+        }
+
         public void Restaurer(int jour, float heure)
         {
             Jour = jour;

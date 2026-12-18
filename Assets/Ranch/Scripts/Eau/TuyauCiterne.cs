@@ -80,10 +80,9 @@ namespace Ranch
 
         public void Ranger() => Lacher(Etat.Range);
 
-        // Le tuyau en main : seuls ses gestes sont proposés (Interaction n'appelle que ceci).
-        public void GererEnMain(IInteractif cible, Keyboard clavier, InterfaceJeu affichage)
+        // Le tuyau en main : seuls ses gestes sont proposés (Interaction n'appelle que ceci) ; « agir » : le clic gauche.
+        public void GererEnMain(IInteractif cible, bool agir, InterfaceJeu affichage)
         {
-            bool agir = clavier != null && clavier[toucheInteraction].wasPressedThisFrame;
             // Près de sa citerne (on vise le camion, son support ou ses boutons) : on le range.
             if (cible is Component visee && visee.transform.IsChildOf(transform.parent))
             {

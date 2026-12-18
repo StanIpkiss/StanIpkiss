@@ -60,7 +60,7 @@ namespace Ranch
         }
 
         // Un texte centré, dans cette police (null : celle par défaut), posé à cette place et cette taille depuis le centre de son parent
-        // (audit 2026-12-02 : recopié dans ChoixAmenagement et SignatureContrat).
+        // (audit 2026-12-02 : recopié dans plusieurs fenêtres).
         public static TextMeshProUGUI TexteCentre(RectTransform parent, string nom, string contenu, int taille, Color couleur, TMP_FontAsset police, Vector2 position, Vector2 dimension)
         {
             var t = Texte(parent, nom, contenu, taille, TextAnchor.MiddleCenter, couleur);

@@ -1,6 +1,9 @@
 # La boucle complète des clans (copie de la carte principale)
 
-Relu le 2026-12-09 (patrouilles : hommes créés un par image, une recherche de chemin par image) ; 2026-12-07 (camion des Hill garé au parc de vente) ; 2026-12-03 (voitures des Hill et Hill à pied en ville ; 1, 2 ou 3 paniers au choix ; outil des réverbères sur la chaussée ; compile, pas encore joué). Copie de la carte : étapes 1 à 4 codées, mises de côté.
+> **Game design en refonte (2026-12-11)** : la référence est maintenant [GameDesign.md](GameDesign.md). Cette boucle n'est plus
+> forcément une règle.
+
+Relu le 2026-12-16 (on n'achète plus de commerces : le permis de commerce n'est plus vendu) ; 2026-12-09 (patrouilles : hommes créés un par image, une recherche de chemin par image) ; 2026-12-07 (camion des Hill garé au parc de vente) ; 2026-12-03 (voitures des Hill et Hill à pied en ville ; 1, 2 ou 3 paniers au choix ; outil des réverbères sur la chaussée ; compile, pas encore joué). Copie de la carte : étapes 1 à 4 codées, mises de côté.
 
 ## NOUVELLE DIRECTION (2026-12-03, Benjamin : « je sais ce qui ne va pas »)
 

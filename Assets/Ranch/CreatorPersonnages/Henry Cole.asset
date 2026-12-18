@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae7128ae4b79b24bbffc248a619c2f9, type: 3}
+  m_Name: Henry Cole
+  m_EditorClassIdentifier: 
+  nom: Henry Cole
+  identifiant: 79c60ae9c168
+  catalogue: {fileID: 11400000, guid: 5ea0b1dff262ca3409f3f706d9e63a27, type: 2}
+  dialogue: {fileID: 11400000, guid: 860b03e6e8b2ddc49b9601a878c83017, type: 2}
+  porteur: {fileID: 4845095189318740514, guid: 4ee8ba2eb69d27d468d4f3f813824cbd, type: 3}
+  clan: 0
+  tenueDeClan: {fileID: 0}
+  tete: {fileID: 919132149155446097, guid: 1386297937753814c8ff78009a239b95, type: 3}
+  haut: {fileID: 919132149155446097, guid: b682a858361368f4bbea7e12338c3eb4, type: 3}
+  pantalon: {fileID: 919132149155446097, guid: 7c496b70fbebe3e41ba58fcef82d70c2, type: 3}
+  chaussures: {fileID: 919132149155446097, guid: 996ae993364151a45bd2192f33723c4a, type: 3}
+  chapeau: {fileID: 919132149155446097, guid: db9870a26014fc94582427044ca40eec, type: 3}
+  cheveux: {fileID: 0}
+  barbe: {fileID: 0}
+  lunettes: {fileID: 0}
+  peau: 0
+  peauLibre: {r: 0.7529412, g: 0.54509807, b: 0.41960785, a: 1}
+  couleurCheveux: {r: 0.5411765, g: 0.5294118, b: 0.50980395, a: 1}
+  couleurHaut: {r: 0.2901961, g: 0.41568628, b: 0.5411765, a: 1}
+  couleurPantalon: {r: 0.42745098, g: 0.5294118, b: 0.6392157, a: 1}
+  couleurChaussures: {r: 0.41568628, g: 0.41568628, b: 0.40784314, a: 1}
+  couleurChapeau: {r: 0.7490196, g: 0.654902, b: 0.49411765, a: 1}
+  taille: 1.0038594
+  corpulence: -0.65835136
+  carrure: -0.5282686
+  muscle: 0
+  tailleTete: 1
+  caractere:
+    civisme: 50
+    peur: 50
+    temperament: 50
+    loyaute: 50

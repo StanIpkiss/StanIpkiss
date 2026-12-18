@@ -186,7 +186,7 @@ namespace Ranch
             var bouton = Mouse.current?.leftButton;
             if (bouton != null)
             {
-                if (bouton.wasPressedThisFrame) Appuyer();
+                if (bouton.wasPressedThisFrame && Time.frameCount != frameEntree) Appuyer();   // (le clic qui ouvre le nid n'écarte rien)
                 if (bouton.wasReleasedThisFrame) Relacher();
             }
         }

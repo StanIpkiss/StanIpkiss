@@ -49,7 +49,7 @@ Essai : `Editor/Outils/EssaiCommandesBetes.cs`.
     comparer. Les anciens noms ci-dessous (génisse, veau sevré…) = ces demandes-là.
   - Renommée qu'il faut (2026-12-07, proposition pour l'essai de la progression, `Renommee.md`) : abattoir et Reed 0, ranch du
     fleuve 20, boucherie Miller 40.
-  - **L'abattoir** (`@abattoir`) : 1★ 1-2 bêtes adultes (4 mois et plus) 650 $ ; 2★ 2-3 bêtes de plus de 450 kg 750 $ ; 3★ 4 bêtes
+  - **L'abattoir** (`@abattoir`) : 1★ 1-2 bêtes adultes (4 mois et plus) de 350 kg et plus (2026-12-17) 650 $ ; 2★ 2-3 bêtes de plus de 450 kg 750 $ ; 3★ 4 bêtes
     de plus de 500 kg 800 $ (2026-12-07) ;
   - **La boucherie Miller** (`@boucher`) : 2★ une bête de boucherie (les exigences du palier Supérieur) 1 500 $ ; 3★ 2 bêtes
     d'exception (celles du palier Excellent) 2 100 $ ;

@@ -4,7 +4,11 @@ using UnityEngine;
 namespace Ranch
 {
     // Toujours ajouter à la fin : les fiches existantes gardent leur type (enregistré comme un numéro).
-    public enum TypeNourriture { Herbe, Foin, Cereales, Graines }
+    public enum TypeNourriture { Herbe, Foin, Cereales, Graines,
+        // (2026-12-16) pas une nourriture : le fumier voyage dans la brouette comme un lot de foin (FumierPaturage)
+        Fumier,
+        // (2026-12-16) le fumier mélangé à du foin, chauffé dans le bac (BacCompost)
+        Compost }
     public enum QualiteNourriture { Faible, Moyenne, Elevee }
     public enum EffetSante { Positif, Neutre, NegatifALaLongue }
 
@@ -34,14 +38,21 @@ namespace Ranch
         // « foin faible », « herbe », « céréales de qualité »...
         // Couleur de debug selon la qualité : gris = faible, jaune = moyen, vert = de qualité.
         public Color CouleurDebug =>
-            qualite == QualiteNourriture.Faible ? new Color(0.55f, 0.55f, 0.55f)
+            type == TypeNourriture.Fumier ? new Color(0.27f, 0.17f, 0.09f)
+            : type == TypeNourriture.Compost ? new Color(0.08f, 0.055f, 0.04f)
+            : qualite == QualiteNourriture.Faible ? new Color(0.55f, 0.55f, 0.55f)
             : qualite == QualiteNourriture.Elevee ? new Color(0.35f, 0.75f, 0.2f)
             : new Color(0.9f, 0.78f, 0.25f);
+
+        // Ni à manger, ni pour un râtelier : pour la terre.
+        public bool PourLaTerre => type == TypeNourriture.Fumier || type == TypeNourriture.Compost;
 
         public string Nom
         {
             get
             {
+                if (type == TypeNourriture.Fumier) return "fumier";
+                if (type == TypeNourriture.Compost) return "compost";
                 string nom = type == TypeNourriture.Herbe ? "herbe" : type == TypeNourriture.Cereales ? "céréales"
                     : type == TypeNourriture.Graines ? "graines" : "foin";
                 if (type == TypeNourriture.Herbe) return nom;

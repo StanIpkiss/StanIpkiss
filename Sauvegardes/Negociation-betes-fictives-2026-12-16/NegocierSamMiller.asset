@@ -1,0 +1,197 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: NegocierSamMiller
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: NegocierSamMiller
+  personnage: {fileID: 11400000, guid: 8d4613a708a551143a5b0d5d9718ac53, type: 2}
+  nomListe: 
+  aideListe: 
+  rubriqueListe: 
+  cartes:
+  - id: c1
+    type: 2
+    position: {x: 1000, y: 1052}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c2
+    type: 7
+    position: {x: 240, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: nego_etat
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: libre
+      suivante: c4
+    - texte: attend
+      suivante: c6
+    - texte: retard
+      suivante: c5
+    sinon: c4
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c3
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c2
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c4
+    type: 1
+    position: {x: 620, y: 200}
+    qui: {fileID: 0}
+    texte: Salut. Qu'est-ce que je peux faire pour toi ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes \xE0 vendre."
+      suivante: c7
+    - texte: Comment vont les affaires ?
+      suivante: c8
+    - texte: Au revoir.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c5
+    type: 1
+    position: {x: 620, y: 852}
+    qui: {fileID: 0}
+    texte: "Tu m'avais promis des b\xEAtes. Je ne les ai pas toutes eues."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes \xE0 vendre."
+      suivante: c7
+    - texte: Comment vont les affaires ?
+      suivante: c8
+    - texte: Au revoir.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c6
+    type: 1
+    position: {x: 620, y: 538}
+    qui: {fileID: 0}
+    texte: "Alors, mes b\xEAtes ? Il m'en manque encore @NegoReste."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Comment vont les affaires ?
+      suivante: c8
+    - texte: Elles arrivent.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c7
+    type: 5
+    position: {x: 1000, y: 604}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: negocier
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c8
+    type: 1
+    position: {x: 1000, y: 786}
+    qui: {fileID: 0}
+    texte: "Mieux, depuis que tu m'as donn\xE9 un coup de main. Mais les Hill me
+      surveillent."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c9
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c9
+    type: 1
+    position: {x: 1380, y: 762}
+    qui: {fileID: 0}
+    texte: Autre chose ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes \xE0 vendre."
+      suivante: c7
+    - texte: Au revoir.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 10

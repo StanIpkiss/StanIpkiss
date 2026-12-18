@@ -268,8 +268,12 @@ namespace Ranch
             return direction.sqrMagnitude < 0.0001f ? 0f : Vector3.SignedAngle(Avant, direction, Vector3.up);
         }
 
+        // Il peut marcher en parlant (RemiseArgent : il s'approche du joueur pour le payer) ; à remettre à faux tout de suite après.
+        public bool AvanceEnParlant { get; set; }
+
         bool EnConversationDebout()
         {
+            if (AvanceEnParlant) return false;
             if (!DialoguePnj.Parle(transform)) return false;
             if (!regard) regard = GetComponentInChildren<RegardConversation>();
             return !(regard && regard.ResteASonAction);

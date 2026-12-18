@@ -1,6 +1,6 @@
 # Clans et territoires
 
-Relu le 2026-12-02 (audit : les clans agissent sur les commerces par `MenacesCommerce` ; maison livrée avec un terrain acheté) ; 2026-11-12 (création, demande de Benjamin). Codé, pas vu en jeu.
+Relu le 2026-12-16 (plus de commerces au joueur : plus de `MenacesCommerce`) ; 2026-12-02 (maison livrée avec un terrain acheté) ; 2026-11-12 (création, demande de Benjamin). Codé, pas vu en jeu.
 
 ## L'idée
 
@@ -20,10 +20,6 @@ rester mal vu d'un autre ; une source sans clan précis touche le clan du territ
 - **`TerritoireClanEditeur`** (`Editor/Outils`) : le tracé à la souris dans la vue Scene, objet sélectionné : glisser une boule (le coin
   reste posé sur le sol), cliquer un « + » au milieu d'un côté pour ajouter un coin, Ctrl + clic sur une boule pour le retirer (3 au
   minimum). Ctrl+Z défait. Hors sélection, les frontières se voient en lignes de couleur (gizmos).
-- **Clans → commerces, dans ce sens seulement** (audit du 2026-12-02) : un clan agit sur un commerce du joueur en s'inscrivant dans
-  `Commerces/MenacesCommerce` : le racket (`RacketClan`, une `IMenaceCommerce` : tant qu'il est en cours, pas de clients) et la hausse
-  des Fox (`MoteurClans`, `IHausseFournisseurs`). Le code des commerces ne cite aucune classe des clans (détail :
-  `CommercesPossedes.md`, « Le code »).
 
 ## Debug en jeu
 

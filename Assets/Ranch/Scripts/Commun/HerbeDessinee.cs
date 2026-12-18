@@ -74,6 +74,16 @@ namespace Ranch
         [SerializeField] int trianglesDessines;
         [SerializeField] int appelsDeDessin;
 
+        // Les plaques et leurs réglages, pour l'herbe des pâturages (HerbePaturage lit le prefab) : 0 rase, 1 moyenne, 2 pleine, 3 LOD1, 4 LOD2.
+        public Mesh Plaque(int genre) => genre switch { 0 => plaqueRase, 1 => plaqueMoyenne, 2 => plaquePleine, 3 => plaqueLod1, _ => plaqueLod2 };
+        public static float HauteurStade(int stade) => HauteurDuStade[stade];
+        public Material Materiau => materiau;
+        public float DistanceLod1 => distanceLod1;
+        public float DistanceLod2 => distanceLod2;
+        public float DistanceMax => distanceMax;
+        public float Pas => pas;
+        public float VariationTaille => variationTaille;
+
         // Un carré : les plaques déjà calculées. La matrice porte la hauteur du stade (pour LOD1 et LOD2) ; la vraie plaque du stade la retire.
         class Carre
         {

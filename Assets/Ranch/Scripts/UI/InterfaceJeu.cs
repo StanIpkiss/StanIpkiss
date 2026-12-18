@@ -29,6 +29,78 @@ namespace Ranch
         float finMessage;
         int soldeAffiche = int.MinValue;
 
+        // UN GAIN SE VOIT (2026-12-16, Benjamin : « je vois pas du tout que je gagne de l'argent ») : « +3 150 $ » en vert sous le solde, qui
+        // grossit puis s'efface ; le solde monte jusqu'à sa nouvelle valeur. Plusieurs gains d'affilée s'additionnent.
+        const float DureeMontee = 0.9f, DureeGain = 3f;
+        TMP_Text texteGain;
+        int soldeConnu, remplacementsVus, gain;
+        float montreDepuis, debutMontee = -100f;
+        int departMontee;
+
+        void SuivreArgent()
+        {
+            int solde = Argent.Solde;
+            if (soldeAffiche == int.MinValue || Argent.Remplacements != remplacementsVus)
+            {
+                remplacementsVus = Argent.Remplacements;
+                soldeConnu = solde;
+                gain = 0;
+                debutMontee = -100f;
+            }
+            // (une interface cachée, un menu, une négociation : le gain attend qu'on puisse le voir)
+            if (canvas && !canvas.enabled) return;
+            if (solde != soldeConnu)
+            {
+                if (solde > soldeConnu)
+                {
+                    bool encore = gain > 0 && Time.unscaledTime - montreDepuis < DureeGain;
+                    gain = (encore ? gain : 0) + solde - soldeConnu;
+                    montreDepuis = debutMontee = Time.unscaledTime;
+                    departMontee = soldeAffiche;
+                }
+                else { gain = 0; debutMontee = -100f; }   // une dépense : le solde tout de suite
+                soldeConnu = solde;
+            }
+            float t = Mathf.Clamp01((Time.unscaledTime - debutMontee) / DureeMontee);
+            int montre = t >= 1f ? solde : Mathf.RoundToInt(Mathf.Lerp(departMontee, solde, 1f - (1f - t) * (1f - t)));
+            // Le texte n'est réécrit que si le chiffre change (écrire chaque image reconstruit le canvas pour rien).
+            if (montre != soldeAffiche)
+            {
+                soldeAffiche = montre;
+                texteArgent.text = Negociation.Dollars(montre);
+            }
+            MontrerGain();
+        }
+
+        int gainEcrit;
+
+        void MontrerGain()
+        {
+            float age = Time.unscaledTime - montreDepuis;
+            bool visible = gain > 0 && age < DureeGain;
+            if (!visible)
+            {
+                if (texteGain && texteGain.gameObject.activeSelf) texteGain.gameObject.SetActive(false);
+                return;
+            }
+            if (!texteGain)
+            {
+                texteGain = FabriqueUI.Texte(texteArgent.transform.parent, "Gain", "", 30, TextAnchor.UpperRight, new Color(0.55f, 0.9f, 0.4f));
+                var r = texteGain.rectTransform;
+                var modele = texteArgent.rectTransform;
+                r.anchorMin = modele.anchorMin;
+                r.anchorMax = modele.anchorMax;
+                r.pivot = modele.pivot;
+                r.sizeDelta = modele.sizeDelta;
+                r.anchoredPosition = modele.anchoredPosition + new Vector2(0f, -38f);
+                FabriqueUI.Contourer(texteGain, new Color(0f, 0f, 0f, 0.8f));
+            }
+            if (!texteGain.gameObject.activeSelf) texteGain.gameObject.SetActive(true);
+            if (gainEcrit != gain) texteGain.text = "+" + Negociation.Dollars(gainEcrit = gain);
+            texteGain.transform.localScale = Vector3.one * (1f + 0.35f * Mathf.Exp(-age * 9f));
+            texteGain.alpha = Mathf.Clamp01((DureeGain - age) / 0.6f);
+        }
+
         public void AfficherMessage(string message)
         {
             texteMessage.text = Langue.T(message);
@@ -45,13 +117,7 @@ namespace Ranch
             if (!canvas) canvas = GetComponentInParent<Canvas>();
             if (canvas) canvas.enabled = (!(reglages && reglages.masquerInterface) ^ basculee) && masquages == 0;
 
-            // Le texte n'est réécrit que si le solde change (écrire chaque image reconstruit le canvas pour rien).
-            int solde = Argent.Solde;
-            if (solde != soldeAffiche)
-            {
-                soldeAffiche = solde;
-                texteArgent.text = $"{solde} €";
-            }
+            SuivreArgent();
             if (texteMessage.gameObject.activeSelf && Time.unscaledTime > finMessage) texteMessage.gameObject.SetActive(false);
         }
 

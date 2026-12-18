@@ -2,6 +2,186 @@
 
 Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un point validé en jeu sort, tâche finie = liste vidée.
 
+## La négociation avec un commerçant, en jeu (2026-12-16)
+
+1. « installer ce code en jeu et voir comment ça fonctionne en jeu » : la maquette web, dans la scène d'essai de la boucherie
+2. « un visuel clair », « très joli », pas un dialogue : l'écran prix / nombre de bêtes / délai
+3. le commerçant fait sa demande ; s'il refuse, il dit ce qui le gêne et on y répond
+4. « il a une patience », « 3 essais »
+5. négociation « bien faite, on augmente le curseur ; mal faite, on le descend » : de « il s'en fiche » à « fidèle »
+6. « quand il est fidèle, on peut quand même négocier plus »
+7. patience à zéro : client ou fidèle, « il accepte le prix de base » ; il s'en fiche ou il teste, « il te dit non »
+8. les paliers : 2, 4, puis 6 bonnes négociations (réglables)
+9. « il faut quand même un dialogue pour négocier » : on parle d'abord, le joueur choisit son sujet ; « il faut pas que ça lance direct » l'écran
+10. livrer pour de vrai avant la fin du délai ; pas à temps : « il le paye pas », « il baisse la fidélité », « le joueur, il perd pas ses bêtes »
+11. l'ancienne négociation refusée (parts, homme des Hill) retirée de la scène
+12. « le texte est énorme, retravaille-le » : l'écran refait en un seul petit bloc
+13. « quand j'interagis avec une bête et que je veux qu'elle me suive, je veux la roue d'interaction » : la vraie colonne d'actions de [E]
+14. « pour les transporter, je veux un pick-up avec un van » : les vrais
+15. « base-toi sur le gameplay actuel » : plus rien d'inventé (bêtes, enclos)
+16. « il touche l'argent une fois qu'il a fini et qu'il a réussi la mission » : payé d'un coup à la fin
+17. « dans l'enclos, il faut qu'il les compte », « dans les noms des missions, 1 sur 4 »
+18. « cliquer dans l'enclos et dire à la bête d'aller dedans » : elle y va seule, sans se heurter aux barrières
+19. « la date butoir n'est pas du tout en rapport avec la mission » : « demain » = demain avant 18:00, à l'heure du jeu
+20. « c'est hyper facile de négocier alors qu'on est personne », « il n'est pas très réticent » : fermé au début, il s'ouvre avec la fidélité (proposition validée : « ça me va »)
+21. « pour pouvoir marchander avec un commerçant, il faudrait résoudre un problème qu'il a », « faire une liste de tous les problèmes » : il enlève « les Hill prennent de l'argent chaque semaine » et « payer sa dette » ; restent 5 pistes (`GameDesign.md`)
+22. le problème de Sam (« oui ça me va pour Sam, code-le ») : les bêtes maigres des Hill ; lui amener une bête de 500 kg, il vient la voir, puis il accepte de négocier (« c'est nickel »)
+23. « s'il me voit, hop, il m'interpelle » : Sam s'arrête et lui parle au lieu de continuer vers l'enclos
+24. « il faut que la personne soit bien là » : Sam ne retourne plus à son poste pendant la négociation
+25. « je vois pas du tout que je gagne de l'argent » : le gain se voit à l'écran
+26. le problème d'un commerçant : « il faut pas que le joueur reçoive de l'argent »
+27. « il lui donne des liasses de billets à la main, et après ça va dans la poche du joueur »
+28. « une roue pour comprendre qu'on veut mettre la bête qui nous suit dans l'enclos » : la colonne d'actions de [E] sur l'enclos
+29. « un bouton pour tester, pour qu'il me donne l'argent »
+30. « le bras, il est trop tendu », « quelque chose de plus agréable » : les coudes pliés
+31. « quand je lui ramène la bête, il ne la prend pas, elle reste ; si ensuite je fais une livraison, la bête est comptée » : il la prend
+
+## Les seuils de poids (2026-12-17)
+
+1. « on ajoute des seuils de poids », « un commerce prend pas en dessous d'un seuil » : Sam 500 kg, abattoir 350 kg
+2. « autre commerce prend plus que le seuil habituel » → « réponse A » : Sam fidèle, une grosse commande à 620 kg
+3. « faut faire attention que les prix soient réfléchis » → « oui les prix me vont »
+4. « ajouter du foin moyen et du foin de qualité avec tes réglages »
+5. « diminuer le temps d'une génisse qui devient adulte » : 30 → 10 min
+6. négociation : « voir le nombre de bêtes prêtes à être vendues », « 1 / 3 » ; puis « affiche mon vrai total de bêtes prêtes »
+7. « si le joueur choisit de livrer demain ou dans 3 jours, faut que le jeu sache si des bêtes seront prêtes »
+8. « quand le commerçant demande de l'aide au début, le joueur peut accepter ou refuser »
+
+## Les remorques (2026-12-17)
+
+1. « des livraisons avec 6 bêtes alors que je peux en transporter que 2 »
+2. « tester de livrer avec d'autres remorques de 4, 8, 12 places »
+3. « une action qui les fait toutes descendre »
+4. « une action pour faire descendre une bête qu'on choisit »
+5. ajouter les bêtes, « on peut essayer avec A » : plusieurs suivent, un seul ordre pour toutes les faire monter
+6. « quand je les fais descendre, faut qu'elles puissent toujours me suivre »
+7. elles me suivent, j'interagis avec la remorque : « choisir mettre toutes les bêtes ou retour »
+8. « c'est un peu flou pour savoir où on doit interagir pour ajouter les bêtes » : pas de carré jaune, « un bouton à l'intérieur du van »
+9. « la livraison n'est pas agréable surtout quand on a plus de bêtes » : le quai (4 bêtes et plus) et à pied (2 ou 3), Sam vient tout seul ; « on peut tester et je te dis »
+10. « améliorer la conduite avec la remorque car elle est trop statique »
+11. « pour les 12 places on va mettre un camion et non une remorque »
+
+## D'autres commerces dans la scène (2026-12-17)
+
+1. « qu'on élargisse un peu plus la scène »
+2. « ajouter un commerce qui demande plus de bêtes »
+3. « un commerce supermarché qui demande minimum 10 bêtes »
+4. « ajoute des pâturages avec des bêtes pour que je vois et test »
+5. « pas encore convaincu sur le point de livraison » : à décider avec lui
+6. « on ne peut pas voir le poids des bêtes qu'on prend »
+7. « 12 ça paraît énorme, comment on juge ? » : un maximum par commerçant, il refuse au-dessus
+
+## Le lasso (2026-12-17)
+
+1. « quand on prend une bête, ça affiche son poids et sa qualité »
+2. « une fois qu'on a pris au lasso la bête, on peut choisir qu'elle nous suive ou non »
+3. « si oui, le lasso s'enlève et elle nous suit »
+
+## Le marquage au fer (2026-12-18)
+
+1. « pour l'instant, on va rester sur le lasso » pour le poids (bascule et balance retirées)
+2. « qu'on marque les bêtes qu'on achète » : au fer, avec la marque du ranch
+3. « il faudrait qu'on implémente cette mécanique », « qu'on teste »
+4. « il peut pas se tromper le joueur », « que ça se fasse une fois », « s'il doit le faire beaucoup de fois, faut que ça soit satisfaisant », pas un mini-jeu
+5. le fer : un vrai objet sur son brasero, pris et reposé avec [E] (« oui ça me va »)
+6. « le fer offert au départ »
+7. « s'il recule, le fer reste collé sur la bête » : une limite, il ne peut pas reculer au-delà
+8. ce que le fer apporte : une bête volée marquée se retrouve dans l'enclos d'un acheteur, on la reprend (« oui j'aime bien »)
+9. « seulement les clients fidèles me le signalent »
+10. « ajoute le bouton pour que je debug »
+
+## Les bêtes qui suivent, et les directives (2026-12-18)
+
+1. « elle me suit hyper mal », « elle prend pas du tout en compte la navigation », « quand je recule, elle va tout droit »
+2. « les directives, elles sont pas claires », « pas du tout intuitif »
+3. « le lasso, ça peut être intéressant », « pousser ça avec le lasso », « rendre le gameplay vraiment utile avec le lasso »
+4. pousser les bêtes : déjà essayé, « trop compliqué », « elles s'en allaient », pas agréable
+5. « qu'on teste la mécanique où ça passe par le lasso » : attrapée = elle suit, sa corde se voit, le lasso revient ; clic droit lâche ; [E] pâturage/enclos/van la dépose
+6. « pas du tout fan de pouvoir attraper plusieurs bêtes en même temps » : une seule au lasso
+7. « je veux toujours qu'il y ait l'interaction où je peux faire suivre » ; le lasso améliore les directives : « fluide, efficace, cohérent »
+
+## Sentir la négociation, et prendre la boutique (2026-12-18)
+
+1. « sentir l'enjeu », « vraiment sentir la négociation » (la carte « poids promis » ne règle pas ça : « pas fan »)
+2. il fait une offre, on peut accepter, demander plus (il fait une contre-offre) ou partir : « beaucoup plus intéressant »
+3. une raison de partir : « la 2 » : son besoin se voit dans sa boutique (vitrine vide), attendre = il paye plus, mais les Hill peuvent le livrer avant
+4. « améliorer l'aspect visuel de la boutique »
+5. « sentir qu'on prend possession de la boutique », « un avant et un après »
+6. quand la boutique reçoit la marchandise : « des clients qui viennent », « mettre en rayon »
+7. « qu'on voit que c'est nos aliments à nous »
+8. « très simple pour l'instant, phase de proto » ; « ce sentiment de puissance où on commence à acquérir le commerçant »
+9. « des boîtes qui appartiennent aux Hill… on voit la marque » ; « pas fan du H devant la boutique »
+10. « le quota change selon la fidélité » : il s'en fiche / teste beaucoup de Hill, client 50-50, fidèle (contrat) que le joueur
+11. « reprendre comme avant » : choisir les jours et le nombre de bêtes en marchandant, « cohérent avec ce qu'il veut »
+12. « pas le nom du clan, le logo des Hill », simple (le design plus tard)
+13. « un bouton pour voir comment les Hill livrent » : « je vois les bêtes livrées », « que ça change le magasin », « que ça se voie visuellement »
+14. « le commerçant qui récupère les bêtes dans le carton, ça va pas du tout » : les bêtes disparaissent, il emballe derrière son rayon, puis met en rayon
+15. « qu'il les gare sur l'allée et pas sur la route »
+
+## Le contrat d'un client fidèle (2026-12-17)
+
+1. « fixer son prix, nombre de bêtes par semaine »
+2. « faut trouver un bon rythme » : 1, 2 ou 3 livraisons par semaine, au choix
+3. « après c'est lui qui négocie » : il écrit au téléphone pour changer une livraison
+4. « à moins que la fidélité diminue » : seulement si une livraison manque, jusqu'à perdre le contrat
+5. « une autre interface pour comprendre que c'est important et que c'est un contrat » : une feuille à signer
+6. « pour le prix il faut qu'il dise le max pour qu'on puisse négocier »
+7. « laisse le joueur signer » : il trace sa signature à la souris
+8. PLUS TARD : « automatiser les livraisons » ; les Hill, « faire pression »
+
+## Le fumier : la santé vient du lieu (2026-12-16, prototype dans la scène de la négociation)
+
+1. « que tu refasses la scène négociation boucherie »
+2. « que tu ajoutes un seul pâturage avec quelques bêtes »
+3. « que tu implémentes la mécanique qu'on a parlé » : les bêtes font du fumier, on le voit au sol ; trop de fumier : leur santé baisse
+4. le ramasser à la fourche, le charger dans la brouette (« c'est vraiment intéressant de ramasser le fumier »)
+5. l'épandre sur l'herbe usée : elle repousse
+6. « tu peux laisser la négociation »
+7. « cliquer avec le clic gauche », « avec la fourche comme ça à prendre » : le geste de la fourche à la souris, pas juste [E]
+8. « un système d'herbe qui permet de grandir », « qu'on l'utilise pour les pâturages et qu'on voie la différence » : les brins repoussent là où on épand
+9. « un speed sur l'herbe pour qu'on la voie diminuer »
+10. « je veux pas juste le jeter, normalement on doit pas le mélanger ? » : le bac à compost (« oui on peut essayer avec le compost ») : fumier + foin, mélanger à la fourche, il chauffe, on épand
+11. « quand il a la fourche prise, il ne peut pas prendre un autre tas avant de l'avoir déposé ou jeté »
+12. « je ne peux pas mettre le tas avec E, seulement avec clic gauche » ; « quand je veux prendre la brouette, le menu d'interaction s'ouvre et marque prendre la brouette » ; « cette règle est pour tous les objets »
+13. « je veux que les tas tombent 1 fois par jour »
+14. « code la sauvegarde du fumier »
+15. « le fumier seul, il devrait être plus long que le compost » : la repousse
+16. PLUS TARD (pas demandé pour ce proto) : la paille des poules, le quad, l'employé
+
+## La progression avec les bêtes, dans la scène de la négociation (2026-12-16, codé, à essayer ; le point 4 reste à décider)
+
+1. « qu'on puisse voir toutes les étapes d'amélioration » : entretenir, transporter les bêtes
+2. « que des bêtes, pas des œufs »
+3. « voir ce qu'on peut faire dans le jeu, la progression »
+4. « pas encore satisfait de comment on peut entretenir les bêtes », « très primaire, très basique » : à trouver avec lui (3 idées proposées, pas de réponse)
+5. « ajouter dans la scène tous les transports possibles, toutes les améliorations possibles pour les bêtes »
+6. « que les pâturages ça soit plus explicite »
+7. « qu'on comprenne avec l'évolution »
+8. « pour chaque objet, que ça soit plus concret, parce que là c'est un peu le bazar »
+
+## Supprimer l'achat de commerces (2026-12-16)
+
+1. « tout l'aspect où on peut acheter les commerces » : supprimé
+2. « gérer les commerces à l'intérieur avec les clients, etc. » : supprimé
+3. « je veux plus de code par rapport à ça »
+4. la boucherie du prototype : « garder sans l'achat »
+5. les deux locaux à vendre de la carte : « oui, retire-les »
+
+## Prototype économique (Studio, DEC-002 + DEC-003, 2026-12-11)
+
+1. « développe les décisions validées à la réunion »
+2. une scène d'essai : le joueur, un éleveur PNJ, un habitant PNJ et un commerce indépendant
+3. le besoin d'un PNJ déclenche une action visible
+4. puis une transaction qui change le stock et la trésorerie du commerce
+5. ANNULÉ le 2026-12-16 : le joueur peut ensuite acquérir le commerce
+6. chaque changement du stock ou de la situation du commerce se voit en jeu (rayons, actions des PNJ), sans menu de debug
+7. le commerce : une boucherie ; l'éleveur livre de la viande
+8. les deux besoins : l'habitant vient acheter, la boucherie qui manque appelle l'éleveur
+9. ce qui se voit : « le stock qu'il y a dans le magasin, comme convenu »
+10. ANNULÉ le 2026-12-16 : (DEC-004) après le rachat, le joueur dépose de son argent dans la caisse de la boucherie
+11. (DEC-004) rayon vide et caisse insuffisante : le blocage se voit en jeu
+12. ANNULÉ le 2026-12-16 : (DEC-004) le dépôt couvre la commande : le boucher commande, l'éleveur remplit le rayon sous nos yeux
+
 ## Les permis (2026-12-09)
 
 1. « développer plus les permis avec ce qu'on y gagne, car je ne vois pas de différence »
@@ -37,6 +217,12 @@ Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un po
 21. (2026-12-10) « si je veux vendre 3 chevaux je ne peux pas, la remorque n'a que deux places » → un plus grand van (4 places), le petit reste
 22. (2026-12-10) « génisse, c'est quoi ? » → « mets des noms explicites »
 23. (2026-12-10) « attention à l'UI des missions, on ne comprend pas et c'est coupé »
+
+## Le site Hogarth (2026-12-10)
+
+1. « sur mon site, mettre tous les prix des terrains, etc., de tout ce qu'on peut acheter »
+2. « mettre tout à jour sur mon site »
+3. « ajouter le prix des terrains »
 
 ## Optimisation (2026-12-08)
 

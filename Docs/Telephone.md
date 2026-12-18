@@ -1,12 +1,12 @@
 # Le téléphone de John
 
-Relu le 2026-12-10 (appli Commandes : une offre d'œufs ou de bêtes affiche « Livrer avant 09:00 », son heure de livraison FIXÉE
+Relu le 2026-12-16 (plus d'employés de boutique ni de commerces sur la carte) ; 2026-12-10 (appli Commandes : une offre d'œufs ou de bêtes affiche « Livrer avant 09:00 », son heure de livraison FIXÉE
 dès l'offre (« il faut une heure fixe »), au lieu de « Livrer en 2 h » ; le compte « Livrer 4/9 œufs » est dans l'OBJECTIF à l'écran, pas sur
 la carte (Benjamin : « l'objectif à l'écran, pas ailleurs », voir Commandes.md) ; les chevaux gardent
 « Livrer en N jours » ; sur une carte, ce qu'il veut prend toute la largeur, sur deux lignes si besoin, plus coupé
 par « … » ; le prix est à droite de la ligne du temps) ; 2026-12-09 (il ramait avec beaucoup de contacts et de messages, carte de debug : `TelephoneJoueur.Version` change à chaque
 message reçu ou lu ; contacts refaits au plus 2 fois par seconde ; contacts non lus, bulles de la conversation et « marquer lu » refaits
-seulement quand un message change, plus à chaque image) ; 2026-12-04 (appli Réputation) ; 2026-12-02 (audit : zone de la carte commune `ZoneDuMonde`, boutiques classées par ce qu'elles vendent, `CarteIllustree` dans `Editor/`) ; 2026-11-29 (employés des boutiques : contacts et messages du racket) ; 2026-11-27 (message du 2e pâturage) ; 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
+seulement quand un message change, plus à chaque image) ; 2026-12-04 (appli Réputation) ; 2026-12-02 (audit : zone de la carte commune `ZoneDuMonde`, boutiques classées par ce qu'elles vendent, `CarteIllustree` dans `Editor/`) ; 2026-11-27 (message du 2e pâturage) ; 2026-11-18 (création, tranche jouable étape 2 ; puis, le même jour : message au lieu d'un appel, icônes, interactif). Codé,
 compile ; pas vu en jeu.
 
 ## Ce que Benjamin a décidé (2026-11-18)
@@ -81,9 +81,13 @@ le message du 2e pâturage ». Sauvé avec les autres messages reçus. Console :
 (`[RuntimeInitializeOnLoadMethod]`) sa **sorte de message** (`TelephoneJoueur.Declarer(new SorteMessage { prefixe, contact, bulles })` :
 les clés qui commencent par ce préfixe, qui l'envoie, ses bulles) et ses **contacts** (`DeclarerContacts(ordre, ajouter)`). Déclarés :
 `MessagesBanque` (Clans : `banque_retard|…`, contact « Hill National Bank », ordre 10), `ContactsEmployes` (Employes : chaque employé
-recruté, 20), `MessagesVolHill` (Clans : `vol_hill|…`), `MessagesBoutique` (Commerces : `boutique|…`, `Envoyer`, et les employés des
-boutiques, 30). Stanley reste le premier contact ; ses messages sont des graphes (`GrapheDe`). **Un nouveau message** : une petite classe
+recruté, 20), `MessagesVolHill` (Clans : `vol_hill|…`). Stanley reste le premier contact ; ses messages sont des graphes (`GrapheDe`). **Un nouveau message** : une petite classe
 statique dans le dossier de son système, qui déclare sa sorte ; rien à changer dans le téléphone. Les clés déjà sauvées ne changent pas.
+
+## Répondre à un message (2026-12-17)
+
+`SorteMessage.reponses` (contact → oui / non, ou null) : « Accepter » et « Refuser » sous les bulles tant qu'une réponse est attendue. Une bulle qui
+commence par `TelephoneJoueur.DeMoi` est celle du joueur (à droite, en bleu). 1er usage : `MessagesContrat` (`NegociationBoucherie.md`).
 
 ## Les messages de la banque (2026-11-18)
 
@@ -97,15 +101,7 @@ trois bulles sont écrites par le code (`MessagesBanque`), pas dans l'éditeur d
 messages reviennent s'il est repris). La page se refait quand la liste change ; au-delà de 6 contacts, les lignes se serrent. Message « les Hill volent »
 d'un employé : clé `vol_hill|nom|jour|loyal|bêtes`, bulles par le code (`MessagesVolHill`) ; qui l'envoie : `VolDeBetes.md`, « Prévenir ».
 
-## Les employés des boutiques (2026-11-29)
-
-Benjamin : « les messages, je t'ai dit que ça va dans le téléphone ; quand on recrute un employé, on a le contact ; je ne veux pas juste
-un message en interface, je veux un message dans les messages des contacts ». `Contacts` : aussi **chaque employé d'une boutique du
-joueur** (`CommerceAVendre.Equipe` des commerces achetés, pas en route ; le commerçant d'origine compris). Messages du racket
-(`RacketClan.Prevenir`) : `MessagesBoutique.Envoyer(employé, sorte, clan, montant)`, clé `boutique|nom|numéro|sorte|clan|montant` (le numéro
-rend chaque message unique), bulles par le code (`MessagesBoutique`) : « arrivent » (le clan est là, joueur loin), « caisse » (ils ont
-vidé la caisse : combien), « part » (la part de la semaine prise : combien), « arme » (il les a fait partir). Sauvés avec les autres
-messages. **Règle : un PNJ qui prévient le joueur lui écrit sur le téléphone, jamais une ligne à l'écran.**
+**Règle (2026-11-29) : un PNJ qui prévient le joueur lui écrit sur le téléphone, jamais une ligne à l'écran.**
 
 ## L'appli Réputation (2026-12-04, compile, pas vue en jeu)
 
@@ -137,23 +133,20 @@ n'arrive pas à comprendre ce que c'est ; quand on clique, on ne sait pas ce que
 catégorie, avec le PICTOGRAMME de ce qu'il est (dessinés par code, `IconesBoucher` / `IconesCarte`, vérifiés en image avant) : cuisse
 (boucher), couperet (abattoir), tête de bœuf (marché aux bêtes), sac de grain (Reed, magasin d'alimentation), marteau (quincaillerie),
 fer à cheval (sellerie), seau (matériel agricole), voiture (Beckwood Trucks), clé (agence des Fox), clôture (pâturages), colonnes
-(banque), boutique (commerces achetables), maison (ton ranch), clôture aussi pour les terrains de l'agence, drapeau (clans) ; **ce qui
-est À TOI a UNE couleur** (orange : ton ranch, tes terrains, tes commerces ; Benjamin : « un commerce à lui, la même couleur qu'un terrain
-à lui ») et **ce qui est À VENDRE une autre** (bleu-vert : les terrains de l'agence des Fox, `TerrainAVendre`, et les commerces
-achetables ; leur fiche dit la taille et le prix pour toi, ou « les Fox refusent ») ; **son nom dans une étiquette sombre** (Benjamin : « pas de liste à droite, les noms en haut de l'icône »),
+(banque), maison (ton ranch), clôture aussi pour les terrains de l'agence, drapeau (clans) ; **ce qui
+est À TOI a UNE couleur** (orange : ton ranch, tes terrains) et **ce qui est À VENDRE une autre** (bleu-vert : les terrains de l'agence des Fox, `TerrainAVendre` ; leur fiche dit la taille et le prix pour toi, ou « les Fox refusent ») ; **son nom dans une étiquette sombre** (Benjamin : « pas de liste à droite, les noms en haut de l'icône »),
 sur un calque au-dessus de TOUS les badges, au-dessus du sien, sinon dessous, à droite, à gauche : jamais sur un badge ni sur une autre
 étiquette ; sans place : cachée, elle revient en zoomant ; par importance (à toi, vendre, acheter, nourriture, banque, terrains,
 matériel, clans, à vendre) ; survolé : le badge grossit et son étiquette est toujours là. Vue de loin, les badges sont un peu plus petits. John : une flèche bleue tournée là où il regarde. **Un clic sur un badge (sans
 glisser) ouvre sa FICHE** en bas à gauche : le pictogramme en grand, la catégorie, le nom, ce qu'on y fait (« Achète tes bêtes selon leur
-qualité. » ; ton commerce : ce qu'il y a dans la caisse ; à vendre : son prix pour toi), la distance, et **« Y aller »** (vert) qui pose
+qualité. » ; à vendre : son prix pour toi), la distance, et **« Y aller »** (vert) qui pose
 le REPÈRE (l'icône de la boussole comme une tâche suivie, un anneau orange sur la carte) ; « Enlever le repère » (rouge) le retire ; un
 clic ailleurs sur la carte ferme la fiche ; à moins de 15 m du repère : effacé. Les lieux sont trouvés dans la scène à chaque ouverture
 (`CarteTelephone.Lister`) ; chaque boutique est classée par CE QU'ELLE VEND (`Boutique.Vend` : selle, licol, longe, brosse → sellerie ;
 abreuvoirs, râtelier → matériel agricole ; des véhicules → Beckwood Trucks ; `MenuBoutiqueTutoriel.VendDeLaNourriture` → Reed), plus par
 son titre (audit 2026-12-02 : renommée, elle perdait son icône) : acheteurs de bêtes (boucher, abattoir : « Vendre tes bêtes »), marchands à boutique (`VendeurMenu` : marché aux
 bêtes, Reed et magasin d'alimentation : « Nourriture et graines », quincaillerie, sellerie, matériel agricole, Beckwood Trucks : « Matériel
-et véhicules », agence des Fox et vendeur de pâturages : « Terrains »), la banque (`Dette.NomBanque`), les commerces achetables (« Tes
-commerces » / « Commerces à vendre »), les clans (bureau des Fox, ranch des Reed). Sauvé : `Partie.repereCarte` / `repereCarteNom`.
+et véhicules », agence des Fox et vendeur de pâturages : « Terrains »), la banque (`Dette.NomBanque`), les clans (bureau des Fox, ranch des Reed). Sauvé : `Partie.repereCarte` / `repereCarteNom`.
 
 ### La carte au niveau de la maquette validée (2026-12-02, compile, pas vue en jeu)
 
@@ -173,8 +166,8 @@ Maquette : https://claude.ai/artifact/3dXkExXvEZ4Q1Vz6MxxkXb (style de sa réfé
   Hill », « Ranch des Reed ») ; **Beckwood sur une banderole rouge** ; cachés s'ils gênent un badge ou une étiquette (reviennent en zoomant).
 - **Nouveaux badges** : la **maison de Stanley** (catégorie Famille, au repère de sa ferme), les clans à leurs repères (drapeau).
 - **Les pictogrammes centrés** dans leur rond (`Cadrage` : leur vraie forme mesurée une fois). **John : sa flèche seule** (liseré blanc).
-- Couleurs des catégories : celles de la maquette (Vendre, Acheter, Nourriture, Matériel, Terrains, Banque, Famille, À toi, À louer /
-  à vendre, Clans).
+- Couleurs des catégories : celles de la maquette (Vendre, Acheter, Nourriture, Matériel, Terrains, Banque, Famille, À toi, À vendre,
+  Clans).
 
 ## Préparer (une fois)
 

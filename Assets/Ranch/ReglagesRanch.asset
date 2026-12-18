@@ -565,7 +565,7 @@ MonoBehaviour:
       sexe: 0
       ageMois: {x: 4, y: 1000}
       santeMin: 0
-      poidsMin: 0
+      poidsMin: 350
       qualiteMin: 0
       prixParBete: 650
     - etoiles: 2
@@ -855,83 +855,15 @@ MonoBehaviour:
   attaqueApprecie: 0.04
   tailleTroupeauRef: 30
   tailleTerrainsRef: 4
-  tailleCommercesRef: 4
   chanceQuandPetit: 0.3
   dissuasionRenommee: 0.6
   protectionHill: 0.5
   joursEntreAttaquesClan: 2
-  hausseFoxFournisseurs: 0.3
-  joursHausseFox: 3
-  loyautePourArmer: 60
-  loyautePaye: 5
-  loyauteDefendu: 10
-  loyauteParJourImpaye: 5
-  loyauteSaccage: 15
-  peurPeureux: 65
-  temperamentDur: 60
-  peurMaxDur: 40
-  loyautePourRisquerSaVie: 60
-  clanReculePeureux: 0
-  clanReculePrudent: 0.5
-  clanReculeDur: 0.8
-  salaireBaseCandidat: 170
-  salairePeureux: 0.7
-  salairePrudent: 1
-  salaireCourageux: 1.4
-  salaireLoyal: 1.2
-  typesCommerce:
-  - nom: Garage
-    coutInstallation: 3000
-    recetteParSemaine: 450
-    avantage: "Tes v\xE9hicules r\xE9par\xE9s gratuitement"
-  - nom: Bar
-    coutInstallation: 2500
-    recetteParSemaine: 500
-    avantage: Les rumeurs de la ville
-  - nom: "Boutique de v\xEAtements"
-    coutInstallation: 4000
-    recetteParSemaine: 350
-    avantage: "Tes v\xEAtements \xE0 prix co\xFBtant"
-  - nom: "\xC9picerie"
-    coutInstallation: 2000
-    recetteParSemaine: 300
-    avantage: "Tes \u0153ufs rachet\xE9s plus cher"
-  candidatsCommerce:
-  - nom: Dale Porter
-    prefab: {fileID: 4845095189318740514, guid: 935b210c06b89e449ae037f8e9a90487, type: 3}
-    salaire: 120
-    qualite: 0.8
-    loyaute: 30
-  - nom: Rita Gomez
-    prefab: {fileID: 4845095189318740514, guid: 0e131587e9405dc4abc3f623dcaa3e3d, type: 3}
-    salaire: 170
-    qualite: 1
-    loyaute: 65
-  - nom: Hank Ellison
-    prefab: {fileID: 4845095189318740514, guid: 51b3e1e3cfda78e4295ab34a242c8e3c, type: 3}
-    salaire: 240
-    qualite: 1.25
-    loyaute: 35
-  clientsCommerce:
-  - {fileID: 4845095189318740514, guid: 076484f2de80c8c4daa3517bc207ab7d, type: 3}
-  - {fileID: 4845095189318740514, guid: e7dc4ada3bc9dd443abcbd0668ba24c0, type: 3}
-  - {fileID: 4845095189318740514, guid: 9a7b94eb6ee124d4ead27cb9a44750cc, type: 3}
-  - {fileID: 4845095189318740514, guid: 7e57b996f2bfb8d4691ef635bf8842c0, type: 3}
-  - {fileID: 4845095189318740514, guid: 5fba93a69ad0db94eaa4135d092d4ed5, type: 3}
-  - {fileID: 4845095189318740514, guid: e4514cec09a79934789eeb14dfce4116, type: 3}
-  panierClient: 6
-  ecartPanierClient: 0.5
-  heuresClients: {x: 8, y: 20}
-  clientsMaxEnBoutique: 3
-  secondesPourPayer: 0.8
-  arretsClient: {x: 1, y: 3}
-  secondesParArret: {x: 2, y: 4}
-  rayonFlanerBoutique: 2.5
-  distanceClientComptoir: 1.6
-  distanceClientsVisibles: 120
   prixStockFoin: 10
   foinParAchat: 300
   foinVendu: {fileID: 11400000, guid: 54753ac9ba7cf5842a89499f9146941c, type: 2}
+  prixStockFoinQualite: 30
+  foinQualiteVendu: {fileID: 11400000, guid: 1e0dd2de7bb070c4087d9610f6d528db, type: 2}
   vitesseCamionnette: 12
   vitesseRotationCamionnette: 70
   paliersBoucher:

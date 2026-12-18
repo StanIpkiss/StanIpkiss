@@ -63,11 +63,10 @@ dépendait pas du palier.
   - les commandes d'œufs : le prix de base du client × palier × étoiles × distance × Hill (`CommandesOeufs.Proposer`) ;
   - Reed Feed : `prixOeuf` × palier (`MarchandFoin`) ;
   - les commandes de bêtes : le prix d'une bête de la demande × palier × distance (`CommandesBetes.Proposer`) ;
-  - la vente directe des bêtes : `Acheteur.Facteur` (marché de la viande × `FacteurPalier`) dans tous les prix au kilo (boucher et ses
+  - la vente directe des bêtes : `Acheteur.Facteur` (`FacteurMarche`, 1 d'ordinaire × `FacteurPalier`) dans tous les prix au kilo (boucher et ses
     colonnes, abattoir), et le veau à l'abattoir ;
   - les chevaux : `AcheteurChevaux.Prix`.
-  Pas multiplié : les prix imposés par le tutoriel (le veau de Walt), la recette des commerces possédés (ce n'est pas une vente du
-  joueur).
+  Pas multiplié : les prix imposés par le tutoriel (le veau de Walt).
 - **La taille des missions** : œufs = `oeufsParEtoiles` du palier, chez n'importe quel client ; bêtes = selon le TROUPEAU du joueur
   et les étoiles (2026-12-10, `CommandesBetes.md`), plus selon le palier.
 

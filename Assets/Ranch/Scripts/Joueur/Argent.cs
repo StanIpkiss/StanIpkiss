@@ -35,6 +35,9 @@ namespace Ranch
             solde = SceneManager.GetActiveScene().name == ScenesRanch.BacASable ? reglages.argentDepartBacASable : reglages.argentDepart;
         }
 
+        // Combien de fois le solde a été REMPLACÉ (partie chargée) : ce n'est pas un gain (l'affichage ne le fête pas).
+        public static int Remplacements { get; private set; }
+
         public static int Solde { get { Preparer(); return solde; } }
         public static int BilanJournee { get { Preparer(); return bilanJournee; } }
         // Ce qui reste de l'argent prêté (gardé par la sauvegarde : 2026-11-17, audit — le prêt de Walt dans le tutoriel était oublié
@@ -46,6 +49,7 @@ namespace Ranch
         public static void Restaurer(int montant, int bilan = 0, int resteDuPret = 0)
         {
             pret = true;
+            Remplacements++;
             solde = montant;
             bilanJournee = bilan;
             pretRestant = Mathf.Max(0, resteDuPret);

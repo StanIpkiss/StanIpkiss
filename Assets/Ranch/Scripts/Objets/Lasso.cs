@@ -7,8 +7,8 @@ namespace Ranch
     // Le lasso : un objet du joueur (inventaire), à pied comme à cheval. En main, clic gauche maintenu : la main se lève
     // et la boucle tourne au-dessus de la tête, un peu à droite, de plus en plus vite et de plus en plus large (la portée
     // grandit). Relâché : elle part vers le centre de l'écran, en cloche, avec l'élan de la main (au galop, elle va plus
-    // loin). Si elle passe sur un bœuf libre (même échappé), elle se referme sur son cou : il suit le joueur comme au
-    // licol (Bovin : bête menée), la corde entre eux ; [G] le lâche dans un pâturage, et la corde revient. Sinon, elle
+    // loin). Si elle passe sur un bœuf libre (même échappé), elle se referme sur son cou : son poids et sa
+    // qualité s'affichent (FicheLasso), et le joueur choisit (colonne) : il le suit sans corde, ou il est relâché. Sinon, elle
     // retombe et reste là jusqu'au clic gauche, qui la ramène. La corde ne dépasse pas sa longueur : tendue, elle retient la boucle.
     // La boucle et la corde sont dessinées en jeu (deux LineRenderer, dans le monde) ; le rouleau en main est un modèle.
     // En l'air, leur forme est calculée ; au sol, c'est une vraie corde simulée (CordeSimulee) : elle se déforme contre
@@ -65,6 +65,11 @@ namespace Ranch
         [SerializeField, Min(0.1f)] float rayonPrise = 0.8f;
         [Tooltip("Épaisseur de la boucle en vol, pour les collisions (m) : elle rebondit sur un poteau, glisse d'une barre.")]
         [SerializeField, Min(0.01f)] float rayonCollision = 0.12f;
+        [Tooltip("(2026-12-18, tout passe par le lasso) Une bête du ranch attrapée : après tant de secondes (sa fiche reste affichée), la boucle revient " +
+                 "dans le rouleau et la bête garde une corde jusqu'à la main (CordeMenee) : elle suit, on peut en attraper une autre.")]
+        [SerializeField, Min(0f)] float delaiCorde = 1.5f;
+        float tempsAttache;
+        public Material MateriauCorde => corde ? corde.sharedMaterial : null;
         [Tooltip("Longueur de la corde (m) : la boucle ne va pas plus loin.")]
         [SerializeField, Min(2f)] float longueurCorde = 16f;
 
@@ -120,10 +125,24 @@ namespace Ranch
         public static IReadOnlyList<Lasso> Tous => tous;
 
         // Cette bête est-elle tenue au bout d'un lasso ? (on peut alors monter à cheval avec elle)
-        public static bool Retient(Bovin bete)
+        public static bool Retient(Bovin bete) => QuiTient(bete);
+
+        // Le lasso qui la tient (null : aucun).
+        public static Lasso QuiTient(Bovin bete)
         {
-            foreach (var lasso in tous) if (lasso.etat == Etat.Attache && ReferenceEquals(lasso.cible, bete)) return true;
-            return false;
+            foreach (var lasso in tous) if (lasso.etat == Etat.Attache && ReferenceEquals(lasso.cible, bete)) return lasso;
+            return null;
+        }
+
+        // La bête du ranch au bout de la corde (null : rien, ou une bête sauvage, un cheval).
+        public Bovin BeteTenue => Attachee as Bovin;
+
+        // La boucle quitte son cou et la corde revient, sans la relâcher : elle suit le joueur (Bovin, « Faire suivre »).
+        public void Detacher()
+        {
+            if (etat != Etat.Attache) return;
+            Ramener();
+            cible = null;
         }
 
         // La bête attrapée existe encore (pas détruite : vendue, devenue un taureau du ranch…).
@@ -250,12 +269,17 @@ namespace Ranch
             switch (etat)
             {
                 case Etat.Roule:
-                    // Une bête déjà menée : les mains sont prises par sa corde.
-                    if (clic && !mains.BeteMenee)
+                    // (2026-12-17) même si des bêtes suivent déjà : elles suivent sans corde, on peut en prendre une autre.
+                    // (2026-12-18, Benjamin : « pas du tout fan de pouvoir attraper plusieurs bêtes en même temps ») : une bête au bout de
+                    // sa corde, à pied : le lasso ne se relance pas tant qu'on ne l'a pas lâchée ou déposée
+                    if (clic && (mains.Monture || mains.BetesMenees.Count == 0))
                     {
                         etat = Etat.Tourne;
                         charge = 0f;
                     }
+                    // (2026-12-18) clic droit : la dernière bête attrapée est lâchée (dans un pâturage, elle y vit ; dehors, elle reste là)
+                    else if (clicDroit && !mains.Monture && mains.BetesMenees.Count > 0)
+                        mains.BetesMenees[mains.BetesMenees.Count - 1].EnleverLeLasso(mains);
                     break;
                 case Etat.Tourne:
                     if (!peut) etat = Etat.Roule;
@@ -290,6 +314,14 @@ namespace Ranch
                         Ramener();
                         cible = null;
                     }
+                    // (2026-12-18) une bête du ranch, à pied : sa corde à la main, la boucle revient (on peut en attraper une autre)
+                    else if (BeteTenue && !sauvageTenue && !mains.Monture && Time.time - tempsAttache >= delaiCorde)
+                    {
+                        FicheLasso.Montrer(BeteTenue);
+                        Detacher();
+                    }
+                    // (2026-12-17, Benjamin : « quand on prend une bête, ça affiche son poids et sa qualité »)
+                    else if (!mains.Occupe && !mains.MenuOuvert) FicheLasso.Montrer(BeteTenue);
                     break;
             }
         }
@@ -430,6 +462,7 @@ namespace Ranch
             couLocal = CouDe(bete);
             PreparerCou(bete);
             etat = Etat.Attache;
+            tempsAttache = Time.time;
         }
 
         // Un CHEVAL : la boucle serre son vrai cou, celui du modèle animé (Benjamin, 2026-10-29 : « le lasso doit correctement s'attacher au cou du cheval ») :

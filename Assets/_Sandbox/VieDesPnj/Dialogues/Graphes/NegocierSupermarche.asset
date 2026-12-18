@@ -1,0 +1,249 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: NegocierSupermarche
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: NegocierSupermarche
+  personnage: {fileID: 11400000, guid: f1853e9e9bade88469713cc48a3e55a2, type: 2}
+  nomListe: 
+  aideListe: 
+  rubriqueListe: 
+  cartes:
+  - id: c1
+    type: 2
+    position: {x: 1000, y: 726.6687}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c2
+    type: 7
+    position: {x: 240, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: nego_etat
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: libre
+      suivante: c4
+    - texte: attend
+      suivante: c6
+    - texte: livre
+      suivante: c7
+    - texte: retard
+      suivante: c5
+    sinon: c4
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c3
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c2
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c4
+    type: 1
+    position: {x: 620, y: 200}
+    qui: {fileID: 0}
+    texte: Salut. Qu'est-ce que je peux faire pour toi ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes \xE0 vendre."
+      suivante: c8
+    - texte: Tu en prends combien ?
+      suivante: c9
+    - texte: Au revoir.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c5
+    type: 1
+    position: {x: 620, y: 1118}
+    qui: {fileID: 0}
+    texte: "Tu m'avais promis des b\xEAtes. Je ne les ai pas toutes eues."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes \xE0 vendre."
+      suivante: c8
+    - texte: Tu en prends combien ?
+      suivante: c9
+    - texte: Au revoir.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c6
+    type: 1
+    position: {x: 620, y: 538}
+    qui: {fileID: 0}
+    texte: "Alors, mes b\xEAtes ? Il m'en manque encore @NegoReste."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Elles arrivent.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c7
+    type: 1
+    position: {x: 620, y: 828}
+    qui: {fileID: 0}
+    texte: "Elles sont toutes l\xE0."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "March\xE9 conclu."
+      suivante: c11
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c8
+    type: 5
+    position: {x: 1000, y: 832.6687}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: negocier
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c9
+    type: 1
+    position: {x: 1000, y: 1014.6687}
+    qui: {fileID: 0}
+    texte: "Dix au minimum, d'au moins 500 kg. En dessous, \xE7a ne remplit pas mes
+      rayons."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c10
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c10
+    type: 1
+    position: {x: 1380, y: 990.6687}
+    qui: {fileID: 0}
+    texte: Autre chose ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes \xE0 vendre."
+      suivante: c8
+    - texte: Au revoir.
+      suivante: c1
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c11
+    type: 5
+    position: {x: 1000, y: 1280.6687}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c12
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: nego_conclure
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c12
+    type: 1
+    position: {x: 1380, y: 1304.6687}
+    qui: {fileID: 0}
+    texte: "Belles b\xEAtes. Voil\xE0 ton argent."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c10
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 13

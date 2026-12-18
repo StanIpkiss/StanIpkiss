@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hogarth-studio": {
+      "command": "node",
+      "args": [
+        "--env-file=D:/HogarthDreams/hub/worker/.env",
+        "D:/HogarthDreams/hub/worker/src/studio/mcp.ts"
+      ]
+    }
+  }
+}

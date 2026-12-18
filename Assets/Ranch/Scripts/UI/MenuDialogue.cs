@@ -384,6 +384,12 @@ namespace Ranch
         // « [E] Suivant » est à l'écran ([E] sert alors au dialogue, pas au monde : Interaction le laisse).
         public static bool SuiteAffichee => instance && instance.suiteMontree && instance.EstOuvert && instance.choix.Count == 0;
 
+        // Un geste à regarder à la place du rectangle (RemiseArgent : les liasses dans la main) : à redemander à CHAQUE image ; le rectangle
+        // s'efface, ses touches attendent, puis il revient.
+        public static void Effacer() => imageEffacee = Time.frameCount;
+        static int imageEffacee = -10;
+        CanvasGroup groupePanneau;
+
         // Le PNJ a fini sa phrase et attend le clic gauche (PresentateurDialogueRanch, 2026-11-11).
         public static void SigneSuite(bool montrer)
         {
@@ -510,6 +516,10 @@ namespace Ranch
             }
             if (groupeReponses && groupeReponses.alpha < 1f)
                 groupeReponses.alpha = Mathf.MoveTowards(groupeReponses.alpha, 1f, VitesseFondu * Time.unscaledDeltaTime);
+            bool efface = Time.frameCount - imageEffacee is >= 0 and <= 1;
+            if (!groupePanneau && efface) groupePanneau = Panneau.gameObject.AddComponent<CanvasGroup>();
+            if (groupePanneau) groupePanneau.alpha = Mathf.MoveTowards(groupePanneau.alpha, efface ? 0f : 1f, VitesseFondu * Time.unscaledDeltaTime);
+            if (efface) return true;
             // (2026-11-30) les touches [1]…[9] choisissent la réponse : le jeu n'est plus bloqué, il n'y a plus de souris pour cliquer
             // (avant, Benjamin 2026-11-10 : « on clique, les touches ne choisissent pas »)
             LireChiffres();

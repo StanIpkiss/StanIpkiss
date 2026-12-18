@@ -1,0 +1,98 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/NegocierAbattoir.asset ».
+title: NegocierAbattoir
+---
+<<oublier_cartes>>
+<<jump NegocierAbattoir__normal>>
+===
+title: NegocierAbattoir__normal
+---
+<<jump NegocierAbattoir_c2>>
+===
+title: NegocierAbattoir_c1
+---
+<<stop>>
+===
+title: NegocierAbattoir_c2
+---
+<<if nego_etat() == "libre">>
+    <<jump NegocierAbattoir_c4>>
+<<elseif nego_etat() == "attend">>
+    <<jump NegocierAbattoir_c6>>
+<<elseif nego_etat() == "livre">>
+    <<jump NegocierAbattoir_c7>>
+<<elseif nego_etat() == "retard">>
+    <<jump NegocierAbattoir_c5>>
+<<else>>
+    <<jump NegocierAbattoir_c4>>
+<<endif>>
+===
+title: NegocierAbattoir_c4
+---
+<<retenir_carte "NegocierAbattoir_c4">>
+Gérant de l'abattoir: Salut. Qu'est-ce que je peux faire pour toi ? #qui:a418e98b9cec
+-> J'ai des bêtes à vendre. <<if nego_possible()>>
+    <<jump NegocierAbattoir_c8>>
+-> Tu en prends combien ?
+    <<jump NegocierAbattoir_c9>>
+-> Au revoir.
+    <<jump NegocierAbattoir_c1>>
+===
+title: NegocierAbattoir_c5
+---
+<<retenir_carte "NegocierAbattoir_c5">>
+Gérant de l'abattoir: Tu m'avais promis des bêtes. Je ne les ai pas toutes eues. #qui:a418e98b9cec
+-> J'ai des bêtes à vendre. <<if nego_possible()>>
+    <<jump NegocierAbattoir_c8>>
+-> Tu en prends combien ?
+    <<jump NegocierAbattoir_c9>>
+-> Au revoir.
+    <<jump NegocierAbattoir_c1>>
+===
+title: NegocierAbattoir_c6
+---
+<<retenir_carte "NegocierAbattoir_c6">>
+Gérant de l'abattoir: Alors, mes bêtes ? Il m'en manque encore {nego_mot_reste()}. #qui:a418e98b9cec
+-> Elles arrivent.
+    <<jump NegocierAbattoir_c1>>
+===
+title: NegocierAbattoir_c7
+---
+<<retenir_carte "NegocierAbattoir_c7">>
+Gérant de l'abattoir: Elles sont toutes là. #qui:a418e98b9cec
+-> Marché conclu. <<if nego_compte_bon()>>
+    <<jump NegocierAbattoir_c11>>
+===
+title: NegocierAbattoir_c8
+---
+<<negocier>>
+<<stop>>
+===
+title: NegocierAbattoir_c9
+---
+Gérant de l'abattoir: Plus qu'un boucher : six au minimum, d'au moins 350 kg. #qui:a418e98b9cec
+<<jump NegocierAbattoir_c10>>
+===
+title: NegocierAbattoir_c10
+---
+<<retenir_carte "NegocierAbattoir_c10">>
+Gérant de l'abattoir: Autre chose ? #qui:a418e98b9cec
+-> J'ai des bêtes à vendre. <<if nego_possible()>>
+    <<jump NegocierAbattoir_c8>>
+-> Au revoir.
+    <<jump NegocierAbattoir_c1>>
+===
+title: NegocierAbattoir_c11
+---
+<<nego_conclure>>
+<<jump NegocierAbattoir_c12>>
+===
+title: NegocierAbattoir_c12
+---
+Gérant de l'abattoir: Belles bêtes. Voilà ton argent. #qui:a418e98b9cec
+<<jump NegocierAbattoir_c10>>
+===
+title: NegocierAbattoir__fin
+---
+<<stop>>
+===
