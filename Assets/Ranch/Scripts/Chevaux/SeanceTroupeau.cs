@@ -6,7 +6,7 @@ namespace Ranch
     // La séance « Diriger le troupeau », troisième compétence du cheval de particulier (Benjamin, 2026-11-05 : essai avec des ballons : pas de bêtes prêtées, ni d'animaux qui
     // apparaissent). Les ballons (BallonTroupeau) et l'enclos, tracé au sol, sont dans la carrière dès le lancement et disparaissent à la fin. Monté, le joueur pousse tous les ballons
     // dans l'enclos avant la fin du temps, qui part une fois dans la carrière. Un ballon ne bouge que si le cheval le touche : au galop, il part loin et se contrôle mal. 2 séances réussies = 100 % ; acquise, le cheval pousse les vraies bêtes de
-    // plus loin (`bonusRabattage`, Bovin.Rabattre). Chaque séance réussie durcit la suivante : plus de ballons, moins de temps. Cheval le mène depuis son Update.
+    // plus loin (`bonusRabattage`, TroupeauChoisi). Chaque séance réussie durcit la suivante : plus de ballons, moins de temps. Cheval le mène depuis son Update.
     [System.Serializable]
     public class SeanceTroupeau
     {
@@ -36,7 +36,7 @@ namespace Ranch
         [Min(0f)] public float penteLice = 3f;
 
         [Header("Une fois acquise, sur les vraies bêtes")]
-        [Tooltip("La zone où le cheval pousse les bêtes (Bovin.Rabattre) est multipliée par ce chiffre.")]
+        [Tooltip("La distance d'où le cheval pousse les bêtes choisies (TroupeauChoisi) est multipliée par ce chiffre.")]
         [Min(1f)] public float bonusRabattage = 1.4f;
 
         // Où peut tomber l'enclos (x) et sa profondeur (z), dans la carrière ; où partent les ballons : entre les deux obstacles.

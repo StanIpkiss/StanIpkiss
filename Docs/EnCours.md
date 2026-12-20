@@ -2,6 +2,16 @@
 
 Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un point validé en jeu sort, tâche finie = liste vidée.
 
+## Du pâturage à la remorque, à pied et à cheval : VALIDÉ en jeu le 2026-12-20 (« c'est parfait, il y a tout qui marche »)
+
+Reste, pour plus tard :
+1. à cheval : les rênes dans la main gauche, puis voir John monter et descendre
+2. la vraie selle, avec étriers : Benjamin la modélisera
+
+Codés avant, à essayer : [E] → « Lâcher le lasso » ; corde au-dessus de la tête ; montée une par une au van ; fenêtre en 3 onglets.
+Plus tard : la bête qui suit « reste en face de moi ».
+**À LUI REDIRE quand la boucle est finie** (2026-12-20, « il faudra que tu me le redises une fois fini, ce qu'on fait du lasso ») : John a-t-il un lasso dès le départ ? Sans lui, aucune bête ne se déplace ; 120 $ en boutique, rien ne le donne au début. Mon conseil : l'offrir, comme le fer.
+
 ## La négociation avec un commerçant, en jeu (2026-12-16)
 
 1. « installer ce code en jeu et voir comment ça fonctionne en jeu » : la maquette web, dans la scène d'essai de la boucherie

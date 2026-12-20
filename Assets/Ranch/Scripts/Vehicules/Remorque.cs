@@ -129,7 +129,7 @@ namespace Ranch
             chevaux = new Cheval[placesBetes.Length];
             poules = new Poule[poulesMax];
             if (porte) CreerBouton();
-            RendreTimonVisable();
+            PreparerAttache();
             colliders = GetComponentsInChildren<Collider>();
             if (porte)
             {
@@ -235,7 +235,8 @@ namespace Ranch
             points.Clear();
             Vector3 local = transform.InverseTransformPoint(depuis);
             var approche = new Vector3(XPlace(i), PiedRampe.y, PiedRampe.z - 0.6f * boutAvant - 0.6f);
-            if (local.z > approche.z + 0.5f)
+            // (déjà tout près du pied de la rampe : pas de détour)
+            if (local.z > approche.z + 0.5f && new Vector2(local.x - approche.x, local.z - approche.z).magnitude > 2.5f)
             {
                 float cote = (local.x < 0f ? -1f : 1f) * (demiLargeur + 1.8f);
                 if (Mathf.Abs(local.x) < demiLargeur + 1.2f) points.Add(new Vector3(cote, approche.y, local.z));
@@ -254,6 +255,8 @@ namespace Ranch
 
         // Le bout de la rampe ouverte, dans la scène (l'essai du parc de vente cale le van dessus).
         public Vector3 PiedDeRampe => porte ? transform.TransformPoint(PiedRampe) : transform.position;
+        // Le bas de la rampe ouverte (z, repère du van) : au-delà, la bête est sur la rampe ou le plancher (les sabots sonnent).
+        public float BasDeRampeZ => porte ? PiedRampe.z : float.MinValue;
 
         // Accrochée à CE véhicule (l'essai du parc de vente : le pick-up de John) ; faux s'il n'a pas d'attelage.
         public bool AccrocherA(Vehicule vehicule)
@@ -332,8 +335,8 @@ namespace Ranch
         void AnimerPorte()
         {
             if (!porte) return;
-            // on repart la porte ouverte : elle se referme
-            if (porteVoulue && Accrochee && !Occupee && tracteur is VehiculeAMoteur m && Mathf.Abs(m.Vitesse) > 1.5f) OuvrirOuFermer();
+            // (2026-12-19, Benjamin : « la rampe se ferme toute seule, c'est hors de question : c'est au joueur de décider ») : jamais refermée d'elle-même,
+            // ni après le chargement, ni en roulant
             float voulue = porteVoulue ? 1f : 0f;
             if (ouverture != voulue)
             {
@@ -595,28 +598,30 @@ namespace Ranch
                 peutAgir = !porteVoulue || !BeteEnChemin;
                 return porteVoulue ? "Fermer la porte" : "Ouvrir la porte";
             }
-            // la bête qui suit le joueur : porte fermée, on l'ouvre ; ouverte, elle va dans la place visée (cerne jaune), sinon la première libre
-            // des bêtes le suivent : porte fermée, on l'ouvre ; ensuite, c'est le bouton à l'intérieur (BoutonVan, 2026-12-17)
-            if (mains.BeteMenee && porte)
-            {
-                if (porteVoulue) return null;
-                peutAgir = true;
-                return "Ouvrir la porte";
-            }
+            // des bêtes le suivent : c'est le bouton à l'intérieur (BoutonVan, 2026-12-17) ; la porte s'ouvre en la regardant
+            if (mains.BeteMenee && porte) return null;
             if (mains.BeteMenee)
             {
-                if (PlaceLibre() < 0) return "La remorque est pleine";
+                if (PlaceLibre() < 0) return $"Faire monter {mains.BeteMenee.Nom} (remorque pleine)";
                 peutAgir = true;
                 return $"Faire monter {mains.BeteMenee.Nom} dans la remorque";
             }
             var cheval = ChevalMene(mains);
             if (cheval)
             {
-                if (PlaceLibre() < 0) return "La remorque est pleine";
+                if (!EntreeVisee) return null;
+                if (PlaceLibre() < 0) return $"Faire monter {cheval.Nom} (remorque pleine)";
                 peutAgir = true;
                 return $"Faire monter {cheval.Nom} dans la remorque";
             }
-            if (camion || corpsTracteur) return null;   // (celle des Hill ; la caisse d'un camion : sa porte et son bouton, rien à décrocher)
+            return null;   // (ailleurs sur la caisse : rien ; accrocher et décrocher se font sur l'attache, AttacheRemorque)
+        }
+
+        // Le timon regardé. Rien : celle des Hill ; la caisse d'un camion n'a pas d'attache.
+        public string TexteAttache(Mains mains, out bool peutAgir)
+        {
+            peutAgir = false;
+            if (camion || corpsTracteur || mains.PouleTenue) return null;
             peutAgir = PeutAtteler;
             return Accrochee ? "Décrocher" : "Accrocher";
         }
@@ -629,31 +634,33 @@ namespace Ranch
 
         public bool ColonneMemeSeule => true;
 
-        // En plus de l'action habituelle (Decrire), quand c'est autre chose (sa porte, une bête à faire monter).
-        public System.Collections.Generic.List<ActionColonne> ActionsColonne(Mains mains)
-        {
-            actionsAttelage.Clear();
-            if (camion || corpsTracteur || mains.PouleTenue) return actionsAttelage;
-            string habituelle = Decrire(mains, out _);
-            if (habituelle == "Accrocher" || habituelle == "Décrocher") return actionsAttelage;
-            actionsAttelage.Add(new ActionColonne { nom = Accrochee ? "Décrocher" : "Accrocher", possible = PeutAtteler, agir = Atteler });
-            return actionsAttelage;
-        }
-        readonly System.Collections.Generic.List<ActionColonne> actionsAttelage = new System.Collections.Generic.List<ActionColonne>();
+        // La porte (Decrire) seulement : la colonne s'ouvre, même pour une ligne.
+        public System.Collections.Generic.List<ActionColonne> ActionsColonne(Mains mains) => aucuneAction;
+        static readonly System.Collections.Generic.List<ActionColonne> aucuneAction = new System.Collections.Generic.List<ActionColonne>();
 
-        void Atteler()
+        public void Atteler()
         {
             if (!PeutAtteler) return;
             if (Accrochee) Decrocher();
             else Accrocher();
         }
 
-        // Le timon se vise (et ne se traverse plus) : on décroche là où c'est accroché.
-        void RendreTimonVisable()
+        // Le timon se vise (et ne se traverse plus) : on accroche et on décroche là, et seulement là (AttacheRemorque).
+        void PreparerAttache()
         {
-            var timon = camion || !porte ? null : transform.Find("Timon");
-            if (!timon || timon.GetComponent<Collider>()) return;
-            timon.gameObject.AddComponent<BoxCollider>().size = new Vector3(4f, 5f, 1f);   // (la barre fait 12 × 10 cm)
+            if (camion || corpsTracteur) return;
+            var timon = transform.Find("Timon");
+            if (!timon)
+            {
+                // (un modèle sans cette pièce : une boîte autour du point d'attache)
+                if (!attache) return;
+                timon = new GameObject("PriseAttache").transform;
+                timon.SetParent(attache, false);
+                timon.gameObject.AddComponent<BoxCollider>().size = new Vector3(0.6f, 0.6f, 1f);
+            }
+            else if (!timon.GetComponent<Collider>())
+                timon.gameObject.AddComponent<BoxCollider>().size = new Vector3(4f, 5f, 1f);   // (la barre fait 12 × 10 cm)
+            timon.gameObject.AddComponent<AttacheRemorque>().Remorque = this;
         }
 
         public void Interagir(Mains mains)
@@ -667,10 +674,7 @@ namespace Ranch
                 poules[rang].MonterDans(this, parent, local);
             }
             else if (PorteAction(mains)) OuvrirOuFermer();
-            else if (mains.BeteMenee && porte)
-            {
-                if (!porteVoulue) OuvrirOuFermer();
-            }
+            else if (mains.BeteMenee && porte) { }
             else if (mains.BeteMenee)
             {
                 int place = PlaceLibre();
@@ -680,12 +684,11 @@ namespace Ranch
             else if (ChevalMene(mains) is Cheval cheval)
             {
                 int place = PlaceLibre();
-                if (place < 0) return;
+                if (place < 0 || !EntreeVisee) return;
                 chevaux[place] = cheval;
                 cheval.MonterDans(this, placesBetes[place]);
                 Debug.Log($"Ranch : remorque {name} : {cheval.name} monte dedans (place {place}).", this);
             }
-            else if (!camion) Atteler();
         }
 
         // Alignée sur le pick-up, l'attache posée sur l'attelage, puis elle le suit.
@@ -736,7 +739,21 @@ namespace Ranch
             return p;
         }
 
-        bool PorteAction(Mains mains) => porte && !mains.BeteMenee && !ChevalMene(mains) && PorteVisee;
+        // La porte visée : l'ouvrir ou la fermer (un cheval au bout de la longe : l'ouvrir ; ouverte, il y monte).
+        bool PorteAction(Mains mains) => porte && PorteVisee && !(porteVoulue && ChevalMene(mains));
+
+        // L'entrée du van visée : la rampe ouverte, ou l'intérieur (pas une paroi vue de dehors).
+        bool EntreeVisee
+        {
+            get
+            {
+                if (!porte) return true;
+                if (!porteVoulue || !RayonJoueur(out var r) || !Physics.Raycast(r, out var touche, 8f, ~0, QueryTriggerInteraction.Ignore)) return false;
+                if (touche.collider == colliderPorte) return true;
+                Vector3 p = transform.InverseTransformPoint(touche.point);
+                return touche.collider.GetComponentInParent<Remorque>() == this && Mathf.Abs(p.x) < demiLargeur - 0.15f && p.z > Charniere.z - 0.1f && p.z < avantInterieur + 0.1f;
+            }
+        }
 
         // La bête descend : du van, elle sort à reculons par la rampe (sa place se libère en bas : Liberer) ; de l'ancienne remorque, elle
         // est posée à côté. Puis elle suit le joueur.

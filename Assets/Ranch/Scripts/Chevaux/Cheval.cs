@@ -1021,8 +1021,14 @@ namespace Ranch
         // Un point au hasard dans son cercle.
         Vector3 PointDeBalade()
         {
-            var cercle = Random.insideUnitCircle * rayonBalade;
-            return new Vector3(centreBalade.x + cercle.x, transform.position.y, centreBalade.z + cercle.y);
+            Vector3 point = transform.position;
+            for (int essai = 0; essai < 8; essai++)
+            {
+                var cercle = Random.insideUnitCircle * rayonBalade;
+                point = new Vector3(centreBalade.x + cercle.x, transform.position.y, centreBalade.z + cercle.y);
+                if (!RampeEntre(transform.position, point)) return point;
+            }
+            return transform.position;   // (une rampe de tous les côtés : il reste là)
         }
 
         void OnDrawGizmos()
@@ -1761,7 +1767,7 @@ namespace Ranch
             float permise = Mathf.Sqrt(2f * freinage * Mathf.Max(0f, libre - margeObstacle));
             // Au galop, en selle, il fonce : plus de freinage automatique (il percute, voir Chuter). Au pas et au trot, il freine toujours.
             // (Pas pendant un écart : une peur ne doit pas l'envoyer dans une clôture, c'est le joueur qui fonce, pas lui.)
-            bool fonce = chuteActive && EnSelle && vitesse >= vitesseChute && !rodeo.EnCours && !peur.Active;
+            bool fonce = chuteActive && EnSelle && vitesse >= vitesseChute && !rodeo.EnCours && !peur.Active && !rampeDevant;
             if (!fonce && Mathf.Abs(cible) > permise) cible = Mathf.Sign(cible) * permise;
             if (!fonce && Mathf.Abs(vitesse) > permise) freine = true;
 
@@ -2008,6 +2014,10 @@ namespace Ranch
             if (AuSol && vitesseVerticale < 0f) vitesseVerticale = -2f;
             vitesseVerticale += gravite * dt;
             Vector3 avant = transform.position;
+            // (2026-12-19) jamais un pas de plus vers la rampe d'une remorque
+            if (vitesse != 0f && rampeDevant && DistanceRampe(Mathf.Sign(vitesse), 0.5f) <= Mathf.Abs(vitesse) * dt) vitesse = 0f;
+            // (2026-12-20) la bête au bout de la corde ne vient plus : la corde le retient
+            if (cavalier) vitesse = cavalier.Joueur.Corde.RetenirCheval(cavalier, transform.position, transform.forward, vitesse, dt);
             var contacts = corps.Move((transform.forward * vitesse + Vector3.up * vitesseVerticale + peur.Bond) * dt);
             AuSol = corps.isGrounded;
             if (!AuSol) Sol = null;
@@ -2057,7 +2067,10 @@ namespace Ranch
                 if (barre) continue;
                 if (impact.distance < libre) libre = impact.distance;
             }
-            return libre;
+            float rampe = DistanceRampe(sens, portee);
+            rampeDevant = rampe < portee;
+            // (il s'arrête à `margeObstacle` d'un mur ; la rampe a déjà sa marge)
+            return Mathf.Min(libre, rampe + (rampeDevant ? margeObstacle : 0f));
         }
 
         // Ce qui l'arrête devant lui est la barre d'un obstacle qu'il ne peut pas sauter (DistanceLibre).

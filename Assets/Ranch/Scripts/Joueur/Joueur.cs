@@ -90,6 +90,20 @@ namespace Ranch
             return mains && mains.Inventaire && mains.Inventaire.EnMain is IEmpecheDeCourir objet && objet.EmpecheDeCourir;
         }
 
+        // Une bête à la corde (2026-12-19, Benjamin : à pied, « faut pas que ça soit autant facile qu'un cheval, mais il faut qu'on puisse y arriver ») :
+        // il court à SON allure à elle. Elle reste donc toujours derrière lui, la corde ne s'étire pas.
+        float VitesseDeCourse
+        {
+            get
+            {
+                var reglages = ReglagesRanch.Charges;
+                return reglages && mains && mains.BetesMenees.Count > 0 ? Mathf.Min(vitesseSprint, Mathf.Max(vitesseMarche, reglages.allureAvecBete)) : vitesseSprint;
+            }
+        }
+
+        // La corde d'une bête, tendue : elle le retient (CordeTendue).
+        public CordeTendue Corde { get; } = new CordeTendue();
+
         // Un objet porté à deux mains (carton, meuble) ralentit la marche.
         float FacteurPortage
         {
@@ -211,6 +225,8 @@ namespace Ranch
                 }
             }
 
+            float versLaBete = Corde.Tourner(transform.forward, Time.deltaTime);   // (toujours appelée : la secousse s'y éteint)
+            if (!RegardBloque) transform.Rotate(0f, versLaBete, 0f);
             Accroupir(libre && AccroupiVoulu(clavier));
 
             bool auSol = controleur.isGrounded;
@@ -219,7 +235,7 @@ namespace Ranch
             // Allure voulue : accroupi, sprint (en avançant, debout, au sol), ou marche ; on passe de l'une à l'autre en douceur.
             // Pas avec un objet qui l'en empêche en main (la longe : IEmpecheDeCourir).
             bool sprint = libre && !Accroupi && auSol && direction.y > 0f && clavier[toucheSprint].isPressed && !EmpecheDeCourir();
-            float allure = (Accroupi ? vitesseAccroupi : sprint ? vitesseSprint : vitesseMarche) * FacteurPortage;
+            float allure = (Accroupi ? vitesseAccroupi : sprint ? VitesseDeCourse : vitesseMarche) * FacteurPortage;
             vitesseAllure = Mathf.SmoothDamp(vitesseAllure, allure, ref changementAllure, dureeChangementAllure);
             Vector3 voulue = Vector3.ClampMagnitude(transform.forward * direction.y + transform.right * direction.x, 1f);
 
@@ -242,6 +258,7 @@ namespace Ranch
             else if (auSol && vitesseVerticale < 0f) vitesseVerticale = -2f;
             vitesseVerticale += gravite * Time.deltaTime;
 
+            if (!mains || !mains.Monture) vitesseHorizontale = Corde.Retenir(mains, transform.position, vitesseHorizontale, Time.deltaTime);
             Vector3 deplacement = vitesseHorizontale;
             deplacement.y = vitesseVerticale;
             if (controleur.enabled)
@@ -334,10 +351,10 @@ namespace Ranch
                 vue.fieldOfView = tenue ? Mathf.Lerp(vue.fieldOfView, champ, 1f - Mathf.Exp(-6f * dt)) : champDeBase;
             }
             if (!tenue) return;
-            Vector3 porte = transform.InverseTransformDirection(DecalagePorte);
+            Vector3 porte = transform.InverseTransformDirection(DecalagePorte + Corde.Decalage);
             cameraJoueur.localPosition = new Vector3(cameraCote + cote + porte.x, cameraDebout - (hauteurDebout - hauteur) + haut + tassement + porte.y, cameraFond + porte.z);
-            cameraJoueur.localRotation = Quaternion.Euler(inclinaisonCamera + TangagePorte + SecousseCamera.x, 0f,
-                penche + roulis + RoulisPorte + SecousseCamera.y);
+            cameraJoueur.localRotation = Quaternion.Euler(inclinaisonCamera + TangagePorte + SecousseCamera.x + Corde.Secousse.x, 0f,
+                penche + roulis + RoulisPorte + SecousseCamera.y + Corde.Choc * 1.2f + Corde.Secousse.y);
         }
 
         // Après une cinématique qui a tenu la caméra : le corps prend le cap de la caméra, le regard son inclinaison,

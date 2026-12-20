@@ -1,6 +1,6 @@
 # Joueur : déplacement, corps, interaction, mains, inventaire, argent
 
-Relu le 2026-12-08 (journal de l'objet en main : pourquoi la main se vide, début/fin de mini-jeu, objet caché derrière quelque chose) ; 2026-12-04 (le panier ne recule plus dans la caméra ; journal de l'objet en main) ; 2026-12-03 (compteur d'œufs sur la case du panier) ; 2026-12-02 (audit : modèles des objets tenus dans les réglages ; journaux provisoires de [E] retirés) ; 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-12-19 (la course avec une bête seulement) ; 2026-12-08 (journal de l'objet en main : pourquoi la main se vide, début/fin de mini-jeu, objet caché derrière quelque chose) ; 2026-12-04 (le panier ne recule plus dans la caméra ; journal de l'objet en main) ; 2026-12-03 (compteur d'œufs sur la case du panier) ; 2026-12-02 (audit : modèles des objets tenus dans les réglages ; journaux provisoires de [E] retirés) ; 2026-11-12 (fiche allégée : historique retiré).
 
 - Code : `Assets/Ranch/Scripts/Joueur/` (`Joueur`, `CorpsJoueur`, `RacineCorps`, `Interaction`, `Mains`, `InventaireJoueur`, `Argent`, `ChuteJoueur`, `IdentiteJoueur`, `StatutSocial`, `VueDebug`).
 - Prefab : `Prefabs/Joueur/Joueur` (Joueur, Mains, Interaction, InventaireJoueur, PoseObjets, CorpsJoueur + « CorpsAnime », la caméra, le seau de départ). Modèle seul : `Prefabs/Joueur/JoueurModele`.
@@ -17,6 +17,7 @@ Relu le 2026-12-08 (journal de l'objet en main : pourquoi la main se vide, débu
 - Vitesses : `vitesseMarche` **1,8 m/s sur le prefab** (choix de Benjamin : « on a l'impression qu'il court » ; défaut du script 5), sprint 8 (Maj, en avançant), accroupi 2,2 (`toucheAccroupi` Ctrl, maintenu ou bascule `accroupiMaintenu`, `hauteurAccroupi` 1,1), saut 1,1 m (grâce 0,12 s). On ne se relève pas sous un obstacle.
 - Élan au sol sur `courbeDemarrage` / `courbeArret`, virage limité (`vitesseVirage`), en l'air `accelerationAir`.
 - Caméra : balancement des pas, roulis, penché de côté, champ élargi en sprint, tassement à l'atterrissage (si enfant du joueur et `RegardBloque` faux).
+- Avec une bête qui suit, la course est limitée à `ReglagesRanch.allureAvecBete` (3 m/s, 2026-12-19 ; `Animaux.md`).
 - Drapeaux posés par les autres systèmes : `DeplacementBloque` (recalculé par `Interaction`), `RegardBloque` (mini-jeux, menus, PC, cinématiques), `TangagePorte` / `RoulisPorte` / `ChampPorte` (le cheval), `SecousseCamera` (lasso, chute).
 - `HauteurYeux`, `Accroupi`, `ReprendreRegard()` (après une cinématique). Dans l'éditeur, un clic gauche recapture le curseur.
 - **Piège Ctrl+Z** : accroupi (Ctrl) en avançant (Z) = « Annuler » de l'éditeur, actif en Play. Il défaisait la construction du contrôleur par script → `AjoutModeleJoueur.OublierAnnulations` vide l'historique d'annulation du contrôleur. En jouant dans l'éditeur, Ctrl+Z annule aussi les dernières actions de Benjamin ; piste : une `toucheAccroupi` sans Ctrl dans l'éditeur.
@@ -30,7 +31,8 @@ Le joueur voit son corps en baissant les yeux ; les autres (coop, vue F3) le voi
   Vitesse de lecture = vitesse du joueur / vitesse propre du clip qui joue (`vitesseMarche` 1,53, `seuilCourse` 4 m/s, `vitesseAccroupi` / `vitesseAccroupiCote`), bornée `lectureMin`-`lectureMax` (0,8-2,1 ; le prefab de Benjamin garde 1,8) : au-delà, les pieds glissent plutôt que de pédaler.
 - **Tête sous la caméra** : le corps glisse pour que la caméra soit à `cameraDevantTete` (0,10 m) devant l'os de la tête ; en regardant en bas, `avanceRegardBas` × sin(inclinaison) en plus (plus près, on voit l'intérieur du col). Il descend de la `skinWidth` (8 cm), sinon les pieds flottent.
 - **Tête invisible pour soi** : tête, chapeau, barbe, lunettes sur le calque « TeteJoueur », retiré du masque de la seule caméra du joueur (calque créé par `AjoutModeleJoueur.AssurerCalqueTete`). Piège : une caméra ne dessine pas l'ombre d'un calque ignoré → au lancement, une copie « (ombre) » de chaque pièce de tête, « ombre seulement », sur le calque d'origine.
-- Caché à cheval, au volant, assis (pas encore de poses) et pendant un mini-jeu.
+- Caché au volant, assis (pas encore de poses) et pendant un mini-jeu.
+- **En selle** (2026-12-20, `CorpsJoueurSelle.cs`, assis VALIDÉ) : visible, pose calculée : bassin sur la selle (`Cheval.Dos`), buste penché pour garder la tête derrière la caméra, jambes au large du cheval et de la selle mesurés en montant, main gauche au pommeau, droite sur la cuisse (ou l'objet tenu). Caché le temps de monter et descendre. Journal `Logs/Tests/cavalier.txt`. Agiter la droite et tirer la corde à deux mains : VALIDÉS. À faire : rênes, monter/descendre ; la selle est encore en cubes, sans étriers.
 - **Virage sur place** (demande de Benjamin : « si je tourne la souris à gauche, le corps tourne à gauche ») : cap du corps (`lacetCorps`) séparé du regard. À l'arrêt, rien sous `seuilVirage` (50°), seule la tête tourne ; au-delà, `Turn_R` / `Turn_L` (lu à `lectureVirage` 1,2), rotation de racine appliquée par `RacineCorps` (`applyRootMotion`), arrêt sous `finVirage` (8°), garde-fou 4 s. En mouvement, le corps suit le regard (`lissageCorpsEnMarche` 0,1 s). `AlignerCorps()` : face au regard d'un coup (téléportation).
 - **Objets tenus** : enfants de `Mains.PointDeTenue` (sous la caméra) ; `CorpsJoueur` amène les poignets sur les points de prise (`PriseEnMain` du prefab de l'objet, une ou deux mains) par IK, et rapproche `PointDeTenue` de l'épaule si la main n'atteint pas (`RapprocherPointDeTenue`). Ce recul s'arrête avant que l'objet sorte de l'image : son centre reste dans les 3/4 de l'image (`PartImageVisible`, selon le champ de vue) et à 0,35 m au moins de la caméra (`DevantCameraMin`) ; 2026-12-04 : en regardant un nid de haut, le panier reculait dans la caméra (puis, avec 0,35 m fixes, sous le bas de l'écran) et disparaissait. Journal de l'objet en main (éditeur) : `Logs/Tests/objet_en_main.txt` (quand il ne se voit plus, pourquoi, et qui l'a bougé en dernier).
 - **Journal `Logs/Tests/objet_en_main.txt`, 2026-12-08** (« le panier disparaît quand je veux prendre les œufs ») : quand la main change, la ligne dit où est passé l'ancien objet (case, SORTI DE L'INVENTAIRE, DÉTRUIT) et son dernier mouvement avec qui l'a fait ; une ligne au DÉBUT et à la fin de chaque mini-jeu (place à l'écran, échelle, ce qui le cache) ; nouveaux signalements MAUVAISE TAILLE et CACHÉ DERRIÈRE (pendant un mini-jeu seulement).
@@ -84,7 +86,7 @@ Une seule chose à la fois ; chaque objet décide de ce qu'il propose en lisant 
 10. Sinon : commerce fermé ? → `Decrire` (`peutAgir` entoure le viseur, `InterfaceJeu.Viser` ; son texte n'est pas affiché) → [E] → `Interagir`.
     Cible à plusieurs actions (`IActionsColonne`, toutes les bêtes) : viseur entouré ; [E] ouvre la colonne des actions (`ChoixActions`), molette, [E] fait l'action ; une seule action : [E] la fait tout de suite, sauf un objet à prendre (colonne, 2026-12-16).
     Ce qu'on vise s'utilise avec l'objet tenu (seau, graines, panier, brouette…) : clic gauche, plus [E] (`SUtiliseAvecLObjetTenu`).
-- Sifflet des bêtes : `Interaction.Siffler` (voir `Animaux.md`). Le chien est supprimé.
+- Le chien est supprimé, et le sifflet [U] aussi (2026-12-19, retiré à la demande de Benjamin).
 - Retrouve l'`InterfaceJeu` si le lien est perdu ; sans interface, se désactive avec une erreur.
 
 ## InventaireJoueur : 6 cases
@@ -120,7 +122,7 @@ Une seule chose à la fois ; chaque objet décide de ce qu'il propose en lisant 
 
 ## Reste à faire
 
-- Poses à cheval, au volant, assis (corps caché pour l'instant).
+- Poses au volant, assis (corps caché pour l'instant) ; à cheval : les rênes, monter et descendre.
 - Pas de côté marché (~1,6 m/s).
 - Écran du nom du joueur et sa sauvegarde.
 - Supprimer `Joueur.controller` (inutilisé).

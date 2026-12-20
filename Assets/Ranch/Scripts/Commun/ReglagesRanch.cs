@@ -86,6 +86,13 @@ namespace Ranch
         public float vitesseVersAbreuvoir = 1.6f;
         [Tooltip("Pause aléatoire entre deux déplacements (secondes, min/max).")]
         public Vector2 pauseErrance = new Vector2(2f, 6f);
+        [Tooltip("L'écart (m) qu'elles cherchent entre elles quand elles vont se poser quelque part. Plus haut : plus éparpillées ; plus bas : plus groupées. " +
+                 "Réduit tout seul si le pâturage est trop petit pour le nombre de bêtes.")]
+        [Min(2f)] public float espaceBetes = 7f;
+        [Tooltip("De bord à bord (m) : plus près que ça, elles se contournent en marchant, et l'une des deux repart si elles sont arrêtées.")]
+        [Min(0.3f)] public float confortBetes = 1.5f;
+        [Tooltip("Degrés par seconde au plus quand une bête libre tourne. Plus bas : plus lourd, des virages plus larges.")]
+        [Min(20f)] public float virageBetes = 80f;
         [Tooltip("Mètres par seconde quand le joueur la mène au licol.")]
         public float vitesseBeteMenee = 4f;
         [Tooltip("Points de Soif regagnés par seconde réelle en buvant.")]
@@ -124,22 +131,73 @@ namespace Ranch
         [Section("Rabattage (le joueur oriente les bêtes)")]
         [Tooltip("Distance (m) à laquelle les bêtes libres s'écartent d'un joueur à pied qui avance vers elles.")]
         [Min(1f)] public float rayonFuitePied = 7f;
-        [Tooltip("Pareil face à un joueur à cheval (il les pousse de plus loin).")]
-        [Min(1f)] public float rayonFuiteCheval = 13f;
         [Tooltip("Vitesse d'une bête poussée par un joueur à pied, au plus près de lui (m/s) : plus lente que le pas du joueur, il garde la main.")]
         [Min(0.1f)] public float vitesseTrotPied = 2.8f;
-        [Tooltip("Pareil face à un cheval (m/s).")]
-        [Min(0.1f)] public float vitesseTrotCheval = 4.8f;
-        [Tooltip("Touche pour siffler : quand une barrière est ouverte, les bêtes à portée sortent et vont dans l'autre pâturage.")]
-        public Key toucheSifflet = Key.U;
-        [Tooltip("Distance (m) à laquelle les bêtes entendent le sifflet.")]
-        [Min(1f)] public float porteeSifflet = 60f;
-        [Tooltip("Secondes pendant lesquelles les bêtes obéissent au sifflet.")]
-        [Min(1f)] public float dureeSifflet = 15f;
         [Tooltip("Secondes que met une bête à réagir quand le joueur entre dans sa zone (chacune un peu différente).")]
         [Min(0f)] public float delaiReaction = 0.5f;
         [Tooltip("Vitesse des bêtes conduites par le tutoriel d'un pâturage à l'autre (m/s).")]
         public float vitesseConduite = 2.2f;
+
+        [Section("Conduire à cheval les bêtes choisies (vers la remorque)")]
+        [Tooltip("L'écart (m) que le groupe garde devant le cheval quand on le pousse : plus petit, on est au milieu d'elles.")]
+        [Min(2f)] public float ecartTroupeau = 5.5f;
+        [Tooltip("Au-delà de cette distance (m), le cheval ne les pousse plus : on peut tourner autour pour se replacer.")]
+        [Min(4f)] public float porteeTroupeau = 14f;
+        [Tooltip("La plus grande vitesse du groupe (m/s) : le trot du cheval fait 4, son galop 9.")]
+        [Min(1f)] public float vitesseMaxTroupeau = 6f;
+        [Tooltip("Degrés par seconde : le groupe tourne avec le cheval. Plus haut : plus vif ; plus bas : plus lourd.")]
+        [Min(10f)] public float virageTroupeau = 100f;
+        [Tooltip("Dans le pâturage : secondes pendant lesquelles elles continuent d'avancer quand on ne les pousse plus : le temps de tourner son cheval.")]
+        [Min(0f)] public float elanTroupeau = 1f;
+        [Tooltip("Dans le pâturage : elles suivent leur chemin vers la barrière. 1 : exactement ; plus bas : le cheval les dévie plus, quand il pousse à peu près par là.")]
+        [Range(0f, 1f)] public float aideTroupeau = 0.85f;
+        [Tooltip("Dehors, c'est le cheval qui les mène. Un coup de pouce vers la rampe quand on les pousse à peu près vers elle (0 : aucun, 1 : elles y vont seules).")]
+        [Range(0f, 1f)] public float aideRampe = 0.4f;
+        [Tooltip("Ce coup de pouce commence à cette distance (m) de la rampe, de plus en plus fort en approchant.")]
+        [Min(3.5f)] public float distanceAideRampe = 8f;
+        [Tooltip("À cheval ET à pied : une bête choisie, amenée à cette distance (m, du bord de son corps) de la rampe, monte toute seule. Les autres attendent qu'on les y amène.")]
+        [Min(0.5f)] public float rayonMontee = 2.5f;
+        [Tooltip("À cheval ET à pied : la remorque doit être près du pâturage : sa rampe à tant de mètres au plus d'une barrière. Plus loin, on ne peut pas choisir de bête " +
+                 "(l'action est grisée, « remorque trop loin »).")]
+        [Min(5f)] public float distanceMaxRemorque = 25f;
+        [Tooltip("À PIED, on pousse les bêtes choisies. Bien placé derrière elles, elles prennent le bon chemin (la barrière, la rampe) : 1, tout droit ; 0, aucune aide, " +
+                 "elles s'éloignent juste de toi. Plus bas : plus difficile.")]
+        [Range(0f, 1f)] public float aideAPied = 0.6f;
+        [Tooltip("À PIED, une bête à la corde : courir ne va pas plus vite que ça (m/s), et elle suit à cette allure. Le joueur marche à 1,8 et court à 6 ; " +
+                 "à cheval, le groupe va jusqu'à 6. Plus bas : le cheval fait gagner plus de temps.")]
+        [Min(1.8f)] public float allureAvecBete = 3f;
+        [Tooltip("À PIED, la longueur de corde (m) entre le joueur et le cou de la bête : au bout, elle ne cède plus, il est retenu. En courant, la bête suit à 5,5-6,3 m : " +
+                 "plus court que 7, la corde freine la course.")]
+        [Min(3f)] public float longueurCordeAPied = 7.5f;
+        [Tooltip("Les derniers mètres avant le bout freinent de plus en plus. Plus petit : la corde est plus sèche, plus dure ; plus grand : plus élastique.")]
+        [Range(0.05f, 2f)] public float souplesseCorde = 0.5f;
+        [Tooltip("À CHEVAL : la bête est tirée à la distance où elle a été prise ; bloquée, le cheval va au plus à tant de mètres de plus, puis la corde le retient (jamais plus " +
+                 "long que le lasso, 16 m). Au galop elle court jusqu'à 5 m derrière sa place : moins de 7, elle freine le galop.")]
+        [Min(1f)] public float resteCordeEnSelle = 8f;
+        [Tooltip("AU LASSO, à pied et à cheval : secondes de marche entre deux écarts de la bête (elle part à l'opposé, on tire au clic gauche). Plus haut : elle est plus sage.")]
+        public Vector2 entreEcarts = new Vector2(10f, 18f);
+        [Tooltip("Elle se débat : clics gauches pour qu'elle se calme.")]
+        [Range(1, 10)] public int clicsPourCalmer = 3;
+        [Tooltip("Elle se débat et on ne clique pas : au bout de tant de secondes, elle se libère du lasso. Très grand : elle ne se libère jamais.")]
+        [Min(1f)] public float secondesAvantFuite = 6f;
+        [Tooltip("L'écran secoué (degrés) à chaque coup qu'elle donne.")]
+        [Range(0f, 8f)] public float secousseLutte = 1.8f;
+        [Tooltip("De combien (degrés) chaque coup tourne le regard vers elle.")]
+        [Range(0f, 40f)] public float regardLutte = 4f;
+        [Tooltip("Sa vitesse (m/s) pendant un coup de tête, quand elle part à l'opposé.")]
+        [Min(0.2f)] public float vitesseResistance = 1.2f;
+        [Tooltip("Sa vitesse (m/s) quand elle vient, tirée par la corde.")]
+        [Min(0.5f)] public float vitesseBeteTiree = 2.4f;
+        [Tooltip("Les bêtes PAS choisies : à cheval, elles font un pas de côté quand on arrive sur elles à moins de tant (m), sans sortir du pâturage.")]
+        [Min(0f)] public float ecartAutresBetes = 3f;
+        [Tooltip("Le corps se balance en marchant (degrés). 0 : pas du tout.")]
+        [Range(0f, 8f)] public float balancementTroupeau = 2.5f;
+        [Tooltip("Volume de leurs sabots sur la terre (0 : aucun son).")]
+        [Range(0f, 1f)] public float volumeSabotsTroupeau = 0.6f;
+        [Tooltip("La poussière que lèvent les bêtes choisies, et celle sous la remorque quand une bête s'y installe. 1 : normale ; 0 : aucune.")]
+        [Range(0f, 3f)] public float poussiereTroupeau = 1f;
+        [Tooltip("Volume du « clonk » quand une bête prend sa place dans la remorque, plus aigu à chaque place remplie (0 : aucun son).")]
+        [Range(0f, 1f)] public float volumePlacePrise = 0.6f;
 
         [Section("Foin")]
         [Tooltip("Foin qu'on prend en une fourchée.")]

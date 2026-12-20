@@ -28,7 +28,7 @@ apparu ni disparu ; « le fer offert au départ ». Peser les bêtes avec un obj
    signalent »). Quand les Hill repartent avec leur chargement (`VolDeBetes.Disparaitre`), une bête **marquée** n'est pas détruite : ils la
    revendent (`Clans/BetesVolees.Revendre`) dans l'enclos de vente d'un commerçant (au hasard parmi ceux qui en ont un ; sinon n'importe
    quel enclos de vente). Elle y flâne `ReglagesRanch.joursBeteVoleeEnVente` jours (2), sans compter comme à toi (`Bovin.AuJoueur` faux
-   tant qu'elle est volée : ni livrée, ni promise). [E] dessus : « Reprendre … », elle te suit (`Bovin.Reprendre`). Le délai passé, elle
+   tant qu'elle est volée : ni livrée, ni promise). Le lasso dessus (2026-12-20 ; avant : [E]) : elle est reprise (`Bovin.Reprendre`). Le délai passé, elle
    s'en va dès qu'on ne la voit plus. **Un commerçant FIDÈLE t'écrit au téléphone** (« Les Hill viennent de me livrer une bête qui porte ta
    marque… » ; il devient un contact) ; les autres ne disent rien, il faut passer voir. **Sans marque**, elle est perdue, comme avant.
 

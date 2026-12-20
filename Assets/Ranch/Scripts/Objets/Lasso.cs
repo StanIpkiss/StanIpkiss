@@ -16,7 +16,7 @@ namespace Ranch
     // Prefab Objets/Lasso ; son prix est dans ReglagesRanch (Matériel pour les bêtes).
     // Après Cheval (ordre d'exécution) : à cheval, la main est déjà à sa place quand la corde est dessinée.
     [DefaultExecutionOrder(100)]
-    public class Lasso : ObjetTenu
+    public partial class Lasso : ObjetTenu
     {
         // Enroule : le joueur tire la corde à lui (la boucle glisse au sol) ; Revient : la boucle, tout près, rentre dans le rouleau.
         enum Etat { Roule, Tourne, Vole, AuSol, Enroule, Revient, Attache }
@@ -65,9 +65,6 @@ namespace Ranch
         [SerializeField, Min(0.1f)] float rayonPrise = 0.8f;
         [Tooltip("Épaisseur de la boucle en vol, pour les collisions (m) : elle rebondit sur un poteau, glisse d'une barre.")]
         [SerializeField, Min(0.01f)] float rayonCollision = 0.12f;
-        [Tooltip("(2026-12-18, tout passe par le lasso) Une bête du ranch attrapée : après tant de secondes (sa fiche reste affichée), la boucle revient " +
-                 "dans le rouleau et la bête garde une corde jusqu'à la main (CordeMenee) : elle suit, on peut en attraper une autre.")]
-        [SerializeField, Min(0f)] float delaiCorde = 1.5f;
         float tempsAttache;
         public Material MateriauCorde => corde ? corde.sharedMaterial : null;
         [Tooltip("Longueur de la corde (m) : la boucle ne va pas plus loin.")]
@@ -133,6 +130,15 @@ namespace Ranch
             foreach (var lasso in tous) if (lasso.etat == Etat.Attache && ReferenceEquals(lasso.cible, bete)) return lasso;
             return null;
         }
+
+        // Clic gauche, une bête du ranch au bout : il tire la corde à lui (Bovin.TenirTete).
+        // Un coup par clic ; le garder ne fait rien de plus.
+        public int Tirages { get; private set; }
+        float dernierTirage = -10f;
+        float poidsTire;
+
+        // Roulé dans la main (ni lancé, ni au sol, ni sur une bête) : on peut le poser ([G]).
+        public bool Roule => etat == Etat.Roule;
 
         // La bête du ranch au bout de la corde (null : rien, ou une bête sauvage, un cheval).
         public Bovin BeteTenue => Attachee as Bovin;
@@ -266,6 +272,11 @@ namespace Ranch
             bool appui = peut && souris.leftButton.isPressed;
             bool clic = peut && souris.leftButton.wasPressedThisFrame;
             bool clicDroit = peut && souris.rightButton.wasPressedThisFrame;
+            if (BeteTenue && clic)
+            {
+                Tirages++;
+                dernierTirage = Time.time;
+            }
             switch (etat)
             {
                 case Etat.Roule:
@@ -314,12 +325,8 @@ namespace Ranch
                         Ramener();
                         cible = null;
                     }
-                    // (2026-12-18) une bête du ranch, à pied : sa corde à la main, la boucle revient (on peut en attraper une autre)
-                    else if (BeteTenue && !sauvageTenue && !mains.Monture && Time.time - tempsAttache >= delaiCorde)
-                    {
-                        FicheLasso.Montrer(BeteTenue);
-                        Detacher();
-                    }
+                    // (2026-12-18, Benjamin : « ça me met la corde au-dessus de la tête et ça lâche le lasso » → « oui, que le lasso reste sur la
+                    // bête ») : la boucle ne revient plus toute seule après `delaiCorde` ; elle reste sur son cou jusqu'à ce qu'on la lâche
                     // (2026-12-17, Benjamin : « quand on prend une bête, ça affiche son poids et sa qualité »)
                     else if (!mains.Occupe && !mains.MenuOuvert) FicheLasso.Montrer(BeteTenue);
                     break;
@@ -679,7 +686,9 @@ namespace Ranch
             if (!EnMain || !mains) return;
             float dt = Time.deltaTime;
             poidsLevee = Mathf.MoveTowards(poidsLevee, etat == Etat.Tourne ? 1f : 0f, dt / 0.15f);
+            poidsTire = Mathf.MoveTowards(poidsTire, BeteTenue && Time.time - dernierTirage < 0.25f ? 1f : 0f, dt / 0.12f);
             poidsEnroule = Mathf.MoveTowards(poidsEnroule, etat == Etat.Enroule || etat == Etat.Revient ? 1f : 0f, dt / 0.2f);
+            AnimerTraction(dt);
             AnimerRouleau(dt);
             PlacerEnMain();
             Vector3 main = PointMain();
@@ -701,8 +710,19 @@ namespace Ranch
             // Une bête qui se débat au bout de la corde : la main tremble et est tirée vers l'avant.
             float agitation = etat == Etat.Attache && sauvageTenue && sauvageTenue.SeDebat ? sauvageTenue.Agitation : 0f;
             Vector3 secousse = (Random.insideUnitSphere * 0.025f + Vector3.forward * 0.06f) * agitation;
-            transform.localPosition = Vector3.Lerp(positionEnMain, mainQuiTourne, s) + cercle + geste + secousse;
-            transform.localRotation = Quaternion.Euler(rotationEnMain) * Quaternion.Euler(0f, 0f, -12f * Mathf.Sin(g) * poidsEnroule);
+            // (2026-12-20) la corde au bout : la main est tirée vers la bête, et tremble
+            if (TientJoueur)
+            {
+                var tendue = mains.Joueur.Corde;
+                Vector3 versBete = mains.CameraJoueur.InverseTransformDirection(tendue.Vers);
+                secousse += versBete * (0.07f * tendue.Effort + 0.08f * tendue.Choc) + GesteDeTraction();
+            }
+            // (2026-12-20) il agite les mains pour pousser ses bêtes : le rouleau monte et bat l'air avec la droite
+            if (!corpsDuJoueur) corpsDuJoueur = mains.Joueur.GetComponentInChildren<CorpsJoueur>();
+            float agite = corpsDuJoueur ? corpsDuJoueur.Agitation : 0f;
+            Vector3 repos = agite > 0f ? Vector3.Lerp(positionEnMain, corpsDuJoueur.MainLevee(false), agite) : positionEnMain;
+            transform.localPosition = Vector3.Lerp(repos, mainQuiTourne, s) + cercle + geste + secousse;
+            transform.localRotation = Quaternion.Euler(0f, 0f, agite > 0f ? -18f * corpsDuJoueur.Balancement(false) * agite * (1f - s) : 0f) * Quaternion.Euler(rotationEnMain) * Quaternion.Euler(0f, 0f, -12f * Mathf.Sin(g) * poidsEnroule);
         }
 
         // Le rouleau tourne à mesure que la corde s'enroule ; il est plus petit quand la corde est dehors.
@@ -798,7 +818,9 @@ namespace Ranch
                     dernierCou = PointCou();
                     Vector3 noeud = CouAnime && profilCou != null ? TracerBoucleSurLeCou() : TracerBoucle(dernierCou, NormaleCou(), Vector3.up, RayonCou, 0f, Forme.Cou);
                     float d = Vector3.Distance(main, noeud);
-                    TracerCorde(main, noeud, mou * d * Mathf.Clamp01(1f - (d - 2.5f) / 4f));
+                    float pend = mou * d * Mathf.Clamp01(1f - (d - 2.5f) / 4f) * (TientJoueur ? 1f - Mathf.Max(mains.Joueur.Corde.Tension, Mathf.Clamp01(mains.Joueur.Corde.Lutte * 3f)) : 1f) * (1f - poidsTire);
+                    if (TientJoueur) TracerCordeTiree(main, noeud, pend);
+                    else TracerCorde(main, noeud, pend);
                     break;
                 }
                 default:
@@ -840,6 +862,9 @@ namespace Ranch
         }
 
         // La corde de « de » à « a », qui pend de « fleche » (m) en son milieu ; là où elle toucherait le sol, elle s'y couche.
+        // À pied, c'est cette corde-là qui retient le joueur (CordeTendue).
+        bool TientJoueur => etat == Etat.Attache && mains && mains.Joueur && mains.Joueur.Corde.Retient(BeteTenue);
+
         void TracerCorde(Vector3 de, Vector3 a, float fleche)
         {
             for (int i = 0; i < PointsCorde; i++)
@@ -911,8 +936,9 @@ namespace Ranch
         {
             etat = Etat.Roule;
             cible = null;
-            charge = poidsLevee = poidsEnroule = rebondRouleau = 0f;
+            charge = poidsLevee = poidsEnroule = poidsTire = rebondRouleau = 0f;
             tailleRouleau = 1f;
+            OublierTraction();
             if (rouleau) rouleau.localScale = Vector3.one;
             Cacher();
         }

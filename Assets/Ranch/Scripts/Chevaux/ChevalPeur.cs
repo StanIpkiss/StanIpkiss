@@ -19,7 +19,7 @@ namespace Ranch
         [Tooltip("La séance « Diriger le troupeau » (cheval de particulier) : les ballons, l'enclos, le temps.")]
         [SerializeField] SeanceTroupeau seanceTroupeau = new SeanceTroupeau();
         public SeanceTroupeau SeanceTroupeau => seanceTroupeau;
-        // La zone où il pousse les vraies bêtes (Bovin.Rabattre) est multipliée par ce chiffre.
+        // La distance d'où il pousse les bêtes choisies (TroupeauChoisi) est multipliée par ce chiffre.
         public float BonusRabattage => Education.TroupeauAcquis ? seanceTroupeau.bonusRabattage : 1f;
 
         // La corde qu'il tient, le cavalier descendu (CordeDeSelle).

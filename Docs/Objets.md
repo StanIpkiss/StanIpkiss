@@ -77,7 +77,7 @@ Utilisable à pied et à cheval (`[DefaultExecutionOrder(100)]` : après Cheval)
 - Attaché : clic droit = `EnleverLeLasso` ; bête sauvage qui se débat : clic (ou appui si `TenuDoux`) = `Tirer()`. `ChangerDeCible(nouvelle)` : la bête sauvage maîtrisée laisse sa place à son espèce.
 - **Sur un cheval** (Benjamin : « le lasso doit correctement s'attacher au cou ») : la boucle serre le vrai cou du modèle animé entre `neck_1` et `neck_2` (`placeSurLeCou` 0,6), dans le plan en travers du cou, sur son **profil réel** : 36 rayons sur les triangles de la peau (`PeauAnimee`) + `margeCou` 2 cm, remesuré toutes les 4 images ; nœud en haut. Pièges évités : un cercle flotte (cou haut et étroit) ; les sommets seuls (épars en low poly) sous-estiment le cou ; entre `neck_2` et la tête, la boucle passe derrière la mâchoire. Autres bêtes : un point fixe de leur repère (`CouDe`).
 - **Une bête du ranch prise** (2026-12-17) : `FicheLasso` montre son nom, son poids et sa qualité sous le viseur tant qu'elle est au bout ;
-  la colonne du choix s'ouvre toute seule (`Interaction.ChoixDuLasso`), à pied comme à cheval : « Faire suivre X » (`Detacher` : la corde
+  la colonne du choix s'ouvre toute seule (`Interaction.ChoixDuLasso`), à pied comme à cheval : (2026-12-20 : « Choisir cette bête », « Reproduire avec X », « Lâcher le lasso » ; avant :) « Faire suivre X » (`Detacher` : la corde
   revient, elle suit), « Relâcher X » (= clic droit), « Retour » (elle reste au bout ; à pied [E] rouvre la colonne, sans la viser).
 - `Lasso.Retient(bovin)` / `QuiTient` : le lasso qui tient cette bête. Les bêtes qui suivent n'empêchent plus de monter à cheval ni de
   sortir le lasso.

@@ -42,7 +42,7 @@ namespace Ranch
         // change referme la colonne).
         readonly List<Bovin> aChoisir = new List<Bovin>();
         readonly List<string> nomsAChoisir = new List<string>();
-        int premiereBete;   // la ligne de la première bête dans la colonne
+        const int PremiereBete = 1;   // sa ligne dans la colonne, après « toutes »
 
         void ListerBetes()
         {
@@ -56,19 +56,13 @@ namespace Ranch
             }
         }
 
-        // La première ligne du bouton : les bêtes qui suivent le joueur montent ; aucune ne le suit : rien (puis ActionsDuBouton).
-        public string TexteDuBouton(Mains mains, out bool peutAgir)
+        // Le bouton visé. (2026-12-19, Benjamin : « le bouton, il sert seulement à pouvoir descendre les bêtes ») : plus rien pour les faire monter ;
+        // monter se fait sur la bête elle-même (« Choisir cette bête »), puis en l'amenant à la rampe, à pied ou à cheval (TroupeauChoisi).
+        public void BoutonVise()
         {
-            peutAgir = false;
             // la ligne d'une bête est choisie : un cerne jaune sous elle
-            int ligne = ChoixActions.Visible ? ChoixActions.Choisi - premiereBete : -1;
+            int ligne = ChoixActions.Visible ? ChoixActions.Choisi - PremiereBete : -1;
             Cerner(ligne >= 0 && ligne < aChoisir.Count && aChoisir[ligne] ? System.Array.IndexOf(betes, aChoisir[ligne]) : -1);
-            if (!mains.BeteMenee || mains.PouleTenue || Quai) return null;   // (à quai, la rampe donne dans l'enclos : on n'y monte pas)
-            int suivent = mains.BetesMenees.Count, n = Mathf.Min(suivent, PlacesLibres);
-            if (n == 0) return "Le van est plein";
-            peutAgir = !Occupee;
-            if (suivent == 1) return $"Faire monter {mains.BeteMenee.NomEtPoids}";
-            return n == suivent ? "Faire monter toutes les bêtes" : n > 1 ? $"Faire monter {n} bêtes" : "Faire monter une bête";
         }
 
         public List<ActionColonne> ActionsDuBouton(Mains mains)
@@ -77,7 +71,6 @@ namespace Ranch
             if (NombreBetes == 0 || mains.PouleTenue || ChevalMene(mains)) return liste;
             liste.Add(ActionToutes(mains));
             // puis chacune, par son nom (aussi quand d'autres suivent déjà le joueur)
-            premiereBete = mains.BeteMenee && !Quai ? 2 : 1;
             ListerBetes();
             for (int i = 0; i < aChoisir.Count; i++)
             {
@@ -155,7 +148,7 @@ namespace Ranch
         // (l'objet coupé pendant une descente : la suite est perdue, pas l'ordre suivant)
         void OnDisable()
         {
-            EnDescente = enMontee = false;
+            EnDescente = enMontee = EmbarqueChoisies = false;
             toutes.Remove(this);
         }
 
@@ -208,8 +201,8 @@ namespace Ranch
             return files;
         }
 
-        // Les places où une bête peut encore aller (rien devant l'entrée de sa file).
-        int PlacesLibres
+        // Les places où une bête peut encore aller (rien devant l'entrée de sa file). (Lasso : la file du joueur ne dépasse pas ce nombre.)
+        public int PlacesLibres
         {
             get
             {
@@ -225,14 +218,119 @@ namespace Ranch
             }
         }
 
-        public void ToutFaireMonter(Mains mains)
+        // ───── LES BÊTES CHOISIES, conduites à cheval jusqu'à la rampe (2026-12-19, TroupeauChoisi) : pareil, sauf qu'elles ne suivent pas le joueur ─────
+        public bool EmbarqueChoisies { get; private set; }
+        // Garée, pas au quai, personne au volant : on peut y mener des bêtes (pleine ou pas).
+        public bool GareePourLesBetes => porte && !Quai && !(tracteur && tracteur.EstConduite) && !(camion && camion.EstConduite);
+        public bool PreteAEmbarquer => GareePourLesBetes && !Occupee && PlacesLibres > 0;
+        // Où la première de la file se présente, dans l'axe de la rampe : 3,4 m derrière, plus près si la place est prise (une clôture, la barrière).
+        Vector3 pointDeFile;
+        float prochainPointDeFile;
+        Vector3 piedPourFile;
+        public Vector3 PointDeFile
         {
-            if (Occupee || !mains || !porte) return;
-            if (bouton) bouton.Appuyer();
-            StartCoroutine(MonterToutes(mains));
+            get
+            {
+                Vector3 pied = PiedDeRampe;
+                if (Time.time < prochainPointDeFile && (pied - piedPourFile).sqrMagnitude < 0.04f) return pointDeFile;
+                prochainPointDeFile = Time.time + 2f;
+                piedPourFile = pied;
+                pointDeFile = PointDerriere(0f, 1.9f);
+                for (float recul = 2.4f; recul <= 3.5f; recul += 0.5f)
+                {
+                    Vector3 p = PointDerriere(0f, recul);
+                    if (!CheminTroupeau.Libre(p)) break;   // (jamais de l'autre côté d'une clôture)
+                    pointDeFile = p;
+                }
+                return pointDeFile;
+            }
+        }
+        // ───── UNE BÊTE VIENT DE S'INSTALLER (2026-12-19, Benjamin : « améliorer le feedback, encore plus satisfaisant ») : un « clonk » de barre de
+        // bois et de fer, plus aigu à chaque place remplie (on entend la remorque se remplir), et la poussière tombe sous la caisse. La
+        // dernière place : le « clonk » sonne deux fois, la caisse encaisse un grand coup, et les bêtes meuglent l'une après l'autre. ─────
+        AudioSource sonDesPlaces;
+
+        public void BeteInstallee()
+        {
+            if (!porte) return;
+            int installees = 0;
+            foreach (var b in betes) if (b && !b.DansLeCheminDuVan) installees++;
+            bool pleine = PlacesLibres == 0 && !BeteEnChemin;
+            PoussiereTroupeau.Lever(transform.position, pleine ? 22 : 8, 1.5f, pleine ? 1.6f : 1f);
+            StartCoroutine(SonnerLaPlace(pleine ? 1f : (installees - 1f) / Mathf.Max(1, placesBetes.Length - 1), pleine));
         }
 
-        IEnumerator MonterToutes(Mains mains)
+        IEnumerator SonnerLaPlace(float remplie, bool pleine)
+        {
+            var reglages = ReglagesRanch.Charges;
+            float volume = reglages ? reglages.volumePlacePrise : 0.6f;
+            if (!sonDesPlaces)
+            {
+                sonDesPlaces = gameObject.AddComponent<AudioSource>();
+                sonDesPlaces.spatialBlend = 1f;
+                sonDesPlaces.minDistance = 5f;
+                sonDesPlaces.maxDistance = 50f;
+                sonDesPlaces.playOnAwake = false;
+            }
+            // jusqu'à 7 demi-tons au-dessus
+            sonDesPlaces.pitch = 0.9f * Mathf.Pow(2f, Mathf.Clamp01(remplie) * 7f / 12f);
+            sonDesPlaces.PlayOneShot(SonsBetes.PlacePrise, volume);
+            if (!pleine) yield break;
+            yield return new WaitForSeconds(0.22f);
+            sonDesPlaces.PlayOneShot(SonsBetes.PlacePrise, volume);
+            Encaisser(0f, 900f);
+            yield return new WaitForSeconds(0.35f);
+            int cris = 0;
+            foreach (var b in (Bovin[])betes.Clone())
+            {
+                if (!b || cris >= 3) continue;
+                cris++;
+                AudioSource.PlayClipAtPoint(SonsBetes.Meuglement, b.transform.position + Vector3.up, volume * 0.8f);
+                yield return new WaitForSeconds(Random.Range(0.3f, 0.6f));
+            }
+        }
+
+        // Ce point est-il sur la rampe ouverte (ou dans l'entrée), à « marge » m près ? (Cheval.DistanceRampe : un cheval n'y monte pas de lui-même.)
+        public bool SurLaRampe(Vector3 point, float marge)
+        {
+            if (!porte || ouverture < 0.02f) return false;
+            Vector3 p = transform.InverseTransformPoint(point), haut = Charniere;
+            float bas = Mathf.Lerp(haut.z, PiedRampe.z, ouverture);
+            return Mathf.Abs(p.x) < demiLargeur + marge && p.z > bas - marge && p.z < haut.z + 0.5f && Mathf.Abs(p.y) < 3f;
+        }
+
+        // Une bête va monter ou tourne au pied de la rampe : la suivante attend.
+        public bool QuelquunSurLaRampe
+        {
+            get
+            {
+                foreach (var b in betes) if (b && b.DansLeCheminDuVan && !b.MonteDansVan) return true;
+                return false;
+            }
+        }
+
+        public void FaireMonterChoisies(Mains mains)
+        {
+            if (!mains || !PreteAEmbarquer) return;
+            EmbarqueChoisies = true;
+            StartCoroutine(MonterToutes(mains, true));
+        }
+
+        // Celles qui vont monter : celles qui suivent le joueur, ou les choisies qui peuvent rejoindre la rampe.
+        readonly List<Bovin> choisiesDehors = new List<Bovin>();
+        List<Bovin> AFaireMonter(Mains mains, bool choisies)
+        {
+            if (!choisies) return mains.BetesMenees;
+            choisiesDehors.Clear();
+            foreach (var b in TroupeauChoisi.Betes)
+                if (b && b.Choisie && TroupeauChoisi.PeutMonter(b, this)) choisiesDehors.Add(b);
+            return choisiesDehors;
+        }
+
+        // Les choisies : il en reste à faire monter, ou une monte encore (la suivante peut arriver entre-temps).
+        bool ResteDesChoisies(Mains mains) => AFaireMonter(mains, true).Count > 0 || BeteEnChemin;
+
+        IEnumerator MonterToutes(Mains mains, bool choisies = false)
         {
             enMontee = true;
             yield return OuvrirPourDescendre();
@@ -240,27 +338,36 @@ namespace Ranch
             for (int i = 0; i < placesBetes.Length; i++) toutes.Add(i);
             var files = Files(toutes);
             var derniere = new Bovin[files.Count];
+            Bovin precedente = null;
             float debut = Time.time;
             int montees = 0;
-            while (mains && PorteOuverte && mains.BetesMenees.Count > 0)
+            float limite = Time.time + 25f;   // (les choisies : personne n'arrive plus)
+            while (mains && PorteOuverte && (choisies ? ResteDesChoisies(mains) && Time.time < limite : mains.BetesMenees.Count > 0))
             {
-                bool place = false;
-                for (int f = 0; f < files.Count && mains.BetesMenees.Count > 0; f++)
+                bool place = choisies && PlacesLibres > 0;
+                for (int f = 0; f < files.Count && AFaireMonter(mains, choisies).Count > 0; f++)
                 {
                     int libre = PlaceDuCouloir(files[f]);
                     if (libre < 0) continue;
                     place = true;
                     if (derniere[f] && derniere[f].DansLeCheminDuVan && !derniere[f].MonteDansVan) continue;
+                    // (2026-12-18, « elles montent une par une ») : toutes files confondues, la suivante part quand celle d'avant est sur la rampe
+                    if (precedente && precedente.DansLeCheminDuVan && !precedente.MonteDansVan) continue;
                     Bovin choix = null;
                     float plusPres = float.MaxValue;
-                    foreach (var b in mains.BetesMenees)
+                    foreach (var b in AFaireMonter(mains, choisies))
                     {
+                        // (choisies : seulement la première de la file, arrivée au pied de la rampe)
+                        if (choisies && !b.PreteAMonter(this)) continue;
                         float d = (b.transform.position - PiedDeRampe).sqrMagnitude;
                         if (d < plusPres) { plusPres = d; choix = b; }
                     }
+                    if (!choix) break;
                     betes[libre] = choix;
                     derniere[f] = choix;
+                    precedente = choix;
                     choix.EntrerDansVan(this, libre);
+                    limite = Time.time + 25f;
                     montees++;
                 }
                 if (!place) break;
@@ -268,7 +375,9 @@ namespace Ranch
             }
             while (BeteEnChemin) yield return null;
             Debug.Log($"Ranch : van {name} : {montees} bête(s) montées en {Time.time - debut:0.0} s.", this);
-            enMontee = false;
+            enMontee = EmbarqueChoisies = false;
+            if (choisies) TroupeauChoisi.Noter($"CHARGÉES : {montees} bête(s) dans le van en {Time.time - debut:0.0} s");
+            // (2026-12-19, Benjamin : la rampe qui se ferme toute seule, « hors de question ») : la porte reste comme le joueur l'a laissée
         }
 
         IEnumerator DescendreUne(Bovin bete, Mains mains)

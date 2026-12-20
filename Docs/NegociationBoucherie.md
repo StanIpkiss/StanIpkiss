@@ -219,6 +219,10 @@ rien ne s'ajoute tout seul quand Sam fait une demande (2026-12-17, Benjamin : «
 **Deux granges côte à côte**, chacune avec sa brouette : foin moyen (jaune) et foin de qualité (vert).
 
 **Un seul pâturage** (niveau 2, 8 places) au sud de la rue depuis le 2026-12-16, avec le fumier (`Fumier.md`).
+« Outils et debug » > **Mettre les bêtes dans la remorque** (2026-12-19) : la même scène, une fenêtre avec deux boutons, « À PIED » et « À CHEVAL ». Chaque appui
+relance le Play à zéro : John dans le pâturage, le lasso en main, le pick-up et la remorque de 4 places ouverte, rampe à 7 m devant la barrière
+(`PlaceDevantLaBarriere`). Journal `Logs/Tests/troupeau.txt`. Remorque pleine ou trop loin : « La négociation, en direct » > Autres essais.
+
 « Outils et debug » > **TOUT LANCER : négocier avec la boucherie** (la scène se reconstruit la 1re fois). Fenêtre « Négocier : en direct » :
 passer à un niveau, ce qui compte pour lui, jusqu'où il irait, finir le délai, vitesse ×1 / ×3 / ×6. L'horloge
 tourne comme en jeu (un jour = 15 min) ; la maison au nord-ouest a un lit pour passer la nuit. Granges

@@ -336,8 +336,8 @@ namespace Ranch
 
         // On boit des deux longs côtés du bac. Chaque bête prend le côté accessible (dans son pâturage,
         // sans obstacle : clôture, autre bac…) le plus proche d'elle. De chaque côté, une place par bête,
-        // côte à côte le long du bord ; quand il est complet, les suivantes attendent sur une deuxième
-        // rangée, juste derrière, et avancent dès qu'une place se libère.
+        // côte à côte le long du bord ; quand il est complet, les suivantes attendent à l'écart
+        // (Paturage.AbreuvoirLibrePour) et viennent quand une place se libère.
         readonly List<Bovin> placesAvant = new List<Bovin>();
         readonly List<Bovin> placesArriere = new List<Bovin>();
         const float EcartBetes = 1.05f;
@@ -364,6 +364,9 @@ namespace Ranch
             Vector3 arriere = transform.position - transform.forward * distanceBete;
             bool avantOk = Accessible(avant, bete.Paturage), arriereOk = Accessible(arriere, bete.Paturage);
             if (avantOk != arriereOk) return avantOk ? placesAvant : placesArriere;
+            // un côté complet, l'autre non : elle va là où il reste une place
+            bool avantPlein = placesAvant.Count >= PlacesParRangee, arrierePlein = placesArriere.Count >= PlacesParRangee;
+            if (avantPlein != arrierePlein) return avantPlein ? placesArriere : placesAvant;
             Vector3 position = bete.transform.position;
             return (position - avant).sqrMagnitude <= (position - arriere).sqrMagnitude ? placesAvant : placesArriere;
         }
@@ -380,7 +383,15 @@ namespace Ranch
             return true;
         }
 
-        // Au bord (première rangée de son côté) : elle peut boire ; sinon elle attend derrière.
+        // Reste-t-il une place au bord, du côté où elle peut aller ?
+        public bool PlaceLibrePour(Bovin bete)
+        {
+            placesAvant.RemoveAll(b => !b);
+            placesArriere.RemoveAll(b => !b);
+            return AuBord(bete) || ChoisirCote(bete).Count < PlacesParRangee;
+        }
+
+        // Au bord (première rangée de son côté) : elle peut boire ; sinon elle repart (Bovin.RenoncerAuBac).
         public bool AuBord(Bovin bete) =>
             (placesAvant.IndexOf(bete) is int i && i >= 0 && i < PlacesParRangee) ||
             (placesArriere.IndexOf(bete) is int j && j >= 0 && j < PlacesParRangee);

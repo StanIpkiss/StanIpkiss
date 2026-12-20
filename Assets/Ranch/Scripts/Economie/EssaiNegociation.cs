@@ -323,6 +323,165 @@ namespace Ranch
             Debug.Log($"Ranch : essai du lasso : {n} bête(s) devant toi, le lasso en main (journal Logs/Tests/suivre.txt).");
         }
 
+        // (2026-12-18, la petite boucle du pâturage au van) : le van de 4 places prêt (droit, porte ouverte), toutes les bêtes lâchées, John
+        // DANS le pâturage, à 6 m de la barrière (ouverte), le lasso en main.
+        // (2026-12-19, « pas les mêmes distances ») : la remorque exactement à la même place que pour l'essai à cheval (PlaceDevantLaBarriere)
+        public void EssaiBoucle() => StartCoroutine(PreparerBoucle());
+
+        System.Collections.IEnumerator PreparerBoucle()
+        {
+            var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
+            if (!mains || mains.Vehicule) { Debug.LogWarning("Ranch : descends du véhicule pour cet essai."); yield break; }
+            var lasso = Lasso.Tous.Count > 0 ? Lasso.Tous[0] : null;
+            if (!lasso) { Debug.LogWarning("Ranch : pas de lasso dans la scène (reconstruire la scène)."); yield break; }
+            if (!paturage) { Debug.LogWarning("Ranch : pas de pâturage dans la scène."); yield break; }
+            Remorque van = null;
+            foreach (var r in remorques) if (r && r.EstUnVan && !r.Camion && (!van || r.PlacesBetes == 4)) van = r;
+            if (!van) { Debug.LogWarning("Ranch : pas de van dans la scène."); yield break; }
+            foreach (var b in mains.BetesMenees.ToArray()) b.Lacher();
+            Barriere barriere = null;
+            foreach (var b in paturage.Barrieres) if (b && (!barriere || b.Milieu.z > barriere.Milieu.z)) barriere = b;   // (celle de la rue, comme à cheval)
+            if (!barriere || !pickUp) { Debug.LogWarning("Ranch : le pâturage n'a pas de barrière, ou pas de pick-up dans la scène."); yield break; }
+            barriere.Ouvrir();
+            ChangerRemorque(van);
+            PlaceDevantLaBarriere(barriere, out Vector3 pied, out Vector3 cap);
+            Deplacer(pickUp, pied + cap * 12f, cap);
+            van.Redresser();
+            van.OuvrirPorteMaintenant();
+            yield return null;
+            yield return null;
+            Deplacer(pickUp, pickUp.transform.position + Vector3.ProjectOnPlane(pied - van.PiedDeRampe, Vector3.up), cap);
+            van.Redresser();
+            Vector3 john = paturage.DevantLaBarriere(barriere, 6f);
+            john.y = TerrainJeu.SolOuRoute(john, john.y + 1f, null);
+            Vector3 versBetes = Vector3.ProjectOnPlane(paturage.transform.position - john, Vector3.up);
+            PlacerJohn(john + Vector3.up * 0.1f, versBetes.sqrMagnitude > 0.01f ? versBetes.normalized : Vector3.forward);
+            if (!lasso.EnMain) mains.Inventaire.Prendre(lasso);
+            TroupeauChoisi.Noter($"===== ESSAI À PIED : {van.name}, {van.PlacesLibres} places libres, rampe à {Vector3.Distance(van.PiedDeRampe, barriere.Milieu):0} m de la barrière =====");
+            Debug.Log($"Ranch : essai de la boucle : dans le pâturage, le lasso en main ; {van.name} ({van.PlacesLibres} places libres) ouvert à " +
+                      $"{TroupeauChoisi.DuPaturage(van, paturage):0} m de la barrière (journal Logs/Tests/troupeau.txt).");
+        }
+
+        // La remorque de l'essai, à pied comme à cheval : droit devant la barrière, la rampe vers elle, à 7 m (2026-12-19, Benjamin : « le pick-up et la
+        // remorque à 4 places garés juste devant le portail » ; avant : de biais, à 14 m).
+        void PlaceDevantLaBarriere(Barriere barriere, out Vector3 pied, out Vector3 cap)
+        {
+            cap = barriere.VersLExterieur(paturage.transform.position);
+            pied = barriere.Milieu + cap * 7f;
+        }
+
+        // (2026-12-19, l'idée de Benjamin) À CHEVAL : John en selle dans le pâturage, le lasso en main, la barrière ouverte, le van de 4 places
+        // juste devant, porte ouverte. Il choisit ses bêtes au lasso, puis les conduit à la rampe.
+        Cheval chevalEssai;
+
+        // « pleine » (2026-12-19, pour essayer « remorque pleine ») : des bêtes créées exprès à toutes
+        // les places (celles du pâturage y restent, pour le lasso).
+        // « loin » (2026-12-19, pour essayer « remorque trop loin ») : garée sur la route, à une cinquantaine de mètres de la barrière.
+        public void EssaiCheval(bool pleine = false, bool loin = false) => StartCoroutine(PreparerCheval(pleine, loin));
+
+        // La remorque de l'essai et sa distance à la barrière, pour la fenêtre.
+        public string DistanceRemorque
+        {
+            get
+            {
+                var r = Remorque;
+                var reglages = ReglagesRanch.Charges;
+                if (!r || !paturage || !reglages) return "";
+                float d = TroupeauChoisi.DuPaturage(r, paturage);
+                return $"Sa rampe est à {d:0} m de la barrière : {(d <= reglages.distanceMaxRemorque ? "assez près" : "TROP LOIN")} (maximum {reglages.distanceMaxRemorque:0} m)";
+            }
+        }
+
+        System.Collections.IEnumerator PreparerCheval(bool pleine, bool loin)
+        {
+            var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
+            if (!mains || mains.Vehicule) { Debug.LogWarning("Ranch : descends du véhicule pour cet essai."); yield break; }
+            var reglages = ReglagesRanch.Charges;
+            var lasso = Lasso.Tous.Count > 0 ? Lasso.Tous[0] : null;
+            Remorque van = null;
+            foreach (var r in remorques) if (r && r.EstUnVan && !r.Camion && (!van || r.PlacesBetes == 4)) van = r;
+            if (!lasso || !paturage || !van || !pickUp || !reglages || !reglages.modeleCheval)
+            {
+                Debug.LogWarning("Ranch : il manque le lasso, le pâturage, le van, le pick-up ou le prefab du cheval pour cet essai.");
+                yield break;
+            }
+            foreach (var b in mains.BetesMenees.ToArray()) b.Lacher();
+            foreach (var b in TroupeauChoisi.Betes.ToArray()) b.NePlusChoisir();
+            Barriere barriere = null;
+            foreach (var b in paturage.Barrieres) if (b && (!barriere || b.Milieu.z > barriere.Milieu.z)) barriere = b;   // (celle de la rue)
+            if (!barriere) { Debug.LogWarning("Ranch : le pâturage n'a pas de barrière."); yield break; }
+            barriere.Ouvrir();
+
+            ChangerRemorque(van);
+            Vector3 dehors = barriere.VersLExterieur(paturage.transform.position), gauche = Vector3.Cross(dehors, Vector3.up).normalized;
+            PlaceDevantLaBarriere(barriere, out Vector3 pied, out Vector3 cap);
+            if (loin)
+            {
+                pied = barriere.Milieu + dehors * 20f + gauche * 45f;
+                cap = gauche;
+                // (les autres remorques garées près de la barrière serviraient à sa place : elles s'en vont, à la place de celle-ci)
+                foreach (var r in remorques)
+                    if (r && r != van && !r.Camion && reglages && TroupeauChoisi.DuPaturage(r, paturage) < reglages.distanceMaxRemorque + 5f && garees.TryGetValue(van, out var libre))
+                        r.transform.SetPositionAndRotation(libre.position, libre.rotation);
+            }
+            Deplacer(pickUp, pied + cap * 12f, cap);
+            van.Redresser();
+            van.OuvrirPorteMaintenant();
+            yield return null;
+            yield return null;
+            Deplacer(pickUp, pickUp.transform.position + Vector3.ProjectOnPlane(pied - van.PiedDeRampe, Vector3.up), cap);
+            van.Redresser();
+
+            if (pleine)
+            {
+                var nouvelles = new List<Bovin>();
+                for (int i = van.PlacesLibres; i > 0; i--) nouvelles.Add(Creer(0f, commercant.PoidsMin + Random.Range(5f, 40f)));
+                yield return null;
+                yield return null;
+                foreach (var b in nouvelles) if (b && !van.ChargerParPnj(b)) Debug.LogWarning($"Ranch : {b.Nom} n'a pas trouvé de place dans {van.name}.");
+            }
+
+            // le cheval dans le pâturage, à 5 m de la barrière, tourné vers les bêtes
+            Vector3 place = paturage.DevantLaBarriere(barriere, 5f);
+            place.y = TerrainJeu.SolOuRoute(place, place.y, null) + 0.05f;
+            Quaternion regard = Quaternion.LookRotation(-dehors);
+            if (!chevalEssai)
+            {
+                chevalEssai = Instantiate(reglages.modeleCheval, place, regard);
+                chevalEssai.name = "Cheval d'essai";
+                chevalEssai.MarquerAchete(RaceCheval.QuarterHorse);
+                var sauvage = chevalEssai.GetComponent<BeteSauvage>();
+                if (sauvage) sauvage.PoserSauvage(false);
+            }
+            else
+            {
+                var corps = chevalEssai.GetComponent<CharacterController>();
+                corps.enabled = false;
+                chevalEssai.transform.SetPositionAndRotation(place, regard);
+                corps.enabled = true;
+            }
+            yield return null;
+            yield return null;
+            if (!lasso.EnMain) mains.Inventaire.Prendre(lasso);
+            if (!mains.Monture)
+            {
+                PlacerJohn(place + gauche * 1.6f + Vector3.up * 0.1f, -dehors);
+                yield return null;
+                chevalEssai.Interagir(mains);
+            }
+            TroupeauChoisi.Noter($"===== ESSAI À CHEVAL : {van.name}, {van.PlacesLibres} places libres, rampe à {Vector3.Distance(van.PiedDeRampe, barriere.Milieu):0} m de la barrière ; " +
+                                 $"John {(mains.Monture ? "en selle" : "PAS en selle")}, lasso {(lasso.EnMain ? "en main" : "PAS en main")} =====");
+        }
+
+        static void Deplacer(Vehicule v, Vector3 p, Vector3 cap)
+        {
+            p.y = v.transform.position.y;
+            var corps = v.GetComponent<CharacterController>();
+            if (corps) corps.enabled = false;
+            v.transform.SetPositionAndRotation(p, Quaternion.LookRotation(cap));
+            if (corps) corps.enabled = true;
+        }
+
         public void EffacerMarques()
         {
             int n = 0;
@@ -410,7 +569,7 @@ namespace Ranch
         // ───── Le troupeau ─────
 
         // Une vraie bête dans le pâturage, réglée comme une bête rechargée : adulte, ou jeune qui sera adulte dans ce nombre de minutes.
-        public void Creer(float minutes, float poids = 0f, Paturage dans = null, Bovin de = null)
+        public Bovin Creer(float minutes, float poids = 0f, Paturage dans = null, Bovin de = null)
         {
             var paturage = dans ? dans : this.paturage;
             var modele = de ? de : minutes <= 0f && Random.value < 0.35f ? modeleTaureau : modeleVache;
@@ -426,6 +585,7 @@ namespace Ranch
             };
             var bete = Instantiate(modele, sauvee.position, Quaternion.Euler(0f, sauvee.rotationY, 0f));
             bete.PreparerRestauration(sauvee, paturage);
+            return bete;
         }
 
         public void Ajouter(int n)

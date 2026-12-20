@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Ranch
 {
     // LE BOUTON À L'INTÉRIEUR DU VAN (2026-12-17, Benjamin : « ajoute un bouton à l'intérieur du van où il faut interagir avec celui-ci ») :
-    // un gros bouton rouge sur sa plaque, dans le coin droit de l'entrée. [E] ouvre sa colonne : faire monter les bêtes qui suivent le joueur,
-    // ou faire descendre celles qui sont dedans (RemorqueDescente). Il s'éclaire quand on le vise, s'enfonce quand on choisit.
+    // un gros bouton rouge sur sa plaque, dans le coin droit de l'entrée. [E] ouvre sa colonne : faire DESCENDRE les bêtes, toutes ou
+    // une (RemorqueDescente ; plus pour les faire monter depuis le 2026-12-19). Il s'éclaire quand on le vise, s'enfonce quand on choisit.
     // Créé par la remorque au lancement (blockout) ; le quai de déchargement a le même (QuaiLivraison).
     public class BoutonVan : MonoBehaviour, IInteractif, IActionsColonne
     {
@@ -58,10 +58,11 @@ namespace Ranch
         {
             imageVisee = Time.frameCount;
             peutAgir = false;
-            return Van ? Van.TexteDuBouton(mains, out peutAgir) : null;
+            if (Van) Van.BoutonVise();
+            return null;   // (que des lignes « Faire descendre… » : ActionsColonne)
         }
 
-        public void Interagir(Mains mains) { if (Van) Van.ToutFaireMonter(mains); }
+        public void Interagir(Mains mains) { }
 
         // Toujours la colonne, même pour une seule ligne : le joueur choisit, ou « Retour ».
         public bool ColonneMemeSeule => true;

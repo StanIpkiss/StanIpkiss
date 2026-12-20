@@ -62,6 +62,16 @@ Le joueur a un corps visible (modèle animé, voir `Docs/Joueur.md` « Corps du 
 - **Seulement en gameplay de base** : pendant un mini-jeu, ni le corps ni les mains ne se voient (le corps est caché : `CorpsJoueur`).
 - **À regarder en jeu** pour chaque objet branché : la main reste sur le point de prise pendant la marche, le sprint et l'accroupi. On voit aussi ces objets en coop : ce que tient le joueur doit être juste pour les autres.
 
+## On agit sur ce qu'on regarde (règle du 2026-12-19)
+
+Benjamin : « il faut que chaque interaction corresponde à là où on regarde, pour toutes les interactions ».
+
+- **Chaque action se fait en regardant SA pièce** : accrocher ou décrocher la remorque = l'attache ; ouvrir ou fermer = la porte ; faire monter les bêtes = le
+  bouton du van. Jamais une action proposée depuis n'importe où sur l'objet, ni l'action d'une pièce depuis une autre.
+- **Pour une nouvelle interaction** : la pièce a son propre collider et son propre `IInteractif` (exemples : `AttacheRemorque`, `BoutonVan`, `PieceOuvrante`) ; ailleurs
+  sur l'objet, `Decrire` rend `null` (le viseur ne s'entoure pas).
+- **Rien ne s'ouvre ni ne se ferme tout seul à la place du joueur** (porte de remorque) : c'est lui qui décide.
+
 ## Aucun texte d'aide à l'écran (règle du 2026-10-28)
 
 - **Ne jamais ajouter de phrase pour expliquer une interaction ou des touches** : pas d'invite « [E] Descendre », pas de ligne de commandes (« [Z] pas · [Z] ×2 trot… »), pas d'indice « maintiens [E] : actions », pas d'aide de mini-jeu, pas de conseil. Ça vaut pour tout nouveau système.

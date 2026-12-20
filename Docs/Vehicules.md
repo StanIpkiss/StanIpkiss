@@ -10,7 +10,7 @@ supermarché, agence Fox, domaines des clans, épaves de la casse, Beckwood Truc
 1. les retirer de la scène ouverte » (CartePrincipale, Tutoriel, Essais/Temoins ; copie d'avant) puis « 2. supprimer leurs prefabs
 du projet » (refusé tant qu'une scène s'en sert ; copies dans `Sauvegardes/Voitures-decor/`). Les voitures viendront des PNJ, en vrais
 véhicules (`Pnj.md`, circulation). La voiture à voler de la scène des témoins : le modèle du pick-up 4x4.
-Relu le 2026-12-17 (caméra et radar de recul ; remorque de 8 places, camion de 12 places) ; 2026-12-08 (les poules prennent une case du coffre du pick-up, et sont sauvées dedans) ; 2026-12-07 (le van à bêtes) ; 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
+Relu le 2026-12-19 (la porte des remorques ne se ferme jamais seule ; accrocher / décrocher sur l'attache seulement ; les bêtes choisies montent seules près de la rampe) ; 2026-12-18 (le van : une par une, sabots, la caisse se tasse, la porte se ferme après le chargement) ; 2026-12-17 (caméra et radar de recul ; remorque de 8 places, camion de 12 places) ; 2026-12-08 (les poules prennent une case du coffre du pick-up, et sont sauvées dedans) ; 2026-12-07 (le van à bêtes) ; 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
 
 ## VehiculeAMoteur — un vrai moteur (2026-11-15)
 
@@ -136,21 +136,28 @@ de suite). Même façon que Stanley dans le tutoriel (`EtapeEnCamionnette`, pas 
   ~4,5 m de long). Blockout en attendant son modèle.
   - **La porte** (`porte` : pivot en bas de l'arrière) : la viser, [E] « Ouvrir / Fermer la porte » ; ouverte, elle descend en
     **rampe** jusqu'au sol (`angleOuverture` 104,5°, `longueurPorte` 2,4 m, `dureePorte` 0,8 s). Elle ne se ferme pas sur une bête qui
-    passe. Une bête qui suit le joueur, porte fermée : viser le van, [E] l'ouvre.
+    passe. **Elle ne se ferme JAMAIS toute seule** (2026-12-19, Benjamin : « hors de question, c'est au joueur de décider »), ni après le
+    chargement, ni en roulant. Elle s'ouvre et se ferme en la regardant, même avec des bêtes qui suivent.
   - **Mettre une bête** : porte ouverte, la bête qui suit le joueur, [E] sur le bouton, « Faire monter X ». La bête y va
     **seule** (`Bovin.EntrerDansVan`) : au pied de la rampe dans l'axe de sa place (avec son corps, en contournant le van ; bloquée,
     elle passe sans corps), se tourne vers le van, monte (`vitesseMontee` 1,8 m/s, 1,1 avant le 2026-12-17, penchée selon la pente sous ses pattes avant et
     arrière : `HauteurSol`), et s'arrête le museau derrière l'avant (`avantInterieur`). Les mains du joueur sont libres dès l'ordre.
   - **À quai** (`QuaiLivraison`, 2026-12-17, à l'essai ; voir `NegociationBoucherie.md`) : les bêtes descendent droit dans l'enclos, on n'y monte pas.
-    Porte laissée ouverte : elle se referme quand on repart (plus de 1,5 m/s, aucune bête en chemin).
+  - **Remorque pleine** (2026-12-19) : l'action reste toujours affichée, grisée, avec « (remorque pleine) » : choisir une bête au lasso, la faire monter au bouton, y mener un cheval.
+  - **Remorque trop loin** (2026-12-19) : à plus de `distanceMaxRemorque` (25 m) d'une barrière du pâturage, on ne peut pas choisir de bête à cheval (`Animaux.md`).
+  - **Une bête, à pied** (2026-12-19) : comme à cheval : [E] « Choisir cette bête », puis poussée à 2,5 m de la rampe ouverte, elle monte (`FaireMonterChoisies`, `Animaux.md`). Une par une.
+  - **Un cheval ne monte pas sur la rampe** (2026-12-19) : `SurLaRampe`, voir `Chevaux.md`.
   - **Le bouton** (`BoutonVan`, 2026-12-17, Benjamin : « un bouton à l'intérieur du van où il faut interagir avec celui-ci » ; le cadre jaune
     au sol : refusé) : gros bouton rouge dans le coin droit de l'entrée, créé au lancement (`hauteurBouton`), visible porte ouverte, visé
-    jusqu'à 5 m. [E] : sa colonne (monter / toutes descendre / une). Ailleurs sur le van : la porte, accrocher, décrocher. On ne vise plus
+    jusqu'à 5 m. [E] : sa colonne (toutes descendre / une) ; **il ne fait plus monter** (2026-12-19, « il sert seulement à pouvoir descendre les bêtes »). Ailleurs sur la caisse : rien (la porte se vise elle-même, l'attache aussi). On ne vise plus
     une place : la bête va à la plus en avant.
   - **Plusieurs à la fois** (2026-12-17, à l'essai) : plusieurs bêtes suivent le joueur (`Mains.BetesMenees`, par rangs de trois ;
-    `BeteMenee` = la première) ; le bouton, [E] ouvre la colonne « Faire monter toutes les bêtes » / « Retour »
-    (« N bêtes » s'il manque des places), [E] : la porte s'ouvre, les files se remplissent en même temps
-    (`MonterToutes`). L'enclos de vente : « Mettre N bêtes dans l'enclos », ou une seule. [E] sur l'une d'elles : « Lâcher toutes les bêtes ici ».
+    `BeteMenee` = la première) ; les faire monter toutes au bouton : retiré le 2026-12-19. Les choisies, à cheval, montent toutes à la suite
+    (`MonterToutes`). **2026-12-18 (la petite boucle, « je veux vraiment un truc où c'est satisfaisant »)** : elles montent **une par une**,
+    toutes files confondues (la suivante part quand celle d'avant est sur la rampe) ; un coup de sabot sourd tous les `pasSurRampe`
+    (0,45 m, sur le Bovin ; son fabriqué par code `SonsBetes.SabotSurBois`, `volumeSabotsVan`) sur la rampe et le plancher, à la montée
+    comme à la descente ; la caisse **encaisse** chaque pas et tout le poids à l'arrivée (`Encaisser` : `tassementBete` 0,05 m et
+    `pencheBete` 1,5° pour 600 kg, sur le ressort de la conduite ; seulement attelée) ; ensuite, la porte reste ouverte. L'enclos de vente : « Mettre N bêtes dans l'enclos », ou une seule. [E] sur l'une d'elles : « Lâcher toutes les bêtes ici ».
   - **Les faire descendre** (2026-12-17, Benjamin : « une action qui les fait toutes descendre et une action pour faire descendre une bête
     qu'on choisit » ; `RemorqueDescente.cs`) : le bouton, [E] : « Faire descendre toutes les bêtes » (l'arrière d'abord ; elles suivent
     toutes le joueur, en dégageant la rampe : `Bovin.DegagerLaRampe`) et chaque bête par son nom et
@@ -172,8 +179,9 @@ de suite). Même façon que Stanley dans le tutoriel (`EtapeEnCamionnette`, pas 
   `ConstructeurCamionBetes.cs`, blockout, à l'essai, vendu nulle part, pas sauvegardé) : d'un seul bloc, 17 m, `VehiculeAMoteur` ; sa caisse
   (3 couloirs de 4, places de 3,7 m) est une `Remorque` avec `camion` réglé, fixée à lui : porte, bouton et quai comme les remorques.
   `carrosserie` se balance d'un bloc. `Vehicule.descente` : où l'on se retrouve en descendant. La version articulée (`CamionBetes`) : refusée.
-- **Accrocher / Décrocher** (2026-12-17) : colonne des actions ([E]) sur la remorque ou son timon ; « Accrocher » grisé sans véhicule à
-  `distanceAccroche`.
+- **Accrocher / Décrocher** (2026-12-19) : SEULEMENT en regardant l'attache (`AttacheRemorque`, posée sur le timon au lancement) ; colonne des actions
+  ([E]) ; « Accrocher » grisé sans véhicule à `distanceAccroche`. Le corps invisible du véhicule, devant l'attache, ne la cache pas.
+- **Un cheval à la longe** : il monte en regardant l'entrée (rampe ouverte ou intérieur) ; porte fermée : la regarder pour l'ouvrir d'abord.
 - **Conduite** (2026-12-17, « elle est trop statique », à essayer ; `RemorqueConduite.cs`, `Remorque.Pivoter`) : toutes pivotent (le van 2
   places aussi). Vraie géométrie en avant et en arrière : l'essieu roule, ne glisse
   jamais de côté, et elle se plie jusqu'à `pliageMax` (78° ; **avant, bloquée à 35° : « beaucoup trop raide »**) ; timon allongé en
@@ -196,6 +204,10 @@ de suite). Même façon que Stanley dans le tutoriel (`EtapeEnCamionnette`, pas 
   rendus). Pas un véhicule qui tire déjà une remorque. Accrochée : enfant du véhicule, elle **suit le relief** (`LateUpdate` : essieu au
   sol, penchée de ±12°, comme celle des Hill). Décrochée, posée par le debug ou achetée : **au sol** (`PoserAuSol` :
   `TerrainJeu.SolOuRoute` : le relief, ou la route juste au-dessus ; jamais un toit ; posée par [F8], elle tombait sur le toit de la maison).
+
+**Les bêtes choisies (2026-12-19, Animaux.md)** : `FaireMonterChoisies` (appelée par `TroupeauChoisi` à `rayonMontee` m de la rampe) fait monter
+une par une celles qui sont dehors, par le même chemin que le bouton du van (`MonterToutes`) ; seule la première de la file, arrivée à `PointDeFile`, entre (`Bovin.PreteAMonter`). Il faut
+un van à l'arrêt, sans conducteur, avec de la place (`PreteAEmbarquer`) ; porte fermée, elles attendent devant jusqu'à ce que le joueur l'ouvre.
 
 ## Quad et QuadFoin
 

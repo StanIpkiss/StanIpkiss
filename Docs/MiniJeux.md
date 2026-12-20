@@ -24,7 +24,7 @@ Les employés refont à leur manière (sans caméra ni souris) le geste de l'eau
 
 - **Le lasso** est une **mécanique** (`Lasso`, `BeteSauvage`) : on le lance, la corde est simulée, une bête sauvage se débat et on la maîtrise à coups de clic
   (jauge de maîtrise) sans changer de caméra. Voir `Objets.md` et `Animaux.md` (section « lutte au lasso »).
-- Mener une bête au licol, monter et conduire un cheval, siffler, poser un objet (abreuvoir, coffre…), acheter, dormir : des gestes ou des mécaniques, sans caméra cadrée.
+- Mener une bête au licol, monter et conduire un cheval, poser un objet (abreuvoir, coffre…), acheter, dormir : des gestes ou des mécaniques, sans caméra cadrée.
 
 ## Ce qu'ils ont en commun
 

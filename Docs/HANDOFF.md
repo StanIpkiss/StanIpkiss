@@ -10,7 +10,7 @@ la scène sert aussi au ranch de tous les jours : pâturage, bêtes, pick-up, va
 vendre, la sortir, l'amener, la charger). Ses mots : « au moment où on a les bêtes qui sont dans le pâturage et au moment où on les charge
 dans la remorque, j'aimerais que ça soit beaucoup plus agréable », « pour l'instant je trouve pas que c'est bien encore » ; il cherche un
 système « fluide, efficace, cohérent ».
-- Il **veut garder [E] « Faire suivre »** (« je veux toujours qu'il y ait l'interaction où je peux faire suivre »).
+- **Plus aucune interaction avec une vache ou un taureau sans le lasso** (2026-12-20, sa décision ; remplace [E] « Faire suivre »).
 - Il a pensé au lasso, mais demande surtout : **« est-ce que c'est intéressant en jeu ? est-ce que c'est sympa ? »**
 - **Refusé** : attraper plusieurs bêtes au lasso en même temps ; pousser les bêtes (déjà essayé, « elles s'en allaient ») ; ma proposition
   « [E] pour le quotidien, lasso pour les bêtes difficiles » (« ça ne me parle pas trop ») ; la bascule de tri au pâturage (« trop de place »).

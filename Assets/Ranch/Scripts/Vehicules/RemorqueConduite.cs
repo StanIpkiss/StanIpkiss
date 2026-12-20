@@ -164,6 +164,23 @@ namespace Ranch
             distanceTrajet = plusGrandAngle = plusGrandePenche = 0f;
         }
 
+        // (2026-12-18, le chargement « satisfaisant ») : une bête pose son poids dans la caisse (un pas sur la rampe, puis tout son poids à sa
+        // place) : l'arrière se tasse et la caisse penche de son côté, puis le ressort la ramène (Balancer). « x » : son côté (repère du van).
+        [Tooltip("De combien (m) l'arrière se tasse quand une bête de 600 kg pose tout son poids dans la caisse. 0 : jamais.")]
+        [SerializeField, Min(0f)] float tassementBete = 0.05f;
+        [Tooltip("De combien (degrés) la caisse penche du côté où la bête se pose (600 kg).")]
+        [SerializeField, Min(0f)] float pencheBete = 1.5f;
+
+        public void Encaisser(float x, float kg)
+        {
+            if (kg <= 0f) return;
+            float force = Mathf.Clamp(kg / 600f, 0f, 2f);
+            float raideur = balancement * Mathf.PI * 2f / (1f + 0.35f * Remplie);
+            // une vitesse donnée au ressort : il descend d'à peu près « tassement », puis rebondit en se calmant
+            vitesseLeve -= tassementBete * force * raideur;
+            if (Mathf.Abs(x) > 0.2f) vitessePenche += -Mathf.Sign(x) * pencheBete * force * raideur;
+        }
+
         public float VitesseRoute => Accrochee ? vitesseRoute : 0f;
         // Son arrière touche les pneus du quai : le véhicule ne recule plus.
         public void Buter() { if (Accrochee && tracteur is VehiculeAMoteur moteur) moteur.Buter(); }

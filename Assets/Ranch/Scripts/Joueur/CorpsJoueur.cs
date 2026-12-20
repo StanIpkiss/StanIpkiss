@@ -12,7 +12,7 @@ namespace Ranch
     // Posé sur la racine du prefab Joueur, à côté de Joueur. Le corps lui-même est le nœud « CorpsAnime ».
     // Après les objets tenus (le Lasso se place à l'ordre 100) : les mains se posent sur eux là où ils sont à cette image.
     [DefaultExecutionOrder(200)]
-    public class CorpsJoueur : MonoBehaviour
+    public partial class CorpsJoueur : MonoBehaviour
     {
         // Le calque de la tête (créé dans le projet par l'éditeur, AjoutModeleJoueur.AssurerCalqueTete).
         public const string CalqueTete = "TeteJoueur";
@@ -281,6 +281,7 @@ namespace Ranch
         void LateUpdate()
         {
             if (!visible) return;
+            if (EnSelle) { PoserEnSelle(); return; }
             // L'avance vers la main libre de l'image d'avant est retirée : le recalage sous la caméra se fait sur le corps droit (elle est remise après).
             corps.position -= avanceMainLibre;
             avanceMainLibre = Vector3.zero;
@@ -299,6 +300,7 @@ namespace Ranch
             AvancerVersMainLibre();
             MainsSurObjet();
             PoserPoings();
+            AgiterLesMains();
         }
 
         // ───── les POINGS dans la vue (2026-11-14, Benjamin : « on ne voit pas du tout qu'il est en train de frapper ») : la caméra est dans
@@ -652,7 +654,7 @@ namespace Ranch
             Vector3 e = vers.normalized;
             float x = (a * a - b * b + c * c) / (2f * c);
             float h = Mathf.Sqrt(Mathf.Max(a * a - x * x, 0f));
-            Vector3 pole = transform.TransformDirection(new Vector3(directionCoude.x * cote, directionCoude.y, directionCoude.z));
+            Vector3 pole = (EnSelle ? rotationBuste : transform.rotation) * (new Vector3(directionCoude.x * cote, directionCoude.y, directionCoude.z));
             Vector3 n = (pole - e * Vector3.Dot(pole, e)).normalized;
             Vector3 coude = epaule + e * x + n * h;
             float avant = (main.position - cible).magnitude;
@@ -670,12 +672,14 @@ namespace Ranch
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+            CompterAgitation(dt);
             Vector3 vitesse = (transform.position - positionPrecedente) / dt;
             positionPrecedente = transform.position;
 
             // Caché à cheval, au volant, assis, et pendant un mini-jeu (Benjamin, 2026-10-26 : « pendant les mini-jeux, le joueur n'a pas
             // besoin de voir son corps ni ses mains » : le corps visible, c'est pour le gameplay de base).
-            bool cache = mains && (mains.Monture || mains.Vehicule || mains.Siege || mains.MiniJeuEnCours);
+            // (2026-12-20) en selle, il se voit (CorpsJoueurSelle) ; caché seulement le temps de monter et de descendre
+            bool cache = mains && ((mains.Monture && !EnSelle) || mains.Vehicule || mains.Siege || mains.MiniJeuEnCours);
             if (cache == visible)
             {
                 visible = !cache;
@@ -685,6 +689,8 @@ namespace Ranch
             // où son script le met devant la caméra (2026-11-16 : le décalage gardé d'avant le mini-jeu sortait le panier de l'image au
             // ramassage des œufs).
             if (mains && mains.MiniJeuEnCours && mains.PointDeTenue && mains.PointDeTenue != cameraJoueur) mains.PointDeTenue.localPosition = Vector3.zero;
+            if (!EnSelle) chevalMesure = null;
+            if (!cache && EnSelle && controleurValide && AnimatorPret()) { ReposEnSelle(dt); return; }
             if (cache || !controleurValide || !AnimatorPret())
             {
                 lacetCorps = transform.eulerAngles.y;

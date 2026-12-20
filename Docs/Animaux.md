@@ -1,6 +1,6 @@
 # Animaux : bœufs, poules, cervidés, bêtes sauvages
 
-Relu le 2026-12-18 (tout passe par le lasso, corde visible `CordeMenee` ; le suivi sur la TRACE du joueur, en file ; recul quand il revient sur elle ; la marque au fer : `Marquage.md`) ; 2026-12-17 (une génisse est adulte en 10 min au lieu de 30, demandé par Benjamin ; taurillon 5 min) ; 2026-12-10 (rythme de la vente : une ponte par minute, 1 mois de bête = 2 min ; prix des adultes corrigés) ; 2026-12-07 (reproduction lancée par le joueur dans la colonne des actions, plus automatique ; une bête LIVRÉE à un client, `Bovin.Livrer` (CommandesBetes.md) : plus au joueur, ni sauvée ni comptée, ni licol ni lasso, reste dans l'enclos de livraison ; le van : la bête y va seule et sort à reculons ; écart au licol compté jusqu'au bout du corps ; la colonne des actions pour suivre et lâcher, plus de [G]) ; 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-12-20 (plus aucune interaction avec une vache ou un taureau sans le lasso) ; 2026-12-19 (les DÉPLACEMENTS des bêtes libres refaits, `BovinNavigation.cs` ; bêtes CHOISIES conduites à cheval ; tout passe par le lasso, corde visible `CordeMenee` ; le suivi sur la TRACE du joueur, en file ; recul quand il revient sur elle ; la marque au fer : `Marquage.md`) ; 2026-12-17 (une génisse est adulte en 10 min au lieu de 30, demandé par Benjamin ; taurillon 5 min) ; 2026-12-10 (rythme de la vente : une ponte par minute, 1 mois de bête = 2 min ; prix des adultes corrigés) ; 2026-12-07 (reproduction lancée par le joueur dans la colonne des actions, plus automatique ; une bête LIVRÉE à un client, `Bovin.Livrer` (CommandesBetes.md) : plus au joueur, ni sauvée ni comptée, ni licol ni lasso, reste dans l'enclos de livraison ; le van : la bête y va seule et sort à reculons ; écart au licol compté jusqu'au bout du corps ; la colonne des actions pour suivre et lâcher, plus de [G]) ; 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
 
 - Code : `Assets/Ranch/Scripts/Animaux/` (`Animal`, `Bovin`, `Veau`, `Poule`, `PouleAnimation`, `BeteSauvage`, `IApprivoisable`, `Detresse`, `SonsBetes`, `Cervide` ; `Bruits` : voir `Docs/Peur.md`).
 - Prefabs : `Prefabs/Animaux/` (Bovin, Vache, Taureau, Veau, Poule, TaureauNoir, Cerf, Biche, Wapiti). Ceux de `Prefabs/Decor` (VacheDecor, PouleDecor…) sont des maquettes sans script.
@@ -40,17 +40,21 @@ Implémente `IInteractif`, `ICibleLasso`, `IApprivoisable`, `ITenuParCheval`. Re
 - **Sans aucun pâturage dans la scène** (carte principale) : `ResterDehors()` / `VivreSansPaturage()` : flâne sur place, jauges et âge figés ; licol, poussée, lâcher marchent ; rejoint un pâturage dès qu'il en existe un.
 - Machine à états `Activite` : Errance, VersAbreuvoir, Boit, Broute, VersRatelier, MangeFoin, Conduite, Menee, Transportee, VersLaBarriere, Sort, Echappee.
 - Priorités (`ChoisirActivite`) : soif < `seuilSoif` → abreuvoir (même vide, sauf si faim et de quoi manger) ; faim < `seuilFaim` → brouter si herbe ≥ 1, sinon râtelier avec foin.
-- Va au point **rempli le plus proche** (`Paturage.AbreuvoirPour`, `RatelierPour`), change d'avis si un autre est meilleur de 1,5 m. Ne boit/mange qu'au bord, les autres attendent derrière.
+- Va au point **rempli le plus proche** (`Paturage.AbreuvoirPour`, `RatelierPour`). Ne boit/mange qu'au bord, les autres restent ailleurs jusqu'à ce qu'une place se libère (voir « Les déplacements d'une bête libre »).
 - Boire : `eauParPointDeSoif` par point. Brouter : l'herbe s'use dans `Paturage`. Foin : `kgFoinParMinute` par minute de faim perdue. `Manger(nourriture, unites)` : faim, note, poids.
 - Accourir : `Paturage.EauVersee` (soif < `seuilAppelEau`) ; `FoinDepose` (seulement si pâturage épuisé et faim < `seuilAppelNourriture`).
 
 ### Reproduction : lancée par le joueur (2026-12-07, plus rien d'automatique)
-- **Colonne des actions** d'une vache ou d'un taureau libre (`ActionsColonne`) : « Reproduire avec X », X = le partenaire prêt le plus proche du même pâturage. Grisée avec la raison (`RefusReproduction`) : pas dans un pâturage, veau, déjà pleine, se remet du vêlage, soif ou faim (≤ `seuilBienNourri`, pour elle ET le partenaire), déjà avec un autre, plus de place (bêtes + veaux à naître ≥ capacité), pas de partenaire adulte, tutoriel (`ReproductionPermise` faux).
+- **Colonne des actions** d'une vache ou d'un taureau **au bout du lasso** (2026-12-20 ; avant : libre ; `ActionReproduire`), dans son pâturage ; lancée, le lasso revient : « Reproduire avec X », X = le partenaire prêt le plus proche du même pâturage. Grisée avec la raison (`RefusReproduction`) : pas dans un pâturage, veau, déjà pleine, se remet du vêlage, soif ou faim (≤ `seuilBienNourri`, pour elle ET le partenaire), déjà avec un autre, plus de place (bêtes + veaux à naître ≥ capacité), pas de partenaire adulte, tutoriel (`ReproductionPermise` faux).
 - **En jeu** (activité `Reproduction`) : la vache attend sur place ; le taureau va derrière elle (la contourne s'il est devant ou à côté), dans son axe, puis reste tourné comme elle `secondesEnsemble` (6 s, prefab Vache) → pleine `minutesGestation`. Pas arrivé en `secondesPourRejoindre` (40 s) : abandon. L'un pris au licol/lasso, poussé par le joueur, vendu, changé de pâturage : les deux reprennent leur vie. Chaque étape dans la console (« Ranch : reproduction… »).
 - `AvancerGestation` : gestation puis `MettreBas` (prefab du sexe tiré, `ModelePour`), puis repos `minutesRepos`. En pause pendant qu'elle est avec le joueur. Gestation et repos sont sauvés ; une reproduction en cours (quelques secondes) ne l'est pas : au chargement, elle est à relancer.
 - Drapeaux statiques (tutoriel) : `ReproductionPermise`, `GestationEnPause`, `Immortelles` (santé ≥ 1), `EvasionsPossibles`.
 
 ### Avec le joueur
+- **RIEN SANS LE LASSO (2026-12-20**, Benjamin : « le joueur ne pourra plus interagir avec la bête sans le lasso, c'est vraiment le lasso qui fait suivre la bête, la mettre dans la
+  remorque, etc. » ; remplace son « Faire suivre » du 12-18) : une vache ou un taureau sans corde, c'est comme ne rien viser (`Bovin.SUtilise`, `Interaction`). Au bout du lasso, [E] :
+  « Choisir cette bête », « Reproduire avec X » (dans son pâturage), « Lâcher le lasso ». Volée, ou emmenée par un voleur : au lasso aussi (`PeutEtreAttrapee`). Dans une remorque : le bouton rouge
+  seul les fait descendre (puis elles suivent, corde à la main). Véhicule sans bouton : « Faire descendre X » reste. Ce qui dit « Faire suivre », « Faire sortir » ou « Reprendre » plus bas est l'ancien système.
 - **Colonne des actions (2026-12-07, Benjamin : « une roue pour que la bête nous suive, et annuler ; pour qu'elle arrête, pas le G »)** :
   `ColonneMemeSeule` vrai : [E] sur la bête ouvre TOUJOURS sa colonne (`ChoixActions`), sa ligne « Retour » annule. Libre : « Faire
   suivre X » ; elle le suit : « Lâcher X ici » (dans un pâturage, elle y vit) ou « Laisser X ici » (dehors) ; aussi « Faire descendre X »
@@ -64,13 +68,15 @@ Implémente `IInteractif`, `ICibleLasso`, `IApprivoisable`, `ITenuParCheval`. Re
   longueur de bête + `ecartFile` (1 m) plus loin ; elle vise 1,5 m plus loin sur la trace (`SuivreLaTrace`). Il revient sur elle : elle
   s'arrête ; à moins de `ecartRecul` (1,3 m) de son museau, elle recule face à lui. Journal : `Logs/Tests/suivre.txt` ; essai : « Négocier :
   en direct » → « SUIVRE : 3 bêtes me suivent, devant les granges ». **Tout passe par le lasso (2026-12-18**, Benjamin : « que ça passe par le lasso ») : [E] « Faire suivre »
-  reste toujours (Benjamin : « je veux toujours qu'il y ait l'interaction où je peux faire suivre ») ; une bête du ranch attrapée (à pied) garde sa fiche, puis après `delaiCorde` (1,5 s, sur
-  `Lasso`) la boucle revient dans le rouleau et la bête suit avec une **corde visible** de son cou à la main gauche (`CordeMenee`, ajoutée
-  par `Prendre`). **Une seule bête à la fois** (Benjamin : « pas du tout fan de pouvoir attraper plusieurs bêtes en même temps ») : tant
+  reste toujours (Benjamin : « je veux toujours qu'il y ait l'interaction où je peux faire suivre ») ; une bête du ranch attrapée (à pied) garde sa fiche ; **le lasso RESTE sur son cou** (2026-12-18, Benjamin : « ça me met la corde
+  au-dessus de la tête et ça lâche le lasso » → « oui, que le lasso reste sur la bête » ; avant, la boucle revenait seule après 1,5 s et
+  une corde `CordeMenee` prenait le relais) et elle suit le joueur dès qu'il marche, sur sa trace (à cheval : la corde la tire, comme
+  avant, `AuBoutDeLaCorde`). [E] sur elle au bout du lasso ouvre sa colonne « Lâcher le lasso » / « Retour » (2026-12-18, Benjamin : « je veux faire E et qu'il y ait une interaction, le bouton lâcher le lasso » ; avant, [E] lâchait tout de suite). [G] ne pose pas le lasso tant qu'il n'est pas roulé (`Lasso.Roule` ; avant, il disparaissait avec une bête au bout). La corde `CordeMenee` (bête qui suit sans lasso) va de la main gauche à son cou ; sans terrain (scène d'essai), son sol est celui des pieds de la bête (2026-12-19 : elle était remontée d'un mètre, au-dessus de la tête du joueur). **Une seule bête à la fois** (Benjamin : « pas du tout fan de pouvoir attraper plusieurs bêtes en même temps ») : tant
   qu'une bête suit, le lasso ne se relance pas. Clic droit avec le lasso roulé : lâche la dernière ; [E] sur une bête qui
   suit : la lâche tout de suite (plusieurs : colonne, « Lâcher toutes »). Pâturage, enclos, van : inchangés (sur `BetesMenees`). Essai : « LASSO : le lasso en main, 3 bêtes libres devant moi ». Le lasso tenu (cavalier,
   bête sauvage) tire toujours en ligne droite. Cheval et PNJ qui la mènent : toujours 2,5 m entre les centres. « Lâcher / Laisser X ici » (colonne) `Lacher()` : dans un pâturage elle y vit (refusé s'il est plein, `PasDeLacher()`) ; dehors `LaisserIci` → Echappee autour de ce point, `laissee` vrai, compte toujours pour son pâturage. Clic droit du lasso : pareil.
 - **Remorque** : `MonterDans(remorque, place)` ; [E] sur elle → `Remorque.Decharger` → `DescendreA` (au licol).
+- **Sabots dans le van** (2026-12-18) : `PasDansVan` : un coup de sabot sourd tous les `pasSurRampe` (0,45 m) sur la rampe et le plancher (`SonsBetes.SabotSurBois`, `volumeSabotsVan`), et `Remorque.Encaisser` à chaque pas puis à l'arrivée (voir `Vehicules.md`).
 - **Van** (2026-12-07) : `EntrerDansVan(van, place)` : activité `Van`, étapes Approche (au pied de la rampe, avec son corps ; bloquée
   `DureeBlocageMax`, elle passe sans corps) → Tourne → Monte (dans le repère du van, hauteur et pente lues sous ses pattes :
   `Remorque.HauteurSol`) → `Transportee` à sa place. [E] sur elle, « Faire sortir X » → `SortirDuVan` : Recule le long du même axe,
@@ -82,7 +88,7 @@ Implémente `IInteractif`, `ICibleLasso`, `IApprivoisable`, `ITenuParCheval`. Re
 - **Conduite (tutoriel)** : `Conduire(cible)` suit `paturage.CheminVers(cible)` ou `cible.CheminDepuisDehors()`.
 
 ### Évasion
-- Barrière ouverte (`BarriereOuverte()`) : à chaque nouveau but, chance `chanceEvasion` → sort → **Echappee** dans `rayonEchappee` autour de la sortie, sans boire ni manger (jauges qui baissent). Ne rentre pas seule : licol, lasso ou rabattage.
+- Barrière ouverte (`BarriereOuverte()`) : à chaque nouveau but, chance `chanceEvasion` → sort → **Echappee** dans `rayonEchappee` autour de la sortie, sans boire ni manger (jauges qui baissent). Ne rentre pas seule : licol, lasso ou rabattage ; **sauf le joueur à cheval** (2026-12-19) : aucune ne sort, et celles qui sont dehors rentrent par la barrière ouverte (`RentrerSeule` ; pas une bête que le joueur a laissée là).
 
 ### Création et sauvegarde
 - Juste après `Instantiate`, avant `Start` : `PreparerNaissance(sexe)`, `PreparerAchat(sexe, veau, mains)`, `PreparerRestauration(sauvee, paturage)`, `PreparerPaturage(p)`.
@@ -93,13 +99,80 @@ Implémente `IInteractif`, `ICibleLasso`, `IApprivoisable`, `ITenuParCheval`. Re
 ## Rabattage : le joueur pousse les bêtes (`Bovin.Rabattre`)
 
 Le chien (script, prefab, niche, [C]) est **supprimé** : c'est le joueur qui guide. Réglages : section « Rabattage (le joueur oriente les bêtes) » de `ReglagesRanch`.
-- Le joueur qui **avance** (à pied > 1 m/s, ou à cheval) vers une bête **libre** : elle se tourne vers lui (réaction 0,5 s, variable), puis trotte à l'opposé. Zones `rayonFuitePied` 7 m / `rayonFuiteCheval` 13 m ; trot `vitesseTrotPied` 2,8 / `vitesseTrotCheval` 4,8 (plus lent que le pas du joueur), accélération douce. Le cheval en séance de troupeau agrandit la zone (`SeanceTroupeau.bonusRabattage`).
+- Le joueur qui **avance** À PIED (> 1 m/s) vers une bête **libre** : elle se tourne vers lui (réaction 0,5 s, variable), puis trotte à l'opposé. Zone `rayonFuitePied` 7 m ; trot `vitesseTrotPied` 2,8 (plus lent que le pas du joueur), accélération douce.
+- **À CHEVAL, il ne les pousse plus** (2026-12-19) : seules les bêtes CHOISIES se conduisent. Les autres font un pas de côté (`PasDeCote`, à moins de `ecartAutresBetes` 3 m du bord de leur corps), n'entraînent pas leurs voisines et ne franchissent pas la clôture ni la barrière ouverte (`resteDedans`). Le dressage au troupeau (`bonusRabattage`) allonge `porteeTroupeau`.
 - **Elle ne choisit pas seule de passer la barrière.** Seul coup de pouce : à moins de 7 m de l'issue, poussée à ±70° de sa direction, elle se laisse aller vers le passage. Coupé 15 s après un changement de pâturage.
 - **Le troupeau suit** (voisine qui fuit → part aussi, jusqu'à 1,6 × le rayon), s'écartent les unes des autres, alignent leur direction.
 - Contourne les obstacles (9 directions testées), tourne à 260°/s.
-- **Sifflet** : `toucheSifflet` (U), à pied ou à cheval, seulement si une barrière est ouverte. Les bêtes à moins de `porteeSifflet` (60 m) vont seules à l'issue pendant `dureeSifflet` (15 s) (`Bovin.Siffler`, `Interaction.Siffler`) ; pâturage visé choisi une fois (`siffletCible`). Pas de son pour l'instant.
 - Debout ou en menant une bête au licol, le joueur ne pousse pas.
 - Entrée dans un autre pâturage : elle y vit (`ChangerDePaturage`) s'il reste de la place ; sinon errance d'échappée. Pas d'état sauvegardé à part.
+
+**Exception (2026-12-19)** : le joueur au travail (`TroupeauChoisi.AuTravail` : des bêtes choisies, ou à cheval le lasso en main) : les
+autres bêtes ne s'écartent qu'à `ecartAutresBetes` m (3) et ne s'échappent pas par la barrière ouverte.
+
+## Bêtes choisies, conduites à cheval vers la remorque (2026-12-19, idée de Benjamin, codé, à essayer)
+
+`TroupeauChoisi.cs` (le groupe, calculé une fois par image), `BovinChoisie.cs` (chaque bête, activité `Choisie`), `CordeChoisie.cs`.
+
+- **Choisir** : à cheval, la bête au lasso, colonne de [E] → « Choisir cette bête » : la corde du lasso reste à son cou, un bout qui pend (2026-12-19, à la place du ruban rouge ; à essayer), meuglement, le lasso revient pour
+  la suivante. Reprise au lasso : plus choisie.
+- **Remorque pleine** (`TroupeauChoisi.RefusRemorque`) : autant de choisies que de places libres dans la remorque dont il se sert (près du pâturage : la porte ouverte, sinon l'accrochée, sinon les garées) : l'action devient « Choisir cette
+  bête (remorque pleine) », grisée.
+- **Remorque trop loin** (2026-12-19) : le pied de sa rampe doit être à `distanceMaxRemorque` (25 m) au plus d'une barrière du pâturage de la bête (bête hors de son pâturage : à 25 m
+  d'elle). Sinon « Choisir cette bête (remorque trop loin) », grisée ; aucune remorque garée nulle part : « (pas de remorque) ». Les choisies ne vont que vers une remorque de cette zone.
+- **Enlever la corde** (2026-12-19, « le lasso est resté, je pouvais plus l'enlever ») : une bête qui SUIT (corde dans la main) répond à [E] dès qu'on la regarde, jusqu'à 12 m, à pied
+  comme en selle (`Interaction.BeteEncordee` ; avant : 3 m, alors qu'elle attend à 3-4 m et recule quand on approche ; en selle : impossible). En selle : « Laisser X ici » /
+  « Choisir cette bête ». Une CHOISIE, regardée à moins de 6 m en selle, ou à pied : « Enlever la corde ». Dans un pâturage plein, la lâcher la laisse là (avant : refusé).
+- **À PIED, on la pousse** (2026-12-19, choisi par Benjamin : « un peu plus compliqué de diriger les bêtes, à cheval beaucoup plus simple ») : lasso, [E] « Choisir cette bête » (même action, mêmes
+  distances qu'à cheval), puis on marche derrière elle. Elle s'éloigne de JOHN (pas là où il regarde) : à moins de 20° du bon chemin, elle le prend (`aideAPied` 0,6) ; au-delà de 45°, elle part de
+  travers, à lui de se replacer. Réagit à `rayonFuitePied` (7 m), `vitesseTrotPied` (2,8 m/s) au plus, sans élan. Acculée dans un coin, elle en ressort seule. À la barrière (4,5 m) et à
+  la rampe (`rayonMontee`) : comme à cheval. **Pas choisie, elle ne monte jamais** (refusé).
+- **Tirer sur la corde** (2026-12-20, `BovinTire.cs`, VALIDÉ ; à pied et à cheval, bête au lasso) : DÈS LA PRISE (tant qu'elle n'a pas cédé, « Choisir » et « Reproduire » sont grisés), puis toutes les 10 à 18 s de marche (`entreEcarts`), elle SE DÉBAT
+  (meuglement, petits coups de tête toutes les 1,4 à 2,2 s, `vitesseResistance` 1,2 m/s) et tire à l'opposé. L'écran secoue (`secousseLutte`), le regard est un peu tiré vers elle (`regardLutte`), la corde vibre. Chaque clic gauche la ramène d'un pas et l'affaiblit ; au 3e
+  (`clicsPourCalmer`) elle cède. Sans un clic pendant 6 s (`secondesAvantFuite`), elle se LIBÈRE et s'en va (l'enjeu). Pendant la lutte, aucune colonne (clic droit : la lâcher) ; calmée, elle s'ouvre toute seule (`Interaction.ChoixDuLasso`). Les mains et la corde tirées : `LassoTraction.cs` (la main gauche empoigne la corde, à pied et en selle, sauf s'il regarde derrière ; ressort, onde ; `ressentiTraction` sur le lasso). Garder le clic ne fait rien de plus. Clic sans écart : elle vient d'un pas. Jamais sur une bête choisie.
+- **Il agite les mains** (2026-12-20, `Joueur/CorpsJoueurAgite.cs`, VALIDÉ) : à pied, tant qu'il pousse des bêtes choisies en les regardant, les deux mains montent et battent l'air (le lasso roulé dans la droite). Un geste seulement. En selle : la droite seule, plus large (`ampleurEnSelle`), la gauche au pommeau.
+- **La corde retient John, à pied** (2026-12-20, `Joueur/CordeTendue.cs`, « c'est sympa ») : 7,5 m au plus jusqu'au cou de la bête au lasso ou de la 1re qui suit (`longueurCordeAPied`), les derniers 0,5 m freinent
+  (`souplesseCorde`) ; à-coup du regard et de la main, corde droite qui vibre. Prise de plus loin : elle raccourcit à mesure que la bête approche. Journal : « CORDE TENDUE » dans `troupeau.txt`.
+  **À cheval** (`RetenirCheval`, appelé par `Cheval.Bouger`) : la distance de prise + `resteCordeEnSelle` (8 m), 16 m au plus ; les 2 derniers freinent le cheval jusqu'à l'arrêt, il peut tourner et revenir.
+- **L'allure à pied** (2026-12-19, « qu'on puisse manœuvrer, pas autant facile qu'un cheval ») : avec une bête qui suit, courir va à `allureAvecBete` (3 m/s au lieu de 6 ;
+  `Joueur.VitesseDeCourse`) ; elle suit en continu à l'allure du joueur (`SuivreLaTrace`), plus par élans. Partout, aussi vers l'enclos de vente. Marcher : inchangé.
+- **Coincée derrière John** (`PasserSurSaTrace`) : elle butait contre les coins qu'il rase (elle est plus large). Si elle n'avance pas pendant 0,6 s, elle fait 1,8 m sur sa trace sans buter, seulement si le
+  passage est ouvert à sa largeur à lui (jamais à travers une barrière fermée). Journal : « COINCÉE derrière John » (`troupeau.txt`), « passe » (`suivre.txt`).
+- **Jamais sur un objet** (`BovinPerchee.cs`, 2026-12-19) : `Paturage.PointAleatoire` évite les objets, une bête poussée contre un bac ne glisse pas dessus, et celle qui s'y trouve
+  quand même en descend seule à la place libre la plus proche (toutes les bêtes, pas que les choisies). Journal : ligne « PERCHÉE » dans `Logs/Tests/troupeau.txt`.
+- **Feedback** : poussière à chaque pas, plus forte au trot, selon le sol (`PoussiereTroupeau`, `poussiereTroupeau`) ; une bête à sa place (`Remorque.BeteInstallee`) : un « clonk »
+  plus aigu à chaque place remplie (`volumePlacePrise`) et de la poussière sous la caisse ; la dernière place : deux « clonk », un grand coup dans la caisse, 3 meuglements.
+- **Conduire, dans le pâturage** : le cheval avance vers elles : elles partent vers la barrière ouverte. Derrière elles, à son allure ; devant, elles le contournent plus
+  lentement. Élan `elanTroupeau` (1 s).
+- **Conduire, dehors** (2026-12-19, « on ne dirige plus trop, elles vont direct au véhicule ») : elles vont où le cheval les pousse, et s'arrêtent avec lui. Petit
+  coup de pouce (`aideRampe` 0,4) à moins de `distanceAideRampe` (8 m) de la rampe, seulement si on pousse à peu près vers elle.
+- **Le cerveau** (`CheminTroupeau.cs`) : un plan de 72 × 72 m en cases de 75 cm, refait en continu par morceaux ; chaque case connaît son chemin vers
+  le but (Dijkstra). Clôtures, bacs et véhicules bloquent ; longer un obstacle, les autres bêtes et le cavalier coûtent plus cher. Remplace la
+  fuite à l'opposé du cheval (premier essai : coincées au fond du pré, puisqu'on entre par la barrière).
+- **Un seul but** : le pied de la rampe (`Remorque.PointDeFile`) ; le chemin passe par la barrière ouverte. La première à 4,5 m de la barrière :
+  celles à moins de 8 m la passent seules et dégagent la sortie (4,5 à 7,5 m) ; ensuite, c'est le cavalier. Barrière fermée : elles l'attendent devant.
+- **La file** (`TroupeauChoisi.Rang`) : la première au pied de la rampe, les autres derrière, à 3,8 m l'une de l'autre ; celle de derrière suit sans pousser
+  (`VoieLibre`). Au bout de 6 s sans y arriver, la première monte quand même (« DERNIER RECOURS » au journal).
+- Coincée 2,5 s : pendant 1,5 s, elle et la bête la plus proche ne se gênent plus (« COINCÉE » au journal).
+
+**Les déplacements d'une bête libre** (`BovinNavigation.cs`, 2026-12-19 : flâner, bacs, sortie par la barrière, dehors ; pas les bêtes conduites)
+- **Où** : `PointDErrance` / `PointDehors` notent 14 à 16 points et gardent le meilleur : loin de la place des autres et de celle où elles VONT (`OuElleSera`), à 7 m environ,
+  plutôt devant elle, vert si elle a faim, pas devant un bac, pas près de la barrière pendant qu'on sort des bêtes. Le coin se choisit en repartant, pas en arrivant.
+- **Comment** : `Cheminer` : avance dans le sens où elle regarde, accélère et ralentit doucement ; 4 fois par seconde, `ChoisirDeviation` prend le plus petit détour qui ne frôle
+  ni bête (là où elle sera dans 0,8 s) ni obstacle. Bloquée 1,5 s, ou 6 s sans approcher : elle va ailleurs. Les derniers pas vers une place au bac : `Avancer` (exact).
+- **Arrêtée** : `Serree` (une autre à moins de `confortBetes`, ou elle gêne le passage) : une des deux repart.
+- **Bac complet** : elle n'y va pas (`PlaceAuBac`, `Paturage.AbreuvoirLibrePour` / `RatelierLibrePour`) : elle continue de flâner et de brouter, et y va quand une place se libère.
+- Réglages (`ReglagesRanch`, Bœuf, comportement) : `espaceBetes` 7 (réduit seul si le pâturage est petit), `confortBetes` 1,5, `virageBetes` 80, `pauseErrance`, `vitesseErrance`.
+- Journal `Logs/Tests/deplacements.txt` (toutes les 10 s) : écart moyen et pire, temps l'une sur l'autre, part en marche, butées ; une ligne SORTIE par bête qui quitte son pâturage (laquelle, pourquoi). Rien à sauvegarder (elles choisissent un coin au chargement).
+
+**Chacune sa place** (`BovinEspace.cs`, toutes les bêtes) : une bête occupe toute sa longueur (museau → croupe), pas seulement son `CharacterController` ; deux qui
+se touchent s'écartent doucement. Celle qui broute fait place à celle qu'on conduit. Pas entre bêtes aux bacs, ni en reproduction, ni dans le van.
+- **Monter** : seule LA bête amenée à `rayonMontee` m (2,5, du bord de son corps) de la rampe ouverte monte toute seule (`VersLaRampe` →
+  `Remorque.FaireMonterChoisies`, Vehicules.md) ; les autres, il faut les y amener. Porte fermée ou van plein : elles attendent.
+- **La barrière s'ouvre depuis la selle** : la viser (7 m) et [E] (`Interaction.BarriereDuCavalier`).
+- Oubliées (2 min sans être poussées et le joueur à plus de 40 m) : elles reprennent leur vie.
+- **Pas sauvé** : le choix. Au chargement, une bête choisie est dans son pâturage, sans ruban.
+- Réglages : `ReglagesRanch` > « Conduire à cheval les bêtes choisies ». Essai : scène de la négociation, « À CHEVAL ». Journal : `Logs/Tests/troupeau.txt`.
 
 ## Poule (prefab Animaux/Poule)
 
@@ -156,4 +229,3 @@ Tous ses réglages sont sur le prefab (sauf la note des nourritures et `secondes
 
 - Modèle animé des bovins, puis les passer sur `PointDeBouche`.
 - Photos du magasin de la poule à refaire.
-- Pas de son de sifflet.

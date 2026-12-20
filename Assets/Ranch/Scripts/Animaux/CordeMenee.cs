@@ -38,11 +38,14 @@ namespace Ranch
             float longueur = (cou - depart).magnitude;
             // un peu détendue : elle pend d'autant plus qu'elle est courte (jamais sous le sol)
             float pend = Mathf.Lerp(0.45f, 0.12f, Mathf.InverseLerp(1.5f, 6f, longueur));
+            if (mains.Joueur.Corde.Retient(bete)) pend *= 1f - mains.Joueur.Corde.Tension;
             for (int i = 0; i < Points; i++)
             {
                 float t = i / (float)(Points - 1);
                 Vector3 p = Vector3.Lerp(depart, cou, t) + Vector3.down * (pend * 4f * t * (1f - t));
-                float sol = TerrainJeu.Sol(p, p.y + 1f) + 0.03f;
+                // (2026-12-19) sans terrain (scène d'essai), le sol est celui de ses pieds ; avant, la valeur de secours
+                // (p.y + 1) remontait toute la corde d'un mètre : elle passait au-dessus de la tête du joueur
+                float sol = TerrainJeu.Sol(p, bete.transform.position.y) + 0.03f;
                 if (p.y < sol) p.y = sol;
                 points[i] = p;
             }

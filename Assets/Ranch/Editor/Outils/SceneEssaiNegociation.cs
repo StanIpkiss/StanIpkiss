@@ -61,7 +61,7 @@ namespace Ranch.Editeur
             LancerSceneNegociation(false);
         }
 
-        static void LancerSceneNegociation(bool progression)
+        static void LancerSceneNegociation(bool progression, bool remorque = false)
         {
             string chemin = progression ? CheminEssaiProgressionBetes : CheminEssaiNegociation;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -70,8 +70,9 @@ namespace Ranch.Editeur
             // (une scène d'une version d'avant se reconstruit)
             var dedans = Object.FindAnyObjectByType<EssaiNegociation>();
             if ((!File.Exists(chemin) || !dedans || dedans.version != VersionNegociation) && !ConstruireEssaiNegociation(progression)) return;
-            FenetreNegociation.Ouvrir();
-            Debug.Log("Ranch : négocier avec la boucherie : Play. Parle à Sam dans sa boutique, négocie, puis amène tes bêtes (pâturage au sud, pick-up et van devant) dans son enclos et va le lui dire. " +
+            if (remorque) FenetreNegociation.OuvrirRemorque();
+            else FenetreNegociation.Ouvrir();
+            if (!remorque) Debug.Log("Ranch : négocier avec la boucherie : Play. Parle à Sam dans sa boutique, négocie, puis amène tes bêtes (pâturage au sud, pick-up et van devant) dans son enclos et va le lui dire. " +
                       "État : fenêtre « Négocier : en direct » ; journal Logs/Tests/negociation_boucherie.txt.");
             EditorApplication.EnterPlaymode();
         }
@@ -92,6 +93,36 @@ namespace Ranch.Editeur
             if (etat == PlayModeStateChange.EnteredPlayMode) { ApresLePlay(Relancer); return; }
             EditorApplication.isPlaying = false;
             EditorApplication.delayCall += Relancer;
+        };
+
+        // METTRE LES BÊTES DANS LA REMORQUE (2026-12-19, Benjamin : « un debug où je peux être à pied ou à cheval dans le pâturage, avec le pick-up et la
+        // remorque à 4 places garés juste devant le portail ») : la même scène, reprise à zéro à chaque appui (remorque vide, bêtes au pâturage).
+        const string CleRemorque = "Ranch.EssaiRemorque";
+
+        public static void LancerEssaiRemorque(bool aCheval)
+        {
+            if (ApresLePlay(() => LancerEssaiRemorque(aCheval))) return;
+            SessionState.SetString(CleRemorque, aCheval ? "cheval" : "pied");
+            LancerSceneNegociation(false, true);
+            if (!EditorApplication.isPlayingOrWillChangePlaymode) SessionState.EraseString(CleRemorque);   // (annulé)
+        }
+
+        [InitializeOnLoadMethod]
+        static void SuivreEssaiRemorque() => EditorApplication.playModeStateChanged += etat =>
+        {
+            if (etat != PlayModeStateChange.EnteredPlayMode) return;
+            string comment = SessionState.GetString(CleRemorque, "");
+            SessionState.EraseString(CleRemorque);
+            if (comment.Length == 0) return;
+            void Attendre()
+            {
+                if (Application.isPlaying && (!EssaiNegociation.Instance || Time.timeSinceLevelLoad < 1f)) return;
+                EditorApplication.update -= Attendre;
+                if (!Application.isPlaying) return;
+                if (comment == "cheval") EssaiNegociation.Instance.EssaiCheval();
+                else EssaiNegociation.Instance.EssaiBoucle();
+            }
+            EditorApplication.update += Attendre;
         };
 
         // LE CONTRAT (2026-12-17, Benjamin : « je peux pas tester le contrat ») : un seul bouton, la même scène, Sam fidèle, l'écran du contrat ouvert.
@@ -616,7 +647,17 @@ namespace Ranch.Editeur
     public class FenetreNegociation : EditorWindow
     {
         [OutilRanch("Ranch/Essais/Négocier avec la boucherie, en direct")]
-        public static void Ouvrir() => GetWindow<FenetreNegociation>("Négocier : en direct");
+        public static void Ouvrir() => Montrer(true);
+
+        // (2026-12-19, Benjamin : « dans la fenêtre du debug, enlève le reste pour la phase de mettre dans la remorque ») : la même fenêtre, avec
+        // seulement ses deux boutons ; la négociation et les autres essais reviennent par « La négociation, en direct » (Outils et debug).
+        [OutilRanch("Ranch/Essais/Mettre les bêtes dans la remorque")]
+        public static void OuvrirRemorque() => Montrer(false);
+
+        [SerializeField] bool negociation;
+
+        static void Montrer(bool negociation) =>
+            GetWindow<FenetreNegociation>(negociation ? "Négocier : en direct" : "Bêtes dans la remorque").negociation = negociation;
 
         void OnInspectorUpdate() => Repaint();
 
@@ -680,11 +721,45 @@ namespace Ranch.Editeur
 
         void OnGUI()
         {
+            if (!negociation) { MettreDansLaRemorque(); return; }
             if (!Application.isPlaying) { EditorGUILayout.HelpBox("Lance « TOUT LANCER : négocier avec la boucherie » : l'état s'affiche ici pendant le Play.", MessageType.Info); return; }
             var essai = EssaiNegociation.Instance;
             var c = essai ? essai.Commercant : null;
             if (!c) { EditorGUILayout.HelpBox("Pas de commerçant qui négocie dans cette scène.", MessageType.Warning); return; }
 
+            // (2026-12-18, Benjamin : « il y a trop de trucs, je peux même pas descendre toute la fenêtre ; reste simple ») : un onglet par
+            // sujet, celui qu'on teste en premier ; chaque onglet défile. Rien n'est retiré.
+            ongletEssai = GUILayout.Toolbar(ongletEssai, OngletsEssai, GUILayout.Height(30f));
+            EditorGUILayout.Space();
+            defil = EditorGUILayout.BeginScrollView(defil);
+            if (ongletEssai == 0) Negocier(essai, c);
+            else Autres(essai, c);
+            EditorGUILayout.EndScrollView();
+        }
+
+        static int ongletEssai;
+        static readonly string[] OngletsEssai = { "Négociation", "Autres essais" };
+        Vector2 defil;
+
+        // METTRE LES BÊTES DANS LA REMORQUE (le sujet en cours) : à pied ou à cheval, et l'état en clair. Marche aussi hors du Play : il le lance.
+        void MettreDansLaRemorque()
+        {
+            EditorGUILayout.Space();
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("À PIED", GUILayout.Height(60f))) EditorApplication.delayCall += () => ConstructeurScene.LancerEssaiRemorque(false);
+            if (GUILayout.Button("À CHEVAL", GUILayout.Height(60f))) EditorApplication.delayCall += () => ConstructeurScene.LancerEssaiRemorque(true);
+            EditorGUILayout.EndHorizontal();
+            var essai = Application.isPlaying ? EssaiNegociation.Instance : null;
+            if (!essai) return;
+            EditorGUILayout.Space();
+            var r = essai.Remorque;
+            if (r) EditorGUILayout.LabelField($"Remorque : {r.NombreBetes} / {r.PlacesBetes} bêtes", EditorStyles.boldLabel);
+            var choisies = TroupeauChoisi.Betes;
+            EditorGUILayout.LabelField($"Choisies : {choisies.Count}{(choisies.Count > 0 ? " · " + TroupeauChoisi.Etape : "")}", EditorStyles.boldLabel);
+        }
+
+        void Negocier(EssaiNegociation essai, NegociationCommercant c)
+        {
             if (Temps.Horloge) EditorGUILayout.LabelField($"Jour {Temps.JourActuel}, {Temps.Horloge.HeureAffichee} (un jour de jeu = 15 min réelles)");
             // chez qui (change tout seul quand on négocie) ; le bouton amène John devant
             if (essai.Commercants.Length > 1)
@@ -760,6 +835,13 @@ namespace Ranch.Editeur
             if (GUILayout.Button("+1 veau mâle")) essai.AjouterVeau(true);
             if (GUILayout.Button("+1 veau femelle")) essai.AjouterVeau(false);
             EditorGUILayout.EndHorizontal();
+            Paiement(essai, c);
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Journal : Logs/Tests/negociation_boucherie.txt", EditorStyles.miniLabel);
+        }
+
+        void Autres(EssaiNegociation essai, NegociationCommercant c)
+        {
             if (essai.Remorques.Length > 0)
             {
                 EditorGUILayout.Space();
@@ -776,6 +858,9 @@ namespace Ranch.Editeur
                     if (GUILayout.Button("La remplir tout de suite avec mes bêtes prêtes")) essai.RemplirRemorque();
             }
             EditorGUILayout.Space();
+            if (GUILayout.Button("À CHEVAL : la remorque PLEINE, devant la barrière", GUILayout.Height(26f))) essai.EssaiCheval(true);
+            if (GUILayout.Button("À CHEVAL : la remorque TROP LOIN, sur la route", GUILayout.Height(26f))) essai.EssaiCheval(false, true);
+            EditorGUILayout.LabelField(essai.DistanceRemorque);
             if (GUILayout.Button("SUIVRE : 3 bêtes me suivent, devant les granges", GUILayout.Height(26f))) essai.EssaiSuivre();
             if (GUILayout.Button("LASSO : le lasso en main, 3 bêtes libres devant moi", GUILayout.Height(26f))) essai.EssaiLasso();
             EditorGUILayout.LabelField("MARQUAGE : " + essai.EtatMarquage, EditorStyles.boldLabel);
@@ -799,14 +884,10 @@ namespace Ranch.Editeur
             foreach (float v in new[] { 0.3f, 1f, 3f, 6f }) if (GUILayout.Button($"×{v:0.#}")) essai.ChangerVitesse(v);
             EditorGUILayout.EndHorizontal();
 
-            Paiement(essai, c);
-
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Tes bêtes", EditorStyles.boldLabel);
             foreach (var b in Bovin.Toutes)
                 if (b && b.AuJoueur) EditorGUILayout.LabelField($"{b.Nom} ({b.Description}), {b.Poids:0} kg : {EssaiVenteBetes.Ou(b)}{(b.EstAdulte ? "" : $" (jeune, prête dans {b.MinutesAvantAdulte:0} min)")}");
-            EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Journal : Logs/Tests/negociation_boucherie.txt", EditorStyles.miniLabel);
         }
     }
 }

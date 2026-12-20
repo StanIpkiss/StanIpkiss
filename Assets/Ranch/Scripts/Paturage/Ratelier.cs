@@ -100,7 +100,7 @@ namespace Ranch
         }
 
         // Une place par bête, côte à côte le long du bord ; quand il est complet, les suivantes
-        // attendent sur une deuxième rangée, juste derrière, et avancent dès qu'une place se libère.
+        // restent ailleurs (Paturage.RatelierLibrePour) et viennent quand une place se libère.
         readonly List<Bovin> places = new List<Bovin>();
         const float EcartBetes = 1.05f;
 
@@ -116,7 +116,14 @@ namespace Ranch
             return transform.position + transform.right * x + transform.forward * (distanceBete + rangee * 2f);
         }
 
-        // Au bord (première rangée) : elle peut boire ou manger ; sinon elle attend derrière.
+        // Reste-t-il une place au bord pour elle ?
+        public bool PlaceLibrePour(Bovin bete)
+        {
+            places.RemoveAll(b => !b);
+            return AuBord(bete) || places.Count < PlacesParRangee;
+        }
+
+        // Au bord (première rangée) : elle peut boire ou manger ; sinon elle repart (Bovin.RenoncerAuBac).
         public bool AuBord(Bovin bete) => places.IndexOf(bete) is int i && i >= 0 && i < PlacesParRangee;
 
         public void Liberer(Bovin bete) => places.Remove(bete);

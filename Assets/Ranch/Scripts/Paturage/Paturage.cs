@@ -122,15 +122,29 @@ namespace Ranch
             return PlusProche(rateliers, position, r => bon ? BonRatelier(r) : r.Contenu.quantite >= 1f);
         }
 
+        // Pareil, mais seulement là où il reste une place au bord pour elle (null sinon). De l'eau quelque part : jamais un bac vide.
+        public Abreuvoir AbreuvoirLibrePour(Bovin bete)
+        {
+            var bac = PlusProche((List<Abreuvoir>)Abreuvoirs, bete.transform.position, a => a.Eau > 0.5f, a => a.PlaceLibrePour(bete));
+            return bac && bac.Eau <= 0.5f && EauDisponible ? null : bac;
+        }
+
+        public Ratelier RatelierLibrePour(Bovin bete)
+        {
+            bool bon = MeilleurQueLHerbe;
+            var r = PlusProche(rateliers, bete.transform.position, x => bon ? BonRatelier(x) : x.Contenu.quantite >= 1f, x => x.PlaceLibrePour(bete));
+            return r && r.Contenu.quantite >= 1f ? r : null;
+        }
+
         // Le plus proche des points « remplis » ; s'il n'y en a aucun, le plus proche de tous (null si aucun).
-        static T PlusProche<T>(List<T> points, Vector3 position, System.Func<T, bool> rempli) where T : Component
+        static T PlusProche<T>(List<T> points, Vector3 position, System.Func<T, bool> rempli, System.Func<T, bool> possible = null) where T : Component
         {
             T meilleur = null;
             float meilleureDistance = float.MaxValue;
             bool meilleurRempli = false;
             foreach (var point in points)
             {
-                if (!point) continue;
+                if (!point || (possible != null && !possible(point))) continue;
                 bool estRempli = rempli(point);
                 float distance = (point.transform.position - position).sqrMagnitude;
                 if ((estRempli && !meilleurRempli) || (estRempli == meilleurRempli && distance < meilleureDistance))
@@ -343,6 +357,16 @@ namespace Ranch
             return meilleur;
         }
 
+        // Mètres avant d'arriver à « marge » de la clôture en allant par là (0 : déjà trop près) ; une barrière ouverte compte comme la clôture.
+        public float AvantLaCloture(Vector3 position, Vector3 direction, float marge)
+        {
+            Vector3 p = transform.InverseTransformPoint(position), d = transform.InverseTransformDirection(direction);
+            float mieux = 100f;
+            if (Mathf.Abs(d.x) > 0.01f) mieux = Mathf.Min(mieux, (Mathf.Sign(d.x) * (taille.x * 0.5f - marge) - p.x) / d.x);
+            if (Mathf.Abs(d.z) > 0.01f) mieux = Mathf.Min(mieux, (Mathf.Sign(d.z) * (taille.y * 0.5f - marge) - p.z) / d.z);
+            return Mathf.Max(0f, mieux);
+        }
+
         // Dans la zone (à « marge » au moins de la clôture si on en donne une).
         public bool Contient(Vector3 position, float marge = 0f)
         {
@@ -488,22 +512,20 @@ namespace Ranch
         // Y a-t-il de quoi brouter ici ? (Sans herbe par endroits : partout pareil.)
         public bool HerbeSous(Vector3 position) => !HerbeLocale || HerbeLocale.Appetissante(position) >= 0.15f;
 
-        // Où flâner : un point au hasard ; avec l'herbe par endroits, le plus vert de quelques-uns (elles vont où ça repousse).
-        public Vector3 PointOuFlaner()
+        // La surface (m²) où les bêtes peuvent se poser (PointAleatoire).
+        public float SurfaceUtile => Mathf.Max(1f, (taille.x - 2f * marge) * (taille.y - 2f * marge));
+
+        // Un point au hasard, jamais sur un abreuvoir, un râtelier ou un autre objet (2026-12-19 : une bête créée dans le bac y restait coincée).
+        // Le coin où flâner, c'est la bête qui le choisit (Bovin.PointDErrance).
+        public Vector3 PointAleatoire()
         {
-            Vector3 point = PointAleatoire();
-            if (!HerbeLocale) return point;
-            float vert = HerbeLocale.Appetissante(point);
-            for (int i = 0; i < 3; i++)
-            {
-                Vector3 autre = PointAleatoire();
-                float v = HerbeLocale.Appetissante(autre);
-                if (v > vert) { vert = v; point = autre; }
-            }
+            Vector3 point = PointAuHasard();
+            if (Application.isPlaying)
+                for (int essai = 0; essai < 12 && !CheminTroupeau.Libre(point); essai++) point = PointAuHasard();
             return point;
         }
 
-        public Vector3 PointAleatoire()
+        Vector3 PointAuHasard()
         {
             float x = Random.Range(-taille.x * 0.5f + marge, taille.x * 0.5f - marge);
             float z = Random.Range(-taille.y * 0.5f + marge, taille.y * 0.5f - marge);

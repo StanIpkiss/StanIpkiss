@@ -1,6 +1,6 @@
 # Chevaux : monter, allures, sauts, modèle animé, sabots, écurie
 
-Relu le 2026-11-17 (corrections de l'audit : caresse par `PeauAnimee`, qui prend maintenant les morphologies ; plus de « [G] Desseller » écrit ni de `Cheval.ToucheDesseller`, chute finie si désactivé, matériaux partagés) ; avant : 2026-11-12 (fiche allégée : historique retiré)
+Relu le 2026-12-19 (la rampe des remorques seulement) ; 2026-11-17 (corrections de l'audit : caresse par `PeauAnimee`, qui prend maintenant les morphologies ; plus de « [G] Desseller » écrit ni de `Cheval.ToucheDesseller`, chute finie si désactivé, matériaux partagés) ; avant : 2026-11-12 (fiche allégée : historique retiré)
 
 - **Code** : `Assets/Ranch/Scripts/Chevaux/`. `Cheval` est une classe partielle en trois fichiers, un seul composant : `Cheval.cs` (monte, allures, besoins, selle, chute), `ChevalCompetences.cs` (saut selon le niveau, râles, rodéo, sprint, éjection), `ChevalPeur.cs` (bruits qui font peur, voir `Peur.md`). Autour : `ChevalAnimation`, `AnimationCheval`, `RegardCheval`, `RessortsCrins`, `PeauCorps`, `MorphologieCheval`, `StatsCheval`, `ChevalIdentite`, `SabotsCheval`, `SonsSabots`, `SouffleCheval`, `SelleSonore`, `ChuteCheval`, `DebogageCheval`, `ObstacleSaut`, `BoxCheval`, `PorteBox`, `SupportSelle`, `BrosseBox`, `PosteLavage`, `RangementTuyau`, `LavageCheval`, `Salissure`, `Pelage`, `PelageModele`, `MechesPelage`. La selle : `Scripts/Objets/Selle`.
 - **Prefabs** (`Prefabs/Chevaux/`) : `Cheval` (Cheval + AnimationCheval + BeteSauvage + « ModeleAnime »), `ChevalModele` (le modèle Blender seul), `Carriere` (sable avec `SolPoussiereux`, lisses de 1,4 m, cavaletti 45 cm et vertical 95 cm avec `ObstacleSaut`), `BoxEcurie`, `Ecurie`, `BrosseDuBox`, `PosteLavage` ; `Prefabs/Objets/Selle`, `Objets/TuyauArrosage`.
@@ -136,6 +136,9 @@ Relu le 2026-11-17 (corrections de l'audit : caresse par `PeauAnimee`, qui prend
 Deux chandeliers et une barre (Rigidbody cinématique). Touchée (`OnControllerColliderHit`) → `Renverser` : physique, poussée selon la vitesse ; remise en place après `dureeAvantRemise` (4 s).
 
 ## Dehors : balade et broutage
+
+- **Jamais sur la rampe d'une remorque** (2026-12-19, `ChevalRampe.cs`) : il s'arrête devant, en selle (galop compris) comme en balade ; ses buts de balade évitent la rampe. Avant, il la
+  prenait pour une pente. Il monte dans la remorque seulement mené à la longe.
 
 - **Balade** (Benjamin : « plus naturel, il peut marcher dans un périmètre ») : hors box, sans cavalier ni longe, pas sauvage, rassasié : après `pauseBalade` (4-10 s), une fois sur `partBalade` (60 %), il marche au pas vers un point de son cercle (`rayonBalade` 8 m autour de son endroit, qui suit s'il est emmené à plus de 1,25 × le rayon). Cercle vert de debug (`montrerRayonBalade`) ; territoire sauvage en orange (`BeteSauvage.rayonTerritoire`). Pas encore joué par Benjamin.
 - **Broutage** : hors box, sous `seuilFaim`, sur de l'herbe : il broute tête baissée (`EnTrainDeManger`, `EnTrainDeBrouter`) jusqu'à 98 ; herbe moins nourrissante (`partHerbe` 0,4).
