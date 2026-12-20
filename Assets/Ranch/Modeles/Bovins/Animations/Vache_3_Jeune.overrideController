@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Vache_3_Jeune
+  m_Controller: {fileID: 9100000, guid: 9619a2027e06adb46a12f15d57fc8a90, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: -2857315767107983373, guid: 711c8c8de35d0f249b784118d5420186, type: 3}
+    m_OverrideClip: {fileID: -2857315767107983373, guid: ae10de7162d9c4640a8cc62469698a23, type: 3}
+  - m_OriginalClip: {fileID: -2637862563720424613, guid: 711c8c8de35d0f249b784118d5420186, type: 3}
+    m_OverrideClip: {fileID: -2637862563720424613, guid: ae10de7162d9c4640a8cc62469698a23, type: 3}
+  - m_OriginalClip: {fileID: 5656319401351996151, guid: 711c8c8de35d0f249b784118d5420186, type: 3}
+    m_OverrideClip: {fileID: 5656319401351996151, guid: ae10de7162d9c4640a8cc62469698a23, type: 3}
+  - m_OriginalClip: {fileID: -8112018847451713343, guid: 711c8c8de35d0f249b784118d5420186, type: 3}
+    m_OverrideClip: {fileID: -8112018847451713343, guid: ae10de7162d9c4640a8cc62469698a23, type: 3}
+  - m_OriginalClip: {fileID: 2563876187881160550, guid: 711c8c8de35d0f249b784118d5420186, type: 3}
+    m_OverrideClip: {fileID: 2563876187881160550, guid: ae10de7162d9c4640a8cc62469698a23, type: 3}
+  - m_OriginalClip: {fileID: 8389556522419777674, guid: 711c8c8de35d0f249b784118d5420186, type: 3}
+    m_OverrideClip: {fileID: 8389556522419777674, guid: ae10de7162d9c4640a8cc62469698a23, type: 3}

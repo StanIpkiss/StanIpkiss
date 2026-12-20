@@ -93,7 +93,8 @@ namespace Ranch
             }
         }
         public int ClientsServis { get; private set; }
-        public string EtatSam { get; private set; } = "";
+        string etatSam = "";
+        public string EtatSam { get => arriere && arriere.Etape.Length > 0 ? arriere.Etape : etatSam; private set => etatSam = value; }
 
         readonly List<(GameObject barquette, Renderer carton, SpriteRenderer vache, SpriteRenderer logo)> morceaux = new List<(GameObject, Renderer, SpriteRenderer, SpriteRenderer)>();
         readonly List<GameObject> clients = new List<GameObject>();
@@ -142,6 +143,7 @@ namespace Ranch
                 var c = CorpsPnj.De(commercant.transform);
                 faceSam = c ? c.Avant : commercant.transform.forward;
             }
+            if (commercant && commercant.Enclos) arriere = ArriereBoutique.Creer(transform.parent, commercant.Enclos);
             jourVu = Temps.JourActuel;
             prochainClient = Time.time + 8f;
         }
@@ -260,8 +262,42 @@ namespace Ranch
 
         void Livree(NegociationCommercant c)
         {
-            if (c != commercant || range) return;
-            StartCoroutine(Ranger(Origine.Joueur));
+            if (c != commercant || (range && vendues.Count == 0)) return;
+            StartCoroutine(EmmenerPuisRanger());
+        }
+
+        // ───── (2026-12-20) les bêtes vendues : il va les chercher et les emmène derrière, puis il emballe et remplit sa vitrine ─────
+        ArriereBoutique arriere;
+        readonly List<Bovin> vendues = new List<Bovin>();
+
+        public bool Emmenera(Bovin b)
+        {
+            if (!arriere) return false;
+            b.VendreA(arriere);
+            vendues.Add(b);
+            return true;
+        }
+
+        IEnumerator EmmenerPuisRanger()
+        {
+            while (range) yield return new WaitForSeconds(0.5f);   // (il remplit déjà sa vitrine)
+            if (vendues.Count > 0)
+            {
+                range = true;
+                EtatSam = "finit avec toi";
+                var sam = commercant.transform;
+                var reception = commercant.Reception;
+                if (reception) reception.EnConvoi = true;
+                // payé, la conversation finie : il y va
+                yield return null;
+                for (float limite = Time.time + 40f; Time.time < limite && (DialoguePnj.Parle(sam) || (sam.GetComponent<RemiseArgent>() is RemiseArgent r && r.EnCours));) yield return new WaitForSeconds(0.2f);
+                yield return new WaitForSeconds(0.5f);
+                var betes = new List<Bovin>(vendues);
+                vendues.Clear();
+                yield return arriere.Emmener(commercant, betes);
+                if (reception) reception.EnConvoi = false;
+            }
+            yield return Ranger(Origine.Joueur);
         }
 
         public NegociationCommercant Commercant => commercant;

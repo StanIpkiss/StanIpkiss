@@ -50,6 +50,13 @@ namespace Ranch
             return Mathf.Abs(local.x) <= taille.x / 2f && Mathf.Abs(local.z) <= taille.y / 2f;
         }
 
+        // De ce point à sa clôture (m ; 0 : dedans).
+        public float Distance(Vector3 position)
+        {
+            Vector3 local = transform.InverseTransformPoint(position);
+            return new Vector2(Mathf.Max(0f, Mathf.Abs(local.x) - taille.x / 2f), Mathf.Max(0f, Mathf.Abs(local.z) - taille.y / 2f)).magnitude;
+        }
+
         // L'enclos de vente où se trouve ce point (null : aucun). Une bête lâchée dedans y reste : elle n'en sort pas d'elle-même et ne
         // fuit pas le joueur (Bovin) ; on l'en sort au licol ou au lasso.
         public static EnclosVente Contenant(Vector3 position)
@@ -70,6 +77,8 @@ namespace Ranch
         }
 
         // Où se met l'acheteur pour regarder les bêtes : dehors, devant la clôture, à côté de l'entrée.
+        public float DemiLargeur => taille.x / 2f;
+        public float DemiProfondeur => taille.y / 2f;   // l'entrée : à -DemiProfondeur (Z local)
         public Vector3 PlaceDevant => transform.TransformPoint(new Vector3(-taille.x / 4f, 0f, -taille.y / 2f - 1f));
 
         // Les bêtes dans l'enclos (pas celle qu'on tient encore au licol), au plus `capacite`, les plus proches du centre d'abord.

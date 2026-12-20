@@ -10,8 +10,8 @@ namespace Ranch
     // accrochée) apparaît en bas de l'écran ; il repart en avant ou descend : elle disparaît.
     //  - En miroir, comme dans une vraie voiture : ce qui est à droite sur l'image est du côté droit du volant.
     //  - Les lignes au sol : la largeur de l'arrière, et 1 m (rouge), 3 m (orange), 6 m (vert).
-    //  - Le radar : des bips de plus en plus rapprochés et des barres qui s'allument. Devant un quai, il mesure la distance du QUAI ; à quai,
-    //    le cadre passe au vert et deux notes sonnent : on peut s'arrêter.
+    //  - Le radar : des bips de plus en plus rapprochés et des barres qui s'allument. Il ne sonne QUE pour un vrai obstacle
+    //    (2026-12-20, Benjamin : « il sonne alors qu'il n'y a aucun obstacle derrière »). Bien garé devant un enclos : le cadre passe au vert, sans son.
     // Créé tout seul par VehiculeAMoteur (cameraDeRecul, volumeRadar : sur son prefab). Les bips restent dans la cabine : aucune bête n'en a peur.
     public class CameraRecul : MonoBehaviour
     {
@@ -35,7 +35,7 @@ namespace Ranch
         LignesRecul lignes;
         readonly List<Image> barres = new List<Image>();
         AudioSource son;
-        AudioClip bip, aQuaiSon;
+        AudioClip bip;
         float prochaineImage, prochainBip, prochainRadar, distance;
         bool aQuai;
 
@@ -104,7 +104,6 @@ namespace Ranch
             son.playOnAwake = false;
             son.spatialBlend = 0f;
             bip = Note("Bip de recul", 0.07f, 1150f, 1150f);
-            aQuaiSon = Note("À quai", 0.36f, 780f, 1170f);
         }
 
         void OnDestroy()
@@ -228,18 +227,13 @@ namespace Ranch
 
         void Mesurer()
         {
-            bool avant = aQuai;
-            float d = Obstacle();
-            aQuai = false;
-            // un quai devant l'arrière : c'est lui qu'on vise (sauf si quelque chose est encore plus près)
-            if (remorque && QuaiLivraison.Vise(remorque, out float q, out bool y)) { d = y ? q : Mathf.Min(d, q); aQuai = y; }
-            distance = d;
-            if (aQuai && !avant) son.PlayOneShot(aQuaiSon);
+            distance = Obstacle();
+            aQuai = remorque && remorque.Quai;
 
-            float part = aQuai ? 1f : distance > Portee ? 0f : 1f - Mathf.Clamp01((distance - PresDuBut) / (Portee - PresDuBut));
+            float part = distance > Portee ? 0f : 1f - Mathf.Clamp01((distance - PresDuBut) / (Portee - PresDuBut));
             int allumees = part <= 0f ? 0 : Mathf.Clamp(Mathf.CeilToInt(part * Barres), 1, Barres);
             for (int i = 0; i < Barres; i++)
-                barres[i].color = i >= allumees ? Eteinte : aQuai ? Vert : i < Barres * 0.4f ? Vert : i < Barres * 0.75f ? Orange : Rouge;
+                barres[i].color = i >= allumees ? Eteinte : i < Barres * 0.4f ? Vert : i < Barres * 0.75f ? Orange : Rouge;
             cadre.color = aQuai ? new Color(0.14f, 0.5f, 0.2f, 0.98f) : Cadre;
         }
 
@@ -262,7 +256,7 @@ namespace Ranch
         void Biper()
         {
             // à l'arrêt, il se tait
-            if (aQuai || distance > Portee || Mathf.Abs(vehicule.Vitesse) < 0.05f || Time.time < prochainBip) return;
+            if (distance > Portee || Mathf.Abs(vehicule.Vitesse) < 0.05f || Time.time < prochainBip) return;
             son.PlayOneShot(bip);
             prochainBip = Time.time + Mathf.Lerp(0.11f, 0.9f, Mathf.Clamp01((distance - PresDuBut) / (Portee - PresDuBut)));
         }

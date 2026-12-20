@@ -1,6 +1,6 @@
 # Négocier avec un commerçant
 
-Relu le 2026-12-18 (marchander et la vitrine, codés, pas vus en jeu) ; 2026-12-17 (abattoir et supermarché dans la scène d'essai, codés, à essayer ; poids minimum à chaque livraison et grosse commande, codés, à essayer ; Sam prend la bête de son problème, à essayer) ; 2026-12-16 (écran et règles essayés en jeu par Benjamin : « c'est intéressant », le design de l'écran ne lui plaît pas mais reste pour le prototype ; la livraison
+Relu le 2026-12-20 (décharger une par une, Sam tient la barrière : codés, à essayer) ; 2026-12-18 (marchander et la vitrine, codés, pas vus en jeu) ; 2026-12-17 (abattoir et supermarché dans la scène d'essai, codés, à essayer ; poids minimum à chaque livraison et grosse commande, codés, à essayer ; Sam prend la bête de son problème, à essayer) ; 2026-12-16 (écran et règles essayés en jeu par Benjamin : « c'est intéressant », le design de l'écran ne lui plaît pas mais reste pour le prototype ; la livraison
 refaite avec le vrai jeu, **pas encore essayée**).
 Dossier : `Assets/Ranch/Scripts/Economie/` ; écran : `Assets/Ranch/Scripts/UI/MenuNegociation.cs`. PROTOTYPE, dans sa scène d'essai.
 La place de cette mécanique dans le jeu (le problème du commerçant d'abord, la négociation ensuite) : `GameDesign.md`.
@@ -274,14 +274,25 @@ Bêtes, Foin, Eau, et le pâturage. Les objets se rangent d'après leur taille m
 ## Livrer : à pied ou au quai (2026-12-17, à l'essai)
 
 Benjamin : mener les bêtes à pied « c'est pas fun », la livraison « n'est pas agréable surtout quand on a plus de bêtes ».
-- **Le quai** (`QuaiLivraison`, côté est de l'enclos de Sam, 28 m d'allée) : reculer la remorque vers lui : la barrière s'ouvre dès
-  10 m ; à moins de 3 m (2,2 m de côté, 35° au plus) elle est à quai, lampe verte ; les pneus l'arrêtent à la barrière (avant : zone trop
-  petite, la remorque la traversait). Arrêtée à côté : les écarts sont dans le journal. Bouton rouge du quai (ou celui du van) : les bêtes descendent droit dans l'enclos,
+- **Le quai** (`QuaiLivraison`, côté est de l'enclos de Sam, 28 m d'allée) : se garer devant suffit (2026-12-20, à l'essai) : l'arrière à 12 m ou moins de la
+  barrière, 5 m de côté et 60° au plus (`distanceGaree`, `decalageGaree`, `angleGaree`) : lampe verte ; les pneus l'arrêtent à la barrière. Arrêtée à côté : les écarts sont dans le journal. Bouton rouge du quai (ou celui du van) : les bêtes descendent droit dans l'enclos,
   toutes ou une. On ne monte pas de bêtes à quai.
 - **À pied** : rien ne change (elles suivent, [E] sur l'enclos).
 - **Sam vient** (`ReceptionCommercant`) : il sort quand des bêtes arrivent à moins de 32 m de l'enclos ; le compte bon, il vient au joueur à
   pied et ouvre son dialogue ; il paye là. Un son par bête comptée.
-- Debug : « Me mettre dans l'allée du quai, prêt à reculer ».
+- **Décharger** (2026-12-20, étapes validées par Benjamin, à essayer) : le joueur se gare, ouvre LUI-MÊME la porte (fermée : les lignes du bouton sont grisées),
+  bouton rouge : les bêtes descendent **une par une** (la caisse se soulève à chacune) et vont seules dans l'enclos, en passant devant la barrière
+  (`QuaiLivraison.CheminVers`). Garée près de l'enclos mais pas devant le quai (12 m, livraison attendue) : elles y vont par le devant (`Remorque.EnclosDArrivee`).
+- **Sam reçoit à la barrière** (`ReceptionCommercant`) : des bêtes en remorque à moins de 60 m : il va à la barrière, se
+  tourne vers chaque bête qui passe ; le compte bon et plus aucune bête en route : il referme, vient au joueur et paye. **Il n'ouvre pas** (essai de Benjamin :
+  garé à 12 s, ouvert par Sam à 25 s, « le joueur va pas comprendre ») : la barrière s'ouvre seule dès qu'une remorque est à 20 m, ou le joueur à 12 m s'il
+  a une livraison à faire ici. **Payé, la conversation se ferme** après sa phrase (`PresentateurDialogueRanch.FinirApresReplique`) : pas de « Autre chose ? ». Le code vaut pour tous les commerçants qui ont un quai.
+- **Il emmène les bêtes vendues** (`ArriereBoutique`, `BovinConvoi`, 2026-12-20, à essayer ; Benjamin : « comment elles vont au commerce ») : payé, Sam
+  ouvre un **portillon à l'arrière de l'enclos** (`PortillonEnclos`), les bêtes le suivent à la file (3,2 m d'écart) et entrent une par une, juste en face, dans l'**arrière-boutique**
+  (créée au lancement contre le mur du fond ; porte coulissante, cloison : on ne voit pas la suite ; mur invisible : le joueur n'y entre pas). Le 1er chemin, par la rue,
+  prenait 46 s (« un grand détour »). Il referme tout, rentre par devant, emballe et remplit
+  sa vitrine. Vendues, elles ne sont plus au joueur : ni lasso, ni [E], ni sauvegarde. Sans vitrine (abattoir, supermarché) : elles s'en vont au paiement, comme avant. 150 s au plus.
+- Debug : « Me mettre dans l'allée du quai, prêt à reculer » ; le bouton « DÉCHARGER CHEZ SAM » (fenêtre « Mettre les bêtes dans la remorque »).
 
 **Essai de Benjamin (2026-12-17, abattoir, 8 bêtes en 2 voyages, 6 min 50)** : « pas encore convaincu sur le point de livraison ». Le journal dit :
 1er voyage déchargé dans un autre enclos que celui de l'abattoir (rien compté ; 4 bêtes à recharger, environ 2 min perdues) ; 4 arrêts sur 6 entre 6 et

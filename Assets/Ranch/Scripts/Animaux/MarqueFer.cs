@@ -39,6 +39,7 @@ namespace Ranch
             // (la bête grandit avec son échelle : la marque garde sa taille réelle d'aujourd'hui, elle grandira avec elle)
             float echelle = Mathf.Max(0.01f, b.transform.lossyScale.x);
             objet.transform.localScale = Vector3.one * (Taille / echelle);
+            if (b.CorpsVivant) objet.transform.SetParent(b.CorpsVivant.Os("Bassin"), true);   // sur sa peau : elle suit ses pas
             Noter($"marque posée sur {b.Nom} : local {objet.transform.localPosition}, échelle de la bête {echelle:0.00}");
             if (chaude)
             {
@@ -90,6 +91,12 @@ namespace Ranch
         // Côté droit (1) ou gauche (−1) : le point sur la peau et la direction vers l'extérieur, dans le repère de la bête.
         public static void HancheLocale(Bovin b, int cote, out Vector3 point, out Vector3 normale)
         {
+            if (b.CorpsVivant && b.CorpsVivant.Hanche(cote, out Vector3 surLaPeau, out Vector3 dehors))
+            {
+                point = b.transform.InverseTransformPoint(surLaPeau);
+                normale = b.transform.InverseTransformDirection(dehors);
+                return;
+            }
             var m = Mesurer(b);
             point = new Vector3(m.largeur * (cote >= 0 ? 1f : -1f), m.point.y, m.point.z);
             normale = new Vector3(cote >= 0 ? 1f : -1f, 0f, 0f);

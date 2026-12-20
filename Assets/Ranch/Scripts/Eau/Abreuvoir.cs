@@ -354,7 +354,7 @@ namespace Ranch
             int i = cote.IndexOf(bete);
             int colonne = i % PlacesParRangee, rangee = i / PlacesParRangee;
             float x = (colonne - (PlacesParRangee - 1) / 2f) * EcartBetes;
-            return transform.position + transform.right * x + transform.forward * (sens * (distanceBete + rangee * 2f));
+            return transform.position + transform.right * x + transform.forward * (sens * (bete.DistanceAuBac(distanceBete) + rangee * 2f));
         }
 
         // Le côté où elle se met : celui qui est accessible ; si les deux le sont (ou aucun), le plus proche d'elle.

@@ -477,7 +477,14 @@ namespace Ranch
         // Elle suit le cou quand il baisse la tête ou galope. Les autres bêtes : un point fixe de leur repère (CouDe).
         Transform osCou, osTete;
         float rayonCouMesure;
-        bool CouAnime => osCou && osTete;
+        bool CouAnime
+        {
+            get
+            {
+                if (osCou is object && !osCou && cible != null && cible as Object) PreparerCou(cible);   // (elle a grandi pendant qu'on la tient : un autre corps)
+                return osCou && osTete;
+            }
+        }
 
         void PreparerCou(ICibleLasso bete)
         {
@@ -485,6 +492,17 @@ namespace Ranch
             profilCou = null;
             trianglesCou = null;
             var c = bete != null ? bete.transform.GetComponent<Cheval>() : null;
+            var b = !c && bete != null && bete.transform ? bete.transform.GetComponent<Bovin>() : null;
+            if (b && b.CorpsVivant)
+            {
+                // une vache ou un taureau : la boucle serre sa vraie encolure
+                osCou = b.CorpsVivant.Os("Cou");
+                osTete = b.CorpsVivant.Os("Tete");
+                rayonCouMesure = rayonCou;
+                peauCou = b.CorpsVivant.Peau;
+                if (osCou && osTete) MesurerProfilCou();
+                return;
+            }
             if (!c) return;
             foreach (var t in c.GetComponentsInChildren<Transform>(true))
             {
@@ -586,6 +604,8 @@ namespace Ranch
         // Le cou d'une bête, dans son repère : devant, en haut de son corps.
         static Vector3 CouDe(ICibleLasso bete)
         {
+            var bovin = bete.transform.GetComponent<Bovin>();
+            if (bovin && bovin.CorpsVivant) return bete.transform.InverseTransformPoint(bovin.CorpsVivant.PointCou);
             var corps = bete.transform.GetComponent<CharacterController>();
             if (!corps) return new Vector3(0f, 1.1f, 0.8f);
             return new Vector3(0f, corps.center.y + corps.height * 0.3f, corps.radius * 1.4f);

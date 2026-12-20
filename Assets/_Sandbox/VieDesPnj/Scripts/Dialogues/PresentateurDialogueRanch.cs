@@ -43,8 +43,21 @@ namespace Ranch
         public static string DernierNom = "", DerniereReplique = "";
         readonly System.Collections.Generic.Dictionary<string, ProfilPnj> fiches = new System.Collections.Generic.Dictionary<string, ProfilPnj>();
 
+        // Une action le demande (vente payée, 2026-12-20) : la prochaine réplique est la dernière, la conversation se ferme après elle, quelles que
+        // soient les cartes qui suivent dans le graphe (« Autre chose ? »).
+        public static bool FinirApresReplique;
+
+        async YarnTask DerniereRepliquePuisFin(float duree)
+        {
+            FinirApresReplique = false;
+            if (!string.IsNullOrEmpty(replique) && !await RepliqueLibre(duree)) return;
+            MenuDialogue.FermerMaintenant();
+            Arreter();
+        }
+
         public override YarnTask OnDialogueStartedAsync()
         {
+            FinirApresReplique = false;
             // les fiches chargées (celles des PNJ de la scène et celles de leurs dialogues), relues à chaque conversation
             fiches.Clear();
             foreach (var f in UnityEngine.Resources.FindObjectsOfTypeAll<ProfilPnj>())
@@ -98,7 +111,9 @@ namespace Ranch
 
             // UNE RÉPLIQUE SEULE : affichée sans bloquer, le temps de la lire (ou la durée de sa carte), puis la suite toute seule ([E] la passe)
             float duree = DureeDe(tags);
-            await RepliqueLibre(duree > 0f ? duree : TempsRepliqueSeule(replique));
+            if (duree <= 0f) duree = TempsRepliqueSeule(replique);
+            if (FinirApresReplique) await DerniereRepliquePuisFin(duree);
+            else await RepliqueLibre(duree);
         }
 
         // La réplique à l'écran sans bloquer pendant « duree » secondes de jeu où le joueur est dans la zone ; loin : cachée (le temps
@@ -167,6 +182,7 @@ namespace Ranch
         public override async YarnTask<DialogueOption?> RunOptionsAsync(DialogueOption[] options, LineCancellationToken token)
         {
             if (!Mains) return null;
+            if (FinirApresReplique) { await DerniereRepliquePuisFin(TempsRepliqueSeule(replique)); return null; }
             // un choix qui n'a plus de sens (#visible faux : dette déjà payée…) est CACHÉ ; un choix impossible pour l'instant (sa condition
             // est fausse : pas assez d'argent) reste montré, GRISÉ (2026-11-13, Benjamin)
             var dispo = options.Where(o => PontYarn.Visible(o.Line.Metadata)).ToArray();

@@ -72,11 +72,10 @@ namespace Ranch
         public Vector3 Retenir(Mains mains, Vector3 position, Vector3 vitesse, float dt)
         {
             var r = ReglagesRanch.Charges;
-            if (!Mesurer(mains, position, vitesse, r ? r.longueurCordeAPied : 0f, r ? r.souplesseCorde : 0f, dt, out float distance, out float sortant)) return vitesse;
+            if (!Mesurer(mains, position, vitesse, r ? r.longueurCordeAPied : 0f, r ? r.souplesseCorde : 0f, dt, out _, out float sortant)) return vitesse;
             if (sortant > 0f) vitesse += Vers * (sortant * Mathf.Max(Mathf.SmoothStep(0f, 1f, Tension), 0.55f * lutte));
-            vitesse += Vers * (1.2f * Coup);   // elle se débat : chaque coup l'entraîne
-            // elle s'éloigne de lui, la corde au bout : elle l'entraîne un peu
-            if (distance > permise) vitesse += Vers * Mathf.Min((distance - permise) * 4f, 1.5f);
+            // (2026-12-20, Benjamin : « j'étais un peu loin, et ça m'a tiré vers la bête, ça pose problème ») : la corde le RETIENT, elle ne le déplace jamais. Les coups
+            // se sentent dans les mains, le regard et l'écran (Lasso, Decalage, Secousse)
             return vitesse;
         }
 

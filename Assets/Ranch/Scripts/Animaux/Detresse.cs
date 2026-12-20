@@ -53,6 +53,7 @@ namespace Ranch
 
         void PrendreCouleurs()
         {
+            if (rendus != null && System.Array.Exists(rendus, r => !r)) rendus = null;   // (elle a grandi : un autre corps)
             if (rendus == null)
             {
                 var tous = GetComponentsInChildren<Renderer>(true);

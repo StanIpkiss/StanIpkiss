@@ -1,6 +1,6 @@
 # Outils de travail : aller plus vite entre Benjamin, Unity, Blender et Claude
 
-Relu le 2026-12-16 (onglet Commerces de [F8] retiré) ; 2026-12-09 ([F11] et [F8] dessinés seulement fenêtre ouverte (`DessinIMGUI`) ; mesures automatiques au prochain Play ; [F6] ; occlusion) ; 2026-12-08 (Comparer les réglages de rendu ; TOUT LANCER : la forêt des collines ; [F8] réorganisé : Vendre, Partie, Aller, Clans, Autres essais ; les permis ; la carte de debug, où [F8] ne bloque pas la sauvegarde) ; 2026-12-04 (Mesurer les performances) ; 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
+Relu le 2026-12-20 (TOUT LANCER : la croissance des bêtes, `SceneEssaiCroissance.cs`, voir `Animaux.md`) ; 2026-12-16 (onglet Commerces de [F8] retiré) ; 2026-12-09 ([F11] et [F8] dessinés seulement fenêtre ouverte (`DessinIMGUI`) ; mesures automatiques au prochain Play ; [F6] ; occlusion) ; 2026-12-08 (Comparer les réglages de rendu ; TOUT LANCER : la forêt des collines ; [F8] réorganisé : Vendre, Partie, Aller, Clans, Autres essais ; les permis ; la carte de debug, où [F8] ne bloque pas la sauvegarde) ; 2026-12-04 (Mesurer les performances) ; 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
 vérifier, exporter plus vite. Scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
 
 ## Copie de sécurité avant écrasement (`Editor/SauvegardeAvant.cs`, 2026-11-17)
@@ -219,6 +219,25 @@ direct (IK de `CorpsJoueur`), écart poignet–prise affiché en cm. Noter les v
   matériaux `ChevalPelage` ou `ChevalCrins` (« crin », « criniere », « queue » dans le nom) ; contrôle des os, couleurs de sommets et
   pondération. « Ranch > Outils > Contrôler les pièces du cheval » relance le contrôle.
 - **Rien n'est branché dans le jeu** (assemblage, menu, prix : à décider avec Benjamin). L'export se fait seulement quand il le décide.
+
+## Bruitages par ElevenLabs (`Tools/Son/elevenlabs.py`, 2026-12-20)
+
+Benjamin demande un bruit, Claude le décrit en anglais (matière, geste, distance, « dry, no music, no reverb »), Benjamin écoute et choisit.
+
+1. `python -I Tools/Son/elevenlabs.py solde` : abonnement et crédits restants.
+2. `… creer Corde_Tension "<description>" --duree 1.5 --essais 3` (`--boucle` pour un son continu, `--fidelite` 0 à 1) : essais en wav mono dans
+   `Logs/Sons/<nom>/`, avec `ecouter.html` et `essais.json` (descriptions, réglages). Environ 40 crédits par seconde de son.
+3. Benjamin donne un numéro : `… garder Corde_Tension 2 Objets/Lasso` le copie sous `Assets/Ranch/Sons/` (n'écrase jamais).
+4. Alors seulement, le brancher dans le jeu : **un son à la fois**. Un bruit fort se déclare aussi (`Peur.md`).
+
+- Clé : variable d'environnement Windows `ELEVENLABS_API_KEY`, jamais dans le projet ni dans la conversation.
+- L'offre gratuite ne donne pas la licence commerciale : un son gardé pour le jeu vendu se crée avec un abonnement payant.
+- **Geste précis (corde, cuir, tissu) : chercher d'abord un VRAI enregistrement CC0** (Freesound, LaSonothèque). Corde du lasso, 2026-12-20 : une trentaine d'essais
+  ElevenLabs refusés, un enregistrement Freesound accepté du premier coup. Le découper : `Tools/Son/decouper.py`.
+- ElevenLabs : `--format wav_48000`, modèle `v3`. Ne pas ralentir, filtrer ni changer la hauteur ensuite (« trop étouffé », « tu as juste changé la tonalité »).
+  La recette exacte de chaque essai est dans son `essais.json`.
+- Un son qui revient souvent = plusieurs variations de la même description, mélangées, jamais deux fois la même de suite.
+- Écouter : ouvrir `ecouter.html` dans Chrome à sa place (un lien dans VS Code montre le code). Volume : même crête pour tous les essais.
 
 ## Fiches à relire (`Tools/Docs/fiches-a-relire.ps1`)
 

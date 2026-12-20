@@ -113,7 +113,7 @@ namespace Ranch
             int i = places.IndexOf(bete);
             int colonne = i % PlacesParRangee, rangee = i / PlacesParRangee;
             float x = (colonne - (PlacesParRangee - 1) / 2f) * EcartBetes;
-            return transform.position + transform.right * x + transform.forward * (distanceBete + rangee * 2f);
+            return transform.position + transform.right * x + transform.forward * (bete.DistanceAuBac(distanceBete) + rangee * 2f);
         }
 
         // Reste-t-il une place au bord pour elle ?

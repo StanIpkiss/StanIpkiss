@@ -255,6 +255,7 @@ namespace Ranch
         {
             direction.y = 0f;
             if (direction.sqrMagnitude < 0.0001f) return;
+            NoterCap(direction);
             float voulu = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
             // d'autant plus vite que l'écart est grand : elle arrondit, sans trembler
             float ecart = Mathf.Abs(Mathf.DeltaAngle(lacetChoisie, voulu));
@@ -288,6 +289,7 @@ namespace Ranch
             const float Pas = 1.15f;
             phaseChoisie += fait / Pas * Mathf.PI;
             float elan = Mathf.Clamp01(vitesseChoisie / 2.5f) * reglages.balancementTroupeau;
+            if (CorpsVivant) elan = 0f;   // (son vrai corps se balance déjà, ses sabots restent au sol)
             transform.rotation = Quaternion.Euler(Mathf.Sin(phaseChoisie * 2f) * elan * 0.5f, lacetChoisie, Mathf.Sin(phaseChoisie) * elan);
             pasChoisie += fait;
             if (pasChoisie < Pas) return;

@@ -6,7 +6,9 @@ namespace Ranch
 {
     // FAIRE DESCENDRE ET MONTER LES BÊTES du van (2026-12-17, Benjamin : « une action qui les fait toutes descendre et une action pour faire descendre
     // une bête qu'on choisit »). Le bouton à l'intérieur (BoutonVan), [E] : sa colonne a « Faire descendre toutes les bêtes », puis chaque
-    // bête par son nom et son poids (un cerne jaune sous elle). La porte s'ouvre toute seule si elle est fermée.
+    // bête par son nom et son poids (un cerne jaune sous elle). La porte, c'est le JOUEUR qui l'ouvre (2026-12-20) : fermée, les lignes sont grisées.
+    //  - CHEZ UN COMMERÇANT (2026-12-20, Benjamin : « automatiquement, les bêtes, elles vont dans l'enclos ») : garée devant son enclos (QuaiLivraison), ou près de
+    //    lui s'il attend une livraison : elles descendent UNE PAR UNE, la caisse se soulève, et chacune va seule dans l'enclos.
     //  - Toutes : celles de l'arrière d'abord, les files l'une après l'autre ; elles suivent TOUTES le joueur
     //    (« faut qu'elles puissent toujours me suivre quand je les fais descendre »), en dégageant d'abord la rampe.
     //  - Une : elle descend et suit le joueur. Celles qui sont derrière elle sortent, la laissent passer, puis remontent seules.
@@ -32,8 +34,57 @@ namespace Ranch
         // Une fois en bas : à quai, dans l'enclos (s'il a de la place) ; sinon elle suit le joueur, « attente » d'abord si la rampe doit se vider.
         void EnBas(Bovin sortie, Vector3? attente)
         {
-            if (Quai && Quai.Enclos && Quai.Enclos.APlacePour(sortie)) sortie.AllerDansEnclos(Quai.Enclos, Quai);
+            var enclos = EnclosDArrivee;
+            if (enclos && enclos.APlacePour(sortie)) sortie.AllerDansEnclos(enclos, Quai);
             else if (attente.HasValue) sortie.DegagerLaRampe(this, attente.Value);
+        }
+
+        const float PresDeLEnclos = 12f;
+        // Où vont les bêtes qu'on descend ici : l'enclos devant lequel elle est garée ; sinon, à moins de 12 m, celui d'un commerçant qui attend sa livraison
+        // (elles y entrent par le devant) ; null : elles suivent le joueur.
+        public EnclosVente EnclosDArrivee
+        {
+            get
+            {
+                if (Quai && Quai.Enclos) return Quai.Enclos;
+                foreach (var c in NegociationCommercant.Tous)
+                    if (c && c.ALivrer != null && c.Enclos && c.Enclos.Distance(PointArriere) < PresDeLEnclos) return c.Enclos;
+                return null;
+            }
+        }
+
+        // Le commerçant ouvre sa barrière : la première attend qu'elle soit ouverte (pas plus de 12 s : elle ne reste jamais coincée).
+        IEnumerator AttendreLaBarriere()
+        {
+            float limite = Time.time + 12f;
+            while (Quai && !Quai.Ouverte && Time.time < limite) yield return null;
+        }
+
+        // Elle quitte le plancher : la caisse, soulagée, remonte puis se calme.
+        IEnumerator SoulagerQuandElleSort(Bovin b)
+        {
+            while (b && b.DansLeCheminDuVan && transform.InverseTransformPoint(b.transform.position).z > Charniere.z) yield return null;
+            if (!b) yield break;
+            float raideur = balancement * Mathf.PI * 2f / (1f + 0.35f * Remplie);
+            vitesseLeve += tassementBete * Mathf.Clamp(b.Poids / 600f, 0f, 2f) * raideur;
+        }
+
+        // UNE PAR UNE : la suivante part quand celle d'avant est au sol (même file) ou sur la rampe (l'autre file).
+        IEnumerator DescendreVersEnclos(Mains mains, List<int> partantes, EnclosVente enclos)
+        {
+            yield return AttendreLaBarriere();
+            Bovin avant = null;
+            int placeAvant = -1;
+            foreach (int i in partantes)
+            {
+                while (avant && avant.DansLeCheminDuVan && (MemeCouloir(i, placeAvant) || transform.InverseTransformPoint(avant.transform.position).z > Charniere.z)) yield return null;
+                var b = betes[i];
+                if (!b || !b.Transportee || ChevalDerriere(i)) continue;
+                avant = b;
+                placeAvant = i;
+                b.SortirDuVan(enclos.APlacePour(b) ? null : mains, sortie => EnBas(sortie, PointDerriere(5f, 3f)));
+                StartCoroutine(SoulagerQuandElleSort(b));
+            }
         }
 
         // ───── La colonne ─────
@@ -75,7 +126,7 @@ namespace Ranch
             for (int i = 0; i < aChoisir.Count; i++)
             {
                 var b = aChoisir[i];
-                liste.Add(new ActionColonne { nom = nomsAChoisir[i], possible = PeutDescendre(b), agir = () => FaireDescendre(b, mains) });
+                liste.Add(new ActionColonne { nom = nomsAChoisir[i], possible = PeutDescendre(b), raison = PorteOuverte ? null : PorteFermee, agir = () => FaireDescendre(b, mains) });
             }
             return liste;
         }
@@ -103,8 +154,10 @@ namespace Ranch
         // (aussi dans la colonne d'une bête visée dans le van)
         public ActionColonne ActionToutes(Mains mains) => new ActionColonne
         {
-            nom = "Faire descendre toutes les bêtes", possible = !Occupee, agir = () => ToutFaireDescendre(mains),
+            nom = "Faire descendre toutes les bêtes", possible = !Occupee && PorteOuverte, raison = PorteOuverte ? null : PorteFermee, agir = () => ToutFaireDescendre(mains),
         };
+
+        const string PorteFermee = "porte fermée";
 
         // ───── Les ordres ─────
 
@@ -128,7 +181,7 @@ namespace Ranch
         public bool PeutDescendre(Bovin bete)
         {
             int i = System.Array.IndexOf(betes, bete);
-            return i >= 0 && !Occupee && bete.Transportee && !ChevalDerriere(i);
+            return i >= 0 && !Occupee && PorteOuverte && bete.Transportee && !ChevalDerriere(i);
         }
 
         public void FaireDescendre(Bovin bete, Mains mains)
@@ -140,7 +193,7 @@ namespace Ranch
 
         public void ToutFaireDescendre(Mains mains)
         {
-            if (Occupee || NombreBetes == 0) return;
+            if (Occupee || !PorteOuverte || NombreBetes == 0) return;
             if (bouton) bouton.Appuyer();
             StartCoroutine(DescendreToutes(mains));
         }
@@ -161,12 +214,13 @@ namespace Ranch
         IEnumerator DescendreToutes(Mains mains)
         {
             EnDescente = true;
-            yield return OuvrirPourDescendre();
             var partantes = DeLArriere();
             var files = Files(partantes);
             float debut = Time.time;
             int total = partantes.Count;
-            for (int f = 0; f < files.Count && PorteOuverte; f++)
+            var enclos = EnclosDArrivee;
+            if (enclos) yield return DescendreVersEnclos(mains, partantes, enclos);
+            else for (int f = 0; f < files.Count && PorteOuverte; f++)
             {
                 if (f > 0) yield return new WaitForSeconds(decalageFiles);
                 for (int n = 0; n < partantes.Count; n++)
@@ -182,6 +236,7 @@ namespace Ranch
             }
             while (BeteEnChemin) yield return null;
             Debug.Log($"Ranch : van {name} : {total} bête(s) descendues en {Time.time - debut:0.0} s.", this);
+            if (enclos) NegociationCommercant.Noter($"descente : {total} bête(s) de {name} en {Time.time - debut:0.0} s, vers {enclos.name}{(Quai ? "" : " (par le devant)")}");
             EnDescente = false;
         }
 
@@ -383,7 +438,7 @@ namespace Ranch
         IEnumerator DescendreUne(Bovin bete, Mains mains)
         {
             EnDescente = true;
-            yield return OuvrirPourDescendre();
+            if (EnclosDArrivee) yield return AttendreLaBarriere();
             int place = System.Array.IndexOf(betes, bete);
             if (place < 0 || !PorteOuverte) { EnDescente = false; yield break; }
             // celles qui sont derrière elle, l'arrière d'abord : elles s'écartent sur le côté
@@ -397,6 +452,7 @@ namespace Ranch
                 derriere[n].SortirDuVan(null, sortie => sortie.AttendreA(attente));
             }
             bete.SortirDuVan(mains, sortie => EnBas(sortie, null));
+            StartCoroutine(SoulagerQuandElleSort(bete));
             while (BeteEnChemin) yield return null;
             if (derriere.Count > 0) yield return new WaitForSeconds(1.5f);   // (celle qu'on voulait dégage la rampe)
             // elles remontent, l'avant d'abord ; une que le joueur a reprise entre-temps reste avec lui

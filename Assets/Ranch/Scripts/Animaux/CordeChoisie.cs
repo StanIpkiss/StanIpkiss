@@ -21,9 +21,13 @@ namespace Ranch
         AudioSource son;
         float debut;
 
-        public static void Mettre(Bovin b)
+        float echelle = 1f;
+
+        // « meugle » : on vient de la choisir (faux : elle a seulement grandi, la corde se repose sur son nouveau corps).
+        public static void Mettre(Bovin b, bool meugle = true)
         {
             if (b.GetComponentInChildren<CordeChoisie>()) return;
+            if (b.CorpsVivant) { MettreSurLaPeau(b, meugle); return; }
             Bounds corps = Corps(b);
             // le tour de l'encolure, en biais : le garrot en haut, le poitrail (sous la tête) en bas devant
             const float Marge = Epaisseur * 0.5f;
@@ -47,8 +51,39 @@ namespace Ranch
             boucle.loop = true;
             boucle.positionCount = tour.Count;
             boucle.SetPositions(tour.ToArray());
-            // le nœud, sur l'épaule, et le bout qui pend
+            // le nœud, sur l'épaule
             ruban.noeud = Vector3.Lerp(hautDroit, basDroit, 0.16f) + Vector3.right * 0.02f;
+            ruban.Finir(meugle);
+        }
+
+        // Un vrai corps : la corde est posée sur sa peau, tout autour, et tient à son encolure.
+        static void MettreSurLaPeau(Bovin b, bool meugle)
+        {
+            var corps = b.CorpsVivant;
+            var tour = corps.TourEncolure(28, Epaisseur * 0.45f, out Vector3 centre);
+            if (tour.Count < 8) return;
+            var o = new GameObject("Corde au cou (choisie)");
+            o.transform.SetPositionAndRotation(centre, b.transform.rotation);
+            var ruban = o.AddComponent<CordeChoisie>();
+            ruban.bete = b;
+            ruban.debut = meugle ? Time.time : Time.time - DureeSerrage;
+            ruban.placeAvant = b.transform.position;
+            for (int i = 0; i < tour.Count; i++) tour[i] = o.transform.InverseTransformPoint(tour[i]);
+            var boucle = Ligne(o.transform, "Boucle", Epaisseur);
+            boucle.loop = true;
+            boucle.positionCount = tour.Count;
+            boucle.SetPositions(tour.ToArray());
+            ruban.noeud = tour[tour.Count / 8] + Vector3.right * 0.02f;
+            o.transform.SetParent(corps.Os("Dos"), true);
+            ruban.echelle = o.transform.localScale.x;
+            ruban.Finir(meugle);
+        }
+
+        // Le nœud, le bout qui pend et le son.
+        void Finir(bool meugle)
+        {
+            var o = gameObject;
+            var ruban = this;
             var boule = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             boule.name = "Nœud";
             var c = boule.GetComponent<Collider>();
@@ -66,7 +101,7 @@ namespace Ranch
             audio.maxDistance = 60f;
             audio.playOnAwake = false;
             audio.pitch = Random.Range(0.92f, 1.08f);
-            audio.PlayOneShot(SonsBetes.Meuglement, 0.8f);
+            if (meugle) audio.PlayOneShot(SonsBetes.Meuglement, 0.8f);
             ruban.son = audio;
         }
 
@@ -82,7 +117,7 @@ namespace Ranch
             if (!bete || !(bete.Choisie || bete.DansLeCheminDuVan)) { Destroy(gameObject); return; }
             // la boucle, large, se serre
             float u = Mathf.Clamp01((Time.time - debut) / DureeSerrage);
-            transform.localScale = Vector3.one * Mathf.Lerp(1.3f, 1f, Mathf.SmoothStep(0f, 1f, u));
+            transform.localScale = Vector3.one * echelle * Mathf.Lerp(1.3f, 1f, Mathf.SmoothStep(0f, 1f, u));
             // le bout pend, et se balance avec ses pas
             float fait = Vector3.ProjectOnPlane(bete.transform.position - placeAvant, Vector3.up).magnitude;
             placeAvant = bete.transform.position;

@@ -40,7 +40,13 @@ namespace Ranch
         public static bool CompteBon() => N && N.CompteBon;
 
         [YarnCommand("nego_conclure"), ActionDialogue("Conclure la vente : il prend les bêtes et paye", Categorie = "Commerce", Possible = "nego_compte_bon")]
-        public static void Conclure() { if (N) N.Conclure(); }
+        public static void Conclure()
+        {
+            if (!N) return;
+            N.Conclure();
+            // (2026-12-20, Benjamin : « c'est au joueur à lui de venir parler au commerçant s'il a besoin de quelque chose ») : payé, pas de « Autre chose ? »
+            PresentateurDialogueRanch.FinirApresReplique = true;
+        }
 
         [YarnFunction("nego_mot_reste"), MotDialogue("NegoReste", "vente négociée : les bêtes qu'il reste à lui livrer")]
         public static int MotReste() => N ? N.Reste : 0;

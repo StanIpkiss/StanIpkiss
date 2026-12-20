@@ -320,24 +320,13 @@ namespace Ranch.Editeur
             Lier(mains, "inventaire", inventaire);
         }
 
-        // Les bêtes, depuis le modèle (avant d'en faire un prefab) : veau femelle, veau mâle, vache, taureau.
+        // Les bêtes du marché, depuis leurs vrais corps : veau femelle, veau mâle, vache, taureau.
         // Même cadrage pour toutes : un veau paraît petit à côté d'un adulte.
-        static void PhotographierBetes(GameObject modele, ReglagesRanch reglages)
+        static void PhotographierBetes()
         {
-            float rayonAdulte = Rayon(modele);
-            var bete = modele.GetComponent<Bovin>();
-            float echelleVeau = Mathf.Sqrt(bete.PoidsNaissance / Mathf.Max(1f, bete.PoidsDepart));
-            for (int i = 0; i < NomsImagesBetes.Length; i++)
-            {
-                bool veau = i < 2, male = i % 2 == 1;
-                Photographier(modele, NomsImagesBetes[i], copie =>
-                {
-                    copie.transform.Find("Tete/CorneGauche").gameObject.SetActive(male);
-                    copie.transform.Find("Tete/CorneDroite").gameObject.SetActive(male);
-                    copie.transform.Find("Pis").gameObject.SetActive(!male);
-                    if (veau) copie.transform.localScale = Vector3.one * echelleVeau;
-                }, rayonAdulte, cadreAuSol: true);
-            }
+            var corps = new[] { "Corps_Vache_1_Petite", "Corps_Taureau_1_Veau", "Corps_Vache_4_Adulte", "Corps_Taureau_4_Adulte" };
+            float rayonAdulte = Rayon(TrouverPrefab(corps[3]));
+            for (int i = 0; i < NomsImagesBetes.Length; i++) Photographier(TrouverPrefab(corps[i]), NomsImagesBetes[i], null, rayonAdulte, cadreAuSol: true);
         }
 
         static Sprite[] ImagesBetes()

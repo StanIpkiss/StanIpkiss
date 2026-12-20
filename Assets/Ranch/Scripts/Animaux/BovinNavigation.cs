@@ -13,7 +13,7 @@ namespace Ranch
     // (Celles qu'on conduit à cheval : BovinChoisie. Les corps qui se touchent : BovinEspace.)
     public partial class Bovin
     {
-        float vitesseLibre, deviation, deviationVoulue, prochainCoupDOeil, mieuxDistance, sansProgres;
+        float vitesseLibre, lacetLibre, deviation, deviationVoulue, prochainCoupDOeil, mieuxDistance, sansProgres;
         int imageMarche = -10;
         Vector3 cibleSuivie;
         // Le but qu'elle vient d'atteindre : elle choisira le suivant en repartant (les autres auront bougé).
@@ -217,6 +217,7 @@ namespace Ranch
         // Une image vers la cible ; vrai quand elle y est. « precis » : une place exacte (au bac) : les derniers pas se font sans détour.
         bool Cheminer(Vector3 cible, float vitesse, bool precis, float tolerance = 0.8f)
         {
+            vitesse = AllureNaturelle(vitesse);
             Vector3 vers = Vector3.ProjectOnPlane(cible - transform.position, Vector3.up);
             float d = vers.magnitude;
             if (!precis && d < tolerance)
@@ -227,7 +228,7 @@ namespace Ranch
             // elle repart de l'arrêt, ou change de but
             if (Time.frameCount - imageMarche > 2)
             {
-                vitesseLibre = deviation = deviationVoulue = 0f;
+                vitesseLibre = deviation = deviationVoulue = lacetLibre = 0f;
                 prochainCoupDOeil = 0f;
             }
             imageMarche = Time.frameCount;
@@ -259,7 +260,16 @@ namespace Ranch
             // elle arrondit : d'autant plus vite que l'écart est grand
             float lacet = transform.eulerAngles.y, voulu = Mathf.Atan2(cap.x, cap.z) * Mathf.Rad2Deg;
             float ecart = Mathf.Abs(Mathf.DeltaAngle(lacet, voulu));
-            lacet = Mathf.MoveTowardsAngle(lacet, voulu, Mathf.Clamp(ecart * 2.5f, 8f, reglages.virageBetes) * Time.deltaTime);
+            NoterCap(cap);
+            if (CorpsVivant)
+            {
+                // un vrai corps ne part pas d'un bloc : la tête se tourne, puis il prend son virage, et il en sort doucement
+                float max = Mathf.Min(reglages.virageBetes, croissance.VirageDeMarche);
+                float taux = Mathf.Sign(Mathf.DeltaAngle(lacet, voulu)) * Mathf.Min(ecart * 1.8f, max);
+                lacetLibre = Mathf.MoveTowards(lacetLibre, taux, max * 2.2f * Time.deltaTime);
+                lacet += lacetLibre * Time.deltaTime;
+            }
+            else lacet = Mathf.MoveTowardsAngle(lacet, voulu, Mathf.Clamp(ecart * 2.5f, 8f, reglages.virageBetes) * Time.deltaTime);
             transform.rotation = Quaternion.Euler(0f, lacet, 0f);
             Vector3 regard = transform.forward;
 
@@ -267,7 +277,7 @@ namespace Ranch
             float voie = VoieDevant(versLeBac);
             float allure = vitesse * SonPas * Mathf.Clamp(Vector3.Dot(regard, cap), 0.15f, 1f) * voie;
             if (!precis) allure *= Mathf.Lerp(0.45f, 1f, Mathf.InverseLerp(tolerance, tolerance + 1.2f, d));
-            vitesseLibre = Mathf.MoveTowards(vitesseLibre, allure, (allure > vitesseLibre ? 1.1f : 2f) * Time.deltaTime);
+            vitesseLibre = Mathf.MoveTowards(vitesseLibre, allure, (allure > vitesseLibre ? (CorpsVivant ? 0.7f : 1.1f) : (CorpsVivant ? 1.2f : 2f)) * Time.deltaTime);
 
             Vector3 avant = transform.position;
             float pas = vitesseLibre * Time.deltaTime;

@@ -193,9 +193,23 @@ namespace Ranch
             Vector3 direction = point - transform.position;
             direction.y = 0f;
             if (direction.sqrMagnitude < 0.0001f) return;
+            NoterCap(direction);
             transform.rotation = Quaternion.RotateTowards(
-                transform.rotation, Quaternion.LookRotation(direction), 120f * Time.deltaTime);
+                transform.rotation, Quaternion.LookRotation(direction), VirageMax * Time.deltaTime);
         }
+
+        // Degrés par seconde quand elle se tourne vers un point.
+        protected virtual float VirageMax => 120f;
+
+        // Là où elle veut aller : sa tête s'y tourne avant son corps (CorpsBovinVirage).
+        float capVoulu;
+        int imageCap = -10;
+        protected void NoterCap(Vector3 direction)
+        {
+            capVoulu = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+            imageCap = Time.frameCount;
+        }
+        public float EcartDeCap => Time.frameCount - imageCap <= 1 ? Mathf.DeltaAngle(transform.eulerAngles.y, capVoulu) : 0f;
 
         // ───── Repas : détecter où est la nourriture pour que la bouche tombe dessus (pour toutes les bêtes) ─────
         // Chaque espèce donne sa portée de bouche (distance entre son pivot et son bec ou son museau quand elle mange) ;

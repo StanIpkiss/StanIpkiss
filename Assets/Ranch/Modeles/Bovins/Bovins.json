@@ -1,0 +1,108 @@
+{
+ "ages": [
+  {
+   "fichier": "Taureau_1_Veau",
+   "nom": "Veau",
+   "hauteur": 0.84,
+   "avant": 0.767,
+   "arriere": 0.431,
+   "haut": 0.929,
+   "bas": 0.0015,
+   "demiLargeur": 0.193,
+   "pas": 0.506,
+   "course": 1.691,
+   "triangles": 5274
+  },
+  {
+   "fichier": "Taureau_2_Jeune",
+   "nom": "Jeune",
+   "hauteur": 1.09,
+   "avant": 0.998,
+   "arriere": 0.72,
+   "haut": 1.221,
+   "bas": 0.0015,
+   "demiLargeur": 0.266,
+   "pas": 0.646,
+   "course": 2.157,
+   "triangles": 5274
+  },
+  {
+   "fichier": "Taureau_3_PresqueAdulte",
+   "nom": "Presque adulte",
+   "hauteur": 1.32,
+   "avant": 1.21,
+   "arriere": 1.058,
+   "haut": 1.488,
+   "bas": 0.0015,
+   "demiLargeur": 0.341,
+   "pas": 0.768,
+   "course": 2.565,
+   "triangles": 5274
+  },
+  {
+   "fichier": "Taureau_4_Adulte",
+   "nom": "Taureau adulte",
+   "hauteur": 1.52,
+   "avant": 1.398,
+   "arriere": 1.398,
+   "haut": 1.815,
+   "bas": 0.0,
+   "demiLargeur": 0.41,
+   "pas": 0.873,
+   "course": 2.915,
+   "triangles": 5274
+  },
+  {
+   "fichier": "Vache_1_Petite",
+   "nom": "Petite vache",
+   "hauteur": 0.8,
+   "avant": 0.727,
+   "arriere": 0.408,
+   "haut": 0.881,
+   "bas": 0.0014,
+   "demiLargeur": 0.181,
+   "pas": 0.48,
+   "course": 1.602,
+   "triangles": 5552
+  },
+  {
+   "fichier": "Vache_2_Genisse",
+   "nom": "Génisse",
+   "hauteur": 1.03,
+   "avant": 0.884,
+   "arriere": 0.646,
+   "haut": 1.136,
+   "bas": 0.001,
+   "demiLargeur": 0.245,
+   "pas": 0.572,
+   "course": 1.908,
+   "triangles": 5552
+  },
+  {
+   "fichier": "Vache_3_Jeune",
+   "nom": "Jeune vache",
+   "hauteur": 1.21,
+   "avant": 0.992,
+   "arriere": 0.869,
+   "haut": 1.336,
+   "bas": 0.0005,
+   "demiLargeur": 0.303,
+   "pas": 0.629,
+   "course": 2.1,
+   "triangles": 5552
+  },
+  {
+   "fichier": "Vache_4_Adulte",
+   "nom": "Vache adulte",
+   "hauteur": 1.35,
+   "avant": 1.067,
+   "arriere": 1.059,
+   "haut": 1.527,
+   "bas": 0.0,
+   "demiLargeur": 0.352,
+   "pas": 0.666,
+   "course": 2.224,
+   "triangles": 5552
+  }
+ ]
+}

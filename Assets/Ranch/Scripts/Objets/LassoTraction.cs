@@ -40,11 +40,14 @@ namespace Ranch
             {
                 OublierTraction();
                 if (mains && mains.Joueur) coupsVus = mains.Joueur.Corde.CoupsDeLaBete;
+                FaireEntendreLaCorde(false, false, dt);
                 return;
             }
             dt = Mathf.Min(dt, 0.033f);
             var c = mains.Joueur.Corde;
-            if (c.CoupsDeLaBete != coupsVus)
+            bool coup = c.CoupsDeLaBete != coupsVus;
+            FaireEntendreLaCorde(true, coup, dt);
+            if (coup)
             {
                 // elle tire un coup : les mains partent avec la corde
                 coupsVus = c.CoupsDeLaBete;

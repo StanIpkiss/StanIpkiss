@@ -425,7 +425,9 @@ namespace Ranch
             if (!CompteBon) return;
             var vente = ALivrer;
             var betes = BetesQuiConviennent();
-            for (int i = 0; i < vente.offre.nombre; i++) Destroy(betes[i].gameObject);
+            // il les emmène lui-même dans son arrière-boutique (2026-12-20) ; sans arrière-boutique : elles s'en vont tout de suite
+            for (int i = 0; i < vente.offre.nombre; i++)
+                if (!Vitrine || !Vitrine.Emmenera(betes[i])) Destroy(betes[i].gameObject);
             RemiseArgent.Donner(transform, vente.offre.Total);   // de la main à la main
             Noter($"MARCHÉ CONCLU : {vente.offre.nombre} bêtes livrées (au moins {vente.poidsMin:0} kg), payées {vente.offre.Total} $ en liasses (le joueur avait {Argent.Solde} $)");
             Objectifs.Cocher(CleObjectif);
@@ -493,6 +495,16 @@ namespace Ranch
             EnCours = demandes[0] = demandes[1] = demandes[2] = null;
             marchePasAvant = 0;
             Noter($"essai : niveau « {NomsNiveaux[Niveau]} »");
+        }
+
+        // Une vente déjà promise, sans négocier (l'essai du déchargement).
+        public void EssaiVente(int nombre, int prix)
+        {
+            EssaiNiveau(1);
+            ALivrer = new Vente { offre = new Negociation.Offre { prix = prix, nombre = nombre, delai = Mathf.Min(1, regles.delais.Length - 1), poids = Mathf.RoundToInt(poidsMin) }, poidsMin = poidsMin };
+            ALivrer.echeance = Echeance(ALivrer.offre.delai);
+            Comptees = tropLegeres = 0;
+            Noter($"essai : {nombre} bêtes d'au moins {poidsMin:0} kg promises à {Nom}, {ALivrer.offre.Total} $");
         }
 
         public void EssaiFinirLeDelai() { if (ALivrer != null) ALivrer.echeance = Temps.Maintenant; }

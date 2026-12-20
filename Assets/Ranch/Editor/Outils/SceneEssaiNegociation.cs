@@ -99,10 +99,13 @@ namespace Ranch.Editeur
         // remorque à 4 places garés juste devant le portail ») : la même scène, reprise à zéro à chaque appui (remorque vide, bêtes au pâturage).
         const string CleRemorque = "Ranch.EssaiRemorque";
 
-        public static void LancerEssaiRemorque(bool aCheval)
+        public static void LancerEssaiRemorque(bool aCheval) => LancerEssaiRemorque(aCheval ? "cheval" : "pied");
+
+        // « pied », « cheval » (les mettre dans la remorque) ou « decharger » (chez Sam, 2026-12-20)
+        public static void LancerEssaiRemorque(string comment)
         {
-            if (ApresLePlay(() => LancerEssaiRemorque(aCheval))) return;
-            SessionState.SetString(CleRemorque, aCheval ? "cheval" : "pied");
+            if (ApresLePlay(() => LancerEssaiRemorque(comment))) return;
+            SessionState.SetString(CleRemorque, comment);
             LancerSceneNegociation(false, true);
             if (!EditorApplication.isPlayingOrWillChangePlaymode) SessionState.EraseString(CleRemorque);   // (annulé)
         }
@@ -120,6 +123,7 @@ namespace Ranch.Editeur
                 EditorApplication.update -= Attendre;
                 if (!Application.isPlaying) return;
                 if (comment == "cheval") EssaiNegociation.Instance.EssaiCheval();
+                else if (comment == "decharger") EssaiNegociation.Instance.EssaiDechargement();
                 else EssaiNegociation.Instance.EssaiBoucle();
             }
             EditorApplication.update += Attendre;
@@ -749,11 +753,13 @@ namespace Ranch.Editeur
             if (GUILayout.Button("À PIED", GUILayout.Height(60f))) EditorApplication.delayCall += () => ConstructeurScene.LancerEssaiRemorque(false);
             if (GUILayout.Button("À CHEVAL", GUILayout.Height(60f))) EditorApplication.delayCall += () => ConstructeurScene.LancerEssaiRemorque(true);
             EditorGUILayout.EndHorizontal();
+            if (GUILayout.Button("DÉCHARGER CHEZ SAM", GUILayout.Height(60f))) EditorApplication.delayCall += () => ConstructeurScene.LancerEssaiRemorque("decharger");
             var essai = Application.isPlaying ? EssaiNegociation.Instance : null;
             if (!essai) return;
             EditorGUILayout.Space();
             var r = essai.Remorque;
             if (r) EditorGUILayout.LabelField($"Remorque : {r.NombreBetes} / {r.PlacesBetes} bêtes", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(essai.EtatDechargement, EditorStyles.wordWrappedLabel);
             var choisies = TroupeauChoisi.Betes;
             EditorGUILayout.LabelField($"Choisies : {choisies.Count}{(choisies.Count > 0 ? " · " + TroupeauChoisi.Etape : "")}", EditorStyles.boldLabel);
         }

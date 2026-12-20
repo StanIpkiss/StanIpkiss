@@ -1,10 +1,30 @@
 # Animaux : bœufs, poules, cervidés, bêtes sauvages
 
-Relu le 2026-12-20 (plus aucune interaction avec une vache ou un taureau sans le lasso) ; 2026-12-19 (les DÉPLACEMENTS des bêtes libres refaits, `BovinNavigation.cs` ; bêtes CHOISIES conduites à cheval ; tout passe par le lasso, corde visible `CordeMenee` ; le suivi sur la TRACE du joueur, en file ; recul quand il revient sur elle ; la marque au fer : `Marquage.md`) ; 2026-12-17 (une génisse est adulte en 10 min au lieu de 30, demandé par Benjamin ; taurillon 5 min) ; 2026-12-10 (rythme de la vente : une ponte par minute, 1 mois de bête = 2 min ; prix des adultes corrigés) ; 2026-12-07 (reproduction lancée par le joueur dans la colonne des actions, plus automatique ; une bête LIVRÉE à un client, `Bovin.Livrer` (CommandesBetes.md) : plus au joueur, ni sauvée ni comptée, ni licol ni lasso, reste dans l'enclos de livraison ; le van : la bête y va seule et sort à reculons ; écart au licol compté jusqu'au bout du corps ; la colonne des actions pour suivre et lâcher, plus de [G]) ; 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
+Relu le 2026-12-20 (les vrais modèles, la croissance par étapes, la marche et le virage, dans les prefabs du jeu ; plus aucune interaction avec une vache ou un taureau sans le lasso) ; 2026-12-19 (les DÉPLACEMENTS des bêtes libres refaits, `BovinNavigation.cs` ; bêtes CHOISIES conduites à cheval ; tout passe par le lasso, corde visible `CordeMenee` ; le suivi sur la TRACE du joueur, en file ; recul quand il revient sur elle ; la marque au fer : `Marquage.md`) ; 2026-12-17 (une génisse est adulte en 10 min au lieu de 30, demandé par Benjamin ; taurillon 5 min) ; 2026-12-10 (rythme de la vente : une ponte par minute, 1 mois de bête = 2 min ; prix des adultes corrigés) ; 2026-12-07 (reproduction lancée par le joueur dans la colonne des actions, plus automatique ; une bête LIVRÉE à un client, `Bovin.Livrer` (CommandesBetes.md) : plus au joueur, ni sauvée ni comptée, ni licol ni lasso, reste dans l'enclos de livraison ; le van : la bête y va seule et sort à reculons ; écart au licol compté jusqu'au bout du corps ; la colonne des actions pour suivre et lâcher, plus de [G]) ; 2026-11-17 (audit : `Joueur.Actuel` lu à l'usage par `Cervide` et `BeteSauvage`, véhicule détruit testé par la poule) ; avant : 2026-11-12 (fiche allégée : historique retiré).
 
 - Code : `Assets/Ranch/Scripts/Animaux/` (`Animal`, `Bovin`, `Veau`, `Poule`, `PouleAnimation`, `BeteSauvage`, `IApprivoisable`, `Detresse`, `SonsBetes`, `Cervide` ; `Bruits` : voir `Docs/Peur.md`).
 - Prefabs : `Prefabs/Animaux/` (Bovin, Vache, Taureau, Veau, Poule, TaureauNoir, Cerf, Biche, Wapiti). Ceux de `Prefabs/Decor` (VacheDecor, PouleDecor…) sont des maquettes sans script.
 - Le cheval a sa propre fiche (`Chevaux.md`, `Elevage.md`).
+
+## La croissance par étapes (2026-12-20, « fais la A » ; dans le jeu ; scène d'essai `Essais/Croissance.unity`)
+
+Les vrais modèles de Blender, un par âge. **Les cubes ont été remplacés dans les prefabs du jeu** (`Vache`, `Taureau`, `Bovin`, `VacheDecor`, `TaureauDecor` ; réglages gardés ; anciens dans
+`Sauvegardes/Avant-vrais-bovins_2026-12-20/`), et les icônes du marché refaites. `TaureauNoir` (sauvage, dans aucune scène) est encore en cubes.
+- `CroissanceBovin` (sur le prefab) : 4 corps (`Corps_*`), changement à 33, 67 et 100 % de `minutesCroissance`. La taille monte sans à-coup et vaut pile
+  celle du corps qui arrive. En jeu, le corps change hors de la vue de John (60 s d'attente au plus). Santé sous 50 : elle grandit moins vite (×0,25 au pire).
+  Poids : elle est plus étroite ou plus large ; la hauteur vient de l'âge, plus du poids (sinon un taureau de 750 kg ferait 2,60 m).
+- `CorpsBovin` (sur chaque corps) : mesure le déplacement de la bête et choisit arrêt, marche, course ou demi-tour, à la cadence qui garde les pieds au sol.
+- Hauteur au dos : vache 0,80 / 1,03 / 1,21 / 1,35 m ; taureau 0,84 / 1,09 / 1,32 / 1,52 m. Robe de la vache : numéro pair rousse, impair noire.
+- **Sauvegarde** : rien de plus, tout se déduit de l'âge, du poids et du numéro, déjà sauvés.
+- **Refaire depuis Blender** : `Bovins/Scripts/export_unity.py`, puis l'outil « Les bovins et leurs âges (depuis Blender) » (`ConstructeurBovins.cs`).
+  Balancement de la tête : `DOSE` et `CALME` dans `vache.py`. Les palettes sont linéaires dans Blender : l'export les convertit en sRGB.
+- **Marche** : chaque bête avance au rythme de ses pattes (`AllureNaturelle` = `CorpsBovin.PasNaturel` × `rythmeFlane`) : 0,45 à 0,85 m/s selon l'âge. Réglages : `rythmeFlane` (0,72, flâner),
+  `presse` (0,55, part ajoutée quand elle est pressée) sur `CroissanceBovin` ; `longueurPas` (1,3) sur `CorpsBovin`. La fuite et le troupeau mené à cheval gardent leur vitesse.
+- **Virage** (`CorpsBovinVirage.cs`) : la tête et le cou partent d'abord (`angleTete` 42°), le dos se courbe (`angleCorps` 14°), les hanches suivent ; les sabots posés restent plantés.
+  Tourne à 36°/s au plus en flânant (`virageDeMarche`). Calculé seulement si la bête est à l'image.
+- **Lasso, corde de la bête choisie, marque au fer, eau et foin** : placés sur la vraie peau, quel que soit l'âge (codé, pas encore essayé en jeu ; le van non plus).
+- Chaque corps a sa variante d'animations (`AnimatorOverrideController`), jamais le contrôleur commun : branché dessus, le petit taureau glissait sans bouger les pattes.
+- Tétines : sur les 4 âges de la vache (`tetines` dans `evolution_vache.py`) ; les mâles n'en ont pas.
 
 ## Animal : base commune (Bovin, Poule)
 
@@ -131,6 +151,7 @@ autres bêtes ne s'écartent qu'à `ecartAutresBetes` m (3) et ne s'échappent p
   (meuglement, petits coups de tête toutes les 1,4 à 2,2 s, `vitesseResistance` 1,2 m/s) et tire à l'opposé. L'écran secoue (`secousseLutte`), le regard est un peu tiré vers elle (`regardLutte`), la corde vibre. Chaque clic gauche la ramène d'un pas et l'affaiblit ; au 3e
   (`clicsPourCalmer`) elle cède. Sans un clic pendant 6 s (`secondesAvantFuite`), elle se LIBÈRE et s'en va (l'enjeu). Pendant la lutte, aucune colonne (clic droit : la lâcher) ; calmée, elle s'ouvre toute seule (`Interaction.ChoixDuLasso`). Les mains et la corde tirées : `LassoTraction.cs` (la main gauche empoigne la corde, à pied et en selle, sauf s'il regarde derrière ; ressort, onde ; `ressentiTraction` sur le lasso). Garder le clic ne fait rien de plus. Clic sans écart : elle vient d'un pas. Jamais sur une bête choisie.
 - **Il agite les mains** (2026-12-20, `Joueur/CorpsJoueurAgite.cs`, VALIDÉ) : à pied, tant qu'il pousse des bêtes choisies en les regardant, les deux mains montent et battent l'air (le lasso roulé dans la droite). Un geste seulement. En selle : la droite seule, plus large (`ampleurEnSelle`), la gauche au pommeau.
+- **La corde RETIENT John à pied, elle ne le déplace plus** (2026-12-20, « ça m'a tiré vers la bête, ça pose problème ») : ni les coups de la bête, ni une corde déjà à bout ne bougent ses pieds ; seuls les mains, le regard et l'écran tirent.
 - **La corde retient John, à pied** (2026-12-20, `Joueur/CordeTendue.cs`, « c'est sympa ») : 7,5 m au plus jusqu'au cou de la bête au lasso ou de la 1re qui suit (`longueurCordeAPied`), les derniers 0,5 m freinent
   (`souplesseCorde`) ; à-coup du regard et de la main, corde droite qui vibre. Prise de plus loin : elle raccourcit à mesure que la bête approche. Journal : « CORDE TENDUE » dans `troupeau.txt`.
   **À cheval** (`RetenirCheval`, appelé par `Cheval.Bouger`) : la distance de prise + `resteCordeEnSelle` (8 m), 16 m au plus ; les 2 derniers freinent le cheval jusqu'à l'arrêt, il peut tourner et revenir.

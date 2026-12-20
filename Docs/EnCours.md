@@ -2,6 +2,34 @@
 
 Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un point validé en jeu sort, tâche finie = liste vidée.
 
+## Du veau au taureau, dans Blender (2026-12-20)
+
+1. « importer vraiment le mesh réel du taureau » : il est déjà dans `Bovins/Taureau.blend` ; dans le jeu, à l'essai seulement (point 11)
+2. « une évolution entre le veau et le taureau, cohérente » : 4 âges côte à côte (veau, jeune, presque adulte, taureau) : fait, à valider
+3. « j'ai mon mesh de veau dans les fichiers du jeu » : pas trouvé ; veau fait à partir du taureau et de ses 4 images
+4. relier la croissance à la santé : fait dans l'essai (la vache négligée), à valider
+5. « que les animations soient de la même frame » que les chevaux : taureau et 4 âges passés de 24 à 30 images par seconde, même mouvement : fait
+6. « teste la hauteur en comparant un caractère du jeu » : John et le cheval à côté, hauteur écrite dessous : fait, tailles à valider
+7. « améliorer les petites cornes sur le deuxième veau », leur contour : refaites (jeune et presque adulte) : fait, à valider
+8. « range les fichiers » : vache dans `Animals/Bovins`, deux remorques et camion-citerne dans `Vehicules/source`, 4 images dans `Bovins/References/Vache` : fait
+9. la vache, dans l'ordre : topologie, rig, robe, animations
+   - pis et museau refaits : « beaucoup mieux, j'aime bien »
+   - ventre arrondi, creux des côtés, rig avec tétines : « vraiment pas mal »
+   - tête, cou et tétines plus souples : « j'aime beaucoup »
+   - la même chose « sur le taureau » : fait sur le taureau adulte (« merci beaucoup »), puis « à toutes les bêtes » : veau, jeune, presque adulte : fait, à valider
+   - « une robe qui se différencie du taureau » : rousse et noire, « on va garder les deux robes »
+   - « améliorer le contour des yeux de la vache marron » : fait, à valider
+   - « une petite vache, et qu'on voit l'évolution de la vache » : 4 âges (petite vache, génisse, jeune vache, adulte), dans les deux robes : fait, à valider
+10. le cheval : « laisse-le comme ça, c'est très bien »
+11. « fais la A » (croissance par étapes) « et après montre-moi l'évolution » : scène d'essai, TOUT LANCER « la croissance des bêtes » : fait, à essayer
+12. « les couleurs, c'est très foncé, il faut que ça soit un peu comme Blender » : corrigé, à revoir
+13. « son cou, ça se balance trop, c'est pas du tout naturel » (marche, etc.) : calmé sur les 8 âges, à revoir
+14. « elle marche trop vite, c'est pas naturel » : vitesse réglée sur les pattes : fait (« niquel »)
+15. « quand elle tourne, il n'y a pas d'orientation » : tête, cou, puis corps, sabots plantés : fait (« niquel »)
+16. « changer tous les prototypes, les supprimer et mettre les nouveaux » : fait ; à essayer en jeu : lasso, corde, marque au fer, van, boire et manger
+17. « les veaux n'ont pas de tétines » : fait sur les petites femelles
+Prochaine session : **le lasso** modélisé, « un truc réaliste » ; ensuite **les textures des remorques** (`Vehicules/source`).
+
 ## Du pâturage à la remorque, à pied et à cheval : VALIDÉ en jeu le 2026-12-20 (« c'est parfait, il y a tout qui marche »)
 
 Reste, pour plus tard :
@@ -10,7 +38,27 @@ Reste, pour plus tard :
 
 Codés avant, à essayer : [E] → « Lâcher le lasso » ; corde au-dessus de la tête ; montée une par une au van ; fenêtre en 3 onglets.
 Plus tard : la bête qui suit « reste en face de moi ».
-**À LUI REDIRE quand la boucle est finie** (2026-12-20, « il faudra que tu me le redises une fois fini, ce qu'on fait du lasso ») : John a-t-il un lasso dès le départ ? Sans lui, aucune bête ne se déplace ; 120 $ en boutique, rien ne le donne au début. Mon conseil : l'offrir, comme le fer.
+**Ouvert, à voir avec la progression** (2026-12-20, « j'ai pas de réponse à donner, on verra le moment voulu ») ; ne rien coder avant :
+- le lasso : John l'a-t-il dès le départ ? (aujourd'hui : non, et sans lui aucune bête ne se déplace) ; 120 $, « un peu excessif, il faudrait peut-être diminuer le prix »
+- les pâturages : « voir comment ils s'adaptent sur les terrains », « comme le problème avec le pâturage et les poulaillers dans le pâturage niveau 1 » : « il faudra qu'on y travaille »
+
+## Le déchargement chez l'acheteur (2026-12-20)
+
+Liste confirmée (« il y a tout »). Codé, à essayer chez Sam (bouton « DÉCHARGER CHEZ SAM ») ; les autres commerçants s'il aime.
+1. « on se gare devant la porte » de l'enclos du commerçant
+2. « ensuite on descend la porte de la remorque » : le joueur, jamais toute seule
+3. « c'est au joueur d'appuyer sur son bouton et faire descendre toutes les bêtes »
+4. « automatiquement, les bêtes, elles vont dans l'enclos »
+5. faire descendre UNE bête choisie, toutes, ou les deux : « je sais pas trop » : les deux
+6. « pour le commerçant, ouais, on peut tester » : il regarde passer les bêtes une par une, referme, vient payer
+7. aucun son ajouté
+Après son essai (« c'est bien, mais sans plus ») :
+8. « que les barrières puissent s'ouvrir une fois qu'on est proche d'elles » : codé, à essayer
+9. une fois payé, « il faudrait pas que le dialogue autre chose s'affiche » : codé, à essayer
+10. « on livre les bêtes et ensuite comment elles vont au commerce » : Sam les emmène derrière sa boutique, puis remplit sa vitrine (« c'est pas mal ») : essayé
+11. « la navigation plus intelligente, il fait un grand détour » : portillon à l'arrière de l'enclos, en face de la porte : codé, à essayer
+13. le radar de recul « sonne alors qu'il n'y a aucun obstacle derrière » : codé, à essayer
+12. « que le joueur ne puisse pas rentrer » dans l'arrière-boutique : codé, à essayer
 
 ## La négociation avec un commerçant, en jeu (2026-12-16)
 

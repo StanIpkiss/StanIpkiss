@@ -186,7 +186,7 @@ namespace Ranch
         // Minutes avant la naissance du veau (0 = pas pleine).
         public float MinutesAvantNaissance => gestationRestante;
         // Minutes avant qu'un veau devienne adulte (0 = adulte). Son âge avance sur l'horloge de son pâturage, comme la gestation.
-        public float MinutesAvantAdulte => Mathf.Max(0f, MinutesCroissance - ageMinutes);
+        public float MinutesAvantAdulte => Mathf.Max(0f, MinutesCroissance - ageMinutes) / RythmeCroissance;
 
         // Son poids dans tant de minutes si elle mange à sa faim ce qu'elle mange en ce moment (l'herbe, sinon) : le même calcul que Manger et PoidsPris, en
         // continu (2026-12-17, les poids minimum des commerçants). Sans pâturage, elle ne mange pas : son poids d'aujourd'hui.
@@ -234,6 +234,7 @@ namespace Ranch
         {
             base.Awake();
             sauvage = GetComponent<BeteSauvage>();
+            croissance = GetComponent<CroissanceBovin>();
         }
 
         // Maîtrisée au lasso : elle devient une bête du ranch (le pâturage le plus proche la compte), menée au bout de
@@ -362,6 +363,7 @@ namespace Ranch
         {
             if (marque != 0) return;
             marque = cote >= 0 ? 1 : -1;
+            if (croissance && !CorpsVivant) return;   // (au chargement : posée dès que son corps est là, ModeleChange)
             MarqueFer.Poser(this, marque, chaude);
         }
 
@@ -474,6 +476,14 @@ namespace Ranch
         {
             SeRedresser();
             EcarterToutes();   // (2026-12-19) chacune sa place, une fois par image (BovinEspace)
+            // (2026-12-20) vendue : le commerçant l'emmène (BovinConvoi)
+            if (convoi)
+            {
+                SuivreLeConvoi();
+                AnimerTeteEtQueue();
+                AjusterTaille();
+                return;
+            }
             // Sauvage : BeteSauvage la mène ; ni besoins, ni pâturage.
             if (Sauvage)
             {
@@ -1289,6 +1299,12 @@ namespace Ranch
 
         void MesurerBouts()
         {
+            if (croissance && croissance.Corps)
+            {
+                boutAvant = croissance.Corps.Avant * croissance.Corps.transform.localScale.z;
+                boutArriere = croissance.Corps.Arriere * croissance.Corps.transform.localScale.z;
+                return;
+            }
             boutAvant = 0f;
             boutArriere = 0f;
             var versLocal = transform.worldToLocalMatrix;
@@ -1619,7 +1635,7 @@ namespace Ranch
         public EnclosVente VaDansEnclos => activite == Activite.VersEnclos ? enclosVise : null;
         public Vector3 PlaceDansEnclos => pointsEnclos.Count > 0 ? pointsEnclos[pointsEnclos.Count - 1] : transform.position;
 
-        // « quai » : elle descend d'une remorque à quai, elle est déjà devant la barrière ouverte : tout droit dedans.
+        // « quai » : elle descend d'une remorque garée devant la barrière ouverte : elle y va, puis tout droit dedans.
         public void AllerDansEnclos(EnclosVente enclos, QuaiLivraison quai = null)
         {
             if (!enclos) return;
@@ -1633,11 +1649,7 @@ namespace Ranch
             pointEntree = enclos.CheminVers(transform.position, enclos.PlaceLibre(this), pointsEnclos);
             if (quai)
             {
-                Vector3 place = pointsEnclos[pointsEnclos.Count - 1];
-                pointsEnclos.Clear();
-                if (!enclos.Contient(transform.position)) pointsEnclos.Add(quai.Entree);
-                pointsEnclos.Add(place);
-                pointEntree = 0;
+                pointEntree = quai.CheminVers(transform.position, pointsEnclos[pointsEnclos.Count - 1], pointsEnclos);
             }
             pointEnclos = 0;
             sansCorps = false;
@@ -1723,7 +1735,7 @@ namespace Ranch
             sante = Mathf.Clamp(sante + SanteGagnee(minutes, reglages.seuilBienNourri, reglages.gainSanteParMinute,
                 reglages.perteSante, reglages.secondesPerteUneJaugeVide, reglages.secondesPerteDeuxJaugesVides), Immortelles ? 1f : 0f, 100f);
 
-            ageMinutes += minutes;
+            ageMinutes += minutes * RythmeCroissance;
             SuivreJauges(minutes);
         }
 
@@ -2423,6 +2435,7 @@ namespace Ranch
         // Racine carrée pour rester lisible sans que les gros bœufs deviennent des géants.
         void AjusterTaille()
         {
+            if (croissance) { croissance.Suivre(this); return; }   // (les vrais modèles, un par âge : CroissanceBovin)
             float reference = Mathf.Max(1f, PoidsDepart);
             Vector3 taille = Vector3.one * Mathf.Sqrt(Mathf.Max(poids, 1f) / reference);
             // Rien à réécrire si la taille n'a pas changé (évite de prévenir le Transform et ses enfants pour rien) ; on compare à la

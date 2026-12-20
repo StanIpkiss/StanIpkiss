@@ -83,6 +83,11 @@ Utilisable à pied et à cheval (`[DefaultExecutionOrder(100)]` : après Cheval)
   sortir le lasso.
 - **Le cheval peut tenir la corde** (`CordeDeSelle`, voir `Education.md`) : viser la selle et y poser la corde ; le lasso quitte l'inventaire, la bête reste au cheval ; `Attachee`, `Rattacher`.
 - Dessin : deux LineRenderer (boucle 36 points, corde 64). En l'air, forme calculée (goutte pincée, irrégularités, ondulation). Au sol : `CordeSimulee` (Verlet : gravité, frottement, raideur de la boucle, pas d'étirement, dégagement par `Physics.ComputePenetration` avec une sonde « SondeCorde » en trigger, couche Ignore Raycast). `CordeSimulee.FixerFin(position)` tient le dernier point (tuyau d'arrosage, longe).
+- **Le son de la corde** (`LassoSon`, 2026-12-20, VALIDÉ) : calé sur `LassoTraction`. Coup de la bête = `Bete_…` (tenu 0,5 s), clic de John = `John_…` (0,32 s), corde au
+  bout = `Bete_…` tant qu'il force ; il s'éteint avec le geste, rien quand la corde pend. Entièrement en 3D : John tire = à sa main ; la bête tire = sur la corde, vers elle (2,5 m au plus). Réglage `volumeCorde` (prefab Lasso). Pas sur une bête sauvage ni un cheval.
+  Morceaux dans `Resources/Sons/Lasso`, tous de « Rope Tightening » (EugeneEverett, CC0, https://freesound.org/people/EugeneEverett/sounds/596513/), coupés
+  dans l'extrait MP3 ; à refaire depuis l'original : `python -I Tools/Son/decouper.py <original> Assets/Ranch/Resources/Sons/Lasso Bete_01:0.96:1.1
+  Bete_02:5.86:1.15 Bete_03:10.66:1.2 Bete_04:11.92:1.2 Bete_05:17.34:1.2 John_01:8.80:0.75 John_02:12.46:0.75 John_03:14.48:0.75 John_04:19.68:0.75`.
 - `ICibleLasso` : `Nom`, `transform`, `PeutEtreAttrapee`, `Attraper(mains, lasso)`, `TenueAuLasso(mains, lasso)`, `EnleverLeLasso(mains)`. Implémenté par `Bovin` (libre, pas sauvage) et `BeteSauvage`.
 - Prix `prixLasso` ; magasin de matériel ; modèle des lassos achetés = `Lasso.Tous[0]`.
 

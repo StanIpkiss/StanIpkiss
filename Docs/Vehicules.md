@@ -68,8 +68,8 @@ Benjamin : « on ne voit rien quand on recule, pourquoi pas mettre un radar de r
 - Tout `VehiculeAMoteur` conduit par le joueur (pas le quad) : dès qu'il recule, l'arrière (de la remorque si elle est accrochée) en bas de
   l'écran, en miroir ; l'image reste à l'arrêt, disparaît en repartant en avant ou en descendant.
 - Lignes au sol (`LignesRecul`) : largeur de l'arrière, 1 m rouge, 3 m orange, 6 m vert. Elles vont tout droit (pas la trajectoire braquée).
-- Radar : 8 m, bips de plus en plus rapprochés (muet à l'arrêt) et 8 barres. Devant un quai (`QuaiLivraison.Vise`), il compte la distance qui reste
-  avant d'être à quai ; à quai : cadre vert, deux notes.
+- Radar : 8 m, bips de plus en plus rapprochés (muet à l'arrêt) et 8 barres. Seulement pour un vrai obstacle (2026-12-20 : il
+  sonnait aussi pour la zone du quai) ; bien garé devant un enclos (`Remorque.Quai`) : cadre vert, sans son.
 - Réglages sur le prefab du véhicule : `cameraDeRecul`, `volumeRadar`. Coût : une 2e vue en 640 × 344, 30 images/s, sans ombres.
 
 ## Les roues sur la route (`RouesAuSol`, 2026-11-16)
@@ -142,7 +142,7 @@ de suite). Même façon que Stanley dans le tutoriel (`EtapeEnCamionnette`, pas 
     **seule** (`Bovin.EntrerDansVan`) : au pied de la rampe dans l'axe de sa place (avec son corps, en contournant le van ; bloquée,
     elle passe sans corps), se tourne vers le van, monte (`vitesseMontee` 1,8 m/s, 1,1 avant le 2026-12-17, penchée selon la pente sous ses pattes avant et
     arrière : `HauteurSol`), et s'arrête le museau derrière l'avant (`avantInterieur`). Les mains du joueur sont libres dès l'ordre.
-  - **À quai** (`QuaiLivraison`, 2026-12-17, à l'essai ; voir `NegociationBoucherie.md`) : les bêtes descendent droit dans l'enclos, on n'y monte pas.
+  - **À quai** (`QuaiLivraison`, 2026-12-17, à l'essai ; voir `NegociationBoucherie.md`) : les bêtes descendent une par une et vont seules dans l'enclos, on n'y monte pas.
   - **Remorque pleine** (2026-12-19) : l'action reste toujours affichée, grisée, avec « (remorque pleine) » : choisir une bête au lasso, la faire monter au bouton, y mener un cheval.
   - **Remorque trop loin** (2026-12-19) : à plus de `distanceMaxRemorque` (25 m) d'une barrière du pâturage, on ne peut pas choisir de bête à cheval (`Animaux.md`).
   - **Une bête, à pied** (2026-12-19) : comme à cheval : [E] « Choisir cette bête », puis poussée à 2,5 m de la rampe ouverte, elle monte (`FaireMonterChoisies`, `Animaux.md`). Une par une.
@@ -162,7 +162,7 @@ de suite). Même façon que Stanley dans le tutoriel (`EtapeEnCamionnette`, pas 
     qu'on choisit » ; `RemorqueDescente.cs`) : le bouton, [E] : « Faire descendre toutes les bêtes » (l'arrière d'abord ; elles suivent
     toutes le joueur, en dégageant la rampe : `Bovin.DegagerLaRampe`) et chaque bête par son nom et
     son poids (cerne jaune sous elle ; elle suit le joueur), même si d'autres le suivent déjà. Celles qui sont derrière elle sortent, puis remontent seules.
-    La porte s'ouvre toute seule.
+    La porte : c'est le joueur qui l'ouvre (2026-12-20) ; fermée, les lignes sont grisées.
   - **La sortir** en la visant : [E] sur elle, « Faire sortir X » (pareil) : elle **recule** le long du
     même axe (`vitesseRecul` 1,3 m/s ; 0,7 avant le 2026-12-17) jusqu'au sol derrière la rampe, sa place se libère, puis elle suit le joueur.
   - Les chevaux et les voleurs des Hill (`ChargerParPnj`) y sont encore **posés** (comme avant). Sans `porte` (ancienne remorque) :

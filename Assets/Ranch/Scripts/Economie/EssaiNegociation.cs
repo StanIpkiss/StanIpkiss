@@ -131,14 +131,15 @@ namespace Ranch
         }
 
         // Le pick-up et sa remorque (ou le camion) dans l'allée du quai, à 8 m, droits ; John à côté de sa portière.
-        public void AllerAuQuai()
+        public void AllerAuQuai() => AllerAuQuai(8f);
+        void AllerAuQuai(float distance)
         {
             var v = Tracteur;
             var r = Remorque;
             var quai = commercant.Enclos ? commercant.Enclos.GetComponentInChildren<QuaiLivraison>() : null;
             if (!r || !quai) return;
             r.Redresser();
-            Vector3 dehors = quai.transform.forward, p = quai.transform.position + dehors * (8f + r.LongueurDerriere);
+            Vector3 dehors = quai.transform.forward, p = quai.transform.position + dehors * (distance + r.LongueurDerriere);
             p.y = v.transform.position.y + 0.05f;
             var corps = v.GetComponent<CharacterController>();
             if (corps) corps.enabled = false;
@@ -147,6 +148,47 @@ namespace Ranch
             r.Redresser();
             ACoteDe(v);
             NegociationCommercant.Noter($"essai : {v.Nom} et {r.name} dans l'allée du quai de {commercant.Nom}");
+        }
+
+        // DÉCHARGER CHEZ SAM (2026-12-20) : 4 bêtes promises, déjà dans la remorque de 4 places ; le pick-up dans l'allée, l'arrière à 17 m de l'enclos ; John à sa portière.
+        public void EssaiDechargement() => StartCoroutine(PreparerDechargement());
+
+        System.Collections.IEnumerator PreparerDechargement()
+        {
+            var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
+            if (!mains || mains.Vehicule) { Debug.LogWarning("Ranch : descends du véhicule pour cet essai."); yield break; }
+            Remorque van = null;
+            foreach (var r in remorques) if (r && r.EstUnVan && !r.Camion && (!van || r.PlacesBetes == 4)) van = r;
+            if (commercants.Length > 0) Choisir(commercants[0]);
+            if (!van || !pickUp || !paturage || !commercant || !commercant.Enclos || !commercant.Enclos.GetComponentInChildren<QuaiLivraison>())
+            {
+                Debug.LogWarning("Ranch : il manque le van, le pick-up, le pâturage ou l'enclos du commerçant pour cet essai.");
+                yield break;
+            }
+            ChangerRemorque(van);
+            AllerAuQuai(17f);
+            var nouvelles = new List<Bovin>();
+            for (int i = van.PlacesLibres; i > 0; i--) nouvelles.Add(Creer(0f, commercant.PoidsMin + Random.Range(5f, 40f)));
+            yield return null;
+            yield return null;
+            foreach (var b in nouvelles) if (b && !van.ChargerParPnj(b)) Debug.LogWarning($"Ranch : {b.Nom} n'a pas trouvé de place dans {van.name}.");
+            commercant.EssaiVente(van.NombreBetes, 900);
+            NegociationCommercant.Noter($"===== ESSAI DU DÉCHARGEMENT : {van.NombreBetes} bêtes dans {van.name}, chez {commercant.Nom} =====");
+        }
+
+        // Où en est le déchargement, en clair (la fenêtre).
+        public string EtatDechargement
+        {
+            get
+            {
+                var c = commercant;
+                var quai = c && c.Enclos ? c.Enclos.GetComponentInChildren<QuaiLivraison>() : null;
+                var r = Remorque;
+                if (!quai || !r) return "";
+                string etape = c.ALivrer == null ? (c.Vitrine && c.Vitrine.EtatSam.Length > 0 ? $"payé ; {c.Nom} {c.Vitrine.EtatSam}" : "payé, ou aucune vente promise") : c.CompteBon ? "le compte est bon : il referme et vient te payer (descends du véhicule)"
+                    : r.EnDescente ? "les bêtes descendent" : quai.Remorque != r ? "recule devant l'enclos (12 m ou moins)" : !r.PorteOuverte ? "bien garé : ouvre la porte de la remorque" : "porte ouverte : le bouton rouge";
+                return $"{etape}\nBarrière {(quai.Ouverte ? "ouverte" : "fermée")} · comptées : {c.Comptees}{(c.ALivrer != null ? $" / {c.ALivrer.offre.nombre}" : "")}";
+            }
         }
 
         // Tes bêtes prêtes pour le commerçant choisi (les plus légères d'abord), dedans tout de suite, sans les mener une par une : pour juger la route et le déchargement.

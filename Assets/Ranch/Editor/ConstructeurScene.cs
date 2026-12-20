@@ -1157,73 +1157,11 @@ namespace Ranch.Editeur
 
         // ───────────────────────────── Bœufs ─────────────────────────────
 
-        // Le bœuf (prefab Animaux/Bovin, créé une fois, jamais écrasé) et ses photos pour le marché,
-        // prises sur le prefab (avec tes réglages).
+        // Les bêtes (prefabs Animaux/Vache, Taureau et Bovin) et leurs photos pour le marché : ConstructeurBovins, depuis les modèles de Blender.
         static Bovin ConstruirePrefabBovin(Materiaux m, ReglagesRanch reglages)
         {
-            var prefab = PrefabModele("Bovin", () => ConstruireModeleBovin(m, reglages), DossierAnimaux);
-            PhotographierBetes(prefab, reglages);
-            return prefab.GetComponent<Bovin>();
-        }
-
-        static Transform ConstruireModeleBovin(Materiaux m, ReglagesRanch reglages)
-        {
-            // Pivot au sol (entre les pattes) : l'échelle liée au poids ne fait
-            // pas s'enfoncer la bête dans le sol.
-            var racine = new GameObject("Bovin");
-            var t = racine.transform;
-
-            var corps = Bloc(PrimitiveType.Cube, "Corps", t, new Vector3(0f, 1f, 0f), new Vector3(0.9f, 0.8f, 1.7f), m.robe, false);
-            foreach (var (x, z) in new[] { (-0.3f, 0.6f), (0.3f, 0.6f), (-0.3f, -0.6f), (0.3f, -0.6f) })
-                Bloc(PrimitiveType.Cube, "Patte", t, new Vector3(x, 0.3f, z), new Vector3(0.2f, 0.6f, 0.2f), m.pattes, false);
-
-            // La queue pend d'un pivot en haut de la croupe, pour pouvoir remuer.
-            var queue = Vide("Queue", t, new Vector3(0f, 1.3f, -0.86f));
-            Bloc(PrimitiveType.Cube, "Tige", queue, new Vector3(0f, -0.3f, 0f), new Vector3(0.06f, 0.6f, 0.06f), m.pattes, false);
-            Bloc(PrimitiveType.Cube, "Touffe", queue, new Vector3(0f, -0.62f, 0f), new Vector3(0.11f, 0.14f, 0.11f), m.pattes, false);
-
-            // La tête est un pivot vide : on la fait pivoter pour « boire » et « brouter ».
-            var tete = Vide("Tete", t, new Vector3(0f, 1.2f, 0.8f));
-            var crane = Bloc(PrimitiveType.Cube, "Crane", tete, new Vector3(0f, 0.05f, 0.3f), new Vector3(0.5f, 0.5f, 0.6f), m.robe, false);
-            Bloc(PrimitiveType.Cube, "Museau", tete, new Vector3(0f, -0.08f, 0.62f), new Vector3(0.42f, 0.3f, 0.12f), m.museau, false);
-            var corneG = Bloc(PrimitiveType.Cube, "CorneGauche", tete, new Vector3(-0.35f, 0.25f, 0.2f), new Vector3(0.3f, 0.08f, 0.08f), m.cornes, false);
-            var corneD = Bloc(PrimitiveType.Cube, "CorneDroite", tete, new Vector3(0.35f, 0.25f, 0.2f), new Vector3(0.3f, 0.08f, 0.08f), m.cornes, false);
-            // Pis rose sous le ventre : distingue la vache du taureau (qui, lui, a des cornes).
-            var pis = Bloc(PrimitiveType.Cube, "Pis", t, new Vector3(0f, 0.55f, -0.45f), new Vector3(0.3f, 0.15f, 0.3f), m.museau, false);
-
-            // Un corps qui bute sur les clôtures (comme le joueur) ; il sert aussi à viser la bête.
-            var corpsPhysique = racine.AddComponent<CharacterController>();
-            corpsPhysique.radius = 0.5f;
-            corpsPhysique.height = 1.4f;
-            corpsPhysique.center = new Vector3(0f, 0.75f, 0.1f);
-            // Pas de marche à gravir ni de pente : une bête ne peut pas monter sur une autre.
-            corpsPhysique.stepOffset = 0f;
-            corpsPhysique.slopeLimit = 5f;
-            corpsPhysique.skinWidth = 0.05f;
-            // Les bêtes marchent lentement : à haute fréquence d'images, leurs pas passeraient sous le seuil par défaut et seraient ignorés.
-            corpsPhysique.minMoveDistance = 0f;
-
-            var bovin = racine.AddComponent<Bovin>();
-            // Peut être sauvage (case « Sauvage », décochée : une bête du ranch).
-            racine.AddComponent<BeteSauvage>();
-            Lier(bovin, "reglages", reglages);
-            Lier(bovin, "tete", tete);
-            Lier(bovin, "queue", queue);
-            Lier(bovin, "pis", pis);
-            Regler(bovin, "cornes", p =>
-            {
-                p.arraySize = 2;
-                p.GetArrayElementAtIndex(0).objectReferenceValue = corneG;
-                p.GetArrayElementAtIndex(1).objectReferenceValue = corneD;
-            });
-            Regler(bovin, "rendusRobe", p =>
-            {
-                p.arraySize = 2;
-                p.GetArrayElementAtIndex(0).objectReferenceValue = corps.GetComponent<Renderer>();
-                p.GetArrayElementAtIndex(1).objectReferenceValue = crane.GetComponent<Renderer>();
-            });
-
-            return t;
+            ConstruireBovins();
+            return TrouverPrefab("Bovin").GetComponent<Bovin>();
         }
 
         static Bovin[] PlacerBovins(Bovin modele, Paturage paturage)
