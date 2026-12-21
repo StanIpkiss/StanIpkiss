@@ -1,6 +1,6 @@
 # La vision du jeu
 
-Relu le 2026-12-21 (création, réponses de Benjamin ; Vendre devient un pilier). **Seul ce fichier fait foi pour la vision d'ensemble.** Une fiche de système
+Relu le 2026-12-21 (création, réponses de Benjamin ; Vendre devient un pilier ; cœur confirmé). **Seul ce fichier fait foi pour la vision d'ensemble.** Une fiche de système
 qui le contredit est en retard : c'est ce fichier qui a raison. Une décision qui touche le jeu entier s'écrit ici, avec sa date ;
 le détail d'un système reste dans sa fiche. Une question ouverte s'écrit comme telle, jamais comme une décision.
 
@@ -32,8 +32,8 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
 
 ## Le cœur et le but
 
-- **Ce que le joueur fait le plus souvent** : s'occuper de ses bêtes, élever et dresser (validé le 2026-12-01). À confirmer :
-  toujours vrai après la boucle du trailer.
+- **Ce que le joueur fait le plus souvent** : s'occuper de ses bêtes, élever et dresser (validé le 2026-12-01, confirmé
+  le 2026-12-21 après la boucle du trailer).
 - **Le but d'une partie** : contrôler Beckwood (validé le 2026-12-01).
 
 ## Le contexte
@@ -50,7 +50,6 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
 
 ## Questions ouvertes
 
-- Le cœur « élever et dresser » tient-il toujours ?
 - Ce que les Hill font concrètement contre le joueur, et comment il se protège d'eux.
 - La coop.
 
