@@ -75,6 +75,7 @@ Le joueur a un corps visible (modèle animé, voir `Docs/Joueur.md` « Corps du 
 
 - **Tout nouveau texte visible** (dialogue, objectif, menu, bouton, message, bilan) s'écrit en français, passe par `Langue.T` à l'affichage, et **sa traduction s'ajoute à `Resources/Traductions/anglais.txt` dans le même travail**. Une langue de plus plus tard : une table de plus, sans toucher au code.
 - **Attention aux modèles à trous** : un modèle trop court (`{0} sur {1}`) s'applique à n'importe quelle phrase qui contient ces mots. Un modèle garde assez de texte fixe pour ne tomber que sur sa phrase.
+- **Vérifier** : `/verifier-traductions` (agent `traductions`) avant un trailer ou une version Steam, ou après beaucoup de textes ajoutés.
 
 ## Les polices du projet (règle du 2026-11-05)
 
