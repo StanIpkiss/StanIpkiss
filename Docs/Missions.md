@@ -2,6 +2,9 @@
 
 Relu le 2026-11-14 (création : conception, rien de codé). Ne noter ici que ce que Benjamin valide.
 
+> **2026-12-21 : dépassé en partie par `Vision.md`** : ce n'est pas un jeu fait de plein de missions ; John, Stanley et la dette
+> sont un contexte. Les missions ci-dessous restent des mécaniques ponctuelles.
+
 ## Validé (2026-11-14)
 
 - **Pas d'histoire** : le jeu est fait de **missions** (écrites) et de leurs **conséquences** ; le joueur grandit à son rythme
