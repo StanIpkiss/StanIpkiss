@@ -146,6 +146,8 @@ namespace Ranch
             if (stanley && !stanleyMarche && !StanleyAssis) RegarderJohn(120f);
             // La mission = un OBJECTIF (2026-11-17, Benjamin : « les missions avec le système de mission actuel, niveau UI ») : la phrase à
             // gauche avec sa case (Objectifs), cochée quand l'étape est finie ; la boussole ne montre plus que la flèche.
+            // Ancienne mission de la couvaison encore posée dans la scène, avec sa touche (règle « aucun texte d'aide », retirée le 2026-12-21).
+            if (mission == "Faire éclore un œuf : nid vide [E]") mission = "Faire éclore un œuf";
             string texte = string.IsNullOrWhiteSpace(mission) ? Mission : mission;
             MontrerObjectif(texte);
             if (BoussoleVisible) Boussole.Viser(But);

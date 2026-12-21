@@ -1,6 +1,6 @@
 # Tutoriel : John chez son père Stanley, puis la suite dans la carte principale
 
-Relu le 2026-11-17 (audit : Stanley assis remis à zéro à chaque scène, [F9] mangeoire sans sac, départ de Walt avant la sauvegarde ;
+Relu le 2026-12-21 (mission de la couvaison : « Faire éclore un œuf », sans touche ; l'ancienne valeur de la scène est remplacée au vol par `EtapeAvecStanley`) ; 2026-11-17 (audit : Stanley assis remis à zéro à chaque scène, [F9] mangeoire sans sac, départ de Walt avant la sauvegarde ;
 puis journal de la zone derrière `journalDebug`) ; avant : 2026-11-12.
 
 - Scripts du jeu : `Assets/Ranch/Scripts/Tutoriel/`. Histoire : mémoire « Histoire et tutoriel ».

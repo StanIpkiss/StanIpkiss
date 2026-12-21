@@ -26,9 +26,7 @@ namespace Ranch.Editeur
             var titre = FabriqueUI.Texte(panneau.transform, "Titre", "", 28, TextAnchor.MiddleCenter, Color.white);
             titre.fontStyle = FontStyles.Bold;
             FabriqueUI.Placer(titre.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(900f, 40f));
-            var aide = FabriqueUI.Texte(panneau.transform, "Aide", "Clic : voir un produit · Molette : défiler · [E] ou Échap : fermer",
-                18, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.75f));
-            FabriqueUI.Placer(aide.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(900f, 24f));
+            // Pas de ligne d'aide (règle « aucun texte d'aide à l'écran », retirée le 2026-12-21).
 
             // La liste qui défile (molette ou barre à droite).
             var zoneListe = FabriqueUI.Panneau(panneau.transform, "Liste", FondZone);
@@ -166,8 +164,7 @@ namespace Ranch.Editeur
             var titre = FabriqueUI.Texte(panneau.transform, "Titre", "", 28, TextAnchor.MiddleCenter, Color.white);
             titre.fontStyle = FontStyles.Bold;
             FabriqueUI.Placer(titre.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(520f, 40f));
-            var aide = FabriqueUI.Texte(panneau.transform, "Aide", "[E] ou Échap : fermer", 18, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.75f));
-            FabriqueUI.Placer(aide.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(520f, 24f));
+            // Pas de ligne d'aide (règle « aucun texte d'aide à l'écran », retirée le 2026-12-21).
             var fiche = FabriqueUI.Panneau(panneau.transform, "Fiche", FondZone);
             FabriqueUI.Placer(fiche.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(520f, 510f));
             var f = fiche.transform;
