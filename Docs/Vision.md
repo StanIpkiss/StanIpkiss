@@ -1,6 +1,6 @@
 # La vision du jeu
 
-Relu le 2026-12-21 (création, réponses de Benjamin). **Seul ce fichier fait foi pour la vision d'ensemble.** Une fiche de système
+Relu le 2026-12-21 (création, réponses de Benjamin ; Vendre devient un pilier). **Seul ce fichier fait foi pour la vision d'ensemble.** Une fiche de système
 qui le contredit est en retard : c'est ce fichier qui a raison. Une décision qui touche le jeu entier s'écrit ici, avec sa date ;
 le détail d'un système reste dans sa fiche. Une question ouverte s'écrit comme telle, jamais comme une décision.
 
@@ -24,10 +24,11 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
 
 1. **Construire** : partir de rien (le petit ranch de Stanley), élever, agrandir (un terrain plus grand, placer beaucoup de choses),
    embaucher, **automatiser**. Plus on a, plus on est une cible.
-2. **Protéger** : son troupeau, ses biens, ses gens, contre ceux qui veulent les prendre.
+2. **Vendre** : écouler ce qu'on produit (bêtes, chevaux dressés, œufs, commerces) ; vendre doit demander des décisions et pouvoir
+   être risqué, pas un simple clic (Benjamin, 2026-12-03 : « il faut qu'il y ait du jeu »). Pilier à part (Benjamin, 2026-12-21).
+3. **Protéger** : son troupeau, ses biens, ses gens, contre ceux qui veulent les prendre.
 
 - **Corrompre n'est plus un pilier** (Benjamin, 2026-12-21).
-- À confirmer : **Vendre** devient-il un pilier à part, ou fait-il partie de Construire ?
 
 ## Le cœur et le but
 
@@ -49,7 +50,6 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
 
 ## Questions ouvertes
 
-- Vendre : pilier à part ou partie de Construire ?
 - Le cœur « élever et dresser » tient-il toujours ?
 - Ce que les Hill font concrètement contre le joueur, et comment il se protège d'eux.
 - La coop.
