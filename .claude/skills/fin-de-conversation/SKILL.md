@@ -71,13 +71,26 @@ Ne recopie pas les règles de `CLAUDE.md` dans la passation : il est déjà lu �
 - Si des lignes de diagnostic provisoires (logs de debug) ont été ajoutées et que le sujet est validé : les lister dans
   « À régler plus tard », ne pas les retirer sans accord.
 
-## 6. Rendre la main
+## 6. Rappel d'optimisation (automatique, quelques secondes, aucun agent)
+
+Compte les scripts du jeu modifiés depuis le dernier passage de l'optimiseur :
+`git diff --name-only optim-last -- Assets/Ranch/Scripts` (si le tag `optim-last` n'existe pas : depuis le début du dépôt).
+Si **20 scripts ou plus** ont changé, prévois une ligne pour la fin : « N scripts ont changé depuis la dernière optimisation :
+pense à `/agent-optimisation` avant le trailer ou une version Steam, ou si le jeu rame. » Sous 20 : rien. Ne lance pas l'optimiseur.
+
+## 7. Rendre la main
 
 Montre à Benjamin, court :
 
 1. Ce que contient la nouvelle passation (les titres et 1 ligne chacun).
 2. Les fiches mises à jour.
-3. Une proposition de commit : les fichiers, et un message qui ne nomme **que ce qui est validé** (un commit par mécanique
-   validée si plusieurs). Demande : « Je commite ? »
+3. Le rappel d'optimisation, s'il y en a un.
+4. **Seulement si du code C# a changé pendant la conversation** (`git status` / `git diff --name-only` : des `.cs`) : demande
+   « Relire le code avant le commit ? (environ 2 min) ». Ne la lance **pas** sans son oui. S'il dit oui : `/code-review low`
+   sur les modifications non commitées, montre ce qui a été trouvé, corrige seulement ce qu'il valide. Aucun `.cs` modifié : ne
+   pose pas la question.
+5. Une proposition de commit : les fichiers, et un message qui ne nomme **que ce qui est validé** (un commit par mécanique
+   validée si plusieurs). Demande : « Je commite et je pousse ? » (pousser = la sauvegarde sur GitHub, sans place en plus sur
+   son PC).
 
 Puis dis-lui qu'il peut faire `/clear`.
