@@ -1,7 +1,7 @@
 # Langue : français et anglais
 
 Dossier : `Assets/Ranch/Scripts/Commun/Langue.cs`, table `Assets/Ranch/Resources/Traductions/anglais.txt`.
-Relu le 2026-11-17 (audit : textes d'aide retirés de la table, doublons « Clan des … » enlevés, « Caractéristiques » → Features) ; avant : 2026-11-05.
+Relu le 2026-12-21 (vérification par l'agent `traductions` : 131 répliques de dialogues ajoutées, modèle `à {0}` retiré car il cassait « à la bâche », lignes d'aide mortes et formats retirés ; vérifier avec `/verifier-traductions`) ; 2026-11-17 (audit : textes d'aide retirés de la table, doublons « Clan des … » enlevés, « Caractéristiques » → Features) ; avant : 2026-11-05.
 
 ## Le principe
 
@@ -25,6 +25,7 @@ Une ligne par texte : `français => anglais`. Elle se modifie sans toucher au co
 - Pas besoin de lister les textes assemblés : `Langue` les découpe par lignes, par balises (`<b>`…) et sur « · », puis traduit chaque morceau.
   Une majuscule de début est gérée (« Le cheval » utilise « le cheval »).
 - L'ordre de recherche : texte exact, modèle précis (5 caractères fixes ou plus), découpage, majuscule, modèle très court (`{0} : {1}`).
+- **Retiré le 2026-12-21** : `à {0} => {0}'s` (il traduisait « à la bâche » en « la bâche's ») : ne pas le remettre.
 - **Attention** : un modèle à 5 caractères fixes passe avant le découpage. `{0} sur {1}` traduirait « Poser la corde sur la selle » en « … out of … » : garder assez de texte fixe (essai du 2026-11-05, retiré avant de servir).
 
 **Texte oublié** : il reste en français et, dans l'éditeur, s'ajoute à `Logs/Verification/traductions_manquantes.txt`. Il suffit d'ajouter ces lignes à la table.
@@ -32,7 +33,7 @@ Ce journal ne voit que les écrans ouverts en jeu. Une vérification complète c
 
 **Doublons** : une clé écrite deux fois, c'est la dernière qui gagne (« Clan des Hill » l'était, avec deux traductions) : une seule ligne par clé.
 
-**Mots identiques** : un mot qui s'écrit pareil dans les deux langues se lit comme un oubli (« Fatigue » est devenu « Tiredness » pour ça). Restent identiques, exprès : Trot, Sprint, Lasso, Cigarette, Excellent.
+**Mots identiques** : un mot qui s'écrit pareil dans les deux langues se lit comme un oubli (« Fatigue » est devenu « Tiredness » pour ça). Restent identiques, exprès : Trot, Sprint, Lasso, Cigarette, Excellent (et excellent), Muscle, Transport, Contacts, Garage, Signature, Bar, Clans, Beckwood, et les lettres de la boussole (N, NE, E, SE, S, SW, W, NW : la boussole est en lettres anglaises dans les deux langues). Un format sans mot (`{0} kg`, `{0} × {1}`) ne s'écrit pas dans la table : il resterait identique.
 
 ## Ce qui n'est pas traduit, exprès
 

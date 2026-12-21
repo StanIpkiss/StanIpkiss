@@ -88,7 +88,6 @@ Fatigue => Tiredness
 Poids => Weight
 Âge => Age
 Qualité => Quality
-{0} kg => {0} kg
 {0} mois => {0} months
 excellent => excellent
 bon => good
@@ -121,8 +120,6 @@ laissée hors du pâturage (ne boit ni ne mange) : reprends-la au licol => left 
 ÉCHAPPÉE : ramène-la au licol, au lasso, ou pousse-la vers un pâturage => ESCAPED: bring her back with the halter or lasso, or drive her toward a pasture
 pleine, naissance dans {0} min {1} => pregnant, birth in {0} min {1}
 Pleine : naissance dans {0}:{1} => Pregnant: birth in {0}:{1}
-Dans tes bras : pose-la dans un poulailler [G] => In your arms: put her in a coop [G]
-Échappée : ne mange, ne boit ni ne pond plus. Attrape-la [E] => Escaped: no longer eating, drinking or laying. Catch her [E]
 Poulailler plein : ne pond pas => Coop full: not laying
 Hors d'un poulailler : ne pond pas => Outside a coop: not laying
 Va pondre => Going to lay
@@ -201,7 +198,6 @@ Le cheval est fatigué. => The horse is tired.
 {0} Compétence acquise ! Le cheval est fatigué. => {0} Skill learned! The horse is tired.
 {0} Le cheval est fatigué. => {0} The horse is tired.
 arrêt interrompu : {0}, encore {1} m/s => stop cut short: {0}, still at {1} m/s
-[S] relâché ou [Z] pressé => [S] released or [Z] pressed
 quitté le sol => left the ground
 de travers : freine droit, dans le sens de la piste => crooked: brake straight, along the track
 sorti de la piste => off the track
@@ -232,7 +228,6 @@ Ce que tu achètes à l'agence foncière arrive ici. => What you buy at the land
 Clic : voir un produit => Click: view a product
 Molette : défiler => Scroll wheel: browse
 [E] ou Échap : fermer => [E] or Esc: close
-{0} kg × {1} €/kg ({2}) => {0} kg × {1} €/kg ({2})
 {0} : {1} kg × {2} €/kg ({3}) × {4} => {0}: {1} kg × {2} €/kg ({3}) × {4}
 Veau mâle : prix fixe => Male calf: fixed price
 Veau femelle : prix fixe => Female calf: fixed price
@@ -260,11 +255,9 @@ Aucune propriété choisie => No property chosen
 {0} vendus : +{1} € => {0} sold: +{1} €
 {0} : dans ton inventaire => {0}: in your inventory
 {0} : garé devant le magasin => {0}: parked in front of the store
-{0} × {1} => {0} × {1}
 Foin => Hay
 Graines (poules) => Seed (hens)
 Stock de {0} => Supply of {0}
-{0} ({1}) => {0} ({1})
 Quantité : {0} => Quantity: {0}
 sur le tas : {0} => on the pile: {0}
 Posé sur le tas de la cour, à côté. Gare le pick-up sur la planche et charge-le à la fourche, puis vide-le dans le stock de la grange. => Dropped on the pile in the yard next door. Park the pickup on the plank, load it with the pitchfork, then empty it into the barn's supply.
@@ -372,7 +365,6 @@ Un abreuvoir de plus dans un poulailler : plus d'eau entre deux passages au seau
 Pâturages => Pastures
 Poulaillers => Coops
 Aucune propriété où l'installer => No property to set it up on
-{0} × {1} m => {0} × {1} m
 {0} pâturage(s) à installer => {0} pasture(s) to set up
 {0} bêtes max => {0} animals max
 envoyé à {0}. Installe-le depuis le PC de la propriété => sent to {0}. Set it up from the property's PC
@@ -588,7 +580,6 @@ vide => empty
 {0} objets => {0} items
 poussée par {0} => pushed by {0}
 chez toi => at your place
-à {0} => {0}'s
 Brouette {0} => Wheelbarrow {0}
 Brouette moyenne {0} => Medium wheelbarrow {0}
 Abreuvoir => Trough
@@ -707,7 +698,6 @@ Chargement de la sauvegarde… => Loading save…
 Rejoindre Stanley => Join Stanley
 Parler à Stanley => Talk to Stanley
 Suivre Stanley au poulailler => Follow Stanley to the coop
-Mettre la poule dans le poulailler [G] => Put the hen in the coop [G]
 Mettre la poule dans le poulailler => Put the hen in the coop
 Acheter une poule : {0} => Buy a hen: {0}
 Acheter un sac de graines de 5 kg : {0} => Buy a 5 kg seed bag: {0}
@@ -726,16 +716,12 @@ Aller chez Reed Feed & Supply, en ville => Go to Reed Feed & Supply, in town
 Vendre les œufs à Reed ({0} œuf) => Sell the eggs to Reed ({0} egg)
 Vendre les œufs à Reed ({0} œufs) => Sell the eggs to Reed ({0} eggs)
 Ramasser les œufs ({0}/{1}) => Collect the eggs ({0}/{1})
-Fermer le PC [E] => Close the PC [E]
-Regarder le PC [E] => Look at the PC [E]
 Reprendre la camionnette avec Stanley => Get back in the pickup with Stanley
 Rentrer à la ferme => Go back to the farm
 Descendre de la camionnette => Get out of the pickup
 Rejoindre Stanley sous le porche => Join Stanley on the porch
-Acheter le terrain [E] => Buy the land [E]
 Vendre les œufs : {0} => Sell the eggs: {0}
 Suivre Hill => Follow Hill
-Aller dormir [E] => Go to sleep [E]
 Faire éclore un œuf : nid vide [E] => Hatch an egg: empty nest [E]
 Prendre de l'eau et la verser dans l'abreuvoir => Get water and pour it into the trough
 Prendre le reste des œufs => Take the rest of the eggs
@@ -921,7 +907,7 @@ Attends la naissance du veau de {0} ({1}:{2}) => Wait for {0}'s calf to be born 
 Et voilà ! Un beau veau, en pleine forme. => There you go! A fine, healthy calf.
 Pour vendre {0}, accroche d'abord la remorque à la camionnette. => To sell {0}, first hitch the trailer to the pickup.
 Ensuite, mets le veau dedans, puis va voir l'acheteur de bêtes, en ville. => Then put the calf inside and go see the livestock buyer in town.
-Recule le pick-up devant la remorque et accroche-la [E] => Back the pickup up to the trailer and hitch it [E]
+Recule le pick-up devant la remorque et accroche-la => Back the pickup up to the trailer and hitch it
 Bien. Maintenant, prends {0} au licol et fais-le monter dans la remorque. => Good. Now take {0} by the halter and lead it into the trailer.
 Prends {0} au licol => Take {0} by the halter
 Fais-le monter dans la remorque => Lead it into the trailer
@@ -937,7 +923,7 @@ Elle est à toi. Prends-en soin, c'est de la bonne terre. => It's yours. Take ca
 Avec plus d'herbe, tu peux nourrir une bête de plus. => With more grass, you can feed one more animal.
 Va acheter un jeune veau au marchand de bêtes, en ville ({0} €), et ramène-le au ranch. => Go buy a young calf from the livestock dealer in town ({0} €) and bring it back to the ranch.
 Achète un jeune veau au marchand de bêtes ({0} €) => Buy a young calf from the livestock dealer ({0} €)
-Ramène {0} au ranch (au licol ou dans la remorque) et lâche-le dans ton pâturage [G] => Bring {0} back to the ranch (on the halter or in the trailer) and let it go in your pasture [G]
+Ramène {0} au ranch (au licol ou dans la remorque) et lâche-le dans ton pâturage => Bring {0} back to the ranch (on the halter or in the trailer) and let it go in your pasture
 Bienvenue au troupeau, petit ! => Welcome to the herd, little one!
 Ta parcelle à toi est rase, la nouvelle est bien verte. => Your plot is grazed down, the new one is nice and green.
 Ouvre la barrière entre les deux pour que le troupeau puisse passer. => Open the gate between the two so the herd can get through.
@@ -1519,7 +1505,6 @@ En route => On the way
 Qualité : {0} => Quality: {0}
 Salaire : {0} $ par semaine => Wage: {0} $ per week
 Je lui dois : {0} $ => I owe them: {0} $
-Payer {0} $ => Pay {0} $
 Rien à payer => Nothing to pay
 Embaucher => Hire
 Recette : {0} $ => Takings: {0} $
@@ -1775,3 +1760,170 @@ Apprécié => Liked
 Allié => Ally
 Prochain palier : {0} à {1} (encore {2}) => Next rank: {0} at {1} ({2} to go)
 Le stock de foin, avec la place de la brouette. => The hay supply, with room for the wheelbarrow.
+
+# ───── Dialogues (.yarn) : banquier, Fox, Reed, Hill, commerçants (ajoutés le 2026-12-21 par la vérification des traductions) ─────
+# Abatoir1
+Bonjour, {0} bienvenue, vous avez des bêtes a vendre ? => Hello, {0}, welcome. Do you have animals to sell?
+J'ai des bêtes a vendre => I have animals to sell
+j'ai rien, au revoir => I've got nothing, goodbye
+salut {0} tu m'a ramener quoi de beau aujourd'hui ? => Hey {0}, what nice thing did you bring me today?
+Met tes bêtes dans l'enclos et revient me voir l'ami. => Put your animals in the pen and come back to see me, friend.
+Il faut que tu mettes les bêtes dans l'enclos a coté de la boutique. revient me voir quand c'est fait. => You need to put the animals in the pen next to the shop. Come back to see me when it's done.
+je viens de te dire de mettre les betes dans l'enclos de vente l'ami. => I just told you to put the animals in the sale pen, friend.
+# AcheteurChevauxCompetition
+Non, au revoir. => No, goodbye.
+Vous m'amenez un cheval, {0} ? => Bringing me a horse, {0}?
+# AcheteurChevauxParticulier
+Bonjour {0}. Je cherche des chevaux calmes et sûrs, qui aident au ranch. Amenez-les-moi. => Hello, {0}. I'm looking for calm, safe horses that help around the ranch. Bring them to me.
+# AgentFoxCommerce
+Je le prends. => I'll take it.
+Re-bonjour {0}. Toujours intéressé par le {1} ? {2} $ pour vous. => Welcome back, {0}. Still interested in the {1}? {2} $ for you.
+# AgentFoxCommerceLocal
+Re-bonjour {0}. Le local vous attend toujours. => Welcome back, {0}. The unit is still waiting for you.
+Le local est à vous. Qu'est-ce que vous voulez en faire ? => The unit is yours. What do you want to do with it?
+Je verrai plus tard. => I'll see later.
+Je reste dans le coin. Revenez me voir quand vous aurez décidé. => I'll stay around. Come back to see me when you've decided.
+# Banquier
+Re bonjour. => Hello again.
+Que puis-je faire pour vous ? => What can I do for you?
+Ma dette. => My debt.
+Au revoir. => Goodbye.
+Attention vous n'avez pas payé la dette de la semaine dernière, 10% est ajouté a celle ci. => Careful, you didn't pay last week's debt: 10% has been added to this one.
+Vous avez déja rembourser votre dette. => You have already paid off your debt.
+Votre dette a été rachetée par l'agence des Fox. Vous ne devez plus rien aux Hill. => Your debt was bought out by the Fox agency. You no longer owe the Hills anything.
+Pour votre dette, que souhaitez-vous faire ? => What would you like to do about your debt?
+Vérifier le prix de ma dette => Check how much my debt is
+C'est tout. => That's all.
+merci, votre paiement est bien passé. => Thank you, your payment went through.
+Oui pas de soucis il vous reste {0}$ a payer. => Sure, no problem, you still have {0}$ to pay.
+Retour... => Back...
+# CandidatCommerce_DalePorter
+Bonjour. Je tiens la boutique, patron. => Hello. I'm minding the shop, boss.
+Bon travail. => Good work.
+Re-bonjour {0}. Tout va bien ici. => Welcome back, {0}. All's well here.
+Parfait. => Perfect.
+# CandidatEmploye
+Je vous ai déjà répondu ça ne m'interesse pas => I already told you, I'm not interested
+Non trop cher au revoir => No, too expensive, goodbye
+# ChefDesReed
+Belle bagnole. Personne ne t'a suivi ? => Nice ride. Nobody followed you?
+Tu l'as ? Gare-la devant moi, que je la voie. => Got it? Park it in front of me so I can see it.
+J'y vais. => I'm going.
+Autre chose. => Something else.
+Encore toi. => You again.
+Le fils de Stanley… On m'a parlé de toi. => Stanley's son… I've heard about you.
+Qu'est-ce que tu veux ? => What do you want?
+Les Hill me tiennent avec ma dette. => The Hills have me by the throat with my debt.
+Rien. J'y vais. => Nothing. I'm going.
+Marché conclu. => Deal.
+Comme tu veux. Mais les Hill, eux, n'attendent pas. => As you like. But the Hills won't wait.
+Tu ne dois plus rien aux Hill. On n'a rien à se dire là-dessus. => You don't owe the Hills anything anymore. Nothing to talk about there.
+# Commercant
+Oui, je veux tester les vetements => Yes, I want to try the clothes
+# Commercant1
+Bonjour, {0} bienvenu chez ... vous voulez essayer nos vetements ? => Hello, {0}, welcome to ... would you like to try our clothes?
+Oui je veux essayer. => Yes, I'd like to try.
+non, au revoir. => No, goodbye.
+salut {0} t'as besoin de quoi ? => Hey {0}, what do you need?
+oui je veux essayer. => Yes, I'd like to try.
+J'ai besoin de rien => I don't need anything
+# CommercantGarage
+Bienvenue au garage. Le propriétaire le vend, vous savez ? Si vous l'achetez, moi je reste. => Welcome to the garage. The owner is selling it, you know? If you buy it, I'm staying.
+Bon à savoir. => Good to know.
+Re-bonjour {0}. Une panne ? => Welcome back, {0}. Broken down?
+Non, je passais. => No, just passing by.
+Continue comme ça. => Keep it up.
+Comptez sur moi. => Count on me.
+# EleveurChevaux
+Bonjour {0}. Mes chevaux sont débourrés, prêts à monter. Et j'ai des écuries pour les loger. => Hello, {0}. My horses are broken in, ready to ride. And I have stables to house them.
+Ah, {0}. Un autre cheval ? => Ah, {0}. Another horse?
+# EmployeComte
+Re-bonjour {0}. Un autre permis ? => Welcome back, {0}. Another permit?
+# Essai_AbelHill
+Tu parles au chef, pas à moi. => You talk to the boss, not to me.
+Quoi encore ? => What now?
+Rien. => Nothing.
+# Essai_BoReed
+Belle boutique. Les Reed tiennent ce coin. {0} $ par semaine, et il ne lui arrivera rien. À lui non plus. => Nice shop. The Reeds run this corner. {0} $ a week, and nothing will happen to it. Or to him.
+Je paie. => I'll pay.
+Sortez de ma boutique. => Get out of my shop.
+Je ne paierai rien. => I won't pay anything.
+Voilà. C'était pas si dur. => There. That wasn't so hard.
+D'accord… D'accord. On reviendra. => Alright… Alright. We'll be back.
+T'aurais pas dû dire ça. => You shouldn't have said that.
+Doucement… Doucement. On repassera quand ton patron sera là. => Easy… Easy. We'll come back when your boss is here.
+# Essai_BuckHill
+Les Hill tiennent cette rue. => The Hills run this street.
+Je vois. => I see.
+Quoi ? => What?
+# Essai_DaleHill
+C'est la boucherie des Hill. Achète ou circule. => This is the Hill butcher shop. Buy something or move along.
+Encore toi ? => You again?
+Je passais. => Just passing by.
+# Essai_EarlHill
+Boucherie des Hill. Qu'est-ce que je vous sers ? => Hill Butcher Shop. What can I get you?
+Rien, merci. => Nothing, thanks.
+Encore vous ? => You again?
+Je regarde. => Just looking.
+# Essai_JoeHale
+Bonjour patron. La boutique tourne. => Hello, boss. The shop is doing fine.
+# Essai_RustyHill
+Tu vends ta viande ici ou nulle part. => You sell your meat here or nowhere.
+On verra. => We'll see.
+Tu cherches quelque chose ? => Looking for something?
+Non. => No.
+# HabitantDebiteurFox
+Oui. Vous leur devez {0}. => Yes. You owe them {0}.
+# MarchandBetes
+Bonjour {0}. Vous cherchez des bêtes ? J'ai des veaux et des adultes. => Hello, {0}. Looking for livestock? I have calves and adults.
+Ah, {0}. Il vous en faut une autre ? => Ah, {0}. Do you need another one?
+# MarchandMateriel
+Bonjour, {0} on a tout ce qu'il vous faut il vous faut quoi ? => Hello, {0}, we've got everything you need. What are you looking for?
+salut {0} il te faut quoi ? => Hey {0}, what do you need?
+# MarchandMaterielAgricole
+Re-bonjour {0}. Il vous manque quelque chose ? => Welcome back, {0}. Missing something?
+# PatronFox
+Bonjour, en quoi je peux vous aider ? => Hello, how can I help you?
+Je suis {0}, le fils de Stanley. Votre secrétaire m'a dit que vous pouviez m'aider. => I'm {0}, Stanley's son. Your secretary told me you could help me.
+Rien, je me suis trompé de porte. => Nothing, wrong door.
+Le fils de Stanley… Celui qui doit de l'argent aux Hill. J'ai une proposition pour vous. => Stanley's son… The one who owes the Hills money. I have a proposal for you.
+Vous revoilà. Vous avez réfléchi à ma proposition ? => You're back. Have you thought about my proposal?
+Vous avez tenu parole. J'aime travailler avec des gens fiables. => You kept your word. I like working with reliable people.
+Je vois de quel type vous êtes,. Revenez quand vous aurez quelque chose d'intéressant à me proposer. => I see what kind of man you are. Come back when you have something interesting to offer me.
+J'accepte. => I accept.
+Parfait. Ma secrétaire vous donnera les détails. Ne me décevez pas. Je travail avec des gens de confiance. => Perfect. My secretary will give you the details. Don't disappoint me. I work with people I can trust.
+Ma porte reste ouverte. Pour l'instant. => My door stays open. For now.
+Alors, cet argent ? => So, about that money?
+# SecretaireFox
+Bonjour bienvenue chez fox immobilier qu'est ce que je peux faire pour vous ? => Hello, welcome to Fox Realty, what can I do for you?
+Est ce que vous pouvez m'aider a payer ma dette des Hill ? => Can you help me pay off my debt to the Hills?
+je souhaiterai acheter un terrain => I'd like to buy a plot of land
+Partir => Leave
+Vous avez besoin d'autre chose ? => Do you need anything else?
+Vous avez l'argent pour Monsieur Fox ? Suivez-moi, il vous attend. => You have the money for Mr. Fox? Follow me, he's expecting you.
+Monsieur Fox m'a prévenue. Voici ce qu'il attend de vous. => Mr. Fox told me you'd come. Here's what he expects from you.
+Ne le faites pas attendre. Bonne journée. => Don't keep him waiting. Have a good day.
+Il vous reste {0} services à rendre à Monsieur Fox, avant le jour {1}. Vous avez besoin d'autre chose ? => You still have {0} services to do for Mr. Fox, before day {1}. Do you need anything else?
+Monsieur Fox est très satisfait de vous. => Mr. Fox is very pleased with you.
+Monsieur Fox est très déçu. => Mr. Fox is very disappointed.
+Ce n'est pas moi qui gère ça, suivez moi voir le patron. => I don't handle that, follow me to see the boss.
+Désolé le patron n'est pas disponible. => Sorry, the boss isn't available.
+# Sellier
+Re-bonjour {0}. Votre cheval a besoin de quelque chose ? => Welcome back, {0}. Does your horse need anything?
+# Sherif
+Encore toi, {0}. Tu as réfléchi ? => You again, {0}. Have you thought it over?
+# StanleyAppel
+Allô, fiston ? C'est papa. Alors, cette première journée chez toi ? => Hello, son? It's Dad. So, how was your first day at your place?
+Écoute-moi bien. Avec des œufs, tu ne paieras pas la banque à temps. => Listen to me carefully. With eggs alone, you won't pay the bank in time.
+Allez, repose-toi. Bonne nuit, fiston. => Go on, get some rest. Good night, son.
+# StanleyMessage
+Hésite pas a voir les fox ou les Reed pour trouver des petits taff pour te faire des sous si tu as besoin. => Don't hesitate to see the Foxes or the Reeds for small jobs to make some money if you need it.
+# VendeurBeckwoodTrucks
+Bonjour {0}, bienvenue chez Beckwood Trucks. Tout ce qui roule pour le ranch est sur le parking. => Hello, {0}, welcome to Beckwood Trucks. Everything on wheels for the ranch is in the lot.
+J'ai perdu un de mes véhicules. => I lost one of my vehicles.
+Ah, {0} ! Vous revenez voir le parking ? => Ah, {0}! Back to see the lot?
+# VendeurPaturages
+Bonjour {0}. Il vous faut de la place pour vos bêtes ? J'ai des pâturages clôturés, de toutes les tailles. => Hello, {0}. Do you need room for your animals? I have fenced pastures of every size.
+Re-bonjour {0}. Encore un pâturage ? => Welcome back, {0}. Another pasture?
+# boucher1
+Met tes bêtes dans l'enclos et revient me voir. => Put your animals in the pen and come back to see me.

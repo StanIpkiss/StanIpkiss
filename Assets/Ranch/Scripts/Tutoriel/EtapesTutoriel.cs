@@ -135,7 +135,7 @@ namespace Ranch
             // Chaque consigne est redite au moment où le joueur en a besoin.
             yield return t.Parler(Walt, $"Pour vendre {veau.Nom}, accroche d'abord la remorque à la camionnette.",
                 "Ensuite, mets le veau dedans, puis va voir l'acheteur de bêtes, en ville.");
-            t.Objectif("Recule le pick-up devant la remorque et accroche-la [E]", t.remorque.transform);
+            t.Objectif("Recule le pick-up devant la remorque et accroche-la", t.remorque.transform);
             yield return Attendre(() => t.remorque.Accrochee || !veau || veau.AvecLeJoueur);
             yield return t.Parler(Walt, $"Bien. Maintenant, prends {veau.Nom} au licol et fais-le monter dans la remorque.");
             t.Objectif($"Prends {veau.Nom} au licol", veau.transform);
@@ -192,7 +192,7 @@ namespace Ranch
             yield return Attendre(() => t.marche.DerniereAchetee);
             var veau = t.veauAchete = t.marche.DerniereAchetee;
             yield return null;
-            t.Objectif($"Ramène {veau.Nom} au ranch (au licol ou dans la remorque) et lâche-le dans ton pâturage [G]", t.ranch.transform);
+            t.Objectif($"Ramène {veau.Nom} au ranch (au licol ou dans la remorque) et lâche-le dans ton pâturage", t.ranch.transform);
             yield return Attendre(() => !veau || !veau.AvecLeJoueur);
             yield return t.Parler(Walt, "Bienvenue au troupeau, petit !");
         }
