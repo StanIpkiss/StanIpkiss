@@ -5,6 +5,7 @@ Projet Unity 6 (URP, nouveau Input System). Jeu de ranch à la première personn
 ## Comment marche chaque système : `Docs/`
 
 - **Avant toute discussion de game design, lire `Docs/Vision.md`** (la vision qui fait foi) : ne demander à Benjamin que ce qui n'y est pas.
+- **Une décision de design validée s'écrit tout de suite, sans qu'il le demande (règle du 2026-12-21)** : dès que Benjamin tranche ou valide (« oui », « validé », « on part là-dessus », un choix entre des options), l'écrire dans le même tour, avec la date et ses mots : dans `Docs/Vision.md` si elle touche le jeu entier (public, piliers, but, clans), sinon dans la fiche du système. Un refus s'écrit aussi, avec sa raison. Une idée seulement évoquée reste une question ouverte. Finir la réponse par une ligne « Noté dans `…` : … » pour qu'il puisse corriger. En cas de doute (décidé ou juste évoqué ?), lui demander en une ligne.
 - **Au début d'une conversation, lire `Docs/HANDOFF.md`** (où on s'est arrêté, ce qui reste à voir en jeu). En fin de conversation, Benjamin tape `/fin-de-conversation` pour la réécrire.
 - Avant de toucher à un système, lire `Docs/INDEX.md` (architecture, scènes, recettes) puis la fiche du système concerné (`Docs/Eau.md`, `Docs/Animaux.md`…) **au lieu de relire le code** ; n'ouvrir que les fichiers qu'on modifie.
 - Quand on change le comportement d'un système, mettre sa fiche à jour dans le même travail (et sa date « Relu le »). Un nouveau système = une nouvelle fiche, ajoutée à l'index.

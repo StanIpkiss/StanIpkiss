@@ -24,6 +24,8 @@ avant d'écrire. Mieux vaut une question qu'une passation fausse.
 
 ## 2. Les décisions de game design
 
+Normalement déjà écrites au fil de la conversation (règle de `CLAUDE.md`). Ici, tu **rattrapes celles qui ont été oubliées**.
+
 Chaque décision ou refus de la conversation va dans la fiche du système concerné (`Docs/…md`), section décisions, avec la date
 du jour. Si `Docs/Vision.md` existe et que la décision touche le jeu entier (piliers, boucle, ton), elle va là.
 Une question ouverte s'écrit comme telle (« À décider : … »), jamais comme une décision.
