@@ -13,12 +13,13 @@ Une fiche décrit **l'état actuel** : pas de journal des essais (« avant… pu
 Benjamin, les pièges encore valables et ce qui reste à faire.
 
 **Game design** : [GameDesign.md](GameDesign.md) (en refonte ; cap du 2026-12-16 : devenir le plus gros fournisseur de la carte et prendre les parts des Hill)
-fait foi ; les anciennes fiches de design (clans, boucles, marché de la viande) ne sont plus forcément des règles.
+fait foi pour le détail, [Vision.md](Vision.md) pour la vision d'ensemble ; les anciennes fiches de design (clans, boucles, marché de la viande) ne sont plus forcément des règles.
 
 ## Les fiches
 
 | Fiche | Système | Dossier de scripts |
 |---|---|---|
+| [**Vision**](Vision.md) | **LA VISION DU JEU (fait foi)** : la phrase, le public, les piliers, le but, les questions ouvertes. À lire avant toute discussion de game design | — |
 | [Commun](Commun.md) | `IInteractif`, la base des mini-jeux `MiniJeu`, les réglages `ReglagesRanch` | `Commun` |
 | [Joueur](Joueur.md) | déplacement, boucle d'interaction, `Mains`, inventaire à 6 cases, argent, modèle animé (Humanoid, pas encore branché) | `Joueur` |
 | [Statut social](StatutSocial.md) | réputation du joueur 0–100 (un par joueur), barre qui n'apparaît que quand elle change, ce qui la fait monter ou baisser | `Joueur`, `UI` |

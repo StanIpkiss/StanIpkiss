@@ -10,6 +10,9 @@
 
 ## ★ LE JEU — CE QUI EST VALIDÉ PAR BENJAMIN (2026-11-12) ★
 
+> **2026-12-21 : la vision d'ensemble est maintenant dans `Vision.md`, qui fait foi.** Ce qui la contredit ici ne compte plus
+> (notamment : Corrompre n'est plus un pilier ; pas un jeu fait de missions ; les clans sont en réflexion, on se concentre sur les Hill).
+
 **Seul ce bloc fait foi.** Tout ce qui suit (à partir de « Décidé avec Benjamin ») est le BROUILLON de la discussion : des idées
 proposées, dont beaucoup ont été changées ou refusées depuis. En cas de doute, ce bloc a raison.
 

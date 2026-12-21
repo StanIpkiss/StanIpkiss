@@ -4,7 +4,10 @@ Projet Unity 6 (URP, nouveau Input System). Jeu de ranch à la première personn
 
 ## Comment marche chaque système : `Docs/`
 
-- **Game design (refonte du 2026-12-11)** : `Docs/GameDesign.md` fait foi (décidé / proposition / ouvert) ; on ne code que le décidé, et les anciennes mécaniques ne sont plus forcément des règles.
+- **Avant toute discussion de game design, lire `Docs/Vision.md`** (la vision qui fait foi) : ne demander à Benjamin que ce qui n'y est pas.
+- **Une décision de design validée s'écrit tout de suite, sans qu'il le demande (règle du 2026-12-21)** : dès que Benjamin tranche ou valide (« oui », « validé », « on part là-dessus », un choix entre des options), l'écrire dans le même tour, avec la date et ses mots : dans `Docs/Vision.md` si elle touche le jeu entier (public, piliers, but, clans), sinon dans la fiche du système. Un refus s'écrit aussi, avec sa raison. Une idée seulement évoquée reste une question ouverte. Finir la réponse par une ligne « Noté dans `…` : … » pour qu'il puisse corriger. En cas de doute (décidé ou juste évoqué ?), lui demander en une ligne.
+- **Au début d'une conversation, lire `Docs/HANDOFF.md`** (où on s'est arrêté, ce qui reste à voir en jeu). En fin de conversation, Benjamin tape `/fin-de-conversation` pour la réécrire.
+- **Game design (refonte du 2026-12-11)** : `Docs/Vision.md` donne la vision d'ensemble, `Docs/GameDesign.md` fait foi pour le détail (décidé / proposition / ouvert) ; on ne code que le décidé, et les anciennes mécaniques ne sont plus forcément des règles.
 - Avant de toucher à un système, lire `Docs/INDEX.md` (architecture, scènes, recettes) puis la fiche du système concerné (`Docs/Eau.md`, `Docs/Animaux.md`…) **au lieu de relire le code** ; n'ouvrir que les fichiers qu'on modifie.
 - Quand on change le comportement d'un système, mettre sa fiche à jour dans le même travail (et sa date « Relu le »). Un nouveau système = une nouvelle fiche, ajoutée à l'index.
 
@@ -91,6 +94,7 @@ Benjamin : « il faut que chaque interaction corresponde à là où on regarde, 
 
 - **Tout nouveau texte visible** (dialogue, objectif, menu, bouton, message, bilan) s'écrit en français, passe par `Langue.T` à l'affichage, et **sa traduction s'ajoute à `Resources/Traductions/anglais.txt` dans le même travail**. Une langue de plus plus tard : une table de plus, sans toucher au code.
 - **Attention aux modèles à trous** : un modèle trop court (`{0} sur {1}`) s'applique à n'importe quelle phrase qui contient ces mots. Un modèle garde assez de texte fixe pour ne tomber que sur sa phrase.
+- **Vérifier** : `/verifier-traductions` (agent `traductions`) avant un trailer ou une version Steam, ou après beaucoup de textes ajoutés.
 
 ## Les polices du projet (règle du 2026-11-05)
 

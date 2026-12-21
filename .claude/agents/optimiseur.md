@@ -29,7 +29,8 @@ Un gain de performance n'est accepté que s'il est invisible. Si une optimisatio
 
 ## Méthode
 
-- Mesure ou raisonne avant de modifier : pour chaque point, estime la fréquence d'appel (par frame ? par animal ? par objet ?) et le coût. Ignore les micro-optimisations dans du code appelé rarement.
+- **Mesurer avant de régler (règle du projet).** Commence par chercher une mesure : `Logs/Tests/perf.txt` (ou tout journal de perf dans `Logs/Tests/`), le dernier signalement de `Logs/Retours/`. Si une mesure existe, classe tes points d'après elle (ce qui coûte vraiment) et cite les chiffres. S'il n'y en a pas, dis-le en tête du rapport (« pas de mesure : classement estimé ») et indique quelle mesure permettrait de confirmer les plus gros points.
+- Sans mesure, estime pour chaque point la fréquence d'appel (par frame ? par animal ? par objet ?) et le coût. Ignore les micro-optimisations dans du code appelé rarement.
 - Fais des changements petits, un à la fois, qui conservent exactement le comportement. Pas de refactor large.
 - Respecte le code existant : namespace `Ranch`, style, densité de commentaires, noms en français, une classe par objet sur son prefab avec base commune. Ne crée pas de nouvelle architecture pour gagner quelques microsecondes.
 
@@ -43,7 +44,7 @@ Un gain de performance n'est accepté que s'il est invisible. Si une optimisatio
 
 ## Vérification
 
-- Vérification rapide uniquement : le code compile ; Benjamin teste ensuite en jeu (pas de banc d'essai ni de scénario, sauf s'il le demande). Pas de captures d'écran.
+- Vérification rapide uniquement : le code compile. Pas de banc d'essai (règle du 2026-11-04 : Benjamin teste en jeu), pas de captures d'écran. Dis dans le rapport ce que Benjamin doit regarder en jeu pour chaque point appliqué (où, et ce qui doit rester identique).
 - Relis ton diff : chaque ligne modifiée doit produire exactement le même résultat qu'avant.
 
 ## Documentation

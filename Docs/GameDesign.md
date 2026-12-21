@@ -1,8 +1,8 @@
 # Game design : devenir le plus gros fournisseur de Beckwood
 
-Relu le 2026-12-17 (poids minimum par commerce ; nouveau cap : le plus gros fournisseur ; la mairie et l'achat de commerces : abandonnés). Source : le récapitulatif de Benjamin (Hogarth, tableau Beckwood) et les décisions du Studio (DEC-002 à DEC-004).
+Relu le 2026-12-21 (le but confirmé, la fin du jeu ouverte) ; 2026-12-17 (poids minimum par commerce ; nouveau cap : le plus gros fournisseur ; la mairie et l'achat de commerces : abandonnés). Source : le récapitulatif de Benjamin (Hogarth, tableau Beckwood) et les décisions du Studio (DEC-002 à DEC-004).
 
-**Cette fiche fait foi pour le game design.** Le game design est en refonte : les anciennes mécaniques (`ClansMecaniques.md`,
+**Cette fiche fait foi pour le détail du game design ; la vision d'ensemble est dans `Vision.md`.** Le game design est en refonte : les anciennes mécaniques (`ClansMecaniques.md`,
 `BoucleClans.md`, missions, renommée, permis…) **ne sont plus forcément des règles**. Avant de s'appuyer sur l'une
 d'elles, vérifier qu'elle n'entre pas en conflit avec cette fiche ; en cas de doute, demander à Benjamin.
 
@@ -53,12 +53,14 @@ Chaque point porte son état : **[Décidé]** (Benjamin l'a dit ou validé), **[
 - **[Décidé]** Pas seulement un simulateur de ranch : un jeu de **progression, de conquête économique et de pouvoir**.
 - **[Décidé]** Le joueur commence simple éleveur dans une ville tenue par des clans ; il développe son activité, s'enrichit
   et gagne du pouvoir (~~en rachetant des entreprises~~ : abandonné le 2026-12-16).
-- **[Direction]** **Le but : être le plus gros fournisseur de la carte**, en montant les échelons et en prenant les parts des Hill.
+- **[Décidé]** (Benjamin, 2026-12-21) **Le but : être le plus gros fournisseur de la carte**, en montant les échelons et en prenant les parts des Hill.
   (~~Prendre le contrôle de la mairie~~ : abandonné le 2026-12-16.)
 - **[Décidé]** La phrase qui guide tout : **« Au début, le joueur dépend de Beckwood. À la fin, Beckwood dépend du joueur. »**
   (Écrite avant le nouveau cap ; un fournisseur dont la ville dépend va dans ce sens. À confirmer avec lui.)
 
 La question à garder en tête pour chaque mécanique : **comment le joueur sent-il sa montée en puissance ?**
+
+- **[Ouvert]** **La fin du jeu** : pas encore trouvée (Benjamin, 2026-12-21 : « par la suite je verrai »).
 
 ## 2. Les phases (une direction, pas une progression imposée)
 
@@ -205,12 +207,12 @@ On construit l'économie **un prototype à la fois**.
 
 ## 11. Ce qui heurte les anciennes règles (à trancher avec Benjamin)
 
-Notés ici pour ne pas les appliquer en silence ; **aucun n'est tranché**.
+Notés ici pour ne pas les appliquer en silence ; **seul le but est tranché** (2026-12-21).
 
 - **Le cœur du jeu** : le 2026-12-01, « élever et dresser » ; maintenant, devenir le plus gros fournisseur. Les deux vont-ils ensemble (le ranch =
   le moteur des revenus) ?
 - **Le but final** : en novembre, « 100 de notoriété chez un clan puis tuer son chef » (`ClansMecaniques.md`) ; maintenant, devenir
-  le plus gros fournisseur. La force (armes, combat) garde-t-elle une place ?
+  le plus gros fournisseur (**tranché le 2026-12-21** ; la fin du jeu reste ouverte). La force (armes, combat) garde-t-elle une place ?
 - **Les Hill** : avant, police, shérif et banque (HILL NATIONAL BANK) en plus ; ici, seulement Hardware, Sellerie, Mairie.
 - **La renommée** (paliers, boucle de vente validée le 2026-12-10) et le **respect des clans** n'apparaissent pas ici : on les garde ?
 - **Les permis** : un chantier était ouvert (`EnCours.md`, 2026-12-09) ; ils sont maintenant « à confirmer ».
