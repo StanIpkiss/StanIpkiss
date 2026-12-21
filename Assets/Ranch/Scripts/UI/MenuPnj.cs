@@ -22,6 +22,11 @@ namespace Ranch
         {
             // une boutique réglable (Boutique, 2026-11-11) n'a pas de panneau : elle s'ouvre dans l'interface des commerces
             if (panneau) panneau.SetActive(false);
+            // Règle « aucun texte d'aide à l'écran » (2026-12-21) : l'ancienne ligne d'aide des panneaux de magasin et de vente
+            // (« Clic : voir un produit · Molette : défiler · [E] ou Échap : fermer », objet « Aide » posé par ConstructeurMagasin) reste dans
+            // les scènes déjà construites : on la cache ici, sans toucher aux scènes. Le générateur ne la crée plus.
+            var aide = panneau ? panneau.transform.Find("Aide") : null;
+            if (aide) aide.gameObject.SetActive(false);
         }
 
         // Un panneau de menu resté dans le Canvas sans son commerçant (supprimé avec son bâtiment) : plus personne ne le cachait, il s'affichait vide au

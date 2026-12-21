@@ -222,7 +222,7 @@ namespace Ranch.Editeur
                         Regler(oeufs, "mission", p => p.stringValue = oeufs.name == NomEtapeOeufsReste ? "Prendre le reste des œufs" : "");
                         break;
                     case EtapeCouvaison couvaison:
-                        Regler(couvaison, "mission", p => p.stringValue = "Faire éclore un œuf : nid vide [E]");
+                        Regler(couvaison, "mission", p => p.stringValue = "Faire éclore un œuf");
                         break;
                 }
             }

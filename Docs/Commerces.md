@@ -5,7 +5,7 @@ Dossier : `Assets/Ranch/Scripts/Commerces/` (`Acheteur`, `Abattoir`, `Boucher`, 
 `MenuMarche`, `MenuTerrains`, `MenuVente`).
 PNJ : `Prefabs/NPC/Pnj*`. Le rôle du PNJ et ses horaires sont sur **son prefab** ; seuls les liens vers la scène (menu,
 tas…) sont sur l'instance (`Editor/OutilsPnj.cs`, `RoleDuPnj<T>`).
-Relu le 2026-12-10 (remorque à bétail à 1 000 €) ; 2026-12-07 (parc de vente des bêtes au sud de la ville, refait proprement puis avec le pack de routes ; le foin de Reed va au stock du PC ; scène d'essai de la vente des bêtes) ; 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
+Relu le 2026-12-21 (la ligne d'aide « Clic… · [E] ou Échap : fermer » des panneaux de magasin et de vente est cachée par `MenuPnj.Awake` et n'est plus créée par `ConstructeurMagasin` : règle « aucun texte d'aide ») ; 2026-12-10 (remorque à bétail à 1 000 €) ; 2026-12-07 (parc de vente des bêtes au sud de la ville, refait proprement puis avec le pack de routes ; le foin de Reed va au stock du PC ; scène d'essai de la vente des bêtes) ; 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
 
 **Carte principale (2026-11-29, codé, compile, pas vu en jeu)** :
 - **Vendeur de pâturages** (`VentePaturages`, prefab `PnjVendeurPaturages`, outil « Poser le vendeur de pâturages ici ») : les 4 niveaux
