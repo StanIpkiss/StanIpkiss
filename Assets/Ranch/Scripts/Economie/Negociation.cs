@@ -20,7 +20,12 @@ namespace Ranch
         {
             public int prix, nombre, delai;   // delai : l'indice dans Reglages.delais
             public int poids;                 // le poids promis de chaque bête (kg)
-            public int Total => prix * nombre;
+            // (2026-12-21, CommandesCommercant) des vaches ET des taureaux, chacun son poids ; « sexes » faux : des bêtes quelconques. « prix » : par vache (ou par
+            // taureau s'il ne veut que ça) ; un taureau en plus d'une commande de vaches vaut « plusTaureau » de plus.
+            public bool sexes, taureauEnPlus;
+            public int taureaux, poidsTaureau, plusTaureau;
+            public int Vaches => nombre - taureaux;
+            public int Total => prix * nombre + plusTaureau * taureaux;
         }
 
         public enum Franchise { Ferme, DitCeQuiLeGene, DitTout }
@@ -82,16 +87,13 @@ namespace Ranch
         public bool ASonPrix => Conclu.prix <= Demande.prix;
 
         public Negociation(Reglages reglages, Humeur humeur, Besoin compte, Offre demande, int marge, bool attache, string accroche, float poidsMin, bool grosse, bool contrat = false,
-            int maxMarchandage = 0, bool presse = false)
+            int maxMarchandage = 0, bool presse = false, string parole = null, int manque = 0)
         {
             SaProposition = demande;
             sonBase = demande.prix;
             max = maxMarchandage;
             this.presse = presse;
-            if (maxMarchandage > 0)
-            {
-                Parole = $"{Langue.T(accroche)} {Langue.T($"Il me faut <b>{demande.nombre} bêtes</b> d'au moins <b>{poidsMin:0} kg</b> dans {reglages.delais[demande.delai]} jours. Je t'en donne <b>{Dollars(demande.prix)}</b> pièce.")}";
-            }
+            ManquePermis = manque;
             r = reglages;
             h = humeur;
             Compte = compte;
@@ -109,7 +111,30 @@ namespace Ranch
                 return;
             }
             Parole = $"{Langue.T(accroche)} {Langue.T($"Il me faut <b>{demande.nombre} bêtes</b> d'au moins <b>{poidsMin:0} kg</b> dans {r.delais[demande.delai]} jours. Je t'en donne <b>{Dollars(demande.prix)}</b> pièce.")}";
+            if (Marchandage) Parole = parole ?? $"{Langue.T(accroche)} {string.Format(Langue.T("Il me faut {0}."), $"<b>{demande.nombre} {Langue.T("bêtes")}</b>")}";   // (les chiffres sont dans le tableau)
         }
+
+        // Une commande ambitieuse : le joueur peut promettre tant de bêtes qu'il n'a pas encore (à lui de les trouver).
+        public int ManquePermis { get; }
+
+        // Les taureaux qu'il accepte : le joueur peut en échanger un contre une vache (ou l'inverse). Que des taureaux, ou que des vaches : rien à échanger.
+        public bool QueDesTaureaux => Demande.sexes && Demande.Vaches == 0;
+        public bool Melange => Demande.sexes && !QueDesTaureaux && (Demande.taureaux > 0 || Demande.taureauEnPlus);
+        public int TaureauxMin => Mathf.Max(0, Demande.taureaux - 1);
+        public int TaureauxMax => Melange ? Demande.taureaux + 1 : Demande.taureaux;
+
+        // Les conditions du joueur, avec ce qui ne se négocie pas (les poids, l'écart entre une vache et un taureau).
+        Offre Completer(Offre o)
+        {
+            o.sexes = Demande.sexes;
+            o.taureauEnPlus = Demande.taureauEnPlus;
+            o.poids = Demande.poids;
+            o.poidsTaureau = Demande.poidsTaureau;
+            o.plusTaureau = Demande.plusTaureau;
+            o.taureaux = QueDesTaureaux ? o.nombre : Mathf.Clamp(o.taureaux, Mathf.Min(TaureauxMin, o.nombre), Mathf.Min(TaureauxMax, o.nombre));
+            return o;
+        }
+        string Piece => Melange ? "la vache" : "pièce";
 
         // Il ne veut rien aujourd'hui (le joueur est parti, les Hill l'ont livré) : rien à négocier, juste sa phrase.
         Negociation(string parole)
@@ -157,7 +182,7 @@ namespace Ranch
         void SonNouveauPrix(Offre conditions, int prix)
         {
             conditions.prix = prix;
-            conditions.poids = Demande.poids;
+            conditions = Completer(conditions);
             SaProposition = conditions;
             sonBase = prix - Ecart(conditions.nombre, conditions.delai);
         }
@@ -181,7 +206,7 @@ namespace Ranch
                 return;
             }
             int prix = o.prix, max = MaxPour(o.nombre, o.delai);
-            o.poids = Demande.poids;
+            o = Completer(o);
             // à ces conditions, son prix
             SonNouveauPrix(o, sonBase + Ecart(o.nombre, o.delai));
             if (prix <= SonPrix) { AccepterSonOffre(); return; }
@@ -194,7 +219,7 @@ namespace Ranch
                 {
                     o.prix = prix;
                     Conclure(o);
-                    Parole = Langue.T($"Tope là. <b>{Dollars(prix)}</b> pièce.");
+                    Parole = Langue.T($"Tope là. <b>{Dollars(prix)}</b> {Piece}.");
                     return;
                 }
                 SonNouveauPrix(o, Mathf.Min(prix - 10, Dizaine(SonPrix + (prix - SonPrix) * cede)));
@@ -228,7 +253,7 @@ namespace Ranch
                 var o = taOffre;
                 o.prix = TaDemande;
                 Conclure(o);
-                Parole = Langue.T($"Attends ! … Bon. <b>{Dollars(TaDemande)}</b> pièce, d'accord.");
+                Parole = Langue.T($"Attends ! … Bon. <b>{Dollars(TaDemande)}</b> {Piece}, d'accord.");
                 Rappele = true;
                 return;
             }
@@ -406,7 +431,7 @@ namespace Ranch
             Parole = Langue.T(Refus == 0 && !ASonPrix && h.franchise != Franchise.Ferme ? "Toi, tu m'as compris. Ça marche." : "Ça marche.");
         }
 
-        public string Resume => Marchandage ? $"MARCHANDER : {Demande.nombre} bêtes d'au moins {PoidsMin:0} kg, son offre {Demande.prix} $, son maximum caché {max} $ ({(presse ? "pressé, il rappelle" : "pas pressé")}), au plus {Plafond} bêtes, livrer un cran plus tôt/tard ±{Mathf.Abs(Ecart(Demande.nombre, Demande.delai - 1))} $, {AgacementMax} d'agacement avant qu'il parte" : $"{(Contrat ? "PAR SEMAINE, " : "")}{(Grosse ? "GROSSE COMMANDE, " : "")}il tient au {Compte} ; demande {Demande.nombre} bêtes d'au moins {PoidsMin:0} kg (au plus {Plafond}) à {Demande.prix} $ (délai {Demande.delai}), marge {marge} $, {h.essais} essais, {h.franchise}, au plus +{h.plusMax} $, " +
+        public string Resume => Marchandage ? $"MARCHANDER : {(Demande.sexes ? CommandesCommercant.Betes(Demande, true) : $"{Demande.nombre} bêtes d'au moins {PoidsMin:0} kg")}, son offre {Demande.prix} $, son maximum caché {max} $ ({(presse ? "pressé, il rappelle" : "pas pressé")}), au plus {Plafond} bêtes, livrer un cran plus tôt/tard ±{Mathf.Abs(Ecart(Demande.nombre, Demande.delai - 1))} $, {AgacementMax} d'agacement avant qu'il parte" : $"{(Contrat ? "PAR SEMAINE, " : "")}{(Grosse ? "GROSSE COMMANDE, " : "")}il tient au {Compte} ; demande {Demande.nombre} bêtes d'au moins {PoidsMin:0} kg (au plus {Plafond}) à {Demande.prix} $ (délai {Demande.delai}), marge {marge} $, {h.essais} essais, {h.franchise}, au plus +{h.plusMax} $, " +
                                 $"limite au plus vite {Limite(Demande.nombre, 0)} $, avec {r.betesEnPlusMax} bêtes de plus {Limite(Demande.nombre + r.betesEnPlusMax, Demande.delai)} $";
     }
 }

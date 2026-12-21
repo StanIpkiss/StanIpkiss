@@ -76,6 +76,19 @@ namespace Ranch
             return transform.TransformPoint(new Vector3(Random.Range(-x, x), 0f, Random.Range(-z, z)));
         }
 
+        // Des bêtes descendent encore de la remorque à quai, ou marchent vers cet enclos.
+        QuaiLivraison quai;
+        public bool BetesEnRoute
+        {
+            get
+            {
+                if (!quai) quai = GetComponentInChildren<QuaiLivraison>();
+                if (quai && quai.Remorque && quai.Remorque.EnDescente) return true;
+                foreach (var b in Bovin.Toutes) if (b && b.VaDansEnclos == this) return true;
+                return false;
+            }
+        }
+
         // Où se met l'acheteur pour regarder les bêtes : dehors, devant la clôture, à côté de l'entrée.
         public float DemiLargeur => taille.x / 2f;
         public float DemiProfondeur => taille.y / 2f;   // l'entrée : à -DemiProfondeur (Z local)

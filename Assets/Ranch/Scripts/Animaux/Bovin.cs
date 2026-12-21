@@ -302,8 +302,13 @@ namespace Ranch
         BeteSauvee restauree;
         // Au joueur (2026-11-26, sauvegarde) : achetée, apprivoisée, ou dans un de ses pâturages ; même sans pâturage (la carte principale avant
         // le premier pâturage), elle est sauvée. Les bêtes du marché, elles, ne le sont pas.
-        public bool AuJoueur { get => auJoueur && !volee; private set => auJoueur = value; }
+        public bool AuJoueur { get => auJoueur && !volee && !auPnj; private set => auJoueur = value; }
         bool auJoueur;
+
+        // (2026-12-21) À UN PNJ (les bêtes que les Hill livrent), jamais au joueur : ni comptée, ni jugée (poids), ni sauvée, ni prise au lasso ou choisie, même
+        // si elle se croit au pâturage le plus proche. À appeler juste après Instantiate.
+        bool auPnj;
+        public void PreparerPourPnj() => auPnj = true;
 
         // ───── (2026-12-18) VOLÉE : les Hill l'ont revendue, marquée, dans l'enclos d'un acheteur (BetesVolees). Tant qu'elle y est, elle n'est
         // plus comptée comme à toi (ni livrée, ni promise) ; [E] « Reprendre … » : elle te suit. Le jour venu, sans être vue, elle s'en va. ─────
@@ -858,7 +863,7 @@ namespace Ranch
 
         // ───── Conduite (tutoriel) ─────
 
-        public Paturage Paturage => paturage;
+        public Paturage Paturage => auPnj ? null : paturage;
         public bool EnConduite => activite == Activite.Conduite;
 
         // Conduite (tutoriel) : la bête suit le chemin de barrière en barrière jusqu'au pâturage visé.
@@ -984,7 +989,7 @@ namespace Ranch
         // Libre (ni menée, ni dans la benne, ni conduite par le chien) : un lasso peut l'attraper, même échappée.
         // Sauvage, c'est son composant BeteSauvage que le lasso attrape (elle se débat), pas elle.
         // (2026-12-20) aussi une bête volée, ou celle qu'un voleur emmène : c'est au lasso qu'on les reprend.
-        public bool PeutEtreAttrapee => !Sauvage && (Libre || MeneeParPnj);
+        public bool PeutEtreAttrapee => !Sauvage && !auPnj && (Libre || MeneeParPnj);
 
         // Le lasso s'est refermé sur son cou : elle est au bout de la corde. Faux si elle n'est pas libre. (2026-12-17 : d'autres bêtes
         // peuvent déjà suivre le joueur.)
@@ -1711,7 +1716,7 @@ namespace Ranch
             paturage = nouveau;
             abreuvoir = paturage.Abreuvoir;
             ratelier = paturage.Ratelier;
-            paturage.Arrivee();
+            if (!auPnj) paturage.Arrivee();
             paturage.EauVersee += AccourirBoire;
             paturage.FoinDepose += AccourirManger;
         }
@@ -1720,7 +1725,7 @@ namespace Ranch
         {
             if (!paturage) return;
             LibererPlaces();
-            paturage.Depart();
+            if (!auPnj) paturage.Depart();
             paturage.EauVersee -= AccourirBoire;
             paturage.FoinDepose -= AccourirManger;
         }

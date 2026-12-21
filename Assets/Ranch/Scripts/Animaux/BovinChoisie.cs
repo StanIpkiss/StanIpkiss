@@ -26,7 +26,7 @@ namespace Ranch
 
         public void Choisir()
         {
-            if (Sauvage || volee || !(Libre || activite == Activite.Menee)) return;
+            if (Sauvage || volee || auPnj || !(Libre || activite == Activite.Menee)) return;
             // (la colonne a pu rester ouverte pendant que la remorque se remplissait, ou partait)
             if (ResisteAuLasso || TroupeauChoisi.RefusRemorque(this) != null) return;
             if (meneur) meneur.RetirerMenee(this);

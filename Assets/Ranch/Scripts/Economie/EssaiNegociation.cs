@@ -14,7 +14,7 @@ namespace Ranch
     {
         [HideInInspector] public int version;   // de la scène générée (SceneEssaiNegociation : elle se reconstruit si elle est ancienne)
         [SerializeField] NegociationCommercant commercant;
-        [Tooltip("Tous les commerçants de la scène (2026-12-17 : la boucherie, l'abattoir, le supermarché), et où John se met devant chez eux.")]
+        [Tooltip("Tous les commerçants de la scène (la boucherie, le supermarché), et où John se met devant chez eux.")]
         [SerializeField] NegociationCommercant[] commercants = new NegociationCommercant[0];
         [SerializeField] Vector3[] devantures = new Vector3[0];
         [SerializeField] Paturage paturage;
@@ -31,6 +31,9 @@ namespace Ranch
 
         [Tooltip("Les remorques garées dans la scène (2, 4, 8, 12 places).")]
         [SerializeField] Remorque[] remorques = new Remorque[0];
+        [Tooltip("Le grand abattoir, où on livre les bêtes de Sam (2026-12-21 ; pas dans la progression).")]
+        [SerializeField] AbattoirCentral abattoir;
+        public AbattoirCentral Abattoir => abattoir;
         [Tooltip("Le pick-up qui les tire.")]
         [SerializeField] Vehicule pickUp;
 
@@ -150,10 +153,33 @@ namespace Ranch
             NegociationCommercant.Noter($"essai : {v.Nom} et {r.name} dans l'allée du quai de {commercant.Nom}");
         }
 
-        // DÉCHARGER CHEZ SAM (2026-12-20) : 4 bêtes promises, déjà dans la remorque de 4 places ; le pick-up dans l'allée, l'arrière à 17 m de l'enclos ; John à sa portière.
-        public void EssaiDechargement() => StartCoroutine(PreparerDechargement());
+        // DÉCHARGER (2026-12-20 chez Sam, 2026-12-21 à l'abattoir) : 4 bêtes promises à Sam, déjà dans la remorque de 4 places ; le pick-up dans l'allée,
+        // l'arrière à 17 m de l'enclos ; John à sa portière. « premiere » : une seule, celle de son problème.
+        public void EssaiDechargement(bool premiere = false) => StartCoroutine(PreparerDechargement(premiere));
 
-        System.Collections.IEnumerator PreparerDechargement()
+        // SEULEMENT LE CAMION (2026-12-21) : deux caisses à livrer chez Sam, John sur son trottoir, tourné vers la rue d'où il arrive.
+        // « direct » : le camion est déjà garé devant chez lui, ils déchargent tout de suite.
+        // (2026-12-21) la tournée du camion, le pick-up du joueur garé au milieu de sa voie, John à côté : il doit passer à côté.
+        public void EssaiCamionGene()
+        {
+            EssaiCamion();
+            if (!pickUp) return;
+            Deplacer(pickUp, new Vector3(20f, pickUp.transform.position.y, 13.4f), Vector3.left);
+            PlacerJohn(new Vector3(20f, 0.2f, 18.5f), Vector3.right);
+            NegociationCommercant.Noter("essai : ton pick-up est garé sur la route du camion, en (20;13)");
+        }
+
+        public void EssaiCamion(bool direct = false)
+        {
+            if (!abattoir) { Debug.LogWarning("Ranch : pas d'abattoir dans cette scène."); return; }
+            if (commercants.Length > 0) Choisir(commercants[0]);
+            PlacerJohn(new Vector3(-3.4f, 0.2f, 18.2f), new Vector3(1f, 0f, -0.2f));
+            if (commercant.Niveau < 1) commercant.EssaiNiveau(1);   // (la fidélité choisie dans la fenêtre reste)
+            abattoir.EssaiCamion(commercant, 4, false, direct);
+            NegociationCommercant.Noter($"===== ESSAI DU CAMION : {(direct ? "déjà garé" : "une tournée")} chez {commercant.Nom} =====");
+        }
+
+        System.Collections.IEnumerator PreparerDechargement(bool premiere)
         {
             var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
             if (!mains || mains.Vehicule) { Debug.LogWarning("Ranch : descends du véhicule pour cet essai."); yield break; }
@@ -168,12 +194,35 @@ namespace Ranch
             ChangerRemorque(van);
             AllerAuQuai(17f);
             var nouvelles = new List<Bovin>();
-            for (int i = van.PlacesLibres; i > 0; i--) nouvelles.Add(Creer(0f, commercant.PoidsMin + Random.Range(5f, 40f)));
+            for (int i = premiere ? 1 : van.PlacesLibres; i > 0; i--) nouvelles.Add(Creer(0f, commercant.PoidsMin + Random.Range(5f, 40f)));
             yield return null;
             yield return null;
             foreach (var b in nouvelles) if (b && !van.ChargerParPnj(b)) Debug.LogWarning($"Ranch : {b.Nom} n'a pas trouvé de place dans {van.name}.");
+            if (premiere)
+            {
+                if (commercant.Probleme) commercant.Probleme.Accepter();
+                NegociationCommercant.Noter($"===== ESSAI DE LA PREMIÈRE BÊTE : {van.NombreBetes} dans {van.name}, pour {commercant.Nom} =====");
+                yield break;
+            }
             commercant.EssaiVente(van.NombreBetes, 900);
-            NegociationCommercant.Noter($"===== ESSAI DU DÉCHARGEMENT : {van.NombreBetes} bêtes dans {van.name}, chez {commercant.Nom} =====");
+            NegociationCommercant.Noter($"===== ESSAI DU DÉCHARGEMENT : {van.NombreBetes} bêtes dans {van.name}, pour {commercant.Nom} =====");
+        }
+
+        string EtatAbattoir(NegociationCommercant c)
+        {
+            var quai = c.Enclos.GetComponentInChildren<QuaiLivraison>();
+            var r = Remorque;
+            var p = c.Probleme;
+            bool premiere = p && p.Accepte && !p.Regle;
+            string toi = premiere ? (p.Fait ? $"va voir {c.Nom} : il a goûté la viande" : p is ProblemeBetesMaigres m && m.Remise ? $"la bête est prise ; {c.Nom} attend sa caisse" : null)
+                : c.ALivrer == null ? "rien à livrer (ou déjà payé)" : c.CompteBon ? $"tout est livré : va te faire payer par {c.Nom}" : null;
+            if (toi == null)
+                toi = !r || r.NombreBetes == 0 ? "l'abattoir compte tes bêtes" : r.EnDescente ? "les bêtes descendent" : !quai || quai.Remorque != r ? "recule devant l'enclos (12 m ou moins)"
+                    : !r.PorteOuverte ? "bien garé : ouvre la porte de la remorque" : "porte ouverte : le bouton rouge";
+            string sam = c.Vitrine && c.Vitrine.EtatSam.Length > 0 ? c.Vitrine.EtatSam : "à son comptoir";
+            return $"TOI : {toi}\nBarrière {(quai && quai.Ouverte ? "ouverte" : "fermée")}{(c.ALivrer != null ? $" · comptées : {c.Comptees} / {c.ALivrer.offre.nombre}" : "")}\n" +
+                   $"ABATTOIR : {c.Abattoir.EtapeReception}\nCAMION : {c.Abattoir.EtapeCamion}{(c.Abattoir.LotsEnAttente > 0 ? $" (encore {c.Abattoir.LotsEnAttente} tournée(s))" : "")}\n" +
+                   $"{c.Nom.ToUpperInvariant()} : {sam}{(c.Vitrine ? $" · vitrine : {c.Vitrine.DuJoueur} à toi, {c.Vitrine.DesHill} des Hill" : "")}";
         }
 
         // Où en est le déchargement, en clair (la fenêtre).
@@ -182,6 +231,7 @@ namespace Ranch
             get
             {
                 var c = commercant;
+                if (c && c.Abattoir) return EtatAbattoir(c);
                 var quai = c && c.Enclos ? c.Enclos.GetComponentInChildren<QuaiLivraison>() : null;
                 var r = Remorque;
                 if (!quai || !r) return "";
@@ -196,12 +246,14 @@ namespace Ranch
         {
             var remorque = Remorque;
             if (!remorque) return;
-            int n = 0;
+            var commande = commercant.ALivrer;
+            int n = 0, vaches = commande != null ? commande.offre.Vaches : 0, taureaux = commande != null ? commande.offre.taureaux : 0;
             var betes = new List<Bovin>(Bovin.Toutes);
             betes.Sort((a, b) => a.Poids.CompareTo(b.Poids));
             foreach (var b in betes)
             {
-                if (!b || !b.AuJoueur || !b.EstAdulte || b.Poids < commercant.PoidsMin || EssaiVenteBetes.Ou(b) != "au pâturage") continue;
+                if (!b || !b.AuJoueur || !b.EstAdulte || (commande != null ? !commande.Veut(b) : b.Poids < commercant.PoidsMin) || EssaiVenteBetes.Ou(b) != "au pâturage") continue;
+                if (commande != null && commande.offre.sexes && (b.SexeBete == Bovin.Sexe.Taureau ? taureaux-- : vaches--) <= 0) continue;   // (juste ce qu'il a commandé)
                 if (!remorque.ChargerParPnj(b)) break;
                 n++;
             }
@@ -570,7 +622,10 @@ namespace Ranch
             foreach (var t in troupeaux)
             {
                 if (!t.paturage) continue;
-                for (int i = 0; i < t.betes; i++) Creer(0f, Random.Range(t.poids.x, t.poids.y), t.paturage);
+                // (chez les lourdes, quatre taureaux de plus de 600 kg : sans eux, Sam ne demandait presque que des vaches)
+                for (int i = 0; i < t.betes; i++)
+                    if (i < 4 && t.poids.x >= 500f) Creer(0f, Random.Range(610f, 650f), t.paturage, modeleTaureau);
+                    else Creer(0f, Random.Range(t.poids.x, t.poids.y), t.paturage);
                 NegociationCommercant.Noter($"essai : {t.betes} bêtes de {t.poids.x:0} à {t.poids.y:0} kg dans « {t.paturage.name} »");
             }
             if (troupeauDebug && !FindAnyObjectByType<EssaiProgressionBetes>())
@@ -639,6 +694,29 @@ namespace Ranch
         public void AjouterTaureaux(int n)
         {
             for (int i = 0; i < n; i++) Creer(0f, commercant.PoidsGrosse + Random.Range(5f, 40f), null, modeleTaureau);
+        }
+
+        public void AjouterVaches(int n) { for (int i = 0; i < n; i++) Creer(0f, Random.Range(555f, 590f), null, modeleVache); }
+
+        public void EssaiHeure(float h)
+        {
+            var temps = FindAnyObjectByType<Temps>();
+            if (temps) temps.Restaurer(temps.Jour, h);
+        }
+
+        // (2026-12-21) SA COMMANDE tout de suite, l'écran ouvert : une précise (CommandesCommercant), ou −1 comme en jeu.
+        public void EssaiCommande(int laquelle)
+        {
+            var mains = FindAnyObjectByType<Mains>();
+            if (!mains || mains.Vehicule || mains.MiniJeuEnCours || DialoguePnj.UnDialogueEnCours || !commercant.Commandes)
+            {
+                Debug.LogWarning("Ranch : pas de commande maintenant : descends du véhicule, finis le dialogue, et choisis Sam.");
+                return;
+            }
+            MenuNegociation.FermerMaintenant();
+            commercant.EssaiCommande(laquelle);
+            AllerVoir(commercant);
+            MenuNegociation.Ouvrir(commercant, mains);
         }
 
         public void AjouterLegere() => Creer(0f, commercant.PoidsMin - 150f);

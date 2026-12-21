@@ -112,6 +112,16 @@ namespace Ranch
             }
         }
 
+        // Celle d'un PNJ (les Hill qui livrent, 2026-12-21) : le joueur n'ouvre pas sa porte, n'y monte et n'en descend aucune bête.
+        public bool AUnPnj { get; set; }
+        public Vehicule Tireur => tracteur;
+
+        // Un PNJ fait descendre ou remonter la porte (la rampe) ; jamais sur une bête qui passe.
+        public void PorteParPnj(bool ouvrir)
+        {
+            if (porte && porteVoulue != ouvrir) OuvrirOuFermer();
+        }
+
         // Un PNJ y fait monter la bête qu'il mène (faux : pleine).
         public bool ChargerParPnj(Bovin bete)
         {
@@ -301,7 +311,7 @@ namespace Ranch
         }
 
         // la porte est la PREMIÈRE chose touchée (vue de l'avant, la paroi la cache)
-        bool PorteVisee => colliderPorte && RayonJoueur(out var r)
+        bool PorteVisee => colliderPorte && !AUnPnj && RayonJoueur(out var r)
                            && Physics.Raycast(r, out var touche, 8f, ~0, QueryTriggerInteraction.Ignore) && touche.collider == colliderPorte;
 
         // Le cerne jaune au plancher d'une place (« Faire descendre une bête » : laquelle).
@@ -586,6 +596,7 @@ namespace Ranch
         public string Decrire(Mains mains, out bool peutAgir)
         {
             peutAgir = false;
+            if (AUnPnj) return null;
             if (mains.PouleTenue)
             {
                 if (PlacePouleLibre() < 0) return "La remorque est pleine de poules";
@@ -629,7 +640,7 @@ namespace Ranch
         // ───── ACCROCHER / DÉCROCHER dans la colonne des actions (2026-12-17, Benjamin : « je ne peux pas décrocher la remorque, mets des
         // actions Accrocher / Décrocher » : [E] la décrochait sans rien montrer, le suivant la raccrochait). Toujours la colonne, même pour
         // une seule action ; « Accrocher » grisé : aucun véhicule devant son attache. ─────
-        bool PeutAtteler => Accrochee ? (!tracteur || !tracteur.EstConduite) && !Occupee && !BeteEnChemin
+        bool PeutAtteler => !AUnPnj && Accrochee ? (!tracteur || !tracteur.EstConduite) && !Occupee && !BeteEnChemin
             : PickUpAPortee && !(tracteur is Camionnette c && c.GareeAuStock);
 
         public bool ColonneMemeSeule => true;
@@ -665,6 +676,7 @@ namespace Ranch
 
         public void Interagir(Mains mains)
         {
+            if (AUnPnj) return;
             if (mains.PouleTenue)
             {
                 int rang = PlacePouleLibre();

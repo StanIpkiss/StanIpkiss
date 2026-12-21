@@ -1,17 +1,19 @@
-# Passation — 2026-12-21 (fusion avec GitHub finie, le but du jeu ; ensuite le lasso)
+# Passation — 2026-12-21 (le grand abattoir, codé, à essayer)
 
-Dernier commit : la fusion avec GitHub (`git log -1 --oneline`), poussée ; dernier commit de jeu d'ici : `1594b06`. Pas encore commité : rien.
+Dernier commit : `7db337f` (fusion avec GitHub, poussée). Pas encore commité : le grand abattoir (scripts, générateurs, fiches).
 
 ## En cours
 
-**1. Le lasso** (Benjamin, 2026-12-20) : le modéliser dans Blender, « un truc réaliste », fait pour le jeu. Pas commencé. Prochaine action : lire `Docs/Objets.md` (Lasso) et lui demander son image de référence.
+**La livraison à un grand abattoir** (décidé par Benjamin le 2026-12-21, à essayer) : `GameDesign.md` § 8, liste dans `EnCours.md`. La chaîne et le transpalette marchent en jeu (« c'est nickel »). Codés ensuite, **à essayer** :
+le transpalette de Sam (les livreurs repartent sans attendre), les palettes vides reprises, les trajets plus courts. Fiche : `Abattoir.md`. Ensuite : l'employé du joueur qui livre seul.
 
-**2. Puis les textures** des deux remorques et du camion-citerne (`D:\Blender\Projects\MyRanch\Vehicules\source`).
+Mis de côté (« ce n'est pas le plus important ») : les textures des deux remorques et du camion-citerne (`D:\Blender\Projects\MyRanch\Vehicules\source`).
 
 ## Codé, PAS encore vu en jeu
 
 La liste complète, avec ses mots, est dans `EnCours.md`. Les plus récents :
-- **Déchargement chez Sam** (bouton « DÉCHARGER CHEZ SAM ») : barrières qui s'ouvrent quand on approche, plus de dialogue après le paiement, portillon à l'arrière de l'enclos, radar de recul, arrière-boutique fermée au joueur.
+- **Le grand abattoir** : outil « Livrer à l'abattoir », quatre boutons.
+- **Déchargement** (bouton « LIVRER 4 BÊTES POUR SAM », maintenant à l'abattoir) : barrières qui s'ouvrent quand on approche, plus de dialogue après le paiement, portillon à l'arrière de l'enclos, radar de recul, arrière-boutique fermée au joueur.
 - **Les nouveaux corps des bovins** avec : le lasso, la corde, la marque au fer, le van, boire et manger.
 - **Croissance des bêtes** (scène d'essai, TOUT LANCER « la croissance des bêtes ») : couleurs éclaircies et balancement du cou à revoir ; tailles et âges à valider.
 - **Le galop avec John en selle** : son essai ne montrait que le pas, à cru.
@@ -38,6 +40,7 @@ Arrivées par la fusion (`Vision.md`, 2026-12-21) :
 - Clans en réflexion : pour l'instant, on se concentre sur les Hill.
 
 Refusé, ne pas reproposer :
+- Modéliser un nouveau lasso dans Blender : « ça sera pas nécessaire » (Benjamin, 2026-12-21).
 - Clic maintenu pour calmer la bête ; bête trop violente ; sons fabriqués par code.
 - Plusieurs bêtes au lasso à la fois ; relancer le lasso.
 - Une bête pas choisie qui monte seule ; une rampe qui se ferme seule ; changer des réglages ou des stats sans qu'il le demande.

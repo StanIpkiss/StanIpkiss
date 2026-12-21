@@ -3,16 +3,16 @@ using UnityEngine;
 
 namespace Ranch.Editeur
 {
-    // LES DEUX GROS ACHETEURS de la scène de la négociation (2026-12-17, Benjamin : « un commerce qui demande plus de bêtes et un supermarché
+    // LE GROS ACHETEUR de la scène de la négociation (2026-12-17, Benjamin : « un commerce qui demande plus de bêtes et un supermarché
     // qui demande minimum 10 bêtes ; ajoute des pâturages avec des bêtes pour que je voie et teste »). À l'est de la boucherie, le long de la
     // même rue ; chacun son local, son gérant, son enclos et son quai ; au sud, deux pâturages déjà pleins de bêtes.
-    //  - L'ABATTOIR : 6 à 10 bêtes de 350 kg et plus (son seuil déjà choisi par Benjamin, et le prix de ses missions) : beaucoup, moins cher.
+    //  - (2026-12-21) L'abattoir n'achète plus : il reçoit les bêtes et livre la viande (SceneEssaiAbattoir.cs).
     //  - LE SUPERMARCHÉ : 10 bêtes au moins, 500 kg et plus.
     // Les chiffres (fictifs) sont ensuite sur leurs PREFABS (NegociationCommercant) : refaire la scène ne les touche pas. Pas de problème à
     // résoudre pour eux (à trouver avec Benjamin) : ils négocient tout de suite.
     public static partial class ConstructeurScene
     {
-        const string CleAbattoirNego = "AbattoirNego", CleSupermarcheNego = "SupermarcheNego";
+        const string CleSupermarcheNego = "SupermarcheNego";
         static readonly Vector3 PlaceCamion = new Vector3(36f, 0f, -8f);
 
         // L'enclos de vente et son quai (côté est, 28 m d'allée) ; plus grand que le prefab EnclosVente.
@@ -35,16 +35,16 @@ namespace Ranch.Editeur
             NegociationCommercant Commerce(GameObject prefab, string nom, float x, Vector2 local, Vector2 enclos, int places)
             {
                 Bloc(PrimitiveType.Cube, "Trottoir", null, new Vector3(x, 0.06f, 18.5f), new Vector3(local.x + 4f, 0.12f, 5f), trottoir);
-                ConstruireLocalBoucherie(m, new Vector3(x, 0f, 21f), out _, out var poste, nom, local.x, local.y);
+                var boutique = ConstruireLocalBoucherie(m, new Vector3(x, 0f, 21f), out _, out var poste, nom, local.x, local.y);
                 var gerant = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
                 gerant.name = $"Gérant ({nom})";
                 gerant.transform.SetPositionAndRotation(poste.position, poste.rotation);
+                PoserPancarteHoraires(m, boutique, gerant);
                 PoserEnclosVente($"Enclos de vente ({nom})", new Vector3(x + local.x / 2f + 3f + enclos.x / 2f, 0f, 25f), enclos, places);
                 return gerant.GetComponent<NegociationCommercant>();
             }
             // (les places : sa plus grosse demande, et les 3 bêtes de plus qu'on peut lui proposer)
-            const float xAbattoir = 74f, xSupermarche = 146f;
-            var abattoir = Commerce(AcheteurAbattoir(), "Abattoir", xAbattoir, new Vector2(14f, 11f), new Vector2(18f, 10f), 14);
+            const float xSupermarche = 146f;
             var supermarche = Commerce(AcheteurSupermarche(), "Supermarché", xSupermarche, new Vector2(22f, 13f), new Vector2(22f, 12f), 20);
             var rayon = m.metal ? m.metal : m.boisSombre;
             for (int i = 0; i < 3; i++)
@@ -66,15 +66,14 @@ namespace Ranch.Editeur
 
             Regler(essai, "commercants", p =>
             {
-                p.arraySize = 3;
+                p.arraySize = 2;
                 p.GetArrayElementAtIndex(0).objectReferenceValue = sam;
-                p.GetArrayElementAtIndex(1).objectReferenceValue = abattoir;
-                p.GetArrayElementAtIndex(2).objectReferenceValue = supermarche;
+                p.GetArrayElementAtIndex(1).objectReferenceValue = supermarche;
             });
             Regler(essai, "devantures", p =>
             {
-                p.arraySize = 3;
-                for (int i = 0; i < 3; i++) p.GetArrayElementAtIndex(i).vector3Value = new Vector3(new[] { 0f, xAbattoir, xSupermarche }[i], 0.2f, 17.5f);
+                p.arraySize = 2;
+                for (int i = 0; i < 2; i++) p.GetArrayElementAtIndex(i).vector3Value = new Vector3(new[] { 0f, xSupermarche }[i], 0.2f, 17.5f);
             });
             Regler(essai, "troupeaux", p =>
             {
@@ -92,8 +91,8 @@ namespace Ranch.Editeur
 
             // le sol partout où l'on marche, pose ou conduit, jusqu'au bout des allées des quais (scene-essai-sol-verifie)
             Physics.SyncTransforms();
-            foreach (var p in new[] { abattoir.transform.position, supermarche.transform.position, new Vector3(xAbattoir, 0f, 17.5f), new Vector3(xSupermarche, 0f, 17.5f),
-                         new Vector3(93f, 0f, 25f), new Vector3(130f, 0f, 25f), new Vector3(171f, 0f, 25f), new Vector3(212f, 0f, 25f), new Vector3(212f, 0f, 12f), PlaceCamion, PlaceCamion + Vector3.back * 16f })
+            foreach (var p in new[] { supermarche.transform.position, new Vector3(xSupermarche, 0f, 17.5f),
+                         new Vector3(171f, 0f, 25f), new Vector3(212f, 0f, 25f), new Vector3(212f, 0f, 12f), PlaceCamion, PlaceCamion + Vector3.back * 16f })
                 if (!Physics.Raycast(new Vector3(p.x, 3f, p.z), Vector3.down, 20f)) Debug.LogWarning($"Négociation : pas de sol en {p} !");
             foreach (var paturage in new[] { grand, moyen })
             {
@@ -103,27 +102,7 @@ namespace Ranch.Editeur
             }
         }
 
-        // ───── Les deux gérants : créés s'ils manquent, jamais retouchés ensuite ─────
-
-        static GameObject AcheteurAbattoir() => AcheteurEnGros(CleAbattoirNego, "Gérant de l'abattoir", "Assets/Ranch/CreatorPersonnages/Abatoir1.asset",
-            "NegocierAbattoir", "Plus qu'un boucher : six au minimum, d'au moins 350 kg.", n =>
-            {
-                Entiers(n, "offreDeDepart", 650, 700, 750, 800);
-                Plages(n, "betesDemandees", new Vector2Int(6, 7), new Vector2Int(7, 8), new Vector2Int(8, 9), new Vector2Int(9, 10));
-                n.FindProperty("betesContrat").vector2IntValue = new Vector2Int(16, 18);
-                n.FindProperty("reglesContrat").FindPropertyRelative("betesEnPlusMax").intValue = 6;
-                n.FindProperty("reglesContrat").FindPropertyRelative("betesEnPlusAutrement").intValue = 3;
-                n.FindProperty("regles").FindPropertyRelative("betesEnPlusMax").intValue = 5;
-                n.FindProperty("regles").FindPropertyRelative("betesEnPlusAutrement").intValue = 2;
-                n.FindProperty("humeurs").GetArrayElementAtIndex(2).FindPropertyRelative("plusMax").intValue = 150;
-                n.FindProperty("humeurs").GetArrayElementAtIndex(3).FindPropertyRelative("plusMax").intValue = 250;
-                n.FindProperty("poidsMin").floatValue = 350f;
-                n.FindProperty("livrerA").stringValue = "à l'abattoir";
-                n.FindProperty("designation").stringValue = "le gérant de l'abattoir";
-                Phrases(n, "accrochesPresse", "Ma chaîne est à l'arrêt.", "J'ai un camion à remplir.");
-                Phrases(n, "accrochesNombre", "J'ai de la place pour un gros lot.");
-                Phrases(n, "accrochesPrix", "Les Hill viennent de baisser leurs prix.");
-            });
+        // ───── Son gérant : créé s'il manque, jamais retouché ensuite ─────
 
         static GameObject AcheteurSupermarche() => AcheteurEnGros(CleSupermarcheNego, "Gérant du supermarché", null,
             "NegocierSupermarche", "Dix au minimum, d'au moins 500 kg. En dessous, ça ne remplit pas mes rayons.", n =>

@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_AbattoirChauffeur.asset ».
+title: Essai_AbattoirChauffeur
+---
+<<oublier_cartes>>
+<<jump Essai_AbattoirChauffeur__normal>>
+===
+title: Essai_AbattoirChauffeur__normal
+---
+<<jump Essai_AbattoirChauffeur_c6>>
+===
+title: Essai_AbattoirChauffeur_c3
+---
+<<retenir_carte "Essai_AbattoirChauffeur_c3">>
+Chauffeur de l'abattoir: J'ai des caisses à livrer en ville. #qui:75c60023f2aa
+-> Bonne route.
+    <<jump Essai_AbattoirChauffeur_c5>>
+-> non, au revoir.
+    <<jump Essai_AbattoirChauffeur_c4>>
+===
+title: Essai_AbattoirChauffeur_c4
+---
+<<stop>>
+===
+title: Essai_AbattoirChauffeur_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_AbattoirChauffeur_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_AbattoirChauffeur_c7>>
+<<else>>
+    <<jump Essai_AbattoirChauffeur_c3>>
+<<endif>>
+===
+title: Essai_AbattoirChauffeur_c7
+---
+<<retenir_carte "Essai_AbattoirChauffeur_c7">>
+Chauffeur de l'abattoir: salut {nom_joueur()} il te faut quoi ? #qui:75c60023f2aa
+-> Voir la boutique
+    <<jump Essai_AbattoirChauffeur_c9>>
+-> J'ai besoin de rien
+    <<jump Essai_AbattoirChauffeur_c8>>
+===
+title: Essai_AbattoirChauffeur_c8
+---
+<<stop>>
+===
+title: Essai_AbattoirChauffeur_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_AbattoirChauffeur__fin
+---
+<<stop>>
+===

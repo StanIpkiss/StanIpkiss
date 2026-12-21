@@ -360,11 +360,14 @@ namespace Ranch
                 return;
             }
 
-            // Un commerçant fermé à cette heure : on ne peut pas lui parler.
+            // Un commerçant fermé à cette heure : on lui parle, il dit seulement qu'il est fermé (2026-12-21 ; avant, [E] ne faisait rien).
             var horaires = HorairesDe(cible);
             if (horaires && !horaires.Ouvert)
             {
-                interfaceJeu.Viser(false);
+                var ferme = horaires.DialogueFerme;
+                bool parler = ferme && ferme.PeutParler && ferme.Proche(mains);
+                interfaceJeu.Viser(parler);
+                if (parler && clavier != null && clavier[toucheInteraction].wasPressedThisFrame) horaires.DireFerme(mains);
                 return;
             }
 

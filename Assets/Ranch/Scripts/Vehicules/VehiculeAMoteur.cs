@@ -71,6 +71,8 @@ namespace Ranch
 
         // Le PNJ qui conduit (PiloteVehicule) : lu quand le joueur n'est pas au volant. Ce que le pilote doit savoir de la voiture :
         public IPiloteVehicule Pilote { get; set; }
+        // (2026-12-21) À l'arrêt, frein serré, quoi que veuille son pilote : quelqu'un en est descendu (EquipageBloque).
+        public bool Retenu { get; set; }
         // (2026-12-03, la chasse des Hill : « en voiture, il faut qu'ils soient vraiment plus rapides ») : leur moteur, × ça (vitesse max et
         // reprise) pendant une poursuite ; 1 : normal.
         public float FacteurMoteur { get; set; } = 1f;
@@ -89,6 +91,8 @@ namespace Ranch
         public float Empattement => empattement;
         // Le braquage des roues possible à cette vitesse (degrés).
         public float BraquagePossible => braquageMax * Mathf.Lerp(1f, braquageAVitesseMax, Mathf.Clamp01(Mathf.Abs(vitesse) / (vitesseMaxKmh * KmhVersMs)));
+        // Le cercle que fait son essieu arrière, roues braquées à fond (m).
+        public float RayonBraquage => empattement / Mathf.Tan(braquageMax * Mathf.Deg2Rad);
         public float FreinageMs2 => freinageKmh * KmhVersMs;
 
         protected override void Awake()
@@ -167,6 +171,7 @@ namespace Ranch
             // même voiture (poussée, freinage, braquage). Le joueur au volant passe toujours avant.
             else if (!EstConduite && !Immobilise && Pilote != null && Pilote.Commandes(this, out float g, out float f, out float t))
             {
+                if (Retenu) { g = t = 0f; f = 1f; }
                 gaz = g > 0.01f;
                 recul = g < -0.01f;
                 frein = f > 0.01f;

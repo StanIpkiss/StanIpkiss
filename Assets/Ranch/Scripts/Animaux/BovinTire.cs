@@ -16,11 +16,15 @@ namespace Ranch
     // Réglages : ReglagesRanch. Journal : Logs/Tests/troupeau.txt (« ÉCART »). Une lutte dure quelques secondes : elle n'est pas sauvée.
     public partial class Bovin
     {
-        const float PlusPres = 1.8f, DureeCoup = 0.6f, DureeTraction = 0.4f;
+        const float PlusPres = 1.8f, DureeCoup = 0.8f, EntreClics = 0.85f, ArretAvant = 0.15f, DureeTraction = 0.4f;
         bool ecartEnCours, maitrisee;
         Vector3 sensEcart, placeMeneur;
         float avantEcart = 5f, prise, debutEcart, sansTirer, prochainCoup, debutCoup = -10f, debutTraction = -10f;
-        int tiragesVus, coupsTires;
+        int tiragesVus, coupsTires, coups, clicsEnAttente;
+        float prochainClic;
+        Vector3 elanLutte, placeGeste;
+
+        bool CordeABout(CordeTendue corde, float distance) => meneur.Monture ? longueurTenue > 0f && distance > longueurTenue + 1.5f : corde.Tension >= 1f;
 
         public bool FaitUnEcart => ecartEnCours;
 
@@ -73,6 +77,9 @@ namespace Ranch
                 }
                 ecartEnCours = true;
                 prise = sansTirer = 0f;
+                coups = clicsEnAttente = 0;
+                elanLutte = Vector3.zero;
+                prochainClic = Time.time + 0.7f;   // (elle réagit d'abord : on la voit se dresser)
                 coupsTires = 0;
                 clic = false;   // (celui d'avant la lutte ne compte pas)
                 debutTraction = -10f;
@@ -87,6 +94,13 @@ namespace Ranch
             if (meneur.Occupe || meneur.MenuOuvert) return true;
             int aTirer = Mathf.Max(1, reglages.clicsPourCalmer);
             sansTirer += dt;
+            // (2026-12-21, « on ne voit pas trop » : trois clics d'affilée finissaient la lutte avant qu'elle ait bougé) les clics comptent un par un,
+            // une réponse de la bête entre deux ; un clic trop rapide n'est pas perdu, il attend son tour
+            if (clic && coupsTires + clicsEnAttente < aTirer) { clicsEnAttente++; sansTirer = 0f; }
+            // (et jamais pendant qu'elle est dressée ou qu'elle rue : il la tire quand elle a reposé ses sabots)
+            bool surPlace = CorpsVivant && CorpsVivant.SurPlace;
+            clic = clicsEnAttente > 0 && Time.time >= prochainClic && !surPlace && !(CorpsVivant && CorpsVivant.FaitUnGeste && CorpsVivant.GesteEnCours == CorpsBovin.Geste.Bondit);
+            if (clic) { clicsEnAttente--; prochainClic = Time.time + EntreClics; }
             // (le compte atteint, les clics en trop ne font plus rien : ils relançaient le dernier pas, et elle ne cédait jamais)
             if (clic && coupsTires < aTirer)
             {
@@ -96,7 +110,7 @@ namespace Ranch
                 prise = (float)coupsTires / aTirer;
                 debutTraction = Time.time;
                 debutCoup = -10f;
-                prochainCoup = Time.time + Random.Range(1.2f, 1.8f);
+                prochainCoup = Time.time + DureeTraction + ArretAvant;   // (elle répond aussitôt)
                 ressenti.DonnerUnCoup(0.4f, false);
                 PoussiereTroupeau.Lever(transform.position, 10, 0.8f, 1.1f);
                 TroupeauChoisi.Noter($"   clic {coupsTires} / {aTirer} sur {Nom}");
@@ -105,7 +119,15 @@ namespace Ranch
             {
                 // un coup de tête : moins fort à chaque clic
                 debutCoup = Time.time;
-                prochainCoup = Time.time + Random.Range(1.4f, 2.2f);
+                // (2026-12-21, « elle se laisse pas faire, elle bouge » : chaque coup part d'un autre côté, avec tout le corps, CorpsBovinLutte)
+                ChoisirSensEcart(versLui);
+                if (CorpsVivant)
+                {
+                    var geste = CorpsVivant.DonnerUnCoup(Mathf.Lerp(1f, 0.45f, prise) * reglages.ampleurLutte, coups++ == 0, prise > 0.5f, CordeABout(ressenti, distance));
+                    TroupeauChoisi.Noter($"   {Nom} : {geste}{(coups > 1 ? $" (avant : bougé de {Vector3.Distance(placeGeste, transform.position):0.00} m)" : "")}");
+                    placeGeste = transform.position;
+                }
+                prochainCoup = Time.time + (CorpsVivant ? CorpsVivant.DureeGeste : 0.8f) + Random.Range(0.3f, 0.55f);
                 ressenti.DonnerUnCoup(Mathf.Lerp(1f, 0.4f, prise));
                 PoussiereTroupeau.Lever(transform.position, 8, 0.8f, 1.1f);
             }
@@ -113,7 +135,7 @@ namespace Ranch
             transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
 
             float traction = Mathf.Clamp01(1f - (Time.time - debutTraction) / DureeTraction);
-            bool libre = coupsTires < aTirer && sansTirer >= reglages.secondesAvantFuite;
+            bool libre = !surPlace && coupsTires < aTirer && sansTirer >= reglages.secondesAvantFuite;
             // (au dernier clic, elle finit son pas vers lui avant de céder)
             if (libre || (coupsTires >= aTirer && traction <= 0f))
             {
@@ -133,17 +155,37 @@ namespace Ranch
             }
 
             float coup = Mathf.Clamp01(1f - (Time.time - debutCoup) / DureeCoup);
-            bool auBout = (meneur.Monture ? longueurTenue > 0f && distance > longueurTenue + 1.5f : ressenti.Tension >= 1f) && Vector3.Dot(sensEcart, versLui) < 0.2f;
+            bool auBout = CordeABout(ressenti, distance) && Vector3.Dot(sensEcart, versLui) < 0.2f;
             // face à lui tout du long : elle recule pour résister, chaque clic la tire vers lui (sans demi-tours)
-            Regarder(joueur);
+            surPlace = CorpsVivant && CorpsVivant.SurPlace;
+            bool enGeste = CorpsVivant && CorpsVivant.FaitUnGeste, bondit = enGeste && CorpsVivant.GesteEnCours == CorpsBovin.Geste.Bondit;
+            if (!surPlace && !bondit) Regarder(joueur);
             Vector3 pas = Vector3.zero;
-            if (traction > 0f) { if (EcartAuCorps(joueur) > PlusPres) pas = versLui * reglages.vitesseBeteTiree; }
-            else if (coup > 0f) pas = sensEcart * (auBout ? 0.2f : reglages.vitesseResistance * Mathf.Lerp(1f, 0.5f, prise));
-            corps.Move((pas + Vector3.down * 5f) * dt);
-            // la tête et l'avant se soulèvent un peu à chaque coup
+            // sur deux pattes, elle ne va nulle part ; juste avant un geste, elle s'arrête et prend ses appuis
+            if (surPlace || (!enGeste && traction <= 0f && coupsTires < aTirer && prochainCoup - Time.time < ArretAvant)) { }
+            else if (traction > 0f) { if (EcartAuCorps(joueur) > PlusPres) pas = versLui * reglages.vitesseBeteTiree; }
+            else
+            {
+                // au bout de la corde, elle ne peut plus reculer : elle file de côté, autour de lui ; entre deux coups, elle ne tient pas en place
+                Vector3 deCote = Vector3.ProjectOnPlane(sensEcart, versLui).normalized;
+                if (deCote == Vector3.zero) deCote = Vector3.Cross(Vector3.up, versLui);
+                float vite = reglages.vitesseLutte * Mathf.Lerp(1f, 0.55f, prise);
+                if (!CorpsVivant) pas = coup > 0f ? (auBout ? deCote : sensEcart) * vite : deCote * (vite * 0.35f);
+                else if (!enGeste) pas = deCote * (vite * 0.35f);
+                else if (CorpsVivant.GesteEnCours == CorpsBovin.Geste.File) pas = deCote * vite;
+                else if (bondit) pas = (auBout ? deCote : sensEcart) * vite;
+                else pas = auBout ? deCote * (vite * 0.35f) : -versLui * vite;
+            }
+            // (de l'élan : une bête de 500 kg ne change pas de sens d'un coup)
+            // (le bond part d'un coup, et l'arrêt aussi : elle se plante sur ses sabots)
+            elanLutte = bondit ? pas : Vector3.MoveTowards(elanLutte, pas, (pas == Vector3.zero ? 22f : 12f) * dt);
+            if (surPlace) elanLutte = Vector3.zero;
+            corps.Move((elanLutte + Vector3.down * 5f) * dt);
+            debat = true;
+            if (CorpsVivant) { CorpsVivant.SeDebattre(Mathf.Lerp(1f, 0.35f, prise) * reglages.ampleurLutte, traction); return true; }
+            // (une bête sans vrai corps) la tête et l'avant se soulèvent un peu à chaque coup
             float vif = Mathf.Sin(coup * Mathf.PI) * Mathf.Lerp(1f, 0.4f, prise);
             transform.rotation = Quaternion.Euler(-3f * vif, transform.eulerAngles.y, Mathf.Sin(Time.time * 8f) * 2f * vif);
-            debat = true;
             return true;
         }
 

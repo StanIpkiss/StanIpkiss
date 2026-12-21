@@ -8,6 +8,7 @@ namespace Ranch
     // l'essai). Payé, le commerçant ouvre le portillon à l'arrière de son enclos (PortillonEnclos) ; les bêtes le suivent à la file
     // (Bovin.SuivreLeConvoi) et entrent une par une dans l'arrière-boutique, juste en face (le 1er chemin, par la rue : 46 s, « un grand détour »).
     // Il referme tout, rentre, emballe et remplit sa vitrine (VitrineBoucherie). Le joueur ne peut pas entrer : « il peut m'enfermer ».
+    // (2026-12-21) Le grand abattoir s'en sert aussi (AbattoirCentral) : son employé à la place du commerçant.
     // Le bâtiment (contre le mur du fond, une porte qui coulisse, une cloison : on ne voit pas la suite) se crée au lancement, aux matériaux de la
     // boutique, comme le bouton du van : la scène n'est pas refaite. Repère : celui de la boutique (Z : de la rue vers le fond).
     public class ArriereBoutique : MonoBehaviour, IOuvrablePnj
@@ -15,7 +16,7 @@ namespace Ranch
         const float DemiLargeur = 3f, Profondeur = 5f, Hauteur = 2.9f, Epaisseur = 0.2f;
         const float PorteBas = 3.1f, PorteHaut = 4.9f, HautPorte = 2.4f, Couloir = 4f;   // la porte et l'axe du couloir, depuis le mur du fond (Z)
         const float EcartFile = 3.2f;      // entre deux bêtes, de centre à centre (m)
-        const float TempsMax = 150f;       // garde-fou : le convoi ne dure jamais plus (s)
+        const float TempsMax = 120f, TempsParBete = 8f;   // garde-fou : le convoi ne dure jamais plus (s)
 
         Transform porte;
         PortillonEnclos portillon;
@@ -104,6 +105,7 @@ namespace Ranch
         public Transform Meneur => meneur;
         public bool Parti => parti;
         public string Etape { get; private set; } = "";
+        public bool ToutesRentrees { get; private set; }   // la dernière est derrière la cloison (il reste à refermer)
         // Entre le portillon et la porte, une bête marche avec son corps ; dans un passage étroit, sans.
         public bool Etroit(int rang) => rang != AvantPorte;
         public bool DoitAttendre(int rang) => !parti || (rang > AvantPorte && !passage);
@@ -127,10 +129,10 @@ namespace Ranch
         }
 
         // Le commerçant est libre (payé, dialogue fini) : il va les chercher, les amène, referme. Il reste ensuite devant la porte.
-        public IEnumerator Emmener(NegociationCommercant commercant, List<Bovin> vendues)
+        public IEnumerator Emmener(Transform pnj, string nom, List<Bovin> vendues)
         {
-            meneur = commercant.transform;
-            parti = passage = false;
+            meneur = pnj;
+            parti = passage = ToutesRentrees = false;
             points.Clear();
             points.Add(portillon.Devant(-3.3f));
             points.Add(portillon.Devant(1.8f));
@@ -142,30 +144,30 @@ namespace Ranch
             vendues.Sort((a, b) => (a.transform.position - entree).sqrMagnitude.CompareTo((b.transform.position - entree).sqrMagnitude));
             file.Clear();
             file.AddRange(vendues);
-            float debut = Time.time;
+            float debut = Time.time, tempsMax = TempsMax + TempsParBete * file.Count;
 
             Etape = "va chercher les bêtes dans l'enclos";
-            NegociationCommercant.Noter($"{commercant.Nom} va chercher {file.Count} bête(s) dans son enclos");
+            NegociationCommercant.Noter($"{nom} va chercher {file.Count} bête(s) dans son enclos");
             Vector3 auPortillon = portillon.Devant(0.9f), versEnclos = portillon.Devant(-1f) - auPortillon;
-            yield return Aller(commercant, versEnclos, auPortillon);
-            yield return Pousser(commercant);
+            yield return MainPnj.Aller(pnj, versEnclos, auPortillon);
+            yield return Pousser(pnj);
 
             Etape = "emmène les bêtes derrière sa boutique";
             parti = true;
-            NegociationCommercant.Noter($"{commercant.Nom} a ouvert le portillon, il les emmène");
+            NegociationCommercant.Noter($"{nom} a ouvert le portillon, il les emmène");
             Vector3 aCote = Monde(DemiLargeur + 1f, 1.2f), versFile = points[2] - aCote;
-            yield return Aller(commercant, Monde(0f, PorteBas) - Monde(1f, PorteBas), Monde(DemiLargeur + 1f, PorteBas + 0.2f));
+            yield return MainPnj.Aller(pnj, Monde(0f, PorteBas) - Monde(1f, PorteBas), Monde(DemiLargeur + 1f, PorteBas + 0.2f));
 
             Etape = "ouvre la porte";
-            yield return Glisser(commercant, true);
-            yield return Aller(commercant, versFile, aCote);
+            yield return Glisser(pnj, true);
+            yield return MainPnj.Aller(pnj, versFile, aCote);
             passage = true;
-            NegociationCommercant.Noter($"{commercant.Nom} a ouvert : elles entrent");
+            NegociationCommercant.Noter($"{nom} a ouvert : elles entrent");
             Etape = "les fait entrer";
             while (file.Exists(b => b))
             {
                 // (garde-fou : une bête coincée ne retient pas le commerçant pour toujours)
-                if (Time.time - debut > TempsMax)
+                if (Time.time - debut > tempsMax)
                 {
                     foreach (var b in file.ToArray()) if (b) { NegociationCommercant.Noter($"{b.Nom} n'est pas arrivée à temps : elle s'en va"); Destroy(b.gameObject); }
                     break;
@@ -173,73 +175,40 @@ namespace Ranch
                 yield return new WaitForSeconds(0.2f);
             }
             file.Clear();
+            ToutesRentrees = true;
             Etape = "referme la porte";
-            yield return Glisser(commercant, false);
-            yield return Aller(commercant, versEnclos, auPortillon);
+            yield return Glisser(pnj, false);
+            yield return MainPnj.Aller(pnj, versEnclos, auPortillon);
             portillon.Fermer();
             while (portillon.Bouge) yield return null;
             passage = parti = false;
             Etape = "";
-            NegociationCommercant.Noter($"toutes rentrées en {Time.time - debut:0} s ; {commercant.Nom} referme");
+            NegociationCommercant.Noter($"toutes rentrées en {Time.time - debut:0} s ; {nom} referme");
         }
 
-        IEnumerator Pousser(NegociationCommercant commercant)
+        IEnumerator Pousser(Transform pnj)
         {
-            var geste = GestePnj.De(commercant.transform);
-            if (geste && !DialoguePnj.Parle(commercant.transform))
+            var geste = GestePnj.De(pnj);
+            if (geste && !DialoguePnj.Parle(pnj))
             {
-                geste.Ouvrir(portillon, commercant.transform);
+                geste.Ouvrir(portillon, pnj);
                 for (float limite = Time.time + 7f; geste.EnCours && Time.time < limite;) yield return null;
             }
-            portillon.OuvrirPar(commercant.transform.position);   // (pas de geste possible : il s'ouvre quand même)
+            portillon.OuvrirPar(pnj.position);   // (pas de geste possible : il s'ouvre quand même)
             while (portillon.Bouge) yield return null;
         }
 
-        IEnumerator Glisser(NegociationCommercant commercant, bool ouvrir)
+        IEnumerator Glisser(Transform pnj, bool ouvrir)
         {
             if (voulue == ouvrir) yield break;
-            var geste = GestePnj.De(commercant.transform);
-            if (geste && !DialoguePnj.Parle(commercant.transform))
+            var geste = GestePnj.De(pnj);
+            if (geste && !DialoguePnj.Parle(pnj))
             {
-                geste.Ouvrir(this, commercant.transform);
+                geste.Ouvrir(this, pnj);
                 for (float limite = Time.time + 7f; geste.EnCours && Time.time < limite;) yield return null;
             }
             voulue = ouvrir;   // (pas de geste possible : elle coulisse quand même)
             while (ouverture != (ouvrir ? 1f : 0f)) yield return null;
         }
-
-        // Il y va par ces étapes, sans s'arrêter entre elles, en contournant ce qui gêne ; le joueur lui parle en route : il attend, puis repart.
-        static readonly List<Vector3> morceau = new List<Vector3>();
-        static IEnumerator Aller(NegociationCommercant commercant, Vector3 face, params Vector3[] etapes)
-        {
-            var corps = CorpsPnj.De(commercant.transform);
-            if (!corps) yield break;
-            corps.Courir(false);
-            face.y = 0f;
-            int suivante = 0;
-            for (int essais = 0; essais < 6; essais++)
-            {
-                while (DialoguePnj.Parle(commercant.transform)) yield return new WaitForSeconds(0.3f);
-                var chemin = new List<Vector3>();
-                Vector3 depuis = corps.transform.position;
-                for (int i = suivante; i < etapes.Length; i++)
-                {
-                    if (Chemin.Trouver(depuis, etapes[i], 0.3f, new[] { corps.transform }, morceau)) chemin.AddRange(morceau);
-                    else chemin.Add(etapes[i]);
-                    depuis = etapes[i];
-                }
-                corps.SuivreChemin(chemin, face);
-                yield return null;
-                for (float limite = Time.time + 60f; Time.time < limite && !corps.Arrive && !DialoguePnj.Parle(commercant.transform);)
-                {
-                    if (suivante < etapes.Length - 1 && Loin(corps, etapes[suivante]) < 1.5f) suivante++;
-                    yield return new WaitForSeconds(0.1f);
-                }
-                if (Loin(corps, etapes[etapes.Length - 1]) < 0.8f && !DialoguePnj.Parle(commercant.transform)) yield break;
-            }
-            NegociationCommercant.Noter($"{commercant.Nom} n'a pas pu aller au bout ({Loin(corps, etapes[etapes.Length - 1]):0.0} m)");
-        }
-
-        static float Loin(CorpsPnj corps, Vector3 p) => Vector3.ProjectOnPlane(corps.transform.position - p, Vector3.up).magnitude;
     }
 }

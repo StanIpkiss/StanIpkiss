@@ -54,7 +54,7 @@ namespace Ranch
                 yield return MainPnj.Marcher(corps, new[] { remise.position }, remise.forward);
                 yield return new WaitForSeconds(0.8f);
             }
-            caisse = MainPnj.Tenir(transform, "Caisse de viande", new Vector3(0.5f, 0.28f, 0.36f), null, new Color(0.5f, 0.36f, 0.22f));
+            caisse = MainPnj.TenirADeuxMains(transform, "Caisse de viande", new Vector3(0.5f, 0.28f, 0.36f), null, new Color(0.5f, 0.36f, 0.22f));
 
             // au rayon
             var rayon = boucherie.PlaceRayonLivreur;

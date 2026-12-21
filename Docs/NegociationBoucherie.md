@@ -1,7 +1,9 @@
 # Négocier avec un commerçant
 
-Relu le 2026-12-20 (décharger une par une, Sam tient la barrière : codés, à essayer) ; 2026-12-18 (marchander et la vitrine, codés, pas vus en jeu) ; 2026-12-17 (abattoir et supermarché dans la scène d'essai, codés, à essayer ; poids minimum à chaque livraison et grosse commande, codés, à essayer ; Sam prend la bête de son problème, à essayer) ; 2026-12-16 (écran et règles essayés en jeu par Benjamin : « c'est intéressant », le design de l'écran ne lui plaît pas mais reste pour le prototype ; la livraison
+Relu le 2026-12-21 (commandes de Sam : vaches, taureaux, poids, codées, à essayer ; les bêtes de Sam se livrent au grand abattoir : `Abattoir.md`, à essayer) ; 2026-12-20 (décharger une par une, Sam tient la barrière : codés, à essayer) ; 2026-12-18 (marchander et la vitrine, codés, pas vus en jeu) ; 2026-12-17 (abattoir et supermarché dans la scène d'essai, codés, à essayer ; poids minimum à chaque livraison et grosse commande, codés, à essayer ; Sam prend la bête de son problème, à essayer) ; 2026-12-16 (écran et règles essayés en jeu par Benjamin : « c'est intéressant », le design de l'écran ne lui plaît pas mais reste pour le prototype ; la livraison
 refaite avec le vrai jeu, **pas encore essayée**).
+**Depuis le 2026-12-21, dans la scène de la négociation, Sam n'a plus d'enclos** : on livre à l'abattoir (`Abattoir.md`), qui n'achète plus de bêtes. Ce qui suit sur
+« son enclos » vaut pour le supermarché et la scène de la progression.
 Dossier : `Assets/Ranch/Scripts/Economie/` ; écran : `Assets/Ranch/Scripts/UI/MenuNegociation.cs`. PROTOTYPE, dans sa scène d'essai.
 La place de cette mécanique dans le jeu (le problème du commerçant d'abord, la négociation ensuite) : `GameDesign.md`.
 
@@ -58,28 +60,85 @@ Benjamin : « sentir l'enjeu », « vraiment sentir la négociation » (la grill
 
 Benjamin : « un avant et un après », « des clients qui viennent », « mettre en rayon », « qu'on voit que c'est nos aliments à nous » (« une couleur
 et un symbole suffisent ») ; `VitrineBoucherie` (dans sa boutique, contre le mur de droite).
-- **12 barquettes** visibles, dans l'emballage du fournisseur : **carton bleu** avec une tête de vache sur l'étiquette (toi), **carton
-  rouge** avec le **logo des Hill** (deux collines ; provisoire, Benjamin : « pas le nom du clan, le logo », le design viendra plus tard) ; une fenêtre montre la viande. Le client repart avec une barquette de la marque. Plus de pancarte
-  ni de bannière sur la façade (2026-12-18, Benjamin : « le H devant la boutique, ça n'a pas de sens ») : la marque est sur la marchandise.
-- **Au début** : 5 barquettes des Hill. **Ta livraison payée** : Sam prend une caisse, va à sa vitrine et la remplit, barquette par barquette.
-  **Ta part dépend de sa fidélité** (2026-12-18, Benjamin : « plus on est fidèle et plus on livre ») : il s'en fiche 2 sur 12, il te teste 4,
-  client 6 (moitié-moitié), fidèle ou sous contrat 12 ; le reste, ce sont les Hill (`partParNiveau`). Les tiennes à gauche, les leurs à droite.
-  La nuit, les Hill remplissent seulement les places vides. Les clients prennent ta viande deux fois plus souvent que la leur.
-- **Des clients** viennent du bout de la rue (7 h-20 h, 2 à la fois au plus), prennent un morceau, passent au comptoir (Sam hoche la tête),
-  repartent : toutes les **40 s** pour ta viande, **80 s** pour celle des Hill (FICTIF). C'est ce qui vide la vitrine, donc son **besoin**.
-- **La nuit, les Hill** : vitrine à 4 morceaux ou moins, personne ne lui doit de bêtes, pas de contrat : 1 chance sur 3 (35 %) qu'au matin elle
-  soit pleine de leur viande. Tant qu'il en a plus de la moitié : « Les Hill m'ont livré. Je n'ai besoin de rien. »
-- Clients au bout de la rue et Hill invisibles (la nuit) : **provisoire** pour le proto. Rien n'est sauvé.
+- **12 places**, dans l'emballage du fournisseur : **carton bleu** avec une tête de vache (toi), **carton rouge** avec le **logo des Hill** (deux
+  collines ; provisoire, le design viendra plus tard). Le client repart avec une barquette de la marque. Pas de pancarte ni de bannière sur la
+  façade (« le H devant la boutique, ça n'a pas de sens »).
+- **1 caisse = 4 barquettes** (2026-12-21, Benjamin : « qu'on se mette d'accord… cohérent avec ce qui est en vitrine ») ; 2 bêtes = 1 caisse. 12 caisses
+  = 48 barquettes : 12 au plus en vitrine, le reste en réserve. Rien n'apparaît ni ne disparaît (`BarquettesParCaisse`, `BetesParCaisse`).
+- **La fidélité donne tes places** (« plus on est fidèle et plus on livre ») : il s'en fiche 2, il te teste 4, client 6, fidèle ou sous contrat 12
+  (`partParNiveau`) ; les autres sont aux Hill. **Pas fidèle, les Hill sont plus en avant** (2026-12-21, Benjamin : « il faut qu'on voie vraiment que les
+  Hill sont plus en avant quand on n'est pas fidèle, c'est important » ; laisser leurs places vides : REFUSÉ) : ils ont le premier rang et le côté de
+  la porte, toi le rang du fond. Leurs places restent garnies : 2 caisses rouges en réserve au départ (`caissesHillDepart`) ; leurs livraisons
+  les regarnissent. Ta fidélité monte : Sam retire leurs barquettes de tes nouvelles places et met les tiennes.
+- **Sam regarnit** dès qu'il manque assez de barquettes d'une marque et qu'il en a derrière (`AFaire`) : une caisse sur sa table, il l'ouvre, sort les
+  barquettes une à une à la main sur son plateau (celles en trop restent sur la table), plie le carton, porte le plateau à l'étal, pose chacune.
+  Les gestes : `DeuxMainsPnj` (`Saisir`, `Deposer`, `Reposer`). Un client attend que l'étal soit libre, et l'inverse.
+- **Des clients** viennent du bout de la rue (7 h-20 h, 2 à la fois au plus), prennent un morceau (ta viande deux fois plus souvent), passent au
+  comptoir, repartent : toutes les **40 s** s'il y a ta viande, **80 s** sinon (FICTIF).
+- **Son besoin** (son maximum, ce qu'il dit) vient toujours de toute la vitrine : comme les Hill la gardent garnie, un commerçant pas fidèle est moins pressé
+  qu'avant. À VALIDER par Benjamin en négociant.
+- **Quand les Hill livrent** (2026-12-21, Benjamin : « une tranche entre 10 h et 16 h, ou peut-être 17 h, et à chaque fois au hasard » ; 8 h REFUSÉ : « le joueur doit s'occuper de son
+  ranch ») : une heure au sort entre 10 h et 17 h (`heuresHill`), un jour sur deux (`joursEntreLivraisonsHill`, validé : « ok un jour sur deux »), 4 bêtes, 2 quand il est client, plus rien s'il est fidèle.
+  **Plus rien d'invisible** (« les caisses rouges, j'aime bien, je suis d'accord ») : la nuit ne remplit plus rien. S'il a dormi pendant leur heure, ils passent dans la journée suivante ; 4 caisses
+  en réserve : ils sautent leur tour. **En même temps que toi** (sa question du 2026-12-21) : le quai est pris, ils se garent sur le bas-côté (`PlaceBasCote`, voir `Vehicules.md` ; demande du 2026-12-21 : « qu'ils se garent pour ne pas gêner »), 90 s (`patience`, sans compter le temps où tes bêtes descendent ; ils repartent livrer quand le quai ET leur chemin sont libres depuis 2 s ; quai pris trop tard ou aucune place : ils continuent tout droit sans livrer), puis
+  repartent sans livrer (« ils finissent par repartir ») et ne reviennent qu'à leur prochain jour ; eux au quai, tu attends ; chacun
+  ses bêtes, jamais comptées ensemble ; le camion fait une tournée à la fois. À essayer. Tes places vides quand leurs caisses arrivent (rien de toi derrière, aucune vente promise, pas de contrat) : Sam y met lui-même ce qu'ils
+  ont en trop. Toutes prises : « Les Hill m'ont livré. Je n'ai besoin de rien », jusqu'à ce qu'une se vide. À essayer.
+- Clients au bout de la rue : **provisoire** pour le proto. Rien n'est sauvé.
+- **Leur déchargement** (2026-12-21, Benjamin : « il faudrait qu'elle descende et qu'elle fasse baisser la remorque ») : en reculant, ils regardent derrière et s'arrêtent ; le passager descend, va à
+  l'arrière, baisse la rampe à la main, les bêtes sortent une par une jusque dans l'enclos, il referme et remonte. Le joueur les bloque : `Agacement.md`. Leur homme à terre ou la place toujours prise
+  (`patience` 90 s) : ils repartent sans livrer. À terre après le déchargement : le chauffeur referme. Leur remorque (`Remorque.AUnPnj`) : le joueur ne peut ni l'ouvrir, ni la décrocher, ni en faire
+  descendre les bêtes, même avec le bouton du quai.
 - **La livraison des Hill, en vrai** (2026-12-18, Benjamin : « je vois les bêtes livrées… que ça se voie visuellement » ; `LivraisonHill`, le prefab
-  du vol de bêtes) : leur pick-up et sa remorque (2 bêtes) arrivent par la rue, entrent dans **l'allée du quai** par son bout et **reculent jusqu'au
+  du vol de bêtes) : leur pick-up et sa remorque (4 bêtes depuis le 2026-12-21, la grande à 4 places : `modeleRemorque`) arrivent par la rue, entrent dans **l'allée du quai** par son bout et **reculent jusqu'au
   quai** (Benjamin : « qu'il les gare sur l'allée et pas sur la route » ; leur remorque est fixée au pick-up : il recule tout droit, `Recul`) ; le
   passager descend, la barrière s'ouvre (`QuaiLivraison.OuvertPourPnj`), les bêtes entrent droit dans l'enclos ; elles s'en vont dès qu'on ne
-  les regarde plus ; le pick-up repart par l'allée, retiré au bout de la rue quand on ne le voit plus. La nuit (le joueur dort), ça reste d'un coup.
+  les regarde plus ; le pick-up repart par l'allée, retiré au bout de la rue quand on ne le voit plus.
 - **Il emballe derrière son comptoir** (2026-12-18, Benjamin : « le commerçant qui récupère les bêtes dans le carton, ça va pas du tout… derrière son
   rayon, ils viennent emballer… et les mettre en rayon ») : pour toute livraison (la tienne ou celle des Hill), Sam va à la **table d'emballage**
-  contre le mur du fond, les barquettes de la marque s'y posent une à une, puis il prend sa caisse et va les mettre en rayon.
-- Essai : fenêtre « Négocier : en direct » : l'état de la vitrine, « Vider de 4 », « Les Hill livrent », « Un client maintenant »,
-  « Sam la remplit avec TA viande » ; son maximum caché y est écrit.
+  contre le mur du fond (refait le 2026-12-21 : voir « Sam regarnit »).
+- Essai : fenêtre « Négocier : en direct » : l'état de la vitrine et de la réserve, « Vider de 4 », « Les Hill livrent », « Un client maintenant »,
+  « 2 caisses de TA viande dans sa réserve » ; son maximum caché y est écrit.
+
+## Ses commandes : vaches, taureaux, poids (2026-12-21, en cours, Sam seul)
+
+Boucle négocier, livrer à l'abattoir, camion, vitrine : « je suis content de la boucle », « vraiment pas mal ».
+
+**Décidé** (Benjamin, 2026-12-21) :
+- « un nombre de taureaux et un nombre de vaches », un poids par commerçant ; toujours faisable (« faut pas que ça soit random, sinon ça serait trop punitif ») et négociable.
+- « un juste milieu entre ce qu'on peut livrer et un peu de défi » ; « faut pas qu'il demande exactement le nombre de bêtes qu'il peut ».
+- Délai loupé : la fidélité diminue, « il faut que ça soit clair ». **REFUSÉ : la livraison à moitié** (payer ce qui est amené).
+- « Chaque commerçant a plus une demande en particulier qu'un autre ». D'abord Sam seul ; les autres une fois Sam validé en jeu.
+- Sam essayé en jeu : « plutôt pas mal », « dans l'ensemble c'est pas mal ». **Ensuite, à voir ensemble** : tous les commerçants possibles, chacun ses missions et ses spécificités.
+
+**Codé, à essayer** (`CommandesCommercant`, posé sur Sam seul par le générateur ; un commerçant sans lui demande des bêtes quelconques, comme avant). Goût de Sam et
+prix proposés par Claude, **pas encore validés** :
+
+| Commande | Poids | En plus de son prix | Fréquence |
+|---|---|---|---|
+| Belles vaches (sa spécialité) | 550 kg | +250 $ | 30 |
+| Vaches | 500 kg | | 15 |
+| Vaches et un taureau (deux au plus) | 500 / 600 kg | taureau +600 $ | 30 |
+| Vaches, un taureau en plus si le joueur veut | 500 / 600 kg | taureau +600 $ | 12 |
+| Vaches pour demain | 500 kg | +200 $ | 6 (×4 vitrine vide) |
+| Taureaux seuls (dès « Il te teste ») | 600 kg | +600 $ | 10 |
+
+- **Combien** : *tranquille* (60 à 85 % des bêtes prêtes, 1 sur 2) ; *juste* (une ou deux de plus, que ses jeunes seront devenues à la date, 1 sur 3) ; *ambitieuse*
+  (une de plus que ce qu'il aura, +100 $ par bête, 1 sur 6 : il peut la promettre, son compte de bêtes prêtes est en orange). Jamais deux ambitieuses de suite, tranquille
+  après une livraison ratée, jamais plus que le maximum de sa fidélité, jamais un taureau à qui n'en a pas.
+- **Négocier** : prix et jour comme avant ; vaches ET taureaux ont chacun leur − / +, un taureau s'échange contre une vache (±1), jamais moins de bêtes que sa demande.
+  Le prix se discute par vache, le taureau suit ; le total est la dernière ligne du tableau.
+- **L'écran : un seul tableau** (2026-12-21, Benjamin : « c'est vraiment pas lisible, il y en a partout ») : une ligne par sujet (vaches, taureaux, jour, prix, total),
+  « Il veut » à côté de « Tu proposes », chaque chiffre écrit une seule fois ; la bulle ne dit plus qu'une phrase courte. Refait, à revoir en jeu.
+  Colonne « Tu en as » (2026-12-21, « on pouvait checker combien de bêtes on avait ») : ses bêtes qui iront à cette date, en vert, orange ou rouge.
+- **La mission compte les bêtes PRISES** (2026-12-21, « dans la mission, on voyait sur combien de bêtes le joueur a pris ») : « Livrer 3/6 vaches (500 kg) et 1/1 taureau
+  (600 kg) à l'abattoir » : celles de la commande qui sont dans la remorque ou déjà dans l'enclos ; dessous, « 2 déjà livrées sur 7 ». À essayer.
+- **Fermé** (2026-12-21, « je pouvais plus interagir… il faut un feedback ») : ouvert de 6 h à 22 h (`HorairesOuverture`, sur son prefab). Après, [E] : il dit « C'est
+  fermé. Reviens à partir de 06:00. » (dialogue « Le commerçant est fermé », Ranch > Dialogues, Systèmes ; vaut pour tous les commerces du jeu) ; à côté de sa porte, une
+  pancarte OUVERT / FERMÉ (scène d'essai : Sam et le supermarché) ; ses bêtes livrées, la mission dit « fermé jusqu'à 06:00 ». À essayer.
+- **Livrer** : compté par sexe (une vache de trop ne remplace pas un taureau) ; une bête d'un sexe pas demandé : croix rouge « Taureau » ou « Vache ».
+- **Délai loupé** : rien n'est payé, « Livraison ratée : la fidélité de Sam Miller baisse » en rouge.
+- **Essayer** : « Livrer à l'abattoir » > SAM ME FAIT UNE COMMANDE, puis un bouton par commande. Pas sauvegardé (comme le reste de la négociation).
 
 ## Son poids minimum et sa grosse commande (2026-12-17, prix validés par Benjamin : « oui les prix me vont »)
 

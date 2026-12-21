@@ -85,6 +85,14 @@ namespace Ranch
             return a;
         }
 
+        // À reculons (2026-12-21 : il tire un transpalette hors d'un camion) ; le recul du même contrôleur avance aussi à 1,53. Fini : Regler(0).
+        public static void Reculer(Animator animator, float vitesse)
+        {
+            if (!animator || !animator.isActiveAndEnabled || !ALeParametre(animator)) return;
+            animator.SetFloat(Avant, -VitesseClip);
+            animator.speed = Mathf.Clamp(vitesse / VitesseClip, 0.5f, 1.6f);
+        }
+
         public static void Regler(Animator animator, float vitesse)
         {
             if (!animator || !animator.isActiveAndEnabled || !ALeParametre(animator)) return;

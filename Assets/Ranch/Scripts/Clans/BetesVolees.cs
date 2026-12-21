@@ -59,7 +59,9 @@ namespace Ranch
         {
             var v = cle.Split('|');
             if (v.Length < 4) return;
-            bulles.Add(Langue.T($"Les Hill viennent de me livrer une bête qui porte ta marque : {v[3]}. Elle est dans mon enclos, viens la chercher vite."));
+            var chez = NegociationCommercant.DeNom(v[1]);
+            if (chez && chez.Abattoir) bulles.Add(Langue.T($"Les Hill ont livré à l'abattoir une bête qui porte ta marque : {v[3]}. Va la chercher vite."));
+            else bulles.Add(Langue.T($"Les Hill viennent de me livrer une bête qui porte ta marque : {v[3]}. Elle est dans mon enclos, viens la chercher vite."));
         }
 
         // Le journal de l'essai (Logs/Tests/marquage.txt, avec le marquage) et la console.

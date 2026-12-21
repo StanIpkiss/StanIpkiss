@@ -173,9 +173,10 @@ namespace Ranch
         // Plus rien d'eux à l'écran : VolsDesHill peut tout retirer.
         public bool Termine => vehiculeParti && !chargeur.gameObject.activeInHierarchy && !guetteur.gameObject.activeInHierarchy;
 
-        public void Retirer()
+        // (2026-12-21) « garder » : celui que le joueur a mis à terre reste là ; il s'en va seul le lendemain (HommeDeMain)
+        public void Retirer(bool garder = false)
         {
-            foreach (var h in new[] { chargeur, guetteur }) if (h) Destroy(h.gameObject);
+            foreach (var h in new[] { chargeur, guetteur }) if (h && !(garder && h.AuSol)) Destroy(h.gameObject);
             if (pickUp) Destroy(pickUp.gameObject);
             Destroy(gameObject);
         }

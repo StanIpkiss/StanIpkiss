@@ -1,0 +1,92 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/BougeDeLa.asset ».
+title: BougeDeLa
+---
+<<oublier_cartes>>
+<<jump BougeDeLa__normal>>
+===
+title: BougeDeLa__normal
+---
+<<jump BougeDeLa_c15>>
+===
+title: BougeDeLa_c1
+---
+PNJ: Ah, quand même.
+<<jump BougeDeLa_c2>>
+===
+title: BougeDeLa_c2
+---
+<<stop>>
+===
+title: BougeDeLa_c3
+---
+PNJ: Vire-moi ça de là, ou c'est moi qui te vire !
+<<jump BougeDeLa_c4>>
+===
+title: BougeDeLa_c4
+---
+<<stop>>
+===
+title: BougeDeLa_c5
+---
+PNJ: T'es sourd ? Je t'ai dit de dégager !
+<<jump BougeDeLa_c6>>
+===
+title: BougeDeLa_c6
+---
+<<stop>>
+===
+title: BougeDeLa_c7
+---
+<<if bloque_vehicule()>>
+    <<jump BougeDeLa_c3>>
+<<else>>
+    <<jump BougeDeLa_c5>>
+<<endif>>
+===
+title: BougeDeLa_c8
+---
+PNJ: Hé, bouge ton véhicule. Tu bloques le passage.
+<<jump BougeDeLa_c9>>
+===
+title: BougeDeLa_c9
+---
+<<stop>>
+===
+title: BougeDeLa_c10
+---
+PNJ: Hé, bouge de là. Tu bloques le passage.
+<<jump BougeDeLa_c11>>
+===
+title: BougeDeLa_c11
+---
+<<stop>>
+===
+title: BougeDeLa_c12
+---
+<<if bloque_vehicule()>>
+    <<jump BougeDeLa_c8>>
+<<else>>
+    <<jump BougeDeLa_c10>>
+<<endif>>
+===
+title: BougeDeLa_c14
+---
+<<if bloque_insiste()>>
+    <<jump BougeDeLa_c7>>
+<<else>>
+    <<jump BougeDeLa_c12>>
+<<endif>>
+===
+title: BougeDeLa_c15
+---
+<<if bloque_plus()>>
+    <<jump BougeDeLa_c1>>
+<<else>>
+    <<jump BougeDeLa_c14>>
+<<endif>>
+===
+title: BougeDeLa__fin
+---
+<<stop>>
+===

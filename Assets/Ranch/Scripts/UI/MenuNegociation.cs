@@ -8,9 +8,9 @@ namespace Ranch
     // L'ÉCRAN DE LA NÉGOCIATION : MARCHANDER (refait le 2026-12-18, Benjamin : « sentir l'enjeu », « vraiment sentir la négociation » ; avant, une
     // grille de cartes − / + : « t'as juste changé de carte », « pas fan » ; Docs/NegociationBoucherie.md). Ouvert depuis son dialogue.
     //  - Le commerçant reste en vrai devant le joueur (la caméra se tourne vers lui) ; il dit oui ou non de la tête, et s'agace.
-    //  - Un petit bloc en bas : son nom et sa fidélité ; SA DEMANDE (les bêtes, le délai) ; SON OFFRE (prix, bêtes, jour) ; TA DEMANDE : le nombre
-    //    de bêtes, le prix et le jour de livraison (2026-12-18, Benjamin : « reprendre comme avant… choisir les jours… le nombre de bêtes ») ;
-    //    ACCEPTER, DEMANDER, PARTIR.
+    //  - Un petit bloc en bas : son nom et sa fidélité, puis UN TABLEAU (2026-12-21, Benjamin : « vraiment pas lisible, il y en a partout ») : une ligne
+    //    par sujet (les bêtes, le jour, le prix, le total), « Il veut » à côté de « Tu proposes ». Chaque chiffre n'est écrit qu'une fois. PARTIR,
+    //    ACCEPTER sous sa colonne, DEMANDER sous la tienne.
     //  - Son maximum est caché : on le lit dans sa boutique (sa vitrine vide : il est pressé) et dans ses réponses.
     //  - Le contrat d'un client fidèle a sa propre feuille (MenuContrat).
     // [E] ou Échap : l'écran se ferme, la négociation reste où elle en est.
@@ -40,6 +40,7 @@ namespace Ranch
             menu.nego = nego;
             menu.taDemande = Mathf.Max(nego.SonPrix + 100, nego.TaDemande);
             menu.tesBetes = nego.SaProposition.nombre > 0 ? nego.SaProposition.nombre : nego.Demande.nombre;
+            menu.tesTaureaux = nego.SaProposition.taureaux;
             menu.tonJour = nego.SaProposition.delai;
             menu.signe = SigneDeTete.De(commercant.transform);
             menu.tete = TeteDe(commercant.transform);
@@ -52,6 +53,9 @@ namespace Ranch
             menu.Montrer();
         }
 
+        // (l'essai : l'écran se ferme avant de rouvrir sur une autre commande)
+        public static void FermerMaintenant() { if (Ouverte) instance.Fermer(); }
+
         protected override bool Flouter => false;
 
         // ───── couleurs : le cuir et le papier des commerces (MenuBoucher) ─────
@@ -63,10 +67,11 @@ namespace Ranch
         static readonly Color[] CouleursNiveaux = { new Color(0.62f, 0.25f, 0.2f), new Color(0.8f, 0.52f, 0.2f), new Color(0.68f, 0.63f, 0.25f), new Color(0.42f, 0.6f, 0.25f) };
         const string RougeTexte = "#8F2B28";
 
-        const float LargeurBas = 780f, HauteurBas = 272f, BasDuBloc = 28f, EcartBulle = 12f, HauteurBouton = 40f, YBoutons = 216f;
-        const float HauteurCartes = 120f;
+        const float LargeurBas = 820f, HauteurBas = 326f, BasDuBloc = 28f, EcartBulle = 12f, HauteurBouton = 40f, YBoutons = 272f;
         const float LargeurBarre = 360f, XBarre = LargeurBas - 20f - LargeurBarre;
-        const float LargeurBouton = 236f;
+        // le tableau : le sujet, sa colonne, la tienne ; quatre lignes serrées, ou trois plus aérées (la même hauteur)
+        const float YTableau = 56f, HauteurTableau = 206f, YLignes = 28f, HauteurLignes = 144f;
+        const float XSien = 276f, LargeurSien = 160f, XAs = 438f, LargeurAs = 90f, XTien = 534f, LargeurTien = 248f;
         const float DureeApparition = 0.25f;
         // Le commerçant dans l'image : sa tête au-dessus du milieu (tangente de l'angle), le bas étant pris par le bloc.
         const float HauteurTete = 0.15f;
@@ -76,15 +81,20 @@ namespace Ranch
         SigneDeTete signe;
         Transform tete;
         float apparition, placeCurseur, paroleDepuis;
-        int taDemande, tesBetes, tonJour;
-        TMP_Text sesConditions, tesBetesTexte;
-        Button moinsBetes, plusBetes;
-        readonly List<(Button bouton, TMP_Text texte, Image cadre)> jours = new List<(Button, TMP_Text, Image)>();
+        int taDemande, tesBetes, tesTaureaux, tonJour;
+        // Une ligne du tableau : le sujet (et un détail à sa droite), ce qu'il veut, ce que tu proposes avec − et +.
+        class Ligne
+        {
+            public RectTransform zone;
+            public TMP_Text sujet, detail, sien, asTu, tien;
+            public Button moins, plus;
+        }
+        Ligne premiere, seconde, jour, prix, total;   // premiere : les vaches (ou les bêtes, ou les taureaux s'il ne veut que ça) ; seconde : les taureaux
 
         CanvasGroup groupe;
         RectTransform bas, jeu, resultat, curseur, bulle;
-        TMP_Text nom, parole, demande, pretes, sonPrixTitre, sonPrix, taDemandeTexte, texteAccepter, texteDemander, resTitre, resGain, resDetail, resFidelite, texteSuite;
-        Button boutonAccepter, boutonDemander, moins, plus;
+        TMP_Text nom, parole, resTitre, resGain, resDetail, resFidelite, texteSuite;
+        Button boutonAccepter, boutonDemander;
         readonly List<TMP_Text> niveaux = new List<TMP_Text>();
 
         internal static Transform TeteDe(Transform pnj)
@@ -133,85 +143,84 @@ namespace Ranch
             // ───── marchander ─────
             jeu = FabriqueUI.Rect("Marchander", bas);
             FabriqueUI.Etirer(jeu);
-            demande = Ecrire(jeu, 16, CremeClair, StyleRanch.Courante, TextAlignmentOptions.MidlineLeft, 20f, 52f, 520f, 26f);
-            Reduire(demande, 13f);
-            pretes = Ecrire(jeu, 15, Creme, StyleRanch.Grasse, TextAlignmentOptions.MidlineRight, LargeurBas - 20f - 210f, 52f, 210f, 26f);
+            var papier = Plaque("Tableau", jeu, LargeurBas - 32f, HauteurTableau, 8f, Papier1, Papier2, Filet);
+            Case(papier, 16f, YTableau, LargeurBas - 32f, HauteurTableau);
+            // ta colonne, un peu dorée : c'est là qu'on agit
+            var tienne = StyleRanch.Arrondi(papier, "Ta colonne", new Color(Dore.r, Dore.g, Dore.b, 0.2f), 6f);
+            Case(tienne.rectTransform, XTien - 4f, 4f, LargeurTien + 4f, HauteurTableau - 8f);
+            Ecrire(papier, 15, Brun, StyleRanch.Grasse, TextAlignmentOptions.Center, XSien, 5f, LargeurSien, 22f).text = Langue.T("Il veut");
+            Ecrire(papier, 15, Brun, StyleRanch.Grasse, TextAlignmentOptions.Center, XAs, 5f, LargeurAs, 22f).text = Langue.T("Tu en as");
+            Ecrire(papier, 15, Brun, StyleRanch.Grasse, TextAlignmentOptions.Center, XTien, 5f, LargeurTien, 22f).text = Langue.T("Tu proposes");
+            void Bete(int pas, bool taureaux) { if (Changer(pas, taureaux, out int n, out int t)) { tesBetes = n; tesTaureaux = t; } }
+            premiere = FaireLigne(papier, pas => Bete(pas, false));
+            seconde = FaireLigne(papier, pas => Bete(pas, true));
+            jour = FaireLigne(papier, pas => tonJour = Mathf.Clamp(tonJour + pas, 0, commercant.Regles.delais.Length - 1));
+            prix = FaireLigne(papier, pas => taDemande = Mathf.Clamp(taDemande + pas * 10, PrixMin, PrixMax));
+            total = FaireLigne(papier, null);
+            Case(total.zone, 0f, YLignes + HauteurLignes, LargeurBas - 32f, 32f);
+            var trait = FabriqueUI.Panneau(papier, "Trait", new Color(Filet.r, Filet.g, Filet.b, 0.7f));
+            Case(trait.rectTransform, 12f, YLignes + HauteurLignes, LargeurBas - 56f, 1f);
 
-            // son offre (à gauche) : son prix, et pour quoi ; ta demande (à droite) : les bêtes, le prix, le jour
-            var sien = Plaque("Son prix", jeu, 250f, HauteurCartes, 8f, Papier1, Papier2, Filet);
-            Case(sien, 20f, 84f, 250f, HauteurCartes);
-            sonPrixTitre = Ecrire(sien, 15, Brun, StyleRanch.Grasse, TextAlignmentOptions.Center, 0f, 4f, 250f, 22f);
-            sonPrix = Ecrire(sien, 26, Encre, StyleRanch.Titre, TextAlignmentOptions.Center, 0f, 26f, 250f, 40f);
-            sesConditions = Ecrire(sien, 15, Brun, StyleRanch.Courante, TextAlignmentOptions.Center, 10f, 68f, 230f, 44f);
-            Reduire(sesConditions, 12f);
-            float lt = LargeurBas - 40f - 262f;
-            var tien = Plaque("Ton prix", jeu, lt, HauteurCartes, 8f, Papier1, Papier2, Filet);
-            Case(tien, 282f, 84f, lt, HauteurCartes);
-            const float LargeurBetes = 176f;
-            Ecrire(tien, 15, Brun, StyleRanch.Grasse, TextAlignmentOptions.Center, 0f, 4f, LargeurBetes, 22f).text = Langue.T("Bêtes");
-            tesBetesTexte = Ecrire(tien, 26, Encre, StyleRanch.Titre, TextAlignmentOptions.Center, 52f, 26f, LargeurBetes - 104f, 40f);
-            moinsBetes = PasBetes(tien, 10f, "−", -1);
-            plusBetes = PasBetes(tien, LargeurBetes - 50f, "+", 1);
-            float xp = LargeurBetes, lp = lt - LargeurBetes;
-            Ecrire(tien, 15, Brun, StyleRanch.Grasse, TextAlignmentOptions.Center, xp, 4f, lp, 22f).text = Langue.T("Ta demande");
-            taDemandeTexte = Ecrire(tien, 26, Encre, StyleRanch.Titre, TextAlignmentOptions.Center, xp + 56f, 26f, lp - 112f, 40f);
-            moins = Pas(tien, xp + 10f, "−", -10);
-            plus = Pas(tien, xp + lp - 50f, "+", 10);
-            // le jour de livraison : un bouton par délai
-            float lj = (lt - 20f - 8f * 2f) / 3f;
-            for (int i = 0; i < 3; i++)
-            {
-                int d = i;
-                var cadre = StyleRanch.Arrondi(tien, "Choisi", Dore, 8f);
-                Case(cadre.rectTransform, 10f + i * (lj + 8f) - 3f, 73f, lj + 6f, 40f);
-                var (b, t) = Bouton(tien, lj, 34f, false, "", true);
-                Case((RectTransform)b.transform, 10f + i * (lj + 8f), 76f, lj, 34f);
-                t.fontSize = 15;
-                Reduire(t, 12f);
-                b.onClick.AddListener(() => { tonJour = d; Ecrire(); });
-                jours.Add((b, t, cadre));
-            }
-
-            (boutonAccepter, texteAccepter) = Bouton(jeu, LargeurBouton, HauteurBouton, false, "");
-            Case((RectTransform)boutonAccepter.transform, 20f, YBoutons, LargeurBouton, HauteurBouton);
-            boutonAccepter.onClick.AddListener(() => { commercant.AccepterSonOffre(); Repondre(0); });
-            (boutonDemander, texteDemander) = Bouton(jeu, LargeurBouton, HauteurBouton, true, "");
-            Case((RectTransform)boutonDemander.transform, (LargeurBas - LargeurBouton) / 2f, YBoutons, LargeurBouton, HauteurBouton);
-            boutonDemander.onClick.AddListener(() => { int avant = nego.Agacement; commercant.DemanderPlus(new Negociation.Offre { prix = taDemande, nombre = tesBetes, delai = tonJour }); Repondre(avant); });
-            var (partir, _) = Bouton(jeu, LargeurBouton, HauteurBouton, false, "Partir");
-            Case((RectTransform)partir.transform, LargeurBas - 20f - LargeurBouton, YBoutons, LargeurBouton, HauteurBouton);
+            // les boutons, chacun sous sa colonne
+            var (partir, _) = Bouton(jeu, 150f, HauteurBouton, false, "Partir");
+            Case((RectTransform)partir.transform, 16f, YBoutons, 150f, HauteurBouton);
             partir.onClick.AddListener(() => { commercant.Partir(); Repondre(nego.Agacement); });
+            (boutonAccepter, _) = Bouton(jeu, LargeurSien, HauteurBouton, false, "Accepter");
+            Case((RectTransform)boutonAccepter.transform, 16f + XSien, YBoutons, LargeurSien, HauteurBouton);
+            boutonAccepter.onClick.AddListener(() => { commercant.AccepterSonOffre(); Repondre(0); });
+            (boutonDemander, _) = Bouton(jeu, LargeurTien, HauteurBouton, true, "Demander");
+            Case((RectTransform)boutonDemander.transform, 16f + XTien, YBoutons, LargeurTien, HauteurBouton);
+            boutonDemander.onClick.AddListener(() => { int avant = nego.Agacement; commercant.DemanderPlus(new Negociation.Offre { prix = taDemande, nombre = tesBetes, taureaux = tesTaureaux, delai = tonJour }); Repondre(avant); });
 
             // ───── le résultat ─────
             resultat = FabriqueUI.Rect("Résultat", bas);
             FabriqueUI.Etirer(resultat);
-            resTitre = Ecrire(resultat, 18, CremeClair, StyleRanch.Titre, TextAlignmentOptions.Center, 20f, 52f, LargeurBas - 40f, 28f);
+            resTitre = Ecrire(resultat, 18, CremeClair, StyleRanch.Titre, TextAlignmentOptions.Center, 20f, 76f, LargeurBas - 40f, 28f);
             Reduire(resTitre, 14f);
-            resGain = Ecrire(resultat, 28, Dore, StyleRanch.Titre, TextAlignmentOptions.Center, 20f, 80f, LargeurBas - 40f, 38f);
-            resDetail = Ecrire(resultat, 15, StyleRanch.CremeSombre, StyleRanch.Courante, TextAlignmentOptions.Center, 20f, 116f, LargeurBas - 40f, 22f);
-            resFidelite = Ecrire(resultat, 17, CremeClair, StyleRanch.Grasse, TextAlignmentOptions.Center, 20f, 136f, LargeurBas - 40f, 24f);
+            resGain = Ecrire(resultat, 28, Dore, StyleRanch.Titre, TextAlignmentOptions.Center, 20f, 112f, LargeurBas - 40f, 38f);
+            resDetail = Ecrire(resultat, 15, StyleRanch.CremeSombre, StyleRanch.Courante, TextAlignmentOptions.Center, 20f, 156f, LargeurBas - 40f, 22f);
+            resFidelite = Ecrire(resultat, 17, CremeClair, StyleRanch.Grasse, TextAlignmentOptions.Center, 20f, 200f, LargeurBas - 40f, 24f);
             var (suite, libelle) = Bouton(resultat, 190f, HauteurBouton, true, "");
-            Case((RectTransform)suite.transform, LargeurBas / 2f - 95f, YBoutons + 4f, 190f, HauteurBouton - 6f);
+            Case((RectTransform)suite.transform, LargeurBas / 2f - 95f, YBoutons, 190f, HauteurBouton);
             suite.onClick.AddListener(Fermer);
             texteSuite = libelle;
         }
 
-        // − ou + sur ton prix : un clic, ou appuyé longtemps pour aller vite.
-        Button Pas(RectTransform parent, float x, string texte, int pas)
+        // Une ligne : − et + un clic, ou appuyés longtemps pour aller vite. Sans « changer » : le total, rien à régler.
+        Ligne FaireLigne(RectTransform parent, System.Action<int> changer)
         {
-            var (b, _) = Bouton(parent, 40f, 36f, false, texte, true);
-            Case((RectTransform)b.transform, x, 28f, 40f, 36f);
-            b.gameObject.AddComponent<BoutonMaintenu>().Action = () => { taDemande = Mathf.Clamp(taDemande + pas, PrixMin, PrixMax); Ecrire(); };
-            return b;
+            var l = new Ligne { zone = FabriqueUI.Rect("Ligne", parent) };
+            Case(l.zone, 0f, 0f, LargeurBas - 32f, 32f);
+            l.sujet = Ecrire(l.zone, 17, Encre, StyleRanch.Grasse, TextAlignmentOptions.MidlineLeft, 16f, 0f, 156f, 32f);
+            Reduire(l.sujet, 14f);
+            l.detail = Ecrire(l.zone, 15, Brun, StyleRanch.Courante, TextAlignmentOptions.MidlineRight, 172f, 0f, 104f, 32f);
+            Reduire(l.detail, 13f);
+            l.sien = Ecrire(l.zone, 19, Encre, StyleRanch.Grasse, TextAlignmentOptions.Center, XSien, 0f, LargeurSien, 32f);
+            Reduire(l.sien, 15f);
+            l.asTu = Ecrire(l.zone, 19, Encre, StyleRanch.Grasse, TextAlignmentOptions.Center, XAs, 0f, LargeurAs, 32f);
+            l.tien = Ecrire(l.zone, 19, Encre, StyleRanch.Grasse, TextAlignmentOptions.Center, XTien + 42f, 0f, LargeurTien - 84f, 32f);
+            Reduire(l.tien, 15f);
+            if (changer == null) return l;
+            Button Un(float x, string texte, int pas)
+            {
+                var (b, _) = Bouton(l.zone, 38f, 30f, false, texte, true);
+                Case((RectTransform)b.transform, x, 1f, 38f, 30f);
+                b.gameObject.AddComponent<BoutonMaintenu>().Action = () => { changer(pas); Ecrire(); };
+                return b;
+            }
+            l.moins = Un(XTien, "−", -1);
+            l.plus = Un(XTien + LargeurTien - 42f, "+", 1);
+            return l;
         }
 
-        // − ou + sur le nombre de bêtes : jamais moins qu'il en veut.
-        Button PasBetes(RectTransform parent, float x, string texte, int pas)
+        // Une bête de plus ou de moins : jamais moins qu'il en veut (les deux : un taureau en moins, une vache le remplace, et l'inverse). Faux : pas possible.
+        bool Changer(int pas, bool taureaux, out int nombre, out int taureau)
         {
-            var (b, _) = Bouton(parent, 40f, 36f, false, texte, true);
-            Case((RectTransform)b.transform, x, 28f, 40f, 36f);
-            b.gameObject.AddComponent<BoutonMaintenu>().Action = () => { tesBetes = Mathf.Clamp(tesBetes + pas, BetesMin, BetesMax); Ecrire(); };
-            return b;
+            nombre = tesBetes + pas;
+            taureau = !nego.Demande.sexes ? 0 : nego.QueDesTaureaux ? nombre : taureaux ? tesTaureaux + pas : tesTaureaux;
+            if (nego.Melange && nombre < BetesMin) { nombre++; if (!taureaux) taureau++; }
+            if (nombre < BetesMin || nombre > BetesMax || nombre < taureau) return false;
+            return !nego.Melange || (taureau >= nego.TaureauxMin && taureau <= nego.TaureauxMax);
         }
 
         int PrixMin => Mathf.Max(10, nego.Demande.prix - 300);
@@ -237,42 +246,72 @@ namespace Ranch
             if (signe) signe.Agacement(nego.Fin == Negociation.Issue.Accord ? 0f : nego.Agacement / (float)Mathf.Max(1, nego.AgacementMax));
             if (fini) { MontrerResultat(); return; }
             var d = nego.Demande;
-            demande.text = string.Format(Langue.T("Il veut {0} bêtes d'au moins {1} kg, à livrer avant {2}."), d.nombre, nego.PoidsMin.ToString("0"), commercant.Quand(d.delai));
+            string De(string quoi, float kilos) => string.Format(Langue.T(quoi), kilos.ToString("0"));
+            premiere.sujet.text = !d.sexes ? De("Bêtes de {0} kg", nego.PoidsMin) : nego.QueDesTaureaux ? De("Taureaux de {0} kg", d.poidsTaureau) : De("Vaches de {0} kg", d.poids);
+            seconde.sujet.text = De("Taureaux de {0} kg", d.poidsTaureau);
+            jour.sujet.text = Langue.T("À livrer avant");
+            prix.sujet.text = Langue.T(!d.sexes ? "Prix par bête" : nego.QueDesTaureaux ? "Prix par taureau" : "Prix par vache");
+            prix.detail.text = nego.Melange ? string.Format(Langue.T("taureau +{0}"), Negociation.Dollars(d.plusTaureau)) : "";
+            total.sujet.text = Langue.T("Total");
+            seconde.zone.gameObject.SetActive(nego.Melange);
+            var lignes = nego.Melange ? new[] { premiere, seconde, jour, prix } : new[] { premiere, jour, prix };
+            float h = HauteurLignes / lignes.Length;
+            for (int i = 0; i < lignes.Length; i++) lignes[i].zone.anchoredPosition = new Vector2(0f, -(YLignes + i * h + (h - 32f) / 2f));
             taDemande = Mathf.Clamp(taDemande, PrixMin, PrixMax);
             tesBetes = Mathf.Clamp(tesBetes, BetesMin, BetesMax);
-            tonJour = Mathf.Clamp(tonJour, 0, jours.Count - 1);
+            tonJour = Mathf.Clamp(tonJour, 0, commercant.Regles.delais.Length - 1);
             Ecrire();
         }
 
-        // Les prix et les boutons (à chaque geste, et les bêtes prêtes qui grandissent pendant ce temps).
+        // Les chiffres et les boutons (à chaque geste, et les bêtes prêtes qui grandissent pendant ce temps). Ta colonne : en clair ce que tu n'as pas changé.
         void Ecrire()
         {
-            sonPrix.text = Negociation.Dollars(nego.SonPrix);
-            sonPrixTitre.text = Langue.T(nego.DernierPrix ? "Son dernier prix" : "Son prix");
-            sonPrixTitre.color = nego.DernierPrix ? new Color(0.56f, 0.17f, 0.16f) : Brun;
             var sa = nego.SaProposition;
-            sesConditions.text = string.Format(Langue.T("{0} bêtes, livrées avant {1}"), sa.nombre, commercant.Quand(sa.delai));
-            taDemandeTexte.text = Negociation.Dollars(taDemande);
-            moins.interactable = taDemande > PrixMin;
-            plus.interactable = taDemande < PrixMax;
-            tesBetesTexte.text = tesBetes.ToString();
-            moinsBetes.interactable = tesBetes > BetesMin;
-            plusBetes.interactable = tesBetes < BetesMax;
-            for (int i = 0; i < jours.Count; i++)
+            var ta = nego.Demande;
+            ta.prix = taDemande;
+            ta.nombre = tesBetes;
+            ta.taureaux = !nego.Demande.sexes ? 0 : nego.QueDesTaureaux ? tesBetes : tesTaureaux;
+            ta.delai = tonJour;
+            void Deux(Ligne l, string sien, string tien)
             {
-                jours[i].texte.text = commercant.Quand(i);
-                jours[i].cadre.enabled = i == tonJour;
-                jours[i].texte.color = i == tonJour ? Color.white : new Color(CremeClair.r, CremeClair.g, CremeClair.b, 0.7f);
+                l.sien.text = sien;
+                l.tien.text = tien;
+                l.tien.color = sien == tien ? new Color(Brun.r, Brun.g, Brun.b, 0.75f) : Encre;
             }
-            texteAccepter.text = string.Format(Langue.T("Accepter {0}"), Negociation.Dollars(nego.SonPrix));
-            texteDemander.text = string.Format(Langue.T("Demander {0}"), Negociation.Dollars(taDemande));
-            // on ne promet que les bêtes qu'on aura, pour le jour choisi
-            int n = commercant.Pretes(tonJour);
-            pretes.text = string.Format(Langue.T("Tes bêtes prêtes : {0}"), n);
-            pretes.color = n >= tesBetes ? Vert : RougeClair;
-            boutonDemander.interactable = n >= tesBetes;
-            boutonAccepter.interactable = commercant.Pretes(sa.delai) >= sa.nombre;
+            Deux(premiere, (nego.Melange ? sa.Vaches : sa.nombre).ToString(), (nego.Melange ? ta.Vaches : ta.nombre).ToString());
+            Deux(seconde, sa.taureaux.ToString(), ta.taureaux.ToString());
+            Deux(jour, commercant.Quand(sa.delai), commercant.Quand(tonJour));
+            Deux(prix, Negociation.Dollars(sa.prix), Negociation.Dollars(taDemande));
+            Deux(total, Negociation.Dollars(sa.Total), Negociation.Dollars(ta.Total));
+            total.tien.color = Encre;
+            prix.sien.color = nego.DernierPrix ? RougeFonce : Encre;   // (son dernier prix : il l'a dit)
+
+            premiere.moins.interactable = Changer(-1, false, out _, out _);
+            premiere.plus.interactable = Changer(1, false, out _, out _);
+            seconde.moins.interactable = nego.Melange && Changer(-1, true, out _, out _);
+            seconde.plus.interactable = nego.Melange && Changer(1, true, out _, out _);
+            jour.moins.interactable = tonJour > 0;
+            jour.plus.interactable = tonJour < commercant.Regles.delais.Length - 1;
+            prix.moins.interactable = taDemande > PrixMin;
+            prix.plus.interactable = taDemande < PrixMax;
+
+            // on ne promet que les bêtes qu'on aura, pour le jour choisi (une commande ambitieuse : on peut promettre celle qui manque, en orange)
+            float minutes = commercant.MinutesPour(tonJour);
+            bool assez = commercant.AuraDeQuoi(ta, nego.ManquePermis);
+            void Pretes(Ligne l, int n, int voulues)
+            {
+                l.asTu.text = n.ToString();
+                l.asTu.color = n >= voulues ? VertFonce : assez ? OrangeFonce : RougeFonce;
+            }
+            int Taureaux() => commercant.PretesDe(Bovin.Sexe.Taureau, minutes, ta.poidsTaureau);
+            if (!ta.sexes) Pretes(premiere, commercant.Pretes(tonJour), ta.nombre);
+            else if (nego.QueDesTaureaux) Pretes(premiere, Taureaux(), ta.nombre);
+            else Pretes(premiere, commercant.PretesDe(Bovin.Sexe.Vache, minutes, ta.poids), ta.Vaches);
+            if (nego.Melange) Pretes(seconde, Taureaux(), ta.taureaux);
+            boutonDemander.interactable = assez;
+            boutonAccepter.interactable = commercant.AuraDeQuoi(sa, nego.ManquePermis);
         }
+        static readonly Color VertFonce = new Color(0.27f, 0.45f, 0.14f), OrangeFonce = new Color(0.72f, 0.4f, 0.05f), RougeFonce = new Color(0.56f, 0.17f, 0.16f);
 
         void Dire(string texte)
         {
@@ -308,9 +347,10 @@ namespace Ranch
             var o = nego.Conclu;
             float g = commercant.DernierGain;
             resTitre.text = !vente ? Langue.T("Pas de vente aujourd'hui")
+                : o.sexes ? string.Format(Langue.T("{0}, à livrer avant {1}"), CommandesCommercant.Betes(o, true), commercant.Quand(o.delai))
                 : string.Format(Langue.T("{0} bêtes d'au moins {3} kg à {1}, à livrer avant {2}"), o.nombre, Negociation.Dollars(o.prix), commercant.Quand(o.delai), nego.PoidsMin.ToString("0"));
             resGain.text = vente ? Langue.T($"{Negociation.Dollars(o.Total)} à la livraison") : "";   // payé quand tout est livré
-            resDetail.text = vente && o.prix > nego.Demande.prix ? Langue.T($"Son offre de départ : {Negociation.Dollars(nego.Demande.Total)}") : "";
+            resDetail.text = vente && o.prix > nego.Demande.prix && o.nombre == nego.Demande.nombre && o.taureaux == nego.Demande.taureaux ? Langue.T($"Son offre de départ : {Negociation.Dollars(nego.Demande.Total)}") : "";
             bool fermee = nego.Fin == Negociation.Issue.Parti && nego.Demande.nombre == 0;   // (rien à négocier aujourd'hui)
             resFidelite.text = fermee ? "" : Langue.T(g >= 1f ? "Sa fidélité monte" : g > 0f ? "Sa fidélité monte un peu" : g < 0f ? "Sa fidélité descend" : "Sa fidélité ne bouge pas");
             resFidelite.color = g > 0f ? Vert : g < 0f ? RougeClair : StyleRanch.CremeSombre;

@@ -172,12 +172,26 @@ La règle de calcul, à chaque période : **trésorerie de demain = trésorerie 
 - **[Refusé]** Un client fidèle qui accepte une livraison des Hill, leur camion à arrêter (proposition de Claude, 2026-12-17) : « le client est
   fidèle donc il ne va pas accepter une commande des Hill, à moins que la fidélité diminue ». **[Ouvert]** : ce qui la fait baisser.
 - **[Direction]** Un client fidèle ne se renégocie plus à chaque vente : un contrat (prix et nombre fixes), puis c'est lui qui écrit (2026-12-17, à tester).
+- **[Décidé, à essayer]** (Benjamin, 2026-12-21 : « c'est pour tout le jeu ») Quand le joueur **bloque quelqu'un**, il le sent : on vient lui dire de bouger, on insiste, puis c'est la bagarre (`Agacement.md`).
 - **[Refusé]** L'écran « balance » (maquette de Claude, 2026-12-16 : poser bêtes, cadeau, promesse contre le poids des Hill) : « pas du tout compréhensible ».
 - **[Refusé]** Mener un grand troupeau à cheval jusqu'en ville (proposé par Claude le 2026-12-16 : « non, pas fan »).
 - **[Ouvert, à revoir]** Ce que le joueur doit **sentir** : l'essai partait de « **j'ai pris un risque** » (il promet plus que ce qu'il a), puis, avec les
   semaines tenues, « je deviens quelqu'un » (le boucher accepte plus facilement).
 - **[Ouvert]** Comment livrer de très grosses quantités à la fin : aujourd'hui, seulement un van (2 places, le grand 4 ; « jamais de
   camion », 2026-12-07). À voir quand on y sera.
+- **[Décidé, à essayer]** (Benjamin, 2026-12-21 : « j'aimerai qu'on test ça ») **Un grand abattoir, seul point de livraison des bêtes** : on négocie
+  chez les commerçants, on livre les bêtes à l'abattoir ; ses employés livrent ensuite des caisses de viande en ville, et le commerçant les
+  récupère, les stocke et les met en vitrine. Le commerçant paye le joueur, comme avant (« pour l'instant on reste pareil ») ; les Hill livrent au même
+  abattoir ; la première bête qui convainc Sam y passe aussi. Remplace la livraison de bêtes vivantes chez le commerçant (« je ne trouve pas ça logique »).
+- **[Décidé, à essayer]** (Benjamin, 2026-12-21) **La vitrine montre le rapport de force avec les Hill** : « il faut qu'on voie vraiment que les Hill sont plus en
+  avant quand on n'est pas fidèle avec le commerçant, c'est important ». Leurs places restent garnies, au premier rang ; la fidélité en donne au joueur.
+  Ils livrent 4 bêtes à la fois. **[Proposé]** 1 caisse = 4 barquettes (`NegociationBoucherie.md`).
+- **[Décidé, ensuite]** (même jour) **L'automatisation** : l'employé du joueur livre les bêtes à l'abattoir tout seul. C'est la réponse à sa crainte d'un
+  seul point de livraison « répétitif ». **[Ouvert]** : quand et comment on la débloque, combien elle coûte.
+- **[Décidé, à essayer]** (Benjamin, 2026-12-21) **Les Hill livrent à une heure au hasard entre 10 h et 17 h** (« 8 h, ça me paraît très tôt, le joueur doit s'occuper de son
+  ranch »), toujours en vrai (« qu'il puisse voir que les livraisons se font ») : plus aucun remplissage la nuit, les caisses rouges se voient chez le commerçant.
+  **Un jour sur deux** (« ok un jour sur deux »). Le joueur occupe le quai : ils attendent, puis **finissent par repartir** sans livrer (même jour).
+  **[Proposé]** 4 bêtes ou 2 selon les places qu'ils tiennent ; ils attendent 90 s.
 - **[Ouvert]** Les actions concrètes. **Ne pas les inventer avant d'avoir testé l'économie.**
 
 ## 9. Le ranch

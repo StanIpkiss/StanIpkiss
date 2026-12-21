@@ -36,16 +36,39 @@ namespace Ranch
         public Bovin Bete { get; private set; }
         public float PoidsMin => poidsMin;
 
-        public override bool Fait => Bete && Bete.Poids >= poidsMin;
-        public override bool Presque => Bete;
+        // (2026-12-21) CLIENT DU GRAND ABATTOIR : on l'y amène ; l'abattoir la prend, lui en livre une caisse, il la goûte, et c'est fait.
+        bool remise, goutee;
+        public bool Remise => remise;
+        public bool PourLAbattoir => Accepte && !Regle && !remise && Commercant.Abattoir && Bete && Bete.Poids >= poidsMin;
+        public Bovin RemettreALAbattoir()
+        {
+            var b = Bete;
+            NegociationCommercant.Noter($"{b.Nom}, {b.Poids:0} kg : l'abattoir la prend pour {Commercant.Nom}, sans argent");
+            remise = true;
+            Bete = null;
+            return b;
+        }
+        public void Gouter()
+        {
+            if (!remise || goutee) return;
+            goutee = true;
+            interpelle = false;
+            NegociationCommercant.Noter($"{Commercant.Nom} a goûté la viande : il est prêt à négocier");
+        }
+
+        public override bool Fait => Commercant.Abattoir ? goutee : Bete && Bete.Poids >= poidsMin;
+        public override bool Presque => Bete && Bete.Poids < poidsMin;
         public override int Demande => Mathf.RoundToInt(poidsMin);
         public override int Manque => Bete ? Mathf.Max(1, Mathf.CeilToInt(poidsMin - Bete.Poids)) : Demande;
 
-        protected override string TexteObjectif => Fait ? $"Montrer la bête à {Commercant.Nom}" : $"Amener une bête d'au moins {Demande} kg {amenerA}";
-        protected override Vector3 LieuObjectif => Fait || !Commercant.Enclos ? transform.position : Commercant.Enclos.transform.position;
+        protected override string TexteObjectif => Commercant.Abattoir
+            ? (remise ? $"Retourner voir {Commercant.Nom} dans sa boutique" : $"Amener une bête d'au moins {Demande} kg à l'abattoir")
+            : Fait ? $"Montrer la bête à {Commercant.Nom}" : $"Amener une bête d'au moins {Demande} kg {amenerA}";
+        protected override Vector3 LieuObjectif => Fait || remise || !Commercant.Enclos ? transform.position : Commercant.Enclos.transform.position;
 
         protected override void Conclure()
         {
+            if (!Bete) return;   // (l'abattoir l'a déjà prise)
             // (Benjamin : « il ne faut pas que le joueur reçoive de l'argent » ; il la prend, comme les bêtes d'une vente)
             NegociationCommercant.Noter($"{Bete.Nom}, {Bete.Poids:0} kg : {Commercant.Nom} la prend, sans argent");
             Destroy(Bete.gameObject);
@@ -60,7 +83,7 @@ namespace Ranch
             prochainRegard = Time.time + 0.25f;
             if (Accepte && !Regle)
             {
-                Regarder();
+                if (!remise) Regarder();
                 SuivreObjectif();
             }
             if (DialoguePnj.Parle(transform))   // il reste là, le temps de parler ou de négocier
@@ -94,7 +117,8 @@ namespace Ranch
 
         void Interpeller()
         {
-            if (interpelle || !dehors || !Bete || Regle) return;
+            if (Commercant.Abattoir ? interpelle || !goutee || Regle || !Accepte
+                : interpelle || !dehors || !Bete || Regle) return;
             if (DistanceDuJoueur > distanceInterpeller || !VoitLeJoueur(transform, champ) || !Aborder(transform)) return;
             interpelle = true;
             NegociationCommercant.Noter($"{Commercant.Nom} voit le joueur à {DistanceDuJoueur:0.0} m : il s'arrête et l'interpelle");
@@ -135,6 +159,7 @@ namespace Ranch
 
         void SeDeplacer()
         {
+            if (Commercant.Abattoir) return;   // (la bête est à l'abattoir : il reste chez lui)
             bool voulu = Bete && !Regle;
             // (une livraison est en cours : c'est ReceptionCommercant qui le déplace, et qui le ramènera)
             if (!voulu && Commercant.Reception && Commercant.Reception.Occupe) { dehors = false; return; }

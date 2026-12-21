@@ -4,7 +4,7 @@
 > À lire **avant chaque étape** de développement de ce système.
 > Il décrit la cible finale. Chaque étape n'en construit qu'une partie, mais aucune étape ne doit bloquer les suivantes.
 
-Relu le 2026-12-09 (optimisation de MorphologiePnj, MarchePnj, CorpsPnj, ConducteurPnj) ; 2026-11-17 (le commerçant et le promeneur deviennent des habitants, plus personne ne disparaît ; corrections de l'audit : nuit
+Relu le 2026-12-21 (tous les PNJ marchent plus vite, « il marche trop lentement » : `CorpsPnj.vitesseMarche` 1,35 → 1,9 m/s, élan, freinage et virages plus vifs ; une caisse se tient à deux mains, `DeuxMainsPnj` ; à essayer) ; 2026-12-09 (optimisation de MorphologiePnj, MarchePnj, CorpsPnj, ConducteurPnj) ; 2026-11-17 (le commerçant et le promeneur deviennent des habitants, plus personne ne disparaît ; corrections de l'audit : nuit
 sautée, places prises, voiture bloquée, prises du corps ; relecture : horaire commencé après la fermeture, « dedans » trop large,
 ouverture du matin après une nuit, corps rendu par un témoin/combattant désactivé). Les sections 1 à 6 sont la vision (inchangée) ; « Décisions de Benjamin »
 la corrige là où elle a changé ; « État du prototype » dit ce qui existe.

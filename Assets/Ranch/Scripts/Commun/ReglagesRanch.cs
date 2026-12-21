@@ -184,8 +184,10 @@ namespace Ranch
         [Range(0f, 8f)] public float secousseLutte = 1.8f;
         [Tooltip("De combien (degrés) chaque coup tourne le regard vers elle.")]
         [Range(0f, 40f)] public float regardLutte = 4f;
-        [Tooltip("Sa vitesse (m/s) pendant un coup de tête, quand elle part à l'opposé.")]
-        [Min(0.2f)] public float vitesseResistance = 1.2f;
+        [Tooltip("De combien son corps se débat (secoue la tête, rue, se dresse, se jette en arrière). 0 : pas du tout ; 1 : normal.")]
+        [Range(0f, 1.3f)] public float ampleurLutte = 1f;
+        [Tooltip("Sa vitesse (m/s) pendant un coup de tête, quand elle part à l'opposé (de côté si la corde est tendue).")]
+        [Min(0.2f)] public float vitesseLutte = 2.6f;
         [Tooltip("Sa vitesse (m/s) quand elle vient, tirée par la corde.")]
         [Min(0.5f)] public float vitesseBeteTiree = 2.4f;
         [Tooltip("Les bêtes PAS choisies : à cheval, elles font un pas de côté quand on arrive sur elles à moins de tant (m), sans sortir du pâturage.")]
@@ -506,6 +508,16 @@ namespace Ranch
         [Min(0f)] public float degatsBallePnj = 40f, degatsTetePnj = 100f;
         [Tooltip("Une balle d'un PNJ sur le JOUEUR : vie enlevée. Le joueur tombe K.O. à 0 (il ne meurt pas : pas encore de mort du joueur).")]
         [Min(0f)] public float degatsBalleJoueur = 25f;
+
+        [Section("Quelqu'un que le joueur bloque (Agacement)")]
+        [Tooltip("Un véhicule arrêté à cause du joueur : au bout de tant de secondes, quelqu'un descend lui parler.")]
+        [Min(0.5f)] public float agacementAvantDescendre = 3f;
+        [Tooltip("Après sa première phrase, secondes laissées au joueur pour bouger avant qu'il insiste (plus court s'il est sanguin).")]
+        [Min(0.5f)] public float agacementAvantInsister = 5f;
+        [Tooltip("Après la deuxième, secondes avant la bagarre.")]
+        [Min(0.5f)] public float agacementAvantBagarre = 4f;
+        [Tooltip("Bloqué de nouveau avant ce temps (s) : il commence déjà fâché.")]
+        [Min(0f)] public float agacementSouvenir = 90f;
 
         [Section("Combat à mains nues")]
         [Tooltip("Vie qu'enlève un coup de poing du joueur.")]

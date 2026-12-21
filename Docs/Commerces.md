@@ -54,7 +54,7 @@ des bêtes). Les contenances affichées viennent des prefabs eux-mêmes.
 ## HorairesOuverture
 
 Sur le commerçant (ou un parent) : `ouverture`, `fermeture` (plus petite que l'ouverture = ouvert la nuit ; égale =
-toute la journée), `ouvertAMinuit`. Fermé : `Interaction` n'appelle pas `Decrire` et affiche « Fermé · ouvre à 06:00 » ;
+toute la journée), `ouvertAMinuit`. Fermé : [E], il dit « C'est fermé. Reviens à partir de 06:00. » (`HorairesOuverture.DireFerme`, dialogue `MagasinFerme`, 2026-12-21 ; seulement ceux qui tiennent un commerce) ;
 un menu ouvert se referme à la fermeture (`MenuPnj`). Posé par le générateur (`DonnerHorairesAuxCommercants`, migration
 `AjoutHoraires`) ; des horaires déjà posés ne sont jamais touchés.
 

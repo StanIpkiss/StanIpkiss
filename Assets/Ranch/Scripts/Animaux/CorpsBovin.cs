@@ -126,12 +126,13 @@ namespace Ranch
             depuis += dt;
             // deux seuils par passage : elle n'hésite pas entre deux animations
             bool surPlace = allant < 0.18f && Mathf.Abs(virage) > (etat == Tour ? 9f : 16f) && tete < 0.3f;
-            int voulu = surPlace ? Tour : allant > (etat == Marche ? 0.07f : 0.14f) ? Marche : Arret;
-            if (voulu != etat && depuis > 0.2f)
+            // (elle se débat : ses pas sont faits par CorpsBovinPas, l'animation ne marche pas par-dessus)
+            int voulu = EnLutte ? Arret : surPlace ? Tour : allant > (etat == Marche ? 0.07f : 0.14f) ? Marche : Arret;
+            if (voulu != etat && (depuis > 0.2f || EnLutte))
             {
                 etat = voulu;
                 depuis = 0f;
-                animator.CrossFadeInFixedTime(etat, 0.35f, 0);
+                animator.CrossFadeInFixedTime(etat, EnLutte ? 0.15f : 0.35f, 0);
             }
             animator.SetFloat(Tete, tete);
             if (etat == Marche)

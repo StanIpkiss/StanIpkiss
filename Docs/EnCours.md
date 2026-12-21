@@ -2,6 +2,62 @@
 
 Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un point validé en jeu sort, tâche finie = liste vidée.
 
+## Ce que demande le commerçant (2026-12-21), Sam seul : les 7 points codés, à essayer
+
+1. « un nombre de taureaux et un nombre de vaches »
+2. « le poids aussi : des commerçants, ils ont un poids, comme on avait dit »
+3. « il faut que le joueur il puisse le faire, faut pas que ça soit random, sinon trop punitif »
+4. « il faut qu'on puisse négocier », « un truc cohérent »
+5. « un juste milieu entre ce qu'on peut livrer et un peu de défi », pas exactement le nombre de bêtes prêtes
+6. délai loupé : « la fidélité, elle diminue, il faut que ça soit clair »
+7. « chaque commerçant a plus une demande en particulier » : « on essaye avec Sam »
+8. l'écran de négociation : « c'est vraiment pas lisible, il y en a partout » : refait en tableau, à revoir
+9. « checker combien de bêtes on avait », et « dans la mission, on voyait sur combien de bêtes le joueur a pris » : codé, à essayer
+10. après l'heure, « je pouvais plus interagir avec le commerçant… il faut un feedback » : codé, à essayer
+11. « mettre à jour tous les commerçants possibles, chaque mission pour chaque commerçant, leurs spécificités » : à voir ensemble
+
+## La bête au lasso ne se laisse pas faire (2026-12-21) : « franchement incroyable ! »
+
+1. « attention au décalage des pattes, qu'on voie qu'elle se déplace réellement et non qu'elle bouge dans le vide » : « un peu mieux », « vraiment pas mal dans l'ensemble »
+2. « elle se cabre et les pattes arrière se déplacent, en vrai c'est pas possible… faut que ça soit cohérent » : codé, à essayer
+
+## Des conducteurs plus intelligents (2026-12-21) : « je suis content de la boucle », « vraiment pas mal » ; les Hill qui se garent : « vraiment pas mal, j'aime bien »
+
+1. « j'étais garé et ils ont foncé sur moi » (le camion de l'abattoir)
+2. « elle peut dévier sa trajectoire » : contourner au lieu de se confronter
+3. « elle va pas venir à chaque fois et se confronter »
+
+## Quand on bloque quelqu'un, il s'énerve (2026-12-21) : « merci c'est niquel »
+
+1. « vérifier qu'il n'y a aucun problème si je livre à l'abattoir alors que les Hill livrent, et vice versa » : à essayer
+2. « un debug pour tester quand je livre et que les Hill arrivent » : fait, à essayer
+3. pas encore vu : le camion de l'abattoir et les voitures de la ville bloqués
+
+## Quand les Hill livrent (2026-12-21) : codé, à essayer
+
+1. « une tranche entre 10 h et 16 h, ou 17 h », « à chaque fois au hasard »
+2. « que le joueur puisse voir que les livraisons, elles se font » : plus rien la nuit
+3. les caisses rouges qui restent visibles : « j'aime bien, je suis d'accord »
+4. « ok un jour sur deux »
+5. le joueur reste au quai : « ils finissent par repartir »
+
+## Le camion bloqué et la mauvaise bête (2026-12-21) : codé, à essayer
+
+1. « le camion était bloqué et ne retournait plus à l'abattoir » : « il faudrait régler »
+2. « un feedback si on se trompe de bête » : le poids n'est pas bon, on emmène une bête pas demandée
+
+## Des caisses aux barquettes (2026-12-21) : « c'est sympa », « dans l'ensemble, c'est plutôt pas mal »
+
+1. pas encore vu : les Hill qui livrent 4 bêtes (« oui fais ça »)
+2. À valider : 1 caisse = 4 barquettes
+3. À valider : un commerçant pas fidèle est moins pressé (les Hill gardent sa vitrine garnie), donc paye moins
+
+## Livrer à l'abattoir (2026-12-21) : « ça fonctionne bien » (transpalette de Sam, livreurs qui repartent, bouton « directement chez Sam »)
+
+1. À décider : « je sais pas ce qu'on peut faire de la palette » (essai : Sam la sort, les livreurs la reprennent)
+2. pas encore vu : les Hill qui livrent à l'abattoir
+3. ENSUITE : « l'employé du joueur livre automatiquement chez l'abattoir »
+
 ## Du veau au taureau, dans Blender (2026-12-20)
 
 1. « importer vraiment le mesh réel du taureau » : il est déjà dans `Bovins/Taureau.blend` ; dans le jeu, à l'essai seulement (point 11)
@@ -28,7 +84,7 @@ Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un po
 15. « quand elle tourne, il n'y a pas d'orientation » : tête, cou, puis corps, sabots plantés : fait (« niquel »)
 16. « changer tous les prototypes, les supprimer et mettre les nouveaux » : fait ; à essayer en jeu : lasso, corde, marque au fer, van, boire et manger
 17. « les veaux n'ont pas de tétines » : fait sur les petites femelles
-Prochaine session : **le lasso** modélisé, « un truc réaliste » ; ensuite **les textures des remorques** (`Vehicules/source`).
+Ensuite : **les textures des remorques** (`Vehicules/source`). Le lasso modélisé : « ça sera pas nécessaire » (2026-12-21).
 
 ## Du pâturage à la remorque, à pied et à cheval : VALIDÉ en jeu le 2026-12-20 (« c'est parfait, il y a tout qui marche »)
 

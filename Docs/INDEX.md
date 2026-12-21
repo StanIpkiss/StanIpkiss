@@ -34,6 +34,7 @@ fait foi pour le détail, [Vision.md](Vision.md) pour la vision d'ensemble ; les
 | [Vol de bêtes](VolDeBetes.md) | premier essai : deux hommes des Hill viennent la nuit charger des bêtes (pick-up, remorque, guetteur, bagarre) ; scène d'essai | `Clans`, `Animaux`, `Vehicules` |
 | [Armes](Armes.md) | PROTOTYPE (2026-11-30) : le pistolet (M1911 du pack) : case d'inventaire, clic droit viser, clic gauche tirer, [R] recharger, ça tue (Vie.Mort), bruit et meurtre déclarés ; scène d'essai | `Objets`, `Combat`, `UI` |
 | [Combat](Combat.md) | combat à mains nues : `Vie` (K.O. sans mort), `PoingsJoueur` (clic gauche, garde au clic droit), `CombattantPnj`, `EcranCombat` ; vraies animations du pack | `Combat`, `UI` |
+| [Quand le joueur bloque quelqu'un](Agacement.md) | `Agacement` : un PNJ gêné vient demander de bouger, insiste, se bat ; `EquipageBloque` : le véhicule bloqué (Hill, camion de l'abattoir, voitures de la ville) | `Combat`, `Vehicules` |
 | [Boucle jouable (trailer)](BoucleJouable.md) | CONCEPTION 2026-12-02 : la boucle complète bétail + chevaux sur la carte principale pour le trailer ; décisions et état | — |
 | [Clans : gagner et perdre](ClansMecaniques.md) | CONCEPTION à décider avec Benjamin : ce que chaque clan tient, ce que le joueur gagne et perd par palier, faveurs, progression vers l'empire | — |
 | [Objets](Objets.md) | types d'objets, objets tenus (panier, sac, cigarette, lasso), pose des abreuvoirs/mangeoires | `Objets` |
@@ -67,6 +68,7 @@ fait foi pour le détail, [Vision.md](Vision.md) pour la vision d'ensemble ; les
 | [La boucle des clans](BoucleClans.md) | EN COURS (2026-12-03) : construire, vendre, défendre, sur la carte principale ; la patrouille des Hill devant Reed Feed (donner ses œufs ou se battre) ; la copie de la carte (permis, mairie, shérif) mise de côté | `Editor/Outils`, `Clans` |
 | [La boucherie indépendante](EconomieBoucherie.md) | PROTOTYPE (2026-12-11, Studio DEC-002 / DEC-003) : l'habitant a faim et vient acheter au rayon, le boucher appelle l'éleveur quand le rayon se vide ; le stock se voit sur le rayon, l'argent passe de main en main ; elle ne s'achète pas ; scène d'essai | `Economie` |
 | [Négocier avec un commerçant](NegociationBoucherie.md) | 2026-12-16, prototype : l'écran de négociation (prix, nombre de bêtes, délai, patience), la fidélité du commerçant, la livraison ; scène d'essai avec les vraies bêtes, le pick-up et le van | `Economie`, `UI` |
+| [Le grand abattoir](Abattoir.md) | 2026-12-21, prototype : où l'on livre les bêtes ; son camion livre la viande chez Sam, qui remplit sa vitrine | `Commerces`, `Vehicules` |
 | [Vehicules](Vehicules.md) | conduite, pick-up et benne, remorque à bétail, quad | `Vehicules` |
 | [Systeme](Systeme.md) | horloge et heure, jour/nuit, pause, sauvegarde (ce qui est sauvé ou non) | `Systeme` |
 | [Playtest](Playtest.md) | suivi de partie pour les playtests du Bac à sable : argent, achats, ventes, temps (JSON + CSV) | `Systeme` |

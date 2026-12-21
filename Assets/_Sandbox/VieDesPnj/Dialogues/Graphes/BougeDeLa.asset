@@ -1,0 +1,273 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: BougeDeLa
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: BougeDeLa
+  personnage: {fileID: 0}
+  nomListe: Le joueur bloque quelqu'un
+  aideListe: "Il vient demander de bouger, insiste, puis se bat ; ou il est content
+    que le joueur s'\xE9carte."
+  rubriqueListe: Autres
+  cartes:
+  - id: c1
+    type: 1
+    position: {x: 620, y: 200}
+    qui: {fileID: 0}
+    texte: "Ah, quand m\xEAme."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c2
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c2
+    type: 2
+    position: {x: 1000, y: 280}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c3
+    type: 1
+    position: {x: 1380, y: 424.00098}
+    qui: {fileID: 0}
+    texte: "Vire-moi \xE7a de l\xE0, ou c'est moi qui te vire !"
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c4
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c4
+    type: 2
+    position: {x: 1760, y: 504.00098}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c5
+    type: 1
+    position: {x: 1380, y: 690.001}
+    qui: {fileID: 0}
+    texte: "T'es sourd ? Je t'ai dit de d\xE9gager !"
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c6
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c6
+    type: 2
+    position: {x: 1760, y: 770.00195}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c7
+    type: 4
+    position: {x: 1000, y: 466.00098}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: c5
+    lignes:
+    - fonction: bloque_vehicule
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c8
+    type: 1
+    position: {x: 1380, y: 956.001}
+    qui: {fileID: 0}
+    texte: "H\xE9, bouge ton v\xE9hicule. Tu bloques le passage."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c9
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c9
+    type: 2
+    position: {x: 1760, y: 1036.0029}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c10
+    type: 1
+    position: {x: 1380, y: 1222.001}
+    qui: {fileID: 0}
+    texte: "H\xE9, bouge de l\xE0. Tu bloques le passage."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c11
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c11
+    type: 2
+    position: {x: 1760, y: 1302.004}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c12
+    type: 4
+    position: {x: 1000, y: 648.001}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c8
+    choix: []
+    sinon: c10
+    lignes:
+    - fonction: bloque_vehicule
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c13
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c15
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c14
+    type: 4
+    position: {x: 620, y: 466}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c7
+    choix: []
+    sinon: c12
+    lignes:
+    - fonction: bloque_insiste
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c15
+    type: 4
+    position: {x: 240, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c1
+    choix: []
+    sinon: c14
+    lignes:
+    - fonction: bloque_plus
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 16

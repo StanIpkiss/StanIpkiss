@@ -10,7 +10,7 @@ supermarché, agence Fox, domaines des clans, épaves de la casse, Beckwood Truc
 1. les retirer de la scène ouverte » (CartePrincipale, Tutoriel, Essais/Temoins ; copie d'avant) puis « 2. supprimer leurs prefabs
 du projet » (refusé tant qu'une scène s'en sert ; copies dans `Sauvegardes/Voitures-decor/`). Les voitures viendront des PNJ, en vrais
 véhicules (`Pnj.md`, circulation). La voiture à voler de la scène des témoins : le modèle du pick-up 4x4.
-Relu le 2026-12-19 (la porte des remorques ne se ferme jamais seule ; accrocher / décrocher sur l'attache seulement ; les bêtes choisies montent seules près de la rampe) ; 2026-12-18 (le van : une par une, sabots, la caisse se tasse, la porte se ferme après le chargement) ; 2026-12-17 (caméra et radar de recul ; remorque de 8 places, camion de 12 places) ; 2026-12-08 (les poules prennent une case du coffre du pick-up, et sont sauvées dedans) ; 2026-12-07 (le van à bêtes) ; 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
+Relu le 2026-12-21 (le camion de l'abattoir) ; 2026-12-19 (la porte des remorques ne se ferme jamais seule ; accrocher / décrocher sur l'attache seulement ; les bêtes choisies montent seules près de la rampe) ; 2026-12-18 (le van : une par une, sabots, la caisse se tasse, la porte se ferme après le chargement) ; 2026-12-17 (caméra et radar de recul ; remorque de 8 places, camion de 12 places) ; 2026-12-08 (les poules prennent une case du coffre du pick-up, et sont sauvées dedans) ; 2026-12-07 (le van à bêtes) ; 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
 
 ## VehiculeAMoteur — un vrai moteur (2026-11-15)
 
@@ -209,6 +209,11 @@ de suite). Même façon que Stanley dans le tutoriel (`EtapeEnCamionnette`, pas 
 une par une celles qui sont dehors, par le même chemin que le bouton du van (`MonterToutes`) ; seule la première de la file, arrivée à `PointDeFile`, entre (`Bovin.PreteAMonter`). Il faut
 un van à l'arrêt, sans conducteur, avec de la place (`PreteAEmbarquer`) ; porte fermée, elles attendent devant jusqu'à ce que le joueur l'ouvre.
 
+## Le camion de l'abattoir (`CamionViande`, 2026-12-21, à essayer)
+
+Prefab `CamionAbattoir` (blockout, `ConstructeurCamionViande.cs`), 6,8 m, conduit par un PNJ, jamais par le joueur : `Abattoir.md`.
+`AssisePnj` : asseoir un PNJ dans un véhicule (aussi les hommes des Hill).
+
 ## Quad et QuadFoin
 
 - `Quad` : un Vehicule sans rien de plus. `QuadFoin` : sa remorque (`contenance` 400). Garée à moins de `portee` (9 m)
@@ -245,7 +250,11 @@ les rangements (`Sauvegarde.RemettreLesPoulesDansLesCoffres`) ; coffre introuvab
 ## Poursuite et évitement (2026-12-03)
 - **`PilotePoursuite`** (`IPiloteVehicule`) : le pilote d'une chasse (les Hill) : vise la cible anticipée, tout droit sauf bâtiment (alors
   le réseau routier), éventail de 15 capteurs pour dévier, freinage tard, recule s'il est coincé. Détail : `BoucleClans.md`.
+- **Un conducteur habile** (2026-12-21, `PiloteTrajet.Habile`, à essayer) : prévoit sa trajectoire et contourne ce qui le gêne, marche arrière comprise ; voir `Agacement.md`.
+- **Se garer pour attendre** (2026-12-21, `PlaceBasCote.Chercher`, essayé : « vraiment pas mal, j'aime bien ») : mesure l'attelage, cherche à droite de la voie, au plus près du virage, une place où il tient en entier : hors de la chaussée (`LivraisonHill.chaussee`), hors de la propriété du joueur, sol plat, rien qui touche, ni sur la place ni à l'entrée ni à la sortie. Sert aux Hill quand le quai est pris.
+- **Bloqué par le joueur** (2026-12-21, `EquipageBloque`, voir `Agacement.md`) : quelqu'un descend le lui dire ; pendant ce temps `VehiculeAMoteur.Retenu` garde le véhicule à l'arrêt.
 - **`EvitementVehicule.DirectionLibre`** : une direction libre (20°, 35°, 50° de chaque côté) pour `PiloteVehicule.Evite` /
-  `PiloteTrajet.Evite` (les voitures des Hill en tournée : elles dévient au lieu d'attendre).
+  `PiloteTrajet.Evite` (les voitures des Hill en tournée : elles dévient au lieu d'attendre). `PiloteTrajet.Manoeuvre` (2026-12-21, le camion de
+  l'abattoir seulement) : coincé, il recule en braquant puis reprend son trajet (`Abattoir.md`).
 - **`VehiculeAMoteur.FacteurMoteur`** (1 : normal) : vitesse max et reprise multipliées (la voiture des Hill en chasse).
 

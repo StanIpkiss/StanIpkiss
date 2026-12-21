@@ -28,6 +28,9 @@ namespace Ranch
             public Quaternion sens;
             public bool tenu;
             public float leve = -1f;
+            // où il est ; pendant la lutte : posé où, d'où part son pas (CorpsBovinPas)
+            public Vector3 monde, sol, departPas, maisonAvant, allure;
+            public float pas = -1f, dureePas = 0.2f;
         }
 
         Transform dos, bassin, cou, cou2, osTete, queue;
@@ -68,6 +71,7 @@ namespace Ranch
             }
             tournes = liste.ToArray();
             if (System.Array.Exists(tournes, t => !t)) { Debug.LogWarning($"Ranch : {name} : il manque un os, elle ne s'oriente pas.", this); tournes = new Transform[0]; }
+            else { LierLutte(liste); tournes = liste.ToArray(); }
             animes = new Quaternion[tournes.Length];
             ecrits = new Quaternion[tournes.Length];
         }
@@ -82,7 +86,8 @@ namespace Ranch
         // Plus personne ne la voit : ses sabots se reposeront là où elle sera.
         void LacherLeSol()
         {
-            foreach (var p in pieds) { p.tenu = false; p.leve = -1f; p.decalage = Vector3.zero; }
+            pasDeLutte = false;
+            foreach (var p in pieds) { p.tenu = false; p.leve = -1f; p.decalage = Vector3.zero; p.monde = p.sabot ? p.sabot.position : Vector3.zero; }
         }
 
         static bool Pareil(Quaternion a, Quaternion b) => a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w;
@@ -90,6 +95,7 @@ namespace Ranch
         void Orienter(float dt)
         {
             if (tournes.Length == 0) return;
+            RendreLeCorps();
             for (int i = 0; i < tournes.Length; i++)
             {
                 var r = tournes[i].localRotation;
@@ -114,6 +120,7 @@ namespace Ranch
                 p.sens = p.sabot.rotation;
             }
 
+            Lutter(dt);
             Vector3 haut = transform.up;
             float avantCorps = courbeCorps * 0.5f, encolure = courbeTete - avantCorps;
             Tourner(dos, avantCorps, haut);
@@ -136,11 +143,14 @@ namespace Ranch
             partPas = Mathf.MoveTowards(partPas, etat == Marche ? 1f - course : 0f, 3f * dt);
             bool tenir = piedsAuSol && course < 0.5f;
             float taille = hauteur * Mathf.Abs(transform.lossyScale.y), tropLoin = 0.17f * taille;
+            if (PasDeLutte(dt, haut, taille)) return;
             bool unEnLair = false;
             foreach (var p in pieds) unEnLair |= p.leve >= 0f;
 
-            foreach (var p in pieds)
+            for (int i = 0; i < pieds.Length; i++)
             {
+                var p = pieds[i];
+                Vector3 enLair = SabotLeve(i, taille);   // (elle rue, ou se dresse : CorpsBovinLutte)
                 bool pose = p.anime.y < p.repos.y + 0.008f * hauteur;
                 Vector3 v = p.anime;
                 v.z = p.repos.z + (v.z - p.repos.z) * Mathf.Lerp(1f, longueurPas, partPas);
@@ -184,8 +194,11 @@ namespace Ranch
                     p.decalage = Vector3.Lerp(p.decalage, plus, 1f - Mathf.Exp(-9f * dt));
                 }
 
-                Vector3 but = place + p.decalage;
+                if (enLair != Vector3.zero) { p.tenu = false; p.leve = -1f; }
+                Vector3 but = place + p.decalage + enLair;
                 if (p.leve >= 0f) but += haut * (Mathf.Sin(Mathf.Clamp01(p.leve) * Mathf.PI) * 0.05f * taille);
+                p.monde = but;
+                PlierLaPatte(p.patte, i >= 2);
                 if ((but - p.sabot.position).sqrMagnitude > 1e-6f) p.patte.Resoudre(but);
                 p.sabot.rotation = p.sens;
             }

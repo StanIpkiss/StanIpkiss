@@ -15,7 +15,9 @@ namespace Ranch
         CanvasGroup groupe;
         TMP_Text nom, poids, qualite;
         Bovin montree;
-        int poidsMontre = -1;
+        int poidsMontre = -1, vouluMontre;
+        bool bonneMontree;
+        Image verdict;   // une livraison est promise : coche verte, ou croix rouge (2026-12-21, « un feedback si on se trompe de bête »)
         string qualiteMontree;
         float derniereDemande = -1f;
 
@@ -31,12 +33,21 @@ namespace Ranch
             // (arrondi en dessous, comme dans la colonne : « 500 kg » veut dire qu'elle les a)
             int kilos = Mathf.FloorToInt(bete.Poids);
             string niveau = reglages.QualiteElevage(bete);
-            if (bete == instance.montree && kilos == instance.poidsMontre && niveau == instance.qualiteMontree) return;
+            bool demandee = NegociationCommercant.Convient(bete, out bool bonne, out int voulu, out _);
+            if (!demandee) voulu = -1;
+            if (bete == instance.montree && kilos == instance.poidsMontre && niveau == instance.qualiteMontree && voulu == instance.vouluMontre && bonne == instance.bonneMontree) return;
+            instance.vouluMontre = voulu;
+            instance.bonneMontree = bonne;
             instance.montree = bete;
             instance.poidsMontre = kilos;
             instance.qualiteMontree = niveau;
             instance.nom.text = bete.Nom;
-            instance.poids.text = Langue.T($"{kilos} kg");
+            instance.poids.text = demandee ? RepereMauvaiseBete.Texte(bete, voulu) : Langue.T($"{kilos} kg");
+            var couleur = bonne ? RepereMauvaiseBete.VertClair : RepereMauvaiseBete.Rouge;
+            instance.poids.color = demandee ? couleur : Color.white;
+            instance.verdict.gameObject.SetActive(demandee);
+            instance.verdict.sprite = bonne ? IconesBoucher.Coche() : IconesBoucher.Croix();
+            instance.verdict.color = couleur;
             instance.qualite.text = Langue.T($"Qualité : {niveau}");
         }
 
@@ -71,6 +82,7 @@ namespace Ranch
             Ranger(ligne);
             Icone(ligne.transform, IconesBoucher.Poids());
             instance.poids = FabriqueUI.Ligne(ligne.transform, "", 20, Color.white, StyleRanch.Grasse, TextAlignmentOptions.Left, false);
+            instance.verdict = Icone(ligne.transform, IconesBoucher.Croix());
             FabriqueUI.Rect("Espace", ligne.transform).gameObject.AddComponent<LayoutElement>().preferredWidth = 10f;
             Icone(ligne.transform, IconesBoucher.Etoile());
             instance.qualite = FabriqueUI.Ligne(ligne.transform, "", 20, Color.white, StyleRanch.Grasse, TextAlignmentOptions.Left, false);
@@ -83,13 +95,14 @@ namespace Ranch
             groupe.childForceExpandWidth = groupe.childForceExpandHeight = false;
         }
 
-        static void Icone(Transform parent, Sprite dessin)
+        static Image Icone(Transform parent, Sprite dessin)
         {
             var image = FabriqueUI.Panneau(parent, "Icone", StyleRanch.OrClair);
             image.sprite = dessin;
             image.preserveAspect = true;
             var place = image.gameObject.AddComponent<LayoutElement>();
             place.preferredWidth = place.preferredHeight = 20f;
+            return image;
         }
 
         void Update()

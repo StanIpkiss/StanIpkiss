@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Ranch
 {
     // Les heures d'ouverture d'un commerçant (acheteur de bêtes, magasin, agence…), posées sur lui :
-    // fermé, on ne peut pas lui parler (l'invite dit quand il ouvre), et son menu ouvert se referme à la
+    // fermé, il dit seulement qu'il est fermé et quand il ouvre, et son menu ouvert se referme à la
     // fermeture. Lu par Interaction et par les menus (MenuPnj), pour tous les commerces.
     public class HorairesOuverture : MonoBehaviour
     {
@@ -14,6 +14,41 @@ namespace Ranch
         [Tooltip("Ouvert à minuit, quand l'horloge est arrêtée en attendant que le joueur aille dormir.")]
         [SerializeField] bool ouvertAMinuit;
         [SerializeField] Temps temps;
+
+        // C'EST FERMÉ (2026-12-21, Benjamin : « je pouvais plus interagir avec le commerçant… il faut un feedback ») : on lui parle, il le dit (dialogue
+        // « MagasinFerme », Ranch > Dialogues, Systèmes). Seulement ceux qui tiennent un commerce : les hommes des clans ont aussi ce composant.
+        public const string Noeud = "MagasinFerme";
+        public float Ouverture => ouverture;
+
+        DialoguePnj dialogue;
+        bool cherche;
+        public DialoguePnj DialogueFerme
+        {
+            get
+            {
+                if (cherche) return dialogue;
+                cherche = true;
+                var vendeur = GetComponentInChildren<VendeurMenu>();
+                if (!GetComponentInChildren<NegociationCommercant>() && !GetComponentInChildren<Acheteur>() && !(vendeur && vendeur.ABoutique)) return null;
+                return dialogue = vendeur ? vendeur.SonDialogue : GetComponentInChildren<DialoguePnj>();
+            }
+        }
+
+        public void DireFerme(Mains mains)
+        {
+            var d = DialogueFerme;
+            string avant = d.NoeudImpose;
+            d.NoeudImpose = Noeud;
+            d.Interagir(mains);
+            d.NoeudImpose = avant;
+        }
+
+        [Yarn.Unity.YarnFunction("heure_ouverture"), MotDialogue("HeureOuverture", "l'heure à laquelle ce commerçant ouvre")]
+        public static string MotOuverture()
+        {
+            var h = PontYarn.PnjObjetEnCours ? PontYarn.PnjObjetEnCours.GetComponentInParent<HorairesOuverture>() : null;
+            return Temps.FormatHeure(h ? h.ouverture : 6f);
+        }
 
         void Awake()
         {

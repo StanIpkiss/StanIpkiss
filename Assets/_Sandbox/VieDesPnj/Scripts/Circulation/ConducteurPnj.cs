@@ -79,6 +79,7 @@ namespace Ranch
         bool Preparer(VehiculeAMoteur v)
         {
             vehicule = v;
+            blocage = null;
             if (!corps) corps = CorpsPnj.De(transform);
             pilote = vehicule.GetComponent<PiloteVehicule>() ? vehicule.GetComponent<PiloteVehicule>() : vehicule.gameObject.AddComponent<PiloteVehicule>();
             portiere = null;
@@ -206,6 +207,8 @@ namespace Ranch
                     }
                     break;
                 case Etape.Roule:
+                    if (!blocage) SurveillerLeJoueur();
+                    if (blocage.EnCours) break;
                     detailEnRoute = true;   // (le texte « roule : … » se fabrique dans Detail)
                     if (pilote.Arrive && enBoucle)
                     {
@@ -297,7 +300,55 @@ namespace Ranch
             Passer(Etape.VersPortiere, "marche jusqu'à la portière", 0f);
         }
 
+        // ───── LE JOUEUR BLOQUE SA VOITURE (2026-12-21 ; EquipageBloque, Agacement) : il descend le lui dire, puis il remonte et repart. ─────
+        EquipageBloque blocage;
+
+        void SurveillerLeJoueur()
+        {
+            blocage = EquipageBloque.Sur(vehicule);
+            // (2026-12-21, Benjamin : « elle peut dévier sa trajectoire, mais pas venir à chaque fois ») il essaie d'abord de passer à côté ; il ne descend
+            // qu'au bout de 6 s, si ça n'a rien donné
+            bool aCote = false;
+            float finACote = 0f;
+            blocage.Arrete = () =>
+            {
+                bool arrete = etape == Etape.Roule && pilote && pilote.AttenteDevant > 0f && pilote.Obstacle != null;
+                if (arrete && pilote.AttenteDevant > 1.5f && !pilote.Evite && blocage.JoueurDansLePassage()) { pilote.Evite = aCote = true; finACote = Time.time + 8f; }
+                else if (aCote && Time.time > finACote && pilote && !arrete) pilote.Evite = aCote = false;
+                return arrete && pilote.AttenteDevant > 6f;
+            };
+            blocage.Descendre = () =>
+            {
+                if (!pose || !pose.enabled) return null;
+                if (portiere && !portiere.Ouverte) portiere.Basculer();
+                Sortir();
+                return transform;
+            };
+            blocage.Remonter = _ => Remonter();
+        }
+
+        System.Collections.IEnumerator Remonter()
+        {
+            if (etape != Etape.Roule) yield break;   // (la nuit sautée : Annuler)
+            var vie = Vie.De(this);
+            if (vie.Mort) { pilote.Arreter(); Echouer("mort : sa voiture reste là"); yield break; }
+            Vector3 but = QuartierResidentiel.AuSol(APortiere, vehicule.transform.position.y);
+            if (!Trajet(transform.position, but)) { chemin.Clear(); chemin.Add(but); }
+            corps.SuivreChemin(chemin, vehicule.transform.right);
+            yield return null;
+            for (float limite = Time.time + 20f; !corps.Arrive && Time.time < limite;) yield return null;
+            Installer();
+            yield return new WaitForSeconds(0.8f);
+            if (portiere && portiere.Ouverte) portiere.FermerDoucement();
+        }
+
         void Monter()
+        {
+            Installer();
+            Passer(Etape.Monte, "s'assoit au volant", 0.8f);
+        }
+
+        void Installer()
         {
             corps.Arreter();
             corps.enabled = false;
@@ -309,10 +360,9 @@ namespace Ranch
             pose.mainGauche = mainG;
             pose.mainDroite = mainD;
             pose.enabled = true;
-            Passer(Etape.Monte, "s'assoit au volant", 0.8f);
         }
 
-        void Descendre()
+        Vector3 Sortir()
         {
             pose.enabled = false;
             transform.SetParent(null, true);
@@ -320,6 +370,12 @@ namespace Ranch
             Vector3 dehors = QuartierResidentiel.AuSol(APortiere, vehicule.transform.position.y);
             corps.Teleporter(dehors, -vehicule.transform.right);
             Colliders(true);
+            return dehors;
+        }
+
+        void Descendre()
+        {
+            Vector3 dehors = Sortir();
             // un trajet du cerveau : il rend la main (le cerveau le mène à pied jusqu'à son action)
             if (apresDescente != null)
             {

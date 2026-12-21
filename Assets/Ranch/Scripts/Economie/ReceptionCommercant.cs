@@ -33,7 +33,7 @@ namespace Ranch
             set { enConvoi = value; dehors = recoitAuQuai = interpelle = false; }
         }
 
-        public bool Occupe => enConvoi || dehors || (commercant && commercant.ALivrer != null && Arrivage());
+        public bool Occupe => enConvoi || dehors || (commercant && !commercant.Abattoir && commercant.ALivrer != null && Arrivage());
 
         void Start()
         {
@@ -45,7 +45,7 @@ namespace Ranch
 
         void Update()
         {
-            if (enConvoi || Time.time < prochainRegard) return;
+            if (enConvoi || Time.time < prochainRegard || commercant.Abattoir) return;   // (client de l'abattoir : l'employé là-bas reçoit, lui reste chez lui)
             prochainRegard = Time.time + 0.25f;
             if (DialoguePnj.Parle(transform)) { finConversation = Time.time; return; }
             var remise = GetComponent<RemiseArgent>();
@@ -63,7 +63,7 @@ namespace Ranch
                 if (recoitAuQuai)
                 {
                     // la dernière est rentrée : il referme, puis il vient
-                    if (BetesEnRoute) { Accueillir(); return; }
+                    if (commercant.Enclos.BetesEnRoute) { Accueillir(); return; }
                     recoitAuQuai = false;
                     Quai.Refermer();
                     finFermeture = Time.time + 1f;
@@ -87,17 +87,6 @@ namespace Ranch
         Vector3 placeVisee;
         QuaiLivraison quai;
         QuaiLivraison Quai => quai ? quai : quai = commercant && commercant.Enclos ? commercant.Enclos.GetComponentInChildren<QuaiLivraison>() : null;
-
-        // Des bêtes descendent encore, ou marchent vers l'enclos.
-        bool BetesEnRoute
-        {
-            get
-            {
-                if (Quai && Quai.Remorque && Quai.Remorque.EnDescente) return true;
-                foreach (var b in Bovin.Toutes) if (b && b.VaDansEnclos == commercant.Enclos) return true;
-                return false;
-            }
-        }
 
         bool Arrivage()
         {

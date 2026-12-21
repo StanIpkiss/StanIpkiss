@@ -10,8 +10,8 @@ namespace Ranch.Editeur
     // (générée : rien de Benjamin dedans), sur un sol de 300 × 110 m (la progression : 160 × 110). Refaite le même jour avec LE VRAI JEU
     // (Benjamin : « base-toi sur le gameplay actuel : comment prendre les bêtes, comment les transporter ; tu as créé ton propre truc ») :
     //  - au sud, TON PÂTURAGE et le fumier (SceneEssaiFumier.cs) ; ou, dans ProgressionBetes.unity, LES QUATRE ÉTAPES en tableau (SceneProgressionBetes.cs) : le 4e est TON PÂTURAGE ;
-    //  - au nord, la rue, la BOUCHERIE (Sam Miller au comptoir) et son ENCLOS DE VENTE à droite ; John devant la boutique ;
-    //  - plus à l'est (2026-12-17, SceneEssaiCommerces.cs) : l'ABATTOIR et le SUPERMARCHÉ (10 bêtes au moins), et deux pâturages déjà pleins de bêtes ;
+    //  - au nord, la rue, la BOUCHERIE (Sam Miller au comptoir) et son ENCLOS DE VENTE à droite (la progression seulement : ici, on livre à l'abattoir) ; John devant la boutique ;
+    //  - plus à l'est : le GRAND ABATTOIR où l'on livre les bêtes de Sam (2026-12-21, SceneEssaiAbattoir.cs), le SUPERMARCHÉ (10 bêtes au moins, SceneEssaiCommerces.cs), et deux pâturages déjà pleins de bêtes ;
     //  - au nord-ouest, TA MAISON (MaisonDepart) et son lit : l'horloge tourne, on livre « avant demain 18:00 », donc on peut dormir.
     // Les chiffres de Sam sont sur son PREFAB (NegociationCommercant) : refaire la scène ne les touche pas.
     public static partial class ConstructeurScene
@@ -25,7 +25,7 @@ namespace Ranch.Editeur
         // (la négociation seule, depuis les deux autres commerces : 300 × 110 m, plus long vers l'est)
         static readonly Vector2 DemiSolCommerces = new Vector2(150f, 55f);
         const float CentreSolCommerces = 70f;
-        const int VersionNegociation = 31;   // à monter quand la scène générée change
+        const int VersionNegociation = 40;   // à monter quand la scène générée change
 
         // LA LIVRAISON DES HILL, en vrai (2026-12-18) : leur pick-up arrive par la rue (de l'ouest, voie sud), s'arrête la remorque devant
         // l'enclos de Sam, et repart vers l'est (LivraisonHill).
@@ -40,9 +40,13 @@ namespace Ranch.Editeur
             Lier(livraison, "enclos", enclos.GetComponentInChildren<EnclosVente>());
             Lier(livraison, "modeleHill", modele);
             Lier(livraison, "modeleBete", TrouverPrefab("Vache").GetComponent<Bovin>());
+            var grandVan = TrouverPrefab("GrandVan");
+            if (grandVan) Lier(livraison, "modeleRemorque", grandVan);
+            var rue = GameObject.Find("Chaussée");
+            if (rue) Lier(livraison, "chaussee", rue.GetComponent<Renderer>());
             Lier(livraison, "naissance", Point("Ils arrivent d'ici", new Vector3(-64f, 0.15f, 10f), Vector3.right));
             // la rue, puis l'allée du quai (côté est de l'enclos, z de l'enclos) prise par son bout, le nez vers l'est : il reculera jusqu'au quai
-            float zAllee = enclos.position.z, xQuai = enclos.position.x + 7f;
+            float zAllee = enclos.position.z, xQuai = enclos.position.x + enclos.GetComponent<EnclosVente>().DemiLargeur;
             var arrivee = new[] { Point("Arrivée 1", new Vector3(-40f, 0f, 10f), Vector3.right), Point("Arrivée 2", new Vector3(0f, 0f, 10f), Vector3.right),
                 Point("Arrivée 3", new Vector3(xQuai + 10f, 0f, 10f), Vector3.right), Point("Vers l'allée 1", new Vector3(xQuai + 16f, 0f, 14f), Vector3.forward),
                 Point("Vers l'allée 2", new Vector3(xQuai + 18.5f, 0f, 19.5f), Vector3.forward), Point("Vers l'allée 3", new Vector3(xQuai + 22f, 0f, zAllee - 0.6f), Vector3.right),
@@ -61,7 +65,7 @@ namespace Ranch.Editeur
             LancerSceneNegociation(false);
         }
 
-        static void LancerSceneNegociation(bool progression, bool remorque = false)
+        static void LancerSceneNegociation(bool progression, System.Action fenetre = null)
         {
             string chemin = progression ? CheminEssaiProgressionBetes : CheminEssaiNegociation;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -70,9 +74,8 @@ namespace Ranch.Editeur
             // (une scène d'une version d'avant se reconstruit)
             var dedans = Object.FindAnyObjectByType<EssaiNegociation>();
             if ((!File.Exists(chemin) || !dedans || dedans.version != VersionNegociation) && !ConstruireEssaiNegociation(progression)) return;
-            if (remorque) FenetreNegociation.OuvrirRemorque();
-            else FenetreNegociation.Ouvrir();
-            if (!remorque) Debug.Log("Ranch : négocier avec la boucherie : Play. Parle à Sam dans sa boutique, négocie, puis amène tes bêtes (pâturage au sud, pick-up et van devant) dans son enclos et va le lui dire. " +
+            (fenetre ?? FenetreNegociation.Ouvrir)();
+            if (fenetre == null) Debug.Log("Ranch : négocier avec la boucherie : Play. Parle à Sam dans sa boutique, négocie, puis amène tes bêtes (pâturage au sud, pick-up et van devant) à l'abattoir, plus à l'est, et retourne le voir. " +
                       "État : fenêtre « Négocier : en direct » ; journal Logs/Tests/negociation_boucherie.txt.");
             EditorApplication.EnterPlaymode();
         }
@@ -101,12 +104,13 @@ namespace Ranch.Editeur
 
         public static void LancerEssaiRemorque(bool aCheval) => LancerEssaiRemorque(aCheval ? "cheval" : "pied");
 
-        // « pied », « cheval » (les mettre dans la remorque) ou « decharger » (chez Sam, 2026-12-20)
+        // « pied », « cheval » (les mettre dans la remorque) ; à l'abattoir (2026-12-21) : « decharger » (4 bêtes pour Sam), « premiere » (la bête de
+        // son problème), « camion » (une tournée, sans les bêtes), « hill » (les Hill livrent)
         public static void LancerEssaiRemorque(string comment)
         {
             if (ApresLePlay(() => LancerEssaiRemorque(comment))) return;
             SessionState.SetString(CleRemorque, comment);
-            LancerSceneNegociation(false, true);
+            LancerSceneNegociation(false, comment == "pied" || comment == "cheval" ? FenetreNegociation.OuvrirRemorque : FenetreNegociation.OuvrirAbattoir);
             if (!EditorApplication.isPlayingOrWillChangePlaymode) SessionState.EraseString(CleRemorque);   // (annulé)
         }
 
@@ -124,6 +128,17 @@ namespace Ranch.Editeur
                 if (!Application.isPlaying) return;
                 if (comment == "cheval") EssaiNegociation.Instance.EssaiCheval();
                 else if (comment == "decharger") EssaiNegociation.Instance.EssaiDechargement();
+                else if (comment == "premiere") EssaiNegociation.Instance.EssaiDechargement(true);
+                else if (comment == "camion") EssaiNegociation.Instance.EssaiCamion();
+                else if (comment == "commande") EssaiNegociation.Instance.EssaiCommande(-1);
+                else if (comment == "gene") EssaiNegociation.Instance.EssaiCamionGene();
+                else if (comment == "direct") EssaiNegociation.Instance.EssaiCamion(true);
+                else if (comment == "ensemble")
+                {
+                    EssaiNegociation.Instance.EssaiDechargement();
+                    FenetreNegociation.HillMaintenant(EssaiNegociation.Instance.Commercant.Vitrine);
+                }
+                else if (comment == "hill" || comment == "bloquer") FenetreNegociation.VoirLivraisonHill(EssaiNegociation.Instance.Commercant.Vitrine, comment == "bloquer");
                 else EssaiNegociation.Instance.EssaiBoucle();
             }
             EditorApplication.update += Attendre;
@@ -207,7 +222,7 @@ namespace Ranch.Editeur
         {
             if (!BoucherDeLaNegociation()) { Debug.LogError("Négociation : le boucher n'a pas pu être créé."); return false; }
             ClientsDeLaBoutique();
-            if (!progression && (!AcheteurAbattoir() || !AcheteurSupermarche())) { Debug.LogError("Négociation : l'abattoir ou le supermarché n'a pas pu être créé."); return false; }
+            if (!progression && (System.Array.Exists(EmployesDeLAbattoir(), e => !e) || !AcheteurSupermarche())) { Debug.LogError("Négociation : les employés de l'abattoir ou le gérant du supermarché n'ont pas pu être créés."); return false; }
             foreach (var nom in new[] { "Vache", "Taureau", NomPrefabTerrain(1), NomPrefabTerrain(2), NomPrefabTerrain(3), NomPrefabTerrain(4), "PickUp4x4", "Remorque" })
                 if (!TrouverPrefab(nom)) { Debug.LogError($"Négociation : il manque le prefab {nom}."); return false; }
 
@@ -246,14 +261,22 @@ namespace Ranch.Editeur
             var boucher = (GameObject)PrefabUtility.InstantiatePrefab(prefabBoucher, scene);
             boucher.name = "Boucher (Sam Miller)";
             boucher.transform.SetPositionAndRotation(poste.position, poste.rotation);
+            PoserPancarteHoraires(m, boutique, boucher);
+            boucher.AddComponent<CommandesCommercant>();   // (ce que Sam aime commander : ses valeurs sont celles du composant)
             ConstruireVitrine(m, boutique, boucher.GetComponent<NegociationCommercant>());
-            // (plus grand que le prefab EnclosVente, 5 bêtes : Sam en demande jusqu'à 7, et 3 de plus si on négocie)
-            var enclos = PoserEnclosVente("Enclos de vente de la boucherie", new Vector3(13.5f, 0f, 25f), new Vector2(14f, 10f), 12);
-            ConstruireLivraisonHill(boutique.GetComponentInChildren<VitrineBoucherie>(), enclos);
+            // la progression : son enclos (plus grand que le prefab EnclosVente, 5 bêtes : Sam en demande jusqu'à 7, et 3 de plus si on négocie) ;
+            // la négociation : ses bêtes vont au grand abattoir (2026-12-21, plus bas)
+            var vitrine = boutique.GetComponentInChildren<VitrineBoucherie>();
+            Transform enclos = null;
+            if (progression)
+            {
+                enclos = PoserEnclosVente("Enclos de vente de la boucherie", new Vector3(13.5f, 0f, 25f), new Vector2(14f, 10f), 12);
+                ConstruireLivraisonHill(vitrine, enclos);
+            }
 
             // ───── au sud : la propriété ; un seul pâturage et le fumier (SceneEssaiFumier), ou les quatre étapes (SceneProgressionBetes) ─────
             var zone = progression ? ConstruireZoneRanch(m, new Vector3(3f, 0f, -22f), new Vector2(126f, 58f), false, "Zone de ton terrain")
-                : ConstruireZoneRanch(m, new Vector3(50f, 0f, -17.5f), new Vector2(160f, 52f), false, "Zone de ton terrain");
+                : ConstruireZoneRanch(m, new Vector3(50f, 0f, -20.75f), new Vector2(160f, 45.5f), false, "Zone de ton terrain");   // (jusqu'à z 2 : le bas-côté de la rue n'est pas à lui)
             Regler(zone, "nom", p => p.stringValue = "Ton terrain");
             var terrain = progression ? ConstruireProgressionBetes(m, reglages, scene, zone) : ConstruirePaturageFumier(m, reglages, scene);
             if (!progression) ConstruireBrasero(m, scene, new Vector3(-3.2f, 0f, -3.6f));
@@ -264,7 +287,7 @@ namespace Ranch.Editeur
             {
                 var objet = (GameObject)PrefabUtility.InstantiatePrefab(maison, scene);
                 objet.name = "Ta maison";
-                objet.transform.SetPositionAndRotation(new Vector3(-22f, 0f, 24f), Quaternion.LookRotation(Vector3.back));
+                objet.transform.SetPositionAndRotation(new Vector3(-28f, 0f, 24f), Quaternion.LookRotation(Vector3.back));
                 // son PC : ta propriété vue du ciel, et le travail de l'employé
                 var pc = objet.GetComponentInChildren<PosteDeGestion>(true);
                 if (pc)
@@ -312,6 +335,8 @@ namespace Ranch.Editeur
                 var pickUp = GameObject.Find("Pick-up");
                 if (pickUp) Lier(essai, "pickUp", pickUp.GetComponent<Vehicule>());
                 ConstruireGrosCommerces(m, reglages, scene, essai, boucher.GetComponent<NegociationCommercant>());
+                enclos = ConstruireAbattoir(m, reglages, scene, essai, boucher.GetComponent<NegociationCommercant>(), vitrine);
+                ConstruireLivraisonHill(vitrine, enclos);
             }
 
             ConstruireSauvegardeEssai(reglages);
@@ -477,7 +502,8 @@ namespace Ranch.Editeur
             Lier(vitrine, "porteDehors", Place("Porte (dehors)", new Vector3(0f, 0.12f, -1.2f), Vector3.back));
             Lier(vitrine, "porteDedans", Place("Porte (dedans)", new Vector3(0f, 0.12f, 1.4f), Vector3.forward));
             var depart = new GameObject("Bout de la rue (clients)").transform;
-            depart.SetPositionAndRotation(new Vector3(-12f, 0.1f, 17f), Quaternion.LookRotation(Vector3.left));
+            // (2026-12-21 : à l'est, devant l'enclos ; à l'ouest, ils naissaient en plein dans le demi-tour du camion de l'abattoir)
+            depart.SetPositionAndRotation(new Vector3(12f, 0.1f, 17.4f), Quaternion.LookRotation(Vector3.right));
             Lier(vitrine, "departClients", depart);
             // la table d'emballage, contre le mur du fond derrière le comptoir (2026-12-18)
             Bloc(PrimitiveType.Cube, "Table d'emballage", racine, new Vector3(-2.2f, 0.45f, 8.35f), new Vector3(2.2f, 0.9f, 0.8f), MateriauExistant("EtalBlanc", new Color(0.88f, 0.88f, 0.86f)));
@@ -486,6 +512,10 @@ namespace Ranch.Editeur
             Lier(vitrine, "placeEmballer", Place("Où il emballe", new Vector3(-2.2f, 0.12f, 7.45f), Vector3.forward));
             var clients = ClientsDeLaBoutique();
             Regler(vitrine, "modelesClients", p => { p.arraySize = clients.Length; for (int i = 0; i < clients.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = clients[i]; });
+            // sa réserve : une palette au fond à droite, où il range les caisses de l'abattoir (2026-12-21)
+            Bloc(PrimitiveType.Cube, "Palette de la réserve", racine, new Vector3(3.1f, 0.16f, 8.4f), new Vector3(1.3f, 0.08f, 0.6f), m.boisSombre, false);
+            Lier(vitrine, "reserve", PileDeCaisses("Réserve", racine, new Vector3(3.1f, 0.2f, 8.4f), Quaternion.Euler(0f, 180f, 0f), 2));
+            Regler(vitrine.GetComponentInChildren<PileCaisses>(), "parMarque", p => p.boolValue = true);
             Lier(vitrine, "viande", MateriauExistant("ViandeEtal", new Color(0.62f, 0.16f, 0.14f)));
             Lier(vitrine, "etiquetteJoueur", MateriauExistant("EtiquetteJoueur", new Color(0.16f, 0.36f, 0.72f)));
             Lier(vitrine, "etiquetteHill", MateriauExistant("EtiquetteHill", new Color(0.5f, 0.12f, 0.1f)));
@@ -658,32 +688,169 @@ namespace Ranch.Editeur
         [OutilRanch("Ranch/Essais/Mettre les bêtes dans la remorque")]
         public static void OuvrirRemorque() => Montrer(false);
 
-        [SerializeField] bool negociation;
+        // LIVRER À L'ABATTOIR (2026-12-21) : ses quatre boutons et l'état en clair.
+        [OutilRanch("Ranch/Essais/Livrer à l'abattoir")]
+        public static void OuvrirAbattoir() => Montrer(false, true);
 
-        static void Montrer(bool negociation) =>
-            GetWindow<FenetreNegociation>(negociation ? "Négocier : en direct" : "Bêtes dans la remorque").negociation = negociation;
+        [SerializeField] bool negociation, abattoir;
+        static bool suivreCamion = true;
+
+        // Les caisses de chaque tournée à l'essai (0 : le vrai compte) ; gardé d'un Play à l'autre.
+        static int Caisses
+        {
+            get => EditorPrefs.GetInt("Ranch.Abattoir.Caisses", 8);
+            set { if (value != Caisses) EditorPrefs.SetInt("Ranch.Abattoir.Caisses", value); }
+        }
+
+        static void Montrer(bool negociation, bool abattoir = false)
+        {
+            var f = GetWindow<FenetreNegociation>(negociation ? "Négocier : en direct" : abattoir ? "Livrer à l'abattoir" : "Bêtes dans la remorque");
+            f.negociation = negociation;
+            f.abattoir = abattoir;
+        }
+
+        void LivrerALAbattoir()
+        {
+            void Bouton(string nom, string comment, string explication)
+            {
+                EditorGUILayout.Space(4f);
+                if (GUILayout.Button(nom, GUILayout.Height(44f))) EditorApplication.delayCall += () => ConstructeurScene.LancerEssaiRemorque(comment);
+                EditorGUILayout.LabelField(explication, EditorStyles.wordWrappedMiniLabel);
+            }
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.LabelField("COMBIEN DE CAISSES ARRIVENT CHEZ SAM", EditorStyles.boldLabel);
+            Caisses = EditorGUILayout.IntSlider(Caisses, 0, 12);
+            EditorGUILayout.LabelField(Caisses == 0 ? "Le vrai compte du jeu : une caisse pour 2 bêtes." : (Caisses < 3 ? "Portées à la main, une par une" : "Sur le transpalette, tout d'un coup") + $" : {Caisses * VitrineBoucherie.BarquettesParCaisse} barquettes.", EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.BeginHorizontal();
+            foreach (var (nom, n) in new[] { ("2 : à la main", 2), ("6 : transpalette", 6), ("12 : palette pleine", 12), ("Vrai compte", 0) })
+                if (GUILayout.Button(nom, GUILayout.Height(26f))) Caisses = n;
+            EditorGUILayout.EndHorizontal();
+            Bouton("SAM ME FAIT UNE COMMANDE", "commande", "Il te demande des vaches, des taureaux ou les deux, selon ton troupeau. Négocie, puis livre à l'abattoir.");
+            Commandes();
+            Bouton("LIVRER 4 BÊTES POUR SAM", "decharger", "Tout, du début à la fin : tu décharges à l'abattoir, tu retournes te faire payer par Sam, le camion lui livre les caisses, il remplit sa vitrine.");
+            Bouton("LA PREMIÈRE BÊTE DE SAM", "premiere", "Celle de 500 kg de son problème : l'abattoir la prend, le camion lui en livre une caisse, il la goûte, puis il négocie.");
+            // (en pleine partie : une livraison de plus, sans repartir de zéro)
+            bool enJeu = Application.isPlaying && EssaiNegociation.Instance && EssaiNegociation.Instance.Abattoir, occupe = enJeu && EssaiNegociation.Instance.Abattoir.EnTournee;
+            EditorGUILayout.Space(4f);
+            using (new EditorGUI.DisabledScope(occupe))
+                if (GUILayout.Button(enJeu ? "ENCORE UNE LIVRAISON, DIRECTEMENT CHEZ SAM" : "DIRECTEMENT CHEZ SAM", GUILayout.Height(44f)))
+                {
+                    if (enJeu) EssaiNegociation.Instance.EssaiCamion(true);
+                    else EditorApplication.delayCall += () => ConstructeurScene.LancerEssaiRemorque("direct");
+                }
+            EditorGUILayout.LabelField(occupe ? "Le camion est en tournée : le bouton revient dès qu'il est rentré." : "Le camion est déjà garé devant chez Sam, chargé : ils déchargent tout de suite. Clique encore pendant le jeu pour une autre livraison (et voir la palette vide repartir).", EditorStyles.wordWrappedMiniLabel);
+            Bouton("SEULEMENT LE CAMION", "camion", "Tu es devant chez Sam : le camion arrive avec le nombre de caisses choisi au-dessus.");
+            Bouton("LE CAMION, ET JE SUIS GARÉ SUR SA ROUTE", "gene", "Ton pick-up est garé au milieu de sa voie : le camion doit passer à côté, sans te toucher et sans descendre te parler. Gare-toi ensuite où tu veux pour le gêner au retour.");
+            Bouton("LES HILL LIVRENT", "hill", "Leurs bêtes passent aussi par l'abattoir, puis le camion livre leurs caisses rouges à Sam.");
+            Bouton("JE LIVRE, ET LES HILL ARRIVENT", "ensemble", "Ta remorque est dans l'allée avec 4 bêtes pour Sam ; les Hill arrivent par la rue au même moment. Décharge et pars : ils prennent ta place. Reste au quai, remorque vide : l'un d'eux vient te voir.");
+            var hill = Application.isPlaying && EssaiNegociation.Instance && EssaiNegociation.Instance.Commercant.Vitrine ? LivraisonHill.De(EssaiNegociation.Instance.Commercant.Vitrine) : null;
+            if (hill && hill.EnCours)
+            {
+                EditorGUILayout.LabelField("Les Hill : " + hill.Etape, EditorStyles.boldLabel);
+                if (GUILayout.Button("ME METTRE SUR LE QUAI, DERRIÈRE EUX", GUILayout.Height(30f))) SurLeQuai(hill);
+            }
+            if (hill && !hill.EnCours && GUILayout.Button("LES HILL ARRIVENT MAINTENANT (je reste où je suis)", GUILayout.Height(30f))) HillMaintenant(EssaiNegociation.Instance.Commercant.Vitrine);
+            if (!hill || !hill.EnCours) Bouton("LES HILL LIVRENT, ET JE BLOQUE LE QUAI", "bloquer", "Tu es à pied devant la barrière, là où ils reculent. Reste là : ils s'arrêtent, l'un d'eux descend te dire de bouger, il insiste, puis il se bat. Écarte-toi : il remonte et ils livrent.");
+            var essai = Application.isPlaying ? EssaiNegociation.Instance : null;
+            if (!essai || !essai.Abattoir) return;
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("SA FIDÉLITÉ : elle décide de tes places dans la vitrine (2, 4, 6 ou 12)", EditorStyles.boldLabel);
+            EditorGUILayout.BeginHorizontal();
+            for (int i = 0; i < NegociationCommercant.NomsNiveaux.Length; i++)
+                if (GUILayout.Button(NegociationCommercant.NomsNiveaux[i], GUILayout.Height(26f))) essai.Commercant.EssaiNiveau(i);
+            EditorGUILayout.EndHorizontal();
+            var vitrine = essai.Commercant.Vitrine;
+            if (vitrine)
+            {
+                EditorGUILayout.LabelField($"Vitrine : {vitrine.DuJoueur} à toi (sur {vitrine.TaPart} places), {vitrine.DesHill} des Hill (sur {vitrine.Capacite - vitrine.TaPart})");
+                EditorGUILayout.LabelField($"Réserve : {vitrine.EnReserve(VitrineBoucherie.Origine.Joueur)} barquettes à toi, {vitrine.EnReserve(VitrineBoucherie.Origine.Hill)} des Hill  (1 caisse = {VitrineBoucherie.BarquettesParCaisse} barquettes)");
+                if (vitrine.TaPart >= vitrine.Capacite) EditorGUILayout.LabelField("Les Hill ne livrent plus ici : Sam est à toi.", EditorStyles.boldLabel);
+                else if (vitrine.ProchaineHill > 0f)
+                {
+                    int jourHill = Mathf.FloorToInt(vitrine.ProchaineHill / 24f);
+                    EditorGUILayout.LabelField($"Prochaine livraison des Hill : {Temps.NomDuJour(jourHill)} (jour {jourHill}) à {Temps.FormatHeure(vitrine.ProchaineHill % 24f)} ; il est {(Temps.Horloge ? Temps.Horloge.HeureAffichee : "?")}, jour {Temps.JourActuel}", EditorStyles.boldLabel);
+                    if (GUILayout.Button("Avancer jusqu'à la livraison des Hill (10 min avant)", GUILayout.Height(26f))) vitrine.EssaiHeureDesHill();
+                }
+                if (GUILayout.Button("Les clients ont acheté 4 barquettes (il regarnit)", GUILayout.Height(26f))) vitrine.EssaiVider(4);
+            }
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField(essai.EtatDechargement, EditorStyles.wordWrappedLabel);
+            EditorGUILayout.Space();
+            suivreCamion = EditorGUILayout.ToggleLeft("La vue Scene suit le camion (son trajet : vert à l'aller, bleu au retour, en sélectionnant « Grand abattoir »)", suivreCamion);
+            EditorGUILayout.LabelField("Journal : Logs/Tests/negociation_boucherie.txt", EditorStyles.miniLabel);
+        }
 
         void OnInspectorUpdate() => Repaint();
 
         // LES HILL LIVRENT, À VOIR (2026-12-18) : John au nord de l'allée du quai, tourné vers la rue d'où ils arrivent ; la vue Scene
         // suit leur pick-up jusqu'au bout de la rue.
+        // En jeu : lui faire demander une commande précise, tout de suite.
+        static void Commandes()
+        {
+            var essai = Application.isPlaying ? EssaiNegociation.Instance : null;
+            var c = essai ? essai.Commercant : null;
+            if (!c || !c.Commandes) return;
+            EditorGUILayout.LabelField("Une commande précise (l'écran s'ouvre)" + (c.Commandes.Derniere != null ? $" ; la dernière : {c.Commandes.Derniere.nom}, {c.Commandes.DerniereSorte}" : ""), EditorStyles.boldLabel);
+            for (int i = 0; i < c.Commandes.Toutes.Count; i++)
+            {
+                if (i % 2 == 0) EditorGUILayout.BeginHorizontal();
+                if (GUILayout.Button(c.Commandes.Toutes[i].nom, GUILayout.Height(26f))) essai.EssaiCommande(i);
+                if (i % 2 == 1 || i == c.Commandes.Toutes.Count - 1) EditorGUILayout.EndHorizontal();
+            }
+            EditorGUILayout.LabelField($"Prêtes maintenant : {c.PretesDe(Bovin.Sexe.Vache, 0f, 500f)} vaches de 500 kg (dont {c.PretesDe(Bovin.Sexe.Vache, 0f, 550f)} de 550 kg), {c.PretesDe(Bovin.Sexe.Taureau, 0f, 600f)} taureaux de 600 kg");
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("+3 vaches de 555 kg et plus")) essai.AjouterVaches(3);
+            if (GUILayout.Button("+2 taureaux de 625 kg et plus")) essai.AjouterTaureaux(2);
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Il est 22 h : Sam ferme")) essai.EssaiHeure(22.02f);
+            if (GUILayout.Button("Il est 10 h : Sam est ouvert")) essai.EssaiHeure(10f);
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.BeginHorizontal();
+            using (new EditorGUI.DisabledScope(c.ALivrer == null || !essai.Remorque)) if (GUILayout.Button("Mettre sa commande dans ma remorque")) essai.RemplirRemorque();
+            using (new EditorGUI.DisabledScope(c.ALivrer == null)) if (GUILayout.Button("Louper le délai")) c.EssaiFinirLeDelai();
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.Space(4f);
+        }
+
         static LivraisonHill suivie;
 
-        static void VoirLivraisonHill(VitrineBoucherie vi)
+        // Les Hill partent livrer tout de suite, John reste où il est.
+        public static void HillMaintenant(VitrineBoucherie vi)
+        {
+            var l = vi ? LivraisonHill.De(vi) : null;
+            if (!l || !l.Lancer()) { Debug.LogWarning("Ranch : les Hill ne peuvent pas venir (livraison déjà en route, ou absente de cette scène)."); return; }
+            suivie = l;
+        }
+
+        // John à pied devant la barrière du quai, là où ils reculent.
+        static void SurLeQuai(LivraisonHill l)
+        {
+            var q = l.Quai ? l.Quai.transform : null;
+            if (q) EssaiNegociation.PlacerJohn(q.position + q.forward * 6f + Vector3.up * 0.2f, q.forward);
+        }
+
+        public static void VoirLivraisonHill(VitrineBoucherie vi, bool surLeQuai = false)
         {
             if (!Application.isPlaying) { Debug.LogWarning("Ranch : lance d'abord le Play (TOUT LANCER : négocier avec la boucherie)."); return; }
             var l = LivraisonHill.De(vi);
             if (!l) { Debug.LogWarning("Ranch : pas de livraison des Hill dans cette scène (elle se reconstruit au prochain TOUT LANCER)."); return; }
             if (!l.Lancer()) { Debug.LogWarning("Ranch : une livraison des Hill est déjà en route."); return; }
-            EssaiNegociation.PlacerJohn(new Vector3(36f, 0.2f, 32f), new Vector3(-0.55f, 0f, -1f));   // au nord de l'allée : la rue, l'allée et le quai
+            var quai = l.Quai ? l.Quai.transform.position : new Vector3(20.5f, 0f, 25f);
+            EssaiNegociation.PlacerJohn(new Vector3(quai.x + 15.5f, 0.2f, quai.z + 7f), new Vector3(-0.55f, 0f, -1f));   // au nord de l'allée : la rue, l'allée et le quai
+            if (surLeQuai) SurLeQuai(l);
             suivie = l;
         }
 
         void Update()
         {
-            if (!Application.isPlaying || !suivie || !suivie.Suivi) return;
+            if (!Application.isPlaying) return;
+            if (abattoir) AbattoirCentral.CaissesEssai = Caisses;
+            var essai = EssaiNegociation.Instance;
+            var quoi = suivie && suivie.Suivi ? suivie.Suivi : suivreCamion && essai && essai.Abattoir ? essai.Abattoir.Suivi : null;
+            if (!quoi) return;
             var vue = SceneView.lastActiveSceneView;
-            if (vue) vue.LookAt(suivie.Suivi.position + Vector3.up * 1.5f, vue.rotation, 22f, false, true);
+            if (vue) vue.LookAt(quoi.position + Vector3.up * 1.5f, vue.rotation, 22f, false, true);
         }
 
         // Sam te paye : le rejouer, et régler les bras à la souris pendant le Play (les valeurs gardées vont dans un fichier que Claude lit).
@@ -725,7 +892,7 @@ namespace Ranch.Editeur
 
         void OnGUI()
         {
-            if (!negociation) { MettreDansLaRemorque(); return; }
+            if (!negociation) { if (abattoir) LivrerALAbattoir(); else MettreDansLaRemorque(); return; }
             if (!Application.isPlaying) { EditorGUILayout.HelpBox("Lance « TOUT LANCER : négocier avec la boucherie » : l'état s'affiche ici pendant le Play.", MessageType.Info); return; }
             var essai = EssaiNegociation.Instance;
             var c = essai ? essai.Commercant : null;
@@ -753,7 +920,6 @@ namespace Ranch.Editeur
             if (GUILayout.Button("À PIED", GUILayout.Height(60f))) EditorApplication.delayCall += () => ConstructeurScene.LancerEssaiRemorque(false);
             if (GUILayout.Button("À CHEVAL", GUILayout.Height(60f))) EditorApplication.delayCall += () => ConstructeurScene.LancerEssaiRemorque(true);
             EditorGUILayout.EndHorizontal();
-            if (GUILayout.Button("DÉCHARGER CHEZ SAM", GUILayout.Height(60f))) EditorApplication.delayCall += () => ConstructeurScene.LancerEssaiRemorque("decharger");
             var essai = Application.isPlaying ? EssaiNegociation.Instance : null;
             if (!essai) return;
             EditorGUILayout.Space();
@@ -789,17 +955,17 @@ namespace Ranch.Editeur
             if (vi)
             {
                 EditorGUILayout.Space();
-                EditorGUILayout.LabelField($"SA VITRINE : {vi.Stock} / {vi.Capacite} morceaux, {vi.DuJoueur} à toi, {vi.DesHill} des Hill (à ta prochaine livraison : {vi.TaPart} à toi) ; besoin {(vi.Urgence == 2 ? "PRESSÉ (vide)" : vi.Urgence == 1 ? "à moitié" : "pas pressé")}{(vi.PleineDesHill ? " ; les Hill l'ont livré : il n'achète rien" : "")} ; {vi.ClientsServis} client(s) servi(s){(vi.EtatSam.Length > 0 ? " ; Sam " + vi.EtatSam : "")}", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField($"SA VITRINE : {vi.Stock} / {vi.Capacite} morceaux, {vi.DuJoueur} à toi, {vi.DesHill} des Hill (tes places : {vi.TaPart}) ; en réserve {vi.Caisses(VitrineBoucherie.Origine.Joueur)} caisse(s) à toi ({vi.EnReserve(VitrineBoucherie.Origine.Joueur)} barquettes avec la table), {vi.Caisses(VitrineBoucherie.Origine.Hill)} des Hill ({vi.EnReserve(VitrineBoucherie.Origine.Hill)}) ; besoin {(vi.Urgence == 2 ? "PRESSÉ (vide)" : vi.Urgence == 1 ? "à moitié" : "pas pressé")}{(vi.PleineDesHill ? " ; les Hill l'ont livré : il n'achète rien" : "")} ; {vi.ClientsServis} client(s) servi(s){(vi.EtatSam.Length > 0 ? " ; Sam " + vi.EtatSam : "")}", EditorStyles.boldLabel);
                 EditorGUILayout.BeginHorizontal();
                 if (GUILayout.Button("Vider de 4 (une demi-journée)")) vi.EssaiVider(4);
                 if (GUILayout.Button("Les Hill livrent : LES VOIR")) VoirLivraisonHill(vi);
-                if (GUILayout.Button("Les Hill livrent (d'un coup, comme une nuit)")) vi.EssaiHill();
+                if (GUILayout.Button("Avancer jusqu'à la livraison des Hill")) vi.EssaiHeureDesHill();
                 EditorGUILayout.EndHorizontal();
                 var lh = LivraisonHill.De(vi);
                 if (lh && lh.Etape.Length > 0) EditorGUILayout.LabelField($"LIVRAISON DES HILL : {lh.Etape}{(lh.EnCours ? "" : " (finie)")}", EditorStyles.boldLabel);
                 EditorGUILayout.BeginHorizontal();
                 if (GUILayout.Button("Un client maintenant")) vi.EssaiClient();
-                if (GUILayout.Button("Sam la remplit avec TA viande")) vi.EssaiJoueur();
+                if (GUILayout.Button("2 caisses de TA viande dans sa réserve")) vi.EssaiJoueur();
                 EditorGUILayout.EndHorizontal();
             }
 
@@ -877,7 +1043,7 @@ namespace Ranch.Editeur
             EditorGUILayout.LabelField("VOL : " + essai.EtatVol + (essai.Commercant ? $" · Sam : {NegociationCommercant.NomsNiveaux[essai.Commercant.Niveau]}" : ""), EditorStyles.boldLabel);
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Les Hill volent 2 bêtes (1 marquée, 1 non)", GUILayout.Height(26f))) essai.EssaiVol();
-            if (GUILayout.Button("Me mettre devant l'enclos de Sam", GUILayout.Height(26f))) essai.DevantEnclosDeSam();
+            if (GUILayout.Button("Me mettre devant l'enclos", GUILayout.Height(26f))) essai.DevantEnclosDeSam();
             if (GUILayout.Button("Fin des jours (elle part)", GUILayout.Height(26f))) essai.EssaiFinVol();
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.BeginHorizontal();

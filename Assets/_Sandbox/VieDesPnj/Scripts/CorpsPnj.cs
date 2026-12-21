@@ -20,8 +20,9 @@ namespace Ranch
     public class CorpsPnj : MonoBehaviour
     {
         [Header("Marche")]
-        [Tooltip("Vitesse de marche (m/s ; le clip de marche avance à 1,53).")]
-        [SerializeField] float vitesseMarche = 1.35f;
+        // (2026-12-21, Benjamin : « il marche trop lentement, les PNJ en général ») : 1,35 → 1,9 m/s, élan 1,8 → 3, freinage 2,2 → 3,2, virages plus vifs
+        [Tooltip("Vitesse de marche (m/s ; le clip de marche avance à 1,53 ; à partir de 2,6, il court).")]
+        [SerializeField] float vitesseMarche = 1.9f;
         // (2026-11-30, Benjamin : « les PNJ, il faudrait qu'ils puissent courir plus vite ; on dirait qu'ils font du sur place ») : 3,6 → 5,2 m/s,
         // et ils prennent leur élan vite (avant : 1,8 m/s², 2 s pour arriver à la course, en marche accélérée sur place)
         [Tooltip("Vitesse quand il court (m/s ; un témoin qui fuit, un combat). La course du contrôleur avance à 4 (lue jusqu'à 1,4 fois plus vite).")]
@@ -30,13 +31,13 @@ namespace Ranch
         [SerializeField] float accelerationCourse = 7f;
         [SerializeField] float freinageCourse = 8f;
         [Tooltip("Accélération au départ (m/s²).")]
-        [SerializeField] float acceleration = 1.8f;
+        [SerializeField] float acceleration = 3f;
         [Tooltip("Freinage (m/s²) : il ralentit à temps pour s'arrêter pile.")]
-        [SerializeField] float freinage = 2.2f;
+        [SerializeField] float freinage = 3.2f;
         [Tooltip("Il vise un point à cette distance (m) devant lui sur son chemin : plus grand = virages plus arrondis.")]
         [SerializeField] float distanceVisee = 0.9f;
         [Tooltip("Vitesse de virage en marchant (degrés par seconde).")]
-        [SerializeField] float vitesseVirage = 160f;
+        [SerializeField] float vitesseVirage = 200f;
         [Tooltip("Dans un virage plus serré que cet angle (degrés), il ralentit.")]
         [SerializeField] float angleRalentir = 35f;
 
@@ -46,9 +47,9 @@ namespace Ranch
         [Tooltip("Il a fini de se tourner à moins de cet angle (degrés).")]
         [SerializeField] float finSeTourner = 6f;
         [Tooltip("Vitesse de lecture des pas de rotation (un quart de tour en 0,87 s à 1).")]
-        [SerializeField] float lectureVirage = 1.15f;
+        [SerializeField] float lectureVirage = 1.45f;
         [Tooltip("Pivot doux (petits angles, ou sans les animations), degrés par seconde.")]
-        [SerializeField] float vitessePivot = 140f;
+        [SerializeField] float vitessePivot = 190f;
 
         [Header("Conversation (debout)")]
         [Tooltip("Le joueur au-delà de cet angle (degrés) de son avant : il se tourne vers lui (en dessous : la tête et le buste suffisent).")]

@@ -35,8 +35,17 @@ namespace Ranch
         void EnBas(Bovin sortie, Vector3? attente)
         {
             var enclos = EnclosDArrivee;
-            if (enclos && enclos.APlacePour(sortie)) sortie.AllerDansEnclos(enclos, Quai);
+            if (enclos && (QuaiDuPnj || enclos.APlacePour(sortie))) sortie.AllerDansEnclos(enclos, QuaiDuPnj ? QuaiDuPnj : Quai);
             else if (attente.HasValue) sortie.DegagerLaRampe(this, attente.Value);
+        }
+
+        // Un PNJ les fait toutes descendre, vers l'enclos de ce quai (même garée un peu loin de lui).
+        public QuaiLivraison QuaiDuPnj { get; private set; }
+        public void DescendreParPnj(QuaiLivraison quai)
+        {
+            if (Occupee || !PorteOuverte || NombreBetes == 0) return;
+            QuaiDuPnj = quai;
+            StartCoroutine(DescendreToutes(null));
         }
 
         const float PresDeLEnclos = 12f;
@@ -46,6 +55,7 @@ namespace Ranch
         {
             get
             {
+                if (QuaiDuPnj) return QuaiDuPnj.Enclos;
                 if (Quai && Quai.Enclos) return Quai.Enclos;
                 foreach (var c in NegociationCommercant.Tous)
                     if (c && c.ALivrer != null && c.Enclos && c.Enclos.Distance(PointArriere) < PresDeLEnclos) return c.Enclos;
@@ -57,7 +67,8 @@ namespace Ranch
         IEnumerator AttendreLaBarriere()
         {
             float limite = Time.time + 12f;
-            while (Quai && !Quai.Ouverte && Time.time < limite) yield return null;
+            var quai = QuaiDuPnj ? QuaiDuPnj : Quai;
+            while (quai && !quai.Ouverte && Time.time < limite) yield return null;
         }
 
         // Elle quitte le plancher : la caisse, soulagée, remonte puis se calme.
@@ -119,7 +130,7 @@ namespace Ranch
         public List<ActionColonne> ActionsDuBouton(Mains mains)
         {
             var liste = new List<ActionColonne>();
-            if (NombreBetes == 0 || mains.PouleTenue || ChevalMene(mains)) return liste;
+            if (AUnPnj || NombreBetes == 0 || mains.PouleTenue || ChevalMene(mains)) return liste;
             liste.Add(ActionToutes(mains));
             // puis chacune, par son nom (aussi quand d'autres suivent déjà le joueur)
             ListerBetes();
@@ -154,7 +165,7 @@ namespace Ranch
         // (aussi dans la colonne d'une bête visée dans le van)
         public ActionColonne ActionToutes(Mains mains) => new ActionColonne
         {
-            nom = "Faire descendre toutes les bêtes", possible = !Occupee && PorteOuverte, raison = PorteOuverte ? null : PorteFermee, agir = () => ToutFaireDescendre(mains),
+            nom = "Faire descendre toutes les bêtes", possible = !AUnPnj && !Occupee && PorteOuverte, raison = PorteOuverte ? null : PorteFermee, agir = () => ToutFaireDescendre(mains),
         };
 
         const string PorteFermee = "porte fermée";
@@ -181,7 +192,7 @@ namespace Ranch
         public bool PeutDescendre(Bovin bete)
         {
             int i = System.Array.IndexOf(betes, bete);
-            return i >= 0 && !Occupee && PorteOuverte && bete.Transportee && !ChevalDerriere(i);
+            return i >= 0 && !AUnPnj && !Occupee && PorteOuverte && bete.Transportee && !ChevalDerriere(i);
         }
 
         public void FaireDescendre(Bovin bete, Mains mains)
@@ -276,7 +287,7 @@ namespace Ranch
         // ───── LES BÊTES CHOISIES, conduites à cheval jusqu'à la rampe (2026-12-19, TroupeauChoisi) : pareil, sauf qu'elles ne suivent pas le joueur ─────
         public bool EmbarqueChoisies { get; private set; }
         // Garée, pas au quai, personne au volant : on peut y mener des bêtes (pleine ou pas).
-        public bool GareePourLesBetes => porte && !Quai && !(tracteur && tracteur.EstConduite) && !(camion && camion.EstConduite);
+        public bool GareePourLesBetes => porte && !AUnPnj && !Quai && !(tracteur && tracteur.EstConduite) && !(camion && camion.EstConduite);
         public bool PreteAEmbarquer => GareePourLesBetes && !Occupee && PlacesLibres > 0;
         // Où la première de la file se présente, dans l'axe de la rampe : 3,4 m derrière, plus près si la place est prise (une clôture, la barrière).
         Vector3 pointDeFile;

@@ -12,6 +12,7 @@ namespace Ranch
     //    COMPTE (« Livrer 1/4 bêtes ») ; elles restent au joueur. Le compte y est : il va LUI PARLER, marché conclu, TOUT est payé d'un coup
     //    (2026-12-16, Benjamin : « il touche l'argent une fois qu'il a réussi la mission »). Le compte n'y est pas à la fin du délai : rien
     //    n'est payé, les bêtes restent au joueur, la fidélité gagnée est reprise, et encore un peu moins.
+    //    (2026-12-21) Client du grand abattoir (AbattoirCentral), il n'a plus d'enclos : on livre là-bas, puis on revient se faire payer par lui.
     //  - SON POIDS MINIMUM (2026-12-17, Benjamin) : une bête plus légère n'est pas comptée et reste au joueur. Fidèle, il propose EN PLUS, au choix du
     //    joueur dans le dialogue, une GROSSE COMMANDE : des bêtes plus lourdes, mieux payées.
     //  - Fermer l'écran ne remet rien à zéro : la même demande et la même patience l'attendent.
@@ -98,6 +99,12 @@ namespace Ranch
             public float poidsMin;
             public float echeance, gain;   // echeance : heure absolue du jeu (jour × 24 + heure)
             public bool duContrat;         // une livraison du contrat (ContratCommercant)
+            public bool recue;             // l'abattoir a pris les bêtes (AbattoirCentral)
+
+            // Veut-il une vache, un taureau ? Et le poids qu'il demande pour une bête de ce sexe.
+            public bool VeutSexe(Bovin b) => !offre.sexes || (b.SexeBete == Bovin.Sexe.Taureau ? offre.taureaux : offre.Vaches) > 0;
+            public float PoidsPour(Bovin b) => !offre.sexes ? poidsMin : b.SexeBete == Bovin.Sexe.Taureau ? offre.poidsTaureau : offre.poids;
+            public bool Veut(Bovin b) => VeutSexe(b) && b.Poids >= PoidsPour(b);
         }
 
         public static event System.Action<NegociationCommercant> DemandeFaite, VenteConclue, VenteLivree, VenteEnRetard;
@@ -137,11 +144,65 @@ namespace Ranch
             }
         }
 
+        // Ses vaches, ou ses taureaux, adultes et assez lourds dans tant de minutes (0 : maintenant).
+        public int PretesDe(Bovin.Sexe sexe, float minutes, float poids)
+        {
+            int n = 0;
+            foreach (var b in Bovin.Toutes)
+                if (AuJoueur(b) && b.SexeBete == sexe && (minutes <= 0f ? b.EstAdulte && b.Poids >= poids : b.MinutesAvantAdulte <= minutes && b.PoidsPrevu(minutes) >= poids)) n++;
+            return Mathf.Max(0, n - (sexe == Bovin.Sexe.Vache ? PromisesAilleurs(poids) : 0));
+        }
+
+        // Le joueur aura-t-il ce qu'il promet, à cette date (à « manque » bêtes près) ?
+        public bool AuraDeQuoi(Negociation.Offre o, int manque) => !o.sexes ? Pretes(o.delai) >= o.nombre
+            : Mathf.Max(0, o.Vaches - PretesDe(Bovin.Sexe.Vache, MinutesPour(o.delai), o.poids)) + Mathf.Max(0, o.taureaux - PretesDe(Bovin.Sexe.Taureau, MinutesPour(o.delai), o.poidsTaureau)) <= manque;
+
+        CommandesCommercant commandes;
+        public CommandesCommercant Commandes => commandes ? commandes : commandes = GetComponent<CommandesCommercant>();
+
         static readonly List<NegociationCommercant> tous = new List<NegociationCommercant>();
         public static IReadOnlyList<NegociationCommercant> Tous => tous;
         public bool Fidele => Niveau >= NomsNiveaux.Length - 1;
-        void OnEnable() => tous.Add(this);
+        void OnEnable()
+        {
+            tous.Add(this);
+            RepereMauvaiseBete.Preparer();
+        }
         void OnDisable() => tous.Remove(this);
+
+        // CETTE BÊTE EST-ELLE DEMANDÉE ? (2026-12-21) Faux : personne n'attend de bête. « bonne » : quelqu'un la prendrait (adulte, assez lourde) ;
+        // sinon « voulu » : le poids du moins difficile, et son enclos.
+        public static bool Convient(Bovin b, out bool bonne, out int voulu, out EnclosVente enclos)
+        {
+            bonne = false;
+            voulu = int.MaxValue;
+            enclos = null;
+            bool demande = false;   // (« voulu » à 0 : personne ne veut d'une vache, ou d'un taureau, en ce moment)
+            foreach (var c in tous)
+            {
+                if (!c) continue;
+                float poids;
+                if (c.ALivrer != null && !c.ALivrer.recue)
+                {
+                    if (!c.ALivrer.VeutSexe(b))
+                    {
+                        demande = true;
+                        if (!enclos) enclos = c.Enclos;
+                        continue;
+                    }
+                    poids = c.ALivrer.PoidsPour(b);
+                }
+                else if (c.Probleme is ProblemeBetesMaigres p && p.Accepte && !p.Regle && !p.Remise) poids = p.PoidsMin;
+                else continue;
+                demande = true;
+                if (b.EstAdulte && b.Poids >= poids) bonne = true;
+                if (poids >= voulu) continue;
+                voulu = Mathf.CeilToInt(poids);
+                enclos = c.Enclos;
+            }
+            if (voulu == int.MaxValue) voulu = 0;
+            return demande;
+        }
 
         // Celles déjà promises à un autre commerçant (2026-12-17, plusieurs commerces) : on ne les promet pas deux fois. Un acheteur moins
         // difficile sur le poids reçoit d'abord des bêtes trop légères pour celui-ci.
@@ -288,9 +349,10 @@ namespace Ranch
         Negociation Marchander(int n, Negociation ouverte)
         {
             if (ouverte != null && ouverte.Fin == Negociation.Issue.EnCours) return EnCours = ouverte;
+            bool ratee = DevaitLivrer;
             if (Temps.JourActuel < marchePasAvant) return Negociation.Fermee("Pas aujourd'hui. Repasse demain.");
             var v = Vitrine;
-            if (v && v.PleineDesHill) return Negociation.Fermee("Les Hill m'ont livré. Je n'ai besoin de rien pour l'instant.");
+            if (v && v.PleineDesHill && !essaiCommande) return Negociation.Fermee("Les Hill m'ont livré. Je n'ai besoin de rien pour l'instant.");
             int urgence = v ? v.Urgence : 1;
             var h = Au(humeurs, n);
             var demande = new Negociation.Offre
@@ -300,10 +362,24 @@ namespace Ranch
                 delai = Mathf.Min(1, regles.delais.Length - 1),
                 poids = Mathf.RoundToInt(poidsMin),
             };
+            // (2026-12-21) ses commandes à lui : des vaches, des taureaux, leur poids, selon le troupeau du joueur (CommandesCommercant)
+            string sienne = null, parole = null;
+            int manque = 0;
+            essaiCommande = false;
+            if (Commandes) demande = Commandes.Choisir(this, demande.prix, Au(betesDemandees, n).y, urgence, ratee, out sienne, out manque);
             // ce qu'il dit en premier vient de sa vitrine : vide, il est pressé
             string accroche = urgence >= 2 ? "Ma vitrine est vide." : urgence == 1 ? "Il me reste de quoi tenir un jour ou deux." : "Je n'ai pas besoin de grand-chose.";
-            EnCours = demandes[0] = new Negociation(regles, h, Negociation.Besoin.Prix, demande, 0, n >= 2, accroche, poidsMin, false, false,
-                demande.prix + h.plusMax + urgence * plusParCranVide, urgence >= 2);
+            float mini = poidsMin;
+            if (demande.sexes)
+            {
+                if (!string.IsNullOrEmpty(sienne) && urgence < 2) accroche = sienne;
+                parole = CommandesCommercant.Parole(demande, accroche);
+                mini = demande.Vaches > 0 ? demande.poids : demande.poidsTaureau;
+            }
+            EnCours = demandes[0] = new Negociation(regles, h, Negociation.Besoin.Prix, demande, 0, n >= 2, accroche, mini, false, false,
+                demande.prix + h.plusMax + urgence * plusParCranVide, urgence >= 2, parole, manque);
+            if (demande.sexes) Noter($"commande « {Commandes.Derniere.nom} », {Commandes.DerniereSorte} : prêtes maintenant {PretesDe(Bovin.Sexe.Vache, 0f, demande.poids)} vaches et {PretesDe(Bovin.Sexe.Taureau, 0f, demande.poidsTaureau)} taureaux, "
+                + $"à la livraison {PretesDe(Bovin.Sexe.Vache, MinutesPour(demande.delai), demande.poids)} et {PretesDe(Bovin.Sexe.Taureau, MinutesPour(demande.delai), demande.poidsTaureau)}{(manque > 0 ? $", il peut en promettre {manque} qu'il n'a pas" : "")}");
             DevaitLivrer = false;
             DemandeFaite?.Invoke(this);
             Noter($"NOUVELLE DEMANDE ({NomsNiveaux[n]}, vitrine {(v ? v.Stock + "/" + v.Capacite : "?")}, urgence {urgence}) : {EnCours.Resume}");
@@ -314,7 +390,7 @@ namespace Ranch
         {
             if (EnCours == null || EnCours.Fin != Negociation.Issue.EnCours) return;
             EnCours.DemanderPlus(o);
-            Noter($"le joueur demande {o.nombre} bêtes avant {Quand(o.delai)} à {o.prix} $ → « {EnCours.Parole} » (son prix {EnCours.SonPrix} $, son maximum à ces conditions {EnCours.MaxPour(o.nombre, o.delai)} $, agacement {EnCours.Agacement}/{EnCours.AgacementMax})");
+            Noter($"le joueur demande {o.nombre} bêtes ({o.taureaux} taureaux) avant {Quand(o.delai)} à {o.prix} $ → « {EnCours.Parole} » (son prix {EnCours.SonPrix} $, son maximum à ces conditions {EnCours.MaxPour(o.nombre, o.delai)} $, agacement {EnCours.Agacement}/{EnCours.AgacementMax})");
             Regler();
         }
 
@@ -361,7 +437,7 @@ namespace Ranch
             if (DernierGain != 0f) Changer(DernierGain, n.Fin == Negociation.Issue.Accord ? "bonne négociation" : "négociation ratée");
             if (n.Fin != Negociation.Issue.Accord && n.Fin != Negociation.Issue.PrixDeDepart) return;
             ALivrer = new Vente { offre = n.Conclu, poidsMin = Mathf.Max(n.PoidsMin, n.Conclu.poids) /* le poids promis */, gain = Mathf.Max(0f, DernierGain), echeance = Echeance(n.Conclu.delai) };
-            Noter($"ACCORD : {n.Conclu.nombre} bêtes d'au moins {ALivrer.poidsMin:0} kg à {n.Conclu.prix} $ ({n.Conclu.Total} $), à livrer avant {Quand(ALivrer.echeance)} ({MinutesRestantes:0.0} min à jouer ; il est {Temps.FormatHeure(Temps.Maintenant % 24f)})");
+            Noter($"ACCORD : {(n.Conclu.sexes ? CommandesCommercant.Betes(n.Conclu, true) : $"{n.Conclu.nombre} bêtes d'au moins {ALivrer.poidsMin:0} kg")} à {n.Conclu.prix} $ ({n.Conclu.Total} $), à livrer avant {Quand(ALivrer.echeance)} ({MinutesRestantes:0.0} min à jouer ; il est {Temps.FormatHeure(Temps.Maintenant % 24f)})");
             VenteConclue?.Invoke(this);
         }
 
@@ -372,7 +448,17 @@ namespace Ranch
         public string AvantQuand => ALivrer != null ? Quand(ALivrer.echeance) : "";
 
         EnclosVente enclos;
-        public EnclosVente Enclos => enclos ? enclos : enclos = EnclosVente.Pres(transform.position);
+        // (2026-12-21) Le grand abattoir reçoit ses bêtes : c'est là qu'on les livre ; null : dans son propre enclos.
+        public AbattoirCentral Abattoir => AbattoirCentral.Pour(this);
+        public EnclosVente Enclos
+        {
+            get
+            {
+                var abattoir = Abattoir;
+                if (abattoir) return abattoir.Enclos;
+                return enclos ? enclos : enclos = EnclosVente.Pres(transform.position);
+            }
+        }
 
         // Combien de bêtes son enclos peut garder (on n'en promet pas plus).
         public int PlacesEnclos => Enclos ? Enclos.Capacite : int.MaxValue;
@@ -391,25 +477,69 @@ namespace Ranch
         List<Bovin> BetesQuiConviennent()
         {
             var liste = BetesApportees();
-            liste.RemoveAll(b => b.Poids < ALivrer.poidsMin);
+            liste.RemoveAll(b => !ALivrer.Veut(b));
             liste.Sort((a, b) => a.Poids.CompareTo(b.Poids));
+            // tant de vaches, tant de taureaux : une vache de trop ne remplace pas un taureau
+            if (ALivrer.offre.sexes)
+            {
+                int v = ALivrer.offre.Vaches, t = ALivrer.offre.taureaux;
+                liste.RemoveAll(b => b.SexeBete == Bovin.Sexe.Taureau ? t-- <= 0 : v-- <= 0);
+            }
             return liste;
         }
 
         // Ce que l'enclos compte pour la vente en cours (pas plus que prévu).
         public int Comptees { get; private set; }
+        public int TaureauxComptes { get; private set; }
         public int Reste => ALivrer != null ? Mathf.Max(0, ALivrer.offre.nombre - Comptees) : 0;
-        public bool CompteBon => ALivrer != null && Comptees >= ALivrer.offre.nombre;
+        bool Complet => ALivrer != null && Comptees >= ALivrer.offre.nombre;
+        // On peut aller se faire payer : le compte y est, et l'abattoir les a prises (s'il les reçoit pour lui).
+        public bool CompteBon => Complet && (ALivrer.recue || !Abattoir);
+
+        // L'abattoir prend les bêtes promises, les plus légères d'abord ; la vente ne regarde plus l'enclos. Null : il en manque (elle vient de sortir).
+        public bool PourLAbattoir => ALivrer != null && !ALivrer.recue && Complet;
+        public List<Bovin> RemettreALAbattoir()
+        {
+            var betes = BetesQuiConviennent();
+            int n = ALivrer.offre.nombre;
+            if (betes.Count < n) return null;
+            betes.RemoveRange(n, betes.Count - n);
+            Comptees = n;
+            TaureauxComptes = betes.FindAll(b => b.SexeBete == Bovin.Sexe.Taureau).Count;
+            ALivrer.recue = true;
+            return betes;
+        }
 
         int tropLegeres;
 
+        // LES BÊTES QU'IL A PRISES pour cette livraison (2026-12-21, Benjamin : « que dans la mission, on voie sur combien de bêtes le joueur a pris ») : dans la
+        // remorque, sur la rampe ou en route vers l'enclos, et celles déjà dedans ; seulement celles qu'il a commandées.
+        public int Prises { get; private set; }
+        public int TaureauxPris { get; private set; }
+        void CompterLesPrises()
+        {
+            int vaches = 0, taureaux = 0;
+            foreach (var b in Bovin.Toutes)
+            {
+                if (!AuJoueur(b) || !b.EstAdulte || !ALivrer.Veut(b)) continue;
+                if (!b.Transportee && !b.DansLeCheminDuVan && !b.VaDansEnclos && (b.AvecLeJoueur || !Enclos || !Enclos.Contient(b.transform.position))) continue;
+                if (ALivrer.offre.sexes && b.SexeBete == Bovin.Sexe.Taureau) taureaux++; else vaches++;
+            }
+            TaureauxPris = Mathf.Min(taureaux, ALivrer.offre.taureaux);
+            Prises = TaureauxPris + Mathf.Min(vaches, ALivrer.offre.Vaches);
+        }
+
         void Compter()
         {
-            int bonnes = BetesQuiConviennent().Count, legeres = BetesApportees().Count - bonnes, n = Mathf.Min(bonnes, ALivrer.offre.nombre);
+            if (ALivrer.recue) return;
+            CompterLesPrises();
+            var prises = BetesQuiConviennent();
+            int bonnes = prises.Count, legeres = BetesApportees().FindAll(b => !ALivrer.Veut(b)).Count, n = Mathf.Min(bonnes, ALivrer.offre.nombre);
+            TaureauxComptes = ALivrer.offre.sexes ? prises.FindAll(b => b.SexeBete == Bovin.Sexe.Taureau).Count : 0;
             if (legeres != tropLegeres)
             {
                 tropLegeres = legeres;
-                if (legeres > 0) Noter($"dans l'enclos : {legeres} bête(s) sous {ALivrer.poidsMin:0} kg, pas comptée(s)");
+                if (legeres > 0) Noter($"dans l'enclos : {legeres} bête(s) trop légère(s) ou pas demandée(s), pas comptée(s)");
             }
             if (n == Comptees) return;
             if (n > Comptees) SonsInterface.Sons.commun.clic.Jouer();   // (une de plus : le compte avance)
@@ -424,9 +554,9 @@ namespace Ranch
             Compter();
             if (!CompteBon) return;
             var vente = ALivrer;
-            var betes = BetesQuiConviennent();
-            // il les emmène lui-même dans son arrière-boutique (2026-12-20) ; sans arrière-boutique : elles s'en vont tout de suite
-            for (int i = 0; i < vente.offre.nombre; i++)
+            // l'abattoir les a déjà ; sinon il les emmène lui-même dans son arrière-boutique (2026-12-20) ; sans arrière-boutique : elles s'en vont tout de suite
+            var betes = vente.recue ? new List<Bovin>() : BetesQuiConviennent();
+            for (int i = 0; i < betes.Count && i < vente.offre.nombre; i++)
                 if (!Vitrine || !Vitrine.Emmenera(betes[i])) Destroy(betes[i].gameObject);
             RemiseArgent.Donner(transform, vente.offre.Total);   // de la main à la main
             Noter($"MARCHÉ CONCLU : {vente.offre.nombre} bêtes livrées (au moins {vente.poidsMin:0} kg), payées {vente.offre.Total} $ en liasses (le joueur avait {Argent.Solde} $)");
@@ -439,7 +569,7 @@ namespace Ranch
         void Finir()
         {
             ALivrer = null;
-            Comptees = tropLegeres = 0;
+            Comptees = TaureauxComptes = tropLegeres = Prises = TaureauxPris = 0;
             objectif = null;
         }
 
@@ -456,11 +586,12 @@ namespace Ranch
                 Compter();
             }
             // le compte y est : plus d'heure limite, il attend que le joueur vienne
-            if (!fini || CompteBon) { AfficherObjectif(); return; }
+            if (!fini || Complet) { AfficherObjectif(); return; }
             Noter($"EN RETARD : {Comptees}/{ALivrer.offre.nombre} dans l'enclos ; rien n'est payé, les bêtes restent au joueur");
             Changer(-ALivrer.gain - perteRetard, "livraison en retard");
             DevaitLivrer = true;
-            Objectifs.Echouer(CleObjectif, "Livraison en retard");
+            // (Benjamin : « il a loupé le délai… la fidélité, elle diminue, il faut que ça soit clair »)
+            Objectifs.Echouer(CleObjectif, $"Livraison ratée : la fidélité de {Nom} baisse");
             bool duContrat = ALivrer.duContrat && Contrat != null;
             Finir();
             if (duContrat) LivraisonManquee();
@@ -469,17 +600,21 @@ namespace Ranch
 
         string CleObjectif => "vente-negociee:" + name;   // (un objectif par commerçant)
         string objectif;
+        HorairesOuverture horaires;
+        HorairesOuverture Horaires => horaires ? horaires : horaires = GetComponentInParent<HorairesOuverture>();
 
         // L'objectif à l'écran (le compte de l'enclos, l'heure limite) et son lieu sur la boussole : l'enclos, puis le commerçant.
         void AfficherObjectif()
         {
             bool bon = CompteBon;
             if (bon) Objectifs.Placer(CleObjectif, transform);   // (il vient au joueur : le lieu le suit)
-            string cle = bon ? "bon" : $"{Comptees}:{Temps.JourActuel}";   // (le jour : « demain 18:00 » devient « 18:00 »)
+            bool ouvert = !Horaires || Horaires.Ouvert;
+            string cle = bon ? $"bon:{ouvert}" : $"{Prises}:{TaureauxPris}:{Comptees}:{Temps.JourActuel}";   // (le jour : « demain 18:00 » devient « 18:00 »)
             if (cle == objectif) return;
             objectif = cle;
-            if (bon) Objectifs.Ajouter(CleObjectif, $"Retourner voir {(designation.Length > 0 ? designation : Nom)} : {Comptees}/{ALivrer.offre.nombre} bêtes livrées");
-            else Objectifs.Ajouter(CleObjectif, $"Livrer {Comptees}/{ALivrer.offre.nombre} bêtes d'au moins {ALivrer.poidsMin:0} kg {livrerA}", string.Format(Langue.T("avant {0}, pour gagner {1}"), AvantQuand, Negociation.Dollars(ALivrer.offre.Total)));
+            if (bon) Objectifs.Ajouter(CleObjectif, $"Retourner voir {(designation.Length > 0 ? designation : Nom)} : {Comptees}/{ALivrer.offre.nombre} bêtes livrées", ouvert ? "" : string.Format(Langue.T("fermé jusqu'à {0}"), Temps.FormatHeure(Horaires.Ouverture)));
+            else Objectifs.Ajouter(CleObjectif, $"Livrer {AAmener} {(Abattoir ? "à l'abattoir" : livrerA)}", (Comptees > 0 ? string.Format(Langue.T("{0} déjà livrées sur {1}, le reste"), Comptees, ALivrer.offre.nombre) + " " : "")
+                + string.Format(Langue.T("avant {0}, pour gagner {1}"), AvantQuand, Negociation.Dollars(ALivrer.offre.Total)));
             if (!bon && Enclos) Objectifs.Placer(CleObjectif, Enclos.transform.position);
         }
 
@@ -505,6 +640,29 @@ namespace Ranch
             ALivrer.echeance = Echeance(ALivrer.offre.delai);
             Comptees = tropLegeres = 0;
             Noter($"essai : {nombre} bêtes d'au moins {poidsMin:0} kg promises à {Nom}, {ALivrer.offre.Total} $");
+        }
+
+        // Il refait une demande tout de suite : celle-ci (un numéro de CommandesCommercant ; −1 : au hasard, comme en jeu), même si les Hill l'ont livré.
+        bool essaiCommande;
+        public void EssaiCommande(int laquelle)
+        {
+            if (!Commandes) return;
+            if (ALivrer != null) { Objectifs.Retirer(CleObjectif); Finir(); }
+            EssaiNiveau(Mathf.Clamp(Niveau, 1, 2));   // (fidèle : c'est le contrat)
+            Commandes.Forcee = laquelle;
+            essaiCommande = true;
+        }
+
+        // « 1/3 bêtes d'au moins 500 kg », « 1/2 vaches (500 kg) et 0/1 taureau (600 kg) ».
+        string AAmener
+        {
+            get
+            {
+                var o = ALivrer.offre;
+                if (!o.sexes) return $"{Prises}/{o.nombre} bêtes d'au moins {ALivrer.poidsMin:0} kg";
+                string v = $"{Prises - TaureauxPris}/{o.Vaches} {(o.Vaches > 1 ? "vaches" : "vache")} ({o.poids} kg)", t = $"{TaureauxPris}/{o.taureaux} {(o.taureaux > 1 ? "taureaux" : "taureau")} ({o.poidsTaureau} kg)";
+                return o.taureaux == 0 ? v : o.Vaches == 0 ? t : $"{v} et {t}";
+            }
         }
 
         public void EssaiFinirLeDelai() { if (ALivrer != null) ALivrer.echeance = Temps.Maintenant; }

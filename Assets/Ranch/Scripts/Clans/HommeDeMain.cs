@@ -10,7 +10,6 @@ namespace Ranch
     public class HommeDeMain : MonoBehaviour
     {
         CorpsPnj corps;
-        PoseAssisePnj pose;
         Vie vie;
         readonly List<Vector3> chemin = new List<Vector3>();
 
@@ -36,7 +35,7 @@ namespace Ranch
                 Battu = true;
                 temps = FindAnyObjectByType<Temps>();
                 jourTombe = temps ? temps.Jour : 0;
-                Colliders(false);   // on marche à côté de lui, on ne bute pas dans une capsule debout
+                AssisePnj.Colliders(transform, false);   // on marche à côté de lui, on ne bute pas dans une capsule debout
             };
             // il se bat jusqu'au K.O. (2026-11-25, Benjamin : « l'autre s'est juste enfui, il doit se battre aussi »)
             CombattantPnj.De(transform).NeFuitPas = true;
@@ -75,17 +74,7 @@ namespace Ranch
 
         public void Asseoir(Transform vehicule, Transform assise, Transform mainGauche, Transform mainDroite)
         {
-            Corps.Arreter();
-            Corps.enabled = false;
-            Colliders(false);
-            transform.SetParent(vehicule, true);
-            transform.SetPositionAndRotation(assise.position, assise.rotation);
-            if (!pose) pose = gameObject.AddComponent<PoseAssisePnj>();
-            pose.enabled = false;
-            pose.assise = assise;
-            pose.mainGauche = mainGauche;
-            pose.mainDroite = mainDroite;
-            pose.enabled = true;
+            AssisePnj.Asseoir(Corps, vehicule, assise, mainGauche, mainDroite);
             Assis = true;
         }
 
@@ -93,16 +82,7 @@ namespace Ranch
         {
             if (!Assis) return;
             Assis = false;
-            if (pose) pose.enabled = false;
-            transform.SetParent(null, true);
-            Corps.enabled = true;
-            Corps.Teleporter(dehors, face);
-            Colliders(true);
-        }
-
-        void Colliders(bool oui)
-        {
-            foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = oui;
+            AssisePnj.SeLever(Corps, dehors, face);
         }
 
         // ───── À pied ─────

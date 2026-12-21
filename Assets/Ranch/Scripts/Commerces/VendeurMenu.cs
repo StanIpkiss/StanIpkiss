@@ -49,6 +49,7 @@ namespace Ranch
 
         // Le dialogue de sa fiche : posé tout seul sur son corps habillé (« Apparence ») la première fois. Sans dialogue de fiche : celui posé
         // en jeu (RecrutementPnj : le recrutement, 2026-11-27). Null : aucun.
+        public DialoguePnj SonDialogue => Dialogue();
         DialoguePnj Dialogue()
         {
             var apparence = GetComponentInChildren<ApparencePnj>();
