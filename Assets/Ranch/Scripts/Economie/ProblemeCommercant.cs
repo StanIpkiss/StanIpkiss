@@ -7,7 +7,7 @@ namespace Ranch
     // (NegociationCommercant.PeutNegocier). Un seul par commerçant, toujours le même pour lui : une classe par problème, sur son prefab.
     //  - Le dialogue : il en parle, le joueur dit qu'il peut faire mieux (Accepter : l'objectif) ; ce qu'il voulait est là (Fait) : il
     //    l'accepte (Regler).
-    // PAS ENCORE SAUVÉ (prototype, comme la fidélité).
+    // Sauvé avec son commerçant (SauvegardeNegociation, 2026-12-22) ; ce qu'un problème a en plus : SauverLeReste / RelireLeReste.
     [RequireComponent(typeof(NegociationCommercant))]
     public abstract class ProblemeCommercant : MonoBehaviour
     {
@@ -54,6 +54,19 @@ namespace Ranch
         }
         protected void Reprendre() => Accepte = false;
 
+        // La sauvegarde : ce que ce problème a en plus (null : rien).
+        public virtual string SauverLeReste() => null;
+        protected virtual void RelireLeReste(string reste) { }
+        public void Reprendre(bool accepte, bool regle, string reste)
+        {
+            if (objectif != null) Objectifs.Retirer(CleObjectif);
+            objectif = null;
+            Accepte = accepte;
+            Regle = regle;
+            if (!string.IsNullOrEmpty(reste)) RelireLeReste(reste);
+            SuivreObjectif();
+        }
+
         public void Regler()
         {
             if (!Accepte || Regle || !Fait) return;
@@ -70,6 +83,14 @@ namespace Ranch
             if (texte.Length == 0) return;   // (la vente a le sien)
             if (texte != objectif) Objectifs.Ajouter(CleObjectif, objectif = texte);
             Objectifs.Placer(CleObjectif, LieuObjectif);
+        }
+
+        // Essai (étape par étape) : comme si le joueur n'était jamais venu.
+        protected void EssaiOublier()
+        {
+            if (objectif != null) Objectifs.Retirer(CleObjectif);
+            objectif = null;
+            Accepte = Regle = false;
         }
 
         // Essai (fenêtre de debug) : réglé d'un coup.

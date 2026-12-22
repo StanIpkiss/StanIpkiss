@@ -140,8 +140,17 @@ namespace Ranch
                 NoterDetour(pnj, corps.transform.position, chemin, etapes, suivante);
                 corps.SuivreChemin(chemin, face);
                 yield return null;
+                // (2026-12-22, « qu'il soit autonome ») planté 4 s sans raison (ni geste, ni conversation, ni arrivé) : il recalcule son chemin d'où il est
+                Vector3 ou = corps.transform.position;
+                float bouge = Time.time;
                 for (float limite = Time.time + 60f; Time.time < limite && !corps.Arrive && !Pris(pnj);)
                 {
+                    if (Loin(corps, ou) > 0.25f || corps.Suspendu || corps.CheminFini) { ou = corps.transform.position; bouge = Time.time; }
+                    if (Time.time - bouge > 4f)
+                    {
+                        NegociationCommercant.Noter($"{pnj.name} n'avance plus en ({ou.x:0.0};{ou.z:0.0}) : il cherche un autre chemin");
+                        break;
+                    }
                     if (suivante < etapes.Length - 1 && Loin(corps, etapes[suivante]) < 1.5f) suivante++;
                     yield return new WaitForSeconds(0.1f);
                 }

@@ -336,6 +336,9 @@ namespace Ranch
         public static Sprite Fleche() => Faire("fleche", p =>
             Polygone(p, new Vector2(64f, 118f), new Vector2(106f, 16f), new Vector2(64f, 40f), new Vector2(22f, 16f)));
 
+        // Une flèche pleine vers le bas (aujourd'hui, au-dessus de la semaine des contrats)
+        public static Sprite FlecheBas() => Faire("flecheB", p => Polygone(p, new Vector2(14f, 108f), new Vector2(114f, 108f), new Vector2(64f, 22f)));
+
         // Un arc de cercle (centre, rayon, de a0 à a1 degrés, épaisseur), bouts arrondis.
         static float Arc(Vector2 p, Vector2 c, float r, float a0, float a1, float epaisseur)
         {

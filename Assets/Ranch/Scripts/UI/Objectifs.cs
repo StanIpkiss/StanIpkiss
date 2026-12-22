@@ -6,13 +6,14 @@ using UnityEngine.UI;
 namespace Ranch
 {
     // Les OBJECTIFS du joueur (Benjamin, 2026-10-30, exception voulue à « aucun texte d'aide ») : chaque objectif s'écrit en PHRASE COURTE à GAUCHE, AU MILIEU de
-    // l'écran, avec une CASE carrée. Fait : la case se COCHE, le texte passe en VERT, puis la ligne s'efface. Un objectif dit quoi faire, jamais quelle touche.
+    // l'écran, avec l'icône de sa catégorie. Fait : une COCHE la remplace, le texte passe en VERT, puis la ligne s'efface. Un objectif dit quoi faire, jamais quelle touche.
     //  - Objectifs.Ajouter(clé, texte) : l'affiche (ou change son texte) ; Objectifs.Cocher(clé) : fait ; Objectifs.Retirer(clé) : il ne compte plus (effacé
     //    sans être coché).
     // Créé tout seul à la première demande (un canvas par-dessus le jeu) ; non sauvegardé.
     public class Objectifs : MonoBehaviour
     {
-        const float Hauteur = 34f, HauteurDetail = 22f, TempsVert = 1.4f, TempsRouge = 2.5f, TempsFondu = 0.5f, TempsApparition = 0.25f;
+        const int AEcran = 3;   // combien de tâches au plus à la fois
+        const float Hauteur = 38f, CoteIcone = 28f, RetraitTexte = 40f, EcartJour = 22f, TempsVert = 1.4f, TempsRouge = 2.5f, TempsFondu = 0.5f, TempsApparition = 0.25f;
         static readonly Color Blanc = new Color(1f, 1f, 1f, 0.95f), Vert = new Color(0.45f, 0.95f, 0.45f, 1f), Rouge = new Color(1f, 0.35f, 0.3f, 1f);
 
         class Ligne
@@ -21,10 +22,15 @@ namespace Ranch
             public RectTransform rect;
             public CanvasGroup groupe;
             public TextMeshProUGUI texte;
-            // (2026-12-10, Benjamin : « il y a trop d'informations » sur une ligne ; choisi : « court + petite ligne grise ») le détail,
-            // plus petit et en gris, sous la phrase (vide : pas de 2e ligne)
-            public TextMeshProUGUI detail;
-            public float HauteurLigne => detail && detail.text.Length > 0 ? Hauteur + HauteurDetail : Hauteur;
+            // « Vendredi », « Aujourd'hui 17:00 » : à droite, en doré (vide : pas d'heure limite)
+            public TextMeshProUGUI jour;
+            // Ce que montre le téléphone : la phrase entière, ses exigences, le jour et l'heure.
+            public string phrase = "", detail = "", quand = "";
+            public float echeance = SansLimite;
+            public int jourQuand = -1, ordre;
+            public Categorie categorie;
+            public RawImage icone;
+            public bool montree;
             public GameObject coche, croix;
             public float debut, finVert = -1f, finFondu = -1f;
             public bool faite;
@@ -39,7 +45,40 @@ namespace Ranch
         // par la clé (une tâche qui revient, comme l'échéance de chaque semaine, reste éteinte) et SAUVÉ (Sauvegarde.Partie.tachesCachees).
         static readonly HashSet<string> cachees = new HashSet<string>();
 
-        public static bool Suivie(string cle) => !cachees.Contains(cle);
+        public static bool Suivie(string cle) => !cachees.Contains(cle) && CategorieSuivie(CategorieDe(cle));
+
+        // ───── Les catégories (2026-12-22, Benjamin : « si on a beaucoup de missions, ça devient vite le bordel… il faudrait peut-être catégoriser » ;
+        // « par catégorie, désactiver toutes les tâches de la catégorie avec un bouton ») : d'après le début de la clé. Une nouvelle sorte de tâche
+        // s'ajoute ici, sinon elle tombe dans « Autres ». Éteinte : gardée avec les tâches cachées (« categorie:… »), donc sauvée. ─────
+        public enum Categorie { Ventes, Commandes, Clans, Chevaux, Autres }
+        public static readonly string[] NomsCategories = { "Contrats et ventes", "Commandes", "Clans", "Chevaux", "Autres" };
+        static readonly (string debut, Categorie categorie)[] Debuts =
+        {
+            ("vente-negociee:", Categorie.Ventes), ("probleme-commercant", Categorie.Ventes), ("commande_", Categorie.Commandes),
+            ("contrat_fox_", Categorie.Clans), ("contrat_reed_", Categorie.Clans), ("dette_", Categorie.Clans), ("reed_", Categorie.Clans), ("demenagement_fox", Categorie.Clans),
+            ("seance.", Categorie.Chevaux), ("Rodeo", Categorie.Chevaux),
+        };
+        public static Categorie CategorieDe(string cle)
+        {
+            foreach (var (debut, categorie) in Debuts) if (cle.StartsWith(debut, System.StringComparison.Ordinal)) return categorie;
+            return Categorie.Autres;
+        }
+        static readonly string[] ClesCategories = { "categorie:Ventes", "categorie:Commandes", "categorie:Clans", "categorie:Chevaux", "categorie:Autres" };
+        public static bool CategorieSuivie(Categorie c) => !cachees.Contains(ClesCategories[(int)c]);
+        public static void SuivreCategorie(Categorie c, bool oui) => Suivre(ClesCategories[(int)c], oui);
+
+        // Rallumer UNE tâche d'une catégorie éteinte : elle seule revient, les autres de la catégorie restent éteintes.
+        public static void SuivreTache(string cle, bool oui)
+        {
+            var categorie = CategorieDe(cle);
+            if (oui && !CategorieSuivie(categorie))
+            {
+                if (instance) foreach (var l in instance.lignes) if (CategorieDe(l.cle) == categorie) Suivre(l.cle, false);
+                SuivreCategorie(categorie, true);
+            }
+            Suivre(cle, oui);
+        }
+
         public static void Suivre(string cle, bool oui)
         {
             if (oui) cachees.Remove(cle);
@@ -70,7 +109,8 @@ namespace Ranch
 
         public struct Tache
         {
-            public string cle, texte;
+            public string cle, texte, detail, quand;
+            public Categorie categorie;
             public bool suivie, aUnLieu;
             public Vector3 lieu;
         }
@@ -84,8 +124,9 @@ namespace Ranch
             foreach (var l in instance.lignes)
             {
                 if (l.faite) continue;
+                ActualiserQuand(l);
                 Vector3? lieu = l.cible ? l.cible.position : l.point;
-                taches.Add(new Tache { cle = l.cle, texte = l.texte.text, suivie = Suivie(l.cle), aUnLieu = lieu.HasValue, lieu = lieu ?? Vector3.zero });
+                taches.Add(new Tache { cle = l.cle, texte = l.phrase, detail = l.detail, quand = l.quand, categorie = l.categorie, suivie = Suivie(l.cle), aUnLieu = lieu.HasValue, lieu = lieu ?? Vector3.zero });
             }
         }
 
@@ -126,14 +167,41 @@ namespace Ranch
 
         public static void Ajouter(string cle, string texte) => Ajouter(cle, texte, "");
 
-        // Avec un détail : une petite ligne grise sous la phrase (les exigences d'une mission de bêtes).
-        public static void Ajouter(string cle, string texte, string detail)
+        // Avec un détail (les exigences : seulement dans le téléphone) et une heure limite (heures du jeu, comme les commandes) : le jour s'écrit tout seul et
+        // suit le calendrier ; à l'écran, les plus pressées passent devant.
+        public const float SansLimite = float.PositiveInfinity;
+        public static void Ajouter(string cle, string texte, string detail, float echeance = SansLimite)
         {
             var ligne = Instance.Trouver(cle);
             if (ligne == null || ligne.faite) ligne = Instance.Creer(cle);
-            ligne.texte.text = Langue.T(texte);
-            string d = string.IsNullOrEmpty(detail) ? "" : Langue.T(detail);
-            if (ligne.detail.text != d) ligne.detail.text = d;
+            ligne.detail = string.IsNullOrEmpty(detail) ? "" : Langue.T(detail);
+            if (ligne.echeance != echeance) { ligne.echeance = echeance; ligne.jourQuand = -1; }
+            ActualiserQuand(ligne);
+            string t = Langue.T(texte);
+            if (ligne.phrase == t) return;
+            ligne.phrase = t;
+            ligne.texte.text = Court(t);
+        }
+
+        // « Livrer 0/4 vaches à l'abattoir » : à l'écran, « 0/4 vaches à l'abattoir » (l'icône dit le reste).
+        static string Court(string phrase)
+        {
+            string livrer = Langue.T("Livrer") + " ";
+            if (phrase.Length <= livrer.Length || !phrase.StartsWith(livrer, System.StringComparison.Ordinal)) return phrase;
+            return char.ToUpper(phrase[livrer.Length]) + phrase.Substring(livrer.Length + 1);
+        }
+
+        static void ActualiserQuand(Ligne l)
+        {
+            int aujourdhui = Temps.JourActuel;
+            if (l.jourQuand == aujourdhui) return;
+            l.jourQuand = aujourdhui;
+            if (float.IsInfinity(l.echeance)) { l.quand = l.jour.text = ""; return; }
+            int jour = Mathf.FloorToInt(l.echeance / 24f), dans = jour - aujourdhui;
+            string nom = Langue.T(dans <= 0 ? "Aujourd'hui" : dans == 1 ? "demain" : dans < 7 ? Temps.NomDuJour(jour) : Temps.NomDuJour(jour) + " prochain");
+            nom = char.ToUpper(nom[0]) + nom.Substring(1);
+            l.quand = $"{nom} {Temps.FormatHeure(l.echeance % 24f)}";
+            l.jour.text = dans <= 0 ? l.quand : nom;
         }
 
         public static void Cocher(string cle)
@@ -143,6 +211,7 @@ namespace Ranch
             if (ligne == null || ligne.faite) return;
             ligne.faite = true;
             ligne.coche.SetActive(true);
+            ligne.icone.enabled = false;
             ligne.texte.color = Vert;
             ligne.finVert = Time.time + TempsVert;
         }
@@ -163,10 +232,11 @@ namespace Ranch
         {
             var ligne = Instance.Trouver(cle);
             if (ligne == null || ligne.faite) ligne = Instance.Creer(cle);
-            ligne.texte.text = Langue.T(raison);
-            ligne.detail.text = "";
+            ligne.texte.text = ligne.phrase = Langue.T(raison);
+            ligne.jour.text = "";
             ligne.texte.color = Rouge;
             ligne.croix.SetActive(true);
+            ligne.icone.enabled = false;
             ligne.faite = true;
             ligne.finVert = Time.time + TempsRouge;
         }
@@ -174,7 +244,7 @@ namespace Ranch
         // Pour le banc : l'objectif est-il affiché (et pas encore effacé), coché ?
         public static bool Affiche(string cle) => instance && instance.Trouver(cle) != null;
         public static bool Coche(string cle) => instance && instance.Trouver(cle) is Ligne l && l.coche.activeSelf;
-        public static string Texte(string cle) => instance && instance.Trouver(cle) is Ligne l ? l.texte.text : null;
+        public static string Texte(string cle) => instance && instance.Trouver(cle) is Ligne l ? l.phrase : null;
         public static bool Rate(string cle) => instance && instance.Trouver(cle) is Ligne l && l.croix.activeSelf;
 
         // ───── Les lignes ─────
@@ -186,16 +256,29 @@ namespace Ranch
             return null;
         }
 
+        // Lisible sans fond (2026-12-22, Benjamin : « je suis pas fan de ce carré » : le fond sombre derrière chaque tâche est REFUSÉ) : un contour noir, et
+        // les lettres regrossies d'autant (le contour de TMP les mange de l'intérieur : c'est ce qui rendait la petite ligne illisible).
+        static void Detacher(TextMeshProUGUI texte)
+        {
+            FabriqueUI.Contourer(texte, new Color(0f, 0f, 0f, 0.9f), 0.2f);
+            if (!texte.font || !texte.fontSharedMaterial) return;
+            texte.fontMaterial.SetFloat(ShaderUtilities.ID_FaceDilate, 0.18f);
+            texte.UpdateMeshPadding();
+        }
+
         Ligne Creer(string cle)
         {
             var rect = FabriqueUI.Rect("Objectif " + cle, liste);
             var groupe = rect.gameObject.AddComponent<CanvasGroup>();
-            // La case : un cadre blanc, un fond sombre, et la coche (deux traits verts) cachée.
-            var cadre = FabriqueUI.Panneau(rect, "Case", Blanc);
-            FabriqueUI.Placer(cadre.rectTransform, new Vector2(0f, 1f), new Vector2(0f, -Hauteur / 2f), new Vector2(24f, 24f));
-            cadre.rectTransform.pivot = new Vector2(0f, 0.5f);
-            var fond = FabriqueUI.Panneau(cadre.transform, "Fond", new Color(0.08f, 0.08f, 0.08f, 0.85f));
-            FabriqueUI.Etirer(fond.rectTransform, 3f);
+            // L'icône de la catégorie, de sa couleur ; la coche ou la croix prend sa place.
+            var categorie = CategorieDe(cle);
+            var icone = Icone(rect, categorie, CoteIcone);
+            FabriqueUI.Placer(icone.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(CoteIcone, CoteIcone));
+            var ombre = icone.gameObject.AddComponent<Outline>();
+            ombre.effectColor = new Color(0f, 0f, 0f, 0.7f);
+            ombre.effectDistance = new Vector2(1.2f, 1.2f);
+            var cadre = FabriqueUI.Rect("Marque", rect);
+            FabriqueUI.Placer(cadre, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(CoteIcone, CoteIcone));
             var coche = new GameObject("Coche", typeof(RectTransform));
             coche.transform.SetParent(cadre.transform, false);
             Trait(coche.transform, new Vector2(-4f, -2f), new Vector2(10f, 4f), -45f, Vert);
@@ -206,24 +289,42 @@ namespace Ranch
             Trait(croix.transform, Vector2.zero, new Vector2(18f, 4f), 45f, Rouge);
             Trait(croix.transform, Vector2.zero, new Vector2(18f, 4f), -45f, Rouge);
             croix.SetActive(false);
-            var texte = FabriqueUI.Texte(rect, "Texte", "", 24, TextAnchor.MiddleLeft, Blanc);
-            FabriqueUI.Placer(texte.rectTransform, new Vector2(0f, 1f), new Vector2(36f, -Hauteur / 2f), new Vector2(560f, Hauteur));
-            texte.rectTransform.pivot = new Vector2(0f, 0.5f);
-            texte.textWrappingMode = TextWrappingModes.NoWrap;
-            texte.fontStyle = FontStyles.Bold;
-            FabriqueUI.Contourer(texte, new Color(0f, 0f, 0f, 0.8f));
-            // le détail : sous la phrase, aligné sur elle, plus petit, gris
-            var detail = FabriqueUI.Texte(rect, "Detail", "", 18, TextAnchor.UpperLeft, new Color(0.8f, 0.8f, 0.8f, 0.95f));
-            detail.rectTransform.anchorMin = detail.rectTransform.anchorMax = new Vector2(0f, 1f);
-            detail.rectTransform.pivot = new Vector2(0f, 1f);
-            detail.rectTransform.anchoredPosition = new Vector2(36f, -Hauteur + 4f);
-            detail.rectTransform.sizeDelta = new Vector2(560f, HauteurDetail);
-            detail.textWrappingMode = TextWrappingModes.NoWrap;
-            FabriqueUI.Contourer(detail, new Color(0f, 0f, 0f, 0.8f));
-            var ligne = new Ligne { cle = cle, rect = rect, groupe = groupe, texte = texte, detail = detail, coche = coche, croix = croix, debut = Time.time };
+            var texte = Mot(rect, "Texte", 22, Blanc);
+            var jour = Mot(rect, "Jour", 20, new Color(1f, 0.83f, 0.35f, 1f));
+            var ligne = new Ligne { cle = cle, rect = rect, groupe = groupe, texte = texte, jour = jour, icone = icone, categorie = categorie, coche = coche, croix = croix, debut = Time.time, ordre = ++compte };
             groupe.alpha = 0f;
             lignes.Add(ligne);
             return ligne;
+        }
+
+        int compte;
+
+        static TextMeshProUGUI Mot(Transform parent, string nom, int taille, Color couleur)
+        {
+            var texte = FabriqueUI.Texte(parent, nom, "", taille, TextAnchor.MiddleLeft, couleur);
+            texte.font = StyleRanch.Grasse;
+            texte.textWrappingMode = TextWrappingModes.NoWrap;
+            FabriqueUI.Placer(texte.rectTransform, new Vector2(0f, 0.5f), new Vector2(RetraitTexte, 0f), new Vector2(560f, Hauteur));
+            Detacher(texte);
+            return texte;
+        }
+
+        // Les icônes des catégories (Resources/Telephone/Icones, blanches, teintées) : l'écran et le téléphone.
+        static readonly string[] ImagesCategories = { "ventes", "commandes", "clans", "chevaux", "autres" };
+        static readonly Color[] CouleursCategories =
+        {
+            new Color(0.95f, 0.64f, 0.24f), new Color(0.42f, 0.71f, 0.96f), new Color(0.94f, 0.46f, 0.42f), new Color(0.85f, 0.66f, 0.47f), new Color(0.73f, 0.75f, 0.78f),
+        };
+        public static Color CouleurDe(Categorie c) => CouleursCategories[(int)c];
+        public static RawImage Icone(Transform parent, Categorie c, float cote) => Icone(parent, ImagesCategories[(int)c], CouleurDe(c), cote);
+        public static RawImage Icone(Transform parent, string nom, Color couleur, float cote)
+        {
+            var image = FabriqueUI.Rect("Icône", parent).gameObject.AddComponent<RawImage>();
+            image.texture = Resources.Load<Texture2D>("Telephone/Icones/" + nom);
+            image.color = couleur;
+            image.raycastTarget = false;
+            image.rectTransform.sizeDelta = new Vector2(cote, cote);
+            return image;
         }
 
         static void Trait(Transform parent, Vector2 position, Vector2 taille, float angle, Color couleur)
@@ -236,39 +337,72 @@ namespace Ranch
             r.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
 
+        // ───── Ce qui est à l'écran (2026-12-22, Benjamin : « peut-être limiter le nombre de tâches à l'écran, sinon ça peut vite devenir le bordel ») :
+        // AEcran tâches au plus. D'abord ce qu'on est en train de faire (tutoriel, séance, rodéo), puis les plus pressées, puis les plus récentes. Le reste
+        // attend dans le téléphone. Une tâche faite garde sa place le temps de sa coche ; un échec se montre toujours. ─────
+        readonly List<Ligne> candidates = new List<Ligne>();
+
+        static bool EnCours(string cle) => cle.StartsWith("tutoriel:", System.StringComparison.Ordinal) || cle.StartsWith("seance.", System.StringComparison.Ordinal) || cle == "Rodeo";
+        static readonly System.Comparison<Ligne> Urgence = (a, b) =>
+        {
+            int r = (EnCours(a.cle) ? 0 : 1).CompareTo(EnCours(b.cle) ? 0 : 1);
+            if (r == 0) r = a.echeance.CompareTo(b.echeance);
+            return r != 0 ? r : b.ordre.CompareTo(a.ordre);
+        };
+
         void Update()
         {
-            // Les lignes, de haut en bas, centrées au milieu de l'écran ; apparition et effacement en fondu.
+            candidates.Clear();
+            int places = AEcran;
             for (int i = lignes.Count - 1; i >= 0; i--)
             {
                 var l = lignes[i];
                 if (l.faite && l.finFondu < 0f && Time.time >= l.finVert) l.finFondu = Time.time + TempsFondu;
-                float alpha = Mathf.Clamp01((Time.time - l.debut) / TempsApparition);
-                if (l.finFondu > 0f) alpha = Mathf.Min(alpha, Mathf.Clamp01((l.finFondu - Time.time) / TempsFondu));
-                // Une tâche que le joueur ne suit pas (éteinte dans le téléphone) : pas écrite à gauche.
-                if (!Suivie(l.cle)) alpha = 0f;
-                l.groupe.alpha = alpha;
                 if (l.finFondu > 0f && Time.time >= l.finFondu)
                 {
                     Destroy(l.rect.gameObject);
                     lignes.RemoveAt(i);
+                    continue;
                 }
+                ActualiserQuand(l);
+                if (Suivie(l.cle) && (!l.faite || l.montree || l.croix.activeSelf))
+                {
+                    candidates.Add(l);
+                    if (l.faite) places--;
+                }
+                else l.montree = false;
             }
-            // Seules les tâches suivies prennent une place (les autres ne laissent pas de trou).
-            // (2026-12-10) chaque ligne a sa hauteur (plus haute avec son détail) : empilées depuis le haut, l'ensemble centré
-            float total = 0f;
-            foreach (var l in lignes) if (Suivie(l.cle)) total += l.HauteurLigne;
-            float y = total / 2f;   // le haut de la première ligne
-            for (int i = 0; i < lignes.Count; i++)
+            candidates.Sort(Urgence);
+            int montrees = 0;
+            float colonne = 0f;
+            foreach (var l in candidates)
             {
-                var r = lignes[i].rect;
-                float h = lignes[i].HauteurLigne;
+                bool avant = l.montree;
+                l.montree = l.faite || places-- > 0;
+                if (!l.montree) continue;
+                if (!avant) l.debut = Time.time;   // (elle apparaît en fondu, déjà à sa place)
+                montrees++;
+                if (l.jour.text.Length > 0) colonne = Mathf.Max(colonne, l.texte.preferredWidth);
+            }
+            // Empilées depuis le haut, l'ensemble centré ; les jours alignés dans une colonne, après la phrase la plus longue.
+            float y = montrees * Hauteur / 2f;
+            foreach (var l in candidates)
+            {
+                if (!l.montree) continue;
+                var r = l.rect;
                 r.anchorMin = r.anchorMax = new Vector2(0f, 0.5f);
                 r.pivot = new Vector2(0f, 1f);
-                r.sizeDelta = new Vector2(600f, h);
-                if (!Suivie(lignes[i].cle)) continue;
-                r.anchoredPosition = Vector2.Lerp(r.anchoredPosition, new Vector2(0f, y), 1f - Mathf.Exp(-12f * Time.deltaTime));
-                y -= h;
+                r.sizeDelta = new Vector2(600f, Hauteur);
+                var place = new Vector2(0f, y);
+                r.anchoredPosition = l.debut == Time.time ? place : Vector2.Lerp(r.anchoredPosition, place, 1f - Mathf.Exp(-12f * Time.deltaTime));
+                l.jour.rectTransform.anchoredPosition = new Vector2(RetraitTexte + colonne + EcartJour, 0f);
+                y -= Hauteur;
+            }
+            foreach (var l in lignes)
+            {
+                float alpha = l.montree ? Mathf.Clamp01((Time.time - l.debut) / TempsApparition) : 0f;
+                if (l.finFondu > 0f) alpha = Mathf.Min(alpha, Mathf.Clamp01((l.finFondu - Time.time) / TempsFondu));
+                l.groupe.alpha = alpha;
             }
         }
     }

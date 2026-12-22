@@ -25,7 +25,7 @@ namespace Ranch.Editeur
         // (la négociation seule, depuis les deux autres commerces : 300 × 110 m, plus long vers l'est)
         static readonly Vector2 DemiSolCommerces = new Vector2(150f, 55f);
         const float CentreSolCommerces = 70f;
-        const int VersionNegociation = 42;   // à monter quand la scène générée change
+        const int VersionNegociation = 44;   // à monter quand la scène générée change
 
         // LA LIVRAISON DES HILL, en vrai (2026-12-18) : leur pick-up arrive par la rue (de l'ouest, voie sud), s'arrête la remorque devant
         // l'enclos de Sam, et repart vers l'est (LivraisonHill).
@@ -110,7 +110,7 @@ namespace Ranch.Editeur
         {
             if (ApresLePlay(() => LancerEssaiRemorque(comment))) return;
             SessionState.SetString(CleRemorque, comment);
-            LancerSceneNegociation(false, comment == "pied" || comment == "cheval" ? FenetreNegociation.OuvrirRemorque : FenetreNegociation.OuvrirAbattoir);
+            LancerSceneNegociation(false, comment.StartsWith("mise") ? FenetreEtapes.Ouvrir : comment == "contrats" || comment == "taches" ? FenetreNegociation.Ouvrir : comment == "pied" || comment == "cheval" ? FenetreNegociation.OuvrirRemorque : FenetreNegociation.OuvrirAbattoir);
             if (!EditorApplication.isPlayingOrWillChangePlaymode) SessionState.EraseString(CleRemorque);   // (annulé)
         }
 
@@ -128,8 +128,11 @@ namespace Ranch.Editeur
                 if (!Application.isPlaying) return;
                 if (comment == "cheval") EssaiNegociation.Instance.EssaiCheval();
                 else if (comment == "decharger") EssaiNegociation.Instance.EssaiDechargement();
+                else if (comment.StartsWith("mise:")) { var m = comment.Split(':'); EssaiNegociation.Instance.EssaiMise(m[1], int.Parse(m[2])); }   // (« mise:étape:promesse », FenetreEtapes)
                 else if (comment == "premiere") EssaiNegociation.Instance.EssaiDechargement(true);
                 else if (comment == "camion") EssaiNegociation.Instance.EssaiCamion();
+                else if (comment == "contrats") EssaiNegociation.Instance.EssaiAppliContrats();
+                else if (comment == "taches") EssaiNegociation.Instance.EssaiTaches();
                 else if (comment == "commande") EssaiNegociation.Instance.EssaiCommande(-1);
                 else if (comment == "supermarche") EssaiNegociation.Instance.EssaiCommande(-1, 1);
                 else if (comment == "premierefois") EssaiNegociation.Instance.AllerVoir(EssaiNegociation.Instance.Commercants[1]);
@@ -146,6 +149,18 @@ namespace Ranch.Editeur
             }
             EditorApplication.update += Attendre;
         };
+
+        // L'APPLI CONTRATS DU TÉLÉPHONE (2026-12-22) : un seul bouton, deux contrats en cours, le téléphone sorti dessus.
+        [OutilRanch("Ranch/Essais/TOUT LANCER : les contrats dans le téléphone")]
+        static void ToutLancerAppliContrats()
+        {
+            PortraitsCommercants.Completer();
+            LancerEssaiRemorque("contrats");
+        }
+
+        // LES TÂCHES DU TÉLÉPHONE (2026-12-22) : un seul bouton, des tâches fictives dans chaque catégorie.
+        [OutilRanch("Ranch/Essais/TOUT LANCER : les tâches du téléphone")]
+        static void ToutLancerTaches() => LancerEssaiRemorque("taches");
 
         // LE CONTRAT (2026-12-17, Benjamin : « je peux pas tester le contrat ») : un seul bouton, la même scène, Sam fidèle, l'écran du contrat ouvert.
         const string CleContrat = "Ranch.EssaiContrat";
@@ -265,6 +280,12 @@ namespace Ranch.Editeur
             boucher.name = "Boucher (Sam Miller)";
             boucher.transform.SetPositionAndRotation(poste.position, poste.rotation);
             PoserPancarteHoraires(m, boutique, boucher);
+            // (2026-12-22) à l'essai : il demande une mise sur son comptoir (ProblemeMise) au lieu de la bête de 500 kg ; son prefab garde l'ancien problème
+            if (!progression)
+            {
+                foreach (var ancien in boucher.GetComponents<ProblemeCommercant>()) Object.DestroyImmediate(ancien);
+                Lier(boucher.AddComponent<ProblemeMise>(), "place", Vide("Place de la mise", boutique, new Vector3(-1.95f, 1.1f, 5.45f)));
+            }
             boucher.AddComponent<CommandesCommercant>();   // (ce que Sam aime commander : ses valeurs sont celles du composant)
             ConstruireVitrine(m, boutique, boucher.GetComponent<NegociationCommercant>());
             // la progression : son enclos (plus grand que le prefab EnclosVente, 5 bêtes : Sam en demande jusqu'à 7, et 3 de plus si on négocie) ;
@@ -732,13 +753,13 @@ namespace Ranch.Editeur
             foreach (var (nom, n) in new[] { ("2 : à la main", 2), ("6 : transpalette", 6), ("12 : palette pleine", 12), ("Vrai compte", 0) })
                 if (GUILayout.Button(nom, GUILayout.Height(26f))) Caisses = n;
             EditorGUILayout.EndHorizontal();
+            Bouton("JE METS MON ARGENT SUR LA TABLE", "mise:debut:0", "Tu es au comptoir de Sam avec 1 500 $ et 5 bêtes assez lourdes. Parle-lui, montre ton argent, choisis la somme et pose-la, puis livre à l'abattoir en 3 jours. La fenêtre « Étape par étape » s'ouvre : un bouton pour chaque moment, réussite et échec compris.");
             Bouton("SAM ME FAIT UNE COMMANDE", "commande", "Il te demande des vaches, des taureaux ou les deux, selon ton troupeau. Négocie, puis livre à l'abattoir.");
             Commandes();
             Bouton("LA PREMIÈRE FOIS AU SUPERMARCHÉ", "premierefois", "Tu es devant chez lui : parle au gérant. Les Hill lui imposent 4 bêtes, il lui en manque 6 ; tu les livres, il te les paye, et ensuite il négocie.");
             Bouton("LE SUPERMARCHÉ ME FAIT UNE COMMANDE", "supermarche", "Son problème est déjà réglé. 10 bêtes au moins, 3 jours : la moitié de ton troupeau d'habitude, les trois quarts pour une promotion. En jeu, un bouton par commande apparaît juste au-dessus.");
             Bouton("SEULEMENT LE CAMION, AU SUPERMARCHÉ", "camionsuper", "Tu es devant le supermarché : le camion de l'abattoir arrive avec le nombre de caisses choisi au-dessus.");
             Bouton("LIVRER 4 BÊTES POUR SAM", "decharger", "Tout, du début à la fin : tu décharges à l'abattoir, tu retournes te faire payer par Sam, le camion lui livre les caisses, il remplit sa vitrine.");
-            Bouton("LA PREMIÈRE BÊTE DE SAM", "premiere", "Celle de 500 kg de son problème : l'abattoir la prend, le camion lui en livre une caisse, il la goûte, puis il négocie.");
             // (en pleine partie : une livraison de plus, sans repartir de zéro)
             bool enJeu = Application.isPlaying && EssaiNegociation.Instance && EssaiNegociation.Instance.Abattoir, occupe = enJeu && EssaiNegociation.Instance.Abattoir.EnTournee;
             EditorGUILayout.Space(4f);
@@ -1074,7 +1095,7 @@ namespace Ranch.Editeur
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Tes bêtes", EditorStyles.boldLabel);
             foreach (var b in Bovin.Toutes)
-                if (b && b.AuJoueur) EditorGUILayout.LabelField($"{b.Nom} ({b.Description}), {b.Poids:0} kg : {EssaiVenteBetes.Ou(b)}{(b.EstAdulte ? "" : $" (jeune, prête dans {b.MinutesAvantAdulte:0} min)")}");
+                if (b && b.AuJoueur) EditorGUILayout.LabelField($"{b.Nom} ({b.Description}), {b.Poids:0} kg : {EssaiNegociation.Ou(b)}{(b.EstAdulte ? "" : $" (jeune, prête dans {b.MinutesAvantAdulte:0} min)")}");
         }
     }
 }

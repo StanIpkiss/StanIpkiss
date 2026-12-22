@@ -16,6 +16,7 @@ namespace Ranch
         // Parti : le joueur s'est levé de la table (marchander), ou il ne veut rien aujourd'hui (Fermee).
         public enum Issue { EnCours, Accord, PrixDeDepart, Non, Parti }
 
+        [System.Serializable]
         public struct Offre
         {
             public int prix, nombre, delai;   // delai : l'indice dans Reglages.delais
@@ -109,7 +110,9 @@ namespace Ranch
             if (maxMarchandage > 0) { }
             else if (contrat)
             {
-                Parole = $"{Langue.T(accroche)} {Langue.T($"Il me faut <b>{demande.nombre} bêtes par semaine</b> d'au moins <b>{poidsMin:0} kg</b>, en {r.delais[demande.delai]} livraisons. Je t'en donne <b>{Dollars(demande.prix)}</b> pièce.")}";
+                if (demande.sexes)   // (les poids et le prix d'un taureau sont sur la feuille)
+                    Parole = $"{Langue.T(accroche)} {Langue.T($"Chaque semaine, il me faut <b>{CommandesCommercant.Betes(demande, false)}</b>. Je t'en donne <b>{Dollars(demande.prix)}</b> {Piece}.")}";
+                else Parole = $"{Langue.T(accroche)} {Langue.T($"Il me faut <b>{demande.nombre} bêtes par semaine</b> d'au moins <b>{poidsMin:0} kg</b>, en {r.delais[demande.delai]} livraisons. Je t'en donne <b>{Dollars(demande.prix)}</b> pièce.")}";
                 return;
             }
             Parole = $"{Langue.T(accroche)} {Langue.T($"Il me faut <b>{demande.nombre} bêtes</b> d'au moins <b>{poidsMin:0} kg</b> dans {r.delais[demande.delai]} jours. Je t'en donne <b>{Dollars(demande.prix)}</b> pièce.")}";
@@ -136,7 +139,7 @@ namespace Ranch
             o.taureaux = QueDesTaureaux ? o.nombre : Mathf.Clamp(o.taureaux, Mathf.Min(TaureauxMin, o.nombre), Mathf.Min(TaureauxMax, o.nombre));
             return o;
         }
-        string Piece => Melange ? "la vache" : "pièce";
+        public string Piece => Melange ? "la vache" : "pièce";
 
         // Il ne veut rien aujourd'hui (le joueur est parti, les Hill l'ont livré) : rien à négocier, juste sa phrase.
         Negociation(string parole)
@@ -377,6 +380,7 @@ namespace Ranch
         public void Proposer(Offre o)
         {
             if (Fin != Issue.EnCours) return;
+            if (Contrat) o = Completer(o);   // (tant de taureaux, leur poids, leur prix)
             // trop de bêtes : il dit son maximum, sans que ça coûte un essai (le joueur ne pouvait pas le connaître)
             if (o.nombre > Plafond)
             {

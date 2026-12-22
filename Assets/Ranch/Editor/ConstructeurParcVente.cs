@@ -24,6 +24,8 @@ namespace Ranch.Editeur
     // Repère du plan : origine au bord sud du trottoir de la route du tour, x = XParcVente ; x vers l'est, z vers le nord (négatif : le pré).
     public static partial class ConstructeurScene
     {
+        const string NomParcVente = "Parc de vente des bêtes";   // (son objet dans la carte)
+
         const float XParcVente = 166f;
         const float DemiCourParc = 49f;
         const float ZPelouseParc = -6f, ZPlacesParc = -11.5f, ZCourParc = -25f, ZFacadesParc = -27f;
@@ -77,7 +79,7 @@ namespace Ranch.Editeur
         // si le parc est dans la scène ouverte.
         static IEnumerable<(Vector2 debut, Vector2 fin, float ha)> RoutesDesLieuxKit()
         {
-            var parc = GameObject.Find(EssaiParcVente.NomParc);
+            var parc = GameObject.Find(NomParcVente);
             var debut = parc ? parc.transform.Find($"{NomCourParc}/{NomDebutRouteParc}") : null;
             var fin = parc ? parc.transform.Find($"{NomCourParc}/{NomFinRouteParc}") : null;
             if (debut && fin)

@@ -15,11 +15,13 @@ namespace Ranch
     //  - il CONTOURNE un obstacle fixe (portail, clôture, mur, véhicule garé) : dès qu'il le voit sur son trajet, il cherche un chemin
     //    autour (GrilleVehicule, la même que pour préparer le vol) jusqu'au premier point libre après lui, et le prend. Rien trouvé : il
     //    attend (Bloque), et celui qui l'a envoyé décide (le vol : « coincé » au bout de 5 s) ;
-    //  - devant une bête ou une personne (le joueur compris), il s'arrête et attend qu'elle passe.
+    //  - devant une bête ou une personne (le joueur compris), il s'arrête et attend qu'elle passe ;
+    //  - il NE TOURNE JAMAIS EN ROND (2026-12-22, SuiviTrajet) : il retient jusqu'où il a parcouru sa ligne, jamais en arrière ; perdu, ou la route
+    //    derrière lui, un conducteur habile cherche une vraie manœuvre pour la retrouver (PiloteHabile, « 4. »).
     public partial class PiloteTrajet : MonoBehaviour, IPiloteVehicule
     {
         readonly List<Vector3> points = new List<Vector3>();
-        int index;
+        SuiviTrajet ligne;
         float vitesseVoulue = 6f;
         VehiculeAMoteur vehicule;
 
@@ -56,43 +58,37 @@ namespace Ranch
         {
             points.Clear();
             points.AddRange(trajet);
-            index = 0;
             vitesseVoulue = vitesse;
             Arrive = points.Count == 0;
             vehicule.Pilote = this;
             dernierDetour = -10f;
             detoursRates = 0;
-            route.Clear();
-            route.AddRange(points);
-            progres = 0;
-            recul = tempsRecul = tempsBloque = sansAvancer = 0f;
+            recul = tempsRecul = tempsBloque = 0f;
+            Tracer();
             OublierLeDetour();
         }
 
+        // Sa ligne, de là où il est jusqu'à la dernière étape.
+        void Tracer()
+        {
+            var etapes = new List<(float, float)>();
+            foreach (var e in points) etapes.Add((e.x, e.z));
+            var ici = vehicule.transform.position;
+            ligne = new SuiviTrajet(ici.x, ici.z, etapes);
+        }
+        Vector3 SurLigne(float s) { var (x, z) = ligne.A(s); return new Vector3(x, transform.position.y, z); }
+
         // ───── MANŒUVRER (2026-12-21, le camion de l'abattoir : « bloqué, il ne retournait plus à l'abattoir ») ─────
-        // Une étape à l'intérieur du cercle qu'il peut prendre : il tournerait autour sans fin ; il passe à la suivante. Coincé devant un mur, ou plus aucune étape
-        // passée depuis longtemps : il recule en braquant, puis reprend son trajet là où il en était. Rien de tout ça sans `Manoeuvre`.
+        // Coincé devant un mur, ou perdu sans trouver de manœuvre : il recule en braquant, puis reprend sa ligne là où il en était. Rien de tout ça sans `Manoeuvre`.
         public bool Manoeuvre { get; set; }
         [Tooltip("Manœuvre : du centre du véhicule à son arrière, et de combien il recule (m).")]
         [SerializeField] float arriere = 2.1f, longueurRecul = 6f;
-        readonly List<Vector3> route = new List<Vector3>();
-        int progres;
-        float recul, tempsRecul, tempsBloque, sansAvancer;
-
-        bool TropSerre(VehiculeAMoteur v, Vector3 p)
-        {
-            var t = v.transform;
-            Vector3 l = Plat(t.InverseTransformPoint(p));
-            float r = v.RayonBraquage;
-            return l.magnitude < 12f && (l - new Vector3(l.x > 0f ? r : -r, 0f, 0f)).magnitude < r * 0.95f;
-        }
+        float recul, tempsRecul, tempsBloque;
 
         // Vrai : il recule, ses commandes sont prêtes.
         bool Reculer(VehiculeAMoteur v, ref float gaz, ref float frein, ref float tourner)
         {
             var t = v.transform;
-            for (int j = progres; j < Mathf.Min(progres + 3, route.Count); j++)
-                if (Plat(route[j] - t.position).magnitude < 5f) { progres = j + 1; sansAvancer = 0f; }
             if (recul <= 0f) return false;
             float dt = Time.deltaTime;
             recul -= Mathf.Abs(Mathf.Min(0f, v.Vitesse)) * dt;
@@ -103,18 +99,14 @@ namespace Ranch
             if (gene || recul <= 0f || tempsRecul > 9f)
             {
                 recul = 0f;
-                tempsBloque = sansAvancer = 0f;
-                int j = progres;
-                while (j < route.Count - 1 && (Plat(route[j] - t.position).magnitude < 4f || TropSerre(v, route[j]))) j++;
-                points.Clear();
-                for (int i = Mathf.Min(j, route.Count - 1); i < route.Count; i++) points.Add(route[i]);
-                index = 0;
+                tempsBloque = 0f;
+                ligne.NouveauDepart();
                 dernierDetour = Time.time;
-                Noter?.Invoke($"(conduite) il a reculé, il reprend sa route à l'étape {j + 1}/{route.Count}");
+                Noter?.Invoke($"(conduite) il a reculé, il reprend sa route ({ligne.Fait:0} m sur {ligne.Total:0})");
                 frein = 1f;
                 return true;
             }
-            Vector3 vers = Plat(points[index] - t.position);
+            Vector3 vers = Plat(SurLigne(ligne.Fait + 5f) - t.position);
             tourner = Vector3.SignedAngle(Plat(t.forward), vers, Vector3.up) > 0f ? -1f : 1f;   // (en reculant, l'avant part de l'autre côté)
             frein = 0f;
             if (v.Vitesse > -2f) gaz = -0.6f;
@@ -123,16 +115,17 @@ namespace Ranch
 
         void ReculerBientot()
         {
-            sansAvancer = AttendQuelquun ? 0f : sansAvancer + Time.deltaTime;
             tempsBloque = Bloque && !AttendQuelquun ? tempsBloque + Time.deltaTime : 0f;
-            if (tempsBloque < 1f && sansAvancer < 14f) return;
-            Noter?.Invoke($"(conduite) {(tempsBloque >= 1f ? $"coincé devant « {Obstacle} »" : "il n'avance plus vers son étape")} : il recule");
+            bool perdu = ligne.Perdu && (!Habile || sansManoeuvre);
+            if (tempsBloque < 1f && !perdu) return;
+            Noter?.Invoke($"(conduite) {(perdu ? "perdu" : $"coincé devant « {Obstacle} »")} : il recule");
             recul = longueurRecul;
-            tempsRecul = tempsBloque = sansAvancer = 0f;
+            tempsRecul = tempsBloque = 0f;
+            sansManoeuvre = false;
         }
 
         // Pour le journal : où il est, où il va.
-        public string Etat => vehicule ? $"en ({transform.position.x:0.0};{transform.position.z:0.0}), cap {transform.eulerAngles.y:0}°, {vehicule.Vitesse * 3.6f:0} km/h, vers {(index < points.Count ? $"({points[index].x:0};{points[index].z:0})" : "rien")}"
+        public string Etat => vehicule ? $"en ({transform.position.x:0.0};{transform.position.z:0.0}), cap {transform.eulerAngles.y:0}°, {vehicule.Vitesse * 3.6f:0} km/h, {ligne.Fait:0} m faits sur {ligne.Total:0}"
             + (recul > 0f ? ", recule" : "") + (Obstacle != null ? $", « {Obstacle} » à {DistanceObstacle:0.0} m" : "") : "";
 
         static Vector3 Plat(Vector3 v) => Vector3.ProjectOnPlane(v, Vector3.up);
@@ -152,20 +145,23 @@ namespace Ranch
             var t = v.transform;
             if (Habile && SuivreLePassage(v, ref gaz, ref frein, ref tourner)) return true;
             if (Manoeuvre && !v.Retenu && Reculer(v, ref gaz, ref frein, ref tourner)) return true;
-            // (un point passé de côté, tout près derrière lui : au suivant, il ne tourne pas autour)
-            while (index < points.Count - 1 && (Plat(points[index] - t.position).magnitude is var d && (d < 4f || (d < 8f && Vector3.Dot(Plat(points[index] - t.position), t.forward) < 0f) || (Manoeuvre && TropSerre(v, points[index]))))) index++;
-            var vers = Plat(points[index] - t.position);
-            bool dernier = index == points.Count - 1;
-            float distance = vers.magnitude;
-            float devant = Vector3.Dot(vers, t.forward);
-            if (dernier && (distance < 0.6f || devant < 0f))
+            if (Habile && !v.Retenu && RetrouverSaLigne(v, ref frein)) return true;
+            // où il en est sur sa ligne (jamais en arrière), et le point qu'il vise un peu devant
+            Vector3 p = t.position;
+            float capRad = t.eulerAngles.y * Mathf.Deg2Rad;
+            ligne.Noter(p.x, p.z, capRad, v.Vitesse * Time.deltaTime);
+            bool dernier = ligne.DernierMorceau;
+            float distance = ligne.Reste;
+            float devant = Vector3.Dot(Plat(SurLigne(ligne.Total) - p), t.forward);
+            if (distance < 0.6f || (dernier && devant < 0f && (!Habile || distance < 2.5f)))
             {
                 Arrive = true;
                 return true;
             }
-            float angle = Vector3.SignedAngle(Plat(t.forward), vers, Vector3.up);
-            tourner = Mathf.Clamp(angle / Mathf.Max(5f, v.BraquagePossible), -1f, 1f);
+            tourner = Mathf.Clamp(ligne.Roues(p.x, p.z, capRad, ligne.Fait, v.Vitesse, v.Empattement, out float angle) / Mathf.Max(5f, v.BraquagePossible), -1f, 1f);
+            angle *= Mathf.Rad2Deg;
             float voulue = Mathf.Lerp(vitesseVoulue, 2.2f, Mathf.Clamp01(Mathf.Abs(angle) / 45f));
+            if (Habile) voulue = Mathf.Min(voulue, Mathf.Lerp(vitesseVoulue, 2.8f, Mathf.Clamp01(ligne.Virage(ligne.Fait, 6f + Mathf.Abs(v.Vitesse)) / 1.4f)));   // (il ralentit AVANT le virage)
             if (dernier) voulue = Mathf.Min(voulue, Mathf.Sqrt(Mathf.Max(0f, distance - 0.4f) * 2f * 1.8f) + 0.4f);
 
             // ── ce qu'il y a devant lui, sur son trajet ──
@@ -210,11 +206,6 @@ namespace Ranch
             DistanceObstacle = float.MaxValue;
             float portee = regardDevant + vitesse * 1.5f;
             var demi = new Vector3(demiLargeur, 0.9f, 0.75f);
-            // le trajet devant lui : sa position, puis les points qui restent
-            Vector3 precedent = t.position;
-            float parcouru = 0f;
-            int i = index;
-            Vector3 suivant = points[i];
             // la première boîte juste devant le capot, dans son axe
             for (float d = avant + 0.75f; d <= avant + portee;)
             {
@@ -222,22 +213,11 @@ namespace Ranch
                 if (d <= avant + 1.5f) { centre = t.position + t.forward * d; dir = t.forward; }
                 else
                 {
-                    // le long des points
-                    float reste = d - parcouru;
-                    while (true)
-                    {
-                        float seg = Plat(suivant - precedent).magnitude;
-                        if (reste <= seg || i >= points.Count - 1) break;
-                        reste -= seg;
-                        parcouru += seg;
-                        precedent = suivant;
-                        suivant = points[++i];
-                    }
-                    Vector3 s = Plat(suivant - precedent);
-                    if (s.sqrMagnitude < 1e-4f) break;
-                    dir = s.normalized;
-                    if (reste > s.magnitude + 0.5f) break;   // au-delà du dernier point : rien à regarder
-                    centre = precedent + dir * reste;
+                    // le long de sa ligne
+                    float s = ligne.Fait + d;
+                    if (s > ligne.Total + 0.5f) break;   // au-delà du dernier point : rien à regarder
+                    centre = SurLigne(s);
+                    dir = Devant(ligne.Cap(s));
                 }
                 float sol = TrajetVoiture.HauteurSol(centre, t.position.y);
                 var rot = Quaternion.LookRotation(Plat(dir).sqrMagnitude > 1e-4f ? Plat(dir) : t.forward);
@@ -279,15 +259,12 @@ namespace Ranch
             dernierDetour = Time.time;
             // le but : le premier point du trajet à au moins 6 m après l'obstacle, et libre
             Vector3 obstacle = t.position + t.forward * (avant + libre + 0.75f);
-            int cible = -1;
-            for (int i = index; i < points.Count; i++)
-            {
-                if (Plat(points[i] - t.position).magnitude < Plat(obstacle - t.position).magnitude + 6f) continue;
-                cible = i;
-                break;
-            }
-            if (cible < 0) cible = points.Count - 1;
-            Vector3 but = points[cible];
+            var reste = new List<Vector3>();
+            foreach (var (x, z) in ligne.Suite(ligne.Fait)) reste.Add(new Vector3(x, t.position.y, z));
+            int cible = reste.FindIndex(e => Plat(e - t.position).magnitude >= Plat(obstacle - t.position).magnitude + 6f);
+            if (cible < 0) cible = reste.Count - 1;
+            if (cible < 0) return;
+            Vector3 but = reste[cible];
             float rayon = Mathf.Clamp(Plat(but - t.position).magnitude * 0.75f + 12f, 15f, 45f);
             var grille = new GrilleVehicule(null, (t.position + but) / 2f, rayon, new[] { t });
             var detour = grille.Vers(t.position, Plat(t.forward).normalized, but);
@@ -299,10 +276,10 @@ namespace Ranch
             }
             // le détour remplace le trajet jusqu'au but
             var nouveaux = new List<Vector3>(detour);
-            for (int i = cible + 1; i < points.Count; i++) nouveaux.Add(points[i]);
+            for (int i = cible + 1; i < reste.Count; i++) nouveaux.Add(reste[i]);
             points.Clear();
             points.AddRange(nouveaux);
-            index = 0;
+            Tracer();
             Noter?.Invoke($"(conduite) « {gene.name} » à {libre:0.0} m devant : détour de {detour.Count} points jusqu'en ({but.x:0},{but.z:0})");
         }
     }

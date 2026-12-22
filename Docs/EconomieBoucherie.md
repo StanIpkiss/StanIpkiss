@@ -44,10 +44,4 @@ appelle l'éleveur) ; ce qui se voit : **le stock dans le magasin**.
 
 ## L'essai
 
-« Ranch > Outils et debug » > Tester en jeu > **TOUT LANCER : la boucherie (prototype économique)** (`Editor/Outils/SceneEssaiBoucherie.cs`,
-`Assets/Ranch/Scenes/Essais/EconomieBoucherie.unity`, générée) : la rue ; au nord la boucherie (Sam Miller au comptoir, le rayon contre le mur
-de droite) ; au sud-ouest la maison d'Henry Cole (l'habitant) ; au sud-est la ferme de Frank Dunn (l'éleveur) ;
-John dans la rue (`EssaiBoucherie` : la vitesse du temps). « Refaire la scène de la boucherie » la reconstruit.
-- **État en direct** : fenêtre « Économie : la boucherie » (ouverte par TOUT LANCER) : stock, trésorerie, ce que fait chacun (« Voir »),
-  « L'habitant a faim maintenant », « Vider le rayon », vitesse ×1 / ×3 / ×6.
-- **Journal** : `Logs/Tests/economie_boucherie.txt` (chaque étape, aussi dans la console).
+Supprimé le 2026-12-22 (« les vieux essais qui servent plus, on peut les supprimer ») : sa scène et sa fenêtre n'existent plus (historique git).

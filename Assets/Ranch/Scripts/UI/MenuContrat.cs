@@ -43,8 +43,8 @@ namespace Ranch
 
         CanvasGroup groupe;
         RectTransform feuille, gauche, bulle, plaque, reglages, fige, tampon;
-        TMP_Text entre, betes, betesDetail, quiPaye, prix, prixDetail, total, livraisons, livraisonsDetail, nomClient, pied, nomPlaque, parole;
-        Button moinsBetes, plusBetes, moinsPrix, plusPrix, accepter, proposer, signer, recommencer, partir;
+        TMP_Text entre, betes, betesDetail, betesTaureaux, quiPaye, prix, prixDetail, total, livraisons, livraisonsDetail, nomClient, pied, nomPlaque, parole;
+        Button moinsBetes, plusBetes, moinsTaureaux, plusTaureaux, moinsPrix, plusPrix, accepter, proposer, signer, recommencer, partir;
         TMP_Text textePartir;
         SignatureDessinee saSignature;
         SignatureALaMain maSignature;
@@ -83,6 +83,7 @@ namespace Ranch
             menu.saSignature.Effacer(nom);
             menu.maSignature.Effacer();
             if (menu.Accord) menu.saSignature.Signer(true);   // il avait déjà signé
+            menu.MettreEnPage();
             menu.Montrer();
         }
 
@@ -113,6 +114,8 @@ namespace Ranch
 
             Ecrire(feuille, 18, Encre, StyleRanch.Courante, 40f, 154f, 540f, 24f).text = string.Format(Langue.T("Chaque semaine, {0} livre"), Joueur);
             betes = Ecrire(feuille, 30, Encre, StyleRanch.Titre, 170f, 182f, 280f, 44f);
+            betesTaureaux = Ecrire(feuille, 24, Encre, StyleRanch.Titre, 164f, 218f, 292f, 34f);
+            Reduire(betesTaureaux, 18f);
             betesDetail = Ecrire(feuille, 16, Gris, StyleRanch.Courante, 40f, 228f, 540f, 22f);
             Reduire(betesDetail, 13f);
 
@@ -140,8 +143,11 @@ namespace Ranch
             // ce qui se règle (pendant qu'on discute)
             reglages = FabriqueUI.Rect("Réglages", feuille);
             FabriqueUI.Etirer(reglages);
-            moinsBetes = Pas(120f, 186f, "−", () => offre.nombre = Mathf.Max(1, offre.nombre - 1));
-            plusBetes = Pas(460f, 186f, "+", () => offre.nombre++);
+            moinsBetes = Pas(120f, 186f, "−", () => ChangerBetes(-1));
+            plusBetes = Pas(460f, 186f, "+", () => ChangerBetes(1));
+            // (un taureau s'échange contre une vache, comme dans une vente)
+            moinsTaureaux = Pas(120f, 217f, "−", () => offre.taureaux--);
+            plusTaureaux = Pas(460f, 217f, "+", () => offre.taureaux++);
             moinsPrix = Pas(120f, 386f, "−", () => offre.prix = Mathf.Max(PrixMin, offre.prix - 10));
             plusPrix = Pas(460f, 386f, "+", () => offre.prix = Mathf.Min(PrixMax, offre.prix + 10));
             for (int i = 0; i < 3; i++) Choix(i);
@@ -252,10 +258,46 @@ namespace Ranch
 
         // ───── Montrer ─────
 
+        // Des vaches ET des taureaux : deux lignes à la place d'une, et les livraisons un peu plus bas.
+        void MettreEnPage()
+        {
+            bool deux = nego.Melange;
+            betesTaureaux.gameObject.SetActive(deux);
+            moinsTaureaux.gameObject.SetActive(deux);
+            plusTaureaux.gameObject.SetActive(deux);
+            betes.fontSize = betes.fontSizeMax = deux ? 24f : 30f;
+            betes.enableAutoSizing = deux;
+            betes.fontSizeMin = 18f;
+            Case(betes.rectTransform, deux ? 164f : 170f, deux ? 180f : 182f, deux ? 292f : 280f, deux ? 34f : 44f);
+            Case((RectTransform)moinsBetes.transform, 120f, deux ? 179f : 186f, 40f, 36f);
+            Case((RectTransform)plusBetes.transform, 460f, deux ? 179f : 186f, 40f, 36f);
+            Case(betesDetail.rectTransform, 40f, deux ? 255f : 228f, 540f, 22f);
+            for (int i = 0; i < choix.Count; i++) Case((RectTransform)choix[i].bouton.transform, 40f + i * 184f, deux ? 280f : 262f, 172f, 76f);
+            Case(livraisons.rectTransform, 40f, deux ? 290f : 274f, 540f, 26f);
+            Case(livraisonsDetail.rectTransform, 40f, deux ? 318f : 304f, 540f, 22f);
+            Case(quiPaye.rectTransform, 40f, deux ? 359f : 354f, 540f, 24f);
+        }
+
+        void ChangerBetes(int pas)
+        {
+            offre.nombre = Mathf.Max(nego.Melange ? offre.taureaux + 1 : 1, offre.nombre + pas);
+            if (nego.QueDesTaureaux) offre.taureaux = offre.nombre;
+        }
+
+        static string Combien(int n, string seul, string plusieurs) => $"{n} {Langue.T(n > 1 ? plusieurs : seul)}";
+        static string Petit(string texte) => $"  <size=16>{texte}</size>";
+
         static string NomLivraisons(int fois) => Langue.T(fois > 1 ? $"{fois} livraisons" : "1 livraison");
 
-        static string ALaFois(int nombre, int fois)
+        static string ALaFois(Negociation.Offre o, int fois)
         {
+            int nombre = o.nombre;
+            // (les mêmes à chaque livraison : on les dit)
+            if (o.sexes && nombre % fois == 0 && o.taureaux % fois == 0)
+            {
+                string v = Combien(o.Vaches / fois, "vache", "vaches"), t = Combien(o.taureaux / fois, "taureau", "taureaux");
+                return o.taureaux == 0 ? v : o.Vaches == 0 ? t : $"{v}, {t}";
+            }
             int petite = nombre / fois, grande = NegociationCommercant.PartMax(nombre, fois);
             return petite == grande ? string.Format(Langue.T("{0} bêtes à la fois"), grande) : string.Format(Langue.T("{0} ou {1} à la fois"), petite, grande);
         }
@@ -293,28 +335,44 @@ namespace Ranch
         void MettreAJour()
         {
             bool enCours = nego.Fin == Negociation.Issue.EnCours;
-            betes.text = $"{offre.nombre} {Langue.T(offre.nombre > 1 ? "bêtes" : "bête")}";
-            prix.text = Negociation.Dollars(offre.prix);
+            bool deux = nego.Melange;
+            if (deux)
+            {
+                betes.text = Combien(offre.Vaches, "vache", "vaches") + Petit(string.Format(Langue.T("d'au moins {0} kg"), offre.poids));
+                betesTaureaux.text = Combien(offre.taureaux, "taureau", "taureaux") + Petit(string.Format(Langue.T("d'au moins {0} kg"), offre.poidsTaureau));
+            }
+            else betes.text = !offre.sexes ? Combien(offre.nombre, "bête", "bêtes") : nego.QueDesTaureaux ? Combien(offre.nombre, "taureau", "taureaux") : Combien(offre.nombre, "vache", "vaches");
+            prix.text = Negociation.Dollars(offre.prix) + (deux ? Petit(Langue.T("la vache")) : "");
+            string leTaureau = deux ? string.Format(Langue.T("{0} le taureau"), $"<b>{Negociation.Dollars(offre.prix + offre.plusTaureau)}</b>") : "";
             total.text = string.Format(Langue.T("{0} par semaine"), Negociation.Dollars(offre.Total));
-            string poids = string.Format(Langue.T("d'au moins {0} kg"), nego.PoidsMin.ToString("0"));
+            string poids = string.Format(Langue.T("d'au moins {0} kg"), nego.QueDesTaureaux ? offre.poidsTaureau.ToString() : nego.PoidsMin.ToString("0"));
             int fois = Fois[offre.delai];
             if (!enCours)
             {
-                betesDetail.text = poids;
-                prixDetail.text = "";
+                betesDetail.text = deux ? "" : poids;
+                prixDetail.text = leTaureau;
                 livraisons.text = $"{NomLivraisons(fois)} : {NegociationCommercant.JoursEnClair(fois)}";
-                livraisonsDetail.text = ALaFois(offre.nombre, fois);
+                livraisonsDetail.text = ALaFois(offre, fois);
                 return;
             }
-            int deja = commercant.PretesMaintenant, places = commercant.PlacesEnclos;
+            int vachesPretes = offre.sexes ? commercant.PretesDe(Bovin.Sexe.Vache, 0f, offre.poids) : 0, taureauxPrets = offre.sexes ? commercant.PretesDe(Bovin.Sexe.Taureau, 0f, offre.poidsTaureau) : 0;
+            int deja = !offre.sexes ? commercant.PretesMaintenant : nego.QueDesTaureaux ? taureauxPrets : vachesPretes, places = commercant.PlacesEnclos;
             bool Tient(int nombre, int d) => NegociationCommercant.PartMax(nombre, Fois[d]) <= places;
             // ce qu'il demande (et son maximum, une fois qu'il l'a dit) ; les bêtes prêtes, vertes s'il y a de quoi faire une livraison
             string lui = nego.PlafondDit ? string.Format(Langue.T("il en demande {0} à {1}"), nego.Demande.nombre, nego.Plafond) : string.Format(Langue.T("il en demande {0}"), nego.Demande.nombre);
-            string pretes = string.Format(Langue.T("Prêtes maintenant : {0}"), deja);
-            betesDetail.text = $"{poids}  ·  {lui}  ·  <color={(deja >= NegociationCommercant.PartMax(offre.nombre, fois) ? Vert : Rouge)}><b>{pretes}</b></color>";
+            string pretes = string.Format(Langue.T("Prêtes maintenant : {0}"), deux ? $"{Combien(vachesPretes, "vache", "vaches")}, {Combien(taureauxPrets, "taureau", "taureaux")}" : deja.ToString());
+            if (deux)
+            {
+                bool assez = vachesPretes >= NegociationCommercant.PartMax(offre.Vaches, fois) && taureauxPrets >= NegociationCommercant.PartMax(offre.taureaux, fois);
+                betesDetail.text = $"{lui}  ·  <color={(assez ? Vert : Rouge)}><b>{pretes}</b></color>";
+            }
+            else betesDetail.text = $"{poids}  ·  {lui}  ·  <color={(deja >= NegociationCommercant.PartMax(offre.nombre, fois) ? Vert : Rouge)}><b>{pretes}</b></color>";
             prixDetail.text = nego.PrixMaxDit ? string.Format(Langue.T("il propose {0}, {1} au plus"), Negociation.Dollars(nego.Demande.prix), Negociation.Dollars(nego.PrixMax))
                 : string.Format(Langue.T("il propose {0}"), Negociation.Dollars(nego.Demande.prix));
-            moinsBetes.interactable = offre.nombre > 1;
+            if (deux) prixDetail.text = $"{leTaureau}  ·  {prixDetail.text}";
+            moinsTaureaux.interactable = deux && offre.taureaux > nego.TaureauxMin;
+            plusTaureaux.interactable = deux && offre.taureaux < nego.TaureauxMax && offre.Vaches > 1;
+            moinsBetes.interactable = offre.nombre > (deux ? offre.taureaux + 1 : 1);
             plusBetes.interactable = Tient(offre.nombre + 1, offre.delai) && (!nego.PlafondDit || offre.nombre < nego.Plafond);
             moinsPrix.interactable = offre.prix > PrixMin;
             plusPrix.interactable = offre.prix < PrixMax;
@@ -330,7 +388,7 @@ namespace Ranch
                 c.nom.color = c.jours.color = c.part.color = choisi ? StyleRanch.CremeClair : Encre;
                 c.nom.text = NomLivraisons(Fois[i]);
                 c.jours.text = NegociationCommercant.JoursEnClair(Fois[i]);
-                c.part.text = ALaFois(offre.nombre, Fois[i]);
+                c.part.text = ALaFois(offre, Fois[i]);
             }
         }
 
@@ -372,7 +430,9 @@ namespace Ranch
             tamponDepuis = Time.unscaledTime;
             tampon.gameObject.SetActive(true);
             SonsInterface.Sons.commun.clic.Jouer();
-            if (commercant.ALivrer != null) pied.text = string.Format(Langue.T("Première livraison : {0} bêtes, avant {1}"), commercant.ALivrer.offre.nombre, commercant.AvantQuand);
+            if (commercant.ALivrer != null) pied.text = commercant.ALivrer.offre.sexes
+                ? string.Format(Langue.T("Première livraison : {0}, avant {1}"), CommandesCommercant.Betes(commercant.ALivrer.offre, false), commercant.AvantQuand)
+                : string.Format(Langue.T("Première livraison : {0} bêtes, avant {1}"), commercant.ALivrer.offre.nombre, commercant.AvantQuand);
             textePartir.text = Langue.T("C'est parti");
             partir.gameObject.SetActive(true);
         }

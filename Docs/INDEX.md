@@ -44,7 +44,7 @@ fait foi pour le détail, [Vision.md](Vision.md) pour la vision d'ensemble ; les
 | [Chevaux](Chevaux.md) | monter, allures, sauts, animation calculée, obstacles, besoins, écurie et box | `Chevaux` |
 | [Peur](Peur.md) | les bruits qui font peur : `Bruits.Emettre` côté source, `IEntendBruits` côté bête ; réaction du cheval (`PeurCheval`), klaxon | `Animaux`, `Chevaux`, `Vehicules` |
 | [Mini-jeux](MiniJeux.md) | la liste des mini-jeux du ranch (eau, foin, œufs, graines, lavage), ce qui n'en est pas un (le lasso) | `Commun` |
-| [Téléphone](Telephone.md) | le téléphone de John ([Tab]) : dans la main, écran interactif (Tâches = objectifs en cours, Contacts = Stanley) ; messages (Stanley le lendemain matin), sauvés | `Joueur`, `Objets`, `UI` |
+| [Téléphone](Telephone.md) | le téléphone de John ([Tab]) : dans la main, écran interactif (Tâches = objectifs en cours, Contacts = Stanley, Contrats = la semaine de livraisons) ; messages (Stanley le lendemain matin), sauvés | `Joueur`, `Objets`, `UI` |
 | [Pancartes](Pancartes.md) | lire une pancarte tenue en main : caméra en plongée, interface cachée, planche qui flotte (la même logique pour toutes) | `Paturage`, `UI` |
 | [Élevage du cheval](Elevage.md) | RÈGLE 2026-10-29 : achetés débourrés, sauvages à débourrer au lasso (le débourrage en étapes est supprimé) ; licol, longe et équipement du cheval (`EquipementCheval`), races, achat | — |
 | [Éducation des chevaux](Education.md) | CONCEPTION, premier exercice codé (arrêt glissé) : éduquer un cheval pour la compétition, un particulier ou un centre équestre | — |
@@ -78,7 +78,6 @@ fait foi pour le détail, [Vision.md](Vision.md) pour la vision d'ensemble ; les
 | [Tutoriel](Tutoriel.md) | le tutoriel de Stanley (moments, étapes), l'ancien tutoriel de Walt | `Tutoriel` |
 | [Generateurs](Generateurs.md) | scènes construites par code, prefabs créés une fois, migrations, menus Ranch | `Editor` |
 | [Simulateur](Simulateur.md) | simulateur d'économie : parties jouées sans joueur, temps de déblocage, revenus, travail | `Editor/Simulateur` |
-| [Tests](Tests.md) | banc d'essai (plus lancé depuis le 2026-11-04, sauf si Benjamin le redemande) : scénarios, mesures, rapport | `Test`, `Editor/Tests` |
 | [Outils](Outils.md) | outils de travail : signaler [F11], vérifier le projet, ranger les migrations jouées, atelier de prise en main, pièces du cheval Blender → Unity, fiches à relire | `Editor/Outils` |
 | [Performances](Performances.md) | ce qui fait baisser les FPS (audit du 2026-12-08 : rendu, PNJ, recherche de chemin, recherches dans la scène, scripts par image), avec fichiers et lignes | tout |
 | Cartographe | plugin de cartes (Ollama, croquis, blockout) | `Assets/Cartographe/CARTOGRAPHE.md` |

@@ -300,6 +300,8 @@ namespace Ranch
             public string commandesBetes;
             // (2026-12-09) les commandes de chevaux (CommandesChevaux : offres, commandes) ; vide : ancienne partie, aucune
             public string commandesChevaux;
+            // (2026-12-22) les contrats et la fidélité des commerçants (NegociationCommercant.Sauver) ; vide : ancienne partie, rien ne change
+            public string negociations;
             // (2026-12-04) les permis de vente obtenus au bureau du comté (BureauDuComte) ; vide : ancienne partie, aucun
             public List<string> permisVente = new List<string>();
             // (2026-12-08) les paliers dont le joueur a coupé les missions dans le téléphone (PaliersMissions) ; vide : tous cochés (ancienne partie aussi)
@@ -981,6 +983,7 @@ namespace Ranch
                 commandesOeufs = CommandesOeufs.Sauver(),
                 commandesBetes = CommandesBetes.Sauver(),
                 commandesChevaux = CommandesChevaux.Sauver(),
+                negociations = NegociationCommercant.Sauver(),
                 permisVente = BureauDuComte.Sauver(),
                 paliersMissionsCoupes = PaliersMissions.Sauver(),
                 repereCarte = CarteTelephone.Instantane(),
@@ -1263,6 +1266,7 @@ namespace Ranch
             PaliersMissions.Restaurer(partie.paliersMissionsCoupes);
             CarteTelephone.Restaurer(partie.repereCarte, partie.repereCarteNom);
             TelephoneJoueur.Restaurer(partie.messagesRecus, partie.messagesLus);
+            NegociationCommercant.Restaurer(partie.negociations);   // (après l'horloge et les messages)
             Objectifs.RestaurerCachees(partie.tachesCachees);
 
             // Les terrains achetés à leur pancarte (d'ordinaire déjà achetés par les étapes du tutoriel passées) : clôture et maison

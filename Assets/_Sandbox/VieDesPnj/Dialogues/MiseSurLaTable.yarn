@@ -1,0 +1,101 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/MiseSurLaTable.asset ».
+title: MiseSurLaTable
+---
+<<oublier_cartes>>
+<<jump MiseSurLaTable__normal>>
+===
+title: MiseSurLaTable__normal
+---
+<<jump MiseSurLaTable_c1>>
+===
+title: MiseSurLaTable_c1
+---
+<<if mise_etat() == "inconnu">>
+    <<jump MiseSurLaTable_c4>>
+<<elseif mise_etat() == "attend">>
+    <<jump MiseSurLaTable_c7>>
+<<elseif mise_etat() == "livre">>
+    <<jump MiseSurLaTable_c8>>
+<<elseif mise_etat() == "perdue">>
+    <<jump MiseSurLaTable_c11>>
+<<elseif mise_etat() == "demain">>
+    <<jump MiseSurLaTable_c13>>
+<<else>>
+    <<jump MiseSurLaTable_c4>>
+<<endif>>
+===
+title: MiseSurLaTable_c3
+---
+<<stop>>
+===
+title: MiseSurLaTable_c4
+---
+<<retenir_carte "MiseSurLaTable_c4">>
+PNJ: Salut. Qu'est-ce que je peux faire pour toi ?
+-> J'ai des bêtes à vendre.
+    <<jump MiseSurLaTable_c5>>
+-> Au revoir.
+    <<jump MiseSurLaTable_c3>>
+===
+title: MiseSurLaTable_c5
+---
+<<retenir_carte "MiseSurLaTable_c5">>
+PNJ: Les Hill me livrent toujours. Toi, je ne te connais pas. Qu'est-ce qui me prouve que tu tiendras parole ?
+-> Mon argent, sur ton comptoir. <<if mise_possible()>>
+    <<jump MiseSurLaTable_c6>>
+-> Je vois. Au revoir.
+    <<jump MiseSurLaTable_c3>>
+===
+title: MiseSurLaTable_c6
+---
+<<mise_montrer>>
+<<stop>>
+===
+title: MiseSurLaTable_c7
+---
+<<retenir_carte "MiseSurLaTable_c7">>
+PNJ: Alors, mes bêtes ? Il m'en manque encore {nego_mot_reste()}. Ton argent n'a pas bougé.
+-> Elles arrivent.
+    <<jump MiseSurLaTable_c3>>
+===
+title: MiseSurLaTable_c8
+---
+<<retenir_carte "MiseSurLaTable_c8">>
+PNJ: Elles sont toutes là. Tu as tenu parole.
+-> Marché conclu. <<if nego_compte_bon()>>
+    <<jump MiseSurLaTable_c9>>
+===
+title: MiseSurLaTable_c9
+---
+<<nego_conclure>>
+<<jump MiseSurLaTable_c10>>
+===
+title: MiseSurLaTable_c10
+---
+PNJ: Voilà pour tes bêtes. Et reprends ta mise sur le comptoir. Maintenant, on peut négocier.
+<<jump MiseSurLaTable_c3>>
+===
+title: MiseSurLaTable_c11
+---
+<<retenir_carte "MiseSurLaTable_c11">>
+PNJ: Trois jours, et je n'ai pas mes bêtes. Ta mise, je la garde.
+-> C'était le marché.
+    <<jump MiseSurLaTable_c12>>
+===
+title: MiseSurLaTable_c12
+---
+<<mise_perdue>>
+<<jump MiseSurLaTable_c3>>
+===
+title: MiseSurLaTable_c13
+---
+<<retenir_carte "MiseSurLaTable_c13">>
+PNJ: Tu veux remettre ça ? Reviens demain.
+-> À demain.
+    <<jump MiseSurLaTable_c3>>
+===
+title: MiseSurLaTable__fin
+---
+<<stop>>
+===

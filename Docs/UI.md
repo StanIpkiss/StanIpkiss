@@ -1,7 +1,7 @@
 # Interface : HUD, menus, fiches, boussole
 
 Dossier : `Assets/Ranch/Scripts/UI/`. Textes en TextMeshPro, tous passés par `Langue.T` (voir `Langue.md`).
-Relu le 2026-12-02 (audit : `FenetreModale`, `FabriqueUI.Ligne` et `TexteCentre`) ; 2026-11-30 (dialogue fermé par un combat ; sa taille à retravailler) ; 2026-11-29 (paroles en jeu essayées et retirées) ; avant : 2026-11-18 (tâches suivies : objectifs avec un lieu, boussole) ; avant : 2026-11-17 (audit : sons manquants, textes d'aide retirés, canvas des menus).
+Relu le 2026-12-22 (tâches par catégorie, trois au plus à l'écran) ; 2026-12-02 (audit : `FenetreModale`, `FabriqueUI.Ligne` et `TexteCentre`) ; 2026-11-30 (dialogue fermé par un combat ; sa taille à retravailler) ; 2026-11-29 (paroles en jeu essayées et retirées) ; avant : 2026-11-18 (tâches suivies : objectifs avec un lieu, boussole) ; avant : 2026-11-17 (audit : sons manquants, textes d'aide retirés, canvas des menus).
 
 ## Règles de Benjamin (toujours valables)
 
@@ -83,6 +83,8 @@ Règle de Benjamin (exception voulue à « aucun texte d'aide ») :
   `Suivre(clé, oui)` / `Suivie(clé)` : le joueur l'allume ou l'éteint dans le téléphone (Tâches). Éteinte : plus écrite à gauche (sans
   laisser de trou) ni marquée sur la boussole. Retenu par la clé, sauvé (`Cachees`, `RestaurerCachees`, `Partie.tachesCachees`).
   `Taches(liste)` : les tâches en cours (clé, texte traduit, suivie, lieu), lues par le téléphone et la boussole.
+- **Catégories dans le téléphone** (2026-12-22, maquette « Téléphone 1 » choisie : « je suis plus fan du téléphone 1 » ; codé, à essayer) : Contrats et ventes, Commandes, Clans, Chevaux, Autres, d'après le début de la clé (`Objectifs.Debuts` : y ajouter toute nouvelle sorte). `EcranTelephoneTaches.cs` : une grosse icône par catégorie avec son nombre, un clic montre ses tâches (phrase, jour en doré, exigences). La **cloche**, dans le coin de chaque icône (« que le bouton des notifications soit accessible sur les icônes », 2026-12-22) et en haut de la catégorie, coupe toute la catégorie (« par catégorie désactiver toutes les tâches avec un bouton ») : rien à l'écran ni sur la boussole, les nouvelles comprises ; chaque tâche a aussi la sienne ; en rallumer une seule dans une catégorie coupée ne rallume qu'elle. Sauvé. Icônes : `Resources/Telephone/Icones`. Non retenus : la liste qui se déplie, les onglets, les interrupteurs.
+- **À l'écran** (2026-12-22, maquette « Écran B » : « le deuxième, j'aime bien » ; « peut-être limiter le nombre de tâches à l'écran, sinon ça peut vite devenir le bordel » ; codé, à essayer) : **trois tâches au plus** (`Objectifs.AEcran`, **validé** le 2026-12-22 : « 3, c'est bien, il en faut pas plus »), une ligne chacune : l'icône de sa catégorie (à la place de la case ; la coche ou la croix la remplace), la phrase sans « Livrer », le jour en doré à droite. Ordre : ce qu'on est en train de faire (tutoriel, séance, rodéo), les plus pressées, les plus récentes. Les exigences (poids, prix) sont seulement dans le téléphone. REFUSÉ : un fond derrière les tâches (« je suis pas fan de ce carré »). `Ajouter(clé, texte, détail, échéance)` : l'échéance en heures du jeu, le jour s'écrit tout seul.
 - Branché : séances de compétences (`EducationCheval` : lieu + « … • • • »), `SeanceCorde`, `SeanceDesensibilisation`, `SeanceTroupeau` (« Aller à la carrière », puis le but), rodéo (« Rester sur le cheval », `Cheval`, `ChevalCompetences`).
 
 ## La roue d'actions : SUPPRIMÉE (2026-11-14)

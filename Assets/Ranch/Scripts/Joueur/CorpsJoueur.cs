@@ -111,6 +111,8 @@ namespace Ranch
         // Écart (degrés) entre le regard et le corps : 0 = le corps fait face au regard.
         public float EcartCorpsRegard => Mathf.DeltaAngle(lacetCorps, transform.eulerAngles.y);
         public bool EnVirage => enVirage;
+        // Un écran où sa main compte (MenuMise : l'argent qu'il montre) : son corps reste visible pendant qu'il est ouvert.
+        public bool VisibleMalgreMenu { get; set; }
 
         // Le corps tout de suite face au regard (après une téléportation : lit, chargement, cinématique).
         public void AlignerCorps()
@@ -445,7 +447,7 @@ namespace Ranch
         // La main posée à plat : la paume vers « paume », les doigts vers « doigts » (redressés pour être perpendiculaires à la paume). La paume, dans le
         // repère de la main : doigts × pouce pour la main droite, l'inverse pour la gauche. (Le repli des doigts de la pose de repos ne la donne PAS : essayé le
         // 2026-10-28, la main était à l'envers, vu par Benjamin.)
-        static void OrienterPaume(Transform main, Transform doigt, Transform pouce, bool gauche, Vector3 doigts, Vector3 paume, float poids)
+        public static void OrienterPaume(Transform main, Transform doigt, Transform pouce, bool gauche, Vector3 doigts, Vector3 paume, float poids)
         {
             if (!main || !doigt || !pouce) return;
             Vector3 dL = main.InverseTransformDirection(doigt.position - main.position);
@@ -679,7 +681,7 @@ namespace Ranch
             // Caché à cheval, au volant, assis, et pendant un mini-jeu (Benjamin, 2026-10-26 : « pendant les mini-jeux, le joueur n'a pas
             // besoin de voir son corps ni ses mains » : le corps visible, c'est pour le gameplay de base).
             // (2026-12-20) en selle, il se voit (CorpsJoueurSelle) ; caché seulement le temps de monter et de descendre
-            bool cache = mains && ((mains.Monture && !EnSelle) || mains.Vehicule || mains.Siege || mains.MiniJeuEnCours);
+            bool cache = mains && ((mains.Monture && !EnSelle) || mains.Vehicule || mains.Siege || (mains.MiniJeuEnCours && !VisibleMalgreMenu));
             if (cache == visible)
             {
                 visible = !cache;

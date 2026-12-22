@@ -15,7 +15,6 @@ pâturage » ; étapes 2 à 5 = ouvertes.
 Code : `Scripts/Economie/CommandesBetes.cs` (le système, la colonne `PalierCommande`), `Acheteur.LesPaliers` / `Acheteur.Vendre` et
 `UI/MenuBoucher.cs` (la vente), l'appli « Commandes » dans
 `Scripts/UI/EcranTelephone.cs` (les cartes des œufs et des bêtes ensemble). Réglages : `ReglagesRanch` > « Commandes de bêtes ».
-Essai : `Editor/Outils/EssaiCommandesBetes.cs`.
 
 ## Ce que Benjamin a validé (2026-12-07)
 

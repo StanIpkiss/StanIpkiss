@@ -24,6 +24,30 @@ namespace Ranch
             TelephoneJoueur.DeclarerContacts(30, NegociationCommercant.AjouterContacts);
         }
 
+        // La sauvegarde (avec les contrats) : ce qu'ils ont écrit, et ce qu'on a répondu.
+        [System.Serializable]
+        class Sauve { public int numero; public List<string> envoyes, oui, non; }
+
+        public static string Sauver()
+        {
+            var s = new Sauve { numero = numero, envoyes = envoyes, oui = new List<string>(), non = new List<string>() };
+            foreach (var r in reponses) (r.Value ? s.oui : s.non).Add(r.Key);
+            return JsonUtility.ToJson(s);
+        }
+
+        public static void Restaurer(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return;
+            var s = JsonUtility.FromJson<Sauve>(json);
+            numero = s.numero;
+            envoyes.Clear();
+            reponses.Clear();
+            if (s.envoyes != null) envoyes.AddRange(s.envoyes);
+            if (s.oui != null) foreach (var c in s.oui) reponses[c] = true;
+            if (s.non != null) foreach (var c in s.non) reponses[c] = false;
+            TelephoneJoueur.MessageChange();
+        }
+
         static string NomDe(string cle) => cle.Split('|')[1];
 
         public static string Envoyer(NegociationCommercant qui, string sorte, int nombre = 0, int avant = 0, int prix = 0, int prixAvant = 0)
@@ -67,6 +91,12 @@ namespace Ranch
                     break;
                 case "moins":
                     bulles.Add(Langue.T($"C'est dur en ce moment. Cette fois, je peux n'en prendre que {v[4]} au lieu de {v[5]} ?"));
+                    break;
+                case "plusvaches":
+                    bulles.Add(Langue.T($"Cette fois, il me faut {v[4]} vaches au lieu de {v[5]}. Je te paye {Negociation.Dollars(prix)} la vache au lieu de {Negociation.Dollars(prixAvant)}. Tu peux ?"));
+                    break;
+                case "moinsvaches":
+                    bulles.Add(Langue.T($"C'est dur en ce moment. Pour les vaches, je peux n'en prendre que {v[4]} au lieu de {v[5]} cette fois ?"));
                     break;
                 case "retard":
                     bulles.Add(Langue.T("Je n'ai pas eu mes bêtes. Ne me laisse pas tomber, sinon on arrête le contrat."));

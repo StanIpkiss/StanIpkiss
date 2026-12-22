@@ -46,8 +46,8 @@ commerçants ». Décisions : `GameDesign.md` § 8. La négociation, les prix et
 **Trajets** (« des détours trop énormes ») : le camion fait demi-tour juste après chez Sam (114 m au lieu de 193) ; l'employé de la barrière est du côté du
 portillon (19 m au lieu de 31). `MainPnj.Aller` écrit « DÉTOUR de … » dans le journal, avec ses points, quand un chemin fait 1,4 fois la ligne droite.
 
-**Coincé, il recule** (2026-12-21, « il était bloqué, il ne retournait plus à l'abattoir » : codé, à essayer) : `PiloteTrajet.Manoeuvre`. Une étape
-trop serrée pour son braquage : il la saute ; un mur devant plus d'1 s, ou 14 s sans avancer : il recule de 6 m en braquant et reprend sa route.
+**Coincé, il recule** (2026-12-21, « il était bloqué, il ne retournait plus à l'abattoir » : codé, à essayer) : `PiloteTrajet.Manoeuvre`. Un mur
+devant plus d'1 s, ou perdu sans trouver de manœuvre (2026-12-22, `Vehicules.md` « Jamais en rond ») : il recule de 6 m en braquant et reprend sa route.
 Au bout de 2 min sans arriver : remis à sa place, seulement si le joueur ne regarde pas. Sa position s'écrit dans le journal toutes les 2 s.
 Les clients de Sam arrivent par l'est (12 ; 17,4) : à l'ouest, ils étaient dans son demi-tour.
 

@@ -1,5 +1,4 @@
 using System.Linq;
-using Ranch.Tests;
 using UnityEditor;
 using UnityEngine;
 
@@ -42,26 +41,6 @@ namespace Ranch.Editeur
                 if (poignet) EditorGUILayout.LabelField("Écart poignet droit – prise", $"{Vector3.Distance(poignet.position, prise.PoignetDroit) * 100f:0.0} cm");
                 Repaint();
             }
-
-            string scenario = Scenario(prise);
-            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
-                if (GUILayout.Button(scenario != null ? $"Essai au banc ({scenario})" : "Essai au banc (tous les objets : JoueurObjets)"))
-                    EssaisDansEditeur.Lancer(scenario ?? "JoueurObjets");
-            if (scenario == null)
-                EditorGUILayout.HelpBox("Cet objet n'a pas encore son scénario ciblé (Joueur + nom du script) : demande-le à Claude.", MessageType.Info);
-        }
-
-        // Le scénario ciblé de l'objet : « Joueur » + le nom de son script (JoueurLasso, JoueurSeau…), s'il existe.
-        static string Scenario(PriseEnMain prise)
-        {
-            var noms = TypeCache.GetTypesDerivedFrom<Scenario>().Select(t => t.Name).ToHashSet();
-            foreach (var c in prise.GetComponentsInParent<MonoBehaviour>(true))
-            {
-                if (!c || c is PriseEnMain) continue;
-                for (var type = c.GetType(); type != null && type != typeof(MonoBehaviour); type = type.BaseType)
-                    if (noms.Contains("Joueur" + type.Name)) return "Joueur" + type.Name;
-            }
-            return null;
         }
 
         void OnSceneGUI()

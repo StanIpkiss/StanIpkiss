@@ -1,0 +1,268 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: MiseSurLaTable
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: MiseSurLaTable
+  personnage: {fileID: 0}
+  nomListe: La mise sur le comptoir
+  aideListe: "Avant de n\xE9gocier : le joueur promet des b\xEAtes et pose de l'argent
+    dessus (Sam, sc\xE8ne d'essai)."
+  rubriqueListe: Autres
+  cartes:
+  - id: c1
+    type: 7
+    position: {x: 240, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: mise_etat
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: inconnu
+      suivante: c4
+    - texte: attend
+      suivante: c7
+    - texte: livre
+      suivante: c8
+    - texte: perdue
+      suivante: c11
+    - texte: demain
+      suivante: c13
+    sinon: c4
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c2
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c1
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c3
+    type: 2
+    position: {x: 1000, y: 795.3343}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c4
+    type: 1
+    position: {x: 620, y: 200}
+    qui: {fileID: 0}
+    texte: Salut. Qu'est-ce que je peux faire pour toi ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes \xE0 vendre."
+      suivante: c5
+    - texte: Au revoir.
+      suivante: c3
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c5
+    type: 1
+    position: {x: 1000, y: 200}
+    qui: {fileID: 0}
+    texte: Les Hill me livrent toujours. Toi, je ne te connais pas. Qu'est-ce qui
+      me prouve que tu tiendras parole ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Mon argent, sur ton comptoir.
+      suivante: c6
+    - texte: Je vois. Au revoir.
+      suivante: c3
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c6
+    type: 5
+    position: {x: 1380, y: 266}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: mise_montrer
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c7
+    type: 1
+    position: {x: 620, y: 514}
+    qui: {fileID: 0}
+    texte: "Alors, mes b\xEAtes ? Il m'en manque encore @NegoReste. Ton argent n'a
+      pas boug\xE9."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Elles arrivent.
+      suivante: c3
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c8
+    type: 1
+    position: {x: 620, y: 804}
+    qui: {fileID: 0}
+    texte: "Elles sont toutes l\xE0. Tu as tenu parole."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "March\xE9 conclu."
+      suivante: c9
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c9
+    type: 5
+    position: {x: 1000, y: 901.3343}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c10
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: nego_conclure
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c10
+    type: 1
+    position: {x: 1380, y: 859.33527}
+    qui: {fileID: 0}
+    texte: "Voil\xE0 pour tes b\xEAtes. Et reprends ta mise sur le comptoir. Maintenant,
+      on peut n\xE9gocier."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c11
+    type: 1
+    position: {x: 620, y: 1094}
+    qui: {fileID: 0}
+    texte: "Trois jours, et je n'ai pas mes b\xEAtes. Ta mise, je la garde."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "C'\xE9tait le march\xE9."
+      suivante: c12
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c12
+    type: 5
+    position: {x: 1000, y: 1148.003}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: mise_perdue
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c13
+    type: 1
+    position: {x: 620, y: 1384}
+    qui: {fileID: 0}
+    texte: "Tu veux remettre \xE7a ? Reviens demain."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "\xC0 demain."
+      suivante: c3
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 14

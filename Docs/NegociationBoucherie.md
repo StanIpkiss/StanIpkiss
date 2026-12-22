@@ -1,6 +1,6 @@
 # Négocier avec un commerçant
 
-Relu le 2026-12-22 (le supermarché et ses commandes en gros, 3 jours, boutons jamais grisés faute de bêtes : codés, pas vus en jeu ; commandes de Sam : vaches, taureaux, poids, codées, à essayer ; les bêtes de Sam se livrent au grand abattoir : `Abattoir.md`, à essayer) ; 2026-12-20 (décharger une par une, Sam tient la barrière : codés, à essayer) ; 2026-12-18 (marchander et la vitrine, codés, pas vus en jeu) ; 2026-12-17 (abattoir et supermarché dans la scène d'essai, codés, à essayer ; poids minimum à chaque livraison et grosse commande, codés, à essayer ; Sam prend la bête de son problème, à essayer) ; 2026-12-16 (écran et règles essayés en jeu par Benjamin : « c'est intéressant », le design de l'écran ne lui plaît pas mais reste pour le prototype ; la livraison
+Relu le 2026-12-22 (la mise sur le comptoir de Sam, codée, l'écran et les gestes essayés ; le supermarché et ses commandes en gros, 3 jours : VALIDÉS par Benjamin, « c'est bon, j'avais testé, c'est good » ; commandes de Sam : vaches, taureaux, poids, codées, à essayer ; les bêtes de Sam se livrent au grand abattoir : `Abattoir.md`, à essayer) ; 2026-12-20 (décharger une par une, Sam tient la barrière : codés, à essayer) ; 2026-12-18 (marchander et la vitrine, codés, pas vus en jeu) ; 2026-12-17 (abattoir et supermarché dans la scène d'essai, codés, à essayer ; poids minimum à chaque livraison et grosse commande, codés, à essayer ; Sam prend la bête de son problème, à essayer) ; 2026-12-16 (écran et règles essayés en jeu par Benjamin : « c'est intéressant », le design de l'écran ne lui plaît pas mais reste pour le prototype ; la livraison
 refaite avec le vrai jeu, **pas encore essayée**).
 **Depuis le 2026-12-21, dans la scène de la négociation, Sam n'a plus d'enclos** : on livre à l'abattoir (`Abattoir.md`), qui n'achète plus de bêtes. Ce qui suit sur
 « son enclos » vaut pour la scène de la progression (le supermarché livre aussi à l'abattoir depuis le 2026-12-21).
@@ -9,6 +9,37 @@ La place de cette mécanique dans le jeu (le problème du commerçant d'abord, l
 
 **Une première version a été refusée le même jour** (les parts des Hill, des réponses dans un dialogue : « c'est juste le gameplay en lui-même
 que j'aime pas du tout »). Retirée ; copie dans `Sauvegardes/Negociation-refusee-2026-12-16/`. Ne pas la reproposer.
+
+## Mettre son argent sur la table (2026-12-22, codé, à essayer ; Sam, scène de la négociation)
+
+Benjamin : « on teste la première approche du commerçant : je mets mon argent sur la table ». Remplace, dans cette scène seulement, la bête de 500 kg ci-dessous
+(toujours sur le prefab de Sam et dans la scène de la progression). Pourquoi, et l'autre idée : `GameDesign.md`. Code : `ProblemeMise` (les règles), `MenuMise` (l'écran et la caméra), `MiseSurComptoir` (les liasses et les gestes).
+
+| Promesse (3 jours, 500 kg par bête, à l'abattoir) | Mise | Réussi, il le voit comme |
+|---|---|---|
+| 2 bêtes | 500 $ | il s'en fiche, mais il négocie |
+| 4 bêtes | 1 000 $ | il te teste |
+| 6 bêtes | 1 500 $ | client |
+
+- Chiffres validés pour l'essai (« ils sont bons ») ; **une fois la mécanique validée en jeu, les vérifier dans le Google Sheet**. Réglages : `promesses`, sur Sam dans la scène.
+- **REFUSÉ (2026-12-22) : choisir la somme dans le dialogue** : « je suis vraiment pas fan du menu dialogue… c'est pas du tout agréable… il n'y a rien ». Demandé : « que la caméra se mette
+  correctement sur le comptoir », « qu'il montre de l'argent », « un menu qui montre choisir X somme », « faut que ça soit sympa ».
+- **L'écran** (`MenuMise`, codé, à essayer) : « Mon argent, sur ton comptoir. » ferme le dialogue. John vient devant le comptoir ; l'image garde le visage de Sam en haut, le comptoir en bas.
+  Trois sommes : pour combien de bêtes, combien il en aura dans 3 jours (vert / rouge), ce que Sam pensera de lui. La somme choisie est dans la main de John (une liasse par 500 $ ; il
+  retourne à sa poche pour changer), Sam réagit (`reaction` de chaque promesse). « Poser l'argent » : les cartes s'en vont, John pose la pile sur le comptoir, Sam fait un pas, la ramasse et l'empoche, puis le jeu reprend.
+  Essai de Benjamin (2026-12-22) : « plutôt pas mal », puis **gestes validés (« niquel »)** après deux corrections : la paume « retournée vers soi » (en posant, elle regarde maintenant le comptoir, l'argent dessous) et
+  « une fois que l'argent est posé, il faudrait qu'il la récupère » (avant, il restait sur le comptoir jusqu'au bout).
+  Pas assez d'argent : la somme est grisée. [E], Échap, Partir : il range son argent.
+- **Sam n'est pas à son comptoir** : face à face, debout ; il prend l'argent dans la main de John et l'empoche.
+- Un menu cache d'habitude le corps du joueur ; ici non (`CorpsJoueur.VisibleMalgreMenu`).
+- **Réussi** : les bêtes sont payées comme une vente, puis Sam remet les liasses sur le comptoir et John les reprend : [E] en les regardant.
+- **Raté** : « on perd juste les sous et après on peut refaire » (dès le lendemain) ; la fidélité ne baisse pas, les bêtes restent au joueur. Sam garde les liasses, et le dit à la conversation suivante.
+- Dialogue à part, créé s'il manque puis à Benjamin : Ranch > Dialogues, Systèmes, « La mise sur le comptoir » (`mise_etat`, `mise_montrer`, `mise_perdue`).
+- **Sauvé** depuis le 2026-12-22 : voir « Sauvegarde », à la fin.
+- « Ton argent n'a pas bougé » (il attend ses bêtes) : phrase gardée par Benjamin (2026-12-22), même si l'argent est dans la poche de Sam.
+- **Étape par étape** (`FenetreEtapes`, `EssaiNegociation.EssaiMise`) : un bouton par moment (rencontre, montrer, debout, pas assez d'argent, il attend, livrer, réussi, il négocie, échoué, le même jour, le lendemain), pour 2, 4 ou 6 bêtes. Codé, à essayer.
+- Essai : « Livrer à l'abattoir » > JE METS MON ARGENT SUR LA TABLE (la première étape) : John au comptoir, 1 500 $, et le troupeau d'un seul pâturage (5 bêtes assez lourdes, 1 de 350 kg, 2 veaux) ; les bêtes
+  des deux grands pâturages sont retirées pour cet essai. Le bouton « La première bête de Sam » est retiré de la fenêtre.
 
 ## Son problème d'abord (la porte d'entrée, 2026-12-16)
 
@@ -84,7 +115,7 @@ et un symbole suffisent ») ; `VitrineBoucherie` (dans sa boutique, contre le mu
   repartent sans livrer (« ils finissent par repartir ») et ne reviennent qu'à leur prochain jour ; eux au quai, tu attends ; chacun
   ses bêtes, jamais comptées ensemble ; le camion fait une tournée à la fois. À essayer. Tes places vides quand leurs caisses arrivent (rien de toi derrière, aucune vente promise, pas de contrat) : Sam y met lui-même ce qu'ils
   ont en trop. Toutes prises : « Les Hill m'ont livré. Je n'ai besoin de rien », jusqu'à ce qu'une se vide. À essayer.
-- Clients au bout de la rue : **provisoire** pour le proto. Rien n'est sauvé.
+- Clients au bout de la rue : **provisoire** pour le proto. Eux ne sont pas sauvés.
 - **Leur déchargement** (2026-12-21, Benjamin : « il faudrait qu'elle descende et qu'elle fasse baisser la remorque ») : en reculant, ils regardent derrière et s'arrêtent ; le passager descend, va à
   l'arrière, baisse la rampe à la main, les bêtes sortent une par une jusque dans l'enclos, il referme et remonte. Le joueur les bloque : `Agacement.md`. Leur homme à terre ou la place toujours prise
   (`patience` 90 s) : ils repartent sans livrer. À terre après le déchargement : le chauffeur referme. Leur remorque (`Remorque.AUnPnj`) : le joueur ne peut ni l'ouvrir, ni la décrocher, ni en faire
@@ -138,7 +169,7 @@ prix proposés par Claude, **pas encore validés** :
   pancarte OUVERT / FERMÉ (scène d'essai : Sam et le supermarché) ; ses bêtes livrées, la mission dit « fermé jusqu'à 06:00 ». À essayer.
 - **Livrer** : compté par sexe (une vache de trop ne remplace pas un taureau) ; une bête d'un sexe pas demandé : croix rouge « Taureau » ou « Vache ».
 - **Délai loupé** : rien n'est payé, « Livraison ratée : la fidélité de Sam Miller baisse » en rouge.
-- **Essayer** : « Livrer à l'abattoir » > SAM ME FAIT UNE COMMANDE, puis un bouton par commande. Pas sauvegardé (comme le reste de la négociation).
+- **Essayer** : « Livrer à l'abattoir » > SAM ME FAIT UNE COMMANDE, puis un bouton par commande. Acceptée, elle est sauvée (« Sauvegarde », à la fin).
 
 ## Les commerçants, un par un (2026-12-21) : d'abord un tableau, on code après
 
@@ -160,7 +191,7 @@ pas ce que c'est son problème qu'on peut résoudre » : refusé.
 
 - **Sam garde sa commande « pour demain »**, payée un peu plus (+200 $ par bête) : « ça peut être intéressant ». Le reste : 3 jours.
 
-**Validé sur le papier** (Benjamin, 2026-12-21 : « les tableaux, ouais, ils me vont »), puis « nickel, ça me va » pour la moitié et les trois quarts ; **codé le 2026-12-21, à essayer** :
+**Validé sur le papier** (Benjamin, 2026-12-21 : « les tableaux, ouais, ils me vont »), puis « nickel, ça me va » pour la moitié et les trois quarts ; **codé le 2026-12-21, VALIDÉ le 2026-12-22** (« c'est bon, j'avais testé, c'est good ») :
 - Sa spécialité : la quantité. N'importe quel sexe, 500 kg, 3 jours pour livrer (décidé) (en plusieurs voyages si on veut).
 - Commandes : l'habituelle (10 au moins, prix de Sam) ; la promotion (14 au moins, +100 $ par bête) ; le rayon vide (10, +150 $). 3 jours pour les trois.
 - **REFUSÉ : une promotion qui demande tout le troupeau** : « ça me semble beaucoup quand même. Il faudrait quand même qu'il ait du stock ».
@@ -170,8 +201,8 @@ pas ce que c'est son problème qu'on peut résoudre » : refusé.
   On peut en promettre moins, jusqu'à son minimum : il enlève 5 $ par bête pour chaque bête en moins (`moinsParBeteEnMoins`, **choix de Claude, à valider**).
 - **Deux commerçants servis au même abattoir** : les bêtes comptent pour les deux, le plus pressé est servi d'abord.
 - **[Proposé, pas encore discuté]** Négocier : plus on lui en promet, mieux il paye chacune.
-- **[Codé, à essayer]** Livrer au grand abattoir comme pour Sam ; le camion lui apporte des palettes ; son grand rayon se partage entre les Hill et le joueur.
-- **Son problème, codé, à essayer** (`ProblemeNombreImpose`) : les Hill lui livrent 4 bêtes, pas une de plus ; le joueur lui en livre 6 (500 kg, 3 jours, à l'abattoir), **payées au prix normal**
+- Livrer au grand abattoir comme pour Sam ; le camion lui apporte des palettes ; son grand rayon se partage entre les Hill et le joueur.
+- **Son problème** (`ProblemeNombreImpose`) : les Hill lui livrent 4 bêtes, pas une de plus ; le joueur lui en livre 6 (500 kg, 3 jours, à l'abattoir), **payées au prix normal**
   (décidé par Benjamin le 2026-12-21 : « il faut pas que ça soit gratuit… ça coûte trop cher » ; 1 000 $ pièce). Payées : il négocie. Délai loupé : il en reparle. Sa conversation est un graphe à part
   (`SupermarcheProbleme`, Ranch > Dialogues, Systèmes), qui remplace la sienne tant que rien n'est promis ni réglé.
 - Délai loupé : comme Sam (rien n'est payé, la fidélité baisse).
@@ -267,6 +298,9 @@ Benjamin : « quand on a fidélisé un client, ça n'a plus de sens de négocier
    livraison est un objectif ordinaire, payée à la livraison ; la suivante ne s'ouvre qu'une fois le jour de la précédente passé.
 3. **Il écrit au téléphone** à la 2e livraison, puis toutes les 2 ou 3 : environ 40 % de bêtes en plus, payées 100 à 200 $ de plus pièce (toute la
    livraison), ou 40 % en moins. « Accepter » / « Refuser » dans la conversation ; sans réponse, rien ne change. Dire oui à « moins » : +½.
+   **Décidé (2026-12-22)** : « on part sur des vaches et des taureaux fixés à la signature » : tant de vaches et tant de taureaux par semaine, chacun son poids et son prix (le taureau +600 $), les mêmes chaque semaine, répartis sur les livraisons ; jamais de taureau demandé à qui n'en a pas ; le supermarché reste sur « des bêtes » en grande quantité. Pas retenu : une demande qui change à chaque livraison (on ne peut plus prévoir son élevage).
+   **Codé (2026-12-22), à essayer**, Sam seul (`ChoisirLesTaureaux`, `LaLivraison`) : la part de taureaux suit SON troupeau (2 taureaux sur 10 bêtes : 2 par semaine sur 10 ; que des taureaux : que des taureaux), et le joueur peut en échanger un contre une vache, dans un sens ou dans l'autre. Vache 500 kg, taureau 600 kg. Quand Sam écrit pour changer une livraison, ce sont les vaches qui changent. Un contrat déjà signé avant reste en « bêtes ».
+   Feuille à signer (`MenuContrat`) : une ligne vaches, une ligne taureaux, chacune ses − / + ; sous le prix de la vache, celui du taureau.
 4. **La fidélité** ne baisse que si une livraison manque (−1, il écrit) ; à l'heure +½, contrat signé +1. Sous « fidèle » : contrat rompu, il écrit.
 
 **Son prix maximum** (« il faut qu'il dise le max pour qu'on puisse négocier ») : un prix au-dessus, il donne son chiffre, et la feuille le garde
@@ -288,7 +322,7 @@ l'attend, déjà signée par le client. **Le joueur trace sa signature lui-même
 
 Une semaine = environ 80 min réelles (un jour : 11 à 12 min du réveil à minuit). Sous contrat : pas d'autre vente avec lui, ni de grosse commande.
 Essai : « TOUT LANCER : le contrat d'un client fidèle » (Sam fidèle, l'écran ouvert).
-**Pas sauvé** (comme toute la négociation). Plus tard, idées de Benjamin : automatiser les livraisons ; les Hill.
+**Sauvé** depuis le 2026-12-22 (« Sauvegarde », à la fin). Plus tard, idées de Benjamin : automatiser les livraisons ; les Hill.
 
 ## Le code
 
@@ -398,10 +432,17 @@ le poids dans la colonne (`Bovin.NomEtPoids`). Proposé, pas décidé : le nom d
 
 ## Pas encore
 
-- **Rien n'est sauvé** (prototype ; dit à Benjamin) : problème réglé, fidélité, demande en cours et vente à livrer à sauver quand ça ira dans la vraie partie.
+- **Sauvegarde** : voir la fin de cette fiche.
 - Pas relié à la renommée ni aux Hill.
 - Le van prend 2 bêtes : une demande de 6-7 bêtes (fidèle) = 3 ou 4 voyages. Mesuré le 2026-12-16 : 4 bêtes en 206 s. **À l'essai
   (2026-12-17)** : remorques de 4, 8 et 12 places garées à l'ouest du pick-up, à accrocher en reculant ; fenêtre « Négocier : en direct » : un
   bouton par taille (l'accroche tout de suite, l'autre retourne à sa place), et « La remplir tout de suite » (`EssaiNegociation.ChangerRemorque`, `RemplirRemorque`). Prix et vente : à décider.
 - Son enclos dans l'essai : 14 × 10 m, 12 places (le prefab `EnclosVente` n'en a que 5 : à agrandir pour la vraie partie). On ne promet pas plus
   de bêtes que son enclos n'a de places.
+
+## Sauvegarde (2026-12-22, codée, à essayer)
+
+Benjamin : « il faut qu'on sauvegarde les contrats, c'est très important ». `SauvegardeNegociation.cs`, dans `Sauvegarde.Partie.negociations` (vide : partie d'avant, rien ne change). Chaque commerçant est retrouvé par le nom de son objet.
+
+- **Sauvé** : le contrat et ses livraisons finies (jour, bêtes, payé, faite ou manquée), la vente à livrer (et ce que l'abattoir a déjà reçu), la fidélité, le jour avant lequel il ne négocie plus, son problème (accepté, réglé ; la mise : où est l'argent), ce qu'il a écrit au téléphone et les réponses.
+- **Pas sauvé** : une négociation pas finie, ou un contrat d'accord mais pas encore signé (on recommence) ; sa vitrine, sa réserve et la tournée du camion.

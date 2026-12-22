@@ -9,7 +9,8 @@ namespace Ranch
     //  - ensuite chaque livraison s'ouvre toute seule (l'objectif), sans écran ; la suivante n'ouvre qu'après le jour de la précédente ;
     //  - toutes les 2 ou 3 livraisons il ÉCRIT au téléphone : plus de bêtes, mieux payées, ou moins ; on accepte ou on refuse ;
     //  - livrée à l'heure, la fidélité monte un peu ; en retard, elle descend ; plus fidèle : le contrat s'arrête. Rien d'autre ne la baisse.
-    // PAS ENCORE SAUVÉ (comme toute la négociation, dit à Benjamin).
+    //  - chaque livraison finie est notée (LivraisonFinie : faite ou manquée, payée combien) : l'appli Contrats du téléphone.
+    // Sauvé : SauvegardeNegociation (2026-12-22).
     public partial class NegociationCommercant
     {
         [Header("Le contrat (une fois fidèle)")]
@@ -24,9 +25,22 @@ namespace Ranch
         [Tooltip("Il en veut plus : ce qu'il paye en plus ($ par bête, toute la livraison), de X à Y.")]
         [SerializeField] Vector2Int plusPayeSiPlus = new Vector2Int(100, 200);
 
+        [Tooltip("Le poids minimum (kg) d'un taureau du contrat (une vache : son poids habituel).")]
+        [Min(0f)] [SerializeField] float poidsTaureauContrat = 600f;
+
         // Les jours de livraison (0 = lundi), selon le nombre de livraisons par semaine.
         static readonly int[][] JoursDeLivraison = { new[] { 4 }, new[] { 1, 4 }, new[] { 0, 2, 4 } };
 
+        [System.Serializable]
+        public class LivraisonFinie
+        {
+            public bool sexes;
+            public int taureaux;            // (parmi « betes »)
+            public int jour, betes, paye;   // le jour où elle était attendue (jour du jeu), les bêtes, les $ reçus
+            public bool faite;              // faux : manquée
+        }
+
+        [System.Serializable]
         public class ContratSigne
         {
             public int prix, parSemaine, livraisons;
@@ -34,7 +48,13 @@ namespace Ranch
             public int dernierJour;          // le jour de la dernière livraison ouverte
             public float ouvre;              // la suivante ne s'ouvre pas avant (heure absolue du jeu)
             public int faites, avantDemande; // livraisons faites ; livraisons à ouvrir avant qu'il écrive
-            public int Total => prix * parSemaine;
+            public List<LivraisonFinie> livraisonsFinies = new List<LivraisonFinie>();
+            // (2026-12-22, Benjamin : « des vaches et des taureaux fixés à la signature ») « sexes » faux : des bêtes quelconques (supermarché, abattoir).
+            // « prix » : par vache (ou par taureau s'il ne veut que ça) ; un taureau vaut « plusTaureau » de plus.
+            public bool sexes;
+            public int taureaux, poidsTaureau, plusTaureau;
+            public int Total => prix * parSemaine + plusTaureau * taureaux;
+            public Negociation.Offre ParSemaine => new Negociation.Offre { prix = prix, nombre = parSemaine, poids = Mathf.RoundToInt(poidsMin), sexes = sexes, taureaux = taureaux, poidsTaureau = poidsTaureau, plusTaureau = plusTaureau };
         }
 
         // Ce qu'il demande de changer à la livraison en cours (sans réponse : elle ne change pas).
@@ -73,11 +93,27 @@ namespace Ranch
                 delai = Mathf.Min(1, reglesContrat.delais.Length - 1),
                 poids = Mathf.RoundToInt(poidsMin),
             };
+            ChoisirLesTaureaux(ref demande);
             EnCours = demandes[2] = new Negociation(reglesContrat, h, b, demande, Mathf.RoundToInt(Random.Range(m.x, m.y + 1) / 10f) * 10, true, AccrocheContrat(b), poidsMin, false, true);
             DevaitLivrer = false;
             DemandeFaite?.Invoke(this);
             Noter($"LE CONTRAT : {EnCours.Resume}");
             return EnCours;
+        }
+
+        // Tant de vaches et tant de taureaux par semaine : comme son troupeau est fait (il n'impose pas une composition), aucun taureau à qui n'en a pas.
+        void ChoisirLesTaureaux(ref Negociation.Offre o)
+        {
+            if (!Commandes || !Commandes.ParSexe) return;
+            int vaches = 0, taureaux = 0;
+            foreach (var b in Bovin.Toutes)
+                if (AuJoueur(b)) { if (b.SexeBete == Bovin.Sexe.Taureau) taureaux++; else vaches++; }
+            o.sexes = true;
+            o.poidsTaureau = Mathf.RoundToInt(poidsTaureauContrat);
+            o.taureaux = taureaux == 0 ? 0 : vaches == 0 ? o.nombre : Mathf.Clamp(Mathf.RoundToInt(o.nombre * taureaux / (float)(vaches + taureaux)), 1, o.nombre - 1);
+            // (que des taureaux : le prix est celui d'un taureau)
+            if (o.taureaux == o.nombre) o.prix += Commandes.PlusParTaureau;
+            else o.plusTaureau = Commandes.PlusParTaureau;
         }
 
         // La dernière négociation vient de finir.
@@ -106,11 +142,12 @@ namespace Ranch
             Contrat = new ContratSigne
             {
                 prix = n.Conclu.prix, parSemaine = n.Conclu.nombre, livraisons = reglesContrat.delais[n.Conclu.delai], poidsMin = n.PoidsMin,
+                sexes = n.Conclu.sexes, taureaux = n.Conclu.taureaux, poidsTaureau = n.Conclu.poidsTaureau, plusTaureau = n.Conclu.plusTaureau,
                 dernierJour = Temps.JourActuel + 1, avantDemande = 1,   // (pas de livraison avant après-demain)
             };
             AEteSousContrat = true;
             demandePlus = true;
-            Noter($"CONTRAT SIGNÉ : {Contrat.parSemaine} bêtes par semaine d'au moins {Contrat.poidsMin:0} kg à {Contrat.prix} $, en {Contrat.livraisons} livraison(s) ({Contrat.Total} $ par semaine)");
+            Noter($"CONTRAT SIGNÉ : {(Contrat.sexes ? CommandesCommercant.Betes(Contrat.ParSemaine, true) : $"{Contrat.parSemaine} bêtes d'au moins {Contrat.poidsMin:0} kg")} par semaine à {Contrat.prix} $, en {Contrat.livraisons} livraison(s) ({Contrat.Total} $ par semaine)");
             OuvrirLivraison();
             VenteConclue?.Invoke(this);
             return true;
@@ -128,6 +165,15 @@ namespace Ranch
         public static int Part(int parSemaine, int livraisons, int rang) => parSemaine * (rang + 1) / livraisons - parSemaine * rang / livraisons;
         public static int PartMax(int parSemaine, int livraisons) => (parSemaine + livraisons - 1) / livraisons;
 
+        // Les bêtes de la livraison de ce rang : les vaches et les taureaux de la semaine, chacun réparti.
+        public static Negociation.Offre LaLivraison(Negociation.Offre semaine, int livraisons, int rang)
+        {
+            int n = Part(semaine.nombre, livraisons, rang);
+            if (semaine.sexes) semaine.taureaux = semaine.Vaches == 0 ? n : Mathf.Min(n, Part(semaine.taureaux, livraisons, rang));
+            semaine.nombre = n;
+            return semaine;
+        }
+
         void OuvrirLivraison()
         {
             var jours = JoursDeLivraison[Mathf.Clamp(Contrat.livraisons, 1, 3) - 1];
@@ -136,7 +182,7 @@ namespace Ranch
             Contrat.dernierJour = jour;
             ALivrer = new Vente
             {
-                offre = new Negociation.Offre { prix = Contrat.prix, nombre = Part(Contrat.parSemaine, jours.Length, rang) },
+                offre = LaLivraison(Contrat.ParSemaine, jours.Length, rang),
                 poidsMin = Contrat.poidsMin, echeance = jour * 24f + heureLimite, duContrat = true,
             };
             Contrat.ouvre = ALivrer.echeance;
@@ -149,14 +195,16 @@ namespace Ranch
         void Ecrire()
         {
             Contrat.avantDemande = Random.Range(livraisonsEntreDemandes.x, livraisonsEntreDemandes.y + 1) - 1;
-            int avant = ALivrer.offre.nombre, change = Mathf.Max(1, Mathf.RoundToInt(avant * 0.4f));
+            // (des vaches et des taureaux : ce sont les vaches qui changent, il parle d'elles)
+            int taureaux = ALivrer.offre.sexes && ALivrer.offre.Vaches > 0 ? ALivrer.offre.taureaux : 0;
+            int avant = ALivrer.offre.nombre - taureaux, change = Mathf.Max(1, Mathf.RoundToInt(avant * 0.4f));
             bool plus = demandePlus;
             demandePlus = Random.value < 0.5f;
-            int nombre = plus ? Mathf.Min(avant + change, PlacesEnclos) : avant - change;
+            int nombre = plus ? Mathf.Min(avant + change, PlacesEnclos - taureaux) : avant - change;
             if (nombre == avant || nombre < 1) return;
             int prix = Contrat.prix + (plus ? Mathf.RoundToInt(Random.Range(plusPayeSiPlus.x, plusPayeSiPlus.y + 1) / 10f) * 10 : 0);
-            Demande = new Changement { nombre = nombre, prix = prix, Plus = plus, vente = ALivrer };
-            Demande.cle = MessagesContrat.Envoyer(this, plus ? "plus" : "moins", nombre, avant, prix, Contrat.prix);
+            Demande = new Changement { nombre = nombre + taureaux, prix = prix, Plus = plus, vente = ALivrer };
+            Demande.cle = MessagesContrat.Envoyer(this, (plus ? "plus" : "moins") + (taureaux > 0 ? "vaches" : ""), nombre, avant, prix, Contrat.prix);
             Noter($"il écrit : {nombre} bêtes au lieu de {avant}, à {prix} $ (d'habitude {Contrat.prix} $)");
         }
 
@@ -170,6 +218,7 @@ namespace Ranch
             MessagesContrat.NoterReponse(d.cle, oui);
             Noter($"le joueur {(oui ? "accepte" : "refuse")} le changement ({d.nombre} bêtes à {d.prix} $)");
             if (!oui) return;
+            if (ALivrer.offre.sexes && ALivrer.offre.Vaches == 0) ALivrer.offre.taureaux = d.nombre;   // (que des taureaux)
             ALivrer.offre.nombre = d.nombre;
             ALivrer.offre.prix = d.prix;
             objectif = null;   // (l'objectif se réécrit)
@@ -178,15 +227,20 @@ namespace Ranch
 
         // ───── La livraison du contrat est finie ─────
 
-        void LivraisonFaite()
+        void NoterLivraison(Vente v, bool faite) => Contrat.livraisonsFinies.Add(new LivraisonFinie
+            { jour = Mathf.FloorToInt(v.echeance / 24f), betes = v.offre.nombre, sexes = v.offre.sexes, taureaux = v.offre.taureaux, paye = faite ? v.offre.Total : 0, faite = faite });
+
+        void LivraisonFaite(Vente v)
         {
+            NoterLivraison(v, true);
             DevaitLivrer = false;
             Contrat.faites++;
             Changer(gainContrat, "livraison du contrat à l'heure");
         }
 
-        void LivraisonManquee()
+        void LivraisonManquee(Vente v)
         {
+            NoterLivraison(v, false);
             if (Niveau >= pourPasser.Length)
             {
                 MessagesContrat.Envoyer(this, "retard");

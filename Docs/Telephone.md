@@ -1,6 +1,6 @@
 # Le téléphone de John
 
-Relu le 2026-12-16 (plus d'employés de boutique ni de commerces sur la carte) ; 2026-12-10 (appli Commandes : une offre d'œufs ou de bêtes affiche « Livrer avant 09:00 », son heure de livraison FIXÉE
+Relu le 2026-12-22 (appli Contrats, tâches par catégorie) ; 2026-12-16 (plus d'employés de boutique ni de commerces sur la carte) ; 2026-12-10 (appli Commandes : une offre d'œufs ou de bêtes affiche « Livrer avant 09:00 », son heure de livraison FIXÉE
 dès l'offre (« il faut une heure fixe »), au lieu de « Livrer en 2 h » ; le compte « Livrer 4/9 œufs » est dans l'OBJECTIF à l'écran, pas sur
 la carte (Benjamin : « l'objectif à l'écran, pas ailleurs », voir Commandes.md) ; les chevaux gardent
 « Livrer en N jours » ; sur une carte, ce qu'il veut prend toute la largeur, sur deux lignes si besoin, plus coupé
@@ -20,6 +20,22 @@ compile ; pas vu en jeu.
 - Pas de commande de clan imposée, pas encore de jauges. Le déroulé du tutoriel n'est pas touché.
 - Première version (le même jour, remplacée) : un appel vocal à 19 h le premier soir, avec sonnerie et décroché. Son dialogue
   `StanleyAppel.asset` n'est plus utilisé (laissé tel quel, à supprimer si on veut).
+
+## L'appli Contrats (2026-12-22, rendu validé : « nickel » ; la sauvegarde reste à essayer)
+
+- **Demandé** (Benjamin) : « une icône avec tous nos contrats » ; « pour l'instant, on pourrait juste consulter » : « quel jour on livre, le nombre de bêtes », « les chiffres et les jours ». Répondre au client reste dans Contacts. Le PC viendra après (ses stats, « plein d'autres choses »).
+- **Interface validée** (Benjamin, 2026-12-22) : « j'aime beaucoup l'idée 1. Je trouve ça intéressant d'ajouter les têtes » ; « on peut faire ça, c'est vraiment sympa ». Maquette : https://claude.ai/artifact/HaRFQK3ASokRoJYtJHiCtB (« Idée 1 »).
+  - **La semaine** : sept colonnes, la tête de chaque commerçant sur ses jours de livraison ; coche verte = livré, croix rouge = manqué. Un clic sur un jour : dessous, qui on livre et combien de bêtes. Plus rien à livrer cette semaine (ni rien aujourd'hui) : la semaine suivante (« Lundi prochain »).
+  - **Un clic sur un commerçant** : sa tête en grand, une ligne par sorte de bête (combien par semaine, quel poids au moins, quel prix pièce), et le total par semaine en gros.
+- **Refusé** : trop d'infos (« ça fait trop surchargé, il y a trop d'infos, on sait pas »), une phrase pour ce que le calendrier montre déjà, deux écrans qui répètent la même chose, l'idée 2 (une liste de commerçants).
+- **Aujourd'hui surligné** (2026-12-22 : « il faudrait le jour qui soit surligné, qu'on comprenne quel jour on est ») : en blanc brillant (doré REFUSÉ : « le orange je suis pas fan »), une flèche au-dessus qui pointe dessus (« une flèche qui pointe vers le jour, juste au-dessus »), sa lettre sur une pastille blanche, sa colonne éclaircie, « Aujourd'hui » écrit dessous s'il est choisi. Le contour blanc = le jour choisi. À essayer.
+- **Pas affiché** : ce qu'on a gagné (retiré pour épurer ; chaque livraison payée est quand même notée et sauvée, `ContratSigne.livraisonsFinies`, pour le PC).
+- **Survol** (Benjamin, 2026-12-22 : « on n'arrive pas à voir ce qui est interagissable ») : sur tous les boutons du téléphone, un contour blanc et un voile clair, les petits grossissent un peu (`EclaireAuSurvol`, à essayer) ; les lignes des commerçants ont un fond.
+- **Vaches et taureaux** (Benjamin, 2026-12-22 : « on part sur des vaches et des taureaux fixés à la signature ») : voir `NegociationBoucherie.md` « Le contrat ». Dans l'appli : « 4 vaches, 1 taureau » sur le jour, une ligne par sorte dans le contrat ; « j'aimerais voir comment ça rend sur le contrat ».
+- **Ouvert** : une vente négociée une seule fois (sans contrat) n'y est pas ; à trancher.
+- **Sauvé** : « il faut qu'on sauvegarde les contrats, c'est très important » : `SauvegardeNegociation.cs`, voir `NegociationBoucherie.md` « Sauvegarde ».
+- **Code** : `EcranTelephoneContrats.cs` (suite de `EcranTelephone`) ; les jours viennent de `NegociationCommercant.CeJour`. Les têtes : `Resources/Telephone/Portraits/<nom>.png`, le vrai visage du PNJ dans un rond, faites par l'éditeur (`PortraitsCommercants`) : celles qui manquent toutes seules à l'ouverture d'Unity, toutes avec l'outil « Refaire les photos des commerçants » ; sans photo, un rond et sa lettre.
+- **Essai** : fenêtre des outils, « TOUT LANCER : les contrats dans le téléphone » (à supprimer une fois validé, avec `EssaiAppliContrats`, `EssaiSousContrat`, `EssaiContrats`).
 
 ## Les classes
 
@@ -41,7 +57,7 @@ compile ; pas vu en jeu.
   silhouette sur fond bleu —, une pastille rouge sur Contacts s'il y a un message non lu), **Tâches** (`Objectifs.Taches` ; 2026-11-18,
   Benjamin : « que le joueur puisse gérer ses tâches comme bon lui semble » : chacune a un **interrupteur** ; allumé (vert), elle est
   **suivie** : écrite à gauche de l'écran et marquée sur la boussole à son lieu ; éteint (gris, texte grisé), seulement dans le
-  téléphone ; un clic sur la ligne bascule ; sauvé, voir `UI.md` « Tâches suivies »), **Contacts** (2026-12-09, Benjamin : « je peux plus cliquer », « catégoriser avec les lettres de l'alphabet », « avec une molette » :
+  téléphone ; un clic sur la ligne bascule ; sauvé, voir `UI.md` « Tâches suivies » ; **depuis le 2026-12-22, une icône par catégorie, puis ses tâches ; des cloches à la place des interrupteurs**, `EcranTelephoneTaches.cs`, à essayer), **Contacts** (2026-12-09, Benjamin : « je peux plus cliquer », « catégoriser avec les lettres de l'alphabet », « avec une molette » :
   en haut « Tous » et les lettres qui ont des contacts, la choisie en bleu ; un clic sur une lettre ne montre que ses contacts ;
   dessous, une liste qui défile à la molette, lignes de 50 px : rond avec la lettre, nom sur une ligne, pastille rouge ; « Tous » :
   chaque lettre en titre au-dessus des siens. Rang et lettre sans l'article ni les accents : « Le motel » sous M, « L'abattoir »

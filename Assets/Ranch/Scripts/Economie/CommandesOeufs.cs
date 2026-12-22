@@ -724,7 +724,7 @@ namespace Ranch
 
         // (2026-12-10, Benjamin : « combien le joueur a d'œufs sur lui / combien il faut », dans l'objectif à l'écran)
         string TexteObjectif(Commande c) =>
-            string.Format(Langue.T("Livrer {3}/{0} œufs : {1}, avant {2}"), c.Reste, Langue.T(c.client), Temps.FormatHeure(c.echeance % 24f), OeufsSurLui());
+            string.Format(Langue.T("Livrer {3}/{0} œufs : {1}"), c.Reste, Langue.T(c.client), Temps.FormatHeure(c.echeance % 24f), OeufsSurLui());
 
         Mains mainsJoueur;
         int OeufsSurLui()
@@ -741,7 +741,7 @@ namespace Ranch
             string texte = TexteObjectif(c);
             if (textesObjectifs.TryGetValue(c.id, out var avant) && avant == texte) return;
             textesObjectifs[c.id] = texte;
-            Objectifs.Ajouter(CleObjectif(c), texte);
+            Objectifs.Ajouter(CleObjectif(c), texte, "", c.echeance);
         }
 
         void PoserCaisse(Commande c)
@@ -749,7 +749,7 @@ namespace Ranch
             if (!OuLivrer(c, out var point, out var regard, out _)) { Noter($"{c.client} : lieu introuvable, pas de caisse"); return; }
             var caisse = PointLivraison.Creer(point, regard, c.id);
             caisses[c.id] = caisse;
-            Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c));
+            Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c), "", c.echeance);
             Objectifs.Placer(CleObjectif(c), caisse.transform);
             Noter($"{c.client} : caisse devant l'entrée en ({point.x:0},{point.z:0})");
             // (2026-12-10, Benjamin : « tu peux annuler la règle d'un colis derrière un bâtiment et devant ; on va retravailler les Hill qui
@@ -804,7 +804,7 @@ namespace Ranch
             c.livres += n;
             instance.Noter($"livré {n} œufs à {c.client} ({c.livres}/{c.quantite})");
             if (c.Reste <= 0) instance.Reussir(c, mains);
-            else Objectifs.Ajouter(CleObjectif(c), instance.TexteObjectif(c));
+            else Objectifs.Ajouter(CleObjectif(c), instance.TexteObjectif(c), "", c.echeance);
             return n;
         }
 

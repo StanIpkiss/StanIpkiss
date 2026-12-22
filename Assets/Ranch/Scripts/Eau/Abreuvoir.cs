@@ -399,6 +399,9 @@ namespace Ranch
         // Elle n'arrive pas à rejoindre sa place (obstacle) : elle passe de l'autre côté du bac.
         public Vector3 ChangerDeCote(Bovin bete)
         {
+            // (2026-12-22) pris dans la clôture : l'autre côté est dehors, elle garde le sien et réessaie
+            bool devant = placesAvant.Contains(bete);
+            if (bete.Paturage && !bete.Paturage.Contient(transform.position + transform.forward * (devant ? -distanceBete : distanceBete), 0.6f)) return PlacePour(bete);
             bool avant = placesAvant.Remove(bete);
             placesArriere.Remove(bete);
             (avant ? placesArriere : placesAvant).Add(bete);

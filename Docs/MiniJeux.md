@@ -13,6 +13,7 @@ la fiche du système indiqué. Relu le 2026-11-01.
 | **Vider le seau** dans un abreuvoir | `Versement` (sur chaque abreuvoir) | seau en main, [E] sur l'abreuvoir | on tient le seau au bord du bac et on l'incline : le jet tombe dans le bac (ce qui tombe à côté est perdu) ; abreuvoir de poules : on ouvre d'abord le bouchon d'un clic | `Eau.md`, `Poulailler.md` |
 | **Fourche à foin** : stock | `Grange` | [E] sur le stock de foin | piquer le tas, déplacer la fourche au-dessus du réceptacle (la brouette garée), clic gauche pour retourner la fourche | `Foin.md` |
 | **Fourche à foin** : fournisseur | `Fournisseur` | [E] sur le tas d'un fournisseur | même geste, vers la camionnette garée là | `Foin.md` |
+| **Dénouer la grosse botte** (à l'essai, scène de la clôture) | `MiniJeuFicelle` (sur `SupportFoin`) | [E] sur la ficelle de la botte neuve | attraper un bout du nœud, clic tenu, et tirer jusqu'à ce qu'il lâche, une seule fois | `Foin.md` |
 | **Ramasser les œufs** | `RamassageOeufs` (sur chaque nid) | panier en main, [E] sur un nid qui a des œufs | dégager la paille d'un clic, porter chaque œuf jusqu'au panier | `Poulailler.md` |
 | **Remplir la mangeoire** | `RemplissageMangeoire` | sac de graines en main, [E] sur la mangeoire | couper le haut du sac en suivant la ligne, puis le pencher au-dessus du bac | `Poulailler.md` |
 | **Laver un cheval** | `LavageCheval` (sur le poste de lavage) | tuyau d'arrosage en main, [E] sur un cheval dans son box | arroser, clic gauche maintenu, chaque partie sale tour à tour ; la caméra tourne autour du cheval | `Lavage.md` |

@@ -50,6 +50,9 @@ namespace Ranch
             new Commande { nom = "Promotion (14 au moins)", frequence = 25f, minimum = 14, part = 0.75f, enPlus = 100, accroche = "J'ai une grosse promotion ce week-end." },
             new Commande { nom = "Rayon vide (10)", frequence = 150f, minimum = 10, enPlus = 150, seulementVide = true, accroche = "Mon rayon viande est vide." },
         };
+        // (le contrat : ContratCommercant) il distingue les vaches et les taureaux ; un acheteur en gros, non
+        public bool ParSexe => !EnGros;
+        public int PlusParTaureau => plusParTaureau;
         bool EnGros => commandes.Exists(k => k.minimum > 0);
         // Le moins de bêtes de sa dernière commande (0 : ce qu'il demande).
         public int Minimum { get; private set; }

@@ -28,6 +28,19 @@ Chaque point porte son état : **[Décidé]** (Benjamin l'a dit ou validé), **[
 > - **[Décidé] Un commerçant tenu par les Hill a un PROBLÈME que le joueur peut résoudre** (Benjamin, 2026-12-16) ; « il faut trouver des raisons
 >   qui sont intéressantes à jouer ». On valide les problèmes, puis on passe à un proto.
 > - **[En cours] La rencontre** : « quand le joueur rencontre un commerçant, qu'est-ce qui se passe ? » : à fixer en premier.
+> - **[Remis en question]** (Benjamin, 2026-12-22) **La première approche d'un commerçant** : « je suis pas encore fan », « donner une bête ou faire une mission », non, « à moins de trouver des
+>   missions encore mieux » : « on sent pas le fait qu'on gagne la négociation », « c'est trop simple ». Il veut **sentir qu'il gagne l'accès** au commerçant. **[Ouvert]** : par quoi remplacer. Les deux
+>   problèmes ci-dessous (Sam, supermarché) restent codés en attendant ; ne pas en faire d'autres sur ce modèle.
+>   **[Refusé]** (même jour) Revenir quand sa vitrine est vide, avant les Hill, et gagner une première négociation difficile : « il faudrait qu'il regarde à chaque fois le magasin », « c'est que
+>   du hasard ». **Ce qu'il cherche** : « un petit truc sympa », que le joueur sente « qu'il a un enjeu ».
+>   **[Décidé : on teste la 1]** (Benjamin, 2026-12-22 : « On teste la première approche du commerçant : je mets mon argent sur la table. ») Validé le même jour (« on peut tester ça ») :
+>   2 bêtes / 500 $, 4 / 1 000 $, 6 / 1 500 $ (« les chiffres, ils sont bons », « 2, 4, 6, c'est sympa, si le joueur il choisit ») ; raté : « on perd juste les sous et après on peut refaire ».
+>   **Règle** (Benjamin, même jour) : une mécanique validée, on vérifie ensuite ses chiffres dans le tableau (Google Sheet), « pour que ça soit cohérent avec le jeu ». La 2 reste en réserve :
+>   1. **Mettre son argent sur la table.** Le commerçant : « Les Hill me livrent toujours. Toi, qu'est-ce qui me le prouve ? » Le joueur choisit sa promesse et pose la mise en liasses, en 3 jours. Réussi : mise rendue, bêtes payées, il accepte de négocier ; plus la promesse est grosse, plus il fait confiance dès le
+>      départ (4 : un peu ; 6 : client tout de suite). Raté : il garde l'argent. Faiblesse connue : il y a toujours une livraison au bout.
+>   2. **Ta bête contre celle des Hill.** Pesées côte à côte devant le commerçant, la plus lourde gagne ; le poids des Hill est connu d'avance (ex. 560 kg). Perdu : pas de nouvel essai avant plusieurs
+>      jours. Gagné : accès, et le joueur repart avec sa bête. Faiblesse connue : le résultat est connu d'avance.
+>   **[Ouvert]** : ce que deviennent les problèmes de Sam et du supermarché (pour l'essai, la mise remplace celui de Sam).
 > - **[Décidé] Le problème de Sam Miller, le boucher** (« oui ça me va pour Sam ») : les Hill lui vendent des bêtes maigres ; lui amener une belle
 >   bête (500 kg) pour qu'il accepte de négocier. Régler un problème ne rapporte **pas d'argent** (Benjamin), sauf au supermarché : ses 6 bêtes sont payées au prix normal (Benjamin, 2026-12-21 : « il faut pas que ça soit gratuit »). Codé dans la scène d'essai, à essayer : `NegociationBoucherie.md`.
 > - **[Décidé] Un poids minimum par commerce** (Benjamin, 2026-12-17 ; codé, à essayer) : chaque commerce a son seuil, pour chaque bête à chaque

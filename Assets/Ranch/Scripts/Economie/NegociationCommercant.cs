@@ -16,7 +16,7 @@ namespace Ranch
     //  - SON POIDS MINIMUM (2026-12-17, Benjamin) : une bête plus légère n'est pas comptée et reste au joueur. Fidèle, il propose EN PLUS, au choix du
     //    joueur dans le dialogue, une GROSSE COMMANDE : des bêtes plus lourdes, mieux payées.
     //  - Fermer l'écran ne remet rien à zéro : la même demande et la même patience l'attendent.
-    // PAS ENCORE SAUVÉ (prototype, dit à Benjamin). Journal : Logs/Tests/negociation_boucherie.txt.
+    // Sauvé : SauvegardeNegociation (2026-12-22). Journal : Logs/Tests/negociation_boucherie.txt.
     public partial class NegociationCommercant : MonoBehaviour
     {
         public static readonly string[] NomsNiveaux = { "Il s'en fiche", "Il te teste", "Client", "Fidèle" };
@@ -93,6 +93,7 @@ namespace Ranch
             return liste.Length > 0 ? liste[Random.Range(0, liste.Length)] : "";
         }
 
+        [System.Serializable]
         public class Vente
         {
             public Negociation.Offre offre;
@@ -100,6 +101,7 @@ namespace Ranch
             public float echeance, gain;   // echeance : heure absolue du jeu (jour × 24 + heure)
             public bool duContrat;         // une livraison du contrat (ContratCommercant)
             public bool recue;             // l'abattoir a pris les bêtes (AbattoirCentral)
+            public int mise;               // l'argent du joueur posé sur le comptoir (ProblemeMise) : loupé, c'est lui qu'il perd, pas la fidélité
 
             // Veut-il une vache, un taureau ? Et le poids qu'il demande pour une bête de ce sexe.
             public bool VeutSexe(Bovin b) => !offre.sexes || (b.SexeBete == Bovin.Sexe.Taureau ? offre.taureaux : offre.Vaches) > 0;
@@ -305,6 +307,14 @@ namespace Ranch
             Noter($"fidélité {avant:0.#} → {Points:0.#} ({pourquoi}){(Niveau != niveau ? $" : il passe à « {NomsNiveaux[Niveau]} »" : "")}");
         }
 
+        // Au moins ce niveau (une promesse tenue : ProblemeMise) ; jamais moins qu'avant.
+        public void Atteindre(int niveau, string pourquoi)
+        {
+            float seuil = 0f;
+            for (int i = 0; i < niveau && i < pourPasser.Length; i++) seuil += pourPasser[i];
+            if (seuil > Points) Changer(seuil - Points, pourquoi);
+        }
+
         static T Au<T>(T[] liste, int i) => liste[Mathf.Clamp(i, 0, liste.Length - 1)];
 
         // ───── Négocier ─────
@@ -456,11 +466,11 @@ namespace Ranch
         public int PrixHabituel => Au(offreDeDepart, Niveau);
 
         // Une vente promise sans négocier (son problème : ProblemeNombreImpose), au 2e délai (3 jours).
-        public void Promettre(int nombre, int prix)
+        public void Promettre(int nombre, int prix, int mise = 0)
         {
             if (ALivrer != null) return;
             int delai = Mathf.Min(1, regles.delais.Length - 1);
-            ALivrer = new Vente { offre = new Negociation.Offre { prix = prix, nombre = nombre, delai = delai, poids = Mathf.RoundToInt(poidsMin) }, poidsMin = poidsMin, echeance = Echeance(delai) };
+            ALivrer = new Vente { offre = new Negociation.Offre { prix = prix, nombre = nombre, delai = delai, poids = Mathf.RoundToInt(poidsMin) }, poidsMin = poidsMin, echeance = Echeance(delai), mise = mise };
             DevaitLivrer = false;
             Noter($"PROMIS sans négocier : {nombre} bêtes d'au moins {poidsMin:0} kg à {prix} $ ({ALivrer.offre.Total} $), avant {Quand(ALivrer.echeance)}");
             VenteConclue?.Invoke(this);
@@ -587,7 +597,7 @@ namespace Ranch
             Noter($"MARCHÉ CONCLU : {vente.offre.nombre} bêtes livrées (au moins {vente.poidsMin:0} kg), payées {vente.offre.Total} $ en liasses (le joueur avait {Argent.Solde} $)");
             Objectifs.Cocher(CleObjectif);
             Finir();
-            if (vente.duContrat && Contrat != null) LivraisonFaite();
+            if (vente.duContrat && Contrat != null) LivraisonFaite(vente);
             VenteLivree?.Invoke(this);
         }
 
@@ -613,13 +623,14 @@ namespace Ranch
             // le compte y est : plus d'heure limite, il attend que le joueur vienne
             if (!fini || Complet) { AfficherObjectif(); return; }
             Noter($"EN RETARD : {Comptees}/{ALivrer.offre.nombre} dans l'enclos ; rien n'est payé, les bêtes restent au joueur");
-            Changer(-ALivrer.gain - perteRetard, "livraison en retard");
+            if (ALivrer.mise == 0) Changer(-ALivrer.gain - perteRetard, "livraison en retard");
             DevaitLivrer = true;
             // (Benjamin : « il a loupé le délai… la fidélité, elle diminue, il faut que ça soit clair »)
-            Objectifs.Echouer(CleObjectif, $"Livraison ratée : la fidélité de {Nom} baisse");
-            bool duContrat = ALivrer.duContrat && Contrat != null;
+            Objectifs.Echouer(CleObjectif, ALivrer.mise > 0 ? $"Livraison ratée : {Nom} garde ta mise de {Negociation.Dollars(ALivrer.mise)}" : $"Livraison ratée : la fidélité de {Nom} baisse");
+            var ratee = ALivrer;
+            bool duContrat = ratee.duContrat && Contrat != null;
             Finir();
-            if (duContrat) LivraisonManquee();
+            if (duContrat) LivraisonManquee(ratee);
             VenteEnRetard?.Invoke(this);
         }
 
@@ -638,8 +649,8 @@ namespace Ranch
             if (cle == objectif) return;
             objectif = cle;
             if (bon) Objectifs.Ajouter(CleObjectif, $"Retourner voir {(designation.Length > 0 ? designation : Nom)} : {Comptees}/{ALivrer.offre.nombre} bêtes livrées", ouvert ? "" : string.Format(Langue.T("fermé jusqu'à {0}"), Temps.FormatHeure(Horaires.Ouverture)));
-            else Objectifs.Ajouter(CleObjectif, $"Livrer {AAmener} {(Abattoir ? "à l'abattoir" : livrerA)}", (Comptees > 0 ? string.Format(Langue.T("{0} déjà livrées sur {1}, le reste"), Comptees, ALivrer.offre.nombre) + " " : "")
-                + string.Format(Langue.T("avant {0}, pour gagner {1}"), AvantQuand, Negociation.Dollars(ALivrer.offre.Total)));
+            else Objectifs.Ajouter(CleObjectif, $"{Langue.T("Livrer")} {AAmener} {Langue.T(Abattoir ? "à l'abattoir" : livrerA)}",
+                $"{Negociation.Dollars(ALivrer.offre.Total)}   {(Comptees > 0 ? string.Format(Langue.T("{0}/{1} déjà livrées"), Comptees, ALivrer.offre.nombre) : PoidsVoulus)}", ALivrer.echeance);
             if (!bon && Enclos) Objectifs.Placer(CleObjectif, Enclos.transform.position);
         }
 
@@ -678,16 +689,45 @@ namespace Ranch
             essaiCommande = true;
         }
 
-        // « 1/3 bêtes d'au moins 500 kg », « 1/2 vaches (500 kg) et 0/1 taureau (600 kg) ».
+        // La phrase reste courte (2026-12-22, Benjamin : « ça prend de la place ») : « 1/3 bêtes », « 1/2 vaches et 0/1 taureau » ; les poids sont dessous.
         string AAmener
         {
             get
             {
                 var o = ALivrer.offre;
-                if (!o.sexes) return $"{Prises}/{o.nombre} bêtes d'au moins {ALivrer.poidsMin:0} kg";
-                string v = $"{Prises - TaureauxPris}/{o.Vaches} {(o.Vaches > 1 ? "vaches" : "vache")} ({o.poids} kg)", t = $"{TaureauxPris}/{o.taureaux} {(o.taureaux > 1 ? "taureaux" : "taureau")} ({o.poidsTaureau} kg)";
-                return o.taureaux == 0 ? v : o.Vaches == 0 ? t : $"{v} et {t}";
+                if (!o.sexes) return $"{Prises}/{o.nombre} {Langue.T("bêtes")}";
+                string v = $"{Prises - TaureauxPris}/{o.Vaches} {Langue.T(o.Vaches > 1 ? "vaches" : "vache")}", t = $"{TaureauxPris}/{o.taureaux} {Langue.T(o.taureaux > 1 ? "taureaux" : "taureau")}";
+                return o.taureaux == 0 ? v : o.Vaches == 0 ? t : $"{v} {Langue.T("et")} {t}";
             }
+        }
+
+        // « min. 500 kg », « vache 500 kg, taureau 600 kg ».
+        string PoidsVoulus
+        {
+            get
+            {
+                var o = ALivrer.offre;
+                if (o.sexes && o.taureaux > 0 && o.Vaches > 0) return $"{Langue.T("vache")} {o.poids} kg, {Langue.T("taureau")} {o.poidsTaureau} kg";
+                return string.Format(Langue.T("min. {0} kg"), (o.sexes && o.taureaux > 0 ? o.poidsTaureau : ALivrer.poidsMin).ToString("0"));
+            }
+        }
+
+        // Étape par étape : tout oublier (aucune vente, aucune fidélité) ; toutes les bêtes promises sont à l'abattoir, reste à se faire payer.
+        public void EssaiOublier()
+        {
+            OublierLeContrat();
+            Points = 0f;
+            EnCours = demandes[0] = demandes[1] = demandes[2] = null;
+            marchePasAvant = 0;
+            DevaitLivrer = false;
+        }
+
+        public void EssaiToutLivre()
+        {
+            if (ALivrer == null) return;
+            ALivrer.recue = true;
+            Comptees = Prises = ALivrer.offre.nombre;
+            Noter($"essai : les {Comptees} bêtes promises sont livrées");
         }
 
         public void EssaiFinirLeDelai() { if (ALivrer != null) ALivrer.echeance = Temps.Maintenant; }
@@ -705,6 +745,8 @@ namespace Ranch
                 if (journal == null)
                 {
                     Directory.CreateDirectory("Logs/Tests");
+                    // (la partie d'avant est gardée : un défaut raconté après coup se lit encore)
+                    if (File.Exists("Logs/Tests/negociation_boucherie.txt")) File.Copy("Logs/Tests/negociation_boucherie.txt", "Logs/Tests/negociation_boucherie_avant.txt", true);
                     journal = new StreamWriter("Logs/Tests/negociation_boucherie.txt", false) { AutoFlush = true };
                     journal.WriteLine($"Négocier avec un commerçant — {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}");
                 }

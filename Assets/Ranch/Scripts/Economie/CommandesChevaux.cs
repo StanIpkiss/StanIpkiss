@@ -518,7 +518,7 @@ namespace Ranch
         static string CleObjectif(Commande c) => $"commande_chevaux_{c.id}";
 
         static string TexteObjectif(Commande c) =>
-            string.Format(Langue.T("Livrer un cheval : {0}, avant {1}"), Langue.T(c.client), Avant(c.echeance));
+            string.Format(Langue.T("Livrer un cheval : {0}"), Langue.T(c.client));
 
         readonly HashSet<int> suivies = new HashSet<int>();
 
@@ -528,7 +528,7 @@ namespace Ranch
             if (suivies.Contains(c.id)) return;
             suivies.Add(c.id);
             var ou = OuVendre(Client(c.client), out string comment);
-            Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c));
+            Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c), "", c.echeance);
             if (ou) Objectifs.Placer(CleObjectif(c), ou);
             Noter(ou ? $"{c.client} : vendre à {comment}, en ({ou.position.x:0},{ou.position.z:0})" : $"{c.client} : PERSONNE OÙ VENDRE ({comment})");
         }

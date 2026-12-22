@@ -328,17 +328,6 @@ compteurs), puis `MenuBoucher.OuvrirEssai` ; celles qui restent sont retirées �
   nom et description, tableau, détail du calcul, prix ou « Refusée », bouton « Vendre ». Rafraîchi en continu.
 - Les liens `remorque` et `menu` sont retrouvés au lancement s'ils manquent.
 
-## L'essai de la vente des bêtes (2026-12-07) — scène à part
-
-Benjamin : « fais une scène séparée ; on travaille les bêtes pour qu'on puisse les prendre pour les livrer, puis comment on les livre ».
-« TOUT LANCER : la vente des bêtes » (`Editor/Outils/SceneEssaiVenteBetes.cs`) ouvre `Scenes/Essais/VenteBetes.unity` (générée, la crée
-la 1re fois) et lance le Play : au sud **ton pâturage** (niveau 3), devant lui **ton pick-up** (PickUp4x4) et la **remorque** juste
-derrière, pas accrochée ; au nord une rue, **le boucher** (ouest) et **l'abattoir** (est), chacun avec son **enclos de vente** devant lui.
-`EssaiVenteBetes` (`Scripts/Commerces`) crée au Play 3 taureaux et 3 vaches réglés d'après les paliers du boucher (une prête
-« Excellent », une prête « Supérieur », une pas prête ; âge au DÉBUT de la fenêtre du palier), comme des bêtes rechargées
-(`PreparerRestauration`) ; argent de départ 500 $, 9 h. État : inspecteur de « Essai de la vente des bêtes » (chaque bête : où elle est,
-son palier chez le boucher, âge, poids ; « Voir ») ; journal `Logs/Tests/vente_betes.txt` (chaque changement, chaque vente, une mesure
-toutes les 5 s).
 
 ## Le parc de vente des bêtes, au sud de la ville (2026-12-07)
 
@@ -371,11 +360,6 @@ le pack de routes ? […] les lampadaires, on peut s'en passer » → l'entrée 
 - `PlaceCamionAbattoir` (devant le hangar) : le camion des Hill s'y gare (`BoucleClans.LivraisonHill`).
 - Les PNJ ne se garent pas encore dans la cour (leurs places viennent du réseau routier, pas de la scène). L'ancienne boutique MILLER'S
   BUTCHER de la ville reste, en décor, sans boucher.
-- Essai : « TOUT LANCER : livrer au parc de vente (carte principale) » (`Editor/Outils/EssaiParcVente.cs`) : Play sur la carte, partie
-  relue (la 1re fois, il pose d'abord le parc et enregistre la carte), puis le pick-up et le van accroché garés dans l'aire de chargement
-  du boucher (pied de la rampe 1,5 m devant la barrière), porte ouverte, un taureau (haut palier) et une vache (premier palier) dedans,
-  John à côté ; 9 h si le boucher est fermé. Ces bêtes sont à John (comme achetées) : un [F5] les sauverait. Journal
-  `Logs/Tests/parc_vente.txt` (chaque changement, une mesure par seconde, chaque vente).
 
 ## Les magasins : MenuMagasin (base de MenuMateriel, MenuMarche, MenuTerrains, MarchandFoin)
 

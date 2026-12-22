@@ -21,12 +21,12 @@ namespace Ranch
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Oublier() => instance = null;
 
-        // (le contrat compris : MenuContrat)
-        public static bool Affichee => Ouverte || MenuContrat.Affiche;
+        // (le contrat et la mise compris : MenuContrat, MenuMise)
+        public static bool Affichee => Ouverte || MenuContrat.Affiche || MenuMise.Affiche;
         static bool Ouverte => instance && instance.EstOuvert;
 
         // Est-ce avec CE PNJ que le joueur négocie en ce moment ? (DialoguePnj.Parle : il reste là, tourné vers le joueur)
-        public static bool Avec(Transform t) => MenuContrat.Avec(t) || (t && Ouverte && instance.commercant
+        public static bool Avec(Transform t) => MenuContrat.Avec(t) || MenuMise.Avec(t) || (t && Ouverte && instance.commercant
             && (t.IsChildOf(instance.commercant.transform) || instance.commercant.transform.IsChildOf(t)));
 
         public static void Ouvrir(NegociationCommercant commercant, Mains mains, bool grosse = false)

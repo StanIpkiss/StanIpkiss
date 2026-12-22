@@ -1,6 +1,6 @@
 # Outils de travail : aller plus vite entre Benjamin, Unity, Blender et Claude
 
-Relu le 2026-12-20 (TOUT LANCER : la croissance des bêtes, `SceneEssaiCroissance.cs`, voir `Animaux.md`) ; 2026-12-16 (onglet Commerces de [F8] retiré) ; 2026-12-09 ([F11] et [F8] dessinés seulement fenêtre ouverte (`DessinIMGUI`) ; mesures automatiques au prochain Play ; [F6] ; occlusion) ; 2026-12-08 (Comparer les réglages de rendu ; TOUT LANCER : la forêt des collines ; [F8] réorganisé : Vendre, Partie, Aller, Clans, Autres essais ; les permis ; la carte de debug, où [F8] ne bloque pas la sauvegarde) ; 2026-12-04 (Mesurer les performances) ; 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
+Relu le 2026-12-22 (ancien banc et vieux essais supprimés) ; 2026-12-20 (TOUT LANCER : la croissance des bêtes, `SceneEssaiCroissance.cs`, voir `Animaux.md`) ; 2026-12-16 (onglet Commerces de [F8] retiré) ; 2026-12-09 ([F11] et [F8] dessinés seulement fenêtre ouverte (`DessinIMGUI`) ; mesures automatiques au prochain Play ; [F6] ; occlusion) ; 2026-12-08 (Comparer les réglages de rendu ; TOUT LANCER : la forêt des collines ; [F8] réorganisé : Vendre, Partie, Aller, Clans, Autres essais ; les permis ; la carte de debug, où [F8] ne bloque pas la sauvegarde) ; 2026-12-04 (Mesurer les performances) ; 2026-11-29 (fenêtre de debug en jeu [F8]) ; 2026-11-27 (onglet Récent, onglets par sujet) ; 2026-11-17 (copies de sécurité avant écrasement, corrections de l'audit ; sujet `pnj-habitants`). Les outils qui ne sont pas du jeu : régler, signaler,
 vérifier, exporter plus vite. Scripts dans `Assets/Ranch/Editor/Outils/`, `Tools/` et `Scripts/Systeme/Signalement.cs`.
 
 ## Copie de sécurité avant écrasement (`Editor/SauvegardeAvant.cs`, 2026-11-17)
@@ -18,7 +18,6 @@ toucher. Récupérer : recopier le fichier à sa place (le .meta d'origine reste
   enregistrée** (Ctrl+S pour garder) ; carte fermée : ouverte à côté, enregistrée, toujours refermée (même en cas d'erreur).
 - **Nouvelle partie** : demande d'abord ; la sauvegarde automatique (et .bak, .tmp) est **déplacée** dans
   `Sauvegardes/Avant-nouvelle-partie_<date>/`, plus détruite (la recopier dans son dossier pour reprendre la partie).
-- **Banc d'essai** (`Tests/LanceurTests.cs`) : propose d'enregistrer la scène ouverte avant d'ouvrir sa scène vide ; « Annuler » = pas de banc.
 - **Intérieur de l'agence des Fox** : un ancien prefab `InterieurAgenceFox` (sans « Vitre gauche ») n'est plus supprimé : refus avec un
   message, rien n'est fait. Copie datée d'`AgenceFox.prefab` avant de le creuser.
 - **Pelage non brossé (LOD)** (`Migrations/LodPelageCheval.cs`) : copie de `ChevalModele.prefab` ; des seuils de LOD déjà réglés autrement
@@ -206,8 +205,7 @@ Pas encore : savoir quelles migrations sont passées dans quelle scène. Trouvé
 
 Inspecteur de `PriseEnMain` (voir `Objets.md`) : poignées dans la vue Scene, **vert** poignet droit, **jaune** direction des doigts, **cyan**
 poignet gauche (deux mains). Le mieux : en jeu, l'objet en main, vue Scene à côté, sélectionner l'objet tenu : la main suit la poignée en
-direct (IK de `CorpsJoueur`), écart poignet–prise affiché en cm. Noter les valeurs et les reporter hors du jeu. Bouton « Essai au banc »
-(scénario `Joueur<Script>` ou `JoueurObjets`) : seulement si Benjamin redemande le banc (voir `Tests.md`).
+direct (IK de `CorpsJoueur`), écart poignet–prise affiché en cm. Noter les valeurs et les reporter hors du jeu.
 
 ## Pièces du cheval : Blender → Unity
 

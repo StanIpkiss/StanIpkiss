@@ -14,9 +14,9 @@ namespace Ranch
     //  - la flèche en haut à gauche revient en arrière.
     // Rangé, avec un message non lu : une petite icône verte bat en bas à droite (une image, pas de texte d'aide).
     // Créé tout seul (un canvas par-dessus le jeu) ; polices et formes de StyleRanch ; sons de l'interface (survol, clic).
-    public class EcranTelephone : MonoBehaviour
+    public partial class EcranTelephone : MonoBehaviour
     {
-        enum Page { Accueil, Taches, Contacts, Conversation, Carte, Commandes, Reputation }
+        enum Page { Accueil, Taches, Categorie, Contacts, Conversation, Carte, Commandes, Reputation, Contrats, Contrat }
 
         const float Largeur = 330f, Hauteur = 560f, Marge = 40f, DureeFondu = 0.2f;
         // (2026-12-02) la page Carte : le téléphone passe à l'HORIZONTALE, au milieu de l'écran, en grand (Benjamin : « il faut que le
@@ -54,7 +54,6 @@ namespace Ranch
         TextMeshProUGUI heure, titre;
         Image icone, pastilleContacts;
         readonly Dictionary<Page, RectTransform> pages = new Dictionary<Page, RectTransform>();
-        readonly List<LigneTache> lignesTaches = new List<LigneTache>();
         readonly List<Objectifs.Tache> taches = new List<Objectifs.Tache>();
         readonly List<string> bulles = new List<string>();
         readonly Dictionary<string, Image> pastillesContacts = new Dictionary<string, Image>();
@@ -125,10 +124,15 @@ namespace Ranch
             }
             foreach (var kv in pages) kv.Value.gameObject.SetActive(kv.Key == p);
             barre.gameObject.SetActive(p != Page.Accueil);
-            titre.text = p == Page.Taches ? Langue.T("Tâches") : p == Page.Contacts ? Langue.T("Contacts") : p == Page.Conversation ? contact
-                : p == Page.Carte ? Langue.T("Carte") : p == Page.Commandes ? Langue.T("Commandes") : p == Page.Reputation ? Langue.T("Réputation") : "";
+            titre.text = p == Page.Taches ? Langue.T("Tâches") : p == Page.Categorie ? Langue.T(Objectifs.NomsCategories[(int)categorieVue]) : p == Page.Contacts ? Langue.T("Contacts") : p == Page.Conversation ? contact
+                : p == Page.Carte ? Langue.T("Carte") : p == Page.Commandes ? Langue.T("Commandes") : p == Page.Reputation ? Langue.T("Réputation")
+                : p == Page.Contrats ? Langue.T("Contrats") : p == Page.Contrat && contratOuvert ? Langue.T(contratOuvert.Nom) : "";
             if (p == Page.Commandes) { signatureCommandes = -1; CommandesOeufs.OffresVues(); CommandesBetes.OffresVues(); CommandesChevaux.OffresVues(); }
             if (p == Page.Reputation) signatureReputation = -1;
+            if (p == Page.Contrats) signatureContrats = 0;
+            if (p == Page.Taches || p == Page.Categorie) signatureTaches = null;
+            MontrerClocheCategorie(p == Page.Categorie);
+            if (p == Page.Contrat) RemplirContrat();
             bullesAffichees = -1;
             versionBulles = -1;
             if (p == Page.Accueil) lettreContacts = null;   // (retour à l'accueil : la prochaine fois, tous les contacts)
@@ -150,6 +154,8 @@ namespace Ranch
         {
             if (page == Page.Carte) { veutHorizontal = false; return; }   // il se redresse, puis l'accueil (Update)
             if (page == Page.Conversation) Aller(Page.Contacts);
+            else if (page == Page.Contrat) Aller(Page.Contrats);
+            else if (page == Page.Categorie) Aller(Page.Taches);
             else Aller(Page.Accueil);
         }
 
@@ -184,16 +190,24 @@ namespace Ranch
             retour.onClick.AddListener(Retour);
             titre = FabriqueUI.Texte(barre, "Titre", "", 26, TextAnchor.MiddleCenter, Blanc);
             titre.font = StyleRanch.Titre;
+            // (un nom long, « Gérant du supermarché » : plus petit, sur une ligne)
+            titre.enableAutoSizing = true;
+            titre.fontSizeMin = 15f;
+            titre.fontSizeMax = 26f;
+            titre.textWrappingMode = TextWrappingModes.NoWrap;
             FabriqueUI.Placer(titre.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(Largeur - 120f, 44f));
 
             ConstruireAccueil();
-            pages[Page.Taches] = NouvellePage("Tâches", -104f);
+            pages[Page.Taches] = NouvellePage("Tâches", -108f);
+            pages[Page.Categorie] = NouvellePage("Catégorie", -104f);
             ConstruireContacts();
             pages[Page.Conversation] = NouvellePage("Conversation", -104f);
             pages[Page.Carte] = NouvellePage("Carte", -104f);
             pages[Page.Commandes] = NouvellePage("Commandes", -104f);
             ConstruireCommandes();
             pages[Page.Reputation] = NouvellePage("Réputation", -104f);
+            pages[Page.Contrats] = NouvellePage("Contrats", -124f);   // (la place de la flèche d'aujourd'hui, au-dessus de la semaine)
+            pages[Page.Contrat] = NouvellePage("Contrat", -104f);
             carte = pages[Page.Carte].gameObject.AddComponent<CarteTelephone>();
             carte.Construire(pages[Page.Carte]);
             Aller(Page.Accueil);
@@ -276,6 +290,7 @@ namespace Ranch
             etoile.preserveAspect = true;
             FabriqueUI.Placer(etoile.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(58f, 58f));
             appReputation.onClick.AddListener(() => Aller(Page.Reputation));
+            ConstruireAppliContrats(accueil);
         }
 
         // Une icône d'application : un carré arrondi coloré (cliquable) et son nom dessous.
@@ -466,6 +481,7 @@ namespace Ranch
             couleurs.pressedColor = new Color(0.7f, 0.7f, 0.7f, 1f);
             bouton.colors = couleurs;
             SonsInterface.Brancher(bouton);
+            EclaireAuSurvol.Poser(bouton, rayon);
             return bouton;
         }
 
@@ -550,11 +566,13 @@ namespace Ranch
             // un employé embauché ou parti, l'écran ouvert : sa ligne ; sa conversation ouverte se ferme
             if (page == Page.Contacts) { using (MarqueContacts.Auto()) RemplirContacts(); }
             else if (page == Page.Conversation && !TelephoneJoueur.Contacts.Contains(contact)) Aller(Page.Contacts);
-            if (page == Page.Taches) { using (MarqueTaches.Auto()) MettreAJourTaches(); }
+            if (page == Page.Taches || page == Page.Categorie) { using (MarqueTaches.Auto()) MettreAJourTaches(); }
             else if (page == Page.Conversation) { using (MarqueConversation.Auto()) MettreAJourConversation(); }
             else if (page == Page.Carte && carte) { using (MarqueCarte.Auto()) carte.MettreAJour(); }
             else if (page == Page.Commandes) { using (MarqueCommandes.Auto()) MettreAJourCommandes(); }
             else if (page == Page.Reputation) { using (MarqueReputation.Auto()) MettreAJourReputation(); }
+            else if (page == Page.Contrats) MettreAJourContrats();
+            else if (page == Page.Contrat && (!contratOuvert || contratOuvert.Contrat == null)) Aller(Page.Contrats);   // (rompu)
         }
 
         // (2026-12-09, mesure des saccades : `EcranTelephone.Update` 125 à 160 ms à l'ouverture d'une page, 4 fois en 30 s) une étiquette par
@@ -1077,74 +1095,6 @@ namespace Ranch
             defile.verticalScrollbar = barre;
             defile.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             return contenu;
-        }
-
-        // Une ligne par tâche en cours : sa phrase (sur deux lignes au besoin) et, à droite, l'interrupteur « suivie » (Benjamin : « que le
-        // joueur puisse gérer ses tâches comme bon lui semble ») : allumé (vert), la tâche est écrite à gauche de l'écran et marquée sur la
-        // boussole ; éteint (gris), elle n'est plus que dans le téléphone. Un clic sur la ligne bascule.
-        void MettreAJourTaches()
-        {
-            Objectifs.Taches(taches);
-            var liste = pages[Page.Taches];
-            while (lignesTaches.Count < taches.Count) lignesTaches.Add(CreerTache(liste, lignesTaches.Count));
-            float y = 0f;
-            for (int i = 0; i < lignesTaches.Count; i++)
-            {
-                bool vue = i < taches.Count;
-                var l = lignesTaches[i];
-                if (l.ligne.activeSelf != vue) l.ligne.SetActive(vue);
-                if (!vue) continue;
-                var t = taches[i];
-                l.cle = t.cle;
-                if (l.texte.text != t.texte) l.texte.text = t.texte;
-                l.texte.color = t.suivie ? Blanc : Gris;
-                l.fondInterrupteur.color = t.suivie ? Vert : new Color(0.35f, 0.36f, 0.38f, 1f);
-                var bouton = l.bouton.rectTransform;
-                bouton.anchoredPosition = Vector2.Lerp(bouton.anchoredPosition, new Vector2(t.suivie ? 9f : -9f, 0f), 1f - Mathf.Exp(-20f * Time.unscaledDeltaTime));
-                float h = Mathf.Max(34f, l.texte.preferredHeight + 6f);
-                var r = (RectTransform)l.ligne.transform;
-                r.anchoredPosition = new Vector2(0f, -y);
-                r.sizeDelta = new Vector2(0f, h);
-                y += h + 12f;
-            }
-        }
-
-        class LigneTache
-        {
-            public GameObject ligne;
-            public TextMeshProUGUI texte;
-            public Image fondInterrupteur, bouton;
-            public string cle;
-        }
-
-        LigneTache CreerTache(Transform liste, int i)
-        {
-            var l = new LigneTache();
-            var clic = Bouton(liste, "Tâche " + i, Color.clear, 0f, 0f);
-            var r = (RectTransform)clic.transform;
-            r.anchorMin = new Vector2(0f, 1f);
-            r.anchorMax = new Vector2(1f, 1f);
-            r.pivot = new Vector2(0.5f, 1f);
-            l.ligne = r.gameObject;
-            l.texte = FabriqueUI.Texte(r, "Texte", "", 21, TextAnchor.UpperLeft, Blanc);
-            l.texte.font = StyleRanch.Grasse;
-            l.texte.rectTransform.anchorMin = Vector2.zero;
-            l.texte.rectTransform.anchorMax = Vector2.one;
-            l.texte.rectTransform.offsetMin = Vector2.zero;
-            l.texte.rectTransform.offsetMax = new Vector2(-56f, -3f);
-            // L'interrupteur : une pilule et son bouton rond (à droite : allumé).
-            l.fondInterrupteur = FabriqueUI.Panneau(r, "Interrupteur", Vert);
-            l.fondInterrupteur.sprite = StyleRanch.Relief(44f, 26f, 13f, Color.white, new Color(0.9f, 0.9f, 0.9f), new Color(0f, 0f, 0f, 0.4f), 0.15f);
-            FabriqueUI.Placer(l.fondInterrupteur.rectTransform, new Vector2(1f, 1f), new Vector2(0f, -4f), new Vector2(44f, 26f));
-            l.bouton = FabriqueUI.Panneau(l.fondInterrupteur.transform, "Bouton", Color.white);
-            l.bouton.sprite = StyleRanch.Relief(20f, 20f, 10f, Color.white, new Color(0.88f, 0.88f, 0.88f), new Color(0f, 0f, 0f, 0.3f), 0.3f);
-            FabriqueUI.Placer(l.bouton.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(9f, 0f), new Vector2(20f, 20f));
-            clic.onClick.AddListener(() =>
-            {
-                if (string.IsNullOrEmpty(l.cle)) return;
-                Objectifs.Suivre(l.cle, !Objectifs.Suivie(l.cle));
-            });
-            return l;
         }
 
         void BoutonReponse(Transform liste, string nom, Color couleur, float cote, float y, System.Action agir)

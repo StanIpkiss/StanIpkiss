@@ -348,7 +348,7 @@ namespace Ranch
 
         static Material billets, bande;
 
-        static Transform Liasse()
+        public static Transform Liasse()
         {
             var l = new GameObject("Liasse de billets").transform;
             Pave(l, Taille, ref billets, new Color(0.33f, 0.5f, 0.3f));
@@ -369,7 +369,7 @@ namespace Ranch
 
         // Le claquement sourd d'une liasse dans la paume (fabriqué).
         static SonInterface son;
-        static void SonLiasse()
+        public static void SonLiasse()
         {
             if (son == null || !son.clip)
             {

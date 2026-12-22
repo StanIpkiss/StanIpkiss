@@ -43,7 +43,7 @@ namespace Ranch
 
         // Ce qu'on vise s'utilise avec ce qu'on tient (seau, graines, panier, selle, tuyau, brouette pleine) : au clic.
         static bool SUtiliseAvecLObjetTenu(IInteractif cible) =>
-            cible is PointEauMiniJeu or RemplissageMangeoire or RamassageOeufs or OeufAuSol or SupportSelle or RangementTuyau or Ratelier or BacCompost;
+            cible is PointEauMiniJeu or RemplissageMangeoire or RamassageOeufs or OeufAuSol or SupportSelle or RangementTuyau or Ratelier or BacCompost or SupportFoin;
 
         // Le nom de la touche de dépose, en texte : refait seulement si le réglage change (pas une chaîne neuve à chaque image).
         Key toucheLacherVue;

@@ -24,7 +24,12 @@ namespace Ranch.Editeur
             return image;
         }
 
-        static Texture2D Photographier(ProfilPnj fiche)
+        // Une photo à part, jamais gardée en mémoire (PortraitsCommercants) : sa taille, son fond, la distance (m).
+        public static Texture2D Nouvelle(ProfilPnj fiche, int taille, Color fond, float distance) => Photographier(fiche, taille, fond, distance);
+
+        static Texture2D Photographier(ProfilPnj fiche) => Photographier(fiche, Taille, StyleRanch.CremeClair, 0.95f);
+
+        static Texture2D Photographier(ProfilPnj fiche, int taille, Color fond, float distance)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CheminPrefab);
             if (!prefab) return null;
@@ -48,15 +53,15 @@ namespace Ranch.Editeur
                 apercu.camera.nearClipPlane = 0.05f;
                 apercu.camera.farClipPlane = 20f;
                 apercu.camera.clearFlags = CameraClearFlags.SolidColor;
-                apercu.camera.backgroundColor = StyleRanch.CremeClair;
-                apercu.camera.transform.position = centre + (devant * 1f + pnj.transform.right * 0.25f + Vector3.up * 0.05f).normalized * 0.95f;
+                apercu.camera.backgroundColor = fond;
+                apercu.camera.transform.position = centre + (devant * 1f + pnj.transform.right * 0.25f + Vector3.up * 0.05f).normalized * distance;
                 apercu.camera.transform.LookAt(centre);
                 apercu.lights[0].intensity = 1.3f;
                 apercu.lights[0].transform.rotation = Quaternion.LookRotation(-devant + Vector3.down * 0.6f + pnj.transform.right * 0.4f);
                 apercu.lights[1].intensity = 0.5f;
                 apercu.ambientColor = new Color(0.5f, 0.5f, 0.5f);
 
-                apercu.BeginStaticPreview(new Rect(0, 0, Taille, Taille));
+                apercu.BeginStaticPreview(new Rect(0, 0, taille, taille));
                 apercu.Render(true);
                 var image = apercu.EndStaticPreview();
                 image.name = "Portrait " + fiche.nom;

@@ -745,7 +745,7 @@ namespace Ranch
         // phrase courte (« Livrer 0/1 taureau adulte : Le ranch du fleuve, avant 04:26 ») ; ce que la bête doit avoir va dans le détail
         // (DetailObjectif : « 24 mois et plus · santé 80+ · qualité 70+ »), une petite ligne grise dessous.
         static string TexteObjectif(Commande c) =>
-            string.Format(Langue.T("Livrer {4}/{0} {1} : {2}, avant {3}"), c.Reste, NomBetes(Demande(c), c.Reste), Langue.T(c.client),
+            string.Format(Langue.T("Livrer {4}/{0} {1} : {2}"), c.Reste, NomBetes(Demande(c), c.Reste), Langue.T(c.client),
                           Temps.FormatHeure(c.echeance % 24f), BetesQuiConviennent(c));
 
         static string DetailObjectif(Commande c) => ExigencesCourtes(Demande(c));
@@ -758,7 +758,7 @@ namespace Ranch
             string texte = TexteObjectif(c);
             if (textesObjectifs.TryGetValue(c.id, out var avant) && avant == texte) return;
             textesObjectifs[c.id] = texte;
-            Objectifs.Ajouter(CleObjectif(c), texte, DetailObjectif(c));
+            Objectifs.Ajouter(CleObjectif(c), texte, DetailObjectif(c), c.echeance);
         }
 
         readonly HashSet<int> suivies = new HashSet<int>();
@@ -772,7 +772,7 @@ namespace Ranch
             if (!suivies.Contains(c.id))
             {
                 suivies.Add(c.id);
-                Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c), DetailObjectif(c));
+                Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c), DetailObjectif(c), c.echeance);
                 if (enclos) Objectifs.Placer(CleObjectif(c), enclos.transform);
                 Noter(enclos ? $"{c.client} : livrer dans « {enclos.name} » ({comment}) à ({enclos.transform.position.x:0},{enclos.transform.position.z:0})"
                              : $"{c.client} : PAS D'ENCLOS ({comment})");
@@ -894,7 +894,7 @@ namespace Ranch
             instance.Noter($"vendue pour la commande : {b.Nom} ({(b.SexeBete == Bovin.Sexe.Taureau ? "mâle" : "femelle")}, {b.AgeMois:0.0} mois, santé {b.Sante:0}, " +
                            $"{b.Poids:0} kg, qualité {b.Qualite:0}) à {c.client}, {prix} $ ({c.livrees}/{c.quantite})");
             if (c.Reste <= 0) instance.Reussir(c);
-            else Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c), DetailObjectif(c));
+            else Objectifs.Ajouter(CleObjectif(c), TexteObjectif(c), DetailObjectif(c), c.echeance);
         }
 
         // Toutes vendues avant l'heure (chacune déjà payée à sa vente) : la renommée.

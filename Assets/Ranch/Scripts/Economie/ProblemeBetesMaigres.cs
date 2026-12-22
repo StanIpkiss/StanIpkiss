@@ -56,6 +56,15 @@ namespace Ranch
             NegociationCommercant.Noter($"{Commercant.Nom} a goûté la viande : il est prêt à négocier");
         }
 
+        public override string SauverLeReste() => (remise ? "1" : "0") + (goutee ? "1" : "0");
+        protected override void RelireLeReste(string reste)
+        {
+            remise = reste[0] == '1';
+            // (la caisse était en route : la tournée du camion n'est pas sauvée, il l'a goûtée)
+            goutee = remise;
+            interpelle = false;
+        }
+
         public override bool Fait => Commercant.Abattoir ? goutee : Bete && Bete.Poids >= poidsMin;
         public override bool Presque => Bete && Bete.Poids < poidsMin;
         public override int Demande => Mathf.RoundToInt(poidsMin);

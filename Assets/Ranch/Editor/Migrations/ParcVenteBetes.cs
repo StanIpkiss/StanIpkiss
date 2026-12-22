@@ -38,7 +38,7 @@ namespace Ranch.Editeur
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Parc de vente : sortir du mode Play d'abord."); return false; }
             var scene = EditorSceneManager.GetActiveScene();
             if (scene.name != "CartePrincipale") { Debug.LogError("Parc de vente : ouvrir la scène CartePrincipale d'abord."); return false; }
-            var ancien = GameObject.Find(EssaiParcVente.NomParc);
+            var ancien = GameObject.Find(NomParcVente);
             if (ancien && ancien.transform.Find($"{NomCourParc}/{NomDebutRouteParc}")) { Debug.Log("Parc de vente : déjà posé, rien n'est touché.", ancien); return true; }
             bool ancienPrototype = ancien && !ancien.transform.Find(NomCourParc);   // le tout premier (blocs) : son herbe est à rendre
             var terrain = TerrainJeu.Principal;
@@ -134,7 +134,7 @@ namespace Ranch.Editeur
             bilan.Add($"{arbres} arbre(s) du terrain et {herbe} case(s) d'herbe retirés sous le parc");
 
             // 2. le parc
-            var racine = new GameObject(EssaiParcVente.NomParc).transform;
+            var racine = new GameObject(NomParcVente).transform;
             racine.position = new Vector3(origine.x, TerrainJeu.Sol(origine, 0f), origine.z);
             var (placeBoucher, placeAbattoir) = ConstruireParcVente(racine, origine, xEntree, debutRoute);
             Undo.RegisterCreatedObjectUndo(racine.gameObject, "Parc de vente");
@@ -206,7 +206,7 @@ namespace Ranch.Editeur
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Route du parc : sortir du mode Play d'abord."); return; }
             var scene = EditorSceneManager.GetActiveScene();
             if (scene.name != "CartePrincipale") { Debug.LogError("Route du parc : ouvrir la scène CartePrincipale d'abord."); return; }
-            var parc = GameObject.Find(EssaiParcVente.NomParc);
+            var parc = GameObject.Find(NomParcVente);
             var fin = parc ? parc.transform.Find($"{NomCourParc}/{NomFinRouteParc}") : null;
             if (!fin) { Debug.LogError("Route du parc : le parc de vente (avec sa route d'entrée) n'est pas dans la scène : lance d'abord le TOUT LANCER du parc."); return; }
             var terrain = TerrainJeu.Principal;
