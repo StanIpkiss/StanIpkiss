@@ -498,13 +498,13 @@ namespace Ranch
         // Combien de bêtes son enclos peut garder (on n'en promet pas plus).
         public int PlacesEnclos => Enclos ? Enclos.Capacite : int.MaxValue;
 
-        // Les bêtes du joueur dans son enclos (adultes, lâchées : pas celle qui le suit ou qui y va, ni celles du van).
+        // Les bêtes du joueur dans son enclos (adultes, lâchées : pas celle qui le suit ou qui y va, ni celles du van) ; à l'abattoir, seulement les siennes (Bovin.Pour).
         public List<Bovin> BetesApportees()
         {
             var liste = new List<Bovin>();
             if (Enclos)
                 foreach (var b in Bovin.Toutes)
-                    if (AuJoueur(b) && b.EstAdulte && !b.AvecLeJoueur && Enclos.Contient(b.transform.position)) liste.Add(b);
+                    if (AuJoueur(b) && b.EstAdulte && !b.AvecLeJoueur && (!Abattoir || b.Pour == this) && Enclos.Contient(b.transform.position)) liste.Add(b);
             return liste;
         }
 
@@ -542,6 +542,7 @@ namespace Ranch
             Comptees = n;
             TaureauxComptes = betes.FindAll(b => b.SexeBete == Bovin.Sexe.Taureau).Count;
             ALivrer.recue = true;
+            foreach (var b in betes) b.Pour = null;   // (prises : elles ne comptent plus dans la vente suivante)
             return betes;
         }
 
@@ -556,7 +557,7 @@ namespace Ranch
             int vaches = 0, taureaux = 0;
             foreach (var b in Bovin.Toutes)
             {
-                if (!AuJoueur(b) || !b.EstAdulte || !ALivrer.Veut(b)) continue;
+                if (!AuJoueur(b) || !b.EstAdulte || !ALivrer.Veut(b) || (b.Pour && b.Pour != this)) continue;
                 if (!b.Transportee && !b.DansLeCheminDuVan && !b.VaDansEnclos && (b.AvecLeJoueur || !Enclos || !Enclos.Contient(b.transform.position))) continue;
                 if (ALivrer.offre.sexes && b.SexeBete == Bovin.Sexe.Taureau) taureaux++; else vaches++;
             }
@@ -712,24 +713,7 @@ namespace Ranch
             }
         }
 
-        // Étape par étape : tout oublier (aucune vente, aucune fidélité) ; toutes les bêtes promises sont à l'abattoir, reste à se faire payer.
-        public void EssaiOublier()
-        {
-            OublierLeContrat();
-            Points = 0f;
-            EnCours = demandes[0] = demandes[1] = demandes[2] = null;
-            marchePasAvant = 0;
-            DevaitLivrer = false;
-        }
-
-        public void EssaiToutLivre()
-        {
-            if (ALivrer == null) return;
-            ALivrer.recue = true;
-            Comptees = Prises = ALivrer.offre.nombre;
-            Noter($"essai : les {Comptees} bêtes promises sont livrées");
-        }
-
+        public void EssaiSansVente() { if (ALivrer != null) { Objectifs.Retirer(CleObjectif); Finir(); } }
         public void EssaiFinirLeDelai() { if (ALivrer != null) ALivrer.echeance = Temps.Maintenant; }
 
         // ───── Journal (Logs/Tests/negociation_boucherie.txt) et console ─────

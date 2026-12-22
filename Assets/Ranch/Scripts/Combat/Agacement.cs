@@ -166,11 +166,12 @@ namespace Ranch
         }
 
         // Son dialogue ; celui de sa fiche s'il n'est pas encore posé.
-        DialoguePnj Dialogue()
+        DialoguePnj Dialogue() => DialogueDe(transform);
+        public static DialoguePnj DialogueDe(Transform pnj)
         {
-            var d = GetComponentInChildren<DialoguePnj>();
+            var d = pnj.GetComponentInChildren<DialoguePnj>();
             if (d) return d;
-            var apparence = GetComponentInChildren<ApparencePnj>();
+            var apparence = pnj.GetComponentInChildren<ApparencePnj>();
             return apparence && apparence.Profil && apparence.Profil.dialogue ? apparence.gameObject.AddComponent<DialoguePnj>() : null;
         }
     }

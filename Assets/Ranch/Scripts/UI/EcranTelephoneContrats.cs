@@ -34,21 +34,6 @@ namespace Ranch
             app.onClick.AddListener(() => { jourContrats = 0; Aller(Page.Contrats); });
         }
 
-        // Essai (TelephoneJoueur.EssaiContrats) : directement sur la semaine.
-        public static void OuvrirContrats()
-        {
-            Instance.visible = true;
-            Instance.jourContrats = 0;
-            Instance.Aller(Page.Contrats);
-        }
-
-        // Essai (TelephoneJoueur.EssaiTaches) : directement sur les tâches.
-        public static void OuvrirTaches()
-        {
-            Instance.visible = true;
-            Instance.Aller(Page.Taches);
-        }
-
         // Le lundi de la semaine montrée : celle-ci, ou la suivante s'il n'y a plus rien à livrer (ni rien aujourd'hui).
         static int LundiMontre()
         {

@@ -32,26 +32,19 @@ namespace Ranch.Editeur
         {
             new Mecanique
             {
-                nom = "Mon argent sur la table (Sam)", choix = "LA PROMESSE", variantes = new[] { "2 bêtes, 500 $", "4 bêtes, 1 000 $", "6 bêtes, 1 500 $" },
-                journal = "Logs/Tests/negociation_boucherie.txt",
+                nom = "Pour quel commerçant est le lot", choix = "", variantes = new string[0], journal = "Logs/Tests/negociation_boucherie.txt",
                 etapes = new[]
                 {
-                    new Etape("debut", "1. La première rencontre", "Tu es au comptoir, 1 500 $ en poche. Parle à Sam : il ne te connaît pas."),
-                    new Etape("montrer", "2. Je montre mon argent", "L'écran des trois sommes est ouvert. Pose l'argent : Sam le prend et l'empoche."),
-                    new Etape("debout", "2 bis. Pareil, Sam n'est pas à son comptoir", "Face à face, debout : il prend l'argent dans ta main."),
-                    new Etape("pauvre", "2 ter. Je n'ai pas assez d'argent", "Tu n'as que 700 $ : seule la première somme se choisit."),
-                    new Etape("attend", "3. Il attend ses bêtes", "Il a ton argent. Parle-lui : il te dit combien il en manque."),
-                    new Etape("livrer", "4. Je livre", "Les bêtes promises sont dans le camion, devant l'abattoir. Recule, ouvre, décharge, puis retourne voir Sam."),
-                    new Etape("reussi", "RÉUSSI : tout est livré", "Parle à Sam : il te paye les bêtes, puis repose ta mise sur le comptoir. Reprends-la.", Genre.Reussi),
-                    new Etape("negocie", "RÉUSSI, ensuite : il négocie", "Ta mise est déjà reprise. Parle-lui : il accepte de négocier.", Genre.Reussi),
-                    new Etape("echoue", "ÉCHOUÉ : les trois jours sont passés", "Rien n'est livré. La livraison ratée s'affiche ; parle à Sam : il garde ta mise.", Genre.Echoue),
-                    new Etape("demain", "ÉCHOUÉ, le même jour", "Il a gardé ta mise. Parle-lui : il te dit de revenir demain.", Genre.Echoue),
-                    new Etape("refaire", "ÉCHOUÉ, le lendemain : je recommence", "Il te reste 1 500 $ moins la mise perdue. Parle-lui : tu peux miser de nouveau, si tu as assez.", Genre.Echoue),
+                    new Etape("deux", "DEUX COMMERÇANTS ATTENDENT", "4 bêtes dans la remorque, 2 pour Sam et 2 pour le supermarché. Recule, ouvre, bouton rouge : une ligne par commerçant. Livre l'un, puis l'autre."),
+                    new Etape("seul", "UN SEUL ATTEND", "4 bêtes pour Sam : rien à choisir, elles descendent toutes et le lot part tout seul.", Genre.Reussi),
+                    new Etape("legeres", "DEUX SONT TROP LÉGÈRES", "Sam veut 2 bêtes de 500 kg, il y en a 2 bonnes et 2 légères, à l'arrière. Les légères sortent, laissent passer, remontent ; l'employé vient te le dire.", Genre.Echoue),
+                    new Etape("trop", "DEUX SONT EN TROP", "Sam veut 2 bêtes, tu en amènes 4. Deux restent dans la remorque et l'employé vient te le dire.", Genre.Echoue),
+                    new Etape("personne", "PERSONNE N'ATTEND", "4 bêtes, aucune commande : rien ne descend, l'employé te le dit. Une seule, choisie au bouton, descend et te suit.", Genre.Echoue),
                 },
-                prete = () => EssaiNegociation.Instance && EssaiNegociation.Instance.MiseDeSam,
-                aller = (cle, i) => EssaiNegociation.Instance.EssaiMise(cle, i),
-                lancer = (cle, i) => ConstructeurScene.LancerEssaiRemorque($"mise:{cle}:{i}"),
-                etat = () => EssaiNegociation.Instance.EtatMise,
+                prete = () => EssaiNegociation.Instance && EssaiNegociation.Instance.Abattoir,
+                aller = (cle, i) => EssaiNegociation.Instance.EssaiLot(cle),
+                lancer = (cle, i) => ConstructeurScene.LancerEssaiRemorque("lot:" + cle),
+                etat = () => EssaiNegociation.Instance.EtatLot,
             },
         };
 
@@ -66,6 +59,7 @@ namespace Ranch.Editeur
 
         void OnGUI()
         {
+            if (Mecaniques.Length == 0) { EditorGUILayout.HelpBox("Aucune mécanique à tester étape par étape en ce moment.", MessageType.None); return; }
             var noms = System.Array.ConvertAll(Mecaniques, m => m.nom);
             mecanique = Mathf.Clamp(mecanique, 0, noms.Length - 1);
             if (noms.Length > 1) mecanique = EditorGUILayout.Popup("Mécanique", mecanique, noms);

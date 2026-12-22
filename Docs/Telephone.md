@@ -21,7 +21,7 @@ compile ; pas vu en jeu.
 - Première version (le même jour, remplacée) : un appel vocal à 19 h le premier soir, avec sonnerie et décroché. Son dialogue
   `StanleyAppel.asset` n'est plus utilisé (laissé tel quel, à supprimer si on veut).
 
-## L'appli Contrats (2026-12-22, rendu validé : « nickel » ; la sauvegarde reste à essayer)
+## L'appli Contrats (2026-12-22, VALIDÉE, sauvegarde comprise : « ça fonctionne »)
 
 - **Demandé** (Benjamin) : « une icône avec tous nos contrats » ; « pour l'instant, on pourrait juste consulter » : « quel jour on livre, le nombre de bêtes », « les chiffres et les jours ». Répondre au client reste dans Contacts. Le PC viendra après (ses stats, « plein d'autres choses »).
 - **Interface validée** (Benjamin, 2026-12-22) : « j'aime beaucoup l'idée 1. Je trouve ça intéressant d'ajouter les têtes » ; « on peut faire ça, c'est vraiment sympa ». Maquette : https://claude.ai/artifact/HaRFQK3ASokRoJYtJHiCtB (« Idée 1 »).
@@ -35,7 +35,6 @@ compile ; pas vu en jeu.
 - **Ouvert** : une vente négociée une seule fois (sans contrat) n'y est pas ; à trancher.
 - **Sauvé** : « il faut qu'on sauvegarde les contrats, c'est très important » : `SauvegardeNegociation.cs`, voir `NegociationBoucherie.md` « Sauvegarde ».
 - **Code** : `EcranTelephoneContrats.cs` (suite de `EcranTelephone`) ; les jours viennent de `NegociationCommercant.CeJour`. Les têtes : `Resources/Telephone/Portraits/<nom>.png`, le vrai visage du PNJ dans un rond, faites par l'éditeur (`PortraitsCommercants`) : celles qui manquent toutes seules à l'ouverture d'Unity, toutes avec l'outil « Refaire les photos des commerçants » ; sans photo, un rond et sa lettre.
-- **Essai** : fenêtre des outils, « TOUT LANCER : les contrats dans le téléphone » (à supprimer une fois validé, avec `EssaiAppliContrats`, `EssaiSousContrat`, `EssaiContrats`).
 
 ## Les classes
 
@@ -57,7 +56,7 @@ compile ; pas vu en jeu.
   silhouette sur fond bleu —, une pastille rouge sur Contacts s'il y a un message non lu), **Tâches** (`Objectifs.Taches` ; 2026-11-18,
   Benjamin : « que le joueur puisse gérer ses tâches comme bon lui semble » : chacune a un **interrupteur** ; allumé (vert), elle est
   **suivie** : écrite à gauche de l'écran et marquée sur la boussole à son lieu ; éteint (gris, texte grisé), seulement dans le
-  téléphone ; un clic sur la ligne bascule ; sauvé, voir `UI.md` « Tâches suivies » ; **depuis le 2026-12-22, une icône par catégorie, puis ses tâches ; des cloches à la place des interrupteurs**, `EcranTelephoneTaches.cs`, à essayer), **Contacts** (2026-12-09, Benjamin : « je peux plus cliquer », « catégoriser avec les lettres de l'alphabet », « avec une molette » :
+  téléphone ; un clic sur la ligne bascule ; sauvé, voir `UI.md` « Tâches suivies » ; **depuis le 2026-12-22, une icône par catégorie, puis ses tâches ; des cloches à la place des interrupteurs**, `EcranTelephoneTaches.cs`, validé en jeu), **Contacts** (2026-12-09, Benjamin : « je peux plus cliquer », « catégoriser avec les lettres de l'alphabet », « avec une molette » :
   en haut « Tous » et les lettres qui ont des contacts, la choisie en bleu ; un clic sur une lettre ne montre que ses contacts ;
   dessous, une liste qui défile à la molette, lignes de 50 px : rond avec la lettre, nom sur une ligne, pastille rouge ; « Tous » :
   chaque lettre en titre au-dessus des siens. Rang et lettre sans l'article ni les accents : « Le motel » sous M, « L'abattoir »

@@ -403,6 +403,7 @@ namespace Ranch
             cumulJauges = cumulJauges, minutesSuivies = minutesSuivies,
             cumulNoteNourriture = cumulNoteNourriture, unitesMangees = unitesMangees,
             marque = marque,
+            pour = Pour && !AvecLeJoueur ? Pour.name : "",
         };
 
         void Start()
@@ -427,6 +428,7 @@ namespace Ranch
                 cumulJauges = r.cumulJauges; minutesSuivies = r.minutesSuivies;
                 cumulNoteNourriture = r.cumulNoteNourriture; unitesMangees = r.unitesMangees;
                 if (r.marque != 0) Marquer(r.marque, false);
+                if (!string.IsNullOrEmpty(r.pour)) foreach (var c in NegociationCommercant.Tous) if (c && c.name == r.pour) Pour = c;
                 if (r.voleeJusqua > 0) { volee = true; voleeJusqua = r.voleeJusqua; }
             }
             else
@@ -1723,6 +1725,9 @@ namespace Ranch
         readonly List<Vector3> pointsEnclos = new List<Vector3>();
         int pointEnclos, pointEntree;
         bool sansCorps;
+
+        // (2026-12-22) À l'abattoir : le commerçant à qui elle est livrée (AbattoirCentral.Attribuer) ; null : à personne.
+        public NegociationCommercant Pour { get; set; }
 
         // L'enclos où elle va (null : elle n'y va pas) et la place qu'elle y prendra.
         public EnclosVente VaDansEnclos => activite == Activite.VersEnclos ? enclosVise : null;

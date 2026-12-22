@@ -143,8 +143,8 @@ namespace Ranch
             StartCoroutine(Donner(commercant));
         }
 
-        // Essai (étape par étape) : l'argent est déjà dans la poche du commerçant.
-        public void EssaiDansSaPoche(Transform commercant, int dollars)
+        // Partie rechargée (ProblemeMise) : l'argent est déjà dans la poche du commerçant.
+        public void DansSaPoche(Transform commercant, int dollars)
         {
             MontrerSomme(dollars);
             montre = debout = false;

@@ -10,7 +10,7 @@ La place de cette mécanique dans le jeu (le problème du commerçant d'abord, l
 **Une première version a été refusée le même jour** (les parts des Hill, des réponses dans un dialogue : « c'est juste le gameplay en lui-même
 que j'aime pas du tout »). Retirée ; copie dans `Sauvegardes/Negociation-refusee-2026-12-16/`. Ne pas la reproposer.
 
-## Mettre son argent sur la table (2026-12-22, codé, à essayer ; Sam, scène de la négociation)
+## Mettre son argent sur la table (2026-12-22, VALIDÉ en jeu : « je l'avais vu, ça fonctionne » ; Sam, scène de la négociation)
 
 Benjamin : « on teste la première approche du commerçant : je mets mon argent sur la table ». Remplace, dans cette scène seulement, la bête de 500 kg ci-dessous
 (toujours sur le prefab de Sam et dans la scène de la progression). Pourquoi, et l'autre idée : `GameDesign.md`. Code : `ProblemeMise` (les règles), `MenuMise` (l'écran et la caméra), `MiseSurComptoir` (les liasses et les gestes).
@@ -21,10 +21,10 @@ Benjamin : « on teste la première approche du commerçant : je mets mon argent
 | 4 bêtes | 1 000 $ | il te teste |
 | 6 bêtes | 1 500 $ | client |
 
-- Chiffres validés pour l'essai (« ils sont bons ») ; **une fois la mécanique validée en jeu, les vérifier dans le Google Sheet**. Réglages : `promesses`, sur Sam dans la scène.
+- Chiffres validés (« ils sont bons »), comparés à l'onglet « Rythme 1h » du Google Sheet le 2026-12-22 : dans cette partie simulée, le joueur a ses 2 premières bêtes prêtes vers 2 h, avec environ 600 $ : seule la promesse de 2 bêtes (500 $) est possible ; 4 et 6 demandent le pâturage de 8 places (vers 3 h). L'onglet compte 1 000 à 1 100 $ par bête, comme ici. Réglages : `promesses`, sur Sam dans la scène.
 - **REFUSÉ (2026-12-22) : choisir la somme dans le dialogue** : « je suis vraiment pas fan du menu dialogue… c'est pas du tout agréable… il n'y a rien ». Demandé : « que la caméra se mette
   correctement sur le comptoir », « qu'il montre de l'argent », « un menu qui montre choisir X somme », « faut que ça soit sympa ».
-- **L'écran** (`MenuMise`, codé, à essayer) : « Mon argent, sur ton comptoir. » ferme le dialogue. John vient devant le comptoir ; l'image garde le visage de Sam en haut, le comptoir en bas.
+- **L'écran** (`MenuMise`) : « Mon argent, sur ton comptoir. » ferme le dialogue. John vient devant le comptoir ; l'image garde le visage de Sam en haut, le comptoir en bas.
   Trois sommes : pour combien de bêtes, combien il en aura dans 3 jours (vert / rouge), ce que Sam pensera de lui. La somme choisie est dans la main de John (une liasse par 500 $ ; il
   retourne à sa poche pour changer), Sam réagit (`reaction` de chaque promesse). « Poser l'argent » : les cartes s'en vont, John pose la pile sur le comptoir, Sam fait un pas, la ramasse et l'empoche, puis le jeu reprend.
   Essai de Benjamin (2026-12-22) : « plutôt pas mal », puis **gestes validés (« niquel »)** après deux corrections : la paume « retournée vers soi » (en posant, elle regarde maintenant le comptoir, l'argent dessous) et
@@ -37,9 +37,7 @@ Benjamin : « on teste la première approche du commerçant : je mets mon argent
 - Dialogue à part, créé s'il manque puis à Benjamin : Ranch > Dialogues, Systèmes, « La mise sur le comptoir » (`mise_etat`, `mise_montrer`, `mise_perdue`).
 - **Sauvé** depuis le 2026-12-22 : voir « Sauvegarde », à la fin.
 - « Ton argent n'a pas bougé » (il attend ses bêtes) : phrase gardée par Benjamin (2026-12-22), même si l'argent est dans la poche de Sam.
-- **Étape par étape** (`FenetreEtapes`, `EssaiNegociation.EssaiMise`) : un bouton par moment (rencontre, montrer, debout, pas assez d'argent, il attend, livrer, réussi, il négocie, échoué, le même jour, le lendemain), pour 2, 4 ou 6 bêtes. Codé, à essayer.
-- Essai : « Livrer à l'abattoir » > JE METS MON ARGENT SUR LA TABLE (la première étape) : John au comptoir, 1 500 $, et le troupeau d'un seul pâturage (5 bêtes assez lourdes, 1 de 350 kg, 2 veaux) ; les bêtes
-  des deux grands pâturages sont retirées pour cet essai. Le bouton « La première bête de Sam » est retiré de la fenêtre.
+- Debug supprimé le 2026-12-22 (mécanique validée).
 
 ## Son problème d'abord (la porte d'entrée, 2026-12-16)
 
@@ -201,10 +199,11 @@ pas ce que c'est son problème qu'on peut résoudre » : refusé.
   On peut en promettre moins, jusqu'à son minimum : il enlève 5 $ par bête pour chaque bête en moins (`moinsParBeteEnMoins`, **choix de Claude, à valider**).
 - **Deux commerçants servis au même abattoir** : les bêtes comptent pour les deux, le plus pressé est servi d'abord.
   **[Décidé, pas codé]** (Benjamin, 2026-12-22) : « il faudra mettre un système en place pour que chaque bête d'un commerçant compte, il faut que le jeu sache ». Chaque bête livrée est
-  donc attribuée à UN commerçant, et compte pour lui seul. Remplacera la règle du plus pressé, et réglera le cas où le supermarché prend la bête amenée pour Sam.
+  donc attribuée à UN commerçant, et compte pour lui seul. Remplace la règle du plus pressé, et règle le cas où le supermarché prend la bête amenée pour Sam.
   **[Choisi, pas codé]** (Benjamin, 2026-12-22 : « le B m'intéresse plus ! ») : **à l'abattoir**, le joueur décharge, puis dit à l'employé pour quel commerçant est le lot. Pas retenus : le dire
   bête par bête au lasso ; l'attribution automatique.
-  **[Ouvert]** : un camion avec des bêtes pour deux commerçants ; les bêtes en trop ou qui ne conviennent pas ; poser la question quand un seul commerçant attend.
+  **[Décidé]** (Benjamin, 2026-12-22) : « si on a 2 clients à la fois, il faudrait qu'on choisisse à qui on les livre » ; les bêtes en trop ou trop légères, « celles qui vont pas, elles ne
+  rentrent pas dans l'enclos et la personne, elle le dit » ; « s'il y a un seul commerçant qui attend… il part tout seul ». Donc le choix se fait AVANT que les bêtes descendent. **Codé, à essayer** : `Abattoir.md` « Pour qui est le lot ».
 - **[Proposé, pas encore discuté]** Négocier : plus on lui en promet, mieux il paye chacune.
 - Livrer au grand abattoir comme pour Sam ; le camion lui apporte des palettes ; son grand rayon se partage entre les Hill et le joueur.
 - **Son problème** (`ProblemeNombreImpose`) : les Hill lui livrent 4 bêtes, pas une de plus ; le joueur lui en livre 6 (500 kg, 3 jours, à l'abattoir), **payées au prix normal**
@@ -445,7 +444,7 @@ le poids dans la colonne (`Bovin.NomEtPoids`). Proposé, pas décidé : le nom d
 - Son enclos dans l'essai : 14 × 10 m, 12 places (le prefab `EnclosVente` n'en a que 5 : à agrandir pour la vraie partie). On ne promet pas plus
   de bêtes que son enclos n'a de places.
 
-## Sauvegarde (2026-12-22, codée, à essayer)
+## Sauvegarde (2026-12-22, VALIDÉE en jeu : « ça fonctionne »)
 
 Benjamin : « il faut qu'on sauvegarde les contrats, c'est très important ». `SauvegardeNegociation.cs`, dans `Sauvegarde.Partie.negociations` (vide : partie d'avant, rien ne change). Chaque commerçant est retrouvé par le nom de son objet.
 

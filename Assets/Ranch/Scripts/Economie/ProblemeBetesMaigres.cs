@@ -45,6 +45,7 @@ namespace Ranch
             var b = Bete;
             NegociationCommercant.Noter($"{b.Nom}, {b.Poids:0} kg : l'abattoir la prend pour {Commercant.Nom}, sans argent");
             remise = true;
+            b.Pour = null;
             Bete = null;
             return b;
         }

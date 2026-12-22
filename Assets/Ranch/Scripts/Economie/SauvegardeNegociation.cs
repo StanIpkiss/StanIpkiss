@@ -128,29 +128,5 @@ namespace Ranch
             betes = LaLivraison(Contrat.ParSemaine, jours.Length, rang);
             return EtatJour.Prevue;
         }
-
-        // Essai (l'appli Contrats) : fidèle et sous contrat depuis le début de la semaine, les livraisons des jours passés faites.
-        public void EssaiSousContrat(int prix, int parSemaine, int livraisons, int taureaux = 0)
-        {
-            EssaiNiveau(pourPasser.Length);
-            Contrat = new ContratSigne { prix = prix, parSemaine = parSemaine, livraisons = livraisons, poidsMin = poidsMin, dernierJour = Temps.JourActuel - 1, avantDemande = 1 };
-            if (Commandes && Commandes.ParSexe)
-            {
-                Contrat.sexes = true;
-                Contrat.taureaux = taureaux;
-                Contrat.poidsTaureau = Mathf.RoundToInt(poidsTaureauContrat);
-                Contrat.plusTaureau = Commandes.PlusParTaureau;
-            }
-            AEteSousContrat = true;
-            var jours = JoursDeLivraison[Mathf.Clamp(livraisons, 1, 3) - 1];
-            int lundi = Temps.JourActuel - (Temps.JourActuel - 1) % 7;
-            for (int i = 0; i < jours.Length && lundi + jours[i] < Temps.JourActuel; i++)
-            {
-                var o = LaLivraison(Contrat.ParSemaine, jours.Length, i);
-                Contrat.livraisonsFinies.Add(new LivraisonFinie { jour = lundi + jours[i], betes = o.nombre, sexes = o.sexes, taureaux = o.taureaux, paye = o.Total, faite = true });
-                Contrat.faites++;
-            }
-            OuvrirLivraison();
-        }
     }
 }

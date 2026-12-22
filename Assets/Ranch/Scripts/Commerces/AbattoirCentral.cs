@@ -16,7 +16,7 @@ namespace Ranch
     //     repartent aussitôt ; il la rentre avec SON transpalette. À la livraison d'après, l'aide reprend les palettes vides ;
     //  3. le commerçant ramasse ses caisses, les range dans sa réserve, puis remplit sa vitrine (VitrineBoucherie.Recevoir).
     // Un commerçant qui n'est pas dans `clients` garde son propre enclos. PAS SAUVÉ (prototype, comme la négociation).
-    public class AbattoirCentral : MonoBehaviour
+    public partial class AbattoirCentral : MonoBehaviour
     {
         [System.Serializable]
         public class Client
@@ -131,7 +131,9 @@ namespace Ranch
         {
             if (Time.time < prochainRegard) return;
             prochainRegard = Time.time + 0.25f;
-            if (!recoit && !PrendreLesBetes()) RegarderPasser();
+            if (enclos) TenirLesLots();
+            if (!recoit && aDire != NegociationCommercant.Refus.Aucun && receptionniste) StartCoroutine(DireLeRefus());
+            else if (!recoit && !PrendreLesBetes()) RegarderPasser();
             if (!livre && lots.Count > 0)
             {
                 var lot = lots[0];
@@ -153,7 +155,7 @@ namespace Ranch
                 StartCoroutine(Recevoir(betes, new Lot { client = client, qui = VitrineBoucherie.Origine.Hill, betes = betes.Count }));
                 return true;
             }
-            // (deux commerçants attendent des bêtes : le plus pressé d'abord)
+            // (deux commerçants ont leur compte : le plus pressé d'abord ; chaque bête est déjà à l'un des deux, Bovin.Pour)
             foreach (var k in clients.OrderBy(k => k.commercant && k.commercant.ALivrer != null ? k.commercant.ALivrer.echeance : float.MaxValue))
             {
                 if (!k.commercant) continue;

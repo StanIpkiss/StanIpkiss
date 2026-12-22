@@ -2,39 +2,34 @@
 
 Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un point validé en jeu sort, tâche finie = liste vidée.
 
-## L'appli Contrats et les tâches (2026-12-22) : rendu VALIDÉ (« nickel », « c'est cool ce qu'on a fait »)
+## L'abattoir : pour quel commerçant est le lot (2026-12-22), codé, à essayer
 
-1. reste à essayer : « il faut qu'on sauvegarde les contrats, c'est très important » ([F5], puis recharger)
-2. ensuite, supprimer leurs deux boutons d'essai et les tâches fictives
+1. « attaquer l'abattoir pour dire quel commerçant est le lot » : à l'abattoir, le joueur décharge, puis le dit à l'employé (choisi : « le B »)
+2. « si on a 2 clients à la fois, il faudrait qu'on choisisse à qui on les livre »
+3. en trop ou trop légères : « elles ne rentrent pas dans l'enclos et la personne, elle le dit »
+4. « s'il y a un seul commerçant qui attend… il part tout seul »
 
-## Le pâturage à la clôture (2026-12-22) : support, botte, ficelle, fourche, foin en vraie paille VALIDÉS en scène d'essai (« t'as trop géré »)
+## Le pâturage à la clôture dans le vrai jeu (2026-12-22) : essai et navigation au PC VALIDÉS (« c'est validé »)
 
-1. PROCHAINE ÉTAPE : « avoir l'ordinateur à côté pour tester, pour ajouter un pâturage »
-2. « améliorer la façon de placer les éléments, côte à côte, pour que ça matche »
-3. « la vraie paille, on peut le mettre dans tout le jeu » : dans tous les râteliers (pâturages, box, écuries) : fait, à voir dans le vrai jeu
-4. en passant dans le vrai jeu : sauver la botte entamée, la ficelle, la fourche accrochée
+1. « on passe le pâturage dans le vrai jeu » : ceux qu'on achète, et ceux des parties d'avant ; codé, à essayer
+2. la sauvegarde : [F5], recharger ; les pâturages collés, l'eau, le foin, les tâches des salariés ; à essayer
+3. « la vraie paille, on peut le mettre dans tout le jeu » : dans tous les râteliers ; à voir dans le vrai jeu
+4. « la botte de foin… que ça soit compris dans le pâturage », « comme le râtelier et l'abreuvoir » : support, botte et fourche compris ; codé, à essayer
+4 bis. remettre une botte : au PC, le stock de foin puis le pâturage : codé, à essayer ; un achat = 200, une botte = 240 : « on verra plus tard »
+4 ter. stocker le foin : « j'ai pas encore réfléchi », plus tard
+5. après : supprimer la scène d'essai et ses boutons
+
+## La paille du foin (2026-12-22) : prendre, verser, râtelier plein et viseur VALIDÉS en jeu (« c'est niquel, on reste sur ça »)
+
+1. il n'en a pas reparlé, à regarder en passant : de loin (40 et 90 m), le liseré, les bêtes qui mangent au râtelier
 
 ## Avant la confrontation (2026-12-22)
 
-2. « la navigation des livreurs, ça bug : il tournait en rond devant la boucherie » : corrigé, à essayer
 3. « les PNJ en général, conduite, marche : un système solide et intelligent, autonome » : camion, Hill, voleurs faits ; à pied, un PNJ planté recalcule son chemin ; voitures de la ville et poursuite pas touchées
 4. « améliorer le pâturage » : « des trucs que j'avais mis au début et que je pense pouvoir changer » : lesquels, à voir avec lui
 5. le foin en BOTTES : VALIDÉ (« je suis grave d'accord, ça serait beaucoup mieux »), pas codé ; comment on les pose et les range : à voir avec lui (« dans l'ordinateur, on la pose, bon, sans plus »)
 5 bis. le pâturage : « toutes ces choses, ça prend de l'espace » (fer, compost…), « je trouve pas ça encore agréable en jeu à faire », « il n'y a pas de cohérence » ; tout accrocher à la clôture : VALIDÉ (« j'aime beaucoup l'idée »), pas codé ; chaque pâturage garde son râtelier et son abreuvoir (partagés : REFUSÉ)
 6. ensuite, la confrontation avec les Hill sur la route (voler les bêtes ou saboter : pas répondu)
-
-## Mettre son argent sur la table (2026-12-22), chez Sam, scène d'essai : validé (« on peut tester ça »), codé, à essayer
-
-1. « on teste la première approche du commerçant : je mets mon argent sur la table » : une promesse de bêtes + une mise
-2. « sentir qu'il a un enjeu », « qu'on gagne la négociation »
-3. ni hasard, ni magasin à surveiller
-
-4. « les chiffres, ils sont bons » : mises : 2 bêtes / 500 $, 4 / 1 000 $, 6 / 1 500 $, en 3 jours, 500 kg par bête
-5. réussi : mise rendue + bêtes payées ; 2 = il négocie, 4 = « il te teste », 6 = « client »
-6. raté : il garde la mise, les bêtes restent au joueur ; « on perd juste les sous et après on peut refaire » (dès le lendemain)
-7. « j'aimerais pouvoir tester chaque étape », « là où ça échoue, là où ça réussit » : fenêtre « Étape par étape », codée, à essayer (l'échec d'abord) ; à supprimer une fois la mécanique validée
-8. remplace la bête de 500 kg chez Sam, le temps de l'essai (l'ancien code reste) ; le supermarché ne change pas
-9. ENSUITE, une fois la mécanique validée en jeu : « il faut qu'on teste les chiffres dans le tableau pour que ça soit cohérent avec le jeu » (Google Sheet)
 
 ## Ce que demande le commerçant (2026-12-21), Sam seul : les 7 points codés, à essayer
 

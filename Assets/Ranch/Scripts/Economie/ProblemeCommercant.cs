@@ -85,14 +85,6 @@ namespace Ranch
             Objectifs.Placer(CleObjectif, LieuObjectif);
         }
 
-        // Essai (étape par étape) : comme si le joueur n'était jamais venu.
-        protected void EssaiOublier()
-        {
-            if (objectif != null) Objectifs.Retirer(CleObjectif);
-            objectif = null;
-            Accepte = Regle = false;
-        }
-
         // Essai (fenêtre de debug) : réglé d'un coup.
         public void EssaiRegler()
         {

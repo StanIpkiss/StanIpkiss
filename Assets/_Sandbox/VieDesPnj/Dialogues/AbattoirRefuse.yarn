@@ -1,0 +1,53 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/AbattoirRefuse.asset ».
+title: AbattoirRefuse
+---
+<<oublier_cartes>>
+<<jump AbattoirRefuse__normal>>
+===
+title: AbattoirRefuse__normal
+---
+<<jump AbattoirRefuse_c1>>
+===
+title: AbattoirRefuse_c1
+---
+<<if abattoir_refus() == "legere">>
+    <<jump AbattoirRefuse_c4>>
+<<elseif abattoir_refus() == "sexe">>
+    <<jump AbattoirRefuse_c5>>
+<<elseif abattoir_refus() == "trop">>
+    <<jump AbattoirRefuse_c6>>
+<<elseif abattoir_refus() == "personne">>
+    <<jump AbattoirRefuse_c7>>
+<<else>>
+    <<jump AbattoirRefuse_c7>>
+<<endif>>
+===
+title: AbattoirRefuse_c3
+---
+<<stop>>
+===
+title: AbattoirRefuse_c4
+---
+PNJ: Trop léger pour ce qu'on m'a commandé. Ça n'entre pas.
+<<jump AbattoirRefuse_c3>>
+===
+title: AbattoirRefuse_c5
+---
+PNJ: Ce n'est pas ce qu'on m'a commandé. Ça n'entre pas.
+<<jump AbattoirRefuse_c3>>
+===
+title: AbattoirRefuse_c6
+---
+PNJ: J'ai mon compte. Le reste, tu le gardes.
+<<jump AbattoirRefuse_c3>>
+===
+title: AbattoirRefuse_c7
+---
+PNJ: Personne ne m'a commandé de bêtes. Tu les gardes.
+<<jump AbattoirRefuse_c3>>
+===
+title: AbattoirRefuse__fin
+---
+<<stop>>
+===

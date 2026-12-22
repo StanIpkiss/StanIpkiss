@@ -507,16 +507,6 @@ namespace Ranch
             if (instance.sorti) EcranTelephone.OuvrirContacts();
             else Debug.LogWarning("Ranch : téléphone : il ne peut pas sortir maintenant (menu, conversation, mini-jeu ou objet à deux mains).");
         }
-        // Essai (l'appli Contrats) : le téléphone sorti sur la semaine des contrats.
-        public static void EssaiContrats() => EssaiPage(EcranTelephone.OuvrirContrats);
-        public static void EssaiTaches() => EssaiPage(EcranTelephone.OuvrirTaches);
-        static void EssaiPage(System.Action ouvrir)
-        {
-            if (!instance) { Debug.LogWarning("Ranch : téléphone : pas de téléphone dans cette scène."); return; }
-            if (!instance.sorti) instance.Basculer();
-            if (instance.sorti) ouvrir();
-            else Debug.LogWarning("Ranch : téléphone : il ne peut pas sortir maintenant (menu, conversation, mini-jeu ou objet à deux mains).");
-        }
         public static void EssaiRecevoir(string cle)
         {
             recus.Remove(cle);

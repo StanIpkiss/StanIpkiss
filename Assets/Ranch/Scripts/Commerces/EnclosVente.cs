@@ -195,6 +195,7 @@ namespace Ranch
             peutAgir = bete && Occupants(bete) < capacite;
             if (!bete) return null;
             if (peutAgir) Cerner();
+            if (peutAgir && Choix(mains) != null) { peutAgir = false; return null; }   // (une ligne par commerçant : ActionsColonne)
             if (!peutAgir) return "L'enclos est plein";
             int n = Mathf.Min(mains.BetesMenees.Count, capacite - Occupants(null));
             return n > 1 ? $"Mettre {n} bêtes dans l'enclos" : $"Mettre {bete.NomEtPoids} dans l'enclos";
@@ -204,8 +205,31 @@ namespace Ranch
         {
             var bete = mains ? mains.BeteMenee : null;
             if (!bete) return;
-            foreach (var b in mains.BetesMenees.ToArray())
-                if (Occupants(b) < capacite) b.AllerDansEnclos(this);
+            Envoyer(mains.BetesMenees.ToArray(), null);
+        }
+
+        // Au grand abattoir (2026-12-22) : n'entrent que celles qu'un commerçant prend ; les autres restent avec le joueur, et l'employé le dit.
+        void Envoyer(Bovin[] betes, NegociationCommercant pour)
+        {
+            var abattoir = AbattoirCentral.De(this);
+            foreach (var b in betes)
+            {
+                if (!b || !b.AvecLeJoueur || Occupants(b) >= capacite) continue;
+                if (abattoir)
+                {
+                    var refus = abattoir.Attribuer(b, pour);
+                    if (refus != NegociationCommercant.Refus.Aucun) { abattoir.Refuser(b, refus); continue; }
+                }
+                b.AllerDansEnclos(this);
+            }
+        }
+
+        // Plusieurs commerçants attendent des bêtes ici : le joueur choisit pour qui (null : rien à choisir).
+        List<NegociationCommercant> Choix(Mains mains)
+        {
+            var abattoir = mains && mains.BeteMenee ? AbattoirCentral.De(this) : null;
+            var attendent = abattoir ? abattoir.QuiAttendent() : null;
+            return attendent != null && attendent.Count > 1 ? attendent : null;
         }
 
         // La colonne des actions à côté de [E], comme sur la bête (Benjamin : « une roue, pour comprendre qu'on veut mettre la bête qui nous
@@ -215,13 +239,20 @@ namespace Ranch
         // (2026-12-17) plusieurs le suivent : toutes d'abord, ou seulement l'une d'elles.
         public List<ActionColonne> ActionsColonne(Mains mains)
         {
-            if (!mains || mains.BetesMenees.Count < 2) return riendeplus;
             var liste = new List<ActionColonne>();
+            var choix = Choix(mains);
+            if (choix != null)
+            {
+                foreach (var c in choix)
+                    liste.Add(new ActionColonne { nom = string.Format("Mettre dans l'enclos pour {0}", c.Appele), possible = Occupants(null) < capacite, agir = () => Envoyer(mains.BetesMenees.ToArray(), c) });
+                return liste;
+            }
+            if (!mains || mains.BetesMenees.Count < 2) return riendeplus;
             foreach (var b in mains.BetesMenees.ToArray())
                 liste.Add(new ActionColonne
                 {
                     nom = $"Mettre {b.NomEtPoids} dans l'enclos", possible = Occupants(b) < capacite,
-                    agir = () => { if (b && b.AvecLeJoueur && Occupants(b) < capacite) b.AllerDansEnclos(this); },
+                    agir = () => Envoyer(new[] { b }, null),
                 });
             return liste;
         }

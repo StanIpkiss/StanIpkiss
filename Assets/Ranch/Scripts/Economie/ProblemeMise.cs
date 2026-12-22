@@ -163,7 +163,7 @@ namespace Ranch
             // l'argent est chez lui : les liasses reviennent dans sa poche ; gagné mais pas encore repris : il les remet sur le comptoir
             var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
             if (!mains) return;
-            Montrer(mains).EssaiDansSaPoche(transform, Mise);
+            Montrer(mains).DansSaPoche(transform, Mise);
             if (Ou == Argents.Gagne) liasses.RendreAuJoueur();
         }
 
@@ -188,49 +188,5 @@ namespace Ranch
         {
             if (liasses) Destroy(liasses.gameObject);
         }
-
-        // ───── L'essai, étape par étape (EssaiNegociation.EssaiMise) ─────
-
-        public void EssaiRemettre()
-        {
-            if (liasses) Destroy(liasses.gameObject);
-            liasses = null;
-            Ou = Argents.Aucun;
-            jourPerdu = -1;
-            choisie = 0;
-            EssaiOublier();
-        }
-
-        // La mise est faite, il a l'argent.
-        public void EssaiMiser(int i, Mains mains)
-        {
-            choisie = Mathf.Clamp(i, 0, promesses.Length - 1);
-            Argent.Depenser(Mise);
-            Montrer(mains).EssaiDansSaPoche(transform, Mise);
-            Accepter();
-        }
-
-        // La mise a été perdue, et il l'a déjà dit : aujourd'hui, ou hier.
-        public void EssaiPerdue(int i, bool aujourdhui)
-        {
-            Argent.Depenser(Celle(i).mise);
-            jourPerdu = aujourdhui ? Temps.JourActuel : Temps.JourActuel - 1;
-        }
-
-        // La promesse a été tenue, la mise est reprise.
-        public void EssaiTenue(int i)
-        {
-            Commercant.Atteindre(Celle(i).niveau, "essai : promesse tenue");
-            ReglerParLaVente();
-        }
-
-        // En clair, pour la fenêtre d'essai.
-        public string EnClair => Ou switch
-        {
-            Argents.EnJeu => $"{Negociation.Dollars(Mise)} dans la poche de {Commercant.Nom} pour {Demande} bêtes",
-            Argents.Gagne => $"gagnée : reprends tes {Negociation.Dollars(Mise)} sur le comptoir ([E] sur les liasses)",
-            Argents.Perdu => $"perdue : parle à {Commercant.Nom}, il garde tes {Negociation.Dollars(Mise)}",
-            _ => Regle ? "terminée : il négocie" : EtatMise == "demain" ? "perdue : tu peux remiser demain" : $"rien de posé : parle à {Commercant.Nom}",
-        };
 }
 }

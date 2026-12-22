@@ -1,6 +1,6 @@
 # Le grand abattoir
 
-Relu le 2026-12-22 (la chaîne à la main essayée en jeu avec la première bête de Sam : « franchement, là c'est pas mal » ; les deux mains et le
+Relu le 2026-12-22 (pour quel commerçant est le lot : codé, à essayer ; la chaîne à la main essayée en jeu avec la première bête de Sam : « franchement, là c'est pas mal » ; les deux mains et le
 transpalette essayés : « c'est nickel » ; le transpalette de Sam et l'essai « directement chez Sam » : « ça fonctionne bien »). PROTOTYPE, dans la scène d'essai de la négociation : Sam Miller, et le supermarché (2026-12-21, codé, pas vu en jeu : enclos de 26 × 12 m pour 36 bêtes, tournée à l'est avec demi-tour, son transpalette, un rayon de 20 places partagé avec les Hill, qui le livrent aussi). Rien n'est sauvé
 (comme la négociation).
 
@@ -29,6 +29,19 @@ commerçants ». Décisions : `GameDesign.md` § 8. La négociation, les prix et
 - **Le joueur et les Hill en même temps** (vérifié dans le code le 2026-12-21, pas en jeu) : s'il décharge, ils se garent sur le bas-côté de la rue, hors de la chaussée ; s'ils sont au quai, il attend derrière eux ; chaque lot de bêtes est compté à part.
 - **Le joueur bloque le camion** : l'aide descend le lui dire (`Agacement.md`).
 - **La première bête de Sam** (500 kg, son problème) : l'abattoir la prend, le camion en livre une caisse, Sam la goûte, puis il accepte de négocier.
+
+## Pour qui est le lot (2026-12-22, codé, à essayer)
+
+- **Décidé** (Benjamin) : deux commerçants attendent, « il faudrait qu'on choisisse à qui on les livre » ; les bêtes en trop ou trop légères « ne rentrent pas dans l'enclos et la personne,
+  elle le dit » ; « s'il y a un seul commerçant qui attend… il part tout seul ».
+- **Chaque bête est à UN commerçant** (`Bovin.Pour`, sauvé dans `BeteSauvee.pour`) et ne compte que pour lui. Donnée par `AbattoirCentral.Attribuer` (`AbattoirAccueil.cs`), jugée par
+  `NegociationCommercant.Juge` (`LotCommercant.cs`) : poids, vache ou taureau, compte déjà plein.
+- **Au bouton de la remorque** : à deux, une ligne « Faire descendre pour … » par commerçant ; pour une seule bête, une ligne par commerçant qui la prendrait. Un seul attend : « Faire descendre
+  toutes les bêtes », comme avant. À pied, le même choix en visant l'enclos.
+- **Celles qui ne vont pas** restent dans la remorque ; si elles barrent le passage, elles sortent, attendent à côté, puis remontent. Choisie seule au bouton, elle descend et suit le joueur.
+- **L'employé** vient le dire, une phrase par raison (trop légère, pas ce qui est commandé, en trop, personne n'attend) : dialogue « L'abattoir refuse des bêtes » (Ranch > Dialogues, Systèmes),
+  créé s'il manque puis à Benjamin. Rien n'est dit si l'autre commerçant attend la bête. Une bête lâchée dans l'enclos sans choix (choix de Claude) : au plus pressé qui la prend.
+- Essai : « Tester étape par étape », cinq cas.
 
 ## Scripts
 

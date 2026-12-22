@@ -1,0 +1,145 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: AbattoirRefuse
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: AbattoirRefuse
+  personnage: {fileID: 0}
+  nomListe: "L'abattoir refuse des b\xEAtes"
+  aideListe: "L'employ\xE9 de la barri\xE8re vient dire au joueur pourquoi une b\xEAte
+    n'entre pas dans l'enclos."
+  rubriqueListe: Autres
+  cartes:
+  - id: c1
+    type: 7
+    position: {x: 240, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: abattoir_refus
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: legere
+      suivante: c4
+    - texte: sexe
+      suivante: c5
+    - texte: trop
+      suivante: c6
+    - texte: personne
+      suivante: c7
+    sinon: c7
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c2
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c1
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c3
+    type: 2
+    position: {x: 1000, y: 685}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c4
+    type: 1
+    position: {x: 620, y: 472}
+    qui: {fileID: 0}
+    texte: "Trop l\xE9ger pour ce qu'on m'a command\xE9. \xC7a n'entre pas."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c5
+    type: 1
+    position: {x: 620, y: 738}
+    qui: {fileID: 0}
+    texte: "Ce n'est pas ce qu'on m'a command\xE9. \xC7a n'entre pas."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c6
+    type: 1
+    position: {x: 620, y: 1004}
+    qui: {fileID: 0}
+    texte: J'ai mon compte. Le reste, tu le gardes.
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c7
+    type: 1
+    position: {x: 620, y: 206}
+    qui: {fileID: 0}
+    texte: "Personne ne m'a command\xE9 de b\xEAtes. Tu les gardes."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c3
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 8

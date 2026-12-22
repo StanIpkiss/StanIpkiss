@@ -81,36 +81,6 @@ namespace Ranch
             MenuNegociation.Ouvrir(commercant, mains);
         }
 
-        // L'APPLI CONTRATS (2026-12-22) : un mercredi à 10 h, Sam et le supermarché sous contrat, les livraisons de lundi et mardi faites, le téléphone sorti.
-        public void EssaiAppliContrats()
-        {
-            var temps = FindAnyObjectByType<Temps>();
-            if (temps) temps.Restaurer(Temps.JourActuel - (Temps.JourActuel - 1) % 7 + 2, 10f);
-            commercants[0].EssaiSousContrat(1500, 10, 2, 2);
-            if (commercants.Length > 1) commercants[1].EssaiSousContrat(1200, 24, 3);
-            TelephoneJoueur.EssaiContrats();
-        }
-
-        // LES TÂCHES (2026-12-22, Benjamin : « ajoute-moi des tâches fictives, pour que je puisse voir la différence entre chaque catégorie ») : les deux
-        // livraisons sous contrat (vraies) et onze tâches FICTIVES (seulement du texte : rien à livrer derrière), le téléphone sorti sur les tâches.
-        public void EssaiTaches()
-        {
-            EssaiAppliContrats();
-            float minuit = Temps.JourActuel * 24f;
-            Objectifs.Ajouter("commande_oeufs_essai1", "Livrer 4/12 œufs : épicerie", "", minuit + 17f);
-            Objectifs.Ajouter("commande_oeufs_essai2", "Livrer 0/24 œufs : restaurant", "", minuit + 43f);
-            Objectifs.Ajouter("commande_betes_essai", "Livrer 1/3 vaches : éleveur", "min. 450 kg", minuit + 90f);
-            Objectifs.Ajouter("commande_chevaux_essai", "Livrer un cheval : éleveur", "", minuit + 116f);
-            Objectifs.Ajouter("dette_essai", "Payer la banque", "1 200 $", minuit + 114f);
-            Objectifs.Ajouter("contrat_reed_essai", "Livrer les caisses d'armes des Reed");
-            Objectifs.Ajouter("reed_essai", "Ramener la voiture au chef des Reed");
-            Objectifs.Ajouter("seance.essai1", "Aller à la carrière");
-            Objectifs.Ajouter("seance.essai2", "Rester sur le cheval");
-            Objectifs.Ajouter("essai_autre1", "Remplir l'abreuvoir");
-            Objectifs.Ajouter("essai_autre2", "Parler à Stanley");
-            TelephoneJoueur.EssaiTaches();
-        }
-
         public Remorque[] Remorques => remorques;
         // Celle qui est accrochée au pick-up (null : aucune).
         public Remorque Remorque => Tracteur ? Tracteur.GetComponentInChildren<Remorque>() : null;
@@ -188,79 +158,6 @@ namespace Ranch
         public void EssaiDechargement(bool premiere = false) => StartCoroutine(PreparerDechargement(premiere));
 
         // SEULEMENT LE CAMION (2026-12-21) : deux caisses à livrer chez Sam, John sur son trottoir, tourné vers la rue d'où il arrive.
-        // METTRE SON ARGENT SUR LA TABLE (2026-12-22), étape par étape (FenetreEtapes ; Benjamin : « tester chaque étape, là où ça échoue, là où ça réussit ») :
-        // chaque étape repart de zéro (argent, fidélité, vente), John au comptoir de Sam, et seulement le troupeau de son pâturage (5 bêtes assez lourdes,
-        // 1 légère, 2 veaux) : avec les 18 lourdes du grand pâturage, promettre 6 bêtes ne risquait rien. « i » : la promesse (0 à 2).
-        public ProblemeMise MiseDeSam => commercants.Length > 0 && commercants[0] ? commercants[0].Probleme as ProblemeMise : null;
-
-        public string EtatMise => !MiseDeSam ? "" : $"Ta mise : {MiseDeSam.EnClair}\nEn poche : {Negociation.Dollars(Argent.Solde)}" +
-            (commercants[0].ALivrer == null ? "" : $"\nLivrées : {commercants[0].Comptees} / {commercants[0].ALivrer.offre.nombre}, avant {commercants[0].AvantQuand}");
-
-        bool prepareMise;
-        public void EssaiMise(string etape = "debut", int i = 0) { if (!prepareMise) StartCoroutine(PreparerMise(etape, i)); }
-
-        System.Collections.IEnumerator PreparerMise(string etape, int i)
-        {
-            var mise = MiseDeSam;
-            var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
-            if (!mise) { Debug.LogWarning("Ranch : pas de mise chez ce commerçant (refaire la scène de la négociation)."); yield break; }
-            if (!mains || mains.Vehicule || mains.Monture) { Debug.LogWarning("Ranch : descends du véhicule ou du cheval pour changer d'étape."); yield break; }
-            if (RemiseArgent.Sur(mise.transform).EnCours) { Debug.LogWarning("Ranch : Sam est en train de te payer : prends l'argent, puis change d'étape."); yield break; }
-            prepareMise = true;
-            MenuMise.FermerMaintenant();
-            MenuNegociation.FermerMaintenant();
-            MenuDialogue.FermerMaintenant();
-            yield return null;
-            Choisir(commercants[0]);
-            commercant.EssaiOublier();
-            mise.EssaiRemettre();
-            Argent.Restaurer(etape == "pauvre" ? 700 : argentDepart);
-            float h = Temps.Maintenant % 24f;
-            if (h < 9f || h > 16f) EssaiHeure(10f);   // (sa boutique est ouverte)
-            bool debout = etape == "debout";
-            Vector3 lui = debout ? new Vector3(placeJoueur.x, poste.y, placeJoueur.z + 1.6f) : poste, face = debout ? Vector3.back : posteFace;
-            CorpsPnj.De(commercant.transform).Teleporter(lui, face);
-            PlacerJohn(lui + face * (debout ? 1.6f : 1.9f) + Vector3.up * 0.05f, -face);
-
-            // son troupeau : seulement son pâturage ; celles laissées à l'abattoir par une autre étape sont remplacées ; assez de lourdes
-            foreach (var b in new List<Bovin>(Bovin.Toutes))
-                if (b && b.AuJoueur && b.Paturage != paturage && System.Array.Exists(troupeaux, t => t.paturage && t.paturage == b.Paturage)) Destroy(b.gameObject);
-            foreach (var b in commercant.BetesApportees()) Destroy(b.gameObject);
-            foreach (var b in new List<Bovin>(Bovin.Toutes)) if (b && b.AuJoueur && b.Transportee) Destroy(b.gameObject);   // (restées dans une remorque)
-            yield return null;
-            yield return null;
-            var lourdes = Lourdes();
-            if (lourdes.Count < Mathf.Max(5, etape == "livrer" ? mise.Celle(i).betes : 0)) Ajouter(Mathf.Max(5, etape == "livrer" ? mise.Celle(i).betes : 0) - lourdes.Count);
-            yield return null;
-            yield return null;
-            NegociationCommercant.Noter($"===== ESSAI DE LA MISE, étape « {etape} », promesse de {mise.Celle(i).betes} bêtes : {Argent.Solde} $ en poche =====");
-
-            if (etape == "montrer" || etape == "debout" || etape == "pauvre") MenuMise.Ouvrir(mise, mains);
-            else if (etape == "attend" || etape == "livrer" || etape == "reussi" || etape == "echoue")
-            {
-                mise.EssaiMiser(i, mains);
-                yield return null;
-                if (etape == "livrer") EssaiVoyage();
-                else if (etape == "echoue") commercant.EssaiFinirLeDelai();
-                else if (etape == "reussi")
-                {
-                    lourdes = Lourdes();   // (les livrées ne sont plus au pâturage)
-                    for (int k = 0; k < lourdes.Count && k < mise.Celle(i).betes; k++) Destroy(lourdes[k].gameObject);
-                    commercant.EssaiToutLivre();
-                }
-            }
-            else if (etape == "demain" || etape == "refaire") mise.EssaiPerdue(i, etape == "demain");
-            else if (etape == "negocie") mise.EssaiTenue(i);
-            prepareMise = false;
-        }
-
-        List<Bovin> Lourdes()
-        {
-            var liste = new List<Bovin>();
-            foreach (var b in Bovin.Toutes) if (b && b.AuJoueur && b.EstAdulte && !b.Transportee && b.Paturage == paturage && b.Poids >= commercant.PoidsMin) liste.Add(b);
-            return liste;
-        }
-
         // « direct » : le camion est déjà garé devant chez lui, ils déchargent tout de suite.
         // (2026-12-21) la tournée du camion, le pick-up du joueur garé au milieu de sa voie, John à côté : il doit passer à côté.
         public void EssaiCamionGene()
@@ -281,6 +178,50 @@ namespace Ranch
             if (commercant.Niveau < 1) commercant.EssaiNiveau(1);   // (la fidélité choisie dans la fenêtre reste)
             abattoir.EssaiCamion(commercant, 4, false, direct);
             NegociationCommercant.Noter($"===== ESSAI DU CAMION : {(direct ? "déjà garé" : "une tournée")} chez {commercant.Nom} =====");
+        }
+
+        // POUR QUEL COMMERÇANT EST LE LOT (2026-12-22, FenetreEtapes) : le van de 4 places dans l'allée de l'abattoir, ce qu'il faut dedans et ce que chacun attend.
+        bool prepareLot;
+        public void EssaiLot(string etape) { if (!prepareLot) StartCoroutine(PreparerLot(etape)); }
+
+        public string EtatLot
+        {
+            get
+            {
+                string s = abattoir ? "Abattoir : " + abattoir.EtapeReception : "pas d'abattoir";
+                foreach (var c in commercants)
+                    if (c) s += $"\n{c.Nom} : " + (c.ALivrer == null ? "n'attend rien" : c.ALivrer.recue ? $"{c.Comptees} reçues, va te faire payer" : $"{c.Comptees} / {c.ALivrer.offre.nombre} dans l'enclos");
+                return s + $"\nEncore dans la remorque : {(Remorque ? Remorque.NombreBetes : 0)}";
+            }
+        }
+
+        System.Collections.IEnumerator PreparerLot(string etape)
+        {
+            var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
+            Remorque van = null;
+            foreach (var r in remorques) if (r && r.EstUnVan && !r.Camion && (!van || r.PlacesBetes == 4)) van = r;
+            if (!mains || mains.Vehicule || mains.Monture || !van || !pickUp || !abattoir || commercants.Length < 2) { Debug.LogWarning("Ranch : descends du véhicule ou du cheval pour cet essai (il faut aussi le van et les deux commerçants)."); yield break; }
+            if (van.EnDescente) { Debug.LogWarning("Ranch : des bêtes descendent : attends qu'elles aient fini."); yield break; }
+            prepareLot = true;
+            MenuDialogue.FermerMaintenant();
+            foreach (var c in commercants) if (c) c.EssaiSansVente();
+            foreach (var b in new List<Bovin>(Bovin.Toutes))
+                if (b && b.AuJoueur && (b.Transportee || b.DansLeCheminDuVan || b.VaDansEnclos || abattoir.Enclos.Distance(b.transform.position) < 25f)) Destroy(b.gameObject);
+            yield return null;
+            yield return null;
+            Choisir(commercants[0]);
+            ChangerRemorque(van);
+            AllerAuQuai(17f);
+            var nouvelles = new List<Bovin>();
+            for (int i = 0; i < 4; i++) nouvelles.Add(Creer(0f, etape == "legeres" && i % 2 == 1 ? 400f + 10f * i : 560f + 10f * i));   // (une file se remplit après l'autre, l'avant d'abord : une légère derrière chaque bonne)
+            yield return null;
+            yield return null;
+            foreach (var b in nouvelles) if (b && !van.ChargerParPnj(b)) Debug.LogWarning($"Ranch : {b.Nom} n'a pas trouvé de place dans {van.name}.");
+            if (etape == "deux") { commercants[0].EssaiVente(2, 900); commercants[1].EssaiVente(2, 900); }
+            else if (etape == "seul") commercants[0].EssaiVente(4, 900);
+            else if (etape == "legeres" || etape == "trop") commercants[0].EssaiVente(2, 900);
+            NegociationCommercant.Noter($"===== ESSAI DU LOT, étape « {etape} » : {van.NombreBetes} bêtes dans {van.name} =====");
+            prepareLot = false;
         }
 
         System.Collections.IEnumerator PreparerDechargement(bool premiere)
@@ -325,7 +266,7 @@ namespace Ranch
                 toi = !r || r.NombreBetes == 0 ? "l'abattoir compte tes bêtes" : r.EnDescente ? "les bêtes descendent" : !quai || quai.Remorque != r ? "recule devant l'enclos (12 m ou moins)"
                     : !r.PorteOuverte ? "bien garé : ouvre la porte de la remorque" : "porte ouverte : le bouton rouge";
             string sam = c.Vitrine && c.Vitrine.EtatSam.Length > 0 ? c.Vitrine.EtatSam : "à son comptoir";
-            return $"{(p is ProblemeMise mise ? $"TA MISE : {mise.EnClair}\n" : "")}TOI : {toi}\nBarrière {(quai && quai.Ouverte ? "ouverte" : "fermée")}{(c.ALivrer != null ? $" · comptées : {c.Comptees} / {c.ALivrer.offre.nombre}" : "")}\n" +
+            return $"TOI : {toi}\nBarrière {(quai && quai.Ouverte ? "ouverte" : "fermée")}{(c.ALivrer != null ? $" · comptées : {c.Comptees} / {c.ALivrer.offre.nombre}" : "")}\n" +
                    $"ABATTOIR : {c.Abattoir.EtapeReception}\nCAMION : {c.Abattoir.EtapeCamion}{(c.Abattoir.LotsEnAttente > 0 ? $" (encore {c.Abattoir.LotsEnAttente} tournée(s))" : "")}\n" +
                    $"{c.Nom.ToUpperInvariant()} : {sam}{(c.Vitrine ? $" · vitrine : {c.Vitrine.DuJoueur} à toi, {c.Vitrine.DesHill} des Hill" : "")}";
         }
