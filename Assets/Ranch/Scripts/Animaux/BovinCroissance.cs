@@ -17,7 +17,7 @@ namespace Ranch
         public float PoidsPourSonAge => poids / Mathf.Max(1f, Mathf.Lerp(PoidsNaissance, PoidsDepart, PartCroissance));
 
         // La tête : 0 levée, 1 au sol (elle broute), entre les deux au bac et au râtelier.
-        public float TeteVoulue => activite == Activite.Broute ? 1f : activite == Activite.Boit || activite == Activite.MangeFoin ? 0.55f : 0f;
+        public float TeteVoulue => activite == Activite.Broute ? (Regarde ? 0f : 1f) : activite == Activite.Boit || activite == Activite.MangeFoin ? 0.55f : 0f;
 
         // Son modèle vient de changer : les distances au bout de son corps se remesurent.
         public void ModeleChange()
@@ -48,6 +48,12 @@ namespace Ranch
             ageMinutes = Mathf.Max(0f, part) * MinutesCroissance;
             poids = Mathf.Lerp(PoidsNaissance, PoidsDepart, Mathf.Clamp01(part)) * corpulence;
         }
+
+        // (essai de la clôture) ce qu'elle fait, et lui donner faim
+        public bool AuFoin => activite == Activite.MangeFoin;
+        public bool VersLeFoin => activite == Activite.VersRatelier;
+        public bool ALEau => activite == Activite.Boit;
+        public void EssaiFaim(float valeur) => faim = Mathf.Clamp(valeur, 0f, 100f);
 
         public void EssaiSante(float valeur) => sante = Mathf.Clamp(valeur, 1f, 100f);
     }

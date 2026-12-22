@@ -129,7 +129,16 @@ namespace Ranch
         public Key toucheInclinaison = Key.R;
 
         [Section("Rabattage (le joueur oriente les bêtes)")]
-        [Tooltip("Distance (m) à laquelle les bêtes libres s'écartent d'un joueur à pied qui avance vers elles.")]
+        [Tooltip("À pied : à partir de cette allure (m/s), il COURT, et les bêtes partent au trot devant lui. En dessous, il marche : seule celle dont il est tout proche réagit. " +
+                 "Le joueur marche à 1,8 et court à 6.")]
+        [Min(1f)] public float allurePourPousser = 3f;
+        [Tooltip("Mètres que le joueur doit faire en approchant d'une bête, une fois assez près, avant qu'elle parte. Plus haut : plus tranquille ; 0 : au moindre pas.")]
+        [Min(0f)] public float pasAvantReaction = 0.5f;
+        [Tooltip("En marchant : à moins de cette distance (m, du bord de son corps), une bête s'écarte de quelques pas. Plus haut : elle part de plus loin.")]
+        [Min(0f)] public float ecartEnMarchant = 2.5f;
+        [Tooltip("À moins de cette distance (m, du bord de son corps), une bête arrêtée tourne la tête vers le joueur.")]
+        [Min(0f)] public float distanceRegard = 4.5f;
+        [Tooltip("Distance (m) à laquelle les bêtes libres s'écartent d'un joueur à pied qui COURT vers elles.")]
         [Min(1f)] public float rayonFuitePied = 7f;
         [Tooltip("Vitesse d'une bête poussée par un joueur à pied, au plus près de lui (m/s) : plus lente que le pas du joueur, il garde la main.")]
         [Min(0.1f)] public float vitesseTrotPied = 2.8f;

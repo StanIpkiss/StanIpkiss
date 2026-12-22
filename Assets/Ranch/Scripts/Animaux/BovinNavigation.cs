@@ -264,7 +264,8 @@ namespace Ranch
             if (CorpsVivant)
             {
                 // un vrai corps ne part pas d'un bloc : la tête se tourne, puis il prend son virage, et il en sort doucement
-                float max = Mathf.Min(reglages.virageBetes, croissance.VirageDeMarche);
+                bool sEcarte = Time.time < finDeLEcart;   // (le joueur est tout près : plus vive, elle tourne et part plus franchement)
+                float max = Mathf.Min(reglages.virageBetes, croissance.VirageDeMarche * (sEcarte ? 1.8f : 1f));
                 float taux = Mathf.Sign(Mathf.DeltaAngle(lacet, voulu)) * Mathf.Min(ecart * 1.8f, max);
                 lacetLibre = Mathf.MoveTowards(lacetLibre, taux, max * 2.2f * Time.deltaTime);
                 lacet += lacetLibre * Time.deltaTime;
@@ -277,7 +278,7 @@ namespace Ranch
             float voie = VoieDevant(versLeBac);
             float allure = vitesse * SonPas * Mathf.Clamp(Vector3.Dot(regard, cap), 0.15f, 1f) * voie;
             if (!precis) allure *= Mathf.Lerp(0.45f, 1f, Mathf.InverseLerp(tolerance, tolerance + 1.2f, d));
-            vitesseLibre = Mathf.MoveTowards(vitesseLibre, allure, (allure > vitesseLibre ? (CorpsVivant ? 0.7f : 1.1f) : (CorpsVivant ? 1.2f : 2f)) * Time.deltaTime);
+            vitesseLibre = Mathf.MoveTowards(vitesseLibre, allure, (allure > vitesseLibre ? (CorpsVivant ? (Time.time < finDeLEcart ? 1.5f : 0.7f) : 1.1f) : (CorpsVivant ? 1.2f : 2f)) * Time.deltaTime);
 
             Vector3 avant = transform.position;
             float pas = vitesseLibre * Time.deltaTime;

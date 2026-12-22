@@ -562,14 +562,17 @@ namespace Ranch
         }
 
         // ───── Rabattage : le joueur oriente les bêtes ─────
-        // Quand le joueur AVANCE vers elles (à pied, ou à cheval : de plus loin et plus vite), les bêtes libres le voient arriver, se
-        // tournent, puis partent au trot, à l'opposé de lui mais en CONTOURNANT ce qui les gêne (clôture, bac, autres bêtes) : elles longent
+        // (2026-12-22, « dès que je bouge, elles réagissent… il faudrait que ça soit plus subtil ») À pied, il MARCHE : elles vivent leur vie ;
+        // celle dont il est tout PROCHE le regarde, puis s'écarte de quelques pas (ReagirDePres). Il COURT vers elles : elles lèvent la
+        // tête vers lui, puis partent au trot, à l'opposé de lui mais en CONTOURNANT ce qui les gêne (clôture, bac, autres bêtes) : elles longent
         // la clôture vers l'ouverture au lieu de s'y coller, et suivent le mouvement de leurs voisines (le troupeau reste groupé). Elles
         // ralentissent doucement quand il s'arrête. Une bête qui entre dans un autre pâturage y vit désormais, s'il reste de la place. Debout
         // (ou en menant une bête au licol), le joueur ne pousse pas : on peut les approcher, les soigner, les prendre au licol.
 
-        // Allure minimale du joueur (m/s) pour pousser.
+        // Allure minimale (m/s) : à cheval, pour qu'elles lui laissent le passage ; à pied, pour que celle qui est tout près s'écarte.
         const float AllureMiniDuRabattage = 1f;
+        // Mètres parcourus par le joueur en approchant d'elle (redescend dès qu'il s'arrête ou s'en va) : un petit pas ne compte pas.
+        float approche;
         const float DistanceDeVueObstacle = 4f, VirageDeFuite = 200f, AccelerationDeFuite = 2.2f, DecelerationDeFuite = 2.5f;
 
         float dernierChangementDePaturage = -100f;
@@ -616,7 +619,26 @@ namespace Ranch
             sens.y = 0f;
             sens.Normalize();
             bool joueurPousse = pousse && allure >= AllureMiniDuRabattage && ecart.sqrMagnitude > 0.0025f;
-            if (calme && Vector3.Dot(ecart, sens) <= 0f) joueurPousse = false;   // il l'a dépassée
+            float versElle = Vector3.Dot(ecart.normalized, sens);
+            if (versElle <= 0f) joueurPousse = false;   // il l'a dépassée, ou il s'en va
+            if (!calme)
+            {
+                bool court = allure >= reglages.allurePourPousser;
+                float bord = distance < rayon ? EcartDuCorps(joueur.transform.position) : 100f;
+                bool approcheDElle = joueurPousse && (court ? versElle > 0.6f && distance < rayon : bord < reglages.ecartEnMarchant);
+                approche = approcheDElle ? Mathf.Min(approche + allure * Time.deltaTime, 5f) : Mathf.MoveTowards(approche, 0f, 2f * Time.deltaTime);
+                if (court)
+                {
+                    finDeLEcart = 0f;
+                    if (!rabattue && approche < reglages.pasAvantReaction && !VoisineEnFuite()) joueurPousse = false;
+                }
+                else
+                {
+                    joueurPousse = false;
+                    if (!rabattue && pousse && !joueur.Accroupi && ReagirDePres(ecart, bord, approcheDElle && approche >= reglages.pasAvantReaction)) return true;
+                }
+            }
+            else approche = finDeLEcart = 0f;
             // Dans la zone du joueur, ou un peu plus loin mais avec une voisine qui fuit : le troupeau suit le mouvement.
             bool dansLaZone = joueurPousse && (distance < rayon || (!calme && distance < rayon * 1.6f && VoisineEnFuite()));
             resteDedans = calme && paturage && activite != Activite.Echappee && paturage.Contient(transform.position);
@@ -635,14 +657,14 @@ namespace Ranch
                 return FinirRabattage();
             }
 
-            // Elle voit le joueur arriver : elle se tourne vers lui un instant avant de partir (chacune réagit à son rythme ; celle qui suit
-            // une voisine part tout de suite).
+            // Elle voit le joueur arriver : elle tourne la TÊTE vers lui un instant avant de partir, pas le corps (il ferait demi-tour deux fois).
+            // Chacune réagit à son rythme ; celle qui suit une voisine part tout de suite.
             if (debutDeZone < 0f) debutDeZone = Time.time;
             if (!rabattue)
             {
                 if (!calme && !VoisineEnFuite())
                 {
-                    Regarder(joueur.transform.position);
+                    NoterCap(-ecart);
                     float delai = reglages.delaiReaction * reactivite;
                     if (Time.time - debutDeZone < delai) return true;
                 }
@@ -677,6 +699,72 @@ namespace Ranch
                 }
             }
             return true;
+        }
+
+        // ───── Le joueur est tout près, à pied et sans courir (2026-12-22, « quand je suis proche d'une bête, il faut qu'elle réagisse ») ─────
+        // D'abord elle tourne la tête vers lui (celle qui broute la relève) ; plus près, s'il approche encore, elle s'écarte de quelques pas francs, puis
+        // reprend ce qu'elle faisait. Les autres ne bougent pas. Celle qui boit ou mange au bac y reste.
+
+        float finDeLEcart, finDuRegard, prochainRegard;
+        Vector3 pointDEcart;
+        bool Regarde => Time.time < finDuRegard;
+
+        // Vrai : elle s'écarte cette image.
+        bool ReagirDePres(Vector3 loin, float bord, bool tropPres)
+        {
+            if (Time.time < finDeLEcart)
+            {
+                if (!Cheminer(pointDEcart, reglages.vitesseErrance * 1.8f, false) && !Bloquee()) return true;
+                FinirLEcart();
+                return false;
+            }
+            if (finDeLEcart > 0f) FinirLEcart();
+
+            bool derange = activite == Activite.Errance || activite == Activite.Echappee || activite == Activite.Broute
+                || activite == Activite.VersAbreuvoir || activite == Activite.VersRatelier;
+            if (!derange || bord > reglages.distanceRegard) return false;
+            if (Time.time >= prochainRegard)
+            {
+                finDuRegard = Time.time + Random.Range(2.5f, 4f);
+                prochainRegard = finDuRegard + Random.Range(4f, 8f);
+            }
+            // (derrière elle : elle ne se tord pas le cou)
+            if (Regarde && Vector3.Angle(transform.forward, -loin) < 130f) NoterCap(-loin);
+            if (!tropPres || !TrouverUnEcart(loin.normalized)) return false;
+            approche = 0f;
+            tempsBloque = 0f;
+            finDeLEcart = Time.time + 6f;
+#if UNITY_EDITOR
+            NoterDeplacement($"DE PRÈS : {Nom} s'écarte ({activite}), joueur à {bord:0.0} m de son corps, {Vector3.Angle(transform.forward, pointDEcart - transform.position):0}° à tourner");
+#endif
+            return true;
+        }
+
+        // Quelques mètres plus loin : à l'écart du joueur, plutôt devant elle, là où il y a de la place.
+        bool TrouverUnEcart(Vector3 loin)
+        {
+            float meilleure = float.MinValue;
+            for (int pas = -3; pas <= 3; pas++)
+            {
+                Vector3 direction = Quaternion.Euler(0f, pas * 30f, 0f) * loin;
+                Vector3 point = transform.position + direction * 4f;
+                if (activite == Activite.Echappee ? Paturage.Contenant(point) : !paturage.Contient(point, 1f)) continue;
+                float note = Vector3.Dot(direction, loin) + 0.8f * Vector3.Dot(direction, transform.forward) + 0.2f * Mathf.Min(4f, EspaceAutour(point));
+                if (note <= meilleure || !PeutAllerToutDroit(point)) continue;
+                meilleure = note;
+                pointDEcart = point;
+            }
+            return meilleure > float.MinValue;
+        }
+
+        // Elle allait boire, manger ou brouter : elle y retourne. Elle flânait : elle souffle un moment là où elle est.
+        void FinirLEcart()
+        {
+            finDeLEcart = 0f;
+            tempsBloque = 0f;
+            if (activite != Activite.Errance && activite != Activite.Echappee) return;
+            destination = transform.position;
+            FaireUnePause(true);
         }
 
         // Elle ne franchit pas la clôture de son pâturage, même par une barrière ouverte (elle s'écarte d'un cavalier, elle ne fuit pas).
