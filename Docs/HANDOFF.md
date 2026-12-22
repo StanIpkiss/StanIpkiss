@@ -47,6 +47,7 @@ Refusé, ne pas reproposer : petites bottes portées à la main ; couper la fice
 
 ## À régler plus tard (noté par Benjamin)
 
+- **Chaque bête livrée compte pour UN commerçant** : « il faut que le jeu sache ». Décidé, pas codé : à l'abattoir, le joueur décharge puis dit à l'employé pour qui est le lot ; le lot mélangé reste ouvert → `NegociationBoucherie.md`.
 - **Les bottes** : comment on les reçoit, les range, et combien une botte nourrit. La grange actuelle ne lui plaît pas.
 - **Comment on débloque les commerçants** ; ce que deviennent les problèmes de Sam et du supermarché. Commerçant suivant : un tableau d'abord, puis on code.
 - **La fin du jeu** : « par la suite je verrai ». Ne rien inventer.
@@ -61,7 +62,7 @@ Refusé, ne pas reproposer : petites bottes portées à la main ; couper la fice
 - Choix de Claude : 5 $ de moins par bête et par bête en moins ; 31 bêtes au plus par commande ; 1 caisse = 4 barquettes.
 
 Repéré par Claude :
-- **Défaut pas corrigé, attend son oui** : `AbattoirCentral.PrendreLesBetes` sert d'abord le commerçant le plus pressé, et un commerçant sans vente promise passe en dernier. Le supermarché peut donc prendre la bête amenée pour le premier problème de Sam.
+- **Défaut connu, à régler par le système « chaque bête a son commerçant »** : `AbattoirCentral.PrendreLesBetes` sert d'abord le plus pressé ; le supermarché peut prendre la bête amenée pour le premier problème de Sam.
 - **Pas sauvegardé** : la botte entamée (grille `hauteurs`), la ficelle, la fourche accrochée (à faire en passant dans le vrai jeu) ; une négociation pas finie, les vitrines, la tournée du camion ; les bêtes choisies, la place et la porte de la remorque.
 - Relecture du 2026-12-22, pas corrigé (sans effet aujourd'hui) : `PiloteTrajet.Etat` plante s'il est lu avant le premier trajet (`ligne` vide) ; tester `ligne != null`.
 - Où livrer les acheteurs de bêtes vivantes (parc d'engraissement, deux ranchs).

@@ -200,6 +200,11 @@ pas ce que c'est son problème qu'on peut résoudre » : refusé.
   celles promises ailleurs (`NegociationCommercant.Troupeau`). Au plus 31 bêtes (l'enclos de l'abattoir en garde 36). Rayon vide : seulement quand il l'est. Jamais deux promotions de suite.
   On peut en promettre moins, jusqu'à son minimum : il enlève 5 $ par bête pour chaque bête en moins (`moinsParBeteEnMoins`, **choix de Claude, à valider**).
 - **Deux commerçants servis au même abattoir** : les bêtes comptent pour les deux, le plus pressé est servi d'abord.
+  **[Décidé, pas codé]** (Benjamin, 2026-12-22) : « il faudra mettre un système en place pour que chaque bête d'un commerçant compte, il faut que le jeu sache ». Chaque bête livrée est
+  donc attribuée à UN commerçant, et compte pour lui seul. Remplacera la règle du plus pressé, et réglera le cas où le supermarché prend la bête amenée pour Sam.
+  **[Choisi, pas codé]** (Benjamin, 2026-12-22 : « le B m'intéresse plus ! ») : **à l'abattoir**, le joueur décharge, puis dit à l'employé pour quel commerçant est le lot. Pas retenus : le dire
+  bête par bête au lasso ; l'attribution automatique.
+  **[Ouvert]** : un camion avec des bêtes pour deux commerçants ; les bêtes en trop ou qui ne conviennent pas ; poser la question quand un seul commerçant attend.
 - **[Proposé, pas encore discuté]** Négocier : plus on lui en promet, mieux il paye chacune.
 - Livrer au grand abattoir comme pour Sam ; le camion lui apporte des palettes ; son grand rayon se partage entre les Hill et le joueur.
 - **Son problème** (`ProblemeNombreImpose`) : les Hill lui livrent 4 bêtes, pas une de plus ; le joueur lui en livre 6 (500 kg, 3 jours, à l'abattoir), **payées au prix normal**
