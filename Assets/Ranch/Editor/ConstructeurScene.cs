@@ -772,6 +772,8 @@ namespace Ranch.Editeur
             var ratelier = racine.AddComponent<Ratelier>();
             Lier(ratelier, "reglages", reglages);
             Lier(ratelier, "niveauFoin", niveau);
+            var paille = AjouterPaille(t, "Foin en paille", new Vector3(0f, bas + 0.025f, 0f), "Ratelier", 0.12f, 0.004f);
+            if (paille) Lier(ratelier, "paille", paille);
             Lier(ratelier, "brins", brins);
             Regler(ratelier, "longueur", p => p.floatValue = longueur);
             return t;

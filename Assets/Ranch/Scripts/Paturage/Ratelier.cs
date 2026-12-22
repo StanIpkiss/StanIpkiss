@@ -12,6 +12,8 @@ namespace Ranch
         [SerializeField] ReglagesRanch reglages;
         [Tooltip("Pivot du foin visible, étiré en hauteur selon la quantité.")]
         [SerializeField] Transform niveauFoin;
+        [Tooltip("Le foin en vraie paille (2026-12-22) ; vide : le bloc de « Niveau Foin ». Les autres nourritures gardent le bloc.")]
+        [SerializeField] FormePaille paille;
         [SerializeField] ParticleSystem brins;
         [Tooltip("Longueur utile, pour répartir les bêtes.")]
         [SerializeField] float longueur = 2f;
@@ -74,14 +76,23 @@ namespace Ranch
         void Update()
         {
             contenu.VieillirCetteFrame();
-            contenu.Afficher(niveauFoin, CapacitePlace);
+            bool enPaille = paille && !contenu.Vide && contenu.nourriture.type == TypeNourriture.Foin;
+            if (paille && paille.gameObject.activeSelf != enPaille) paille.gameObject.SetActive(enPaille);
+            if (!enPaille) { partMontree = 0f; contenu.Afficher(niveauFoin, CapacitePlace); return; }
+            if (niveauFoin.gameObject.activeSelf) niveauFoin.gameObject.SetActive(false);
+            // (une fourchée déposée : le foin monte vite, il ne saute pas)
+            float part = contenu.quantite * contenu.nourriture.encombrement / CapacitePlace;
+            partMontree = partMontree <= 0f ? part : Mathf.MoveTowards(partMontree, part, Time.deltaTime * 1.5f);
+            paille.Montrer(partMontree, contenu.nourriture);
         }
+        float partMontree;
 
         // Là où une bête mange : la boîte du foin qu'on voit (dans le râtelier, entre ses rambardes), pas celle de tout le meuble.
         public Bounds ZoneRepas
         {
             get
             {
+                if (paille && paille.gameObject.activeInHierarchy) return paille.Zone;
                 var b = new Bounds(niveauFoin ? niveauFoin.position : transform.position, Vector3.zero);
                 bool premier = true;
                 if (niveauFoin)
@@ -131,6 +142,12 @@ namespace Ranch
         public string Decrire(Mains mains, out bool peutAgir)
         {
             peutAgir = false;
+            // (2026-12-22) la fourche chargée de foin : elle s'y vide elle-même, au clic (Fourche)
+            if (mains.Inventaire && mains.Inventaire.EnMain is Fourche fourche)
+            {
+                peutAgir = fourche.PeutVider(this);
+                return "Râtelier";
+            }
             var charge = mains.Brouette ? mains.Brouette.Contenu : null;
             if (charge == null || charge.Vide) return "Il te faut la brouette pleine de nourriture";
             if (charge.nourriture.PourLaTerre) return "La brouette contient du fumier";
@@ -148,6 +165,9 @@ namespace Ranch
             var charge = mains.Brouette.Contenu;
             charge.Retirer(Deposer(charge.nourriture, charge.quantite, charge.age));
         }
+
+        // Juste au-dessus du foin qu'il contient : là où la fourche se vide.
+        public Vector3 DessusDuFoin => (niveauFoin ? niveauFoin.position : transform.position) + Vector3.up * (0.4f * Mathf.Clamp01(contenu.quantite / CapacitePlace));
 
         // Du foin déposé (brouette, remorque du quad) : les bêtes affamées accourent. Retourne ce qui est entré.
         public float Deposer(Nourriture nourriture, float quantite, float age)

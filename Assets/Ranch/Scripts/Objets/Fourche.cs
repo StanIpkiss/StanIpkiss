@@ -8,6 +8,8 @@ namespace Ranch
     //  - vide : elle pique et soulève un tas, ou une fourchée de compost prêt ; dans le bac à compost rempli, elle retourne le mélange ; sinon
     //    elle pique le sol et revient ;
     //  - chargée : elle se vide dans la brouette ou le bac visés ; ailleurs, elle jette sa charge par terre, devant (un tas qu'on peut reprendre).
+    //  - (2026-12-22, à l'essai) le FOIN : vide, une fourchée de la grosse botte (SupportFoin) ; chargée, elle se vide dans le râtelier visé, ou se
+    //    remet dans la botte. Le foin ne se jette jamais par terre : rien de visé pour lui, il reste sur les dents.
     // Repère : l'origine est à la tête, les dents vers +Z, le manche vers -Z.
     // (À la grange, le foin garde son mini-jeu, MiniJeuFourche : une autre fourche, posée contre le tas.)
     public class Fourche : ObjetTenu
@@ -18,6 +20,8 @@ namespace Ranch
         [SerializeField, Min(1f)] float contenance = 30f;
         [Tooltip("Ce qu'on voit sur les dents.")]
         [SerializeField] Transform charge;
+        [Tooltip("Le foin sur les dents, en vraie paille (2026-12-22) ; vide : la même motte que le fumier.")]
+        [SerializeField] FormePaille chargeFoin;
         [Header("Le geste (clic gauche)")]
         [Tooltip("Secondes pour que les dents arrivent dans le tas.")]
         [SerializeField, Min(0.05f)] float dureePiquer = 0.2f;
@@ -56,6 +60,8 @@ namespace Ranch
         TasFumier tas;
         Brouette brouette;
         BacCompost bac;
+        SupportFoin botte;
+        Ratelier ratelier;
         bool retombe;         // en retournant le mélange : la fourchée est retombée
         float avance = -1f;   // < 0 : pas de geste ; sinon 0 → 1
         bool fait, redemande;
@@ -113,10 +119,21 @@ namespace Ranch
             tas = t;
             brouette = b;
             bac = c;
+            botte = null;
+            ratelier = null;
             butDuGeste = but;
             avance = 0f;
             fait = redemande = retombe = false;
         }
+
+        // ───── Le foin : de la grosse botte au râtelier ─────
+
+        public bool PeutPrendre(SupportFoin s) => EnMain && !Occupee && Vide && s && s.PeutPrendre;
+
+        public bool PeutRemettre(SupportFoin s) => EnMain && !Occupee && !Vide && s && s.PeutRemettre(contenu.nourriture);
+
+        public bool PeutVider(Ratelier r) => EnMain && !Occupee && !Vide && r && !contenu.nourriture.PourLaTerre && r.Contenu.Accepte(contenu.nourriture)
+                                             && r.Contenu.QuantiteMax(contenu.nourriture, r.CapacitePlace) > 0.5f;
 
         static readonly Collider[] autour = new Collider[24];
 
@@ -142,18 +159,41 @@ namespace Ranch
             if (!vue) return;
             var regard = new Ray(vue.position, vue.forward);
             bool touche = Physics.Raycast(regard, out RaycastHit impact, PorteeBrouette, ~0, QueryTriggerInteraction.Ignore);
+            if (touche && impact.collider.GetComponent<AccrocheFourche>()) return;   // (sa place sur le support : [E] l'y raccroche)
+            var support = touche ? impact.collider.GetComponentInParent<SupportFoin>() : null;
             if (!Vide)
             {
+                // la botte qu'on regarde : le foin s'y remet, et rien d'autre (surtout pas dans le râtelier d'à côté)
+                if (support && !contenu.nourriture.PourLaTerre)
+                {
+                    if (!PeutRemettre(support)) return;
+                    Commencer(Geste.Vider, null, null, null, support.PointDeLaBotte(impact.point) + Vector3.up * 0.45f);
+                    botte = support;
+                    return;
+                }
                 var b = Vise<Brouette>(touche, impact);
                 var c = Vise<BacCompost>(touche, impact);
+                var r = contenu.nourriture.PourLaTerre ? null : Vise<Ratelier>(touche, impact);
                 if (PeutVider(b)) Vider(b);
                 else if (PeutAgirSur(c)) AgirSur(c, impact.point);
-                else if (!b && !c) Jeter(vue, touche, impact);
+                else if (PeutVider(r))
+                {
+                    Commencer(Geste.Vider, null, null, null, r.DessusDuFoin + Vector3.up * 0.45f);
+                    ratelier = r;
+                }
+                else if (!b && !c && contenu.nourriture.PourLaTerre) Jeter(vue, touche, impact);
                 // (une brouette ou un bac qui n'en veut pas : rien, la charge reste sur la fourche)
                 return;
             }
             var compost = touche ? impact.collider.GetComponentInParent<BacCompost>() : null;
             if (PeutAgirSur(compost)) { AgirSur(compost, impact.point); return; }
+            if (support && support.Ficelee) { support.Vibrer(); return; }   // (d'abord les ficelles)
+            if (PeutPrendre(support))
+            {
+                Commencer(Geste.Piquer, null, null, null, support.PointDeLaBotte(impact.point));
+                botte = support;
+                return;
+            }
             var t = TasVise(regard);
             Coups++;
             if (!t) CoupsDansLeVide++;
@@ -199,6 +239,13 @@ namespace Ranch
             MontrerCharge();
             CalmerLaVue();
             base.PoserA(position + Vector3.up * AuDessusDuSol, rotationY);
+        }
+
+        // Raccrochée à sa place (AccrocheFourche) : debout, les dents en haut.
+        public void Accrocher(Transform place)
+        {
+            PoserA(place.position, 0f);
+            transform.SetPositionAndRotation(place.position, place.rotation);
         }
 
         // Au repos ; chargée, elle pèse : un peu plus basse, les dents relevées.
@@ -327,11 +374,14 @@ namespace Ranch
             {
                 if (brouette) contenu.Retirer(brouette.Recevoir(contenu.nourriture, contenu.quantite, contenu.age));
                 else if (bac) { contenu.Retirer(bac.Recevoir(contenu.nourriture, contenu.quantite)); volume = 0f; }   // (le bac fait son bruit)
+                else if (botte) contenu.Retirer(botte.Remettre(contenu.nourriture, contenu.quantite, butDuGeste));
+                else if (ratelier) contenu.Retirer(ratelier.Deposer(contenu.nourriture, contenu.quantite, contenu.age));
                 else if (FumierPaturage.Jeter(contenu.nourriture, butDuGeste + Vector3.down * HauteurDuJet, contenu.quantite)) contenu.quantite = 0f;
             }
             else
             {
-                if (geste == Geste.Piquer && bac) contenu.Ajouter(bac.FicheCompost, bac.Prendre(contenance), 0f, contenance);
+                if (geste == Geste.Piquer && botte) contenu.Ajouter(botte.Foin, botte.Prendre(butDuGeste), 0f, contenance);
+                else if (geste == Geste.Piquer && bac) contenu.Ajouter(bac.FicheCompost, bac.Prendre(contenance), 0f, contenance);
                 else if (geste == Geste.Piquer && tas)
                 {
                     var fumier = tas.Fumier;
@@ -353,8 +403,17 @@ namespace Ranch
         {
             if (!charge) return;
             bool melange = Occupee && geste == Geste.Retourner && !retombe;
-            charge.gameObject.SetActive(!Vide || melange);
-            charge.localScale = tailleCharge * (melange ? 0.9f : Mathf.Lerp(0.6f, 1f, contenu.quantite / contenance));
+            bool foin = chargeFoin && !Vide && contenu.nourriture.type == TypeNourriture.Foin;
+            if (chargeFoin) chargeFoin.gameObject.SetActive(foin);
+            charge.gameObject.SetActive(!foin && (!Vide || melange));
+            if (foin)
+            {
+                chargeFoin.transform.localScale = Vector3.one * Mathf.Lerp(0.55f, 1.15f, contenu.quantite / contenance);
+                chargeFoin.Montrer(1f, contenu.nourriture);
+                return;
+            }
+            // (le foin est léger : une grosse touffe)
+            charge.localScale = tailleCharge * (melange ? 0.9f : Mathf.Lerp(0.6f, 1f, contenu.quantite / contenance) * (!Vide && !contenu.nourriture.PourLaTerre ? 1.5f : 1f));
             if (Vide && !melange) return;
             bloc ??= new MaterialPropertyBlock();
             bloc.SetColor(IdCouleur, melange ? CouleurMelange : contenu.nourriture.CouleurDebug);

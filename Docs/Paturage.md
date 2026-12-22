@@ -3,8 +3,10 @@
 Dossier : `Assets/Ranch/Scripts/Paturage/` (`Paturage`, `Barriere`, `Pancarte`, `Ratelier`).
 Prefabs : `Prefabs/Paturage/` (TerrainNiveau1…4, AbreuvoirSimple/Double/Source, Ratelier, Barriere). Les pâturages de
 départ sont construits dans chaque scène par le générateur.
-Relu le 2026-12-10 (sur le relief) ; 2026-12-08 (revente au PC) ; 2026-11-25 (niveaux et prix) ; 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
+Relu le 2026-12-22 (essai du râtelier et de l'abreuvoir à la clôture) ; 2026-12-10 (sur le relief) ; 2026-12-08 (revente au PC) ; 2026-11-25 (niveaux et prix) ; 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
 
+- **À la clôture** (2026-12-22, ESSAI, voir `Foin.md`) : râtelier et abreuvoir à cheval sur la clôture du devant, remplis du dehors. Une bête bloquée ne passe plus « de l'autre
+  côté » d'un abreuvoir si cet autre côté est hors de son pâturage (`Abreuvoir.ChangerDeCote`).
 - **Revente** (2026-12-08) : un pâturage acheté, sans bête, se vend au PC (bouton « Vendre ») pour la moitié de son prix ; voir `Ferme.md` (`Revente`).
 
 ## Sur le relief (2026-12-10, à essayer)
