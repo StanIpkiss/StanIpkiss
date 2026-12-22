@@ -201,6 +201,7 @@ namespace Ranch
                         return true;
                     },
                 });
+            AjouterFourche(liste);
             // (2026-12-07, Benjamin : « quand on va acheter du foin, il va dans le PC du terrain ; après on a juste à le mettre ») : plus
             // livré droit dans la grange. Après « Oui », « Où envoyer … ? » (ses propriétés, comme les bêtes du marché) ; le stock attend au
             // PC (ZoneRanch.RecevoirFoin), et un clic sur une de ses granges l'y verse. On peut donc en acheter sans grange, ou grange pleine.
@@ -211,6 +212,32 @@ namespace Ranch
             // (2026-12-17, Benjamin : « ajouter du foin moyen et du foin de qualité »)
             if (reglages.foinQualiteVendu)
                 AjouterStockFoin(liste, reglages.foinQualiteVendu, reglages.prixStockFoinQualite, terrains, grange, stock, "Les bêtes grossissent plus vite, mais il s'abîme vite.");
+        }
+
+        // (2026-12-22, Benjamin : « des prix accessibles… tout ce qui est pour le pâturage, chez Reed Feed ») une fourche de plus, dans l'inventaire (chaque pâturage
+        // acheté a déjà la sienne) ; le foin acheté se met en botte sur un pâturage, depuis le PC (PosteDeGestion.MettreBotte).
+        void AjouterFourche(List<Produit> liste)
+        {
+            Sprite image = null;
+            if (reglages.modelesObjetsTenus != null)
+                foreach (var o in reglages.modelesObjetsTenus) if (o && o.Type == TypeObjet.Fourche) image = o.Image;
+            liste.Add(new Produit
+            {
+                groupe = "Foin",
+                nom = "Fourche",
+                image = image,
+                prix = reglages.prixFourche,
+                limite = 99,
+                description = "Pour le foin et le fumier.",
+                versInventaire = true,
+                donnerOuEchoue = () =>
+                {
+                    var fourche = Joueur ? Joueur.Inventaire.Nouveau(TypeObjet.Fourche) : null;
+                    if (fourche == null) return false;
+                    Joueur.Inventaire.Ajouter(fourche);
+                    return true;
+                },
+            });
         }
 
         void AjouterStockFoin(List<Produit> liste, Nourriture foin, int prixStock, List<ZoneRanch> terrains, Grange grange, float stock, string description)

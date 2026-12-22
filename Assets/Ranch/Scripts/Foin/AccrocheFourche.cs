@@ -12,14 +12,27 @@ namespace Ranch
         [Tooltip("La zone qu'on regarde pour la remettre.")]
         [SerializeField] Collider zone;
 
-        bool Prise
+        bool Prise => Rangee;
+
+        // La fourche qui y est rangée (null : aucune).
+        public Fourche Rangee
         {
             get
             {
                 foreach (var f in Fourche.Toutes)
-                    if (f && f.EstPose && (f.transform.position - place.position).sqrMagnitude < 0.04f) return true;
-                return false;
+                    if (f && f.EstPose && (f.transform.position - place.position).sqrMagnitude < 0.04f) return f;
+                return null;
             }
+        }
+
+        // Le support a bougé (au PC) : elle le suit.
+        public void Remettre(Fourche fourche) => fourche.Accrocher(place);
+
+        // Au chargement : une fourche sauvée sur ses chevilles y retourne (sinon elle flotterait à plat).
+        public static void Reprendre(Fourche fourche, Vector3 sauvee)
+        {
+            foreach (var a in FindObjectsByType<AccrocheFourche>(FindObjectsSortMode.None))
+                if ((a.place.position - sauvee).sqrMagnitude < 0.09f) { a.Remettre(fourche); return; }
         }
 
         void Update()

@@ -6,7 +6,7 @@ Prefabs : `Prefabs/Ferme/` : MaisonRanch (PC, armoire, lit ; niveau 1 et bac à 
 (plus grande, avec porche ; carte principale), Grange, Source, Lit, ChaiseABascule ; et les maquettes des clans (GrandeMaison,
 GrandeMaisonHill, EcurieHill, ArenaRodeoHill, PoulaillerHill, PaturageHill, MaisonReed, GrangeDelavee, GrangeRouge,
 Eolienne, VillaFox, PortailFox, ArcheHill, ArcheReed : sans script de jeu).
-Relu le 2026-12-08 (PC : onglets Ranch / Salariés, stock en colonne, menu d'un élément cliqué : Déplacer / Ranger / Vendre ; le joueur emmené par une maison déplacée est reposé et dégagé ; la caméra du PC suit l'écran) ; 2026-12-07 (le foin acheté attend au stock du PC) ; 2026-12-02 (audit : bâtiments achetés en une table, `BatimentAchete` ; carrière en séance pas rangeable ; maison livrée avec un terrain des Fox) ; 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
+Relu le 2026-12-22 (navigation dans la vue, touches à l'écran ; pose contre une clôture) ; 2026-12-08 (PC : onglets Ranch / Salariés, stock en colonne, menu d'un élément cliqué : Déplacer / Ranger / Vendre ; le joueur emmené par une maison déplacée est reposé et dégagé ; la caméra du PC suit l'écran) ; 2026-12-07 (le foin acheté attend au stock du PC) ; 2026-12-02 (audit : bâtiments achetés en une table, `BatimentAchete` ; carrière en séance pas rangeable ; maison livrée avec un terrain des Fox) ; 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
 
 ## PosteDeGestion : le PC du bureau (`[DefaultExecutionOrder(10)]`) — refait le 2026-11-22
 
@@ -57,12 +57,24 @@ vue des tâches d'un salarié, ils reviennent à la page Salariés (d'abord la l
   0,12) et la souris vise à travers ; ils reviennent en quittant la vue.
 - **La vue iso** : la caméra vise un point du sol (`focus`) à une `distance`, inclinée de `inclinaisonVue` (50°) et tournée de `angleVue`
   (45°) par rapport à l'axe de la propriété. **Clic droit maintenu + glisser de gauche à droite tourne la vue** autour du point regardé
-(`vitesseRotation` 0,3 °/pixel ; remis droit à chaque ouverture du PC) ; un clic droit court (sans glisser) fait comme Échap. Clic molette + glisser déplace ; la molette zoome (`facteurZoom` 0,8) en gardant le point
+(remis droit à chaque ouverture du PC) ; un clic droit court (sans glisser) fait comme Échap. Clic gauche (sur le ranch) ou molette maintenus + glisser déplace ; la molette zoome (`zoomParCran` 9 %, `reactiviteZoom` 8 ; 20 % jusqu'au 2026-12-22 : « ça va beaucoup trop vite ») en gardant le point
   sous la souris ; distance entre 3,5 (`DistanceMin`) et `DistanceMax` (la propriété entière × `margeDezoom`, dans `limitesHauteur`). `CadrerSur(centre,
   taille)` y glisse en douceur. Les anciens champs du panneau du stock restent sur le prefab mais sont cachés.
+- **Naviguer dans la vue** (2026-12-22, essayé : « là, c'est beaucoup mieux » ; zoom et recentrage repris ensuite, VALIDÉS : « c'est validé » ; Benjamin : « beaucoup trop rapide », « je veux vraiment que ça soit plus agréable, plus fluide ») :
+  - Réglages sur `PosteDeGestion`, « Naviguer dans la vue » : `vitesseGlisse` 0,6 (1 = le sol suit la souris), `vitesseTour` 0,18 °/pixel, `reactiviteSouris` 14 (douceur),
+    `vitesseRecentrage` 6, `reactiviteApercu` 20. Les gestes suivent le curseur (`glisseSouris`), pas `Mouse.delta`, qui dépend des dpi de la souris.
+  - Sur le ranch, un clic agit au **relâchement**, s'il n'a pas glissé (6 pixels) : maintenu, il déplace la vue. Dans les tâches d'un salarié : à l'appui, comme avant.
+  - **Clic sur un élément** (pâturage ou autre) : son menu s'ouvre et la vue se recentre sur lui (`RecentrerSur`), au milieu de la place qui reste entre
+    la colonne du stock et le menu (`PartMenu`) ; elle ne recule que s'il n'y tient pas. Le menu suit son élément ; il se ferme quand
+    on **dézoome**, ou quand l'élément sort de la vue. La vue tourne autour du milieu de la partie libre.
+  - **Les touches à l'écran** (`EcranPC.ConstruireTouches`, exception demandée à « aucun texte d'aide ») : en bas de la vue, déplacer / tourner / zoomer ; pendant une pose,
+    au-dessus : Poser, [R] Tourner (caché si ça ne se tourne pas : bête, cheval, foin), Annuler.
+  - L'aperçu tenu rejoint sa place et son angle en douceur ; le contour montre tout de suite la vraie place.
 - **Scripts recompilés pendant le Play** : l'appli perd ses références rangées par paires (elle plantait à chaque image, plus de panneau
   des tâches) ; `EcranPC.Cassee` le voit et le PC la reconstruit (retour à l'appli).
 - **Dans l'axe de la propriété** : placement et rotations par quarts de tour **à partir de l'angle de la `ZoneRanch`** (`PosteDeGestion.AngleAligne`) ; contour, survol et validité par `Deplacable.EmpriseOrientee` (rectangle tourné : `Coin`, `Contient`, `Chevauche` par axes séparateurs), construite par `EmpriseDe` / `EmpriseActuelle`. Les autres usages de `Deplacable.Rectangle` (coffres, objets à poser) restent alignés sur les axes.
+- **Contre une clôture** (2026-12-22, à l'essai, `Paturage.md` « À la clôture ») : un pâturage à la clôture se colle à son voisin ;
+  `EstValide` garde libre le passage devant. Aussi pour les pâturages du vrai jeu (`TerrainCloture1…4`). L'aperçu (`Fantome`) ne montre plus les versions allégées (LOD) par-dessus.
 - Le trait de sélection du PC a son propre matériau `ContourPC` (URP Unlit), distinct de `Contour` (bouchon d'abreuvoir, voir `Eau.md`).
 
 ## Poulaillers achetés
@@ -73,7 +85,7 @@ vue des tâches d'un salarié, ils reviennent à la page Salariés (d'abord la l
 
 ## Bâtiments achetés : `BatimentAchete` (audit du 2026-12-02)
 
-La grange (chez Reed), l'écurie et la carrière (chez l'éleveur) sont des **bâtiments achetés** : livrés au stock d'une propriété, posés
+La grange (chez Reed ; `Foin.md`), l'écurie et la carrière (chez l'éleveur) sont des **bâtiments achetés** : livrés au stock d'une propriété, posés
 au PC, rangés au stock (ils redeviennent « en attente »), sauvés. Tout passe par `Ferme/BatimentAchete.cs` :
 - `TypeBatiment` (enum sérialisé : **toujours ajouter à la fin**) : `Grange`, `Ecurie`, `Carriere`.
 - **La table** `BatimentAchete.Fiches` (une `Fiche` par type) : `nom` au stock du PC et nom de l'objet posé (« Grange » → « Grange1 »),

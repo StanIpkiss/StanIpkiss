@@ -728,7 +728,7 @@ namespace Ranch
         [Tooltip("Les modèles (prefabs Prefabs/Poulailler/PoulaillerPetit, PoulaillerMoyen, PoulaillerGrand) des poulaillers vendus chez Reed, " +
                  "installés depuis le PC (Propriete.ModeleDePoulailler : quand la scène n'a pas de Propriete). Remplis tout seuls dans l'éditeur.")]
         public Poulailler[] modelesPoulailler;
-        [Tooltip("Les modèles (prefabs Prefabs/Paturage/TerrainNiveau1 à 4) des pâturages vendus par le vendeur de pâturages, installés depuis le PC " +
+        [Tooltip("Les modèles (prefabs Prefabs/Paturage/TerrainCloture1 à 4 : râtelier et abreuvoir dans la clôture) des pâturages vendus par le vendeur de pâturages, installés depuis le PC " +
                  "(Propriete.ModeleDeTerrain : quand la scène n'a pas de Propriete, comme la carte principale). Remplis tout seuls dans l'éditeur.")]
         public Paturage[] modelesTerrain;
         [Tooltip("La grange vendue chez Reed (2026-11-29, prix PROVISOIRE, pas validé) : livrée au stock du terrain du joueur, posée depuis son PC, vide.")]
@@ -1419,7 +1419,7 @@ namespace Ranch
                     var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<ObjetTenu>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
                     if (!prefab) continue;
                     var t = prefab.Type;
-                    if ((t == TypeObjet.Selle || t == TypeObjet.TuyauArrosage || t == TypeObjet.Brosse || t == TypeObjet.Licol || t == TypeObjet.Longe)
+                    if ((t == TypeObjet.Selle || t == TypeObjet.TuyauArrosage || t == TypeObjet.Brosse || t == TypeObjet.Licol || t == TypeObjet.Longe || t == TypeObjet.Fourche)
                         && !objetsTenus.Exists(x => x.Type == t)) objetsTenus.Add(prefab);
                 }
                 if (objetsTenus.Count > 0)
@@ -1434,7 +1434,7 @@ namespace Ranch
                 bool tous = true;
                 for (int i = 0; i < terrains.Length; i++)
                 {
-                    terrains[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<Paturage>($"Assets/Ranch/Prefabs/Paturage/TerrainNiveau{i + 1}.prefab");
+                    terrains[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<Paturage>($"Assets/Ranch/Prefabs/Paturage/TerrainCloture{i + 1}.prefab");
                     if (!terrains[i]) tous = false;
                 }
                 if (tous)
@@ -1688,6 +1688,8 @@ namespace Ranch
         [Min(0)] public int prixStockFoinQualite = 30;
         [Tooltip("Le foin de qualité vendu chez Reed, à côté de l'autre (vide : rempli tout seul).")]
         public Nourriture foinQualiteVendu;
+        [Tooltip("La fourche, chez Reed Feed (2026-12-22, Benjamin : « des prix accessibles »).")]
+        [Min(0)] public int prixFourche = 15;
 
         [Section("Véhicules (conduite)")]
         [Tooltip("Vitesse max (m/s).")]

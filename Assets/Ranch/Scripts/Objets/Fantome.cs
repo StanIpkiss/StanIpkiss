@@ -32,8 +32,17 @@ namespace Ranch
             var origine = source.transform;
             // À l'échelle de l'objet (un grand coffre est agrandi : l'aperçu doit avoir la taille de ce qu'on posera).
             racine.transform.localScale = origine.lossyScale;
+            // (les versions allégées, vues de loin, ne s'ajoutent pas à celle de près)
+            var deLoin = new System.Collections.Generic.HashSet<Renderer>();
+            foreach (var groupe in source.GetComponentsInChildren<LODGroup>(true))
+            {
+                var niveaux = groupe.GetLODs();
+                for (int i = 1; i < niveaux.Length; i++) deLoin.UnionWith(niveaux[i].renderers);
+                if (niveaux.Length > 0) deLoin.ExceptWith(niveaux[0].renderers);
+            }
             foreach (var rendu in source.GetComponentsInChildren<MeshRenderer>(true))
             {
+                if (deLoin.Contains(rendu)) continue;
                 if (!rendu.enabled || !Visible(rendu.transform, origine)) continue;
                 var filtre = rendu.GetComponent<MeshFilter>();
                 if (!filtre || !filtre.sharedMesh) continue;

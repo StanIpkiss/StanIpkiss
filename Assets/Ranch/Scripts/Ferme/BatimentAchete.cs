@@ -5,7 +5,8 @@ namespace Ranch
 {
     // Les bâtiments qu'on achète (chez Reed, chez l'éleveur…) et qu'on pose depuis le PC. Enum sérialisé (la sauvegarde l'écrit en nombre) :
     // TOUJOURS AJOUTER À LA FIN.
-    public enum TypeBatiment { Grange, Ecurie, Carriere }
+    // (SupportFoin : une journée seulement, le 2026-12-22 ; compris dans le pâturage depuis, plus de fiche : ignoré au chargement)
+    public enum TypeBatiment { Grange, Ecurie, Carriere, SupportFoin }
 
     // UN BÂTIMENT ACHETÉ ET POSÉ AU PC (audit du 2026-12-02 : la grange, l'écurie et la carrière avaient chacune leur compteur dans la
     // propriété, leur booléen et leurs lignes au PC, leur liste dans la sauvegarde). Livré au stock d'une propriété (ZoneRanch, « en

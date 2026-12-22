@@ -51,6 +51,29 @@ namespace Ranch
 
         public event Action FoinDepose;
 
+        // ───── Viser pour y verser (2026-12-22, Benjamin : « il faut bien viser quelque part pour pouvoir le verser ») ─────
+        // Les barreaux sont fins et le foin ne se touche pas : le regard passait au travers. Ici, tout son volume compte, un peu plus large que lui.
+        static readonly List<Ratelier> tous = new List<Ratelier>();
+        void OnEnable() => tous.Add(this);
+        void OnDisable() => tous.Remove(this);
+
+        public static Ratelier Regarde(Ray regard, float portee, out float distance)
+        {
+            Ratelier mieux = null;
+            distance = portee;
+            foreach (var r in tous)
+            {
+                var local = new Ray(r.transform.InverseTransformPoint(regard.origin), r.transform.InverseTransformDirection(regard.direction));
+                var volume = new Bounds(new Vector3(0f, 0.65f, 0f), new Vector3(r.longueur + 0.5f, 1.5f, 1.2f));
+                float d = 0f;
+                if (!volume.Contains(local.origin) && !volume.IntersectRay(local, out d)) continue;
+                if (d >= distance) continue;
+                distance = d;
+                mieux = r;
+            }
+            return mieux;
+        }
+
         void Start()
         {
             if (debugPleinAuLancement) RemplirPourEssai();
@@ -77,23 +100,121 @@ namespace Ranch
         {
             contenu.VieillirCetteFrame();
             bool enPaille = paille && !contenu.Vide && contenu.nourriture.type == TypeNourriture.Foin;
-            if (paille && paille.gameObject.activeSelf != enPaille) paille.gameObject.SetActive(enPaille);
-            if (!enPaille) { partMontree = 0f; contenu.Afficher(niveauFoin, CapacitePlace); return; }
+            if (!enPaille)
+            {
+                if (paille && paille.gameObject.activeSelf) paille.gameObject.SetActive(false);
+                ViderLesCouches();
+                dessous = partMontree = 0f;
+                contenu.Afficher(niveauFoin, CapacitePlace);
+                return;
+            }
             if (niveauFoin.gameObject.activeSelf) niveauFoin.gameObject.SetActive(false);
-            // (une fourchée déposée : le foin monte vite, il ne saute pas)
-            float part = contenu.quantite * contenu.nourriture.encombrement / CapacitePlace;
-            partMontree = partMontree <= 0f ? part : Mathf.MoveTowards(partMontree, part, Time.deltaTime * 1.5f);
-            paille.Montrer(partMontree, contenu.nourriture);
+            CompterLesCouches();
+            float part = dessous * contenu.nourriture.encombrement / CapacitePlace;
+            partMontree = partMontree <= 0f ? part : Mathf.MoveTowards(partMontree, part, 1.5f * Time.deltaTime);
+            bool tas = partMontree > 0.004f;
+            if (paille.gameObject.activeSelf != tas) paille.gameObject.SetActive(tas);
+            if (tas) paille.MontrerTas(partMontree, contenu.nourriture);
         }
-        float partMontree;
+
+        // ───── Les fourchées posées (2026-12-22, CoucheFoin) : chacune reste comme elle est tombée, sur le tas d'avant. Les bêtes mangent la dernière d'abord,
+        // puis le tas. Pour l'œil seulement : ce qui compte (et se sauvegarde) est `contenu` ; au chargement, tout est un tas à plat (validé). ─────
+        readonly List<CoucheFoin> couches = new List<CoucheFoin>();
+        const int CouchesMax = 10;
+        const float Loin = 38f;            // (m) juste avant que le tas change de version (LODGroup : 40 m)
+        float dessous, partMontree;        // la quantité du tas sous les couches ; ce qu'on en voit (0 à 1)
+
+        void CompterLesCouches()
+        {
+            float ecart = contenu.quantite - dessous;
+            foreach (var c in couches) ecart -= c.Quantite;
+            if (ecart > 0.01f)
+            {
+                // rempli autrement (brouette, remorque, salarié, chargement) : un seul tas
+                if (couches.Count > 0) Fondre();
+                dessous = contenu.quantite;
+            }
+            else if (ecart < 0f)
+            {
+                float mange = -ecart;
+                while (mange > 0f && couches.Count > 0)
+                {
+                    var derniere = couches[couches.Count - 1];
+                    mange -= derniere.Manger(mange);
+                    if (derniere.Quantite > 0.01f) break;
+                    couches.RemoveAt(couches.Count - 1);
+                    Destroy(derniere.gameObject);
+                }
+                dessous = Mathf.Max(0f, dessous - Mathf.Max(0f, mange));
+            }
+            if (couches.Count == 0) return;
+            var vue = Camera.main;
+            if (vue && (vue.transform.position - transform.position).sqrMagnitude > Loin * Loin) Fondre();
+        }
+
+        void Fondre()
+        {
+            ViderLesCouches();
+            dessous = contenu.quantite;
+            partMontree = 0f;   // (d'un coup)
+        }
+
+        void ViderLesCouches()
+        {
+            foreach (var c in couches) if (c) Destroy(c.gameObject);
+            couches.Clear();
+        }
+
+        // Le dessus du foin ici (repère du tas) : le tas, plus les fourchées posées dessus.
+        float Dessus(float x, float z)
+        {
+            float bord = Mathf.Abs(z) / 0.25f, y = partMontree * (ChutePaille.HautPlein - 0.08f * bord * bord * bord * bord);
+            foreach (var c in couches) y += c.Epaisseur(x, z);
+            return y;
+        }
+
+        // Une fourchée versée là (Fourche). Retourne ce qui est entré.
+        public float VerserFourchee(Lot charge, FormePaille fourchee, Vector3 ou, Quaternion retournee)
+        {
+            if (charge.nourriture.PourLaTerre) return 0f;
+            CompterLesCouches();
+            float depose = contenu.Ajouter(charge.nourriture, charge.quantite, charge.age, CapacitePlace);
+            if (depose <= 0f) return 0f;
+            if (couches.Count >= CouchesMax)
+            {
+                dessous += couches[0].Quantite;
+                Destroy(couches[0].gameObject);
+                couches.RemoveAt(0);
+            }
+            float plein = contenu.nourriture.encombrement / CapacitePlace;
+            couches.Add(CoucheFoin.Verser(paille.transform, fourchee, retournee, paille.transform.InverseTransformPoint(ou).x, depose, depose * plein, contenu.quantite * plein, Dessus));
+            FoinDepose?.Invoke();
+            return depose;
+        }
+
+        public bool EnPaille => paille;
+
+        void Brins(float depose)
+        {
+            brins.transform.SetPositionAndRotation(niveauFoin.position + Vector3.up * 0.3f, Quaternion.LookRotation(Vector3.up, Vector3.forward));
+            brins.Emit(Mathf.Clamp(Mathf.RoundToInt(depose * 2f), 2, 40));
+        }
 
         // Là où une bête mange : la boîte du foin qu'on voit (dans le râtelier, entre ses rambardes), pas celle de tout le meuble.
         public Bounds ZoneRepas
         {
             get
             {
-                if (paille && paille.gameObject.activeInHierarchy) return paille.Zone;
-                var b = new Bounds(niveauFoin ? niveauFoin.position : transform.position, Vector3.zero);
+                bool tas = paille && paille.gameObject.activeInHierarchy;
+                var b = tas ? paille.Zone : new Bounds(niveauFoin ? niveauFoin.position : transform.position, Vector3.zero);
+                if (couches.Count > 0)
+                {
+                    // (la première donne la boîte s'il n'y a pas de tas dessous)
+                    if (!tas) b = couches[0].Boite;
+                    foreach (var c in couches) b.Encapsulate(c.Boite);
+                    return b;
+                }
+                if (tas) return b;
                 bool premier = true;
                 if (niveauFoin)
                     foreach (var r in niveauFoin.GetComponentsInChildren<Renderer>())
@@ -145,7 +266,7 @@ namespace Ranch
             // (2026-12-22) la fourche chargée de foin : elle s'y vide elle-même, au clic (Fourche)
             if (mains.Inventaire && mains.Inventaire.EnMain is Fourche fourche)
             {
-                peutAgir = fourche.PeutVider(this);
+                peutAgir = fourche.PeutVerser(this);   // (assez près : le viseur ne s'ouvre que si le clic marche)
                 return "Râtelier";
             }
             var charge = mains.Brouette ? mains.Brouette.Contenu : null;
@@ -169,14 +290,39 @@ namespace Ranch
         // Juste au-dessus du foin qu'il contient : là où la fourche se vide.
         public Vector3 DessusDuFoin => (niveauFoin ? niveauFoin.position : transform.position) + Vector3.up * (0.4f * Mathf.Clamp01(contenu.quantite / CapacitePlace));
 
+        // ───── Où une fourchée se verse : là où on regarde, le long du râtelier ─────
+        // À quelle distance est son milieu, à plat (m).
+        public float Distance(Vector3 monde)
+        {
+            Vector3 l = transform.InverseTransformPoint(monde);
+            return new Vector2(Mathf.Max(0f, Mathf.Abs(l.x) - 0.68f), l.z).magnitude;
+        }
+
+        public Vector3 OuVerser(Ray regard)
+        {
+            Vector3 dessus = DessusDuFoin, p = dessus;
+            if (new Plane(transform.up, dessus).Raycast(regard, out float d)) p = regard.GetPoint(Mathf.Min(d, 4f));
+            return OuVerser(p);
+        }
+
+        public Vector3 OuVerser(Vector3 p)
+        {
+            Vector3 l = transform.InverseTransformPoint(p);
+            l.x = Mathf.Clamp(l.x, -0.68f, 0.68f);
+            l.z = 0f;
+            if (!paille) { l.y = transform.InverseTransformPoint(DessusDuFoin).y; return transform.TransformPoint(l); }
+            Vector3 foin = paille.transform.InverseTransformPoint(transform.TransformPoint(l));
+            foin.y = Dessus(foin.x, 0f);
+            return paille.transform.TransformPoint(foin);
+        }
+
         // Du foin déposé (brouette, remorque du quad) : les bêtes affamées accourent. Retourne ce qui est entré.
         public float Deposer(Nourriture nourriture, float quantite, float age)
         {
             if (nourriture && nourriture.PourLaTerre) return 0f;
             float depose = contenu.Ajouter(nourriture, quantite, age, CapacitePlace);
             if (depose <= 0f) return 0f;
-            brins.transform.SetPositionAndRotation(niveauFoin.position + Vector3.up * 0.3f, Quaternion.LookRotation(Vector3.up, Vector3.forward));
-            brins.Emit(Mathf.Clamp(Mathf.RoundToInt(depose * 2f), 2, 40));
+            Brins(depose);
             FoinDepose?.Invoke();
             return depose;
         }

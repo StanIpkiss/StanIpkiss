@@ -108,6 +108,7 @@ namespace Ranch
                         { Rendre(rang == 0 ? TypeObjet.AbreuvoirPouleSimple : rang == 1 ? TypeObjet.AbreuvoirPouleMoyen : TypeObjet.AbreuvoirPouleGrand); break; }
                 }
             }
+            if (e.TryGetComponent<PaturageCloture>(out var enclos)) enclos.Rendre(zone);   // (son foin au stock, la fourche par terre)
             Argent.Ajouter(prix);
             Debug.Log($"Ranch : vendu au PC : {e.Nom} ({e.name}) : +{prix} $ ; rendu au stock du PC : {(rendus.Count > 0 ? string.Join(", ", rendus) : "rien")}.", zone);
             e.gameObject.SetActive(false);   // (tout de suite : plus dans les listes ni dans la vue du PC)

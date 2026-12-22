@@ -1,9 +1,10 @@
 using System.IO;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace Ranch
 {
-    // LE MAILLAGE DE LA GROSSE BOTTE (2026-12-22, Docs/Foin.md, « Le creux »). Le modèle vient de Blender (Paturage.blend, foin.py, exporter()) : un corps et une liste
+    // LE MAILLAGE DE LA GROSSE BOTTE (2026-12-22, Docs/Foin.md, « Le creux »). Le modèle vient de Blender (Paturage.blend, foin_fin.py, exporter()) : un corps et une liste
     // de brins. Le foin qui manque est une grille de hauteurs vue de dessus (c'est tout l'état). Benjamin : « quand on prend du foin, les contours, ça paraît
     // buggé, il faudra faire très attention » : la pente s'éboule, une crête fine tombe, le bord s'arrondit, et chaque brin est REPOSÉ à sa vraie taille, jamais étiré.
     // Les mêmes règles que la classe Creux de foin.py. Calcul seul, sans objet Unity : il se fait
@@ -14,13 +15,14 @@ namespace Ranch
         const float Crete = 0.3f;      // vers le bord de la botte, le foin ne remonte pas plus raide
         const float Dessous = 0.035f;  // la paille du dessous tient entre le corps et le plancher
         const float Fond = Dessous + 0.03f;
+        const int Paquet = 256;
         const float DemiX = 1.45f / 2f - 0.05f, DemiZ = 1.05f / 2f - 0.06f;
 
         struct Anneau { public Vector3 sol, n, d; }
         struct Brin
         {
             public int pas, debut;
-            public float tirage, longueur, large, arc, courbe, libre;
+            public float tirage, longueur, large, arc, courbe, libre, couche, roulis;   // couche : sa hauteur dans la paille ; roulis : couché plus ou moins à plat
             public Color couleur;
             public Vector3 milieu, n, sens;
         }
@@ -29,9 +31,11 @@ namespace Ranch
         public class Niveau
         {
             public Vector3[] points, normales, serres;
+            public Vector3[] normalesVues;                      // pendant une fourchée (Melanger)
+            internal Vector3[] pointsAvant, normalesAvant;
             public Color[] couleurs;
             public int[] triangles;
-            internal int[] brins;
+            internal int[] brins, places;   // places : le premier point de chaque brin
             internal float largeur;
         }
 
@@ -75,7 +79,7 @@ namespace Ranch
             var liste = new System.Collections.Generic.List<Anneau>();
             for (int i = 0; i < brins.Length; i++)
             {
-                var b = new Brin { pas = r.ReadInt32(), debut = liste.Count, tirage = r.ReadSingle(), longueur = r.ReadSingle(), large = r.ReadSingle(), arc = r.ReadSingle(), courbe = r.ReadSingle(), libre = r.ReadSingle(), couleur = C(), milieu = V(), n = V(), sens = V() };
+                var b = new Brin { pas = r.ReadInt32(), debut = liste.Count, tirage = r.ReadSingle(), longueur = r.ReadSingle(), large = r.ReadSingle(), arc = r.ReadSingle(), courbe = r.ReadSingle(), libre = r.ReadSingle(), couche = r.ReadSingle(), roulis = r.ReadSingle(), couleur = C(), milieu = V(), n = V(), sens = V() };
                 for (int q = 0; q <= b.pas; q++) liste.Add(new Anneau { sol = V(), n = V(), d = V() });
                 brins[i] = b;
             }
@@ -98,23 +102,25 @@ namespace Ranch
             {
                 if (brins[i].tirage >= part) continue;
                 gardes.Add(i);
-                points += (brins[i].pas + 1) * 3 + 1;
-                coins += brins[i].pas * 12 + 6;
+                points += (brins[i].pas + 1) * 2;
+                coins += brins[i].pas * 6;
             }
-            var v = new Niveau { points = new Vector3[points], normales = new Vector3[points], serres = new Vector3[points], couleurs = new Color[points], triangles = new int[coins], brins = gardes.ToArray(), largeur = largeur };
-            System.Array.Copy(couleursCorps, v.couleurs, corps.Length);
+            var v = new Niveau { points = new Vector3[points], normales = new Vector3[points], serres = new Vector3[points], couleurs = new Color[points], triangles = new int[coins], brins = gardes.ToArray(), places = new int[gardes.Count], largeur = largeur };
+            // de loin, moins de brins : le corps prend leur couleur, sinon la botte brunit d'un coup
+            Color paille = Color.clear;
+            foreach (var b in brins) paille += b.couleur / brins.Length;
+            for (int i = 0; i < corps.Length; i++) v.couleurs[i] = Color.Lerp(couleursCorps[i], paille, 0.8f * (1f - part));
             System.Array.Copy(trianglesCorps, v.triangles, trianglesCorps.Length);
             int p = corps.Length, t = trianglesCorps.Length;
             void Triangle(int a, int b, int c) { v.triangles[t++] = a; v.triangles[t++] = c; v.triangles[t++] = b; }
-            foreach (int i in v.brins)
+            for (int k = 0; k < v.brins.Length; k++)
             {
-                int pas = brins[i].pas, e = p + pas * 3;
-                for (int a = p; a < e; a += 3)
-                    for (int c = 0; c < 2; c++) { Triangle(a + c, a + c + 4, a + c + 1); Triangle(a + c, a + c + 3, a + c + 4); }
-                Triangle(e + 3, e + 1, e);
-                Triangle(e + 3, e + 2, e + 1);
-                for (int a = p; a <= e + 3; a++) v.couleurs[a] = brins[i].couleur;
-                p = e + 4;
+                ref readonly Brin b = ref brins[v.brins[k]];
+                v.places[k] = p;
+                int e = p + b.pas * 2;
+                for (int a = p; a < e; a += 2) { Triangle(a, a + 3, a + 1); Triangle(a, a + 2, a + 3); }
+                for (int a = p; a < e + 2; a++) v.couleurs[a] = b.couleur;
+                p = e + 2;
             }
             return v;
         }
@@ -124,6 +130,17 @@ namespace Ranch
         public void Vider() { for (int i = 0; i < hauteurs.Length; i++) hauteurs[i] = Fond; }
 
         public void Remplir() { System.Array.Copy(dessus, hauteurs, dessus.Length); Refaire(); }
+
+        // La grille, pour la sauvegarde ; la reprendre (faux : elle ne va pas avec ce modèle).
+        public float[] Grille => (float[])hauteurs.Clone();
+
+        public bool Reprendre(float[] grille)
+        {
+            if (grille == null || grille.Length != hauteurs.Length) return false;
+            for (int i = 0; i < hauteurs.Length; i++) hauteurs[i] = Mathf.Clamp(grille[i], Fond, dessus[i]);
+            Refaire();
+            return true;
+        }
 
         // La botte passe à cette part (0 à 1), en creusant ou en remplissant ici (repère de la botte).
         public void Changer(float part, float x, float z, float largeur, bool remplir)
@@ -218,6 +235,13 @@ namespace Ranch
 
         public float Haut(float x, float z) => Lire(x, z, out _);
 
+        // Ce qui manque ici pour une botte entière (m).
+        public float Manque(float x, float z)
+        {
+            Lire(x, z, out float manque);
+            return Mathf.Max(0f, manque);
+        }
+
         void Surface(Vector3 p, out Vector3 sol, out Vector3 n)
         {
             float x = Mathf.Clamp(p.x, -DemiX, DemiX), z = Mathf.Clamp(p.z, -DemiZ, DemiZ);
@@ -226,9 +250,22 @@ namespace Ranch
             sol = new Vector3(x, Haut(x, z), z);
         }
 
-        // ───── Le maillage ─────
+        // Un brin qui dépasse le bord se plie et pend le long du côté.
+        void ParDessusLeBord(Vector3 p, out Vector3 sol, out Vector3 n)
+        {
+            Surface(p, out sol, out n);
+            Vector3 dehors = new Vector3(p.x - sol.x, 0f, p.z - sol.z);
+            float e = dehors.magnitude;
+            if (e < 0.001f) return;
+            const float Bord = 0.04f;
+            dehors /= e;
+            float descend = Mathf.Max(0f, sol.y - p.y) + Mathf.Max(0f, e - Bord);
+            sol += dehors * Mathf.Min(e, Bord);
+            sol.y = Mathf.Max(0.01f, sol.y - descend);
+            n = Vector3.Lerp(n, dehors, 0.3f + descend / 0.04f).normalized;
+        }
 
-        readonly Anneau[] pose = new Anneau[8];
+        // ───── Le maillage ─────
 
         void Refaire()
         {
@@ -236,7 +273,7 @@ namespace Ranch
             {
                 Vector3 p = corps[i];
                 float h = Lire(p.x, p.z, out float manque);
-                if (manque > 0.005f) p.y = Mathf.Min(p.y, h);
+                if (manque > 0.005f) p.y = Mathf.Min(p.y, Mathf.Max(Dessous, h - 0.02f * Mathf.Clamp01(manque / 0.05f)));   // (sous la paille : jamais devant elle)
                 Corps[i] = p;
                 normalesCorps[i] = Vector3.zero;
             }
@@ -251,13 +288,22 @@ namespace Ranch
             {
                 System.Array.Copy(Corps, v.points, corps.Length);
                 System.Array.Copy(normalesCorps, v.normales, corps.Length);
-                int p = corps.Length;
-                foreach (int i in v.brins) { Poser(brins[i]); Ecrire(brins[i], v, ref p); }
+                // des milliers de brins, chacun à part : sur plusieurs cœurs
+                Parallel.For(0, (v.brins.Length + Paquet - 1) / Paquet, () => new Anneau[8], (paquet, _, pose) =>
+                {
+                    for (int k = paquet * Paquet, fin = Mathf.Min(k + Paquet, v.brins.Length); k < fin; k++)
+                    {
+                        ref readonly Brin b = ref brins[v.brins[k]];
+                        Poser(b, pose);
+                        Ecrire(b, pose, v, v.places[k]);
+                    }
+                    return pose;
+                }, _ => { });
             }
         }
 
         // Où est ce brin maintenant : à sa place d'origine, ou couché dans le creux.
-        void Poser(in Brin b)
+        void Poser(in Brin b, Anneau[] pose)
         {
             float h = Lire(b.milieu.x, b.milieu.z, out float manque), parti = b.milieu.y - h;
             if (b.n.y > -0.5f && manque > 0.01f && parti > 0.01f)
@@ -266,11 +312,20 @@ namespace Ranch
                 Vector3 d = new Vector3(b.sens.x, 0f, b.sens.z);
                 if (d.magnitude < 0.3f) d = new Vector3(-b.n.x, 0f, -b.n.z);
                 d.Normalize();
-                Vector3 p = new Vector3(b.milieu.x - b.n.x * parti * 0.6f, 0f, b.milieu.z - b.n.z * parti * 0.6f) - d * (b.longueur * 0.45f);
-                Surface(p, out _, out Vector3 n);
+                // (seulement ce qui regarde dehors : au sillon de la ficelle, les brins s'écartaient et laissaient une plaque nue)
+                float versX = b.n.x * b.milieu.x > 0f ? b.n.x : 0f, versZ = b.n.z * b.milieu.z > 0f ? b.n.z : 0f;
+                Vector3 p = new Vector3(b.milieu.x - versX * parti * 0.6f, 0f, b.milieu.z - versZ * parti * 0.6f) - d * (b.longueur * 0.45f);
+                // la moitié de ceux des côtés reste au bord et pend par-dessus (sinon un liseré nu)
+                if (Mathf.Abs(b.n.y) < 0.6f && b.tirage * 13f % 1f < 0.5f)
+                {
+                    d = (new Vector3(b.n.x, 0f, b.n.z).normalized + d * 0.7f).normalized;
+                    p = new Vector3(Mathf.Clamp(b.milieu.x, -DemiX, DemiX), 0f, Mathf.Clamp(b.milieu.z, -DemiZ, DemiZ)) - d * (b.longueur * (0.2f + b.tirage * 29f % 1f * 0.5f));
+                }
+                Surface(p, out Vector3 depart, out Vector3 n);
+                p.y = depart.y;
                 for (int q = 0; q <= b.pas; q++)
                 {
-                    Surface(p, out Vector3 sol, out Vector3 ns);
+                    ParDessusLeBord(p, out Vector3 sol, out Vector3 ns);
                     n = (n + ns).normalized;
                     d = (d - n * Vector3.Dot(d, n)).normalized;
                     pose[q] = new Anneau { sol = sol, n = n, d = d };
@@ -305,45 +360,164 @@ namespace Ranch
             for (int q = 0; q <= b.pas; q++) pose[q].d = (pose[q].d - pose[q].n * Vector3.Dot(pose[q].d, pose[q].n)).normalized;
         }
 
-        // Même largeur partout, bouts ronds. arc : le milieu se soulève ; libre : le bout se soulève.
-        void Ecrire(in Brin b, Niveau v, ref int p)
+        // Un ruban plat, de même largeur partout, bouts coupés net. arc : le milieu se soulève ; libre : le bout se soulève.
+        static void Ecrire(in Brin b, Anneau[] pose, Niveau v, int p)
         {
-            float large = b.large * v.largeur;
-            for (int q = 0; q <= b.pas; q++)
+            float l = b.large * v.largeur / 2f;
+            for (int q = 0; q <= b.pas; q++, p += 2)
             {
                 var a = pose[q];
-                float u = q / (float)b.pas, haut = (q == 0 ? -0.01f : q < b.pas ? 0.004f : 0f) + b.arc * Mathf.Sin(Mathf.PI * Mathf.Min(1f, u * 0.9f + 0.05f)) + b.libre * Mathf.Pow(u, 1.6f);
-                Vector3 w = Vector3.Cross(a.d, a.n), m = a.sol + a.n * haut;
-                float l = large / 2f * (q == b.pas ? 0.88f : 1f);
-                v.points[p] = m - w * l;
-                v.points[p + 1] = m + a.n * (large * 0.24f);
-                v.points[p + 2] = m + w * l;
-                v.normales[p] = (a.n - w * 0.8f).normalized;
-                v.normales[p + 1] = a.n;
-                v.normales[p + 2] = (a.n + w * 0.8f).normalized;
-                for (int c = 0; c < 3; c++) v.points[p + c].y = Mathf.Max(0.003f, v.points[p + c].y);
-                p += 3;
-                if (q < b.pas) continue;
-                v.points[p] = m - a.n * (large * (b.libre == 0f ? 0.1f : -0.1f)) + a.d * (large * 0.45f);
-                v.points[p].y = Mathf.Max(0.003f, v.points[p].y);
-                v.normales[p++] = a.n;
+                float u = q / (float)b.pas, haut = b.couche + b.arc * Mathf.Sin(Mathf.PI * u) + b.libre * Mathf.Pow(u, 1.6f) - (q == 0 ? 0.006f : 0f);
+                Vector3 w = Vector3.Cross(a.d, a.n), m = a.sol + a.n * haut, cote = (w + a.n * b.roulis) * l;
+                v.points[p] = m - cote;
+                v.points[p + 1] = m + cote;
+                v.normales[p] = (a.n - w * (b.roulis * 0.9f + 0.25f)).normalized;
+                v.normales[p + 1] = (a.n - w * (b.roulis * 0.9f - 0.25f)).normalized;
+                for (int c = 0; c < 2; c++) v.points[p + c].y = Mathf.Max(0.003f, v.points[p + c].y);
             }
+        }
+
+        // ───── Une fourchée se voit : de la forme d'avant à la nouvelle ─────
+
+        // À appeler avant Changer ; vide : il n'y avait plus rien, le foin monte du plancher.
+        public void GarderAvant(bool vide)
+        {
+            var v = niveaux[0];
+            v.pointsAvant ??= new Vector3[v.points.Length];
+            v.normalesAvant ??= new Vector3[v.points.Length];
+            v.normalesVues ??= new Vector3[v.points.Length];
+            System.Array.Copy(v.points, v.pointsAvant, v.points.Length);
+            System.Array.Copy(v.normales, v.normalesAvant, v.points.Length);
+            partis = null;
+            if (vide) for (int i = 0; i < v.pointsAvant.Length; i++) v.pointsAvant[i].y = Mathf.Min(v.pointsAvant[i].y, Dessous);
+        }
+
+        // s : de la forme d'avant (0) à la nouvelle (1) ; tire : de combien le foin se soulève autour des dents (m) ; finie : la dernière fourchée, tout le
+        // reste vient avec elle. La version de près seulement (dans v.serres et v.normalesVues). Avant la fin du calcul, seulement s = 0.
+        public Niveau Melanger(float s, float tire, Vector3 ou, bool finie, bool enleve)
+        {
+            var v = niveaux[0];
+            Parallel.For(0, (corps.Length + 4095) / 4096, paquet =>
+            {
+                for (int i = paquet * 4096, fin = Mathf.Min(i + 4096, corps.Length); i < fin; i++)
+                {
+                    Vector3 p = v.pointsAvant[i], n = v.normalesAvant[i];
+                    // le corps descend avant la paille et remonte après elle : jamais devant, sinon une plaque nue
+                    float k = s <= 0f ? 0f : finie ? 1f - Mathf.Pow(1f - s, 4f) : enleve ? Doux((s - Eboule(p, ou) + 0.05f) / 0.1f) : s * s * s * s;
+                    if (finie) p = Vector3.LerpUnclamped(p, Reste(p, ou), k);
+                    else if (k > 0f)
+                    {
+                        p = Vector3.LerpUnclamped(p, v.points[i], k);
+                        n = Vector3.LerpUnclamped(n, v.normales[i], k);
+                        p.y = Mathf.Max(Mathf.Min(p.y, Dessous), p.y - 0.05f * Mathf.Sin(Mathf.PI * k) * Mathf.Clamp01((v.pointsAvant[i] - v.points[i]).sqrMagnitude / 0.0025f));
+                    }
+                    // (la touffe se soulève sans le corps : il s'enfonce un peu, sinon il la perce)
+                    p.y += partis != null && enleve ? -Mathf.Min(Mathf.Max(0f, p.y - Dessous), Souleve(p, ou, 0.035f)) * (1f - k) : Souleve(p, ou, tire);
+                    v.serres[i] = p;
+                    v.normalesVues[i] = n;
+                }
+            });
+            Parallel.For(0, (v.brins.Length + Paquet - 1) / Paquet, paquet =>
+            {
+                for (int b = paquet * Paquet, dernier = Mathf.Min(b + Paquet, v.brins.Length); b < dernier; b++)
+                {
+                    int a = v.places[b], z = b + 1 < v.brins.Length ? v.places[b + 1] : v.points.Length;
+                    Vector3 pied = v.pointsAvant[a];
+                    // chaque brin à son tour : ceux de la touffe d'abord (elle les cache), puis le bord du trou s'éboule vers l'intérieur
+                    float retard = 0.06f * (brins[v.brins[b]].tirage * 17f % 1f), k = s <= 0f ? 0f : finie ? s : enleve ? Doux((s - Eboule(pied, ou) - retard) / 0.14f) : s > 0.05f + retard * 15f ? 1f : 0f;   // (remis : à sa place, d'un coup, caché par le foin tombé)
+                    if (k > 0f && !finie && (v.points[a] - pied).sqrMagnitude < 1e-8f && (v.points[z - 1] - v.pointsAvant[z - 1]).sqrMagnitude < 1e-8f) k = 0f;
+                    if (partis != null && partis[b])
+                    {
+                        // parti avec la touffe : tout de suite à sa nouvelle place, sous elle (la dernière fourchée : il n'en a plus)
+                        if (finie)
+                        {
+                            for (int i = a; i < z; i++) { v.serres[i] = pied; v.normalesVues[i] = v.normalesAvant[i]; }
+                            continue;
+                        }
+                        k = 1f;
+                    }
+                    float taille = 1f;
+                    Vector3 milieu = Vector3.zero;
+                    if (k > 0f && k < 1f && !finie)
+                    {
+                        // en tournant, il garde sa longueur
+                        Vector3 avant = v.pointsAvant[z - 1] - pied, apres = v.points[z - 1] - v.points[a], vu = Vector3.LerpUnclamped(avant, apres, k);
+                        taille = Mathf.Min(3f, Mathf.Lerp(avant.magnitude, apres.magnitude, k) / Mathf.Max(0.001f, vu.magnitude));
+                        milieu = Vector3.LerpUnclamped(pied + avant * 0.5f, v.points[a] + apres * 0.5f, k);
+                    }
+                    for (int i = a; i < z; i++)
+                    {
+                        Vector3 p = v.pointsAvant[i], n = v.normalesAvant[i];
+                        if (k > 0f)
+                        {
+                            p = Vector3.LerpUnclamped(p, finie ? Reste(p, ou) : v.points[i], k);
+                            if (!finie) n = Vector3.LerpUnclamped(n, v.normales[i], k);
+                            if (taille != 1f) p = milieu + (p - milieu) * taille;
+                        }
+                        p.y += Souleve(p, ou, tire);
+                        v.serres[i] = p;
+                        v.normalesVues[i] = n;
+                    }
+                }
+            });
+            return v;
+        }
+
+        // Les brins que la touffe emporte : autour des dents (m), et qui ne sont plus à leur place dans la nouvelle forme. Après GarderAvant et Changer.
+        bool[] partis;
+        public System.Collections.Generic.List<PrisePaille.Brin> Partir(Vector3 m, bool finie)
+        {
+            var v = niveaux[0];
+            var choisis = new bool[v.brins.Length];
+            var liste = new System.Collections.Generic.List<PrisePaille.Brin>();
+            for (int b = 0; b < v.brins.Length; b++)
+            {
+                int a = v.places[b], z = b + 1 < v.brins.Length ? v.places[b + 1] : v.points.Length;
+                Vector3 pied = (v.pointsAvant[a] + v.pointsAvant[a + 1]) * 0.5f, bout = (v.pointsAvant[z - 1] + v.pointsAvant[z - 2]) * 0.5f, c = (pied + bout) * 0.5f, d = c - m;
+                if (d.y < -0.06f || d.y > 0.3f || d.x * d.x + d.z * d.z > 0.13f) continue;
+                Vector3 apres = (v.points[a] + v.points[a + 1] + v.points[z - 1] + v.points[z - 2]) * 0.25f;
+                if (!finie && (apres - c).sqrMagnitude < 0.0004f) continue;
+                choisis[b] = true;
+                var teinte = v.couleurs[a];
+                liste.Add(new PrisePaille.Brin { centre = c, sens = (bout - pied).normalized, dessus = v.normalesAvant[(a + z) / 2], fond = Haut(c.x, c.z), clair = teinte.r + teinte.g + teinte.b });
+            }
+            partis = choisis;
+            return liste;
+        }
+
+        // Quand le foin d'ici part (0 à 1) : tout de suite sous la touffe, plus tard en s'éloignant.
+        static float Eboule(Vector3 p, Vector3 ou)
+        {
+            float x = p.x - ou.x, z = p.z - ou.z;
+            return 0.25f * Mathf.Clamp01((Mathf.Sqrt(x * x + z * z) - 0.16f) / 0.4f);
+        }
+
+        static float Souleve(Vector3 p, Vector3 ou, float tire)
+        {
+            float x = p.x - ou.x, z = p.z - ou.z;
+            return tire * Mathf.Exp(-(x * x + z * z) / 0.055f) * Mathf.Clamp01(p.y / 0.3f);
+        }
+
+        static Vector3 Reste(Vector3 p, Vector3 ou) => new Vector3(ou.x + (p.x - ou.x) * 0.2f, p.y * 0.3f, ou.z + (p.z - ou.z) * 0.2f);
+
+        static float Doux(float x)
+        {
+            x = Mathf.Clamp01(x);
+            return x * x * (3f - 2f * x);
         }
 
         // La ficelle serre (1), se détend (0), le foin rebondit (négatif) : seulement autour du sillon.
         public Vector3[] Serrer(Niveau v, float serre)
         {
             if (serre == 0f) return v.points;
-            for (int i = 0; i < v.points.Length; i++)
+            System.Array.Copy(v.points, v.serres, v.points.Length);
+            for (int i = 0; i < v.serres.Length; i++)
             {
-                Vector3 p = v.points[i];
-                float x = Mathf.Abs(p.x);
-                if (x < 0.14f)
-                {
-                    float haut = HautFicelle - 0.012f + 0.7f * x, fond = FondFicelle - 0.012f + 0.45f * x;
-                    p = Vector3.LerpUnclamped(p, new Vector3(p.x, Mathf.Min(p.y, haut), Mathf.Clamp(p.z, -fond, fond)), serre);
-                }
-                v.serres[i] = p;
+                float x = Mathf.Abs(v.serres[i].x);
+                if (x >= 0.14f) continue;
+                Vector3 p = v.serres[i];
+                float haut = HautFicelle - 0.012f + 0.7f * x, fond = FondFicelle - 0.012f + 0.45f * x;
+                v.serres[i] = Vector3.LerpUnclamped(p, new Vector3(p.x, Mathf.Min(p.y, haut), Mathf.Clamp(p.z, -fond, fond)), serre);
             }
             return v.serres;
         }

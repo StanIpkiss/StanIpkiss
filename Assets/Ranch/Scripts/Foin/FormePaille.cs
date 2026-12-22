@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Ranch
 {
     // DU FOIN EN VRAIE PAILLE (2026-12-22, Docs/Foin.md ; Benjamin : « on fait le foin sur la fourche et le râtelier ? ») : la même que la grosse botte (Blender,
-    // foin.py, exporter_tas()). Le tas monte et descend selon ce qu'il y a dedans : le corps se tasse, les brins gardent leur épaisseur.
+    // foin_fin.py, exporter()). Le tas monte et descend selon ce qu'il y a dedans : le corps se tasse, les brins gardent leur épaisseur.
     public class FormePaille : MonoBehaviour
     {
         [Tooltip("Le modèle, exporté de Blender (Modeles/Foin/….bytes).")]
@@ -12,10 +12,24 @@ namespace Ranch
         [Tooltip("De près, puis de loin (dans l'ordre du modèle).")]
         [SerializeField] MeshFilter[] niveaux = new MeshFilter[0];
 
+        // Pour la montrer brin par brin (PailleEnMouvement).
+        public Renderer Rendu => niveaux[0].GetComponent<Renderer>();
+        public MouvementPaille.Brins Brins
+        {
+            get
+            {
+                if (formes == null) Lire();
+                return brins;
+            }
+        }
+        MouvementPaille.Brins brins;
+
         class Forme
         {
             public Mesh mesh;
             public Vector3[] pleine, points;
+            public MouvementPaille.Brins brins;
+            public TasFoin tas;
             public float[] bas;   // la hauteur du corps sous chaque point : c'est elle qui baisse
         }
         Forme[] formes;
@@ -23,6 +37,25 @@ namespace Ranch
         float montree = -1f;
         Color teinteMontree;
         static readonly int IdTeinte = Shader.PropertyToID("_Teinte");
+
+        // Le tas du râtelier : il se vide et se remplit par le dessus, le fond ne bouge jamais (TasFoin).
+        public void MontrerTas(float part, Nourriture foin)
+        {
+            if (!modele) return;
+            if (formes == null) Lire();
+            if (Mathf.Abs(part - montree) > 0.002f)
+            {
+                montree = part;
+                foreach (var f in formes)
+                {
+                    f.tas ??= new TasFoin(f.pleine, f.bas, f.brins);
+                    f.tas.Calculer(part);
+                    f.mesh.SetVertices(f.tas.points);
+                    f.mesh.RecalculateBounds();
+                }
+            }
+            Teindre(foin);
+        }
 
         // part : de 0 (presque rien) à 1 (plein).
         public void Montrer(float part, Nourriture foin)
@@ -45,6 +78,11 @@ namespace Ranch
                     f.mesh.RecalculateBounds();
                 }
             }
+            Teindre(foin);
+        }
+
+        void Teindre(Nourriture foin)
+        {
             var teinte = Teinte(foin);
             if (bloc != null && teinte == teinteMontree) return;
             bloc ??= new MaterialPropertyBlock();
@@ -54,7 +92,7 @@ namespace Ranch
         }
 
         // La qualité se voit : terne (faible), blond (moyen), plus vert (de qualité).
-        static Color Teinte(Nourriture foin) =>
+        public static Color Teinte(Nourriture foin) =>
             !foin || foin.qualite == QualiteNourriture.Moyenne ? Color.white
             : foin.qualite == QualiteNourriture.Faible ? new Color(0.75f, 0.74f, 0.78f) : new Color(0.74f, 0.96f, 0.62f);
 
@@ -89,13 +127,15 @@ namespace Ranch
                     f.bas[i] = r.ReadSingle();
                 }
                 for (int i = 0; i < t; i++) triangles[i] = r.ReadInt32();
-                f.mesh = new Mesh { name = $"{modele.name} {k}", hideFlags = HideFlags.DontSave };
+                f.mesh = new Mesh { name = $"{modele.name} {k}", hideFlags = HideFlags.DontSave, indexFormat = n > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
                 f.mesh.MarkDynamic();
                 f.mesh.SetVertices(f.pleine);
                 f.mesh.SetNormals(normales);
                 f.mesh.SetColors(couleurs);
                 f.mesh.SetTriangles(triangles, 0);
                 niveaux[k].sharedMesh = f.mesh;
+                f.brins = new MouvementPaille.Brins(f.pleine, normales, couleurs, triangles);
+                if (k == 0) brins = f.brins;
             }
         }
 

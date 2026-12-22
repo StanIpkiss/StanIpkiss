@@ -82,6 +82,7 @@ Benjamin : « il faut que chaque interaction corresponde à là où on regarde, 
 - **Exception : le repère « Calmer le cheval » (`RepereApaiser`, accordée le 2026-11-04, confirmée le 2026-11-17)** : sa phrase courte et sa touche dans un carré restent. Aucune autre exception sans demander.
 - **Exception : « [E] Suivant » dans le rectangle de dialogue (accordée le 2026-11-30, à la demande de Benjamin)** : quand une réplique
   peut être passée avec [E]. Aucune autre aide dans les dialogues.
+- **Exception : les touches dans la vue du terrain au PC (2026-12-22, à la demande de Benjamin : « qu'il y ait des touches, qu'on comprenne à l'écran comment orienter l'objet »)** : en bas de la vue, une touche dessinée et un mot ou deux. Seulement là.
 - **Exception : les objectifs (règle du 2026-10-30).** Quand le joueur a un objectif, il est écrit en **phrase courte** à **gauche, au milieu de l'écran**, avec une **case** ; objectif fait : la case se **coche**, le texte passe en **vert**, puis disparaît (`Objectifs`, `Docs/UI.md`). Un objectif dit **quoi faire**, jamais quelle touche, et c'est un **vrai but** que le joueur doit accomplir et finir : pas chaque action pour y arriver (pas « poser la couverture »), et jamais un constat ou une explication (pas « il refuse la selle : pas assez d'Obéissance »).
 
 ## Les bruits font peur aux bêtes (règle du 2026-11-05, voir `Docs/Peur.md`)

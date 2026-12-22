@@ -24,6 +24,8 @@ namespace Ranch
         public int marque;
         // (2026-12-18) volée, marquée, dans l'enclos d'un acheteur jusqu'à ce jour (0 : chez toi) ; « position » est alors dans cet enclos.
         public int voleeJusqua;
+        // (2026-12-22) dans l'enclos de l'abattoir : livrée à ce commerçant (vide : personne, et toute ancienne partie).
+        public string pour;
     }
 
     // Un box de l'écurie (2026-11-26) : son foin, l'amélioration de son râtelier, l'eau de son bac.
@@ -91,6 +93,9 @@ namespace Ranch
             public List<AbreuvoirSauve> abreuvoirsPoses = new List<AbreuvoirSauve>();
             // Le fumier, l'herbe par endroits, ce qui y repousse (2026-12-16) ; « present » faux : ancienne partie, ou pâturage sans fumier.
             public EtatFumier fumier;
+            // La botte sur son support (2026-12-22) ; « botteSauvee » faux : partie d'avant, ou pâturage sans support.
+            public bool botteSauvee;
+            public SupportFoin.EtatBotte botte;
         }
 
         [Serializable]
@@ -439,6 +444,7 @@ namespace Ranch
         {
             public string nom;
             public List<int> terrainsEnAttente = new List<int>();
+            public int terrainsNeufs = 99;   // ceux qui ont encore leur botte et leur fourche (2026-12-22) ; 99 : partie d'avant, tous
             // Les éléments de départ rangés dans le stock (par leur nom).
             public List<string> elementsEnStock = new List<string>();
             // Les poulaillers achetés pas encore posés (rangs).
@@ -1101,6 +1107,11 @@ namespace Ranch
                             eau = a.Eau, amelioration = (int)a.Genre, stock = a.StockCiterne,
                         });
                 if (paturage.TryGetComponent<FumierPaturage>(out var fumier) && fumier.Paturage) sauve.fumier = fumier.Sauver();
+                if (paturage.TryGetComponent<PaturageCloture>(out var enclos) && enclos.Support)
+                {
+                    sauve.botteSauvee = true;
+                    sauve.botte = enclos.Support.Sauver();
+                }
                 partie.paturages.Add(sauve);
             }
             foreach (var bac in FindObjectsByType<BacCompost>(FindObjectsSortMode.None)) partie.bacs.Add(bac.Sauver());
@@ -1115,7 +1126,7 @@ namespace Ranch
             {
                 var sauvee = new ProprieteSauvee
                 {
-                    nom = zone.name, terrainsEnAttente = new List<int>(zone.TerrainsEnAttente),
+                    nom = zone.name, terrainsEnAttente = new List<int>(zone.TerrainsEnAttente), terrainsNeufs = zone.TerrainsNeufs,
                     poulaillersEnAttente = new List<int>(zone.PoulaillersEnAttente),
                     betesEnAttente = new List<ZoneRanch.BeteEnStock>(zone.BetesEnAttente),
                     chevauxEnAttente = new List<ZoneRanch.ChevalEnStock>(zone.ChevauxEnAttente),
@@ -1300,12 +1311,14 @@ namespace Ranch
                 var terrain = Instantiate(modeleTerrain, sauve.position, Quaternion.Euler(0f, sauve.rotationY, 0f));
                 terrain.name = sauve.nom;
                 terrain.MarquerAchete();
+                terrain.SuivreLeRelief();   // (tout de suite : la fourche sauvée va retrouver ses chevilles)
             }
             // Les bâtiments achetés (grange, écurie, carrière… : BatimentAchete) : recréés à leur place (avant les chevaux, qui retrouvent leur
             // box) ; une grange, avec son stock.
             var reglagesBatiments = reglages ? reglages : ReglagesRanch.Charges;
             foreach (var sauve in BatimentsAchetes(partie))
             {
+                if (sauve.type == TypeBatiment.SupportFoin) continue;   // (compris dans le pâturage)
                 var batiment = BatimentAchete.Creer(sauve.type, reglagesBatiments, sauve.position, Quaternion.Euler(0f, sauve.rotationY, 0f), sauve.nom);
                 if (!batiment)
                 {
@@ -1323,8 +1336,9 @@ namespace Ranch
             {
                 if (sauvee == null || string.IsNullOrEmpty(sauvee.nom)) continue;
                 if (!parNom.TryGetValue(sauvee.nom, out var reunie))
-                    parNom[sauvee.nom] = reunie = new ProprieteSauvee { nom = sauvee.nom };
+                    parNom[sauvee.nom] = reunie = new ProprieteSauvee { nom = sauvee.nom, terrainsNeufs = 0 };
                 reunie.terrainsEnAttente.AddRange(sauvee.terrainsEnAttente);
+                reunie.terrainsNeufs += Mathf.Min(sauvee.terrainsNeufs, sauvee.terrainsEnAttente.Count);
                 reunie.poulaillersEnAttente.AddRange(sauvee.poulaillersEnAttente);
                 reunie.batimentsEnAttente.AddRange(BatimentsEnAttente(sauvee));
                 if (sauvee.betesEnAttente != null) reunie.betesEnAttente.AddRange(sauvee.betesEnAttente);
@@ -1340,7 +1354,7 @@ namespace Ranch
                 foreach (var autre in ZoneRanch.Toutes)
                     if (autre && autre != zone && autre.name == sauvee.nom)
                     {
-                        autre.RestaurerTerrains(System.Array.Empty<int>());
+                        autre.RestaurerTerrains(System.Array.Empty<int>(), 0);
                         if (partie.poulesSauvees) autre.RestaurerPoulaillers(System.Array.Empty<int>());
                         autre.RestaurerBatiments(null);
                         autre.RestaurerBetes(null);
@@ -1348,7 +1362,7 @@ namespace Ranch
                         autre.RestaurerFoin(null);
                         autre.RestaurerObjets(null);
                     }
-                zone.RestaurerTerrains(sauvee.terrainsEnAttente);
+                zone.RestaurerTerrains(sauvee.terrainsEnAttente, sauvee.terrainsNeufs);
                 if (partie.poulesSauvees) zone.RestaurerPoulaillers(sauvee.poulaillersEnAttente);
                 zone.RestaurerBatiments(sauvee.batimentsEnAttente);
                 zone.RestaurerBetes(sauvee.betesEnAttente);
@@ -1411,7 +1425,8 @@ namespace Ranch
                 paturage.RestaurerHerbe(sauve.herbe);
                 if (paturage.Abreuvoir)
                 {
-                    if (sauve.abreuvoirPlace)
+                    // (2026-12-22) à la clôture, il garde sa place : une partie d'avant le remettrait au milieu du pré, un trou dans la clôture
+                    if (sauve.abreuvoirPlace && !paturage.GetComponent<PaturageCloture>())
                         paturage.Abreuvoir.transform.SetPositionAndRotation(paturage.transform.TransformPoint(sauve.abreuvoirPosition),
                             Quaternion.Euler(0f, paturage.transform.eulerAngles.y + sauve.abreuvoirRotationY, 0f));
                     paturage.Abreuvoir.Restaurer(sauve.eau);
@@ -1425,6 +1440,12 @@ namespace Ranch
                     RestaurerLot(paturage.Ratelier.Contenu, sauve.ratelier);
                 }
                 if (paturage.TryGetComponent<FumierPaturage>(out var fumier)) fumier.Restaurer(sauve.fumier, NourritureNommee);
+                if (paturage.TryGetComponent<PaturageCloture>(out var enclos) && enclos.Support)
+                {
+                    // (une partie d'avant : comme s'il venait de l'acheter)
+                    if (!sauve.botteSauvee) enclos.Garnir(true);
+                    else enclos.Support.Restaurer(sauve.botte, sauve.botte != null && !string.IsNullOrEmpty(sauve.botte.foin) ? NourritureNommee(sauve.botte.foin) : null);
+                }
             }
             foreach (var bac in FindObjectsByType<BacCompost>(FindObjectsSortMode.None))
                 foreach (var e in partie.bacs)
@@ -2144,7 +2165,7 @@ namespace Ranch
                     if (!f) continue; // aucun modèle (signalé par l'inventaire)
                     fourches.Remove(f);
                     RestaurerLot(f.Contenu, sauve.lot);
-                    if (sauve.caseInventaire < 0) f.RemettreA(sauve.position, sauve.rotationY);
+                    if (sauve.caseInventaire < 0) { f.RemettreA(sauve.position, sauve.rotationY); AccrocheFourche.Reprendre(f, sauve.position); }
                     objet = f;
                 }
                 else if (type == TypeObjet.FerAMarquer)

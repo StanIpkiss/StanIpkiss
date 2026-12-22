@@ -143,6 +143,9 @@ namespace Ranch
             Quaternion tour = Quaternion.Euler(0f, rotationY, 0f) * Quaternion.Inverse(transform.rotation);
             Vector3 Suivre(Vector3 p) => position + tour * (p - pivot);
             var avant = EmpriseActuelle;
+            // (2026-12-22) à la clôture : la fourche rangée sur ses chevilles suit le pâturage
+            var enclos = GetComponent<PaturageCloture>();
+            var fourche = enclos ? enclos.FourcheRangee : null;
 
             var paturage = GetComponent<Paturage>();
             if (paturage)
@@ -171,6 +174,7 @@ namespace Ranch
             AjusterSocle();
             // (2026-12-10) un pâturage ou un poulailler épouse le relief de sa nouvelle place (SuiviRelief)
             if (TryGetComponent<ISuitLeRelief>(out var relief)) relief.SuivreLeRelief();
+            if (enclos) enclos.Installer(fourche);
             // (2026-12-08, Benjamin : « si je suis à l'intérieur et que je déplace la cabane, je reste freeze ») : le corps n'est remis
             // qu'une fois la maison arrivée et son socle refait, posé sur ce qu'il y a sous ses pieds ici, écarté de ce qui le coince.
             if (corpsJoueur)

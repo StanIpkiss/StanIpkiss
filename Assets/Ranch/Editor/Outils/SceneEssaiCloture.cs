@@ -7,16 +7,17 @@ namespace Ranch.Editeur
 {
     // LE PÂTURAGE À LA CLÔTURE (2026-12-22, Benjamin : « c'est top, fais-le dans une scène, avec quelques bêtes, que je puisse voir ») : Essais/Cloture.unity,
     // générée. Un pâturage 20 × 16 m, 8 vaches ; dans la clôture du devant, le râtelier et l'abreuvoir ; dehors contre elle, la grosse botte
-    // sur son support et la fourche. Le prefab du pâturage n'est pas touché : tout est déplacé dans la scène.
+    // sur son support et la fourche. Puis (« avoir l'ordinateur à côté pour ajouter un pâturage ») ta maison, son PC et ton terrain. Les prefabs TerrainNiveau1…4 ne
+    // sont pas touchés : l'essai a les siens, TerrainCloture1…4.
     public static partial class ConstructeurScene
     {
         const string CheminEssaiCloture = "Assets/Ranch/Scenes/Essais/Cloture.unity";
-        const int VersionCloture = 11;   // à monter quand la scène générée change
+        const int VersionCloture = 13;   // à monter quand la scène générée change
 
         [OutilRanch("Ranch/Essais/TOUT LANCER : le pâturage à la clôture (bottes de foin)")]
         static void ToutLancerCloture()
         {
-            if (Application.isPlaying && EssaiCloture.Instance) { FenetreCloture.Ouvrir(); EssaiCloture.Instance.Aller(); return; }
+            if (Application.isPlaying && EssaiCloture.Instance) { FenetreCloture.Ouvrir(); EssaiCloture.Instance.AllerAuPC(); return; }
             if (ApresLePlay(ToutLancerCloture)) return;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             if (File.Exists(CheminEssaiCloture)) EditorSceneManager.OpenScene(CheminEssaiCloture);
@@ -42,6 +43,73 @@ namespace Ranch.Editeur
                 if (!modele) AjouterModeleBotte(edition.prefabContentsRoot.transform);
             }
             return AssetDatabase.LoadAssetAtPath<GameObject>(chemin);
+        }
+
+        // ───── Les pâturages à la clôture : TerrainCloture1…4, faits d'après TerrainNiveau1…4 (qui ne changent pas) ─────
+        // (2026-12-22 : ce sont ceux du VRAI JEU, ReglagesRanch.modelesTerrain : monter la version les refait et perd les retouches à la main)
+
+        const int VersionPaturageCloture = 2;   // à monter quand ils changent : ils sont refaits
+        static string NomPaturageCloture(int niveau) => $"TerrainCloture{niveau}";
+
+        static Paturage[] ModelesPaturageCloture(ReglagesRanch reglages, Materiaux m)
+        {
+            var modeles = new Paturage[reglages.niveauxTerrain.Length];
+            for (int i = 0; i < modeles.Length; i++)
+            {
+                var prefab = TrouverPrefab(NomPaturageCloture(i + 1));
+                var fait = prefab ? prefab.GetComponent<PaturageCloture>() : null;
+                if (!fait || fait.version != VersionPaturageCloture) prefab = ConstruirePaturageCloture(i + 1, m);
+                modeles[i] = prefab.GetComponent<Paturage>();
+            }
+            return modeles;
+        }
+
+        static GameObject ConstruirePaturageCloture(int niveau, Materiaux m)
+        {
+            var terrain = (GameObject)PrefabUtility.InstantiatePrefab(TrouverPrefab(NomPrefabTerrain(niveau)));
+            PrefabUtility.UnpackPrefabInstance(terrain, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            terrain.name = NomPaturageCloture(niveau);
+            terrain.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var paturage = terrain.GetComponent<Paturage>();
+            var cloture = terrain.transform.Find("Cloture");
+            Vector2 taille = paturage.Taille;
+            float ligne = -taille.y / 2f;
+
+            // le râtelier à gauche de la barrière, l'abreuvoir à droite : à cheval sur la clôture (5 cm vers l'intérieur : ils restent dans sa zone)
+            const float demiRatelier = 1.15f, demiAbreuvoir = 1.65f;
+            bool petit = taille.x < 16f;   // (12 m : 4 m de clôture de chaque côté de la barrière)
+            float xRatelier = petit ? -4.7f : -6f, xAbreuvoir = petit ? 4.25f : 6f;
+            void Prendre(Transform bac, string nom, float x, float demi)
+            {
+                OuvrirClotureDevant(cloture, ligne, x, demi);
+                bac.SetParent(Vide(nom, terrain.transform, new Vector3(x, 0f, ligne + 0.05f)), false);
+                bac.localPosition = Vector3.zero;
+                bac.localRotation = Quaternion.identity;
+            }
+            Prendre(paturage.Ratelier.transform, "EmplacementRatelier", xRatelier, demiRatelier);
+            Prendre(paturage.Abreuvoir.transform, "EmplacementAbreuvoir", xAbreuvoir, demiAbreuvoir);
+            var pancarte = terrain.GetComponentInChildren<Pancarte>(true);
+            if (petit && pancarte) pancarte.transform.localPosition = PositionPancartePaturage(2.35f, taille);
+            // ouverte, la barrière glisse devant l'abreuvoir, pas à travers
+            foreach (var b in terrain.GetComponentsInChildren<Barriere>(true)) Regler(b, "decalageLateral", p => p.floatValue = 0.6f);
+
+            // le support de la grosse botte, dehors, le dos à la clôture, à gauche du râtelier ; sur le 12 × 10 m, la clôture est prise : au bout du passage, le dos vers le dehors
+            var support = ((GameObject)PrefabUtility.InstantiatePrefab(PrefabSupportFoin(m), terrain.transform)).transform;
+            support.name = "Support à foin";
+            support.localPosition = petit ? new Vector3(-taille.x / 2f + 0.87f, 0f, ligne - 2.92f) : new Vector3(-8.6f, 0f, ligne - 0.87f);
+            support.localRotation = Quaternion.Euler(0f, petit ? -90f : 0f, 0f);
+
+            var enclos = terrain.AddComponent<PaturageCloture>();
+            enclos.version = VersionPaturageCloture;
+            // au PC : son rectangle est exactement sa clôture (deux pâturages peuvent la partager) ; le passage devant est gardé par PaturageCloture
+            var d = terrain.GetComponent<Deplacable>();
+            Regler(d, "centreEmprise", p => p.vector2Value = Vector2.zero);
+            Regler(d, "emprise", p => p.vector2Value = taille);
+            Lier(d, "image", Photographier(terrain, $"Element pâturage à la clôture {niveau}", cadreAuSol: true));
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(terrain, $"{DossierPrefabs}/{DossierPaturages}/{terrain.name}.prefab");
+            Object.DestroyImmediate(terrain);
+            return prefab;
         }
 
         static Material MatierePaille()
@@ -121,14 +189,14 @@ namespace Ranch.Editeur
             pres.sharedMaterials = new[] { paille };
             var filtres = new Object[2];
             var niveaux = new LOD[3];
-            niveaux[0] = new LOD(0.16f, new Renderer[] { pres });
+            niveaux[0] = new LOD(0.065f, new Renderer[] { pres });
             for (int i = 0; i < 2; i++)
             {
                 var t = Vide($"De loin {i + 1}", botte, Vector3.zero);
                 filtres[i] = t.gameObject.AddComponent<MeshFilter>();
                 var rendu = t.gameObject.AddComponent<MeshRenderer>();
                 rendu.sharedMaterial = paille;
-                niveaux[i + 1] = new LOD(i == 0 ? 0.05f : 0.004f, new Renderer[] { rendu });
+                niveaux[i + 1] = new LOD(i == 0 ? 0.029f : 0.004f, new Renderer[] { rendu });
             }
             var groupe = botte.gameObject.AddComponent<LODGroup>();
             groupe.SetLODs(niveaux);
@@ -271,7 +339,7 @@ namespace Ranch.Editeur
 
         static bool ConstruireEssaiCloture()
         {
-            foreach (var nom in new[] { "Vache", NomPrefabTerrain(2), "Source", "Seau" })
+            foreach (var nom in new[] { "Vache", NomPrefabTerrain(1), NomPrefabTerrain(2), NomPrefabTerrain(3), NomPrefabTerrain(4), "Source", "Seau", NomMaisonDepart })
                 if (!TrouverPrefab(nom)) { Debug.LogError($"Clôture : il manque le prefab {nom}."); return false; }
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var reglages = ChargerOuCreerReglages();
@@ -288,58 +356,72 @@ namespace Ranch.Editeur
             ConstruirePoseObjets(m, reglages, mains, interfaceJeu, interaction);
             Lier(interaction, "interfaceJeu", interfaceJeu);
             ConstruireAffichageHeure(temps);
-            BrancherClicsInterface();
 
             // le pâturage, son devant sur z = 0 (la barrière au milieu)
             float ligne = -reglages.Niveau(2).taille.y / 2f;
-            var terrain = (GameObject)PrefabUtility.InstantiatePrefab(TrouverPrefab(NomPrefabTerrain(2)), scene);
-            PrefabUtility.UnpackPrefabInstance(terrain, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            var modeles = ModelesPaturageCloture(reglages, m);
+            var terrain = (GameObject)PrefabUtility.InstantiatePrefab(modeles[1].gameObject, scene);
             terrain.name = "Le pâturage";
             terrain.transform.position = new Vector3(0f, 0f, -ligne);
             var paturage = terrain.GetComponent<Paturage>();
-            var abreuvoir = terrain.GetComponentInChildren<Abreuvoir>(true);
-            var cloture = terrain.transform.Find("Cloture");
-            if (!abreuvoir || !paturage.Ratelier || !cloture) { Debug.LogError("Clôture : le pâturage n'a pas son râtelier, son abreuvoir ou sa clôture."); return false; }
-
-            // le râtelier à gauche de la barrière, l'abreuvoir à droite : à cheval sur la clôture (5 cm vers l'intérieur : ils restent dans sa zone)
-            void Prendre(Transform bac, float x, float demi)
-            {
-                OuvrirClotureDevant(cloture, ligne, x, demi);
-                bac.SetParent(terrain.transform, true);
-                bac.localPosition = new Vector3(x, 0f, ligne + 0.05f);
-                bac.localRotation = Quaternion.identity;
-            }
-            Prendre(paturage.Ratelier.transform, -6f, 1.15f);
-            Prendre(abreuvoir.transform, 6f, 1.65f);
+            var abreuvoir = paturage.Abreuvoir;
             Regler(abreuvoir, "remplirAuDepart", p => p.boolValue = true);
             Regler(abreuvoir, "remplissageDepart", p => p.floatValue = 0.5f);
 
-            // le support contre la clôture, dehors, juste à gauche du râtelier ; la fourche sur ses chevilles, les dents en haut
-            var support = (GameObject)PrefabUtility.InstantiatePrefab(PrefabSupportFoin(m), scene);
-            support.name = "Support (grosse botte)";
-            support.transform.position = new Vector3(-8.25f, 0f, -0.85f);
+            var support = terrain.GetComponent<PaturageCloture>().Support;
             var fourche = (GameObject)PrefabUtility.InstantiatePrefab(PrefabFourcheAvecFoin(m), scene);
             fourche.name = "Fourche";
             fourche.transform.SetPositionAndRotation(support.transform.TransformPoint(new Vector3(0.84f, 1.55f, -0.75f)), Quaternion.Euler(-90f, 0f, 0f));
 
-            // l'eau : la source et le seau, à droite
-            foreach (var (nom, p) in new[] { ("Source", new Vector3(13f, 0f, -4f)), ("Seau", new Vector3(10.5f, 0.02f, -3.5f)) })
+            // l'eau : la source et le seau, à droite, hors du passage devant les clôtures
+            var placeSource = new Vector3(9f, 0f, -8.5f);
+            foreach (var (nom, p) in new[] { ("Source", placeSource), ("Seau", new Vector3(6.5f, 0.02f, -7.5f)) })
             {
                 var o = (GameObject)PrefabUtility.InstantiatePrefab(TrouverPrefab(nom), scene);
                 o.transform.position = p;
                 o.SetActive(true);
+                if (nom == "Source") RendreDeplacableSiBesoin(o, "la source", "L'eau du ranch : remplis-y tes seaux et tes bonbonnes.");
             }
 
+            // ton terrain (86 × 59,5 m), les modèles à poser, et ta maison avec son PC, la porte vers le pâturage
+            var zone = ConstruireZoneRanch(m, new Vector3(0f, 0f, 15.25f), new Vector2(86f, 59.5f), false, "Zone de ton terrain");
+            Regler(zone, "nom", p => p.stringValue = "Ton terrain");
+            var propriete = new GameObject("Propriete").AddComponent<Propriete>();
+            Lier(propriete, "reglages", reglages);
+            Regler(propriete, "modelesTerrain", p =>
+            {
+                p.arraySize = modeles.Length;
+                for (int i = 0; i < modeles.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = modeles[i];
+            });
+            var maison = (GameObject)PrefabUtility.InstantiatePrefab(TrouverPrefab(NomMaisonDepart), scene);
+            maison.name = "Ta maison";
+            maison.transform.position = new Vector3(-16f, 0f, -9.5f);
+            RendreDeplacableSiBesoin(maison, "la maison", "Ta maison, avec le PC pour organiser le ranch.");
+            var pc = maison.GetComponentInChildren<PosteDeGestion>(true);
+            if (!pc) { Debug.LogError("Clôture : la maison n'a pas de PC."); return false; }
+            Lier(pc, "zone", zone);
+            Lier(pc, "propriete", propriete);
+            Regler(pc, "limitesHauteur", p => p.vector2Value = new Vector2(20f, 170f));
+            ConstruireInventairePC(new Carte { canvas = canvas.transform.root, poste = pc });
+            var lit = maison.GetComponentInChildren<Lit>(true);
+            if (lit) BrancherLit(lit, temps, ConstruireMenuBilan(reglages));
+            BrancherClicsInterface();
             var essai = new GameObject("Essai de la clôture").AddComponent<EssaiCloture>();
             essai.version = VersionCloture;
             Lier(essai, "paturage", paturage);
             Lier(essai, "abreuvoir", abreuvoir);
             Lier(essai, "modeleVache", TrouverPrefab("Vache").GetComponent<Bovin>());
-            Lier(essai, "support", support.GetComponent<SupportFoin>());
+            Lier(essai, "support", support);
             Regler(essai, "depart", p => p.vector3Value = depart);
+            Lier(essai, "zone", zone);
+            // debout à gauche de la chaise, l'écran devant lui
+            Vector3 devantPC = pc.transform.position + new Vector3(-0.65f, 0f, 1.15f), versEcran = pc.transform.position - devantPC;
+            devantPC.y = 0.05f;
+            Regler(essai, "departPC", p => p.vector3Value = devantPC);
+            Regler(essai, "regardPC", p => p.vector3Value = new Vector3(versEcran.x, -0.35f, versEcran.z));
 
             Physics.SyncTransforms();
-            foreach (var p in new[] { depart, new Vector3(13f, 0f, -4f), terrain.transform.position })
+            foreach (var p in new[] { depart, devantPC, placeSource, new Vector3(-42f, 0f, -14f), new Vector3(42f, 0f, 44f), terrain.transform.position })
                 if (!Physics.Raycast(p + Vector3.up * 5f, Vector3.down, 20f)) Debug.LogWarning($"Clôture : pas de sol en {p} !");
             EditorSceneManager.SaveScene(scene, CheminEssaiCloture);
             Debug.Log($"Scène de la clôture : {CheminEssaiCloture}.");
@@ -366,7 +448,12 @@ namespace Ranch.Editeur
             Barre(e.Abreuvoir.Niveau, $"Abreuvoir : {e.Abreuvoir.Eau:0} / {e.Abreuvoir.Capacite:0} L, {e.ALEau} vaches boivent");
             if (e.Dehors > 0) EditorGUILayout.HelpBox($"{e.Dehors} vache(s) hors du pâturage !", MessageType.Warning);
             EditorGUILayout.Space();
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("M'amener au PC", GUILayout.Height(28f))) e.AllerAuPC();
             if (GUILayout.Button("M'amener devant la clôture", GUILayout.Height(28f))) e.Aller();
+            EditorGUILayout.EndHorizontal();
+            if (GUILayout.Button($"Remettre les 4 pâturages au stock du PC ({e.AuStock} y attendent)")) e.RemplirLeStock();
+            EditorGUILayout.HelpBox(PaturageCloture.Resume().Replace(" ; ", "\n"), MessageType.None);
             if (GUILayout.Button("Elles ont faim maintenant", GUILayout.Height(28f))) e.DonnerFaim();
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Nouvelle grosse botte")) e.NouvelleBotte();

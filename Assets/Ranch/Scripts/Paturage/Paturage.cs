@@ -450,6 +450,7 @@ namespace Ranch
             if (sol) relief.SolHerbe(sol.GetComponent<MeshFilter>(), 1f, 0.04f);
             Physics.SyncTransforms();
             relief.Journal("pâturage");
+            PaturageCloture.Demander();   // (la clôture commune avec ses voisins)
         }
 
         // Les enfants d'un objet, copiés (les lisses ajoutent des morceaux pendant qu'on les parcourt).

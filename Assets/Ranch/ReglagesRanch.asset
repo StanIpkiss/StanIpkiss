@@ -301,6 +301,7 @@ MonoBehaviour:
   - {fileID: 4430920005426841671, guid: 65f8ab75dbe0cb747bfa5da9d4de79d9, type: 3}
   - {fileID: 8468194979017000320, guid: 05309c14fab82fa4b8baed62c3b38797, type: 3}
   - {fileID: 2095669381328806025, guid: 316fb35b9cf0d864b94d9a4abbca7b6a, type: 3}
+  - {fileID: 7939108579308343792, guid: 9de0660ecfb627645a913f065ce30343, type: 3}
   prixLunettes: {x: 15, y: 20}
   prixChapeaux: {x: 40, y: 50}
   prixPantalons: {x: 60, y: 70}
@@ -318,10 +319,10 @@ MonoBehaviour:
   - {fileID: 9041312197240831915, guid: 950d3235292a4784a8f44d2785670491, type: 3}
   - {fileID: 32030475362085305, guid: b58a17c99d91c4941b68c4376007f1c8, type: 3}
   modelesTerrain:
-  - {fileID: 159619194901259812, guid: 61a7991b7aa83c04aa3cfd6524ee3cb2, type: 3}
-  - {fileID: 943970632465480942, guid: cd903901120517346b6fc1f683566fce, type: 3}
-  - {fileID: 4510650988056710387, guid: adbf5491d56bfc2488069fb164967217, type: 3}
-  - {fileID: 3573984015437571416, guid: 153ad5d628720054a8815518ccaebad0, type: 3}
+  - {fileID: 4634962603549601730, guid: 17f9b99bed2b7e140a9d6dd6dfc628c8, type: 3}
+  - {fileID: 8361308821563062602, guid: 3f07461d7bcd34a4594d375844ef49e7, type: 3}
+  - {fileID: 3965968490988369495, guid: bf0d8eb3adecc0d40a4915b6e7616e20, type: 3}
+  - {fileID: 3654939749178872814, guid: 29de105d63da37747b7995f9a441cb0b, type: 3}
   prixGrange: 150
   modeleGrange: {fileID: 5011606996648215749, guid: a5d6bdca2b6b48b42b1fde5217e6535f, type: 3}
   imageGrange: {fileID: 0}
@@ -864,6 +865,9 @@ MonoBehaviour:
   foinVendu: {fileID: 11400000, guid: 54753ac9ba7cf5842a89499f9146941c, type: 2}
   prixStockFoinQualite: 30
   foinQualiteVendu: {fileID: 11400000, guid: 1e0dd2de7bb070c4087d9610f6d528db, type: 2}
+  prixFourche: 15
+  prixSupportFoin: 40
+  modeleSupportFoin: {fileID: 3176834195903982995, guid: aa5d2677af4bc354aacf811358efaa4d, type: 3}
   vitesseCamionnette: 12
   vitesseRotationCamionnette: 70
   paliersBoucher:

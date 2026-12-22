@@ -81,7 +81,12 @@ namespace Ranch
                 if (d < dProche) { dProche = d; proche = c; }
                 if (d < dNom && Sauvegarde.CheminDe(c.transform) == chemin) { dNom = d; memeNom = c; }
             }
-            return exact ? exact : memeNom ? memeNom : proche;
+            var trouve = exact ? exact : memeNom ? memeNom : proche;
+            if (trouve || (type != typeof(Abreuvoir) && type != typeof(Ratelier))) return trouve;
+            // (2026-12-22) une partie d'avant les pâturages à la clôture : son bac est passé du milieu du pré à la clôture du devant
+            var pature = Paturage.Contenant(position);
+            if (!pature || !pature.GetComponent<PaturageCloture>()) return null;
+            return type == typeof(Abreuvoir) ? pature.Abreuvoir : pature.Ratelier;
         }
     }
 

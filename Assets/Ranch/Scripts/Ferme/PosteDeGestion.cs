@@ -38,16 +38,27 @@ namespace Ranch
         [SerializeField] float hauteurDepart = 55f;
         [Tooltip("Distance de la caméra au plus près et au plus loin (vue iso).")]
         [SerializeField] Vector2 limitesHauteur = new Vector2(20f, 90f);
-        [Tooltip("Zoom à la molette : la distance est multipliée par ce nombre à chaque cran (0,8 : 20 % de plus près ; plus petit = zoom plus rapide).")]
-        [SerializeField, Range(0.5f, 0.95f)] float facteurZoom = 0.8f;
+        [Tooltip("Zoom à la molette : ce que change un cran, en % de la distance (plus grand = zoom plus rapide).")]
+        [SerializeField, Range(1f, 30f)] float zoomParCran = 9f;
+        [Tooltip("Douceur du zoom (plus petit = plus doux).")]
+        [SerializeField, Range(2f, 30f)] float reactiviteZoom = 8f;
         [Tooltip("Dézoom maximal : la caméra ne recule pas plus loin que cette fois la distance qui cadre toute la propriété (1 : juste la propriété).")]
         [SerializeField, Range(1f, 3f)] float margeDezoom = 1.3f;
         [Tooltip("Vue iso : inclinaison de la caméra vers le sol (90 : vue de dessus).")]
         [SerializeField, Range(30f, 80f)] float inclinaisonVue = 50f;
         [Tooltip("Vue iso : la caméra regarde la propriété de biais (degrés par rapport à son axe).")]
         [SerializeField, Range(0f, 90f)] float angleVue = 45f;
-        [Tooltip("Vue iso : clic droit maintenu + glisser de gauche à droite tourne la vue autour du point regardé (degrés par pixel).")]
-        [SerializeField, Range(0.05f, 1f)] float vitesseRotation = 0.3f;
+        [Header("Naviguer dans la vue")]
+        [Tooltip("Glisser la vue (clic gauche ou molette maintenus) : 1 = le sol suit exactement la souris, plus petit = plus lent.")]
+        [SerializeField, Range(0.1f, 2f)] float vitesseGlisse = 0.6f;
+        [Tooltip("Tourner la vue (clic droit maintenu) : degrés par pixel.")]
+        [SerializeField, Range(0.02f, 1f)] float vitesseTour = 0.18f;
+        [Tooltip("Douceur quand on glisse ou tourne la vue (plus petit = plus doux, avec plus de retard sur la souris).")]
+        [SerializeField, Range(3f, 40f)] float reactiviteSouris = 14f;
+        [Tooltip("Vitesse à laquelle la vue se recentre sur l'élément cliqué (plus petit = plus lent).")]
+        [SerializeField, Range(1f, 20f)] float vitesseRecentrage = 6f;
+        [Tooltip("Vitesse à laquelle ce qu'on tient rejoint la souris et tourne avec [R] (plus petit = plus doux).")]
+        [SerializeField, Range(5f, 60f)] float reactiviteApercu = 20f;
         [Header("L'écran du PC")]
         [Tooltip("Part de la hauteur de l'écran du jeu que prend l'écran du moniteur quand la caméra s'en approche (plus grand = plus près).")]
         [SerializeField, Range(0.4f, 0.98f)] float partEcran = 0.8f;
@@ -65,6 +76,10 @@ namespace Ranch
         [SerializeField] Color couleurInvalide = new Color(0.95f, 0.25f, 0.2f);
         [Tooltip("Le nom de l'élément survolé, affiché à côté de la souris.")]
         [SerializeField] TMP_Text etiquette;
+
+        [Header("Poser contre une clôture (pâturages à la clôture)")]
+        [Tooltip("Un pâturage tenu à moins de tant de mètres d'un autre se colle à lui (0 : jamais).")]
+        [SerializeField, Range(0f, 10f)] float aimantCloture = 3.5f;
 
         [Header("Modèles à installer")]
         [Tooltip("Les modèles de terrain, pour installer ceux achetés (facultatif : seulement si on vend des terrains).")]
@@ -345,6 +360,7 @@ namespace Ranch
             stockAVendre = null;
             menu = null;
             apercu.Cacher();
+            apercuPret = false;
         }
 
         // ───── Passer d'un écran à l'autre (appelé par EcranPC) ─────
@@ -380,7 +396,7 @@ namespace Ranch
             var retour = selection && !selectionDuStock ? selection : null;
             Annuler();
             contour.enabled = false;
-            if (retour && retour.gameObject.activeInHierarchy) menu = retour;
+            if (retour && retour.gameObject.activeInHierarchy) { menu = retour; RecentrerSur(retour); }
         }
 
         // (2026-12-08) Un objet rendu par un pâturage revendu (abreuvoir, grand râtelier) : il va dans l'inventaire, s'il y a de la place.
@@ -407,23 +423,57 @@ namespace Ranch
 
         // La part de la vue cachée à gauche par la colonne du stock (pour cadrer au milieu de ce qui reste).
         const float PartColonneStock = 0.27f;
+        // Celle que prend le menu d'un élément, à sa droite (EcranPC : 250 points et ses marges, sur 1048).
+        const float PartMenu = 0.26f;
 
         Deplacable aVendre;
         EntreeStock? stockAVendre;
         Deplacable menu;
-        Vector2 pointMenu;
 
         public void OuvrirRanch()
         {
             Annuler();
             mode = ModePC.Reorganiser;
             zone.Afficher(true);
+            lacetVoulu = null;
             CadrerSur(zone.transform.position, Mathf.Max(zone.Taille.x, zone.Taille.y), -PartColonneStock);
         }
 
-        // L'élément dont le menu est ouvert (null : aucun), et où (pixels de l'écran du jeu : là où on a cliqué).
+        // L'élément dont le menu est ouvert (null : aucun), et la place qu'il prend dans la vue (pixels de l'écran du jeu) : le menu le suit
+        // quand la vue bouge.
         public Deplacable ElementDuMenu => menu;
-        public Vector2 PointDuMenu => pointMenu;
+        public Rect PlaceDuMenu
+        {
+            get
+            {
+                var r = menu.EmpriseActuelle;
+                Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
+                for (int i = 0; i < 4; i++)
+                {
+                    var p = SurEcran(r.Coin(i));
+                    min = Vector2.Min(min, p);
+                    max = Vector2.Max(max, p);
+                }
+                return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            }
+        }
+
+        // Un point du terrain (x, z), au sol, en pixels de l'écran du jeu.
+        Vector2 SurEcran(Vector2 p)
+        {
+            var monde = new Vector3(p.x, 0f, p.y);
+            monde.y = HauteurSol(monde);
+            return (Vector2)cameraVue.WorldToScreenPoint(monde) + cadreVue.min;
+        }
+
+        // Le menu se ferme quand son élément sort de la partie visible de la vue (pas pendant que la vue se recentre sur lui).
+        void FermerMenuHorsVue()
+        {
+            if (!menu || (focusVoulu.HasValue && !glisseVue)) return;
+            var libre = cadreVue;
+            libre.xMin += cadreVue.width * PartColonneStock;
+            if (!libre.Contains(SurEcran(menu.EmpriseActuelle.centre))) menu = null;
+        }
 
         public void FermerMenu()
         {
@@ -442,6 +492,7 @@ namespace Ranch
             rotationFantome = AngleAligne(element.transform.eulerAngles.y);
             centreFantome = element.CentreEmprise;
             tailleFantome = element.Emprise;
+            if (element.TryGetComponent<PaturageCloture>(out var enclos)) enclos.MontrerEntiere();   // (l'aperçu, avec toute sa clôture)
         }
 
         public void RangerDepuisMenu()
@@ -521,9 +572,19 @@ namespace Ranch
             var clavier = Keyboard.current;
             var souris = Mouse.current;
             bool echap = clavier != null && clavier.escapeKey.wasPressedThisFrame;
+            // (2026-12-22, Benjamin : « beaucoup trop rapide ») le chemin du curseur à l'écran, pas `delta` : lui compte les pas bruts de la
+            // souris, qui dépendent de son réglage (dpi) et vont plus vite que le curseur
+            glisseSouris = Vector2.zero;
+            if (souris != null)
+            {
+                Vector2 ici = souris.position.ReadValue();
+                if (frameSouris == Time.frameCount - 1) glisseSouris = ici - derniereSouris;
+                derniereSouris = ici;
+                frameSouris = Time.frameCount;
+            }
             // le clic droit maintenu tourne la vue ; un clic droit court (sans glisser) fait comme Échap
             if (souris != null && souris.rightButton.wasPressedThisFrame) glisseDroit = 0f;
-            if (souris != null && souris.rightButton.isPressed) glisseDroit += Mathf.Abs(souris.delta.ReadValue().x) + Mathf.Abs(souris.delta.ReadValue().y);
+            if (souris != null && souris.rightButton.isPressed) glisseDroit += Mathf.Abs(glisseSouris.x) + Mathf.Abs(glisseSouris.y);
             bool clicDroit = souris != null && souris.rightButton.wasReleasedThisFrame && glisseDroit < 6f;
             bool quitter = clavier != null && clavier[toucheQuitter].wasPressedThisFrame;
             if (Time.frameCount != frameOuverture)
@@ -563,27 +624,34 @@ namespace Ranch
             if (!vue || souris == null) return;
             var cadre = ecran.ContenuEcran();
             PreparerImageVue(cadre);
-            DeplacerVue(souris);
+            bool surUI = !cadre.Contains(souris.position.ReadValue()) || (EventSystem.current && EventSystem.current.IsPointerOverGameObject());
+            // sur le ranch, le clic gauche maintenu glisse la vue ; un clic court (sans glisser) agit, au relâchement
+            bool ranch = mode != ModePC.Taches;
+            if (souris.leftButton.wasPressedThisFrame) { gaucheDansVue = !surUI && QuestionVente == null; glisseGauche = 0f; }
+            if (souris.leftButton.isPressed) glisseGauche += Mathf.Abs(glisseSouris.x) + Mathf.Abs(glisseSouris.y);
+            bool court = glisseGauche < SeuilGlisse;
+            DeplacerVue(souris, surUI, ranch && gaucheDansVue && souris.leftButton.isPressed && !court);
+            FermerMenuHorsVue();
 
             // Le point du sol sous la souris (arrondi au demi-mètre) ; hors de l'écran du moniteur, la souris ne vise rien.
             var camera = CameraVue;
             Vector2 positionSouris = souris.position.ReadValue();
-            bool dansLaVue = cadre.Contains(positionSouris);
             // (2026-12-02, Benjamin : « ce que j'ajoute dans mon terrain passe sous le sol, mon terrain est sur une pente ») : le vrai relief,
             // plus le plan y = 0
             Ray rayon = camera.ScreenPointToRay(positionSouris - cadreVue.min);
             SolSous(camera, positionSouris - cadreVue.min, out Vector3 solExact);
             Vector3 sol = new Vector3(Mathf.Round(solExact.x * 2f) / 2f, 0f, Mathf.Round(solExact.z * 2f) / 2f);
             sol.y = HauteurSol(sol);
-            bool surUI = !dansLaVue || (EventSystem.current && EventSystem.current.IsPointerOverGameObject());
-            bool clic = souris.leftButton.wasPressedThisFrame && !surUI && Time.frameCount != frameClicUI && QuestionVente == null;
+            bool appui = ranch ? souris.leftButton.wasReleasedThisFrame && gaucheDansVue && court : souris.leftButton.wasPressedThisFrame;
+            bool clic = appui && !surUI && Time.frameCount != frameClicUI && QuestionVente == null;
 
             switch (mode)
             {
                 case ModePC.Poser:
                 case ModePC.Reorganiser:
                     if (EnPose) Poser(sol, clic, clavier != null && clavier[toucheTourner].wasPressedThisFrame);
-                    else Survoler(sol, clic, positionSouris, surUI);
+                    else Survoler(sol, clic, surUI || glisseVue);
+                    ecran.PlacerMenu();
                     break;
                 case ModePC.Taches:
                     contour.enabled = false;
@@ -755,6 +823,7 @@ namespace Ranch
                 var modeleBatiment = BatimentAchete.FicheDe(entree.batiment.Value)?.Modele(reglages);
                 if (!modeleBatiment) return false;
                 Deplacable.EmpriseDe(modeleBatiment, out var centreBatiment, out var tailleBatiment);
+                if (modeleBatiment.TryGetComponent<Deplacable>(out var place)) { centreBatiment = place.CentreEmprise; tailleBatiment = place.Emprise; }   // (le support à foin a la sienne)
                 batimentAPoser = entree.batiment.Value;
                 rotationFantome = AngleAligne(0f);
                 centreFantome = centreBatiment;
@@ -797,6 +866,9 @@ namespace Ranch
         public bool TientUnElementPose => selection && !selectionDuStock;
         public bool EnTrainDePoser => EnPose;
         public string NomTenu => selection ? selection.Nom : null;
+        // Ce qu'on tient se tourne avec cette touche (pas une bête, un cheval ou du foin).
+        public bool PeutTourner => EnPose && beteAPoser == 0 && chevalAPoser == 0 && foinAPoser == 0;
+        public string ToucheTourner => toucheTourner.ToString();
 
         // L'élément sous la souris : le plus petit dont l'emprise la contient.
         static Deplacable ElementSous(Vector3 sol)
@@ -811,9 +883,10 @@ namespace Ranch
             return survole;
         }
 
-        // Rien en main : l'élément sous la souris est entouré, son nom suit la souris ; un clic ouvre son menu (un clic à côté le ferme).
+        // Rien en main : l'élément sous la souris est entouré, son nom suit la souris ; un clic ouvre son menu et recentre la vue sur lui (un
+        // clic à côté le ferme).
         // Le menu ouvert, son élément reste entouré (couleur du survol) tant qu'on ne survole rien d'autre.
-        void Survoler(Vector3 sol, bool clic, Vector2 souris, bool surUI)
+        void Survoler(Vector3 sol, bool clic, bool surUI)
         {
             if (menu && !menu.isActiveAndEnabled) menu = null;   // (vendu, rangé)
             var survole = surUI ? null : ElementSous(sol);
@@ -823,10 +896,27 @@ namespace Ranch
             if (montre) Tracer(montre.EmpriseActuelle, montre == menu ? CouleurMenu : couleurSurvol);
             if (!clic) return;
             menu = survole;
-            pointMenu = souris;
+            if (menu) RecentrerSur(menu);
         }
 
         static readonly Color CouleurMenu = new Color(1f, 0.82f, 0.3f);
+
+        // L'aperçu rejoint sa place et son angle en douceur (le contour, lui, montre tout de suite la vraie place).
+        bool apercuPret;
+        Vector3 centreApercu;
+        float angleApercu;
+
+        void MontrerApercu(GameObject modele, Vector3 position, float angle)
+        {
+            var decalage = new Vector3(centreFantome.x, 0f, centreFantome.y);
+            Vector3 centre = position + Quaternion.Euler(0f, angle, 0f) * decalage;
+            float k = apercuPret ? 1f - Mathf.Exp(-reactiviteApercu * Time.unscaledDeltaTime) : 1f;
+            centreApercu = Vector3.Lerp(centreApercu, centre, k);
+            angleApercu = Mathf.LerpAngle(angleApercu, angle, k);
+            apercuPret = true;
+            var rotation = Quaternion.Euler(0f, angleApercu, 0f);
+            apercu.Montrer(modele, centreApercu - rotation * decalage, rotation);
+        }
 
         // Un élément ou un terrain en main : son contour suit la souris ; clic pour poser, [R] pour tourner.
         void Poser(Vector3 sol, bool clic, bool tourner)
@@ -835,28 +925,34 @@ namespace Ranch
             if (chevalAPoser > 0) { MettreCheval(sol, clic); return; }
             if (foinAPoser > 0) { MettreFoin(sol, clic); return; }
             if (tourner) rotationFantome = (rotationFantome + 90f) % 360f;
-            var rotation = Quaternion.Euler(0f, rotationFantome, 0f);
-            // La souris tient le centre de l'emprise : l'objet est placé en conséquence.
-            Vector3 position = sol - rotation * new Vector3(centreFantome.x, 0f, centreFantome.y);
-            var rectangle = Deplacable.EmpriseDe(position, rotationFantome, centreFantome, tailleFantome);
-            position.y = HauteurDePose(rectangle, sol, out float ecartPente);
-            bool valide = EstValide(rectangle);
             var ficheBatiment = batimentAPoser.HasValue ? BatimentAchete.FicheDe(batimentAPoser.Value) : null;
             nomAffiche = selection ? selection.Nom : ficheBatiment != null ? ficheBatiment.nomAuPC : poulaillerAPoser > 0 ? NomPoulailler(poulaillerAPoser) : $"le pâturage niveau {terrainAPoser}";
-            contour.enabled = true;
-            Tracer(rectangle, valide ? couleurValide : couleurInvalide);
             var modele = selection ? selection.gameObject
                 : ficheBatiment != null ? ficheBatiment.Modele(reglages)
                 : poulaillerAPoser > 0 ? (Propriete.ModeleDePoulailler(poulaillerAPoser, propriete) ? Propriete.ModeleDePoulailler(poulaillerAPoser, propriete).gameObject : null)
                 : Propriete.ModeleDeTerrain(terrainAPoser, propriete) ? Propriete.ModeleDeTerrain(terrainAPoser, propriete).gameObject : null;
-            apercu.Montrer(modele, position, rotation);
+
+            // La souris tient le centre de l'emprise : l'objet est placé en conséquence.
+            float angle = rotationFantome;
+            Vector3 position = sol - Quaternion.Euler(0f, angle, 0f) * new Vector3(centreFantome.x, 0f, centreFantome.y);
+            EmpriseOrientee Ici(Vector3 p, float a) => Deplacable.EmpriseDe(p, a, centreFantome, tailleFantome);
+            // (2026-12-22) un pâturage à la clôture se colle à son voisin
+            var enclos = modele ? modele.GetComponent<PaturageCloture>() : null;
+            if (enclos) PoseCloture.Coller(enclos, selection, position, angle, aimantCloture, p => EstValide(Ici(p, rotationFantome), enclos, p, rotationFantome), out position);
+            var rotation = Quaternion.Euler(0f, angle, 0f);
+            var rectangle = Ici(position, angle);
+            position.y = HauteurDePose(rectangle, new Vector3(rectangle.centre.x, 0f, rectangle.centre.y), out float ecartPente);
+            bool valide = EstValide(rectangle, enclos, position, angle);
+            contour.enabled = true;
+            Tracer(enclos ? enclos.PlaceA(position, angle) : rectangle, valide ? couleurValide : couleurInvalide);
+            MontrerApercu(modele, position, angle);
             if (!clic || !valide) return;
             Debug.Log($"Ranch : PC : {nomAffiche} posé à ({position.x:0.0}, {position.y:0.00}, {position.z:0.0}) ; sol sous lui : {ecartPente:0.00} m de différence (le côté bas est au-dessus du sol d'autant).", this);
 
             if (selection)
             {
                 if (selectionDuStock) zone.Sortir(selection);
-                selection.Poser(position, rotationFantome);
+                selection.Poser(position, angle);
             }
             else if (ficheBatiment != null)
             {
@@ -875,7 +971,8 @@ namespace Ranch
                 var terrain = Instantiate(Propriete.ModeleDeTerrain(terrainAPoser, propriete), position, rotation);
                 terrain.name = NomDeTerrainLibre();
                 terrain.MarquerAchete();
-                zone.RetirerTerrain(terrainAPoser);
+                bool neuf = zone.RetirerTerrain(terrainAPoser);
+                if (terrain.TryGetComponent<PaturageCloture>(out var aLaCloture)) aLaCloture.Garnir(neuf);
             }
             contour.enabled = false;
             Annuler();
@@ -961,6 +1058,8 @@ namespace Ranch
             var enStock = zone.FoinEnAttente[foinAPoser - 1];
             var foin = enStock.Nourriture;
             var survole = ElementSous(sol);
+            var enclos = foin ? PaturageSous(sol, survole) : null;
+            if (enclos) { MettreBotte(enclos, foin, enStock.quantite, clic); return; }
             var grange = survole ? survole.GetComponentInChildren<Grange>() : null;
             if (!foin || !grange || !ZoneRanch.GrangeAuJoueur(grange))
             {
@@ -985,16 +1084,54 @@ namespace Ranch
             Annuler();
         }
 
+        // Le pâturage sous la souris, avec son devant (où est son support) ; null : aucun à lui.
+        static PaturageCloture PaturageSous(Vector3 sol, Deplacable survole)
+        {
+            var ici = survole ? survole.GetComponent<PaturageCloture>() : null;
+            if (!survole) foreach (var p in PaturageCloture.Tous) if (p.Passage.Contient(new Vector2(sol.x, sol.z))) ici = p;
+            return ici && ici.Support && ZoneRanch.PaturageAuJoueur(ici.Paturage) ? ici : null;
+        }
+
+        // (2026-12-22) Le même foin, sur un pâturage : une botte entière et neuve sur son support, avec sa ficelle, seulement s'il est vide. Le reste attend au stock.
+        void MettreBotte(PaturageCloture enclos, Nourriture foin, float enStock, bool clic)
+        {
+            var support = enclos.Support;
+            bool vide = support.Quantite < 0.5f, assez = enStock >= support.PoidsBotte - 0.5f;
+            contour.enabled = true;
+            Tracer(enclos.PlaceA(enclos.transform.position, enclos.transform.eulerAngles.y), vide && assez ? couleurValide : couleurInvalide);
+            nomAffiche = !vide ? "Il reste du foin sur ce support" : !assez ? "Pas assez de foin pour une botte" : "Mettre une botte sur le support";
+            if (!clic || !vide || !assez) return;
+            support.PoserBotte(foin);
+            zone.ReduireFoin(foinAPoser - 1, enStock - support.PoidsBotte);
+            Debug.Log($"Ranch : PC : une botte de {foin.Nom} ({support.PoidsBotte:0}) posée devant {enclos.name} ; reste au stock : {enStock - support.PoidsBotte:0}.", this);
+            contour.enabled = false;
+            Annuler();
+        }
+
         // Dans la propriété, sans chevaucher un autre élément (se toucher est permis).
-        bool EstValide(EmpriseOrientee rectangle)
+        bool DansLaPropriete(EmpriseOrientee rectangle)
         {
             for (int i = 0; i < 4; i++)
             {
                 Vector2 coin = rectangle.Coin(i);
                 if (!zone.Contient(new Vector3(coin.x, 0f, coin.y))) return false;
             }
+            return true;
+        }
+
+        // Le passage devant un pâturage à la clôture (« enclos », posé en « position ») reste libre, et le sien devant les autres.
+        bool EstValide(EmpriseOrientee rectangle, PaturageCloture enclos = null, Vector3 position = default, float angle = 0f)
+        {
+            if (!DansLaPropriete(rectangle)) return false;
+            EmpriseOrientee passage = default;
+            if (enclos && !DansLaPropriete(passage = enclos.PassageA(position, angle))) return false;
             foreach (var autre in Deplacable.Tous)
-                if (autre != selection && autre.EmpriseActuelle.Chevauche(rectangle, 0.1f)) return false;
+            {
+                if (autre == selection) continue;
+                var emprise = autre.EmpriseActuelle;
+                if (emprise.Chevauche(rectangle, 0.1f) || (enclos && emprise.Chevauche(passage, 0.1f))) return false;
+                if (autre.TryGetComponent<PaturageCloture>(out var voisin) && voisin.Passage.Chevauche(rectangle, 0.1f)) return false;
+            }
             return true;
         }
 
@@ -1064,6 +1201,15 @@ namespace Ranch
         // tourne ; un cadrage peut le changer en douceur (lacetVoulu : face à une zone). Et ce qu'a glissé la souris pendant le clic droit.
         float lacet, glisseDroit;
         float? lacetVoulu;
+        // La souris : son chemin depuis l'image d'avant (pixels de l'écran) ; le clic gauche a commencé sur la vue, et ce qu'il a glissé.
+        const float SeuilGlisse = 6f;
+        Vector2 glisseSouris, derniereSouris;
+        int frameSouris = -1;
+        bool gaucheDansVue, glisseVue;
+        float glisseGauche;
+        // Vitesse du glissement en cours : celle d'un cadrage, d'un recentrage, ou de la souris.
+        const float DouceurCadrage = 7f;
+        float douceurFocus = DouceurCadrage, douceurLacet = DouceurCadrage;
         public float LacetDeBase => (zone ? zone.transform.eulerAngles.y : 0f) + angleVue;
 
         Quaternion RotationVue => Quaternion.Euler(inclinaisonVue, lacet, 0f);
@@ -1088,7 +1234,7 @@ namespace Ranch
         // « lacetCible » : le lacet où tourne la vue (null : il ne change pas).
         public void CadrerSur(Vector3 centre, float taille, float partCachee = 0f, float? lacetCible = null)
         {
-            if (lacetCible.HasValue) lacetVoulu = lacetCible.Value;
+            if (lacetCible.HasValue) { lacetVoulu = lacetCible.Value; douceurLacet = DouceurCadrage; }
             var camera = CameraVue;
             float demi = Mathf.Tan((camera ? camera.fieldOfView : 60f) * 0.5f * Mathf.Deg2Rad);
             // (2026-12-08) « partCachee » négative : le panneau est à GAUCHE (la colonne du stock)
@@ -1101,53 +1247,97 @@ namespace Ranch
             Vector3 droite = Quaternion.Euler(0f, lacetVoulu ?? lacet, 0f) * Vector3.right;
             Vector3 point = new Vector3(centre.x, 0f, centre.z) + droite * (largeurVue * part * 0.5f);
             focusVoulu = point;
+            douceurFocus = DouceurCadrage;
             distanceVoulue = d;
+        }
+
+        // Sur le ranch, le point visé par la caméra est à côté du milieu de la partie libre : la colonne du stock cache la gauche, et le menu
+        // ouvert prend la droite (2026-12-22, Benjamin : « quand on clique, ça recentre mal » : le menu couvrait le pâturage).
+        Vector3 DecalageColonne(float angle)
+        {
+            float largeur = 2f * (distanceVoulue ?? distance) * Mathf.Tan(cameraVue.fieldOfView * 0.5f * Mathf.Deg2Rad) * cameraVue.aspect;
+            return Quaternion.Euler(0f, angle, 0f) * Vector3.right * (-largeur * (PartColonneStock - (menu ? PartMenu : 0f)) * 0.5f);
+        }
+
+        // (2026-12-22, Benjamin : « quand on clique sur un pâturage, la caméra elle se recentre sur le pâturage ») : elle y glisse. Elle ne
+        // recule que si l'élément ne tient pas entre la colonne du stock et son menu.
+        void RecentrerSur(Deplacable element)
+        {
+            var c = element.EmpriseActuelle.centre;
+            zoomSouris = false;
+            Vector3 droite = Quaternion.Euler(0f, lacet, 0f) * Vector3.right, avant = Quaternion.Euler(0f, lacet, 0f) * Vector3.forward;
+            float demiLargeur = 0f, demiHauteur = 0f;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 coin = element.EmpriseActuelle.Coin(i) - c;
+                demiLargeur = Mathf.Max(demiLargeur, Mathf.Abs(coin.x * droite.x + coin.y * droite.z));
+                demiHauteur = Mathf.Max(demiHauteur, Mathf.Abs(coin.x * avant.x + coin.y * avant.z) * Mathf.Sin(inclinaisonVue * Mathf.Deg2Rad));
+            }
+            float demi = Mathf.Tan(cameraVue.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            // (1,15 : les coins proches de la caméra paraissent plus grands ; 0,7 : la hauteur libre au-dessus des touches)
+            float recul = 1.15f * Mathf.Max(demiLargeur / (demi * cameraVue.aspect * (1f - PartColonneStock - PartMenu)), demiHauteur / (demi * 0.7f));
+            if (recul > (distanceVoulue ?? distance)) distanceVoulue = Mathf.Min(recul, Mathf.Max(distance, DistanceMax));
+            focusVoulu = new Vector3(c.x, 0f, c.y) + DecalageColonne(lacet);
+            douceurFocus = vitesseRecentrage;
         }
 
         public void CadrerPropriete() => CadrerSur(zone.transform.position, Mathf.Max(zone.Taille.x, zone.Taille.y));
 
-        // Clic molette maintenu : on « attrape » le sol et la vue suit la souris. La molette zoome là où on regarde (sauf au-dessus de
-        // l'interface).
-        void DeplacerVue(Mouse souris)
+        // Clic gauche (sur le ranch : « gaucheGlisse ») ou molette maintenus : la vue glisse avec la souris. Clic droit maintenu : elle tourne.
+        // La molette zoome là où on regarde (sauf au-dessus de l'interface). Tout suit la souris en douceur.
+        void DeplacerVue(Mouse souris, bool surUI, bool gaucheGlisse)
         {
-            if (souris.middleButton.isPressed) { focusVoulu = null; distanceVoulue = null; }
-            // clic droit maintenu : la vue tourne de gauche à droite autour du point regardé
-            if (souris.rightButton.isPressed && Mathf.Abs(souris.delta.ReadValue().x) > 0.01f)
-            {
-                lacetVoulu = null;
-                lacet = Mathf.Repeat(lacet + souris.delta.ReadValue().x * vitesseRotation, 360f);
-            }
-            else if (lacetVoulu.HasValue)
-            {
-                lacet = Mathf.LerpAngle(lacet, lacetVoulu.Value, 1f - Mathf.Exp(-7f * Time.unscaledDeltaTime));
-                if (Mathf.Abs(Mathf.DeltaAngle(lacet, lacetVoulu.Value)) < 0.05f) { lacet = lacetVoulu.Value; lacetVoulu = null; }
-            }
-            float k = 1f - Mathf.Exp(-7f * Time.unscaledDeltaTime);
-            if (focusVoulu.HasValue)
-            {
-                focus = Vector3.Lerp(focus, focusVoulu.Value, k);
-                if ((focus - focusVoulu.Value).sqrMagnitude < 0.0004f) { focus = focusVoulu.Value; focusVoulu = null; }
-            }
             var camera = CameraVue;
-            if (souris.middleButton.isPressed)
+            bool glissait = glisseVue;
+            glisseVue = gaucheGlisse || souris.middleButton.isPressed;
+            if (glisseVue && !glissait) { focusVoulu = null; distanceVoulue = null; zoomSouris = false; }
+            // clic droit maintenu : la vue tourne de gauche à droite
+            if (souris.rightButton.isPressed && Mathf.Abs(glisseSouris.x) > 0.01f)
+            {
+                lacetVoulu = (lacetVoulu ?? lacet) + glisseSouris.x * vitesseTour;
+                douceurLacet = reactiviteSouris;
+            }
+            if (lacetVoulu.HasValue)
+            {
+                float avantTour = lacet;
+                lacet = Mathf.LerpAngle(lacet, lacetVoulu.Value, 1f - Mathf.Exp(-douceurLacet * Time.unscaledDeltaTime));
+                if (Mathf.Abs(Mathf.DeltaAngle(lacet, lacetVoulu.Value)) < 0.05f) { lacet = Mathf.Repeat(lacetVoulu.Value, 360f); lacetVoulu = null; }
+                // sur le ranch, elle tourne autour du milieu de la partie libre (l'élément recentré reste au milieu)
+                if (mode != ModePC.Taches)
+                {
+                    Vector3 ecart = DecalageColonne(lacet) - DecalageColonne(avantTour);
+                    focus += ecart;
+                    if (focusVoulu.HasValue) focusVoulu += ecart;
+                }
+            }
+            if (glisseVue && glisseSouris != Vector2.zero)
             {
                 float metresParPixel = 2f * distance * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1f, camera.pixelHeight);
-                Vector2 glisse = souris.delta.ReadValue();
                 var rotation = RotationVue;
                 Vector3 droite = rotation * Vector3.right, avant = Vector3.ProjectOnPlane(rotation * Vector3.forward, Vector3.up).normalized;
-                focus -= (droite * glisse.x + avant * glisse.y / Mathf.Max(0.3f, Mathf.Sin(inclinaisonVue * Mathf.Deg2Rad))) * metresParPixel;
+                focusVoulu = (focusVoulu ?? focus) - (droite * glisseSouris.x + avant * glisseSouris.y / Mathf.Max(0.3f, Mathf.Sin(inclinaisonVue * Mathf.Deg2Rad)))
+                    * (metresParPixel * vitesseGlisse);
+                douceurFocus = reactiviteSouris;
             }
-            // (hors de l'écran du moniteur, la molette ne zoome pas)
-            bool surUI = !ecran.ContenuEcran().Contains(souris.position.ReadValue()) || (EventSystem.current && EventSystem.current.IsPointerOverGameObject());
+            if (focusVoulu.HasValue)
+            {
+                focus = Vector3.Lerp(focus, focusVoulu.Value, 1f - Mathf.Exp(-douceurFocus * Time.unscaledDeltaTime));
+                if ((focus - focusVoulu.Value).sqrMagnitude < 0.0004f) { focus = focusVoulu.Value; focusVoulu = null; }
+            }
             float minimum = DistanceMin, maximum = DistanceMax;
-            if (!surUI)
+            // (hors de l'écran du moniteur, la molette ne zoome pas ; sur le menu d'un élément, si : il ne bloque pas le zoom)
+            if (!surUI || ecran.SurLeMenu(souris.position.ReadValue()))
             {
                 float brut = souris.scroll.ReadValue().y;
-                float crans = Mathf.Abs(brut) >= 60f ? brut / 120f : brut;
+                // (un cran au plus par image : une molette lancée ne traverse pas tout le zoom d'un coup)
+                float crans = Mathf.Clamp(Mathf.Abs(brut) >= 60f ? brut / 120f : brut, -1f, 1f);
                 if (Mathf.Abs(crans) > 0.001f)
                 {
-                    distanceVoulue = Mathf.Clamp((distanceVoulue ?? distance) * Mathf.Pow(facteurZoom, crans), minimum, maximum);
+                    distanceVoulue = Mathf.Clamp((distanceVoulue ?? distance) * Mathf.Pow(1f - zoomParCran / 100f, crans), minimum, maximum);
                     zoomSouris = true;
+                    focusVoulu = null;
+                    // (2026-12-22, Benjamin : « quand on dézoome, le petit pop-up il s'enlève »)
+                    if (crans < 0f) menu = null;
                 }
             }
             if (distanceVoulue.HasValue)
@@ -1157,7 +1347,7 @@ namespace Ranch
                 Vector3 avant = default;
                 bool garder = zoomSouris && SolSous(camera, ecranSouris, out avant);
                 float cible = distanceVoulue.Value;
-                distance = Mathf.Abs(cible - distance) < 0.02f ? cible : Mathf.Lerp(distance, cible, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
+                distance = Mathf.Abs(cible - distance) < 0.02f ? cible : Mathf.Lerp(distance, cible, 1f - Mathf.Exp(-(zoomSouris ? reactiviteZoom : 12f) * Time.unscaledDeltaTime));
                 PlacerCamera();
                 if (garder && SolSous(camera, ecranSouris, out var apres)) focus += new Vector3(avant.x - apres.x, 0f, avant.z - apres.z);
                 if (Mathf.Approximately(distance, cible)) { distanceVoulue = null; zoomSouris = false; }

@@ -351,7 +351,7 @@ namespace Ranch
                 // (2026-12-16) la brouette de fumier poussée dans un pâturage : clic gauche TENU, elle s'épand en marchant
                 var lieu = FumierPaturage.PourEpandre(mains);
                 // la fourche en main : le viseur s'ouvre sur un tas qu'elle peut prendre (clic gauche, Fourche)
-                interfaceJeu.Viser(lieu || (mains.Inventaire.EnMain is Fourche fourche && fourche.TasVise(rayon)));
+                interfaceJeu.Viser(lieu || (mains.Inventaire.EnMain is Fourche fourche && (fourche.TasVise(rayon) || fourche.RatelierVise(rayon))));
                 // (un nouvel appui ; tenu, il reprend dès que le sol a de la place)
                 bool tenu = ClicObjet(true);
                 if (!tenu || !mains.Brouette) epand = false;

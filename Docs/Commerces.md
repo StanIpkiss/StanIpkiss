@@ -5,7 +5,7 @@ Dossier : `Assets/Ranch/Scripts/Commerces/` (`Acheteur`, `Abattoir`, `Boucher`, 
 `MenuMarche`, `MenuTerrains`, `MenuVente`).
 PNJ : `Prefabs/NPC/Pnj*`. Le rôle du PNJ et ses horaires sont sur **son prefab** ; seuls les liens vers la scène (menu,
 tas…) sont sur l'instance (`Editor/OutilsPnj.cs`, `RoleDuPnj<T>`).
-Relu le 2026-12-21 (la ligne d'aide « Clic… · [E] ou Échap : fermer » des panneaux de magasin et de vente est cachée par `MenuPnj.Awake` et n'est plus créée par `ConstructeurMagasin` : règle « aucun texte d'aide ») ; 2026-12-10 (remorque à bétail à 1 000 €) ; 2026-12-07 (parc de vente des bêtes au sud de la ville, refait proprement puis avec le pack de routes ; le foin de Reed va au stock du PC ; scène d'essai de la vente des bêtes) ; 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
+Relu le 2026-12-22 (fourche chez Reed Feed, support à foin retiré) ; 2026-12-21 (la ligne d'aide « Clic… · [E] ou Échap : fermer » des panneaux de magasin et de vente est cachée par `MenuPnj.Awake` et n'est plus créée par `ConstructeurMagasin` : règle « aucun texte d'aide ») ; 2026-12-10 (remorque à bétail à 1 000 €) ; 2026-12-07 (parc de vente des bêtes au sud de la ville, refait proprement puis avec le pack de routes ; le foin de Reed va au stock du PC ; scène d'essai de la vente des bêtes) ; 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
 
 **Carte principale (2026-11-29, codé, compile, pas vu en jeu)** :
 - **Vendeur de pâturages** (`VentePaturages`, prefab `PnjVendeurPaturages`, outil « Poser le vendeur de pâturages ici ») : les 4 niveaux
@@ -16,6 +16,8 @@ Relu le 2026-12-21 (la ligne d'aide « Clic… · [E] ou Échap : fermer » des 
   `prixStockFoin`, `foinVendu` = foin moyen ; `prixStockFoinQualite`, `foinQualiteVendu` depuis le 2026-12-17). **Depuis le 2026-12-07** (Benjamin : « il va dans le PC du terrain ; après on a juste à le
   mettre ») : après « Oui », « Où envoyer … ? » (ses propriétés, comme les bêtes) ; le stock attend au PC (`ZoneRanch.RecevoirFoin`) et se
   verse dans une grange depuis le PC (`Foin.md`). Plus grisé sans grange ni place (avant : livré droit dans la grange).
+- **Fourche chez Reed Feed** (2026-12-22, Benjamin : « tout ce qui est pour le pâturage… chez eux », « des prix accessibles ») :
+  Groupe « Foin », `AjouterFourche` ; 15 $, à valider. Le support est compris dans le pâturage (`Foin.md`).
 - **Marché aux bêtes : la bête va dans le STOCK, puis le PC** (Benjamin : « stock, puis PC », puis « une fenêtre qui dit où les
   envoyer, les options ce sont mes terrains ») : après « Oui », « Où envoyer … ? » (`MenuCommerce`, un bouton par lieu qui n'est pas
   sur la carte ; `Produit.questionLivraison`, `demanderLieu` : posée même avec un seul terrain) avec ses propriétés

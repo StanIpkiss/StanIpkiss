@@ -847,6 +847,13 @@ namespace Ranch
                 Activite = $"apporte du foin {NomDeZone(zone, dans: true)}";
                 var forme = Abreuvoir.BoiteDesMeshes(ratelier.transform);
                 Vector3 place = PlaceDevant(ratelier.transform, forme, zone, DistanceBrouette + 0.4f);
+                // (2026-12-22) pris dans la clôture : il le remplit du dehors, sans entrer chez les bêtes (elles mangent du côté +Z)
+                if (zone && zone.GetComponent<PaturageCloture>())
+                {
+                    Vector3 dehors = ratelier.transform.TransformPoint(forme.center) - ratelier.transform.forward * (forme.extents.z + DistanceBrouette + 0.4f);
+                    dehors.y = transform.position.y;
+                    if (PlaceLibre(dehors)) { place = dehors; zone = null; }
+                }
                 yield return Rejoindre(place, zone, renvoye);
                 if (renvoye()) yield break;
                 Regarder(ratelier.transform.TransformPoint(forme.center));

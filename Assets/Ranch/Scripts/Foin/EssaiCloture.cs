@@ -15,6 +15,10 @@ namespace Ranch
         [SerializeField] SupportFoin support;
         [Tooltip("Où John arrive.")]
         [SerializeField] Vector3 depart;
+        [Tooltip("Devant le PC de la maison, et vers où il regarde.")]
+        [SerializeField] Vector3 departPC, regardPC = Vector3.back;
+        [Tooltip("La propriété : son stock reçoit les pâturages à poser.")]
+        [SerializeField] ZoneRanch zone;
         [SerializeField, Min(1)] int nombreBetes = 8;
         [Tooltip("La faim des bêtes au départ (elles vont manger sous 60).")]
         [SerializeField] Vector2 faimAuDepart = new Vector2(20f, 65f);
@@ -30,7 +34,7 @@ namespace Ranch
         readonly HashSet<Bovin> auRepas = new HashSet<Bovin>();
         bool ficeleeAvant;
         float prochain, priseA, reste, eauAvant, botteAvant, foinAvant;
-        int prises, donnees, repas;
+        int prises, donnees, repas, refaites;
         Mains mains;
 
         void Awake() => Instance = this;
@@ -58,13 +62,29 @@ namespace Ranch
             }
             botteAvant = support.Quantite;
             eauAvant = abreuvoir.Eau;
+            RemplirLeStock();
+            StartCoroutine(Arriver());
+        }
+
+        // John devant le PC, une fois le joueur prêt.
+        System.Collections.IEnumerator Arriver()
+        {
+            yield return null;
+            yield return null;
+            AllerAuPC();
         }
 
         float Faim(int i) => Mathf.Lerp(faimAuDepart.x, faimAuDepart.y, nombreBetes < 2 ? 0f : i / (nombreBetes - 1f));
 
         public void Aller() => EssaiNegociation.PlacerJohn(depart, Vector3.forward);
+        public void AllerAuPC() => EssaiNegociation.PlacerJohn(departPC, regardPC);
 
         // ───── Les boutons ─────
+
+        // Un pâturage de chaque taille à poser.
+        public void RemplirLeStock() { for (int niveau = 1; niveau <= 4; niveau++) if (!Contient(zone.TerrainsEnAttente, niveau)) zone.RecevoirTerrain(niveau); }
+        static bool Contient(IReadOnlyList<int> liste, int n) { foreach (int i in liste) if (i == n) return true; return false; }
+        public int AuStock => zone.TerrainsEnAttente.Count;
 
         public void NouvelleBotte() { support.PoserBotte(); botteAvant = support.Quantite; }
         public void ViderRatelier() => Ratelier.Retirer(1000f);
@@ -99,6 +119,12 @@ namespace Ranch
         {
             if (!mains) mains = FindAnyObjectByType<Mains>();
             paturage.RestaurerHerbe(0f);   // jamais d'herbe ici : sinon elles la mangent d'abord (à son premier essai, aucune n'est allée au foin)
+            if (PaturageCloture.Refaites != refaites)
+            {
+                refaites = PaturageCloture.Refaites;
+                Noter("CLÔTURES : " + PaturageCloture.Resume());
+                foreach (var p in PaturageCloture.Tous) Noter($"   {p.name} : {(p.Support ? $"botte {p.Support.Quantite:0}{(p.Support.Ficelee ? ", ficelée" : "")}" : "PAS DE SUPPORT")}, fourche {(p.FourcheRangee ? "rangée" : "pas là")}");
+            }
             if (ficeleeAvant && !support.Ficelee) Noter("ficelle détachée");
             ficeleeAvant = support.Ficelee;
             if (support.Quantite < botteAvant - 0.1f)

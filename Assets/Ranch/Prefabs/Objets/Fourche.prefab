@@ -648,6 +648,10 @@ MonoBehaviour:
   chargeFoin: {fileID: 890835976356074652}
   dureePiquer: 0.2
   dureeLever: 0.42
+  dureeForcer: 0.08
+  dureeArracher: 0.24
+  dureeRamener: 0.22
+  dureeVerserFoin: 0.75
   dureeVider: 0.75
   dureeRetourner: 0.85
   levier: 26

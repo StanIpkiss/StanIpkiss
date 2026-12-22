@@ -73,6 +73,18 @@ namespace Ranch
             DessinerNoeud();
         }
 
+        // Pas de ficelle : support vide, ou botte déjà ouverte (au chargement).
+        public void Enlever()
+        {
+            etat = Etat.AuSol;
+            tire = -1;
+            enMain = vibrait = false;
+            vibre = Tension = 0f;
+            zone.enabled = false;
+            if (coeur) coeur.gameObject.SetActive(false);
+            ligne.positionCount = noeud.positionCount = 0;
+        }
+
         // ───── Le foin, pour la ficelle : rien n'y entre ─────
 
         // Le foin remonte de chaque côté du sillon ; la ficelle partie, le sillon se referme (il gonfle).

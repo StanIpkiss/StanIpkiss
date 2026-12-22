@@ -139,6 +139,7 @@ namespace Ranch
             var annuler = KitPC.Bouton(ligneBandeau, "Annuler", "Retour", KitPC.Carte, 15f, 38f, 120f);
             annuler.bouton.onClick.AddListener(() => poste.AnnulerPose());
 
+            ConstruireTouches(contenu);
             ConstruireMenu(contenu);
             Taches = VueTachesPC.Creer(contenu, poste);
             // le retour reste par-dessus la vue des tâches
@@ -343,6 +344,96 @@ namespace Ranch
             }
         }
 
+        // ───── RANCH : les touches, en bas de la vue (2026-12-22, Benjamin : « qu'il y ait des touches, qu'on comprenne à l'écran comment
+        // orienter l'objet ») : bouger dans la vue, toujours ; au-dessus, ce qu'on peut faire de ce qu'on tient. ─────
+
+        enum BoutonSouris { Gauche, Droit, Molette }
+        GameObject touchesVue, touchesPose, toucheTourner;
+        TMP_Text lettreTourner;
+
+        void ConstruireTouches(Transform parent)
+        {
+            touchesVue = BarreTouches(parent, "TouchesVue", 12f, 40f, 22f);
+            Souris(Touche(touchesVue.transform, "Déplacer la vue", 14f), BoutonSouris.Gauche, true, 0.85f);
+            Souris(Touche(touchesVue.transform, "Tourner la vue", 14f), BoutonSouris.Droit, true, 0.85f);
+            Souris(Touche(touchesVue.transform, "Zoomer", 14f), BoutonSouris.Molette, false, 0.85f);
+
+            touchesPose = BarreTouches(parent, "TouchesPose", 60f, 52f, 28f);
+            Souris(Touche(touchesPose.transform, "Poser", 17f), BoutonSouris.Gauche, false, 1f);
+            var tourner = Touche(touchesPose.transform, "Tourner", 17f);
+            toucheTourner = tourner.gameObject;
+            var carre = KitPC.Panneau(tourner, "Touche", KitPC.Papier, KitPC.Encre, 2.4f);
+            KitPC.Taille(carre, 34f, 34f);
+            carre.transform.SetAsFirstSibling();
+            lettreTourner = KitPC.Texte(carre.transform, "Lettre", "", 19f, KitPC.Encre, StyleRanch.Grasse, TextAlignmentOptions.Center);
+            FabriqueUI.Etirer(lettreTourner.rectTransform);
+            Souris(Touche(touchesPose.transform, "Annuler", 17f), BoutonSouris.Droit, false, 1f);
+        }
+
+        // Une barre à la largeur de ce qu'elle contient, au milieu de la vue qui reste à droite du stock. Elle n'arrête pas la souris.
+        static GameObject BarreTouches(Transform parent, string nom, float bas, float hauteur, float espace)
+        {
+            var fond = KitPC.Panneau(parent, nom, KitPC.Carte, KitPC.Filet);
+            fond.raycastTarget = false;
+            FabriqueUI.Placer(fond.rectTransform, new Vector2(0.5f, 0f), new Vector2(LargeurColonne * 0.5f, bas), new Vector2(100f, hauteur));
+            var rangee = fond.gameObject.AddComponent<HorizontalLayoutGroup>();
+            rangee.spacing = espace;
+            rangee.padding = new RectOffset(18, 18, 0, 0);
+            rangee.childAlignment = TextAnchor.MiddleCenter;
+            rangee.childControlWidth = rangee.childControlHeight = true;
+            rangee.childForceExpandWidth = rangee.childForceExpandHeight = false;
+            fond.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            return fond.gameObject;
+        }
+
+        // Une touche et ce qu'elle fait (le dessin de la touche s'ajoute devant).
+        static RectTransform Touche(Transform barre, string effet, float taille)
+        {
+            var ligne = KitPC.Rangee(barre, effet, 8f);
+            KitPC.Texte(ligne, "Effet", effet, taille, KitPC.Encre, StyleRanch.Grasse).textWrappingMode = TextWrappingModes.NoWrap;
+            return ligne;
+        }
+
+        // Une petite souris, le bouton à utiliser en couleur ; « glisser » : une flèche de chaque côté (bouton maintenu, on bouge la souris).
+        static void Souris(RectTransform ligne, BoutonSouris bouton, bool glisser, float echelle)
+        {
+            const float L = 22f, H = 32f;
+            float cote = glisser ? 12f : 0f;
+            var place = FabriqueUI.Rect("Souris", ligne);
+            place.SetAsFirstSibling();
+            KitPC.Taille(place, (L + cote * 2f) * echelle, H * echelle);
+            var corps = KitPC.Panneau(place, "Corps", KitPC.Papier, KitPC.Encre, 1.6f);
+            corps.raycastTarget = false;
+            var milieu = new Vector2(0.5f, 0.5f);
+            FabriqueUI.Placer(corps.rectTransform, milieu, Vector2.zero, new Vector2(L, H));
+            corps.rectTransform.localScale = Vector3.one * echelle;
+            if (bouton != BoutonSouris.Molette)
+            {
+                var clic = StyleRanch.Arrondi(corps.transform, "Bouton", KitPC.Vert, 5f);
+                clic.raycastTarget = false;
+                FabriqueUI.Placer(clic.rectTransform, milieu, new Vector2(bouton == BoutonSouris.Gauche ? -4.7f : 4.7f, 6.5f), new Vector2(7.5f, 12f));
+            }
+            var molette = StyleRanch.Arrondi(corps.transform, "Molette", bouton == BoutonSouris.Molette ? KitPC.Vert : KitPC.Encre, 7f);
+            molette.raycastTarget = false;
+            FabriqueUI.Placer(molette.rectTransform, milieu, new Vector2(0f, 6.5f), bouton == BoutonSouris.Molette ? new Vector2(6f, 12f) : new Vector2(1.5f, 12f));
+            if (!glisser) return;
+            for (int sens = -1; sens <= 1; sens += 2)
+            {
+                var fleche = KitPC.Texte(corps.transform, "Fleche", sens < 0 ? "‹" : "›", 20f, KitPC.Vert, StyleRanch.Grasse, TextAlignmentOptions.Center);
+                FabriqueUI.Placer(fleche.rectTransform, milieu, new Vector2(sens * (L * 0.5f + 7f), 1f), new Vector2(12f, 28f));
+            }
+        }
+
+        void RafraichirTouches(bool ranch)
+        {
+            KitPC.Montrer(touchesVue, ranch);
+            bool pose = ranch && poste.EnTrainDePoser;
+            KitPC.Montrer(touchesPose, pose);
+            if (!pose) return;
+            KitPC.Montrer(toucheTourner, poste.PeutTourner);
+            KitPC.Ecrire(lettreTourner, poste.ToucheTourner);
+        }
+
         // ───── RANCH : le menu d'un élément posé (2026-12-08) ─────
 
         RectTransform menu;
@@ -421,12 +512,27 @@ namespace Ranch
             KitPC.Ecrire(refusVendre, refusV ?? "");
             KitPC.Montrer(refusVendre, refusV != null);
 
-            // à côté du clic, sans sortir de la vue ni passer sous la colonne du stock
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(contenu, poste.PointDuMenu, null, out var local);
+            PlacerMenu();
+        }
+
+        // La souris est sur le menu de l'élément.
+        public bool SurLeMenu(Vector2 souris) => menu.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(menu, souris, null);
+
+        // À droite de l'élément (à gauche s'il n'y a pas la place), sans sortir de la vue ni passer sous la colonne du stock. Le PC le rappelle
+        // après avoir bougé la caméra : le menu suit son élément.
+        public void PlacerMenu()
+        {
+            if (!menu.gameObject.activeSelf || !poste.ElementDuMenu) return;
+            var place = poste.PlaceDuMenu;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(contenu, place.min, null, out var bas);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(contenu, place.max, null, out var haut);
             var cadre = contenu.rect;
             var t = menu.rect.size;
-            float x = Mathf.Clamp(local.x + 18f, cadre.xMin + LargeurColonne + 10f, cadre.xMax - t.x - 10f);
-            float y = Mathf.Clamp(local.y + 10f, cadre.yMin + t.y + 10f, cadre.yMax - 10f);
+            float gauche = cadre.xMin + LargeurColonne + 10f, droite = cadre.xMax - t.x - 10f;
+            float x = haut.x + 14f;
+            if (x > droite && bas.x - 14f - t.x >= gauche) x = bas.x - 14f - t.x;
+            x = Mathf.Clamp(x, gauche, droite);
+            float y = Mathf.Clamp((bas.y + haut.y + t.y) * 0.5f, cadre.yMin + t.y + 10f, cadre.yMax - 10f);
             // (ancré au milieu de la zone des pages : sa position se compte depuis ce milieu)
             var voulue = new Vector2(x, y) - cadre.center;
             if (menu.anchoredPosition != voulue) menu.anchoredPosition = voulue;
@@ -742,6 +848,7 @@ namespace Ranch
             KitPC.Montrer(colonneStock, ranch);
             if (ranch) RafraichirStock();
             RafraichirMenu(ranch);
+            RafraichirTouches(ranch);
 
             KitPC.Montrer(boutonRetour, mode == PosteDeGestion.ModePC.Taches);
             // le bandeau seulement pendant qu'on pose ou déplace quelque chose

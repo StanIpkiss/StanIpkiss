@@ -74,10 +74,23 @@ namespace Ranch
         // Niveaux des terrains achetés pour cette propriété, pas encore installés.
         readonly List<int> terrainsEnAttente = new List<int>();
         public IReadOnlyList<int> TerrainsEnAttente => terrainsEnAttente;
-        public void RecevoirTerrain(int niveau) => terrainsEnAttente.Add(niveau);
-        public void RetirerTerrain(int niveau) => terrainsEnAttente.Remove(niveau);
-        public void RestaurerTerrains(IEnumerable<int> niveaux)
+        // (2026-12-22) Combien d'entre eux sont neufs : posés, ils ont leur botte et leur fourche. Un pâturage rangé puis reposé revient vide (son foin est au stock).
+        public int TerrainsNeufs { get; private set; }
+        public void RecevoirTerrain(int niveau, bool neuf = true)
         {
+            terrainsEnAttente.Add(niveau);
+            if (neuf) TerrainsNeufs++;
+        }
+        // Vrai : il était neuf.
+        public bool RetirerTerrain(int niveau)
+        {
+            if (!terrainsEnAttente.Remove(niveau) || TerrainsNeufs == 0) return false;
+            TerrainsNeufs--;
+            return true;
+        }
+        public void RestaurerTerrains(ICollection<int> niveaux, int neufs)
+        {
+            TerrainsNeufs = Mathf.Clamp(neufs, 0, niveaux.Count);
             terrainsEnAttente.Clear();
             terrainsEnAttente.AddRange(niveaux);
         }
@@ -301,6 +314,7 @@ namespace Ranch
         // Range un élément posé : un terrain, un poulailler ou un bâtiment achetés redeviennent « en attente » ; un élément de départ est caché.
         public void Stocker(Deplacable element)
         {
+            if (element.TryGetComponent<PaturageCloture>(out var enclos)) enclos.Rendre(this);   // (son foin au stock, la fourche par terre)
             var poulailler = element.GetComponent<Poulailler>();
             if (poulailler && poulailler.Rang > 0)
             {
@@ -318,7 +332,7 @@ namespace Ranch
             var paturage = element.GetComponent<Paturage>();
             if (paturage && paturage.Achete)
             {
-                RecevoirTerrain(paturage.Niveau);
+                RecevoirTerrain(paturage.Niveau, false);
                 Destroy(element.gameObject);
                 return;
             }
@@ -334,6 +348,8 @@ namespace Ranch
             if (!autre || autre == this) return;
             terrainsEnAttente.AddRange(autre.terrainsEnAttente);
             autre.terrainsEnAttente.Clear();
+            TerrainsNeufs += autre.TerrainsNeufs;
+            autre.TerrainsNeufs = 0;
             poulaillersEnAttente.AddRange(autre.poulaillersEnAttente);
             autre.poulaillersEnAttente.Clear();
             foreach (var attente in autre.batimentsEnAttente) batimentsEnAttente[attente.Key] = BatimentsEnAttente(attente.Key) + attente.Value;
