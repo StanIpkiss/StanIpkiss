@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Ranch
@@ -152,7 +153,8 @@ namespace Ranch
                 StartCoroutine(Recevoir(betes, new Lot { client = client, qui = VitrineBoucherie.Origine.Hill, betes = betes.Count }));
                 return true;
             }
-            foreach (var k in clients)
+            // (deux commerçants attendent des bêtes : le plus pressé d'abord)
+            foreach (var k in clients.OrderBy(k => k.commercant && k.commercant.ALivrer != null ? k.commercant.ALivrer.echeance : float.MaxValue))
             {
                 if (!k.commercant) continue;
                 if (k.commercant.Probleme is ProblemeBetesMaigres p && p.PourLAbattoir)

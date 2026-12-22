@@ -1,0 +1,140 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: SupermarcheProbleme
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: SupermarcheProbleme
+  personnage: {fileID: 0}
+  nomListe: "Le probl\xE8me du supermarch\xE9"
+  aideListe: "Avant de n\xE9gocier : les Hill lui imposent leur nombre de b\xEAtes,
+    le joueur peut lui livrer celles qui manquent (pay\xE9es)."
+  rubriqueListe: Autres
+  cartes:
+  - id: c1
+    type: 1
+    position: {x: 240, y: 200}
+    qui: {fileID: 0}
+    texte: Salut. Qu'est-ce que je peux faire pour toi ?
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: "J'ai des b\xEAtes \xE0 vendre."
+      suivante: c2
+    - texte: Comment vont les affaires ?
+      suivante: c2
+    - texte: Au revoir.
+      suivante: c5
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c2
+    type: 1
+    position: {x: 620, y: 212}
+    qui: {fileID: 0}
+    texte: "Les Hill me livrent @ProblemeHill b\xEAtes, pas une de plus. Et si je
+      ne suis pas content, c'est pareil. Mon rayon reste \xE0 moiti\xE9 vide."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Je peux t'en livrer plus.
+      suivante: c3
+    - texte: Je vois. Au revoir.
+      suivante: c5
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c3
+    type: 1
+    position: {x: 1000, y: 212}
+    qui: {fileID: 0}
+    texte: "Il m'en manque @ProblemeDemande, d'au moins 500 kg. Livre-les \xE0 l'abattoir
+      dans les trois jours, je te les paye @ProblemePrix pi\xE8ce. Apr\xE8s, on pourra
+      n\xE9gocier."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix:
+    - texte: Tu vas les avoir.
+      suivante: c4
+    - texte: Non, pas maintenant.
+      suivante: c5
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c4
+    type: 5
+    position: {x: 1380, y: 278}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c5
+    choix: []
+    sinon: 
+    lignes:
+    - fonction: probleme_accepter
+      valeurs: []
+    menu: 0
+    choixDirects: 0
+  - id: c5
+    type: 2
+    position: {x: 620, y: 526}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c6
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c1
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 7

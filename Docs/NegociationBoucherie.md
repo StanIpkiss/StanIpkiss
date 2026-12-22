@@ -1,9 +1,9 @@
 # Négocier avec un commerçant
 
-Relu le 2026-12-21 (commandes de Sam : vaches, taureaux, poids, codées, à essayer ; les bêtes de Sam se livrent au grand abattoir : `Abattoir.md`, à essayer) ; 2026-12-20 (décharger une par une, Sam tient la barrière : codés, à essayer) ; 2026-12-18 (marchander et la vitrine, codés, pas vus en jeu) ; 2026-12-17 (abattoir et supermarché dans la scène d'essai, codés, à essayer ; poids minimum à chaque livraison et grosse commande, codés, à essayer ; Sam prend la bête de son problème, à essayer) ; 2026-12-16 (écran et règles essayés en jeu par Benjamin : « c'est intéressant », le design de l'écran ne lui plaît pas mais reste pour le prototype ; la livraison
+Relu le 2026-12-22 (le supermarché et ses commandes en gros, 3 jours, boutons jamais grisés faute de bêtes : codés, pas vus en jeu ; commandes de Sam : vaches, taureaux, poids, codées, à essayer ; les bêtes de Sam se livrent au grand abattoir : `Abattoir.md`, à essayer) ; 2026-12-20 (décharger une par une, Sam tient la barrière : codés, à essayer) ; 2026-12-18 (marchander et la vitrine, codés, pas vus en jeu) ; 2026-12-17 (abattoir et supermarché dans la scène d'essai, codés, à essayer ; poids minimum à chaque livraison et grosse commande, codés, à essayer ; Sam prend la bête de son problème, à essayer) ; 2026-12-16 (écran et règles essayés en jeu par Benjamin : « c'est intéressant », le design de l'écran ne lui plaît pas mais reste pour le prototype ; la livraison
 refaite avec le vrai jeu, **pas encore essayée**).
 **Depuis le 2026-12-21, dans la scène de la négociation, Sam n'a plus d'enclos** : on livre à l'abattoir (`Abattoir.md`), qui n'achète plus de bêtes. Ce qui suit sur
-« son enclos » vaut pour le supermarché et la scène de la progression.
+« son enclos » vaut pour la scène de la progression (le supermarché livre aussi à l'abattoir depuis le 2026-12-21).
 Dossier : `Assets/Ranch/Scripts/Economie/` ; écran : `Assets/Ranch/Scripts/UI/MenuNegociation.cs`. PROTOTYPE, dans sa scène d'essai.
 La place de cette mécanique dans le jeu (le problème du commerçant d'abord, la négociation ensuite) : `GameDesign.md`.
 
@@ -139,6 +139,44 @@ prix proposés par Claude, **pas encore validés** :
 - **Livrer** : compté par sexe (une vache de trop ne remplace pas un taureau) ; une bête d'un sexe pas demandé : croix rouge « Taureau » ou « Vache ».
 - **Délai loupé** : rien n'est payé, « Livraison ratée : la fidélité de Sam Miller baisse » en rouge.
 - **Essayer** : « Livrer à l'abattoir » > SAM ME FAIT UNE COMMANDE, puis un bouton par commande. Pas sauvegardé (comme le reste de la négociation).
+
+## Les commerçants, un par un (2026-12-21) : d'abord un tableau, on code après
+
+**Décidé** (Benjamin, 2026-12-21) : on garde ces cinq-là : Sam, le supermarché, le parc d'engraissement, le ranch du fleuve, le ranch des Reed. On commence par **le
+supermarché**. « On va rien coder. J'aimerais qu'on mette tout dans un tableau et qu'on se mette d'accord sur tout. Et après, on code. »
+
+**Le supermarché, déjà décidé** (2026-12-17) : 10 bêtes au minimum ; le même prix par bête que Sam.
+
+**Benjamin (2026-12-21)** : « je trouve ça l'idée intéressante qu'on puisse transporter beaucoup de bêtes » ; son problème (les Hill qui ne tiennent pas parole) : « je ne vois
+pas ce que c'est son problème qu'on peut résoudre » : refusé.
+
+**Décidé** (Benjamin, 2026-12-21) :
+- **Son problème : les Hill lui imposent leur nombre de bêtes.** Ils sont puissants et ils en ont plus, mais : « on vous livre ce nombre de bêtes, même si on en a plus. Et
+  si vous n'êtes pas content, c'est pareil ».
+- **Pas assez de bêtes : c'est au joueur de voir.** Le gérant dit son minimum ; le joueur répond qu'il n'en a pas assez (« reviens quand tu les auras »), ou **négocie quand
+  même**, en voyant combien il en a dans la négociation. **Pareil partout**, Sam compris (« on fait pareil partout, pour les boutons, etc. ») : codé, à essayer (le chiffre « Tu en as » passe en rouge, les boutons restent).
+- **7 jours, c'est trop long** : « sachant qu'une bête grandit en une journée ». Remplacé le 2026-12-21 par **3 jours** (« on va rester sur 3 jours et on verra ») : à juger en jeu.
+- **Pas assez de bêtes pour le supermarché** : « s'il n'a pas les bêtes, ben, il n'a pas les bêtes ». Le minimum de 10 reste, le jeu ne l'adapte pas.
+
+- **Sam garde sa commande « pour demain »**, payée un peu plus (+200 $ par bête) : « ça peut être intéressant ». Le reste : 3 jours.
+
+**Validé sur le papier** (Benjamin, 2026-12-21 : « les tableaux, ouais, ils me vont »), puis « nickel, ça me va » pour la moitié et les trois quarts ; **codé le 2026-12-21, à essayer** :
+- Sa spécialité : la quantité. N'importe quel sexe, 500 kg, 3 jours pour livrer (décidé) (en plusieurs voyages si on veut).
+- Commandes : l'habituelle (10 au moins, prix de Sam) ; la promotion (14 au moins, +100 $ par bête) ; le rayon vide (10, +150 $). 3 jours pour les trois.
+- **REFUSÉ : une promotion qui demande tout le troupeau** : « ça me semble beaucoup quand même. Il faudrait quand même qu'il ait du stock ».
+- **Taille, validée** (« nickel, ça me va ») : l'habituelle la moitié du troupeau, la promotion les trois quarts, sauf les minimums.
+- **Le code** : `CommandesCommercant` (« en gros » : `minimum`, `part`, `seulementVide` par commande ; posé par `RemplirPourLeSupermarche`). Troupeau = toutes ses bêtes, jeunes comprises, moins
+  celles promises ailleurs (`NegociationCommercant.Troupeau`). Au plus 31 bêtes (l'enclos de l'abattoir en garde 36). Rayon vide : seulement quand il l'est. Jamais deux promotions de suite.
+  On peut en promettre moins, jusqu'à son minimum : il enlève 5 $ par bête pour chaque bête en moins (`moinsParBeteEnMoins`, **choix de Claude, à valider**).
+- **Deux commerçants servis au même abattoir** : les bêtes comptent pour les deux, le plus pressé est servi d'abord.
+- **[Proposé, pas encore discuté]** Négocier : plus on lui en promet, mieux il paye chacune.
+- **[Codé, à essayer]** Livrer au grand abattoir comme pour Sam ; le camion lui apporte des palettes ; son grand rayon se partage entre les Hill et le joueur.
+- **Son problème, codé, à essayer** (`ProblemeNombreImpose`) : les Hill lui livrent 4 bêtes, pas une de plus ; le joueur lui en livre 6 (500 kg, 3 jours, à l'abattoir), **payées au prix normal**
+  (décidé par Benjamin le 2026-12-21 : « il faut pas que ça soit gratuit… ça coûte trop cher » ; 1 000 $ pièce). Payées : il négocie. Délai loupé : il en reparle. Sa conversation est un graphe à part
+  (`SupermarcheProbleme`, Ranch > Dialogues, Systèmes), qui remplace la sienne tant que rien n'est promis ni réglé.
+- Délai loupé : comme Sam (rien n'est payé, la fidélité baisse).
+
+**Ouvert** : le parc d'engraissement et les deux ranchs achètent des bêtes VIVANTES : elles ne peuvent pas passer par l'abattoir, « seul point de livraison ».
 
 ## Son poids minimum et sa grosse commande (2026-12-17, prix validés par Benjamin : « oui les prix me vont »)
 
@@ -350,7 +388,7 @@ Benjamin : mener les bêtes à pied « c'est pas fun », la livraison « n'est p
   ouvre un **portillon à l'arrière de l'enclos** (`PortillonEnclos`), les bêtes le suivent à la file (3,2 m d'écart) et entrent une par une, juste en face, dans l'**arrière-boutique**
   (créée au lancement contre le mur du fond ; porte coulissante, cloison : on ne voit pas la suite ; mur invisible : le joueur n'y entre pas). Le 1er chemin, par la rue,
   prenait 46 s (« un grand détour »). Il referme tout, rentre par devant, emballe et remplit
-  sa vitrine. Vendues, elles ne sont plus au joueur : ni lasso, ni [E], ni sauvegarde. Sans vitrine (abattoir, supermarché) : elles s'en vont au paiement, comme avant. 150 s au plus.
+  sa vitrine. Vendues, elles ne sont plus au joueur : ni lasso, ni [E], ni sauvegarde. Sans vitrine : elles s'en vont au paiement, comme avant. 150 s au plus.
 - Debug : « Me mettre dans l'allée du quai, prêt à reculer » ; le bouton « DÉCHARGER CHEZ SAM » (fenêtre « Mettre les bêtes dans la remorque »).
 
 **Essai de Benjamin (2026-12-17, abattoir, 8 bêtes en 2 voyages, 6 min 50)** : « pas encore convaincu sur le point de livraison ». Le journal dit :

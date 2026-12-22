@@ -46,12 +46,14 @@ namespace Ranch
         [System.Serializable]
         public class Reglages
         {
-            [Tooltip("Les délais de livraison possibles (jours), du plus court au plus long. Sa demande est toujours au 2e.")]
-            public int[] delais = { 1, 3, 7 };
+            [Tooltip("Les délais de livraison possibles (jours), du plus court au plus long. Sa demande est au 2e (3 jours : Benjamin, 2026-12-21).")]
+            public int[] delais = { 1, 3 };
             [Tooltip("Pressé : ce qu'il enlève par bête ($) si on livre au plus tard.")]
             [Min(0)] public int moinsSiLentPresse = 150;
             [Tooltip("Pas pressé : ce qu'il enlève par bête ($) si on livre au plus tard.")]
             [Min(0)] public int moinsSiLent = 40;
+            [Tooltip("Un acheteur en gros : on lui en promet moins qu'il en demande (jamais moins que son minimum) ; il enlève tant par bête ($) pour chaque bête en moins.")]
+            [Min(0)] public int moinsParBeteEnMoins = 5;
             [Tooltip("Il veut plus de bêtes : il en prend jusqu'à autant de plus que sa demande, et paye son maximum quand il les a toutes (une part pour chacune).")]
             [Min(1)] public int betesEnPlusMax = 3;
             [Tooltip("Il est pressé ou ne regarde que le prix : il en prend jusqu'à autant de plus que sa demande, au même prix.")]
@@ -87,13 +89,13 @@ namespace Ranch
         public bool ASonPrix => Conclu.prix <= Demande.prix;
 
         public Negociation(Reglages reglages, Humeur humeur, Besoin compte, Offre demande, int marge, bool attache, string accroche, float poidsMin, bool grosse, bool contrat = false,
-            int maxMarchandage = 0, bool presse = false, string parole = null, int manque = 0)
+            int maxMarchandage = 0, bool presse = false, string parole = null, int betesMin = 0)
         {
             SaProposition = demande;
             sonBase = demande.prix;
             max = maxMarchandage;
             this.presse = presse;
-            ManquePermis = manque;
+            BetesMin = betesMin > 0 ? Mathf.Min(betesMin, demande.nombre) : demande.nombre;
             r = reglages;
             h = humeur;
             Compte = compte;
@@ -114,8 +116,8 @@ namespace Ranch
             if (Marchandage) Parole = parole ?? $"{Langue.T(accroche)} {string.Format(Langue.T("Il me faut {0}."), $"<b>{demande.nombre} {Langue.T("bêtes")}</b>")}";   // (les chiffres sont dans le tableau)
         }
 
-        // Une commande ambitieuse : le joueur peut promettre tant de bêtes qu'il n'a pas encore (à lui de les trouver).
-        public int ManquePermis { get; }
+        // Le moins de bêtes qu'il accepte : sa demande ; un acheteur en gros descend jusqu'à son minimum (CommandesCommercant).
+        public int BetesMin { get; }
 
         // Les taureaux qu'il accepte : le joueur peut en échanger un contre une vache (ou l'inverse). Que des taureaux, ou que des vaches : rien à échanger.
         public bool QueDesTaureaux => Demande.sexes && Demande.Vaches == 0;
@@ -174,9 +176,9 @@ namespace Ranch
         // Ce que ces conditions changent à son prix ($ par bête) : plus tôt, il paye plus ; plus tard, moins (pressé : beaucoup).
         public int Ecart(int nombre, int delai)
         {
-            if (!Marchandage || delai == Demande.delai) return 0;
+            if (!Marchandage) return 0;
             int pas = presse ? r.moinsSiLentPresse : r.moinsSiLent;
-            return (Demande.delai - delai) * pas;
+            return (Demande.delai - delai) * pas - Mathf.Max(0, Demande.nombre - nombre) * r.moinsParBeteEnMoins;
         }
         public int MaxPour(int nombre, int delai) => max + Ecart(nombre, delai);
         void SonNouveauPrix(Offre conditions, int prix)
@@ -197,8 +199,8 @@ namespace Ranch
         {
             if (Fin != Issue.EnCours || !Marchandage) return;
             Agace = false;
-            // les bêtes : jamais moins qu'il en veut, jamais plus qu'il n'en revend (il le dit, sans s'agacer)
-            if (o.nombre < Demande.nombre) { Parole = Langue.T($"J'en veux au moins <b>{Demande.nombre}</b>, pas {o.nombre}."); return; }
+            // les bêtes : jamais moins que son minimum, jamais plus qu'il n'en revend (il le dit, sans s'agacer)
+            if (o.nombre < BetesMin) { Parole = Langue.T($"J'en veux au moins <b>{BetesMin}</b>, pas {o.nombre}."); return; }
             if (o.nombre > Plafond)
             {
                 PlafondDit = true;
@@ -281,7 +283,8 @@ namespace Ranch
             return s + " $";
         }
 
-        int PlusLong => r.delais.Length - 1;
+        // (le délai « trop long » : seulement s'il y en a un après celui qu'il demande)
+        int PlusLong => r.delais.Length - 1 > Demande.delai ? r.delais.Length - 1 : int.MaxValue;
 
         // Ce qu'il arrive à revendre (2026-12-17, Benjamin : « 12, ça paraît énorme ») : au-dessus, il refuse. PlafondDit : il l'a dit au joueur.
         public int Plafond => Demande.nombre + (Marchandage ? (presse ? r.betesEnPlusMax : r.betesEnPlusAutrement)

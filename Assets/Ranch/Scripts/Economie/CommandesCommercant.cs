@@ -9,6 +9,8 @@ namespace Ranch
     //  - TRANQUILLE : un peu moins que ce que le joueur a de prêt ; JUSTE : une ou deux de plus, que ses jeunes auront le temps de devenir ; AMBITIEUSE : une de plus que
     //    ce qu'il pourra avoir (en acheter une), mieux payée. Jamais deux ambitieuses de suite ; après une livraison ratée : tranquille.
     //  - Ce qu'il ne pourrait pas tenir n'est jamais tiré.
+    //  - EN GROS (2026-12-21, le supermarché) : une PART de tout son troupeau, et un MINIMUM que le jeu n'adapte pas (« s'il n'a pas les bêtes, il n'a pas les bêtes ») :
+    //    l'habituelle la moitié (10 au moins), la promotion les trois quarts (14 au moins), le rayon vide 10. « Il faudrait quand même qu'il ait du stock. »
     public class CommandesCommercant : MonoBehaviour
     {
         public enum Genre { Vaches, VachesEtTaureau, VachesTaureauEnPlus, Taureaux }
@@ -27,12 +29,30 @@ namespace Ranch
             [Tooltip("En plus de son prix habituel ($ par bête).")]
             public int enPlus;
             [Tooltip("Le délai demandé : 0 le plus court (demain), 1 le suivant (3 jours).")]
-            [Range(0, 2)] public int delai = 1;
+            [Range(0, 1)] public int delai = 1;
             [Tooltip("À partir de quel niveau de fidélité (0 : tout de suite).")]
             [Range(0, 3)] public int niveau;
             [Tooltip("Ce qu'il dit d'abord. Vide : ce que lui inspire sa vitrine.")]
             public string accroche = "";
+            [Header("En gros (0 : pas en gros)")]
+            [Tooltip("Le moins de bêtes qu'il accepte, que le joueur les ait ou non.")]
+            [Min(0)] public int minimum;
+            [Tooltip("La part du troupeau du joueur qu'il demande (0 : toujours son minimum).")]
+            [Range(0f, 1f)] public float part;
+            [Tooltip("Seulement quand son rayon est vide.")]
+            public bool seulementVide;
         }
+
+        // Le supermarché (chiffres validés par Benjamin le 2026-12-21).
+        public void RemplirPourLeSupermarche() => commandes = new List<Commande>
+        {
+            new Commande { nom = "Habituelle (10 au moins)", frequence = 60f, minimum = 10, part = 0.5f, accroche = "J'ai mes rayons à remplir." },
+            new Commande { nom = "Promotion (14 au moins)", frequence = 25f, minimum = 14, part = 0.75f, enPlus = 100, accroche = "J'ai une grosse promotion ce week-end." },
+            new Commande { nom = "Rayon vide (10)", frequence = 150f, minimum = 10, enPlus = 150, seulementVide = true, accroche = "Mon rayon viande est vide." },
+        };
+        bool EnGros => commandes.Exists(k => k.minimum > 0);
+        // Le moins de bêtes de sa dernière commande (0 : ce qu'il demande).
+        public int Minimum { get; private set; }
 
         [SerializeField] List<Commande> commandes = new List<Commande>
         {
@@ -60,6 +80,8 @@ namespace Ranch
         // Sa prochaine commande. « prix » : son prix habituel. « manque » : les bêtes que le joueur peut promettre sans les avoir encore (ambitieuse : une).
         public Negociation.Offre Choisir(NegociationCommercant c, int prix, int max, int urgence, bool apresRatee, out string accroche, out int manque)
         {
+            Minimum = 0;
+            if (EnGros) { manque = 0; return ChoisirEnGros(c, prix, urgence, apresRatee, out accroche); }
             var sorte = Tirer(apresRatee);
             Commande choisie = null;
             int vaches = 0, taureaux = 0;
@@ -117,6 +139,35 @@ namespace Ranch
                 prix = prix + choisie.enPlus + (sorte == Sorte.Ambitieuse ? plusSiAmbitieuse : 0) + (seulementTaureaux ? plusParTaureau : 0),
                 plusTaureau = seulementTaureaux ? 0 : plusParTaureau, taureauEnPlus = choisie.genre == Genre.VachesTaureauEnPlus,
             };
+        }
+
+        Negociation.Offre ChoisirEnGros(NegociationCommercant c, int prix, int urgence, bool apresRatee, out string accroche)
+        {
+            Commande choisie = Forcee >= 0 && Forcee < commandes.Count ? commandes[Forcee] : null;
+            Forcee = -1;
+            if (choisie == null)
+            {
+                // (après une livraison ratée : la première, l'habituelle ; jamais deux promotions de suite)
+                float total = 0f;
+                float Poids(Commande k) => k.minimum <= 0 || c.Niveau < k.niveau || (k.seulementVide && urgence < 2) || (k != commandes[0] && (apresRatee || k == Derniere && !k.seulementVide)) ? 0f : k.frequence;
+                foreach (var k in commandes) total += Poids(k);
+                float tire = Random.value * total;
+                foreach (var k in commandes)
+                {
+                    float p = Poids(k);
+                    if (p <= 0f) continue;
+                    choisie = k;
+                    if ((tire -= p) <= 0f) break;
+                }
+                if (choisie == null) choisie = commandes[0];
+            }
+            Derniere = choisie;
+            DerniereSorte = Sorte.Juste;
+            Minimum = choisie.minimum;
+            accroche = choisie.accroche;
+            // (jamais plus que l'enclos ne peut en garder, avec celles qu'on peut lui proposer en plus)
+            int nombre = Mathf.Clamp(Mathf.RoundToInt(c.Troupeau * choisie.part), choisie.minimum, Mathf.Max(choisie.minimum, c.PlacesEnclos - c.Regles.betesEnPlusMax));
+            return new Negociation.Offre { nombre = nombre, delai = choisie.delai, poids = choisie.poidsVache, prix = prix + choisie.enPlus };
         }
 
         Sorte Tirer(bool apresRatee)

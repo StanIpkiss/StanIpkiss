@@ -7,9 +7,10 @@ namespace Ranch.Editeur
     // qui demande minimum 10 bêtes ; ajoute des pâturages avec des bêtes pour que je voie et teste »). À l'est de la boucherie, le long de la
     // même rue ; chacun son local, son gérant, son enclos et son quai ; au sud, deux pâturages déjà pleins de bêtes.
     //  - (2026-12-21) L'abattoir n'achète plus : il reçoit les bêtes et livre la viande (SceneEssaiAbattoir.cs).
-    //  - LE SUPERMARCHÉ : 10 bêtes au moins, 500 kg et plus.
-    // Les chiffres (fictifs) sont ensuite sur leurs PREFABS (NegociationCommercant) : refaire la scène ne les touche pas. Pas de problème à
-    // résoudre pour eux (à trouver avec Benjamin) : ils négocient tout de suite.
+    //  - LE SUPERMARCHÉ : 10 bêtes au moins, 500 kg et plus. (2026-12-21) Ses trois commandes (CommandesCommercant.RemplirPourLeSupermarche) ; client de
+    //    l'abattoir comme Sam : plus d'enclos à lui, le camion lui livre ses palettes, et son grand rayon (20 places) se partage avec les Hill.
+    // Les chiffres (fictifs) sont ensuite sur leurs PREFABS (NegociationCommercant) : refaire la scène ne les touche pas. Son problème : les Hill lui
+    // imposent leur nombre de bêtes (ProblemeNombreImpose, 2026-12-21).
     public static partial class ConstructeurScene
     {
         const string CleSupermarcheNego = "SupermarcheNego";
@@ -28,27 +29,33 @@ namespace Ranch.Editeur
             return enclos;
         }
 
-        static void ConstruireGrosCommerces(Materiaux m, ReglagesRanch reglages, UnityEngine.SceneManagement.Scene scene, EssaiNegociation essai, NegociationCommercant sam)
+        // (170 : l'enclos de l'abattoir et son allée finissent à 136 ; le camion fait demi-tour à l'est, avant 204)
+        const float XSupermarche = 170f, FondSupermarche = 13f;
+
+        // Rend son rayon.
+        static VitrineBoucherie ConstruireGrosCommerces(Materiaux m, ReglagesRanch reglages, UnityEngine.SceneManagement.Scene scene, EssaiNegociation essai, NegociationCommercant sam)
         {
             var trottoir = MateriauExistant("TrottoirEssai", new Color(0.62f, 0.6f, 0.56f));
 
-            NegociationCommercant Commerce(GameObject prefab, string nom, float x, Vector2 local, Vector2 enclos, int places)
+            NegociationCommercant Commerce(GameObject prefab, string nom, float x, Vector2 local, out Transform boutique)
             {
                 Bloc(PrimitiveType.Cube, "Trottoir", null, new Vector3(x, 0.06f, 18.5f), new Vector3(local.x + 4f, 0.12f, 5f), trottoir);
-                var boutique = ConstruireLocalBoucherie(m, new Vector3(x, 0f, 21f), out _, out var poste, nom, local.x, local.y);
+                boutique = ConstruireLocalBoucherie(m, new Vector3(x, 0f, 21f), out _, out var poste, nom, local.x, local.y);
                 var gerant = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
                 gerant.name = $"Gérant ({nom})";
                 gerant.transform.SetPositionAndRotation(poste.position, poste.rotation);
                 PoserPancarteHoraires(m, boutique, gerant);
-                PoserEnclosVente($"Enclos de vente ({nom})", new Vector3(x + local.x / 2f + 3f + enclos.x / 2f, 0f, 25f), enclos, places);
                 return gerant.GetComponent<NegociationCommercant>();
             }
-            // (les places : sa plus grosse demande, et les 3 bêtes de plus qu'on peut lui proposer)
-            const float xSupermarche = 146f;
-            var supermarche = Commerce(AcheteurSupermarche(), "Supermarché", xSupermarche, new Vector2(22f, 13f), new Vector2(22f, 12f), 20);
+            var supermarche = Commerce(AcheteurSupermarche(), "Supermarché", XSupermarche, new Vector2(22f, FondSupermarche), out var magasin);
+            var commandes = supermarche.gameObject.AddComponent<CommandesCommercant>();
+            commandes.RemplirPourLeSupermarche();
+            supermarche.gameObject.AddComponent<ProblemeNombreImpose>();   // (les Hill lui imposent leur nombre)
+            EditorUtility.SetDirty(commandes);
+            var vitrine = ConstruireVitrine(m, magasin, supermarche, 10, FondSupermarche - 9f, 15f);
             var rayon = m.metal ? m.metal : m.boisSombre;
-            for (int i = 0; i < 3; i++)
-                Bloc(PrimitiveType.Cube, "Rayon", null, new Vector3(xSupermarche + 3.5f + i * 2.6f, 0.95f, 27f), new Vector3(0.7f, 1.7f, 6f), rayon);
+            for (int i = 0; i < 2; i++)
+                Bloc(PrimitiveType.Cube, "Rayon", null, new Vector3(XSupermarche + 7.2f + i * 2.4f, 0.95f, 27f), new Vector3(0.7f, 1.7f, 6f), rayon);
 
             // les deux pâturages pleins : 24 m de recul devant leur barrière pour le camion
             Paturage Plein(int niveau, string nom, float x)
@@ -73,7 +80,7 @@ namespace Ranch.Editeur
             Regler(essai, "devantures", p =>
             {
                 p.arraySize = 2;
-                for (int i = 0; i < 2; i++) p.GetArrayElementAtIndex(i).vector3Value = new Vector3(new[] { 0f, xSupermarche }[i], 0.2f, 17.5f);
+                for (int i = 0; i < 2; i++) p.GetArrayElementAtIndex(i).vector3Value = new Vector3(new[] { 0f, XSupermarche }[i], 0.2f, 17.5f);
             });
             Regler(essai, "troupeaux", p =>
             {
@@ -91,8 +98,8 @@ namespace Ranch.Editeur
 
             // le sol partout où l'on marche, pose ou conduit, jusqu'au bout des allées des quais (scene-essai-sol-verifie)
             Physics.SyncTransforms();
-            foreach (var p in new[] { supermarche.transform.position, new Vector3(xSupermarche, 0f, 17.5f),
-                         new Vector3(171f, 0f, 25f), new Vector3(212f, 0f, 25f), new Vector3(212f, 0f, 12f), PlaceCamion, PlaceCamion + Vector3.back * 16f })
+            foreach (var p in new[] { supermarche.transform.position, new Vector3(XSupermarche, 0f, 17.5f),
+                         new Vector3(XSupermarche + 15f, 0f, 17.4f), new Vector3(204f, 0f, 10f), PlaceCamion, PlaceCamion + Vector3.back * 16f })
                 if (!Physics.Raycast(new Vector3(p.x, 3f, p.z), Vector3.down, 20f)) Debug.LogWarning($"Négociation : pas de sol en {p} !");
             foreach (var paturage in new[] { grand, moyen })
             {
@@ -100,6 +107,7 @@ namespace Ranch.Editeur
                 foreach (var rendu in paturage.GetComponentsInChildren<Renderer>()) bornes.Encapsulate(rendu.bounds);
                 if (bornes.min.z < 2f - DemiSolCommerces.y) Debug.LogWarning($"Négociation : « {paturage.name} » dépasse le sol des essais ({bornes.min} → {bornes.max}).");
             }
+            return vitrine;
         }
 
         // ───── Son gérant : créé s'il manque, jamais retouché ensuite ─────

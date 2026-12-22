@@ -1,6 +1,6 @@
 # Game design : devenir le plus gros fournisseur de Beckwood
 
-Relu le 2026-12-21 (le but confirmé, la fin du jeu ouverte) ; 2026-12-17 (poids minimum par commerce ; nouveau cap : le plus gros fournisseur ; la mairie et l'achat de commerces : abandonnés). Source : le récapitulatif de Benjamin (Hogarth, tableau Beckwood) et les décisions du Studio (DEC-002 à DEC-004).
+Relu le 2026-12-22 (commandes : délais et parts du troupeau décidés, § 8) ; 2026-12-21 (le but confirmé, la fin du jeu ouverte) ; 2026-12-17 (poids minimum par commerce ; nouveau cap : le plus gros fournisseur ; la mairie et l'achat de commerces : abandonnés). Source : le récapitulatif de Benjamin (Hogarth, tableau Beckwood) et les décisions du Studio (DEC-002 à DEC-004).
 
 **Cette fiche fait foi pour le détail du game design ; la vision d'ensemble est dans `Vision.md`.** Le game design est en refonte : les anciennes mécaniques (`ClansMecaniques.md`,
 `BoucleClans.md`, missions, renommée, permis…) **ne sont plus forcément des règles**. Avant de s'appuyer sur l'une
@@ -29,7 +29,7 @@ Chaque point porte son état : **[Décidé]** (Benjamin l'a dit ou validé), **[
 >   qui sont intéressantes à jouer ». On valide les problèmes, puis on passe à un proto.
 > - **[En cours] La rencontre** : « quand le joueur rencontre un commerçant, qu'est-ce qui se passe ? » : à fixer en premier.
 > - **[Décidé] Le problème de Sam Miller, le boucher** (« oui ça me va pour Sam ») : les Hill lui vendent des bêtes maigres ; lui amener une belle
->   bête (500 kg) pour qu'il accepte de négocier. Régler un problème ne rapporte **pas d'argent** (Benjamin). Codé dans la scène d'essai, à essayer : `NegociationBoucherie.md`.
+>   bête (500 kg) pour qu'il accepte de négocier. Régler un problème ne rapporte **pas d'argent** (Benjamin), sauf au supermarché : ses 6 bêtes sont payées au prix normal (Benjamin, 2026-12-21 : « il faut pas que ça soit gratuit »). Codé dans la scène d'essai, à essayer : `NegociationBoucherie.md`.
 > - **[Décidé] Un poids minimum par commerce** (Benjamin, 2026-12-17 ; codé, à essayer) : chaque commerce a son seuil, pour chaque bête à chaque
 >   livraison (avant : Sam ne regardait le poids que pour sa première bête). Trop légère : pas comptée, elle reste au joueur. Sam : 500 kg ; **une fois
 >   fidèle, il propose en plus des commandes à 620 kg**, mieux payées (seul un taureau y arrive). Abattoir : 350 kg.
@@ -192,6 +192,13 @@ La règle de calcul, à chaque période : **trésorerie de demain = trésorerie 
   ranch »), toujours en vrai (« qu'il puisse voir que les livraisons se font ») : plus aucun remplissage la nuit, les caisses rouges se voient chez le commerçant.
   **Un jour sur deux** (« ok un jour sur deux »). Le joueur occupe le quai : ils attendent, puis **finissent par repartir** sans livrer (même jour).
   **[Proposé]** 4 bêtes ou 2 selon les places qu'ils tiennent ; ils attendent 90 s.
+- **[Demandé]** (Benjamin, 2026-12-21) **Une règle globale et cohérente pour toutes les commandes** : « on ne saura pas combien de bêtes aura le joueur », ni ses pâturages, ni quand
+  il débloque le supermarché ; « il faudrait qu'on trouve un game design global ». 7 jours de délai : trop long.
+  Repères de temps : un jour = 15 min ; de la naissance à 500 kg, 27 min ; achetée adulte, 17 min ; un voyage, environ 6 min.
+  **[Décidé]** (Benjamin, 2026-12-21) Délai : **3 jours**, « et on verra » en jeu. Le supermarché garde son minimum de 10 bêtes, que le joueur les ait ou non.
+  **[Ouvert, pour plus tard]** **Comment on débloque les commerçants** : juste leur parler et recevoir une mission, « ça me paraît faible encore » ; « on n'est pas encore sur ça ».
+  La part du troupeau : demander **tout** le troupeau est REFUSÉ (« il faudrait quand même qu'il ait du stock »). **Validé** (« nickel, ça me va ») : au supermarché, la moitié d'habitude,
+  les trois quarts pour une promotion. Sam garde ses commandes selon ses bêtes prêtes.
 - **[Ouvert]** Les actions concrètes. **Ne pas les inventer avant d'avoir testé l'économie.**
 
 ## 9. Le ranch

@@ -58,6 +58,13 @@ namespace Ranch
             return null;
         }
 
+        // Une de leurs livraisons est déjà en route vers cet enclos (deux commerçants au même abattoir : l'une après l'autre).
+        public static bool EnRouteVers(EnclosVente e)
+        {
+            foreach (var l in FindObjectsByType<LivraisonHill>(FindObjectsSortMode.None)) if (l.EnCours && l.enclos == e) return true;
+            return false;
+        }
+
         void Dire(string quoi)
         {
             Etape = quoi;

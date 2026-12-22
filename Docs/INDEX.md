@@ -68,7 +68,7 @@ fait foi pour le détail, [Vision.md](Vision.md) pour la vision d'ensemble ; les
 | [La boucle des clans](BoucleClans.md) | EN COURS (2026-12-03) : construire, vendre, défendre, sur la carte principale ; la patrouille des Hill devant Reed Feed (donner ses œufs ou se battre) ; la copie de la carte (permis, mairie, shérif) mise de côté | `Editor/Outils`, `Clans` |
 | [La boucherie indépendante](EconomieBoucherie.md) | PROTOTYPE (2026-12-11, Studio DEC-002 / DEC-003) : l'habitant a faim et vient acheter au rayon, le boucher appelle l'éleveur quand le rayon se vide ; le stock se voit sur le rayon, l'argent passe de main en main ; elle ne s'achète pas ; scène d'essai | `Economie` |
 | [Négocier avec un commerçant](NegociationBoucherie.md) | 2026-12-16, prototype : l'écran de négociation (prix, nombre de bêtes, délai, patience), la fidélité du commerçant, la livraison ; scène d'essai avec les vraies bêtes, le pick-up et le van | `Economie`, `UI` |
-| [Le grand abattoir](Abattoir.md) | 2026-12-21, prototype : où l'on livre les bêtes ; son camion livre la viande chez Sam, qui remplit sa vitrine | `Commerces`, `Vehicules` |
+| [Le grand abattoir](Abattoir.md) | 2026-12-21, prototype : où l'on livre les bêtes ; son camion livre la viande chez Sam et au supermarché, qui remplissent leur vitrine | `Commerces`, `Vehicules` |
 | [Vehicules](Vehicules.md) | conduite, pick-up et benne, remorque à bétail, quad | `Vehicules` |
 | [Systeme](Systeme.md) | horloge et heure, jour/nuit, pause, sauvegarde (ce qui est sauvé ou non) | `Systeme` |
 | [Playtest](Playtest.md) | suivi de partie pour les playtests du Bac à sable : argent, achats, ventes, temps (JSON + CSV) | `Systeme` |

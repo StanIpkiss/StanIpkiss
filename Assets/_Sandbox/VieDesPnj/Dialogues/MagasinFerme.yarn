@@ -1,0 +1,24 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/MagasinFerme.asset ».
+title: MagasinFerme
+---
+<<oublier_cartes>>
+<<jump MagasinFerme__normal>>
+===
+title: MagasinFerme__normal
+---
+<<jump MagasinFerme_c1>>
+===
+title: MagasinFerme_c1
+---
+PNJ: C'est fermé. Reviens à partir de {heure_ouverture()}.
+<<jump MagasinFerme_c2>>
+===
+title: MagasinFerme_c2
+---
+<<stop>>
+===
+title: MagasinFerme__fin
+---
+<<stop>>
+===

@@ -410,6 +410,8 @@ namespace Ranch.Editeur
         // outil, ou un outil qui a changé, s'ajoute ici en première ligne ; au-delà de 8 lignes, les plus vieilles s'enlèvent.
         static readonly (string date, string chemin, string quoi)[] Nouveautes =
         {
+            ("21/12", "Ranch/Essais/Livrer à l'abattoir", "LE PROBLÈME DU SUPERMARCHÉ : bouton « LA PREMIÈRE FOIS AU SUPERMARCHÉ ». Les Hill lui imposent 4 bêtes ; tu lui livres les 6 qui manquent, payées, et ensuite il négocie. Son texte se change dans Ranch > Dialogues, Systèmes."),
+            ("21/12", "Ranch/Essais/Livrer à l'abattoir", "LE SUPERMARCHÉ : bouton « LE SUPERMARCHÉ ME FAIT UNE COMMANDE ». 10 bêtes au moins, 3 jours, on livre à l'abattoir et le camion lui apporte ses palettes. Chez tous, on peut maintenant promettre des bêtes qu'on n'a pas."),
             ("21/12", "Ranch/Essais/Livrer à l'abattoir", "C'EST FERMÉ : bouton « Il est 22 h : Sam ferme ». Il te le dit, et la pancarte à côté de sa porte passe à FERMÉ. La mission compte les bêtes que tu as prises (dans la remorque), puis celles déjà à l'abattoir."),
             ("21/12", "Ranch/Essais/Livrer à l'abattoir", "SAM COMMANDE DES VACHES ET DES TAUREAUX, chacun son poids, selon ton troupeau : bouton « SAM ME FAIT UNE COMMANDE », puis un bouton par sorte de commande pour toutes les voir."),
             ("21/12", "Ranch/Essais/Livrer à l'abattoir", "LES LIVREURS PASSENT À CÔTÉ DE TOI : bouton « LE CAMION, ET JE SUIS GARÉ SUR SA ROUTE ». Ils freinent à temps, contournent (en reculant s'il le faut), et ne viennent te parler que s'il n'y a vraiment aucun passage."),

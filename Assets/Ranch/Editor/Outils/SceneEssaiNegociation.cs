@@ -25,7 +25,7 @@ namespace Ranch.Editeur
         // (la négociation seule, depuis les deux autres commerces : 300 × 110 m, plus long vers l'est)
         static readonly Vector2 DemiSolCommerces = new Vector2(150f, 55f);
         const float CentreSolCommerces = 70f;
-        const int VersionNegociation = 40;   // à monter quand la scène générée change
+        const int VersionNegociation = 42;   // à monter quand la scène générée change
 
         // LA LIVRAISON DES HILL, en vrai (2026-12-18) : leur pick-up arrive par la rue (de l'ouest, voie sud), s'arrête la remorque devant
         // l'enclos de Sam, et repart vers l'est (LivraisonHill).
@@ -131,6 +131,9 @@ namespace Ranch.Editeur
                 else if (comment == "premiere") EssaiNegociation.Instance.EssaiDechargement(true);
                 else if (comment == "camion") EssaiNegociation.Instance.EssaiCamion();
                 else if (comment == "commande") EssaiNegociation.Instance.EssaiCommande(-1);
+                else if (comment == "supermarche") EssaiNegociation.Instance.EssaiCommande(-1, 1);
+                else if (comment == "premierefois") EssaiNegociation.Instance.AllerVoir(EssaiNegociation.Instance.Commercants[1]);
+                else if (comment == "camionsuper") EssaiNegociation.Instance.EssaiCamion(false, 1);
                 else if (comment == "gene") EssaiNegociation.Instance.EssaiCamionGene();
                 else if (comment == "direct") EssaiNegociation.Instance.EssaiCamion(true);
                 else if (comment == "ensemble")
@@ -334,9 +337,10 @@ namespace Ranch.Editeur
                 });
                 var pickUp = GameObject.Find("Pick-up");
                 if (pickUp) Lier(essai, "pickUp", pickUp.GetComponent<Vehicule>());
-                ConstruireGrosCommerces(m, reglages, scene, essai, boucher.GetComponent<NegociationCommercant>());
-                enclos = ConstruireAbattoir(m, reglages, scene, essai, boucher.GetComponent<NegociationCommercant>(), vitrine);
+                var rayon = ConstruireGrosCommerces(m, reglages, scene, essai, boucher.GetComponent<NegociationCommercant>());
+                enclos = ConstruireAbattoir(m, reglages, scene, essai, vitrine, rayon);
                 ConstruireLivraisonHill(vitrine, enclos);
+                ConstruireLivraisonHill(rayon, enclos);
             }
 
             ConstruireSauvegardeEssai(reglages);
@@ -484,42 +488,45 @@ namespace Ranch.Editeur
         };
 
         // Contre le mur de droite de la boutique : un étal (2 rangées de 6 morceaux), une pancarte au-dessus ; une bannière sur la façade.
-        static void ConstruireVitrine(Materiaux m, Transform boutique, NegociationCommercant commercant)
+        // « parRang » places sur deux rangs ; « recule » : le comptoir et le fond sont plus loin de la porte que chez Sam (m) ; « rue » : d'où viennent les clients.
+        static VitrineBoucherie ConstruireVitrine(Materiaux m, Transform boutique, NegociationCommercant commercant, int parRang = 6, float recule = 0f, float rue = 12f)
         {
             var racine = Vide("Vitrine", boutique, Vector3.zero);
-            Bloc(PrimitiveType.Cube, "Meuble", racine, new Vector3(4.3f, 0.45f, 5f), new Vector3(0.9f, 0.9f, 4.8f), m.boisSombre);
-            Bloc(PrimitiveType.Cube, "Dessus", racine, new Vector3(4.3f, 0.92f, 5f), new Vector3(0.94f, 0.05f, 4.84f), MateriauExistant("EtalBlanc", new Color(0.88f, 0.88f, 0.86f)), false);
-            Bloc(PrimitiveType.Cube, "Fond", racine, new Vector3(4.82f, 1.6f, 5f), new Vector3(0.06f, 1.3f, 4.8f), m.boisSombre, false);
-            var places = new Transform[12];
-            for (int i = 0; i < 12; i++) places[i] = Vide($"Place {i + 1:00}", racine, new Vector3(i < 6 ? 4.05f : 4.5f, 1.0f, 3f + (i % 6) * 0.8f));
+            float longueur = parRang * 0.8f, milieu = 3f + (parRang - 1) * 0.4f;
+            Bloc(PrimitiveType.Cube, "Meuble", racine, new Vector3(4.3f, 0.45f, milieu), new Vector3(0.9f, 0.9f, longueur), m.boisSombre);
+            Bloc(PrimitiveType.Cube, "Dessus", racine, new Vector3(4.3f, 0.92f, milieu), new Vector3(0.94f, 0.05f, longueur + 0.04f), MateriauExistant("EtalBlanc", new Color(0.88f, 0.88f, 0.86f)), false);
+            Bloc(PrimitiveType.Cube, "Fond", racine, new Vector3(4.82f, 1.6f, milieu), new Vector3(0.06f, 1.3f, longueur), m.boisSombre, false);
+            var places = new Transform[parRang * 2];
+            for (int i = 0; i < places.Length; i++) places[i] = Vide($"Place {i + 1:00}", racine, new Vector3(i < parRang ? 4.05f : 4.5f, 1.0f, 3f + (i % parRang) * 0.8f));
             Transform Place(string nom, Vector3 p, Vector3 face) { var t = Vide(nom, racine, p); t.localRotation = Quaternion.LookRotation(face); return t; }
             var vitrine = racine.gameObject.AddComponent<VitrineBoucherie>();
             Lier(vitrine, "commercant", commercant);
             Regler(vitrine, "places", p => { p.arraySize = places.Length; for (int i = 0; i < places.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = places[i]; });
             Lier(vitrine, "placeClient", Place("Place du client à la vitrine", new Vector3(3.2f, 0.12f, 4f), Vector3.right));
             Lier(vitrine, "placeRemplir", Place("Place du boucher à la vitrine", new Vector3(3.2f, 0.12f, 6.2f), Vector3.right));
-            Lier(vitrine, "placeComptoir", Place("Place du client au comptoir", new Vector3(-2.2f, 0.12f, 4.3f), Vector3.forward));
+            Lier(vitrine, "placeComptoir", Place("Place du client au comptoir", new Vector3(-2.2f, 0.12f, 4.3f + recule), Vector3.forward));
             Lier(vitrine, "porteDehors", Place("Porte (dehors)", new Vector3(0f, 0.12f, -1.2f), Vector3.back));
             Lier(vitrine, "porteDedans", Place("Porte (dedans)", new Vector3(0f, 0.12f, 1.4f), Vector3.forward));
             var depart = new GameObject("Bout de la rue (clients)").transform;
             // (2026-12-21 : à l'est, devant l'enclos ; à l'ouest, ils naissaient en plein dans le demi-tour du camion de l'abattoir)
-            depart.SetPositionAndRotation(new Vector3(12f, 0.1f, 17.4f), Quaternion.LookRotation(Vector3.right));
+            depart.SetPositionAndRotation(new Vector3(boutique.position.x + rue, 0.1f, 17.4f), Quaternion.LookRotation(Vector3.right));
             Lier(vitrine, "departClients", depart);
             // la table d'emballage, contre le mur du fond derrière le comptoir (2026-12-18)
-            Bloc(PrimitiveType.Cube, "Table d'emballage", racine, new Vector3(-2.2f, 0.45f, 8.35f), new Vector3(2.2f, 0.9f, 0.8f), MateriauExistant("EtalBlanc", new Color(0.88f, 0.88f, 0.86f)));
-            var dessusTable = Vide("Dessus de la table d'emballage", racine, new Vector3(-2.2f, 0.9f, 8.35f));
+            Bloc(PrimitiveType.Cube, "Table d'emballage", racine, new Vector3(-2.2f, 0.45f, 8.35f + recule), new Vector3(2.2f, 0.9f, 0.8f), MateriauExistant("EtalBlanc", new Color(0.88f, 0.88f, 0.86f)));
+            var dessusTable = Vide("Dessus de la table d'emballage", racine, new Vector3(-2.2f, 0.9f, 8.35f + recule));
             Lier(vitrine, "tableEmballage", dessusTable);
-            Lier(vitrine, "placeEmballer", Place("Où il emballe", new Vector3(-2.2f, 0.12f, 7.45f), Vector3.forward));
+            Lier(vitrine, "placeEmballer", Place("Où il emballe", new Vector3(-2.2f, 0.12f, 7.45f + recule), Vector3.forward));
             var clients = ClientsDeLaBoutique();
             Regler(vitrine, "modelesClients", p => { p.arraySize = clients.Length; for (int i = 0; i < clients.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = clients[i]; });
             // sa réserve : une palette au fond à droite, où il range les caisses de l'abattoir (2026-12-21)
-            Bloc(PrimitiveType.Cube, "Palette de la réserve", racine, new Vector3(3.1f, 0.16f, 8.4f), new Vector3(1.3f, 0.08f, 0.6f), m.boisSombre, false);
-            Lier(vitrine, "reserve", PileDeCaisses("Réserve", racine, new Vector3(3.1f, 0.2f, 8.4f), Quaternion.Euler(0f, 180f, 0f), 2));
+            Bloc(PrimitiveType.Cube, "Palette de la réserve", racine, new Vector3(3.1f, 0.16f, 8.4f + recule), new Vector3(1.3f, 0.08f, 0.6f), m.boisSombre, false);
+            Lier(vitrine, "reserve", PileDeCaisses("Réserve", racine, new Vector3(3.1f, 0.2f, 8.4f + recule), Quaternion.Euler(0f, 180f, 0f), 2));
             Regler(vitrine.GetComponentInChildren<PileCaisses>(), "parMarque", p => p.boolValue = true);
             Lier(vitrine, "viande", MateriauExistant("ViandeEtal", new Color(0.62f, 0.16f, 0.14f)));
             Lier(vitrine, "etiquetteJoueur", MateriauExistant("EtiquetteJoueur", new Color(0.16f, 0.36f, 0.72f)));
             Lier(vitrine, "etiquetteHill", MateriauExistant("EtiquetteHill", new Color(0.5f, 0.12f, 0.1f)));
             Lier(vitrine, "caisse", MateriauExistant("CaisseViande", new Color(0.5f, 0.36f, 0.22f)));
+            return vitrine;
         }
 
         // ───── Le boucher et son dialogue ─────
@@ -718,7 +725,7 @@ namespace Ranch.Editeur
                 EditorGUILayout.LabelField(explication, EditorStyles.wordWrappedMiniLabel);
             }
             EditorGUILayout.Space(4f);
-            EditorGUILayout.LabelField("COMBIEN DE CAISSES ARRIVENT CHEZ SAM", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("COMBIEN DE CAISSES LE CAMION LIVRE", EditorStyles.boldLabel);
             Caisses = EditorGUILayout.IntSlider(Caisses, 0, 12);
             EditorGUILayout.LabelField(Caisses == 0 ? "Le vrai compte du jeu : une caisse pour 2 bêtes." : (Caisses < 3 ? "Portées à la main, une par une" : "Sur le transpalette, tout d'un coup") + $" : {Caisses * VitrineBoucherie.BarquettesParCaisse} barquettes.", EditorStyles.wordWrappedMiniLabel);
             EditorGUILayout.BeginHorizontal();
@@ -727,6 +734,9 @@ namespace Ranch.Editeur
             EditorGUILayout.EndHorizontal();
             Bouton("SAM ME FAIT UNE COMMANDE", "commande", "Il te demande des vaches, des taureaux ou les deux, selon ton troupeau. Négocie, puis livre à l'abattoir.");
             Commandes();
+            Bouton("LA PREMIÈRE FOIS AU SUPERMARCHÉ", "premierefois", "Tu es devant chez lui : parle au gérant. Les Hill lui imposent 4 bêtes, il lui en manque 6 ; tu les livres, il te les paye, et ensuite il négocie.");
+            Bouton("LE SUPERMARCHÉ ME FAIT UNE COMMANDE", "supermarche", "Son problème est déjà réglé. 10 bêtes au moins, 3 jours : la moitié de ton troupeau d'habitude, les trois quarts pour une promotion. En jeu, un bouton par commande apparaît juste au-dessus.");
+            Bouton("SEULEMENT LE CAMION, AU SUPERMARCHÉ", "camionsuper", "Tu es devant le supermarché : le camion de l'abattoir arrive avec le nombre de caisses choisi au-dessus.");
             Bouton("LIVRER 4 BÊTES POUR SAM", "decharger", "Tout, du début à la fin : tu décharges à l'abattoir, tu retournes te faire payer par Sam, le camion lui livre les caisses, il remplit sa vitrine.");
             Bouton("LA PREMIÈRE BÊTE DE SAM", "premiere", "Celle de 500 kg de son problème : l'abattoir la prend, le camion lui en livre une caisse, il la goûte, puis il négocie.");
             // (en pleine partie : une livraison de plus, sans repartir de zéro)
@@ -754,7 +764,7 @@ namespace Ranch.Editeur
             var essai = Application.isPlaying ? EssaiNegociation.Instance : null;
             if (!essai || !essai.Abattoir) return;
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField("SA FIDÉLITÉ : elle décide de tes places dans la vitrine (2, 4, 6 ou 12)", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("SA FIDÉLITÉ : elle décide de tes places dans sa vitrine", EditorStyles.boldLabel);
             EditorGUILayout.BeginHorizontal();
             for (int i = 0; i < NegociationCommercant.NomsNiveaux.Length; i++)
                 if (GUILayout.Button(NegociationCommercant.NomsNiveaux[i], GUILayout.Height(26f))) essai.Commercant.EssaiNiveau(i);
@@ -764,7 +774,7 @@ namespace Ranch.Editeur
             {
                 EditorGUILayout.LabelField($"Vitrine : {vitrine.DuJoueur} à toi (sur {vitrine.TaPart} places), {vitrine.DesHill} des Hill (sur {vitrine.Capacite - vitrine.TaPart})");
                 EditorGUILayout.LabelField($"Réserve : {vitrine.EnReserve(VitrineBoucherie.Origine.Joueur)} barquettes à toi, {vitrine.EnReserve(VitrineBoucherie.Origine.Hill)} des Hill  (1 caisse = {VitrineBoucherie.BarquettesParCaisse} barquettes)");
-                if (vitrine.TaPart >= vitrine.Capacite) EditorGUILayout.LabelField("Les Hill ne livrent plus ici : Sam est à toi.", EditorStyles.boldLabel);
+                if (vitrine.TaPart >= vitrine.Capacite) EditorGUILayout.LabelField("Les Hill ne livrent plus ici : il est à toi.", EditorStyles.boldLabel);
                 else if (vitrine.ProchaineHill > 0f)
                 {
                     int jourHill = Mathf.FloorToInt(vitrine.ProchaineHill / 24f);
@@ -790,7 +800,11 @@ namespace Ranch.Editeur
             var essai = Application.isPlaying ? EssaiNegociation.Instance : null;
             var c = essai ? essai.Commercant : null;
             if (!c || !c.Commandes) return;
-            EditorGUILayout.LabelField("Une commande précise (l'écran s'ouvre)" + (c.Commandes.Derniere != null ? $" ; la dernière : {c.Commandes.Derniere.nom}, {c.Commandes.DerniereSorte}" : ""), EditorStyles.boldLabel);
+            EditorGUILayout.BeginHorizontal();
+            foreach (var autre in essai.Commercants)
+                using (new EditorGUI.DisabledScope(autre == c)) if (autre && GUILayout.Button($"Aller voir : {autre.Nom}", GUILayout.Height(26f))) essai.AllerVoir(autre);
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.LabelField($"{c.Nom} : une commande précise (l'écran s'ouvre)" + (c.Commandes.Derniere != null ? $" ; la dernière : {c.Commandes.Derniere.nom}, {c.Commandes.DerniereSorte}" : ""), EditorStyles.boldLabel);
             for (int i = 0; i < c.Commandes.Toutes.Count; i++)
             {
                 if (i % 2 == 0) EditorGUILayout.BeginHorizontal();
@@ -803,11 +817,12 @@ namespace Ranch.Editeur
             if (GUILayout.Button("+2 taureaux de 625 kg et plus")) essai.AjouterTaureaux(2);
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("Il est 22 h : Sam ferme")) essai.EssaiHeure(22.02f);
-            if (GUILayout.Button("Il est 10 h : Sam est ouvert")) essai.EssaiHeure(10f);
+            if (GUILayout.Button("Il est 22 h : ils ferment")) essai.EssaiHeure(22.02f);
+            if (GUILayout.Button("Il est 10 h : ils sont ouverts")) essai.EssaiHeure(10f);
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.BeginHorizontal();
             using (new EditorGUI.DisabledScope(c.ALivrer == null || !essai.Remorque)) if (GUILayout.Button("Mettre sa commande dans ma remorque")) essai.RemplirRemorque();
+            using (new EditorGUI.DisabledScope(c.ALivrer == null || c.ALivrer.recue)) if (GUILayout.Button("Un voyage : camion de 12 plein, à l'abattoir")) essai.EssaiVoyage();
             using (new EditorGUI.DisabledScope(c.ALivrer == null)) if (GUILayout.Button("Louper le délai")) c.EssaiFinirLeDelai();
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.Space(4f);
@@ -988,7 +1003,7 @@ namespace Ranch.Editeur
             }
             else if (n != null && n.Contrat && n.Fin == Negociation.Issue.Accord) EditorGUILayout.LabelField("CONTRAT : il a signé, il attend ta signature (retourne lui parler).", EditorStyles.boldLabel);
             else EditorGUILayout.LabelField("Il attend que tu viennes négocier.");
-            EditorGUILayout.LabelField($"Tes bêtes prêtes (adultes, {c.PoidsDemande:0} kg ou plus) : {c.Pretes(0)} demain, {c.Pretes(1)} dans {c.Jours(1)} jours, {c.Pretes(2)} dans {c.Jours(2)} jours   ·   {Argent.Solde} $");
+            EditorGUILayout.LabelField($"Tes bêtes prêtes (adultes, {c.PoidsDemande:0} kg ou plus) : {c.Pretes(0)} demain, {c.Pretes(1)} dans {c.Jours(1)} jours   ·   {Argent.Solde} $");
 
             EditorGUILayout.Space();
             if (c.Contrat != null) EditorGUILayout.LabelField($"SOUS CONTRAT : {c.Contrat.parSemaine} bêtes par semaine à {c.Contrat.prix} $, en {c.Contrat.livraisons} livraison(s) ; {c.Contrat.faites} faite(s)" + (c.AttendUneReponse ? " ; IL ATTEND TA RÉPONSE AU TÉLÉPHONE" : ""), EditorStyles.boldLabel);

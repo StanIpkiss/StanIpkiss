@@ -39,9 +39,20 @@ namespace Ranch
         {
             if (Accepte || Regle) return;
             Accepte = true;
-            NegociationCommercant.Noter($"PROBLÈME de {Commercant.Nom} accepté : {TexteObjectif}");
+            NegociationCommercant.Noter($"PROBLÈME de {Commercant.Nom} accepté{(TexteObjectif.Length > 0 ? " : " + TexteObjectif : "")}");
             SuivreObjectif();
+            ALAcceptation();
         }
+
+        // Un problème qui se règle par une vente (ProblemeNombreImpose) : la promettre ; payée, c'est réglé ; loupée, il en reparle.
+        protected virtual void ALAcceptation() { }
+        protected void ReglerParLaVente()
+        {
+            if (Regle) return;
+            Regle = true;
+            NegociationCommercant.Noter($"PROBLÈME RÉGLÉ : {Commercant.Nom} accepte de négocier");
+        }
+        protected void Reprendre() => Accepte = false;
 
         public void Regler()
         {
@@ -56,6 +67,7 @@ namespace Ranch
         {
             if (!Accepte || Regle) return;
             string texte = TexteObjectif;
+            if (texte.Length == 0) return;   // (la vente a le sien)
             if (texte != objectif) Objectifs.Ajouter(CleObjectif, objectif = texte);
             Objectifs.Placer(CleObjectif, LieuObjectif);
         }

@@ -169,11 +169,12 @@ namespace Ranch
             NegociationCommercant.Noter("essai : ton pick-up est garé sur la route du camion, en (20;13)");
         }
 
-        public void EssaiCamion(bool direct = false)
+        // « chez » : 0 Sam, 1 le supermarché.
+        public void EssaiCamion(bool direct = false, int chez = 0)
         {
             if (!abattoir) { Debug.LogWarning("Ranch : pas d'abattoir dans cette scène."); return; }
-            if (commercants.Length > 0) Choisir(commercants[0]);
-            PlacerJohn(new Vector3(-3.4f, 0.2f, 18.2f), new Vector3(1f, 0f, -0.2f));
+            if (chez < commercants.Length) Choisir(commercants[chez]);
+            PlacerJohn(new Vector3(placeJoueur.x - 3.4f, 0.2f, 18.2f), new Vector3(1f, 0f, -0.2f));
             if (commercant.Niveau < 1) commercant.EssaiNiveau(1);   // (la fidélité choisie dans la fenêtre reste)
             abattoir.EssaiCamion(commercant, 4, false, direct);
             NegociationCommercant.Noter($"===== ESSAI DU CAMION : {(direct ? "déjà garé" : "une tournée")} chez {commercant.Nom} =====");
@@ -247,17 +248,29 @@ namespace Ranch
             var remorque = Remorque;
             if (!remorque) return;
             var commande = commercant.ALivrer;
-            int n = 0, vaches = commande != null ? commande.offre.Vaches : 0, taureaux = commande != null ? commande.offre.taureaux : 0;
+            int n = 0, reste = commande != null ? commande.offre.nombre - commercant.Prises : int.MaxValue, vaches = commande != null ? commande.offre.Vaches : 0, taureaux = commande != null ? commande.offre.taureaux : 0;
             var betes = new List<Bovin>(Bovin.Toutes);
             betes.Sort((a, b) => a.Poids.CompareTo(b.Poids));
             foreach (var b in betes)
             {
                 if (!b || !b.AuJoueur || !b.EstAdulte || (commande != null ? !commande.Veut(b) : b.Poids < commercant.PoidsMin) || EssaiVenteBetes.Ou(b) != "au pâturage") continue;
                 if (commande != null && commande.offre.sexes && (b.SexeBete == Bovin.Sexe.Taureau ? taureaux-- : vaches--) <= 0) continue;   // (juste ce qu'il a commandé)
-                if (!remorque.ChargerParPnj(b)) break;
+                if (n >= reste || !remorque.ChargerParPnj(b)) break;
                 n++;
             }
             NegociationCommercant.Noter($"essai : {n} bête(s) mises d'un coup dans la remorque ({remorque.NombreBetes} / {remorque.PlacesBetes})");
+        }
+
+        // UN VOYAGE pour une grosse commande : le camion de 12 places, rempli de ce qu'il reste à livrer, dans l'allée de l'abattoir ; reste à reculer et décharger.
+        public void EssaiVoyage()
+        {
+            var mains = Joueur.Actuel ? Joueur.Actuel.GetComponentInChildren<Mains>() : null;
+            Remorque grande = null;
+            foreach (var r in remorques) if (r && r.Camion) grande = r;
+            if (!mains || mains.Vehicule || !grande) { Debug.LogWarning("Ranch : descends du véhicule pour cet essai (il faut aussi le camion à bêtes)."); return; }
+            ChangerRemorque(grande);
+            RemplirRemorque();
+            AllerAuQuai(17f);
         }
 
         // (2026-12-18) Le van de 4 places accroché au pick-up, porte ouverte, John 6 m derrière, et 4 de tes bêtes adultes qui le suivent.
@@ -705,8 +718,9 @@ namespace Ranch
         }
 
         // (2026-12-21) SA COMMANDE tout de suite, l'écran ouvert : une précise (CommandesCommercant), ou −1 comme en jeu.
-        public void EssaiCommande(int laquelle)
+        public void EssaiCommande(int laquelle, int chez = -1)
         {
+            if (chez >= 0 && chez < commercants.Length) Choisir(commercants[chez]);
             var mains = FindAnyObjectByType<Mains>();
             if (!mains || mains.Vehicule || mains.MiniJeuEnCours || DialoguePnj.UnDialogueEnCours || !commercant.Commandes)
             {

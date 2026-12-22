@@ -19,8 +19,14 @@ namespace Ranch
         [YarnCommand("probleme_regler"), ActionDialogue("Régler son problème : il accepte de négocier (pas d'argent)", Categorie = "Commerce", Possible = "probleme_fait")]
         public static void Regler() { if (P) P.Regler(); }
 
-        [YarnFunction("probleme_mot_demande"), MotDialogue("ProblemeDemande", "problème du commerçant : le chiffre qu'il demande (les kilos de la bête)")]
+        [YarnFunction("probleme_mot_demande"), MotDialogue("ProblemeDemande", "problème du commerçant : le chiffre qu'il demande (les kilos de la bête, ou le nombre de bêtes)")]
         public static int MotDemande() => P ? P.Demande : 0;
+
+        [YarnFunction("probleme_mot_hill"), MotDialogue("ProblemeHill", "problème du supermarché : les bêtes que les Hill lui livrent")]
+        public static int MotHill() => P is ProblemeNombreImpose n ? n.DesHill : 0;
+
+        [YarnFunction("probleme_mot_prix"), MotDialogue("ProblemePrix", "problème du supermarché : ce qu'il paye par bête")]
+        public static string MotPrix() => P is ProblemeNombreImpose n ? Negociation.Dollars(n.Prix) : "";
 
         [YarnFunction("probleme_mot_manque"), MotDialogue("ProblemeManque", "problème du commerçant : ce qu'il manque (les kilos)")]
         public static int MotManque() => P ? P.Manque : 0;

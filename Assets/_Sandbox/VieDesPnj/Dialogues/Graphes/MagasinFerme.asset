@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f0933807fc9d24ca4b14c5120d0595, type: 3}
+  m_Name: MagasinFerme
+  m_EditorClassIdentifier: 
+  groupes: []
+  missions: []
+  titre: MagasinFerme
+  personnage: {fileID: 0}
+  nomListe: "Le commer\xE7ant est ferm\xE9"
+  aideListe: "Le joueur vient lui parler apr\xE8s l'heure : il dit qu'il est ferm\xE9,
+    et \xE0 quelle heure il ouvre."
+  rubriqueListe: Autres
+  cartes:
+  - id: c1
+    type: 1
+    position: {x: 240, y: 200}
+    qui: {fileID: 0}
+    texte: "C'est ferm\xE9. Reviens \xE0 partir de @HeureOuverture."
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c2
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c2
+    type: 2
+    position: {x: 620, y: 280}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: 
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  - id: c3
+    type: 0
+    position: {x: 40, y: 200}
+    qui: {fileID: 0}
+    texte: 
+    auto: 0
+    duree: 0
+    selon: 
+    groupe: 
+    appel: 
+    suivante: c1
+    choix: []
+    sinon: 
+    lignes: []
+    menu: 0
+    choixDirects: 0
+  projet: {fileID: 7545569452688597077, guid: ec24b7fe37f3a5549813b2c3b98c314f, type: 3}
+  prochainId: 4

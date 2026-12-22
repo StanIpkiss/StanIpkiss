@@ -306,10 +306,20 @@ namespace Ranch
             if (h < heuresHill.x) { PrevoirLesHill(Temps.JourActuel); return; }
             if (h > heuresHill.y + 2f) { PrevoirLesHill(Temps.JourActuel + 1); return; }
             // (jamais pendant que le joueur est au quai, ou que ses bêtes y attendent)
-            if (livraisonHill.EnCours || (livraisonHill.Quai && livraisonHill.Quai.EnApproche) || (commercant.ALivrer != null && commercant.Comptees > 0)) return;
+            if (livraisonHill.EnCours || (livraisonHill.Quai && livraisonHill.Quai.EnApproche) || LivraisonHill.EnRouteVers(commercant.Enclos) || BetesQuiAttendent) return;
             if (Caisses(Origine.Hill) >= 4) NegociationCommercant.Noter($"{commercant.Nom} a encore {Caisses(Origine.Hill)} caisses des Hill : ils sautent leur tour");
             else if (!livraisonHill.Lancer(BetesHill)) return;
             PrevoirLesHill(Temps.JourActuel + joursEntreLivraisonsHill);
+        }
+
+        // Des bêtes du joueur attendent dans l'enclos que le compte y soit (pour lui, ou pour un autre client du même abattoir).
+        bool BetesQuiAttendent
+        {
+            get
+            {
+                foreach (var c in NegociationCommercant.Tous) if (c && c.ALivrer != null && !c.ALivrer.recue && c.Comptees > 0 && c.Enclos == commercant.Enclos) return true;
+                return false;
+            }
         }
 
         // Leurs caisses arrivent et tes places sont vides : rien de toi derrière, aucune vente promise, pas de contrat. Sam y met les barquettes qu'ils ont en trop.

@@ -1,7 +1,7 @@
 # Le grand abattoir
 
-Relu le 2026-12-21 (la chaîne à la main essayée en jeu avec la première bête de Sam : « franchement, là c'est pas mal » ; les deux mains et le
-transpalette essayés : « c'est nickel » ; le transpalette de Sam et l'essai « directement chez Sam » : « ça fonctionne bien »). PROTOTYPE, dans la scène d'essai de la négociation, Sam Miller seul. Rien n'est sauvé
+Relu le 2026-12-22 (la chaîne à la main essayée en jeu avec la première bête de Sam : « franchement, là c'est pas mal » ; les deux mains et le
+transpalette essayés : « c'est nickel » ; le transpalette de Sam et l'essai « directement chez Sam » : « ça fonctionne bien »). PROTOTYPE, dans la scène d'essai de la négociation : Sam Miller, et le supermarché (2026-12-21, codé, pas vu en jeu : enclos de 26 × 12 m pour 36 bêtes, tournée à l'est avec demi-tour, son transpalette, un rayon de 20 places partagé avec les Hill, qui le livrent aussi). Rien n'est sauvé
 (comme la négociation).
 
 Benjamin (2026-12-21) : « pour négocier on va voir les commerçants, et le point de livraison se fait à l'abattoir, ensuite l'abattoir livre aux
@@ -56,14 +56,14 @@ Le camion roule avec `PiloteTrajet` : il freine devant quelqu'un et contourne un
 
 ## Réglages (objet « Grand abattoir » de la scène)
 
-`betesParCaisse` (2 bêtes pour une caisse), `caissesMax` (12), `caissesTranspalette` (3), `secondesDecoupe` (4 s après la dernière bête entrée), `vitesseCamion` (8 m/s).
+`betesParCaisse` (2 bêtes pour une caisse), `caissesMax` (18 dans la scène), `caissesTranspalette` (3), `secondesDecoupe` (4 s après la dernière bête entrée), `vitesseCamion` (8 m/s).
 
 ## Essayer
 
-« Ranch > Outils et debug » > **Livrer à l'abattoir** : le nombre de caisses (0 : le vrai compte) et cinq boutons (4 bêtes pour Sam, sa première bête, le camion déjà garé chez Sam, seulement le camion, les Hill) et l'état de
+« Ranch > Outils et debug » > **Livrer à l'abattoir** : le nombre de caisses (0 : le vrai compte) (réglé à 8 par défaut : mettre « Vrai compte » pour juger une vraie commande), puis un bouton par essai : une commande de Sam ; la première fois au supermarché, une commande du supermarché, seulement le camion au supermarché ; 4 bêtes pour Sam, sa première bête, le camion déjà garé chez Sam, seulement le camion ; les Hill (seuls, en même temps que moi, quai bloqué) ; et l'état de
 chacun en direct ; en jeu : sa fidélité (tes places), « Les clients ont acheté 4 barquettes ». Journal : `Logs/Tests/negociation_boucherie.txt`, lignes « ABATTOIR ». Générateurs : `SceneEssaiAbattoir.cs`, `ConstructeurCamionViande.cs`.
 
 ## Pas fait
 
 - L'employé du joueur qui livre tout seul : décidé, après l'essai de ce qui précède.
-- Personne au comptoir de l'abattoir. Le supermarché reçoit encore ses bêtes chez lui.
+- Personne au comptoir de l'abattoir. 

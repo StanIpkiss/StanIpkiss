@@ -1,0 +1,53 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/SupermarcheProbleme.asset ».
+title: SupermarcheProbleme
+---
+<<oublier_cartes>>
+<<jump SupermarcheProbleme__normal>>
+===
+title: SupermarcheProbleme__normal
+---
+<<jump SupermarcheProbleme_c1>>
+===
+title: SupermarcheProbleme_c1
+---
+<<retenir_carte "SupermarcheProbleme_c1">>
+PNJ: Salut. Qu'est-ce que je peux faire pour toi ?
+-> J'ai des bêtes à vendre.
+    <<jump SupermarcheProbleme_c2>>
+-> Comment vont les affaires ?
+    <<jump SupermarcheProbleme_c2>>
+-> Au revoir.
+    <<jump SupermarcheProbleme_c5>>
+===
+title: SupermarcheProbleme_c2
+---
+<<retenir_carte "SupermarcheProbleme_c2">>
+PNJ: Les Hill me livrent {probleme_mot_hill()} bêtes, pas une de plus. Et si je ne suis pas content, c'est pareil. Mon rayon reste à moitié vide.
+-> Je peux t'en livrer plus.
+    <<jump SupermarcheProbleme_c3>>
+-> Je vois. Au revoir.
+    <<jump SupermarcheProbleme_c5>>
+===
+title: SupermarcheProbleme_c3
+---
+<<retenir_carte "SupermarcheProbleme_c3">>
+PNJ: Il m'en manque {probleme_mot_demande()}, d'au moins 500 kg. Livre-les à l'abattoir dans les trois jours, je te les paye {probleme_mot_prix()} pièce. Après, on pourra négocier.
+-> Tu vas les avoir.
+    <<jump SupermarcheProbleme_c4>>
+-> Non, pas maintenant.
+    <<jump SupermarcheProbleme_c5>>
+===
+title: SupermarcheProbleme_c4
+---
+<<probleme_accepter>>
+<<jump SupermarcheProbleme_c5>>
+===
+title: SupermarcheProbleme_c5
+---
+<<stop>>
+===
+title: SupermarcheProbleme__fin
+---
+<<stop>>
+===

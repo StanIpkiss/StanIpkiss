@@ -7956,7 +7956,7 @@ MonoBehaviour:
     franchise: 2
     plusMax: 400
   regles:
-    delais: 010000000300000007000000
+    delais: 0100000003000000
     moinsSiLentPresse: 150
     moinsSiLent: 40
     betesEnPlusMax: 5

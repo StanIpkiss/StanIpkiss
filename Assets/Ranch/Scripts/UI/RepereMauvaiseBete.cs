@@ -7,7 +7,7 @@ namespace Ranch
 {
     // « UN FEEDBACK SI ON SE TROMPE DE BÊTE » (2026-12-21, Benjamin : « si on emmène une bête qui n'est pas demandée ») : une livraison est promise, et une bête
     // trop légère (ou trop jeune) est emmenée (menée, choisie, dans la remorque) ou posée dans l'enclos : une croix rouge et son poids sur ce qu'il
-    // faut, « 437 / 500 kg », au-dessus d'elle. Une bonne bête : rien. Au lasso, c'est FicheLasso qui le dit.
+    // faut, « 437 kg, min. 500 kg », au-dessus d'elle. Une bonne bête : rien. Au lasso, c'est FicheLasso qui le dit.
     // Ce qui est demandé : NegociationCommercant.Convient. Créé tout seul au premier commerçant (NegociationCommercant).
     public class RepereMauvaiseBete : MonoBehaviour
     {
@@ -76,7 +76,11 @@ namespace Ranch
         }
 
         // (« voulu » à 0 : on ne demande pas de vache, ou pas de taureau, en ce moment)
-        public static string Texte(Bovin b, int voulu) => voulu > 0 ? $"{Mathf.FloorToInt(b.Poids)} / {voulu} kg" : Langue.T(b.SexeBete == Bovin.Sexe.Taureau ? "Taureau" : "Vache");
+        // (2026-12-21, Benjamin : « comment son poids actuel peut être plus grand que son poids maximum ? » : « 512 / 500 kg » se lisait comme une jauge) :
+        // assez lourde, son poids seul ; trop légère, son poids puis, plus petit, le minimum demandé.
+        public static string Texte(Bovin b, int voulu) => voulu > 0
+            ? $"{Mathf.FloorToInt(b.Poids)} kg" + (b.Poids >= voulu ? "" : $"  <size=78%>{string.Format(Langue.T("min. {0} kg"), voulu)}</size>")
+            : Langue.T(b.SexeBete == Bovin.Sexe.Taureau ? "Taureau" : "Vache");
 
         Etiquette Creer()
         {

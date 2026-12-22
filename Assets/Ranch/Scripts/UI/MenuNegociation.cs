@@ -225,7 +225,7 @@ namespace Ranch
 
         int PrixMin => Mathf.Max(10, nego.Demande.prix - 300);
         int PrixMax => nego.Demande.prix + 1000;
-        int BetesMin => nego.Demande.nombre;
+        int BetesMin => nego.BetesMin;
         int BetesMax => nego.Demande.nombre + 6;   // au-delà de ce qu'il revend, il le dit (sans s'agacer)
 
         // ───── Montrer ─────
@@ -295,23 +295,20 @@ namespace Ranch
             prix.moins.interactable = taDemande > PrixMin;
             prix.plus.interactable = taDemande < PrixMax;
 
-            // on ne promet que les bêtes qu'on aura, pour le jour choisi (une commande ambitieuse : on peut promettre celle qui manque, en orange)
+            // celles qu'on aura le jour choisi ; pas assez : en rouge, mais on peut promettre quand même (2026-12-21, Benjamin : « c'est au joueur de voir », chez tous)
             float minutes = commercant.MinutesPour(tonJour);
-            bool assez = commercant.AuraDeQuoi(ta, nego.ManquePermis);
             void Pretes(Ligne l, int n, int voulues)
             {
                 l.asTu.text = n.ToString();
-                l.asTu.color = n >= voulues ? VertFonce : assez ? OrangeFonce : RougeFonce;
+                l.asTu.color = n >= voulues ? VertFonce : RougeFonce;
             }
             int Taureaux() => commercant.PretesDe(Bovin.Sexe.Taureau, minutes, ta.poidsTaureau);
             if (!ta.sexes) Pretes(premiere, commercant.Pretes(tonJour), ta.nombre);
             else if (nego.QueDesTaureaux) Pretes(premiere, Taureaux(), ta.nombre);
             else Pretes(premiere, commercant.PretesDe(Bovin.Sexe.Vache, minutes, ta.poids), ta.Vaches);
             if (nego.Melange) Pretes(seconde, Taureaux(), ta.taureaux);
-            boutonDemander.interactable = assez;
-            boutonAccepter.interactable = commercant.AuraDeQuoi(sa, nego.ManquePermis);
         }
-        static readonly Color VertFonce = new Color(0.27f, 0.45f, 0.14f), OrangeFonce = new Color(0.72f, 0.4f, 0.05f), RougeFonce = new Color(0.56f, 0.17f, 0.16f);
+        static readonly Color VertFonce = new Color(0.27f, 0.45f, 0.14f), RougeFonce = new Color(0.56f, 0.17f, 0.16f);
 
         void Dire(string texte)
         {

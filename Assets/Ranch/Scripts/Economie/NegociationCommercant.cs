@@ -153,9 +153,17 @@ namespace Ranch
             return Mathf.Max(0, n - (sexe == Bovin.Sexe.Vache ? PromisesAilleurs(poids) : 0));
         }
 
-        // Le joueur aura-t-il ce qu'il promet, à cette date (à « manque » bêtes près) ?
-        public bool AuraDeQuoi(Negociation.Offre o, int manque) => !o.sexes ? Pretes(o.delai) >= o.nombre
-            : Mathf.Max(0, o.Vaches - PretesDe(Bovin.Sexe.Vache, MinutesPour(o.delai), o.poids)) + Mathf.Max(0, o.taureaux - PretesDe(Bovin.Sexe.Taureau, MinutesPour(o.delai), o.poidsTaureau)) <= manque;
+        // Toutes ses bêtes, les jeunes et les légères comprises, sans celles promises à un autre (la taille d'une commande en gros).
+        public int Troupeau
+        {
+            get
+            {
+                int n = 0;
+                foreach (var b in Bovin.Toutes) if (AuJoueur(b)) n++;
+                foreach (var autre in tous) if (autre && autre != this && autre.ALivrer != null && !autre.ALivrer.recue) n -= autre.ALivrer.offre.nombre;
+                return Mathf.Max(0, n);
+            }
+        }
 
         CommandesCommercant commandes;
         public CommandesCommercant Commandes => commandes ? commandes : commandes = GetComponent<CommandesCommercant>();
@@ -376,10 +384,13 @@ namespace Ranch
                 parole = CommandesCommercant.Parole(demande, accroche);
                 mini = demande.Vaches > 0 ? demande.poids : demande.poidsTaureau;
             }
+            else if (Commandes) { accroche = sienne; mini = demande.poids; }
+            int betesMin = Commandes ? Commandes.Minimum : 0;
             EnCours = demandes[0] = new Negociation(regles, h, Negociation.Besoin.Prix, demande, 0, n >= 2, accroche, mini, false, false,
-                demande.prix + h.plusMax + urgence * plusParCranVide, urgence >= 2, parole, manque);
+                demande.prix + h.plusMax + urgence * plusParCranVide, urgence >= 2, parole, betesMin);
             if (demande.sexes) Noter($"commande « {Commandes.Derniere.nom} », {Commandes.DerniereSorte} : prêtes maintenant {PretesDe(Bovin.Sexe.Vache, 0f, demande.poids)} vaches et {PretesDe(Bovin.Sexe.Taureau, 0f, demande.poidsTaureau)} taureaux, "
-                + $"à la livraison {PretesDe(Bovin.Sexe.Vache, MinutesPour(demande.delai), demande.poids)} et {PretesDe(Bovin.Sexe.Taureau, MinutesPour(demande.delai), demande.poidsTaureau)}{(manque > 0 ? $", il peut en promettre {manque} qu'il n'a pas" : "")}");
+                + $"à la livraison {PretesDe(Bovin.Sexe.Vache, MinutesPour(demande.delai), demande.poids)} et {PretesDe(Bovin.Sexe.Taureau, MinutesPour(demande.delai), demande.poidsTaureau)}{(manque > 0 ? $", il en manquera {manque}" : "")}");
+            else if (Commandes) Noter($"commande « {Commandes.Derniere.nom} » : {demande.nombre} bêtes ({betesMin} au moins) pour un troupeau de {Troupeau}, prêtes à la livraison {Pretes(demande.delai, mini)}");
             DevaitLivrer = false;
             DemandeFaite?.Invoke(this);
             Noter($"NOUVELLE DEMANDE ({NomsNiveaux[n]}, vitrine {(v ? v.Stock + "/" + v.Capacite : "?")}, urgence {urgence}) : {EnCours.Resume}");
@@ -438,6 +449,20 @@ namespace Ranch
             if (n.Fin != Negociation.Issue.Accord && n.Fin != Negociation.Issue.PrixDeDepart) return;
             ALivrer = new Vente { offre = n.Conclu, poidsMin = Mathf.Max(n.PoidsMin, n.Conclu.poids) /* le poids promis */, gain = Mathf.Max(0f, DernierGain), echeance = Echeance(n.Conclu.delai) };
             Noter($"ACCORD : {(n.Conclu.sexes ? CommandesCommercant.Betes(n.Conclu, true) : $"{n.Conclu.nombre} bêtes d'au moins {ALivrer.poidsMin:0} kg")} à {n.Conclu.prix} $ ({n.Conclu.Total} $), à livrer avant {Quand(ALivrer.echeance)} ({MinutesRestantes:0.0} min à jouer ; il est {Temps.FormatHeure(Temps.Maintenant % 24f)})");
+            VenteConclue?.Invoke(this);
+        }
+
+        // Son prix de base, sans négocier.
+        public int PrixHabituel => Au(offreDeDepart, Niveau);
+
+        // Une vente promise sans négocier (son problème : ProblemeNombreImpose), au 2e délai (3 jours).
+        public void Promettre(int nombre, int prix)
+        {
+            if (ALivrer != null) return;
+            int delai = Mathf.Min(1, regles.delais.Length - 1);
+            ALivrer = new Vente { offre = new Negociation.Offre { prix = prix, nombre = nombre, delai = delai, poids = Mathf.RoundToInt(poidsMin) }, poidsMin = poidsMin, echeance = Echeance(delai) };
+            DevaitLivrer = false;
+            Noter($"PROMIS sans négocier : {nombre} bêtes d'au moins {poidsMin:0} kg à {prix} $ ({ALivrer.offre.Total} $), avant {Quand(ALivrer.echeance)}");
             VenteConclue?.Invoke(this);
         }
 

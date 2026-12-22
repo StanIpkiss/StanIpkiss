@@ -2,6 +2,14 @@
 
 Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un point validé en jeu sort, tâche finie = liste vidée.
 
+## Le supermarché (2026-12-21) : « est-ce qu'on pourrait pas coder le supermarché ? »
+
+1. trois commandes : la moitié du troupeau (10 au moins), promotion les trois quarts (14 au moins, +100 $), rayon vide (10, +150 $) : codé, à essayer
+2. 3 jours pour livrer, « on verra » ; les 7 jours retirés, chez Sam aussi ; sa commande « pour demain » reste : codé, à essayer
+3. « on fait pareil partout pour les boutons » : promettre même sans les bêtes : codé, à essayer
+4. livrer à l'abattoir, palettes, rayon partagé avec les Hill : codé, à essayer
+5. son problème : les Hill lui imposent 4 bêtes, tu livres les 6 qui manquent, « payé au prix normal » : accepté en jeu, la livraison des 6 bêtes pas encore jouée
+
 ## Ce que demande le commerçant (2026-12-21), Sam seul : les 7 points codés, à essayer
 
 1. « un nombre de taureaux et un nombre de vaches »
@@ -14,18 +22,11 @@ Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un po
 8. l'écran de négociation : « c'est vraiment pas lisible, il y en a partout » : refait en tableau, à revoir
 9. « checker combien de bêtes on avait », et « dans la mission, on voyait sur combien de bêtes le joueur a pris » : codé, à essayer
 10. après l'heure, « je pouvais plus interagir avec le commerçant… il faut un feedback » : codé, à essayer
-11. « mettre à jour tous les commerçants possibles, chaque mission pour chaque commerçant, leurs spécificités » : à voir ensemble
+11. « mettre à jour tous les commerçants possibles, chaque mission pour chaque commerçant, leurs spécificités » : on garde les cinq, le supermarché d'abord ; « on va rien coder », se mettre d'accord sur un tableau
 
 ## La bête au lasso ne se laisse pas faire (2026-12-21) : « franchement incroyable ! »
 
-1. « attention au décalage des pattes, qu'on voie qu'elle se déplace réellement et non qu'elle bouge dans le vide » : « un peu mieux », « vraiment pas mal dans l'ensemble »
-2. « elle se cabre et les pattes arrière se déplacent, en vrai c'est pas possible… faut que ça soit cohérent » : codé, à essayer
-
-## Des conducteurs plus intelligents (2026-12-21) : « je suis content de la boucle », « vraiment pas mal » ; les Hill qui se garent : « vraiment pas mal, j'aime bien »
-
-1. « j'étais garé et ils ont foncé sur moi » (le camion de l'abattoir)
-2. « elle peut dévier sa trajectoire » : contourner au lieu de se confronter
-3. « elle va pas venir à chaque fois et se confronter »
+1. « elle se cabre et les pattes arrière se déplacent, en vrai c'est pas possible… faut que ça soit cohérent » : codé, à essayer
 
 ## Quand on bloque quelqu'un, il s'énerve (2026-12-21) : « merci c'est niquel »
 
