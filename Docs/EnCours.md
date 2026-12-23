@@ -2,22 +2,20 @@
 
 Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un point validé en jeu sort, tâche finie = liste vidée.
 
-## L'abattoir : pour quel commerçant est le lot (2026-12-22), codé, à essayer
+## Le pâturage à la clôture : VALIDÉ en jeu le 2026-12-23 (« tout marche, tout est nickel »)
 
-1. « attaquer l'abattoir pour dire quel commerçant est le lot » : à l'abattoir, le joueur décharge, puis le dit à l'employé (choisi : « le B »)
-2. « si on a 2 clients à la fois, il faudrait qu'on choisisse à qui on les livre »
-3. en trop ou trop légères : « elles ne rentrent pas dans l'enclos et la personne, elle le dit »
-4. « s'il y a un seul commerçant qui attend… il part tout seul »
+1. au PC, « l'espace vert, ça prend beaucoup de place… est-ce que c'est normal » : 3 m gardés libres devant au lieu de 4 (« ça peut être mieux visuellement ») : fait, à voir ; le devant plus léger que le reste : seulement si 3 m ne suffit pas
+2. stocker le foin, et un achat = 200 pour une botte = 240 : plus tard
+3. après le point 1 : supprimer la scène d'essai et ses boutons
 
-## Le pâturage à la clôture dans le vrai jeu (2026-12-22) : essai et navigation au PC VALIDÉS (« c'est validé »)
+## La pancarte du pâturage (2026-12-23)
 
-1. « on passe le pâturage dans le vrai jeu » : ceux qu'on achète, et ceux des parties d'avant ; codé, à essayer
-2. la sauvegarde : [F5], recharger ; les pâturages collés, l'eau, le foin, les tâches des salariés ; à essayer
-3. « la vraie paille, on peut le mettre dans tout le jeu » : dans tous les râteliers ; à voir dans le vrai jeu
-4. « la botte de foin… que ça soit compris dans le pâturage », « comme le râtelier et l'abreuvoir » : support, botte et fourche compris ; codé, à essayer
-4 bis. remettre une botte : au PC, le stock de foin puis le pâturage : codé, à essayer ; un achat = 200, une botte = 240 : « on verra plus tard »
-4 ter. stocker le foin : « j'ai pas encore réfléchi », plus tard
-5. après : supprimer la scène d'essai et ses boutons
+1. « pas du tout lisible », « on voit le nombre de bêtes… mais on voit pas lesquels c'est », « beaucoup trop de texte, ça fait mal au crâne » : refaite, à essayer
+2. son idée : « tu vas sur la pancarte et après la caméra, elle s'oriente vers le pré et tu vois toutes les bêtes avec leur santé, leur poids » ; son doute : les très grands pâturages ; VALIDÉ le 2026-12-23 (« on peut partir là-dessus ») ; points 1 à 6 codés, à essayer
+3. « vraiment lisible », « quelque chose de joli », « pas des trucs qui se chevauchent »
+4. la caméra s'adapte à la taille du pré ; étiquettes de même taille à l'écran : poids, barre de santé, icône si pleine / malade / pas adulte
+5. la souris sur une bête : entourée, nom, âge, qualité ; en haut « 12 / 18 bêtes » ; [E] entre, [E] sort
+6. l'essai sur le plus grand pâturage avec 18 bêtes
 
 ## La paille du foin (2026-12-22) : prendre, verser, râtelier plein et viseur VALIDÉS en jeu (« c'est niquel, on reste sur ça »)
 
@@ -26,9 +24,6 @@ Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un po
 ## Avant la confrontation (2026-12-22)
 
 3. « les PNJ en général, conduite, marche : un système solide et intelligent, autonome » : camion, Hill, voleurs faits ; à pied, un PNJ planté recalcule son chemin ; voitures de la ville et poursuite pas touchées
-4. « améliorer le pâturage » : « des trucs que j'avais mis au début et que je pense pouvoir changer » : lesquels, à voir avec lui
-5. le foin en BOTTES : VALIDÉ (« je suis grave d'accord, ça serait beaucoup mieux »), pas codé ; comment on les pose et les range : à voir avec lui (« dans l'ordinateur, on la pose, bon, sans plus »)
-5 bis. le pâturage : « toutes ces choses, ça prend de l'espace » (fer, compost…), « je trouve pas ça encore agréable en jeu à faire », « il n'y a pas de cohérence » ; tout accrocher à la clôture : VALIDÉ (« j'aime beaucoup l'idée »), pas codé ; chaque pâturage garde son râtelier et son abreuvoir (partagés : REFUSÉ)
 6. ensuite, la confrontation avec les Hill sur la route (voler les bêtes ou saboter : pas répondu)
 
 ## Ce que demande le commerçant (2026-12-21), Sam seul : les 7 points codés, à essayer

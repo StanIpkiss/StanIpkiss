@@ -444,7 +444,15 @@ namespace Ranch
         {
             public string nom;
             public List<int> terrainsEnAttente = new List<int>();
-            public int terrainsNeufs = 99;   // ceux qui ont encore leur botte et leur fourche (2026-12-22) ; 99 : partie d'avant, tous
+            public int terrainsNeufs = 99;   // (partie d'avant le 2026-12-23 : combien ont encore leur botte et leur fourche ; 99 : tous)
+            public List<bool> neufs = new List<bool>();   // neuf ou non, un par pâturage en attente ; vide : partie d'avant
+            public List<bool> Neufs()
+            {
+                if (neufs != null && neufs.Count == terrainsEnAttente.Count) return neufs;
+                var liste = new List<bool>();
+                for (int i = 0; i < terrainsEnAttente.Count; i++) liste.Add(i < terrainsNeufs);
+                return liste;
+            }
             // Les éléments de départ rangés dans le stock (par leur nom).
             public List<string> elementsEnStock = new List<string>();
             // Les poulaillers achetés pas encore posés (rangs).
@@ -1126,7 +1134,7 @@ namespace Ranch
             {
                 var sauvee = new ProprieteSauvee
                 {
-                    nom = zone.name, terrainsEnAttente = new List<int>(zone.TerrainsEnAttente), terrainsNeufs = zone.TerrainsNeufs,
+                    nom = zone.name, terrainsEnAttente = new List<int>(zone.TerrainsEnAttente), neufs = new List<bool>(zone.TerrainsNeufs),
                     poulaillersEnAttente = new List<int>(zone.PoulaillersEnAttente),
                     betesEnAttente = new List<ZoneRanch.BeteEnStock>(zone.BetesEnAttente),
                     chevauxEnAttente = new List<ZoneRanch.ChevalEnStock>(zone.ChevauxEnAttente),
@@ -1336,9 +1344,9 @@ namespace Ranch
             {
                 if (sauvee == null || string.IsNullOrEmpty(sauvee.nom)) continue;
                 if (!parNom.TryGetValue(sauvee.nom, out var reunie))
-                    parNom[sauvee.nom] = reunie = new ProprieteSauvee { nom = sauvee.nom, terrainsNeufs = 0 };
+                    parNom[sauvee.nom] = reunie = new ProprieteSauvee { nom = sauvee.nom };
+                reunie.neufs.AddRange(sauvee.Neufs());
                 reunie.terrainsEnAttente.AddRange(sauvee.terrainsEnAttente);
-                reunie.terrainsNeufs += Mathf.Min(sauvee.terrainsNeufs, sauvee.terrainsEnAttente.Count);
                 reunie.poulaillersEnAttente.AddRange(sauvee.poulaillersEnAttente);
                 reunie.batimentsEnAttente.AddRange(BatimentsEnAttente(sauvee));
                 if (sauvee.betesEnAttente != null) reunie.betesEnAttente.AddRange(sauvee.betesEnAttente);
@@ -1354,7 +1362,7 @@ namespace Ranch
                 foreach (var autre in ZoneRanch.Toutes)
                     if (autre && autre != zone && autre.name == sauvee.nom)
                     {
-                        autre.RestaurerTerrains(System.Array.Empty<int>(), 0);
+                        autre.RestaurerTerrains(System.Array.Empty<int>(), System.Array.Empty<bool>());
                         if (partie.poulesSauvees) autre.RestaurerPoulaillers(System.Array.Empty<int>());
                         autre.RestaurerBatiments(null);
                         autre.RestaurerBetes(null);
@@ -1362,7 +1370,7 @@ namespace Ranch
                         autre.RestaurerFoin(null);
                         autre.RestaurerObjets(null);
                     }
-                zone.RestaurerTerrains(sauvee.terrainsEnAttente, sauvee.terrainsNeufs);
+                zone.RestaurerTerrains(sauvee.terrainsEnAttente, sauvee.Neufs());
                 if (partie.poulesSauvees) zone.RestaurerPoulaillers(sauvee.poulaillersEnAttente);
                 zone.RestaurerBatiments(sauvee.batimentsEnAttente);
                 zone.RestaurerBetes(sauvee.betesEnAttente);
@@ -1811,6 +1819,7 @@ namespace Ranch
                     float d = Vector3.Distance(s.transform.position, sauve.position);
                     if (d < meilleure && CheminDe(s.transform) == sauve.chemin) { meilleure = d; cible = s; }
                 }
+                if (!cible && PaturageCloture.AncienCoffre(sauve.position) is Stockage deplace && deplace && CheminDe(deplace.transform) == sauve.chemin) cible = deplace;
                 if (!cible)
                 {
                     meilleure = 0.75f;

@@ -1,35 +1,50 @@
-# Passation — 2026-12-22, soir (le foin compris dans le pâturage, le lot de chaque commerçant à l'abattoir)
+# Passation — 2026-12-23 (le but final du jeu, en discussion ; petit pâturage, pancarte du pâturage, abattoir)
 
-Derniers commits (2026-12-22, hash : `git log -2 --oneline`) : « Paille, pâturage à la clôture… », puis « Abattoir : choisir pour quel commerçant est le lot… », poussés. Pas encore commité, laissé exprès : deux icônes, la police LiberationSans, les sauvegardes d'herbe peinte.
+Derniers commits (2026-12-23, hash : `git log -2 --oneline`) : « Abattoir validé… », puis « Pâturage à la clôture validé… », poussés. Pas commité, laissé exprès : deux icônes (`Element la maison`, `Element la source`), la police LiberationSans, le réglage Yarn `Assembly-CSharp-generated.ysls.json`, les sauvegardes d'herbe peinte.
 
-## En cours
+## En cours : LA CONVERSATION À REPRENDRE, le but final du jeu
 
-**À l'abattoir, pour quel commerçant est le lot** : codé, compile, rien vu en jeu. Prochaine action : Benjamin essaie, « DEUX SONT TROP LÉGÈRES » d'abord ; lire `Logs/Tests/negociation_boucherie.txt` (lignes « ABATTOIR » et « ESSAI DU LOT »). Fiche : `Abattoir.md` « Pour qui est le lot ».
+Discussion de game design, **rien à coder**. Ses mots sont dans `Vision.md` (« Le cœur et le but », « Questions ouvertes »).
 
-**Ensuite** : la confrontation avec les Hill sur la route. Question posée, pas répondue : voler tes bêtes, ou saboter ta livraison ?
+**Sa question** : « à quel moment le joueur est puissant, et au sommet ? » Il veut « un vrai but », « une vraie mécanique », pas une histoire. Ordre décidé : la fin d'abord, la progression ensuite.
+
+**Où on s'est arrêté** : je lui ai demandé « qu'est-ce qu'un joueur puissant peut faire que le débutant ne peut pas ? ». Il ne sait pas encore. Premières images : **les armes**, **vendre beaucoup de bêtes** ; puis il s'est repris : « c'est pas ça à la fin », parce que « au milieu du jeu, le joueur il pourra quand même vendre ses bêtes ». Donc vendre plus ne suffit pas à faire un sommet. Il a dû partir. **Reprendre par cette question.**
+
+Ce qui lui parle : la boucle farmer, livrer, protéger ; être fournisseur ; un système de pouvoir ou de renommée ; chaque clan a « son truc » et peut faire partie de la progression.
+
+Pistes sur la table, **aucune validée** :
+- **Un seul grand domaine** qu'on agrandit en coupant la forêt (idée de son frère) : « ça peut être intéressant de partir sur ça » ; jamais tout couper d'un coup ; ne règle pas la fin.
+- **Un total fixe pour la vallée** (proposition de Claude, 60 bêtes par semaine, les Hill 60 et toi 0 au début, chaque bête livrée leur est prise ; un camion volé fait redescendre) : il n'y a pas répondu directement.
+- **Le pouvoir** (proposition de Claude) : une vente rapporte de l'argent (le ranch) et du pouvoir (ce qu'on peut faire) ; chaque rang donne une chose impossible avant. L'ancienne renommée n'avait pas marché : « je ne vois aucune différence entre chaque rang ».
+- **Un truc par clan** (validé le 2026-12-01, `ClansMecaniques.md`) : Hill la force et la loi, chez toi ; Reed la route ; Fox l'argent et la terre. À accorder avec le 2026-12-16, où ce sont les Hill qui attaquent le convoi.
+
+Refusé dans cette conversation : le sommet = les cinq commerçants acquis (« c'est juste ça ») ; la scène où les Hill viennent vendre leur ranch (« tu me racontes une histoire »).
+
+**Ensuite** : protéger sa livraison, les Hill sur la route. Question jamais répondue : voler les bêtes, ou saboter la livraison ?
 
 ## Codé, PAS encore vu en jeu
 
 Fenêtre « Ranch > Outils et debug » :
-- **Tester étape par étape** : le lot à l'abattoir, cinq cas (deux commerçants, un seul, trop légères, en trop, personne).
-- **TOUT LANCER : le pâturage à la clôture** : à lancer d'abord, il refait les pâturages du vrai jeu avec leur support, leur botte et leur fourche. Puis dans le vrai jeu : acheter et poser un pâturage, remettre une botte au PC (stock de foin, puis clic sur le pâturage), déplacer, ranger, [F5] et recharger, une partie d'avant.
+- **TOUT LANCER : la pancarte du pâturage** : la caméra montre le pré, étiquettes poids et santé (18 bêtes, le plus grand pré). Journal : `Logs/Tests/cloture.txt`, lignes « PANCARTE ». Validée : supprimer la scène d'essai du pâturage et ses boutons.
+- La place gardée libre devant un pâturage, au PC : 3 m au lieu de 4. Si c'est encore trop, un devant plus léger.
 - À confirmer avec lui : la paille dans les râteliers du vrai jeu (box, écuries) ; le contrat avec tant de vaches et tant de taureaux chez Sam.
 
 Plus anciens : voir `EnCours.md`.
 
 ## Validé en jeu (depuis la dernière passation)
 
-- La paille : prendre à la botte, verser, râtelier qui se remplit partout, viseur seulement de près (« c'est niquel on reste sur ça »).
-- Le pâturage à la clôture dans la scène d'essai, collé à un autre, clôture commune, et la navigation dans le terrain au PC (« c'est validé »).
-- Les contrats et leur sauvegarde, les tâches du téléphone, la mise chez Sam, les livreurs (« ça fonctionne »). Leur debug est supprimé ; les chiffres de la mise ont été comparés au Google Sheet.
+- **L'abattoir** : l'employé à la planchette compte, une seule option « Faire descendre toutes les bêtes », le parc d'attente (« c'est nickel, on va rester comme ça, ça suffit largement pour le proto »). Ses boutons d'essai ont été remis à sa demande : les garder tant qu'il ne dit pas de les enlever.
+- **Le pâturage à la clôture**, petit pâturage compris (« tout marche, tout est nickel »).
 
-Toujours valable, ne plus retoucher sans lui : la boucle pâturage → remorque à pied et à cheval, la lutte au lasso, John visible en selle, le son de la corde, la ficelle de la botte, le supermarché, les bêtes à pied.
+Toujours valable, ne plus retoucher sans lui : la paille à la prise et au râtelier, les contrats et leur sauvegarde, les tâches du téléphone, la mise chez Sam, la boucle pâturage → remorque à pied et à cheval, la lutte au lasso, John visible en selle, le son de la corde, la ficelle de la botte, le supermarché, les bêtes à pied.
 
 ## Décisions de design prises (le détail est dans les fiches)
 
-- Le support, la botte et la fourche sont compris dans le pâturage ; acheter le support à part : refusé → `Foin.md`.
-- Deux commerçants attendent : le joueur choisit à qui il livre ; en trop ou trop légères, elles n'entrent pas et l'employé le dit ; un seul attend : le lot part tout seul → `Abattoir.md`, `NegociationBoucherie.md`.
-- Deux pâturages collés restent deux pâturages, avec une clôture commune → `Paturage.md`.
+- La fin du jeu d'abord, la progression ensuite → `Vision.md`.
+- La boucle : farmer, livrer, protéger → `Vision.md`.
+- À l'abattoir, c'est l'employé qui sait pour qui sont les bêtes (remplace « le joueur choisit à qui il livre ») → `Abattoir.md`.
+- La pancarte du pâturage montre le pré, avec le poids et la santé de chaque bête → `Pancartes.md`.
+- Le support, la botte et la fourche sont compris dans le pâturage → `Foin.md`. Deux pâturages collés restent deux pâturages, avec une clôture commune → `Paturage.md`.
 
 Refusé, ne pas reproposer : petites bottes portées à la main ; couper la ficelle au couteau, deux nœuds, des particules ; tous les sons du nœud (mis de côté) ; foin à facettes nues, trop lisse ou piquant ; une touffe en boule sur la fourche ; choisir la mise dans le dialogue ; revenir quand la vitrine est vide ; un seul râtelier ou abreuvoir pour deux pâturages ; modéliser un lasso, maintenir le clic pour calmer la bête, plusieurs bêtes au lasso ou le relancer, une bête pas choisie qui monte seule, une rampe qui se ferme seule.
 
@@ -37,7 +52,6 @@ Refusé, ne pas reproposer : petites bottes portées à la main ; couper la fice
 
 - **Le stock de foin** : où le ranger (« j'ai pas encore réfléchi ») ; un achat donne 200, une botte en demande 240 : « on verra plus tard ». La grange actuelle ne lui plaît pas.
 - **Comment on débloque les commerçants** ; ce que deviennent les problèmes de Sam et du supermarché. Commerçant suivant : un tableau d'abord, puis on code.
-- **La fin du jeu** : « par la suite je verrai ». Ne rien inventer.
 - **L'employé qui livre seul à l'abattoir** : décidé pour la suite ; déblocage et prix ouverts. La palette vide : quoi en faire.
 - Le lasso (dès le départ ? 120 $, « un peu excessif ») ; comment les pâturages s'adaptent aux terrains ; la progression en général.
 - Les textures des deux remorques et du camion-citerne (`D:\Blender\Projects\MyRanch\Vehicules\source`).
@@ -51,8 +65,10 @@ Refusé, ne pas reproposer : petites bottes portées à la main ; couper la fice
 - Choix de Claude : 5 $ de moins par bête et par bête en moins ; 31 bêtes au plus par commande ; 1 caisse = 4 barquettes.
 
 Repéré par Claude :
-- **Défaut trouvé à la relecture, pas corrigé (à valider avec lui)** : `ZoneRanch.TerrainsNeufs` est un seul compteur pour tous les pâturages au stock. On range un petit pâturage déjà utilisé, on en achète un grand, on repose le petit d'abord : c'est lui qui reçoit la botte et la fourche, et le grand arrive vide. Correction : retenir neuf ou non pour chaque pâturage, aussi dans la sauvegarde.
 - **Pas sauvegardé** : une négociation pas finie, les vitrines, la tournée du camion ; les bêtes choisies, la place et la porte de la remorque.
+- Relecture du 2026-12-23, pas corrigé (à proposer à Benjamin) :
+  - `AbattoirAccueil.DireLeBilan` : `aAnnoncer.Clear()` et `aDire = Aucun` viennent après la conversation ; une bête qui passe la barrière pendant qu'il parle est comptée pour la mission, mais jamais annoncée (ni son refus expliqué). Copier et vider au moment d'écrire la phrase, remettre si `aParle` est faux.
+  - `AbattoirCentral.Valider` : sans arrière-boutique (`ArriereBoutique.Creer` rend null, mur ou clôture manquants), les bêtes vendues restent au joueur et peuvent compter pour un deuxième commerçant. Seulement si un abattoir est mal construit.
 - Relecture du 2026-12-22, pas corrigé (sans effet aujourd'hui) : `PiloteTrajet.Etat` plante s'il est lu avant le premier trajet (`ligne` vide) ; tester `ligne != null`.
 - Où livrer les acheteurs de bêtes vivantes (parc d'engraissement, deux ranchs).
 - Deux textes de la fiche des poules montrent une touche ([G], [E]) : `Poule.cs`, propriété `Ponte`.
@@ -60,7 +76,7 @@ Repéré par Claude :
 
 ## Pièges
 
-- Les scènes d'essai sont **générées** : changer `SceneEssaiCloture.cs` (`VersionCloture`, 13 ; `VersionPaturageCloture`, 2, pour les prefabs `TerrainCloture`) ou `SceneEssaiNegociation.cs` (`VersionNegociation`, 44) et monter la version, jamais la scène à la main.
+- Les scènes d'essai sont **générées** : changer `SceneEssaiCloture.cs` (`VersionCloture`, 14 ; `VersionPaturageCloture`, 3 pour le niveau 1 et 2 pour les autres, pour les prefabs `TerrainCloture`) ou `SceneEssaiNegociation.cs` (`VersionNegociation`, 46) et monter la version, jamais la scène à la main.
 - **La paille** : refaite par `D:\Blender\Projects\MyRanch\Paturage\Scripts\foin.py`, exportée en `.bytes`. En passant vers Unity (échange y/z), les triangles s'écrivent (a, c, b), sinon les faces sont à l'envers. Le creux : jamais étirer les brins (classe `Creux`, `MaillageBotte.cs`). Son calcul prend 14 ms : il reste sur un autre fil.
 - **Les bêtes** : l'animation du corps suit le déplacement réel ; une réaction lente ne se voit pas. Ne pas la faire dépendre de l'activité « Errance » seule : 2 ou 3 bêtes sur 8 vont boire ou manger.
 - Unity garde les anciens réglages : une valeur par défaut déjà compilée ne change pas ; pour `ReglagesRanch`, renommer le champ.

@@ -3,7 +3,7 @@
 Dossier : `Assets/Ranch/Scripts/Foin/` (`Nourriture` (+ `Lot`), `Grange`, `Fournisseur`, `MiniJeuFourche`, `Brouette`,
 `IReceptacleFoin`, `SonsFoin`). Fiches : `Assets/Ranch/Nourritures/` (Herbe, FoinFaible, FoinMoyen, FoinEleve, Graines).
 Prefabs : Ferme/Grange, Ferme/GrangeCompacte, Objets/Brouette. Le tas du fournisseur est construit dans la scène.
-Relu le 2026-12-22 (support, botte et fourche compris dans le pâturage : codé, à essayer ; la grosse botte en vraie paille, scène d'essai : validée en jeu) ; 2026-12-17 (foin de qualité en vente chez Reed, préféré à l'herbe ; à essayer) ; 2026-12-07 (le foin acheté va au stock du PC, puis dans une grange) ; 2026-12-04 (grange compacte vendue chez Reed ; la grange de Reed manquait : modèle cherché dans les enfants du prefab ; la brouette sauvée est recréée au chargement) ; 2026-12-02 (audit : la grange achetée porte `GrangeAchetee`, voir `Ferme.md` « Bâtiments achetés ») ; 2026-11-29 (foin vendu chez Reed Feed, livré dans la grange du joueur : `Commerces.md`) ; avant : 2026-10-16.
+Relu le 2026-12-23 (support, botte et fourche compris dans le pâturage : validé ; neuf ou utilisé, chacun le sien) ; 2026-12-22 (la grosse botte en vraie paille, scène d'essai : validée en jeu) ; 2026-12-17 (foin de qualité en vente chez Reed, préféré à l'herbe ; à essayer) ; 2026-12-07 (le foin acheté va au stock du PC, puis dans une grange) ; 2026-12-04 (grange compacte vendue chez Reed ; la grange de Reed manquait : modèle cherché dans les enfants du prefab ; la brouette sauvée est recréée au chargement) ; 2026-12-02 (audit : la grange achetée porte `GrangeAchetee`, voir `Ferme.md` « Bâtiments achetés ») ; 2026-11-29 (foin vendu chez Reed Feed, livré dans la grange du joueur : `Commerces.md`) ; avant : 2026-10-16.
 
 ## Nourriture — une fiche par nourriture (ScriptableObject, Create > Ranch > Nourriture)
 
@@ -21,16 +21,17 @@ Relu le 2026-12-22 (support, botte et fourche compris dans le pâturage : codé,
 `prixStockFoinQualite` 30 $, trois fois le moyen à 10 $ ; 200 $ refusé par Benjamin : « beaucoup trop cher »). Prise de poids × 1,5 (2026-12-17, son choix ; avant × 2), se garde 50 min. Les bêtes le mangent AVANT l'herbe
 (`Paturage.MeilleurQueLHerbe`) ; le moyen, seulement quand l'herbe est finie (règle confirmée par Benjamin le 2026-12-17 : « on la garde »). Une grange ou un râtelier ne garde qu'un foin à la fois.
 
-## La grosse botte est comprise dans le pâturage (2026-12-22, dans le vrai jeu ; codé, à essayer)
+## La grosse botte est comprise dans le pâturage (2026-12-22, dans le vrai jeu ; validé le 2026-12-23)
 
 - **Décidé** (Benjamin, 2026-12-22) : « le mieux c'est que ça soit compris dans le pâturage… c'est chiant d'acheter que des trucs séparés », « comme le râtelier et l'abreuvoir ».
   **REFUSÉ** : acheter le support à part (40 $, retiré de Reed Feed et du stock du PC). **Ouvert, plus tard** : où stocker le foin (« j'ai pas encore réfléchi »).
-- Chaque pâturage (`TerrainCloture1…4`) porte son support, dos à la clôture. **Neuf** : une botte entière avec sa ficelle, et une fourche sur les chevilles (`PaturageCloture.Garnir`).
+- Chaque pâturage (`TerrainCloture1…4`) porte son support, dos à la clôture (le 12 × 10 m aussi depuis le 2026-12-23 : `Paturage.md`). **Neuf** : une botte entière avec sa ficelle, et une fourche sur les chevilles (`PaturageCloture.Garnir`).
 - **Une botte de plus** (geste proposé par Claude, à valider) : au PC, on prend le stock de foin et on clique sur un pâturage dont le support est vide (`PosteDeGestion.MettreBotte`). Il faut
   240 de foin ; un achat en donne 200 (`foinParAchat`) : deux achats pour une botte : « on verra plus tard » (Benjamin, 2026-12-22). Foin moyen ou de qualité. S'il reste du foin sur le support : refusé.
 - **Une fourche de plus** s'achète chez Reed Feed (15 $, `prixFourche`, à valider).
-- **Pâturage déplacé** : la botte et la fourche suivent. **Rangé ou vendu** : le foin restant va au stock du PC, la fourche reste par terre ; reposé, le support est vide (pas de botte gratuite à chaque pose).
-- **Sauvé** (`PaturageSauve.botte`, `ProprieteSauvee.terrainsNeufs`) : la quantité, les creux, la ficelle, la fourche sur ses chevilles, et les pâturages achetés pas encore posés. Partie d'avant : ses pâturages reçoivent une botte neuve et une fourche.
+- **Pâturage déplacé** : la botte et la fourche suivent. **Rangé ou vendu** : le foin restant va au stock du PC, la fourche reste par terre ; reposé, le support est vide (pas de botte gratuite à chaque pose). **Neuf ou non, chacun le sien** (2026-12-23, validé) : avant, un seul compteur, un petit déjà utilisé prenait la botte d'un grand tout juste acheté.
+  Deux de la même taille au stock : on pose le neuf d'abord, on vend l'utilisé d'abord.
+- **Sauvé** (`PaturageSauve.botte`, `ProprieteSauvee.neufs`) : la quantité, les creux, la ficelle, la fourche sur ses chevilles, et les pâturages achetés pas encore posés. Partie d'avant : ses pâturages reçoivent une botte neuve et une fourche.
 
 ## La paille plus fine (2026-12-22, VALIDÉE dans Blender, mise dans le jeu, à essayer)
 

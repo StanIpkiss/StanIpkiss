@@ -1,6 +1,6 @@
 # La vision du jeu
 
-Relu le 2026-12-21 (création, réponses de Benjamin ; Vendre devient un pilier ; cœur confirmé). **Seul ce fichier fait foi pour la vision d'ensemble** (le détail : `GameDesign.md`). Une fiche de système
+Relu le 2026-12-23 (la boucle farmer, livrer, protéger ; le but final en discussion) ; 2026-12-21 (création, réponses de Benjamin ; Vendre devient un pilier ; cœur confirmé). **Seul ce fichier fait foi pour la vision d'ensemble** (le détail : `GameDesign.md`). Une fiche de système
 qui le contredit est en retard : c'est ce fichier qui a raison. Une décision qui touche le jeu entier s'écrit ici, avec sa date ;
 le détail d'un système reste dans sa fiche. Une question ouverte s'écrit comme telle, jamais comme une décision.
 
@@ -35,7 +35,13 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
 - **Ce que le joueur fait le plus souvent** : s'occuper de ses bêtes, élever et dresser (validé le 2026-12-01, confirmé
   le 2026-12-21 après la boucle du trailer).
 - **Le but** : devenir **le plus gros fournisseur** (Benjamin, 2026-12-21). Remplace « contrôler Beckwood » (2026-12-01).
-- **La fin du jeu : pas encore trouvée** (Benjamin, 2026-12-21 : « par la suite je verrai ») ; ne rien inventer.
+- **La boucle** (Benjamin, 2026-12-23, « c'est vraiment pas mal ») : **farmer, livrer, protéger**. Farmer et livrer sont jouables ; il manque
+  protéger, et d'abord **protéger sa livraison** (« il faudrait qu'on la fasse »).
+- **La fin du jeu : pas encore trouvée** (Benjamin, 2026-12-21 : « par la suite je verrai ») ; ne rien inventer. Rouverte le 2026-12-23, en
+  discussion : « à quel moment le joueur est puissant, et au sommet ».
+  - **Pas convaincu** (Benjamin, 2026-12-23) : le sommet = les cinq commerçants fidèles et plus aucune livraison des Hill (proposition de Claude) : « c'est juste
+    ça… je sais pas si j'ai forcément envie que ça soit ce jeu-là ». Il garde la boucle et le rôle de fournisseur (« j'aime beaucoup »), et se dit
+    « un peu perdu, mais content dans la direction où on va ».
 
 ## Le contexte
 
@@ -51,7 +57,25 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
 
 ## Questions ouvertes
 
-- La fin du jeu.
+- La fin du jeu, et si « le plus gros fournisseur » suffit comme but (Benjamin, 2026-12-23 : « est-ce que c'est vraiment ça que j'ai envie de faire ? »).
+- La place des clans : « pour l'instant, dans le jeu, ils rentrent pas en équation » (Benjamin, 2026-12-23).
+- La progression : « un gros point faible » (Benjamin, 2026-12-23). **Décidé, l'ordre** : d'abord une fin claire (« il faut qu'on ait la fin, il faut
+  qu'elle soit claire »), la progression ensuite.
+- **Un seul domaine qui grandit** (idée du frère de Benjamin, 2026-12-23 ; « ça peut être très intéressant », **pas décidé**) : au lieu d'acheter plusieurs
+  pâturages l'un après l'autre (« on n'a pas cette espèce d'envie de grandir »), un seul, « gigantesque », limité par des arbres « ou que sais-je », qu'on
+  détruit au fil du jeu pour agrandir son ranch : « ça matche plus avec le fait de grandir et créer son empire ». Conséquence qu'il voit : « les Fox, ils
+  servent plus à rien ». Même jour : « je dis pas qu'on valide l'idée, mais ça peut être intéressant de partir sur ça » ; s'il se fait, « il faut pas que
+  le joueur il puisse les couper tout d'un coup, sinon ça n'a aucun but » ; la place sur la carte : « pas vraiment un souci » ; et « ça règle toujours pas
+  qu'est-ce qui se passe à la fin ».
+- **Faut-il absolument les clans ?** (Benjamin, 2026-12-23) ; son envie : « que chaque clan ait son truc ». Sa direction : « ils peuvent répondre à un
+  besoin du jeu… ça peut faire partie de la progression ».
+- **Ce qu'il cherche pour la fin** (Benjamin, 2026-12-23) : « un vrai but », « une vraie mécanique », pas une histoire. **Refusé** : la scène où les Hill
+  viennent vendre leur ranch au joueur (proposition de Claude) : « tu me racontes une histoire ».
+- **Qu'est-ce qui fait grandir le joueur ?** (Benjamin, 2026-12-23) : « le jeu actuel, c'est vendre ses bêtes… est-ce que c'est juste le ranch ? est-ce que
+  c'est la place qu'on occupe ? » ; il pense à « un système de pouvoir, un système de renommée » (évoqué, pas décidé).
+- **Qu'est-ce qu'un joueur puissant peut faire, que le débutant ne peut pas ?** (2026-12-23, conversation arrêtée ici, à reprendre) Benjamin : « je sais pas »,
+  « ce qui me vient à l'esprit, c'est les armes, c'est le fait de pouvoir vendre beaucoup de bêtes », puis « c'est pas ça à la fin, parce que au milieu du
+  jeu, le joueur il pourra quand même vendre ses bêtes ».
 - Ce que les Hill font concrètement contre le joueur, et comment il se protège d'eux.
 - La coop.
 

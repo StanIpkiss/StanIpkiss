@@ -74,25 +74,32 @@ namespace Ranch
         // Niveaux des terrains achetés pour cette propriété, pas encore installés.
         readonly List<int> terrainsEnAttente = new List<int>();
         public IReadOnlyList<int> TerrainsEnAttente => terrainsEnAttente;
-        // (2026-12-22) Combien d'entre eux sont neufs : posés, ils ont leur botte et leur fourche. Un pâturage rangé puis reposé revient vide (son foin est au stock).
-        public int TerrainsNeufs { get; private set; }
+        // (2026-12-23) Neuf ou non, CHACUN LE SIEN (même rang que `terrainsEnAttente`) : neuf, il a sa botte et sa fourche une fois posé ; rangé puis reposé, il
+        // revient vide (son foin est au stock). Avant, un seul compteur pour tous : un petit déjà utilisé prenait la botte d'un grand tout juste acheté.
+        readonly List<bool> neufs = new List<bool>();
+        public IReadOnlyList<bool> TerrainsNeufs => neufs;
         public void RecevoirTerrain(int niveau, bool neuf = true)
         {
             terrainsEnAttente.Add(niveau);
-            if (neuf) TerrainsNeufs++;
+            neufs.Add(neuf);
         }
-        // Vrai : il était neuf.
-        public bool RetirerTerrain(int niveau)
+        // Un pâturage de ce niveau sort du stock ; vrai : il était neuf. Deux de la même taille : posé, le neuf d'abord ; vendu, l'utilisé d'abord.
+        public bool RetirerTerrain(int niveau, bool neufDAbord = true)
         {
-            if (!terrainsEnAttente.Remove(niveau) || TerrainsNeufs == 0) return false;
-            TerrainsNeufs--;
-            return true;
+            int rang = -1;
+            for (int i = 0; i < terrainsEnAttente.Count; i++)
+                if (terrainsEnAttente[i] == niveau && (rang < 0 || (neufs[i] == neufDAbord && neufs[rang] != neufDAbord))) rang = i;
+            if (rang < 0) return false;
+            bool neuf = neufs[rang];
+            terrainsEnAttente.RemoveAt(rang);
+            neufs.RemoveAt(rang);
+            return neuf;
         }
-        public void RestaurerTerrains(ICollection<int> niveaux, int neufs)
+        public void RestaurerTerrains(IReadOnlyList<int> niveaux, IReadOnlyList<bool> sontNeufs)
         {
-            TerrainsNeufs = Mathf.Clamp(neufs, 0, niveaux.Count);
             terrainsEnAttente.Clear();
-            terrainsEnAttente.AddRange(niveaux);
+            neufs.Clear();
+            for (int i = 0; i < niveaux.Count; i++) RecevoirTerrain(niveaux[i], sontNeufs[i]);
         }
 
         // Rangs (1 petit, 2 moyen, 3 grand) des poulaillers achetés pour cette propriété, pas encore installés.
@@ -348,8 +355,8 @@ namespace Ranch
             if (!autre || autre == this) return;
             terrainsEnAttente.AddRange(autre.terrainsEnAttente);
             autre.terrainsEnAttente.Clear();
-            TerrainsNeufs += autre.TerrainsNeufs;
-            autre.TerrainsNeufs = 0;
+            neufs.AddRange(autre.neufs);
+            autre.neufs.Clear();
             poulaillersEnAttente.AddRange(autre.poulaillersEnAttente);
             autre.poulaillersEnAttente.Clear();
             foreach (var attente in autre.batimentsEnAttente) batimentsEnAttente[attente.Key] = BatimentsEnAttente(attente.Key) + attente.Value;

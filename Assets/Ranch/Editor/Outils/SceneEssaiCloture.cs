@@ -12,7 +12,7 @@ namespace Ranch.Editeur
     public static partial class ConstructeurScene
     {
         const string CheminEssaiCloture = "Assets/Ranch/Scenes/Essais/Cloture.unity";
-        const int VersionCloture = 13;   // à monter quand la scène générée change
+        const int VersionCloture = 14;   // à monter quand la scène générée change
 
         [OutilRanch("Ranch/Essais/TOUT LANCER : le pâturage à la clôture (bottes de foin)")]
         static void ToutLancerCloture()
@@ -25,6 +25,15 @@ namespace Ranch.Editeur
             if ((!dedans || dedans.version != VersionCloture) && !ConstruireEssaiCloture()) return;
             FenetreCloture.Ouvrir();
             EditorApplication.EnterPlaymode();
+        }
+
+        // LA PANCARTE DU PÂTURAGE (2026-12-23) : la même scène ; au Play, le plus grand pâturage plein de 18 bêtes, John devant sa pancarte.
+        [OutilRanch("Ranch/Essais/TOUT LANCER : la pancarte du pâturage (18 bêtes)")]
+        static void ToutLancerPancarte()
+        {
+            if (Application.isPlaying && EssaiCloture.Instance) { EssaiCloture.Instance.StartCoroutine(EssaiCloture.Instance.EssayerPancarte()); return; }
+            SessionState.SetBool(EssaiCloture.ClePancarte, true);
+            ToutLancerCloture();
         }
 
         // Le support : un cadre en bois sous un petit toit, ouvert devant (−Z) ; la grosse botte dedans (son maillage : SupportFoin, en jeu, d'après le modèle Blender). Créé une fois,
@@ -48,7 +57,8 @@ namespace Ranch.Editeur
         // ───── Les pâturages à la clôture : TerrainCloture1…4, faits d'après TerrainNiveau1…4 (qui ne changent pas) ─────
         // (2026-12-22 : ce sont ceux du VRAI JEU, ReglagesRanch.modelesTerrain : monter la version les refait et perd les retouches à la main)
 
-        const int VersionPaturageCloture = 2;   // à monter quand ils changent : ils sont refaits
+        // à monter quand ils changent : ils sont refaits (2026-12-23 : le 12 × 10 m seul, son support contre la clôture)
+        static int VersionPaturageCloture(int niveau) => niveau == 1 ? 3 : 2;
         static string NomPaturageCloture(int niveau) => $"TerrainCloture{niveau}";
 
         static Paturage[] ModelesPaturageCloture(ReglagesRanch reglages, Materiaux m)
@@ -58,7 +68,7 @@ namespace Ranch.Editeur
             {
                 var prefab = TrouverPrefab(NomPaturageCloture(i + 1));
                 var fait = prefab ? prefab.GetComponent<PaturageCloture>() : null;
-                if (!fait || fait.version != VersionPaturageCloture) prefab = ConstruirePaturageCloture(i + 1, m);
+                if (!fait || fait.version != VersionPaturageCloture(i + 1)) prefab = ConstruirePaturageCloture(i + 1, m);
                 modeles[i] = prefab.GetComponent<Paturage>();
             }
             return modeles;
@@ -78,7 +88,7 @@ namespace Ranch.Editeur
             // le râtelier à gauche de la barrière, l'abreuvoir à droite : à cheval sur la clôture (5 cm vers l'intérieur : ils restent dans sa zone)
             const float demiRatelier = 1.15f, demiAbreuvoir = 1.65f;
             bool petit = taille.x < 16f;   // (12 m : 4 m de clôture de chaque côté de la barrière)
-            float xRatelier = petit ? -4.7f : -6f, xAbreuvoir = petit ? 4.25f : 6f;
+            float xRatelier = petit ? -3.15f : -6f, xAbreuvoir = petit ? 4.25f : 6f;
             void Prendre(Transform bac, string nom, float x, float demi)
             {
                 OuvrirClotureDevant(cloture, ligne, x, demi);
@@ -89,18 +99,30 @@ namespace Ranch.Editeur
             Prendre(paturage.Ratelier.transform, "EmplacementRatelier", xRatelier, demiRatelier);
             Prendre(paturage.Abreuvoir.transform, "EmplacementAbreuvoir", xAbreuvoir, demiAbreuvoir);
             var pancarte = terrain.GetComponentInChildren<Pancarte>(true);
-            if (petit && pancarte) pancarte.transform.localPosition = PositionPancartePaturage(2.35f, taille);
+            if (petit)
+            {
+                // sur les 4 m de gauche : le support (1,8 m) puis le râtelier (2,05 m), tout juste ; le coffre passe à droite de la barrière, avant l'abreuvoir (sa place d'avant : PaturageCloture.AncienCoffre)
+                var coffre = terrain.transform.Find("EmplacementCoffre");
+                if (coffre) coffre.localPosition = new Vector3(2.435f, coffre.localPosition.y, coffre.localPosition.z);
+                // la pancarte sur le poteau de la barrière, à hauteur des yeux, au-dessus du battant
+                if (pancarte)
+                {
+                    pancarte.transform.localPosition = new Vector3(2f, 0f, ligne - 0.145f);
+                    var panneau = pancarte.transform.Find("Panneau");
+                    if (panneau) panneau.localPosition = new Vector3(0f, 1.6f, 0f);
+                }
+            }
             // ouverte, la barrière glisse devant l'abreuvoir, pas à travers
             foreach (var b in terrain.GetComponentsInChildren<Barriere>(true)) Regler(b, "decalageLateral", p => p.floatValue = 0.6f);
 
-            // le support de la grosse botte, dehors, le dos à la clôture, à gauche du râtelier ; sur le 12 × 10 m, la clôture est prise : au bout du passage, le dos vers le dehors
+            // le support de la grosse botte, dehors, le dos à la clôture, à gauche du râtelier
             var support = ((GameObject)PrefabUtility.InstantiatePrefab(PrefabSupportFoin(m), terrain.transform)).transform;
             support.name = "Support à foin";
-            support.localPosition = petit ? new Vector3(-taille.x / 2f + 0.87f, 0f, ligne - 2.92f) : new Vector3(-8.6f, 0f, ligne - 0.87f);
-            support.localRotation = Quaternion.Euler(0f, petit ? -90f : 0f, 0f);
+            support.localPosition = new Vector3(petit ? -5.08f : -8.6f, 0f, ligne - 0.87f);
+            support.localRotation = Quaternion.identity;
 
             var enclos = terrain.AddComponent<PaturageCloture>();
-            enclos.version = VersionPaturageCloture;
+            enclos.version = VersionPaturageCloture(niveau);
             // au PC : son rectangle est exactement sa clôture (deux pâturages peuvent la partager) ; le passage devant est gardé par PaturageCloture
             var d = terrain.GetComponent<Deplacable>();
             Regler(d, "centreEmprise", p => p.vector2Value = Vector2.zero);
@@ -448,6 +470,9 @@ namespace Ranch.Editeur
             Barre(e.Abreuvoir.Niveau, $"Abreuvoir : {e.Abreuvoir.Eau:0} / {e.Abreuvoir.Capacite:0} L, {e.ALEau} vaches boivent");
             if (e.Dehors > 0) EditorGUILayout.HelpBox($"{e.Dehors} vache(s) hors du pâturage !", MessageType.Warning);
             EditorGUILayout.Space();
+            var vue = VuePaturage.Ouverte;
+            if (vue) EditorGUILayout.HelpBox($"PANCARTE OUVERTE : {vue.Etiquettes} étiquettes, {vue.Chevauchements} qui se touchent, la plus écartée à {vue.PlusLoin:0} de sa place", vue.Chevauchements > 0 ? MessageType.Warning : MessageType.Info);
+            if (GUILayout.Button("La pancarte : le grand pâturage avec 18 bêtes", GUILayout.Height(28f))) e.StartCoroutine(e.EssayerPancarte());
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("M'amener au PC", GUILayout.Height(28f))) e.AllerAuPC();
             if (GUILayout.Button("M'amener devant la clôture", GUILayout.Height(28f))) e.Aller();

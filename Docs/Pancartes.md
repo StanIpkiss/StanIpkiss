@@ -1,15 +1,15 @@
 # Les pancartes : lire une planche tenue en main (la même logique pour toutes)
 
 Dossier : `Assets/Ranch/Scripts/` : `Paturage/Pancarte.cs` (la base), `UI/FichePancarte.cs` (la planche en main), `UI/PlancheCheval.cs` (la fiche d'un cheval, cliquable),
-`Chevaux/FicheCheval.cs` (la pancarte d'un box), `Joueur/Interaction.cs` (la touche qui raccroche). Relu le 2026-11-17 (pancarte désactivée en pleine lecture : `OnDisable` la raccroche et rend la caméra tout de suite) ; avant : 2026-11-05 (panneaux de fiche horizontaux, vol de la fiche, préparation au chargement).
+`Chevaux/FicheCheval.cs` (la pancarte d'un box), `Joueur/Interaction.cs` (la touche qui raccroche). Relu le 2026-12-23 (la vue du pré) ; 2026-11-17 (pancarte désactivée en pleine lecture : `OnDisable` la raccroche et rend la caméra tout de suite) ; avant : 2026-11-05 (panneaux de fiche horizontaux, vol de la fiche, préparation au chargement).
 
-Règle de Benjamin : **toutes les pancartes se lisent de la même façon**. Une nouvelle pancarte hérite de `Pancarte` et reçoit gratuitement tout ce qui suit ; elle ne réécrit rien de la lecture.
+Règle de Benjamin : **toutes les pancartes se lisent de la même façon**. Une nouvelle pancarte hérite de `Pancarte` et reçoit gratuitement tout ce qui suit ; elle ne réécrit rien de la lecture. **Exception** : le pâturage, sans planche (2026-12-23).
 
 ## Les pancartes qui existent
 
 | Pancarte | Où | Ce qu'elle écrit | Souris |
 |---|---|---|---|
-| `Pancarte` (pâturage) | clôture d'un pâturage | le pâturage, ses bêtes (4 à la fois, la molette fait défiler) | non |
+| `Pancarte` (pâturage) | clôture d'un pâturage | rien : la caméra montre le pré, une étiquette par bête (`VuePaturage`, plus bas) | **oui** |
 | `Pancarte` (poulailler) | grillage d'un poulailler | ses poules, les œufs dans les nids, mangeoires et abreuvoirs | non |
 | `FicheCheval` | façade de chaque box de l'écurie | la fiche du cheval du box : soins, fatigue, compétences d'éducation (voir `Education.md`) | **oui** : on clique une compétence pour lancer une séance |
 | `PancarteRond` (2026-10-30) | clôture du rond de débourrage, côté intérieur, sur la lisse du haut, à 1 m du poteau des gonds (place choisie par Benjamin ; relancer la migration la remet là) | la même fiche, pour le cheval dans le rond ; plusieurs chevaux : d'abord leurs noms (`PlancheCheval.MontrerRond`), on clique celui à entraîner ; elle se raccroche si le cheval sort du rond | **oui** |
@@ -53,3 +53,15 @@ Pancarte du rond : prefab `Chevaux/PancarteRond`, posé dans le prefab du rond p
 
 `Pancarte.HausseCamera` 0,3 m, `AbaissementRegard` 24°, `DureeCamera` 0,45 s ; `FichePancarte.TenirEnMain` (position 0,5 m devant et 0,06 m plus bas, inclinaison 10°, échelle 1,15, amplitude du balancement) ;
 `betesVisibles` (4) sur le composant.
+
+## La pancarte du pâturage : la caméra montre le pré (`Paturage/VuePaturage.cs`, 2026-12-23 ; codé, à essayer)
+
+- **Décidé**, son idée : « tu vas sur la pancarte et après la caméra, elle s'oriente vers le pré et tu vois toutes les bêtes avec leur santé, leur poids » ; « on peut partir là-dessus… vraiment lisible… quelque chose de joli… pas des trucs qui se chevauchent ».
+- **REFUSÉ** : la planche écrite (« pas du tout lisible… on voit pas lesquels c'est… beaucoup trop de texte, ça fait mal au crâne »), retirée de `FichePancarte` ; la grille d'images proposée par Claude.
+- **La caméra** : celle du joueur, détachée (comme au PC, son corps reste en place), monte devant la barrière et recule juste assez pour que les quatre coins du pré tiennent dans l'image (`Reculer`, calcul exact).
+  Une maison ou un arbre cache le pré : plus haut, puis d'un autre côté (`Cadrer`). `DureeVol` 0,85 s. [E] ou Échap : retour ; la pancarte reste « prise » tant que la caméra n'est pas revenue.
+- **Une étiquette par bête**, même taille à l'écran à toute distance : le poids, la barre de santé (verte dès 60, orange dès 35, rouge en dessous). Icône seulement si utile : croix rouge (santé sous 35), silhouette de bovin (pleine), flèche verte vers le haut (pas encore adulte).
+- **Jamais l'une sur l'autre** (`Ecarter`) : elles s'écartent, un trait fin les relie à leur bête ; deux étiquettes dont l'échange raccourcit les traits s'échangent. Simulé hors de Unity, 18 bêtes dont 8 serrées : 0 image avec deux étiquettes qui se touchent.
+- **La souris sur une bête** (elle ou son étiquette) : un anneau jaune au sol et sa fiche (nom, genre, âge, poids, santé, qualité, naissance ou âge adulte) ; les autres étiquettes pâlissent, celles qui sont sous la fiche se cachent.
+- **En haut** : « 12 / 18 bêtes », et « En dehors du pré : 1 » si l'une est menée, dans un van ou échappée.
+- Rien à sauver. Essai : « TOUT LANCER : la pancarte du pâturage » (18 bêtes) ; journal `Logs/Tests/cloture.txt`, lignes « PANCARTE ».

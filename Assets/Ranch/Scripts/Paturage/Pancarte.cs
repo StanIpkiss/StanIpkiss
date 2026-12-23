@@ -11,6 +11,7 @@ namespace Ranch
     //  - le regard est bloqué tant que la caméra n'est pas revenue ;
     //  - toute l'interface du joueur est cachée (argent, heure, inventaire, boussole, viseur) : voir FichePancarte ;
     //  - la planche se lève depuis les mains et flotte doucement comme portée à deux mains : voir FichePancarte.
+    // LE PÂTURAGE, lui, n'a plus de planche (2026-12-23, Benjamin : « pas du tout lisible ») : la caméra se tourne vers le pré (VuePaturage).
     // Une pancarte dont la planche se clique (la fiche d'un cheval) libère aussi la souris (`SourisLibre`).
     public class Pancarte : MonoBehaviour, IInteractif
     {
@@ -38,7 +39,7 @@ namespace Ranch
         }
 
         // Vrai : la souris est libre pendant la lecture (la planche se clique).
-        protected virtual bool SourisLibre => false;
+        protected virtual bool SourisLibre => paturage;
         public bool SeClique => SourisLibre;
 
         public virtual string Decrire(Mains mains, out bool peutAgir)
@@ -47,7 +48,7 @@ namespace Ranch
             if (mains.Recipient.EnMain) return mains.LibererRecipient;
             if (mains.Brouette) return mains.LibererBrouette;
             if (mains.BeteMenee) return $"Les mains sont prises par le licol de {mains.BeteMenee.Nom}";
-            if (!fiche) return null;
+            if (!fiche && !paturage) return null;
             peutAgir = true;
             return poulailler
                 ? $"Prendre la pancarte ({poulailler.NombreDePoules} / {poulailler.MaxPoules} poules)"
@@ -58,14 +59,25 @@ namespace Ranch
         {
             porteur = mains;
             mains.Pancarte = this;
+            if (paturage) { vue = VuePaturage.Ouvrir(this, paturage, mains, VueFinie); return; }
             CommencerLecture(mains);
             panneau.gameObject.SetActive(false);
-            if (poulailler) fiche.Afficher(poulailler);
-            else fiche.Afficher(paturage);
+            fiche.Afficher(poulailler);
+        }
+
+        // La vue du pré (VuePaturage) : la pancarte reste prise tant que la caméra n'est pas revenue.
+        VuePaturage vue;
+
+        void VueFinie()
+        {
+            vue = null;
+            if (porteur && porteur.Pancarte == this) porteur.Pancarte = null;
+            porteur = null;
         }
 
         public virtual void Remettre()
         {
+            if (vue) { vue.Fermer(); return; }
             if (!porteur) return;
             porteur.Pancarte = null;
             porteur = null;
@@ -107,6 +119,7 @@ namespace Ranch
         // Sortie du Play, jeu quitté ou scène déchargée : pas de son de raccrochage ni de panneau réactivé (tout disparaît), seulement le regard et la caméra rendus.
         void OnDisable()
         {
+            if (vue) { vue.Couper(); return; }
             if (!lue && !appliquee) return;
             if (applicationQuittee || !gameObject.scene.isLoaded)
             {

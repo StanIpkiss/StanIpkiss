@@ -3,9 +3,9 @@
 Dossier : `Assets/Ranch/Scripts/Paturage/` (`Paturage`, `Barriere`, `Pancarte`, `Ratelier` ; à l'essai : `PaturageCloture`, `PoseCloture`, `AccrocheCloture`).
 Prefabs : `Prefabs/Paturage/` (TerrainNiveau1…4, AbreuvoirSimple/Double/Source, Ratelier, Barriere). Les pâturages de
 départ sont construits dans chaque scène par le générateur.
-Relu le 2026-12-22 (à la clôture, dans le vrai jeu, support à foin compris ; le PC, la pose côte à côte, la clôture commune) ; 2026-12-10 (sur le relief) ; 2026-12-08 (revente au PC) ; 2026-11-25 (niveaux et prix) ; 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
+Relu le 2026-12-23 (petit pâturage validé ; 3 m libres devant, à voir ; la pancarte montre le pré, à essayer) ; 2026-12-22 (à la clôture, dans le vrai jeu, support à foin compris ; le PC, la pose côte à côte, la clôture commune) ; 2026-12-10 (sur le relief) ; 2026-12-08 (revente au PC) ; 2026-11-25 (niveaux et prix) ; 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
 
-- **Dans le vrai jeu** (2026-12-22, Benjamin : « c'est validé, on passe le pâturage dans le vrai jeu » ; codé, à essayer) : les pâturages achetés sont `TerrainCloture1…4`
+- **Dans le vrai jeu** (2026-12-22, Benjamin : « c'est validé, on passe le pâturage dans le vrai jeu » ; validé en jeu le 2026-12-23) : les pâturages achetés sont `TerrainCloture1…4`
   (`ReglagesRanch.modelesTerrain`) ; `TerrainNiveau1…4` ne servent plus qu'à les fabriquer et aux anciennes scènes. Sauvegarde : comme avant (`terrainsPoses`, `paturages`). Une
   partie d'avant : ses pâturages reviennent à la clôture, à leur place, avec leur eau et leur foin ; l'abreuvoir ne reprend pas son ancienne place, et la tâche d'un salarié
   retrouve son bac (`LieuSauve.Retrouver`). Un salarié remplit le râtelier du dehors, sans entrer. Le support et la grosse botte sont compris dans le pâturage (`Foin.md`).
@@ -17,8 +17,9 @@ Relu le 2026-12-22 (à la clôture, dans le vrai jeu, support à foin compris ; 
     en équerre ([R]) ; décalé de plus de 3,5 m, il glisse le long de la clôture ; plus loin, il est libre. Jamais son devant contre une clôture.
   - **Clôture commune** (`PaturageCloture`) : le côté le plus court s'efface sur la partie commune (poteaux cachés, lisses coupées), l'autre reste entier. Le voisin déplacé,
     rangé ou vendu : elle revient. Refaite en jeu d'après les places, deux images après `Demander()` (les morceaux du relief d'avant ont alors disparu).
-  - **Le devant libre** : 4 m (`passage`) devant la clôture, compris dans le rectangle vert ou rouge du PC ; rien ne s'y pose, sauf ce qui s'accroche à cette clôture.
-  - **Le support, la botte et la fourche** sont compris dans le pâturage (décidé le 2026-12-22 ; le support à part est abandonné) : voir `Foin.md`. Sur le 12 × 10 m, il est au bout du passage, tourné.
+  - **Le devant libre** : 3 m (`passage` ; 4 avant le 2026-12-23, Benjamin : « on peut mettre 3 mètres au lieu de 4 », à voir en jeu) devant la clôture, compris dans le rectangle vert ou rouge du PC ; rien ne s'y pose, sauf ce qui s'accroche à cette clôture.
+  - **Le support, la botte et la fourche** sont compris dans le pâturage (décidé le 2026-12-22 ; le support à part est abandonné) : voir `Foin.md`. Toujours le dos contre la clôture du devant, ouvert vers le dehors.
+    **12 × 10 m** (2026-12-23, Benjamin : « la botte de foin, elle n'est pas du tout collée… à la clôture… elle est même pas en face » ; validé en jeu le 2026-12-23, « tout est nickel ») : de gauche à droite, support, râtelier, barrière, coffre, abreuvoir ; la pancarte est sur le poteau droit de la barrière, à hauteur des yeux. REFUSÉ : le support au bout du passage, tourné. Une partie d'avant : le contenu du coffre va dans le coffre déplacé (`PaturageCloture.AncienCoffre`).
   - La barrière ouverte glisse à 0,6 m (devant l'abreuvoir, pas à travers). Le support et sa botte sont sauvés (`Foin.md`).
 - **Revente** (2026-12-08) : un pâturage acheté, sans bête, se vend au PC (bouton « Vendre ») pour la moitié de son prix ; voir `Ferme.md` (`Revente`).
 

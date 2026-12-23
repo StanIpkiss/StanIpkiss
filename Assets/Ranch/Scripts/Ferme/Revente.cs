@@ -133,7 +133,7 @@ namespace Ranch
             if (s.terrain > 0)
             {
                 if (!zone.TerrainsEnAttente.Contains(s.terrain)) return false;
-                zone.RetirerTerrain(s.terrain);
+                zone.RetirerTerrain(s.terrain, false);
             }
             else if (s.poulailler > 0)
             {

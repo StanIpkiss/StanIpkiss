@@ -15,7 +15,7 @@ namespace Ranch
     {
         [HideInInspector] public int version;
         [Tooltip("Mètres gardés libres devant la clôture (la fourche, le seau, son support à foin) : au PC, rien ne s'y pose.")]
-        [SerializeField, Min(0f)] float passage = 4f;
+        [SerializeField, Min(0f)] float passage = 3f;
 
         static readonly List<PaturageCloture> tous = new List<PaturageCloture>();
         public static IReadOnlyList<PaturageCloture> Tous => tous;
@@ -34,6 +34,21 @@ namespace Ranch
 
         void OnEnable() { tous.Add(this); Demander(); }
         void OnDisable() { tous.Remove(this); Demander(); }
+
+        // Une partie d'avant le 2026-12-23 : le coffre du 12 × 10 m était à gauche de la barrière ; ce qu'il contenait va dans celui d'aujourd'hui.
+        public static Stockage AncienCoffre(Vector3 position)
+        {
+            foreach (var p in tous)
+            {
+                if (p.Taille.x >= 16f) continue;
+                Vector3 ecart = p.transform.TransformPoint(new Vector3(-3.2f, 0f, -p.Taille.y / 2f - 0.1f)) - position;
+                ecart.y = 0f;
+                if (ecart.sqrMagnitude > 0.25f) continue;
+                var place = p.transform.Find("EmplacementCoffre");
+                return place ? place.GetComponentInChildren<Stockage>() : null;
+            }
+            return null;
+        }
 
         // ───── Son foin ─────
 

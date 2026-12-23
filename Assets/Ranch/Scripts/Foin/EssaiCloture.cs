@@ -63,6 +63,14 @@ namespace Ranch
             botteAvant = support.Quantite;
             eauAvant = abreuvoir.Eau;
             RemplirLeStock();
+#if UNITY_EDITOR
+            if (UnityEditor.SessionState.GetBool(ClePancarte, false))
+            {
+                UnityEditor.SessionState.SetBool(ClePancarte, false);
+                StartCoroutine(EssayerPancarte());
+                return;
+            }
+#endif
             StartCoroutine(Arriver());
         }
 
@@ -78,6 +86,65 @@ namespace Ranch
 
         public void Aller() => EssaiNegociation.PlacerJohn(depart, Vector3.forward);
         public void AllerAuPC() => EssaiNegociation.PlacerJohn(departPC, regardPC);
+
+        // ───── LA PANCARTE (2026-12-23) : le plus grand pâturage, plein : 18 bêtes, dont la moitié ont faim (elles se serrent au râtelier), 2 pleines, 3 veaux, 2 malades ─────
+
+        public const string ClePancarte = "Ranch.EssaiPancarte";
+        Paturage grand;
+        float prochainePancarte;
+
+        public System.Collections.IEnumerator EssayerPancarte()
+        {
+            yield return null;
+            yield return null;
+            if (!grand)
+            {
+                var modele = Propriete.ModeleDeTerrain(4);
+                if (!modele) { Debug.LogError("Pancarte : pas de modèle du plus grand pâturage."); yield break; }
+                grand = Instantiate(modele, new Vector3(0f, 0f, 32.5f), Quaternion.identity);
+                grand.name = "Le grand pâturage";
+                grand.MarquerAchete();
+                yield return null;
+                // plus d'herbe, du foin : celles qui ont faim se serrent au râtelier, le cas le plus dur pour les étiquettes
+                grand.RestaurerHerbe(0f);
+                if (grand.TryGetComponent<PaturageCloture>(out var enclos) && enclos.Support)
+                {
+                    enclos.Garnir(true);
+                    if (grand.Ratelier) grand.Ratelier.Deposer(enclos.Support.Foin, 1000f, 0f);
+                }
+                for (int i = 0; i < grand.CapaciteBetes; i++)
+                {
+                    bool taureau = i % 6 == 5, veau = i >= 2 && i < 5, faim = i % 2 == 0;
+                    var modeleBete = taureau ? modeleVache.ModelePour(Bovin.Sexe.Taureau) : modeleVache;
+                    if (!modeleBete) modeleBete = modeleVache;
+                    var sauvee = new BeteSauvee
+                    {
+                        numero = Paturage.AttribuerNumero(), sexe = (int)(taureau ? Bovin.Sexe.Taureau : Bovin.Sexe.Vache), paturage = grand.name,
+                        position = grand.PointAleatoire(), rotationY = Random.Range(0f, 360f), soif = Random.Range(60f, 95f), faim = faim ? Random.Range(20f, 40f) : Random.Range(75f, 95f),
+                        sante = i == 7 || i == 12 ? Random.Range(15f, 30f) : Random.Range(45f, 100f),
+                        ageMinutes = veau ? modeleBete.MinutesCroissance * Random.Range(0.2f, 0.6f) : modeleBete.MinutesCroissance + Random.Range(5f, 60f),
+                        poids = veau ? Mathf.Lerp(modeleBete.PoidsNaissance, modeleBete.PoidsDepart, 0.4f) : modeleBete.PoidsDepart * Random.Range(0.95f, 1.6f),
+                        gestationRestante = i < 2 ? modeleBete.MinutesGestation * Random.Range(0.2f, 0.9f) : 0f,
+                        cumulJauges = Random.Range(35f, 95f) * 1000f, minutesSuivies = 1000f,
+                    };
+                    var bete = Instantiate(modeleBete, sauvee.position, Quaternion.Euler(0f, sauvee.rotationY, 0f));
+                    bete.PreparerRestauration(sauvee, grand);
+                }
+                Noter($"PANCARTE : {grand.name}, {grand.CapaciteBetes} bêtes");
+            }
+            var pancarte = grand.GetComponentInChildren<Pancarte>();
+            Vector3 p = pancarte ? pancarte.transform.position : grand.transform.position;
+            EssaiNegociation.PlacerJohn(new Vector3(p.x, 0.05f, p.z - 1.3f), new Vector3(0f, -0.4f, 1f));
+        }
+
+        // Chaque seconde de lecture : combien d'étiquettes se touchent, la plus loin de sa bête.
+        void SuivrePancarte()
+        {
+            var vue = VuePaturage.Ouverte;
+            if (!vue || Time.unscaledTime < prochainePancarte) return;
+            prochainePancarte = Time.unscaledTime + 1f;
+            Noter($"PANCARTE ouverte sur {vue.Paturage.name} : {vue.Etiquettes} étiquettes, {vue.Chevauchements} qui se touchent, la plus écartée à {vue.PlusLoin:0} unités de sa place ; caméra à {vue.Distance:0.0} m ; {1f / Mathf.Max(0.0001f, Time.unscaledDeltaTime):0} images/s");
+        }
 
         // ───── Les boutons ─────
 
@@ -118,6 +185,7 @@ namespace Ranch
         void Update()
         {
             if (!mains) mains = FindAnyObjectByType<Mains>();
+            SuivrePancarte();
             paturage.RestaurerHerbe(0f);   // jamais d'herbe ici : sinon elles la mangent d'abord (à son premier essai, aucune n'est allée au foin)
             if (PaturageCloture.Refaites != refaites)
             {
