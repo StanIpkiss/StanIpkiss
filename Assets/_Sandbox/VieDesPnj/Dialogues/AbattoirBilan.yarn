@@ -1,0 +1,24 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/AbattoirBilan.asset ».
+title: AbattoirBilan
+---
+<<oublier_cartes>>
+<<jump AbattoirBilan__normal>>
+===
+title: AbattoirBilan__normal
+---
+<<jump AbattoirBilan_c1>>
+===
+title: AbattoirBilan_c1
+---
+PNJ: {abattoir_bilan()}
+<<jump AbattoirBilan_c3>>
+===
+title: AbattoirBilan_c3
+---
+<<stop>>
+===
+title: AbattoirBilan__fin
+---
+<<stop>>
+===

@@ -84,6 +84,14 @@ namespace Ranch
             {
                 if (!quai) quai = GetComponentInChildren<QuaiLivraison>();
                 if (quai && quai.Remorque && quai.Remorque.EnDescente) return true;
+                return BetesArrivent;
+            }
+        }
+        // Des bêtes marchent vers leur place dans cet enclos.
+        public bool BetesArrivent
+        {
+            get
+            {
                 foreach (var b in Bovin.Toutes) if (b && b.VaDansEnclos == this) return true;
                 return false;
             }
@@ -195,7 +203,6 @@ namespace Ranch
             peutAgir = bete && Occupants(bete) < capacite;
             if (!bete) return null;
             if (peutAgir) Cerner();
-            if (peutAgir && Choix(mains) != null) { peutAgir = false; return null; }   // (une ligne par commerçant : ActionsColonne)
             if (!peutAgir) return "L'enclos est plein";
             int n = Mathf.Min(mains.BetesMenees.Count, capacite - Occupants(null));
             return n > 1 ? $"Mettre {n} bêtes dans l'enclos" : $"Mettre {bete.NomEtPoids} dans l'enclos";
@@ -205,31 +212,20 @@ namespace Ranch
         {
             var bete = mains ? mains.BeteMenee : null;
             if (!bete) return;
-            Envoyer(mains.BetesMenees.ToArray(), null);
+            Envoyer(mains.BetesMenees.ToArray());
         }
 
-        // Au grand abattoir (2026-12-22) : n'entrent que celles qu'un commerçant prend ; les autres restent avec le joueur, et l'employé le dit.
-        void Envoyer(Bovin[] betes, NegociationCommercant pour)
+        // Au grand abattoir (2026-12-22) : n'entrent que celles qu'un commerçant prendrait ; les autres restent avec le joueur, et l'employé le dit.
+        void Envoyer(Bovin[] betes)
         {
             var abattoir = AbattoirCentral.De(this);
+            var refusees = abattoir ? abattoir.Repartir(new List<Bovin>(System.Array.FindAll(betes, b => b && b.AvecLeJoueur))) : null;
             foreach (var b in betes)
             {
                 if (!b || !b.AvecLeJoueur || Occupants(b) >= capacite) continue;
-                if (abattoir)
-                {
-                    var refus = abattoir.Attribuer(b, pour);
-                    if (refus != NegociationCommercant.Refus.Aucun) { abattoir.Refuser(b, refus); continue; }
-                }
+                if (refusees != null && refusees.Contains(b)) continue;
                 b.AllerDansEnclos(this);
             }
-        }
-
-        // Plusieurs commerçants attendent des bêtes ici : le joueur choisit pour qui (null : rien à choisir).
-        List<NegociationCommercant> Choix(Mains mains)
-        {
-            var abattoir = mains && mains.BeteMenee ? AbattoirCentral.De(this) : null;
-            var attendent = abattoir ? abattoir.QuiAttendent() : null;
-            return attendent != null && attendent.Count > 1 ? attendent : null;
         }
 
         // La colonne des actions à côté de [E], comme sur la bête (Benjamin : « une roue, pour comprendre qu'on veut mettre la bête qui nous
@@ -240,19 +236,12 @@ namespace Ranch
         public List<ActionColonne> ActionsColonne(Mains mains)
         {
             var liste = new List<ActionColonne>();
-            var choix = Choix(mains);
-            if (choix != null)
-            {
-                foreach (var c in choix)
-                    liste.Add(new ActionColonne { nom = string.Format("Mettre dans l'enclos pour {0}", c.Appele), possible = Occupants(null) < capacite, agir = () => Envoyer(mains.BetesMenees.ToArray(), c) });
-                return liste;
-            }
             if (!mains || mains.BetesMenees.Count < 2) return riendeplus;
             foreach (var b in mains.BetesMenees.ToArray())
                 liste.Add(new ActionColonne
                 {
                     nom = $"Mettre {b.NomEtPoids} dans l'enclos", possible = Occupants(b) < capacite,
-                    agir = () => Envoyer(new[] { b }, null),
+                    agir = () => Envoyer(new[] { b }),
                 });
             return liste;
         }

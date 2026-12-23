@@ -108,7 +108,8 @@ namespace Ranch
         public bool ToutesRentrees { get; private set; }   // la dernière est derrière la cloison (il reste à refermer)
         // Entre le portillon et la porte, une bête marche avec son corps ; dans un passage étroit, sans.
         public bool Etroit(int rang) => rang != AvantPorte;
-        public bool DoitAttendre(int rang) => !parti || (rang > AvantPorte && !passage);
+        // (2026-12-23) pas dans ce convoi : elle attend le sien (à l'abattoir, le lot d'un autre commerçant)
+        public bool DoitAttendre(int rang, Bovin b) => !parti || !file.Contains(b) || (rang > AvantPorte && !passage);
 
         // Jusqu'où elle peut s'approcher de ce qu'elle suit : celle d'avant, ou le commerçant (la première) ; positif : elle avance.
         public float PlaceDevant(Bovin b)

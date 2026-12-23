@@ -3,8 +3,9 @@ using UnityEngine;
 namespace Ranch
 {
     // LE QUAI DE DÉCHARGEMENT d'un enclos de vente (2026-12-17, Benjamin : « la livraison n'est pas agréable, surtout quand on a plus de bêtes » ;
-    // « on peut tester et je te dis » ; À L'ESSAI). Le joueur recule sa remorque contre lui : la barrière s'ouvre, la lampe passe au vert, et le
-    // bouton du quai (le même que dans le van) fait descendre les bêtes droit dans l'enclos, sans passer par la rue.
+    // « on peut tester et je te dis » ; À L'ESSAI). Le joueur recule sa remorque contre lui : la barrière s'ouvre, la lampe passe au vert, et les
+    // bêtes descendent droit dans l'enclos, sans passer par la rue. L'ordre se donne au bouton de la REMORQUE, le seul (2026-12-23, Benjamin : celui du
+    // quai, « tu peux le supprimer »).
     // (2026-12-20, Benjamin : « on se gare devant la porte », « automatiquement, les bêtes, elles vont dans l'enclos ») : être garé DEVANT suffit (12 m, même de travers :
     // à son essai, 4 arrêts sur 6 étaient à 6 ou 10 m), les bêtes finissent à pied. LA BARRIÈRE S'OUVRE DÈS QU'ON APPROCHE (Benjamin, après essai : « elle reste
     // fermée et le joueur, il va pas comprendre ») : une remorque, ou le joueur s'il a une livraison à faire ici ; le commerçant ne fait que la refermer.
@@ -24,22 +25,18 @@ namespace Ranch
         [Tooltip("Les deux battants de la barrière (pivots aux poteaux) : ils s'ouvrent vers l'intérieur.")]
         [SerializeField] Transform battantGauche, battantDroit;
         [SerializeField] Renderer lampe;
-        [Tooltip("Où est le bouton (repère du quai).")]
-        [SerializeField] Vector3 placeBouton = new Vector3(3.3f, 1.35f, 0.2f);
 
         static readonly Color Eteinte = new Color(0.35f, 0.1f, 0.08f), Verte = new Color(0.2f, 1f, 0.3f);
 
         public EnclosVente Enclos { get; private set; }
         // La remorque à quai (null : aucune).
         public Remorque Remorque { get; private set; }
-        BoutonVan bouton;
         float prochainRegard, ouverture;
         Quaternion departG, departD;
 
         void Awake()
         {
             Enclos = GetComponentInParent<EnclosVente>();
-            bouton = BoutonVan.Creer(null, transform, placeBouton, Quaternion.Euler(0f, 180f, 0f));
             if (battantGauche) departG = battantGauche.localRotation;
             if (battantDroit) departD = battantDroit.localRotation;
             Colorer();
@@ -82,7 +79,7 @@ namespace Ranch
             }
         }
 
-        // Où il se tient : dehors, à côté de la barrière (du côté du poteau du bouton), hors du passage des bêtes.
+        // Où il se tient : dehors, à côté de la barrière (du côté du poteau de la lampe), hors du passage des bêtes.
         public Vector3 PlaceAccueil => transform.TransformPoint(new Vector3((battantDroit ? battantDroit.localPosition.x : 2.7f) + 1.8f, 0f, 0.9f));
         // Un PNJ décharge ici (LivraisonHill : leur remorque n'est pas un van) : la barrière s'ouvre.
         public bool OuvertPourPnj { get; set; }
@@ -109,7 +106,6 @@ namespace Ranch
             if (Remorque) Remorque.Quai = null;
             Remorque = la;
             if (la) la.Quai = this;
-            bouton.Van = la;
             Colorer();
             NegociationCommercant.Noter(la ? $"à quai : {la.name}, {la.NombreBetes} bête(s) dedans ({Ecarts(la)})" : "plus de remorque à quai");
         }
@@ -139,14 +135,15 @@ namespace Ranch
         public Vector3 Entree => transform.TransformPoint(new Vector3(0f, 0f, -3f));
 
         // Le chemin d'une bête descendue ici : devant la barrière si elle en est loin ou de côté, l'entrée, sa place. Rend le rang à partir duquel elle passe la barrière.
-        public int CheminVers(Vector3 depuis, Vector3 place, System.Collections.Generic.List<Vector3> points)
+        // « cote » : décalée d'autant dans l'ouverture (m), pour que deux files passent côte à côte.
+        public int CheminVers(Vector3 depuis, Vector3 place, System.Collections.Generic.List<Vector3> points, float cote = 0f)
         {
             points.Clear();
             if (Enclos && Enclos.Contient(depuis)) { points.Add(place); return 0; }
             var p = transform.InverseTransformPoint(depuis);
-            if (p.z > 3.5f || Mathf.Abs(p.x) > 1.6f) points.Add(transform.TransformPoint(new Vector3(0f, 0f, 2.4f)));
+            if (p.z > 3.5f || Mathf.Abs(p.x) > 1.6f) points.Add(transform.TransformPoint(new Vector3(cote, 0f, 2.4f)));
             int passe = points.Count;
-            points.Add(Entree);
+            points.Add(transform.TransformPoint(new Vector3(cote, 0f, -3f)));
             points.Add(place);
             return passe;
         }

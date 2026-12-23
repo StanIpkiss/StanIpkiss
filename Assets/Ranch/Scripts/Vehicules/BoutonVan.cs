@@ -4,15 +4,15 @@ using UnityEngine;
 namespace Ranch
 {
     // LE BOUTON À L'INTÉRIEUR DU VAN (2026-12-17, Benjamin : « ajoute un bouton à l'intérieur du van où il faut interagir avec celui-ci ») :
-    // un gros bouton rouge sur sa plaque, dans le coin droit de l'entrée. [E] ouvre sa colonne : faire DESCENDRE les bêtes, toutes ou
+    // un gros bouton rouge sur sa plaque, dans le coin gauche de l'entrée (côté conducteur). [E] ouvre sa colonne : faire DESCENDRE les bêtes, toutes ou
     // une (RemorqueDescente ; plus pour les faire monter depuis le 2026-12-19). Il s'éclaire quand on le vise, s'enfonce quand on choisit.
-    // Créé par la remorque au lancement (blockout) ; le quai de déchargement a le même (QuaiLivraison).
+    // Créé par la remorque au lancement (blockout) ; le seul bouton : celui du quai est supprimé (2026-12-23).
     public class BoutonVan : MonoBehaviour, IInteractif, IActionsColonne
     {
         const float Portee = 5f;   // du pied de la rampe
         static readonly Color Rouge = new Color(0.78f, 0.12f, 0.08f), Eclaire = new Color(1f, 0.42f, 0.25f), Eteint = new Color(0.3f, 0.12f, 0.1f);
 
-        // La remorque qu'il commande (celui du quai : celle qui est à quai ; null : il ne fait rien).
+        // La remorque qu'il commande.
         public Remorque Van { get; set; }
         Transform tete;
         Material matiere;

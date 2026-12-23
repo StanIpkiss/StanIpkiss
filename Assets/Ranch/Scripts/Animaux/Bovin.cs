@@ -1484,7 +1484,7 @@ namespace Ranch
         // 3. Monte : tout droit dans l'axe, la rampe puis le plancher, penchée selon la pente sous ses pattes, jusqu'à sa place (museau
         //    derrière l'avant).
         // 4. Recule (sortie) : le même axe à l'envers, toujours face au van, jusqu'au sol derrière ; puis elle suit le joueur qui l'a fait sortir.
-        enum EtapeVan { Approche, Tourne, Monte, Recule }
+        enum EtapeVan { Approche, Tourne, Monte, Recule, Parc }
         EtapeVan etapeVan;
         int placeVan, pointVan;
         bool fantomeVan;
@@ -1496,6 +1496,7 @@ namespace Ranch
         public bool DansLeCheminDuVan => activite == Activite.Van;
         // Pour le journal de l'essai : où elle en est.
         public string EtapeDuVan => activite != Activite.Van ? null : etapeVan == EtapeVan.Recule ? "sort du van à reculons"
+            : etapeVan == EtapeVan.Parc ? (sortDuParc ? "revient du parc d'attente" : "va dans le parc d'attente")
             : etapeVan == EtapeVan.Approche ? (fantomeVan ? "va au pied de la rampe (passe sans corps)" : "va au pied de la rampe")
             : etapeVan == EtapeVan.Tourne ? "se tourne vers le van" : "monte dans le van";
         // La longueur de son modèle devant et derrière son centre (m, à sa taille).
@@ -1622,6 +1623,7 @@ namespace Ranch
                     if (Mathf.Abs(z - fin.z) < 0.001f) ArriverDansVan(van);
                     break;
                 }
+                case EtapeVan.Parc: AvancerParc(); break;
                 case EtapeVan.Recule:
                 {
                     Vector3 fin = van.FinDeRecul(placeVan, BoutAvantMetres);
@@ -1734,7 +1736,7 @@ namespace Ranch
         public Vector3 PlaceDansEnclos => pointsEnclos.Count > 0 ? pointsEnclos[pointsEnclos.Count - 1] : transform.position;
 
         // « quai » : elle descend d'une remorque garée devant la barrière ouverte : elle y va, puis tout droit dedans.
-        public void AllerDansEnclos(EnclosVente enclos, QuaiLivraison quai = null)
+        public void AllerDansEnclos(EnclosVente enclos, QuaiLivraison quai = null, float cote = 0f)
         {
             if (!enclos) return;
             if (meneur) meneur.RetirerMenee(this);
@@ -1747,7 +1749,7 @@ namespace Ranch
             pointEntree = enclos.CheminVers(transform.position, enclos.PlaceLibre(this), pointsEnclos);
             if (quai)
             {
-                pointEntree = quai.CheminVers(transform.position, pointsEnclos[pointsEnclos.Count - 1], pointsEnclos);
+                pointEntree = quai.CheminVers(transform.position, pointsEnclos[pointsEnclos.Count - 1], pointsEnclos, cote);
             }
             pointEnclos = 0;
             sansCorps = false;

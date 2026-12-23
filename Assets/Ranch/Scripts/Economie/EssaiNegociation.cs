@@ -180,7 +180,7 @@ namespace Ranch
             NegociationCommercant.Noter($"===== ESSAI DU CAMION : {(direct ? "déjà garé" : "une tournée")} chez {commercant.Nom} =====");
         }
 
-        // POUR QUEL COMMERÇANT EST LE LOT (2026-12-22, FenetreEtapes) : le van de 4 places dans l'allée de l'abattoir, ce qu'il faut dedans et ce que chacun attend.
+        // POUR QUEL COMMERÇANT EST LE LOT (2026-12-22 ; remis le 2026-12-23 à la demande de Benjamin, boutons en haut de « Livrer à l'abattoir ») : le van de 4 places dans l'allée de l'abattoir, ce qu'il faut dedans et ce que chacun attend.
         bool prepareLot;
         public void EssaiLot(string etape) { if (!prepareLot) StartCoroutine(PreparerLot(etape)); }
 
@@ -213,7 +213,7 @@ namespace Ranch
             ChangerRemorque(van);
             AllerAuQuai(17f);
             var nouvelles = new List<Bovin>();
-            for (int i = 0; i < 4; i++) nouvelles.Add(Creer(0f, etape == "legeres" && i % 2 == 1 ? 400f + 10f * i : 560f + 10f * i));   // (une file se remplit après l'autre, l'avant d'abord : une légère derrière chaque bonne)
+            for (int i = 0; i < 4; i++) nouvelles.Add(Creer(0f, etape == "legeres" && i >= 2 ? 400f + 10f * i : 560f + 10f * i));   // (les places se remplissent gauche, droite : les deux légères derrière les bonnes)
             yield return null;
             yield return null;
             foreach (var b in nouvelles) if (b && !van.ChargerParPnj(b)) Debug.LogWarning($"Ranch : {b.Nom} n'a pas trouvé de place dans {van.name}.");

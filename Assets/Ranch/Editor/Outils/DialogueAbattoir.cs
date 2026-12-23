@@ -13,7 +13,37 @@ namespace Ranch.Editeur
         static void DialogueAbattoirSiAbsent()
         {
             EditorApplication.delayCall += CreerDialogueAbattoirSiAbsent;
-            EditorApplication.playModeStateChanged += etat => { if (etat == PlayModeStateChange.EnteredEditMode) EditorApplication.delayCall += CreerDialogueAbattoirSiAbsent; };
+            EditorApplication.delayCall += CreerDialogueBilanSiAbsent;
+            EditorApplication.playModeStateChanged += etat =>
+            {
+                if (etat != PlayModeStateChange.EnteredEditMode) return;
+                EditorApplication.delayCall += CreerDialogueAbattoirSiAbsent;
+                EditorApplication.delayCall += CreerDialogueBilanSiAbsent;
+            };
+        }
+
+        // LE BILAN DE L'EMPLOYÉ (2026-12-23) : créé s'il manque, puis à Benjamin (Systèmes, « L'abattoir : le bilan de l'employé »).
+        const string CheminDialogueBilan = "Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/" + AbattoirCentral.NoeudBilan + ".asset";
+
+        static void CreerDialogueBilanSiAbsent()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || AssetDatabase.LoadAssetAtPath<GrapheDialogue>(CheminDialogueBilan)) return;
+            var g = ScriptableObject.CreateInstance<GrapheDialogue>();
+            g.titre = AbattoirCentral.NoeudBilan;
+            g.rubriqueListe = "Autres";
+            g.nomListe = "L'abattoir : le bilan de l'employé";
+            g.aideListe = "Toutes les bêtes sont en bas : l'employé dit combien il en a pour chacun, et ce qui manque.";
+            var projet = AssetDatabase.LoadAssetAtPath<Yarn.Unity.YarnProject>(CheminProjetDialogues);
+            if (projet) g.projet = projet;
+            var bilan = g.Ajouter(GrapheDialogue.TypeCarte.Replique, new Vector2(300f, 300f));
+            bilan.texte = "@AbattoirBilan";
+            g.Debut.suivante = bilan.id;
+            bilan.suivante = g.Ajouter(GrapheDialogue.TypeCarte.Fin, new Vector2(650f, 300f)).id;
+            AssetDatabase.CreateAsset(g, CheminDialogueBilan);
+            RangerDialogue(g);
+            AssetDatabase.SaveAssets();
+            ExportYarn.Ecrire(g);
+            Debug.Log($"Ranch : dialogue « L'abattoir : le bilan de l'employé » créé : {CheminDialogueBilan} (Ranch > Dialogues, Systèmes).");
         }
 
         static void CreerDialogueAbattoirSiAbsent()

@@ -177,10 +177,13 @@ namespace Ranch
             }
         }
 
+        // Pris par son travail (l'employé de l'abattoir qui compte les bêtes, 2026-12-23) : on ne peut pas lui parler, le viseur ne s'entoure pas.
+        public bool Occupe { get; set; }
+
         // A-t-il de quoi parler (un projet et un dialogue), et le lecteur est-il libre ?
         // (pas pendant qu'il se bat, fuit ou est au sol : 2026-11-25)
         // (2026-12-03) ni un Hill en bagarre ou en poursuite avec le joueur (PatrouilleClan.EmpecheDeParler)
-        public bool PeutParler => Projet && (!lecteur || !lecteur.IsDialogueRunning) && !CombattantPnj.OccupeDe(transform) && !CombatRecent
+        public bool PeutParler => !Occupe && Projet && (!lecteur || !lecteur.IsDialogueRunning) && !CombattantPnj.OccupeDe(transform) && !CombatRecent
                                   && !PatrouilleClan.EmpecheDeParler(transform) && !CombattantPnj.QuelquUnSeBatContreLeJoueur;
 
         public string Decrire(Mains mains, out bool peutAgir)

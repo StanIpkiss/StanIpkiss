@@ -6,8 +6,9 @@ using UnityEngine.UI;
 namespace Ranch
 {
     // « UN FEEDBACK SI ON SE TROMPE DE BÊTE » (2026-12-21, Benjamin : « si on emmène une bête qui n'est pas demandée ») : une livraison est promise, et une bête
-    // trop légère (ou trop jeune) est emmenée (menée, choisie, dans la remorque) ou posée dans l'enclos : une croix rouge et son poids sur ce qu'il
+    // trop légère (ou trop jeune) est emmenée (menée, choisie) ou posée dans l'enclos : une croix rouge et son poids sur ce qu'il
     // faut, « 437 kg, min. 500 kg », au-dessus d'elle. Une bonne bête : rien. Au lasso, c'est FicheLasso qui le dit.
+    // Dans la remorque : rien (2026-12-23, Benjamin : « je trouve pas ça intuitif de le mettre comme ça, là » : elles flottaient sous le toit, on ne savait pas à qui).
     // Ce qui est demandé : NegociationCommercant.Convient. Créé tout seul au premier commerçant (NegociationCommercant).
     public class RepereMauvaiseBete : MonoBehaviour
     {
@@ -45,6 +46,7 @@ namespace Ranch
             foreach (var b in Bovin.Toutes)
             {
                 if (!b || !b.AuJoueur || b.Sauvage || !NegociationCommercant.Convient(b, out bool bonne, out int voulu, out var enclos) || bonne) continue;
+                if (b.Transportee || b.DansLeCheminDuVan) continue;
                 if (b.AvecLeJoueur || b.Choisie || (enclos && enclos.Contient(b.transform.position))) mauvaises.Add((b, voulu));
             }
         }

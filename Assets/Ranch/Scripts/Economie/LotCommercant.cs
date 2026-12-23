@@ -4,7 +4,7 @@ namespace Ranch
 {
     // POUR QUI EST CETTE BÊTE ? (2026-12-22, Benjamin : « si on a 2 clients à la fois, il faudrait qu'on choisisse à qui on les livre » ; « celles qui vont pas,
     // elles ne rentrent pas dans l'enclos ») : au grand abattoir, chaque bête livrée est à UN commerçant (Bovin.Pour) et ne compte que pour lui.
-    // Qui la lui donne : AbattoirCentral.Attribuer. Ici : ce que ce commerçant en dit.
+    // Qui la lui donne : AbattoirCentral.Repartir. Ici : ce que ce commerçant en dit.
     public partial class NegociationCommercant
     {
         public enum Refus { Aucun, Legere, PasDemandee, EnTrop, Personne }
@@ -16,7 +16,8 @@ namespace Ranch
         // Il a quelque chose à recevoir (même si son compte est déjà dans l'enclos).
         public bool ARecevoir => VenteOuverte || PremiereBete;
         // Il lui manque encore des bêtes.
-        public bool AttendDesBetes => ARecevoir && Attribuees(null, out _) < (VenteOuverte ? ALivrer.offre.nombre : 1);
+        public bool AttendDesBetes => ARecevoir && Manquent > 0;
+        public int Manquent => (VenteOuverte ? ALivrer.offre.nombre : 1) - Attribuees(null, out _);
         // Son échéance, pour les ranger (sans délai : en dernier).
         public float Presse => VenteOuverte ? ALivrer.echeance : float.MaxValue;
         // Comme on l'appelle dans une phrase : « Sam Miller », « le gérant du supermarché ».

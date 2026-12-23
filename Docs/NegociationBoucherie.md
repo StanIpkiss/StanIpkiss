@@ -1,6 +1,6 @@
 # Négocier avec un commerçant
 
-Relu le 2026-12-22 (la mise sur le comptoir de Sam, codée, l'écran et les gestes essayés ; le supermarché et ses commandes en gros, 3 jours : VALIDÉS par Benjamin, « c'est bon, j'avais testé, c'est good » ; commandes de Sam : vaches, taureaux, poids, codées, à essayer ; les bêtes de Sam se livrent au grand abattoir : `Abattoir.md`, à essayer) ; 2026-12-20 (décharger une par une, Sam tient la barrière : codés, à essayer) ; 2026-12-18 (marchander et la vitrine, codés, pas vus en jeu) ; 2026-12-17 (abattoir et supermarché dans la scène d'essai, codés, à essayer ; poids minimum à chaque livraison et grosse commande, codés, à essayer ; Sam prend la bête de son problème, à essayer) ; 2026-12-16 (écran et règles essayés en jeu par Benjamin : « c'est intéressant », le design de l'écran ne lui plaît pas mais reste pour le prototype ; la livraison
+Relu le 2026-12-23 (à l'abattoir, l'employé sait pour qui sont les bêtes : validé) ; 2026-12-22 (la mise sur le comptoir de Sam, codée, l'écran et les gestes essayés ; le supermarché et ses commandes en gros, 3 jours : VALIDÉS par Benjamin, « c'est bon, j'avais testé, c'est good » ; commandes de Sam : vaches, taureaux, poids, codées, à essayer ; les bêtes de Sam se livrent au grand abattoir : `Abattoir.md`, à essayer) ; 2026-12-20 (décharger une par une, Sam tient la barrière : codés, à essayer) ; 2026-12-18 (marchander et la vitrine, codés, pas vus en jeu) ; 2026-12-17 (abattoir et supermarché dans la scène d'essai, codés, à essayer ; poids minimum à chaque livraison et grosse commande, codés, à essayer ; Sam prend la bête de son problème, à essayer) ; 2026-12-16 (écran et règles essayés en jeu par Benjamin : « c'est intéressant », le design de l'écran ne lui plaît pas mais reste pour le prototype ; la livraison
 refaite avec le vrai jeu, **pas encore essayée**).
 **Depuis le 2026-12-21, dans la scène de la négociation, Sam n'a plus d'enclos** : on livre à l'abattoir (`Abattoir.md`), qui n'achète plus de bêtes. Ce qui suit sur
 « son enclos » vaut pour la scène de la progression (le supermarché livre aussi à l'abattoir depuis le 2026-12-21).
@@ -117,7 +117,7 @@ et un symbole suffisent ») ; `VitrineBoucherie` (dans sa boutique, contre le mu
 - **Leur déchargement** (2026-12-21, Benjamin : « il faudrait qu'elle descende et qu'elle fasse baisser la remorque ») : en reculant, ils regardent derrière et s'arrêtent ; le passager descend, va à
   l'arrière, baisse la rampe à la main, les bêtes sortent une par une jusque dans l'enclos, il referme et remonte. Le joueur les bloque : `Agacement.md`. Leur homme à terre ou la place toujours prise
   (`patience` 90 s) : ils repartent sans livrer. À terre après le déchargement : le chauffeur referme. Leur remorque (`Remorque.AUnPnj`) : le joueur ne peut ni l'ouvrir, ni la décrocher, ni en faire
-  descendre les bêtes, même avec le bouton du quai.
+  descendre les bêtes.
 - **La livraison des Hill, en vrai** (2026-12-18, Benjamin : « je vois les bêtes livrées… que ça se voie visuellement » ; `LivraisonHill`, le prefab
   du vol de bêtes) : leur pick-up et sa remorque (4 bêtes depuis le 2026-12-21, la grande à 4 places : `modeleRemorque`) arrivent par la rue, entrent dans **l'allée du quai** par son bout et **reculent jusqu'au
   quai** (Benjamin : « qu'il les gare sur l'allée et pas sur la route » ; leur remorque est fixée au pick-up : il recule tout droit, `Recul`) ; le
@@ -203,7 +203,7 @@ pas ce que c'est son problème qu'on peut résoudre » : refusé.
   **[Choisi, pas codé]** (Benjamin, 2026-12-22 : « le B m'intéresse plus ! ») : **à l'abattoir**, le joueur décharge, puis dit à l'employé pour quel commerçant est le lot. Pas retenus : le dire
   bête par bête au lasso ; l'attribution automatique.
   **[Décidé]** (Benjamin, 2026-12-22) : « si on a 2 clients à la fois, il faudrait qu'on choisisse à qui on les livre » ; les bêtes en trop ou trop légères, « celles qui vont pas, elles ne
-  rentrent pas dans l'enclos et la personne, elle le dit » ; « s'il y a un seul commerçant qui attend… il part tout seul ». Donc le choix se fait AVANT que les bêtes descendent. **Codé, à essayer** : `Abattoir.md` « Pour qui est le lot ».
+  rentrent pas dans l'enclos et la personne, elle le dit » ; « s'il y a un seul commerçant qui attend… il part tout seul ». **Remplacé le 2026-12-23, VALIDÉ en jeu** : plus de choix du joueur, c'est l'employé qui sait et qui compte (`Abattoir.md` « Pour qui est le lot »).
 - **[Proposé, pas encore discuté]** Négocier : plus on lui en promet, mieux il paye chacune.
 - Livrer au grand abattoir comme pour Sam ; le camion lui apporte des palettes ; son grand rayon se partage entre les Hill et le joueur.
 - **Son problème** (`ProblemeNombreImpose`) : les Hill lui livrent 4 bêtes, pas une de plus ; le joueur lui en livre 6 (500 kg, 3 jours, à l'abattoir), **payées au prix normal**
@@ -410,7 +410,7 @@ Bêtes, Foin, Eau, et le pâturage. Les objets se rangent d'après leur taille m
 
 Benjamin : mener les bêtes à pied « c'est pas fun », la livraison « n'est pas agréable surtout quand on a plus de bêtes ».
 - **Le quai** (`QuaiLivraison`, côté est de l'enclos de Sam, 28 m d'allée) : se garer devant suffit (2026-12-20, à l'essai) : l'arrière à 12 m ou moins de la
-  barrière, 5 m de côté et 60° au plus (`distanceGaree`, `decalageGaree`, `angleGaree`) : lampe verte ; les pneus l'arrêtent à la barrière. Arrêtée à côté : les écarts sont dans le journal. Bouton rouge du quai (ou celui du van) : les bêtes descendent droit dans l'enclos,
+  barrière, 5 m de côté et 60° au plus (`distanceGaree`, `decalageGaree`, `angleGaree`) : lampe verte ; les pneus l'arrêtent à la barrière. Arrêtée à côté : les écarts sont dans le journal. Bouton rouge de la remorque (celui du quai est supprimé, 2026-12-23) : les bêtes descendent droit dans l'enclos,
   toutes ou une. On ne monte pas de bêtes à quai.
 - **À pied** : rien ne change (elles suivent, [E] sur l'enclos).
 - **Sam vient** (`ReceptionCommercant`) : il sort quand des bêtes arrivent à moins de 32 m de l'enclos ; le compte bon, il vient au joueur à

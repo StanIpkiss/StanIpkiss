@@ -32,11 +32,11 @@ namespace Ranch
         static void OublierToutes() => toutes.Clear();
 
         // Une fois en bas : à quai, dans l'enclos (s'il a de la place) ; sinon elle suit le joueur, « attente » d'abord si la rampe doit se vider.
-        void EnBas(Bovin sortie, Vector3? attente)
+        void EnBas(Bovin sortie, Vector3? attente, float cote = 0f)
         {
             var enclos = EnclosDArrivee;
-            // (au grand abattoir, seulement celle qu'un commerçant prend : AbattoirAccueil)
-            if (enclos && (QuaiDuPnj || (enclos.APlacePour(sortie) && (!AbattoirCentral.De(enclos) || sortie.Pour)))) sortie.AllerDansEnclos(enclos, QuaiDuPnj ? QuaiDuPnj : Quai);
+            // (au grand abattoir, seulement celle qu'un commerçant prendrait : AbattoirAccueil)
+            if (enclos && (QuaiDuPnj || (enclos.APlacePour(sortie) && (!AbattoirCentral.De(enclos) || sortie.Pour)))) sortie.AllerDansEnclos(enclos, QuaiDuPnj ? QuaiDuPnj : Quai, cote);
             else if (attente.HasValue) sortie.DegagerLaRampe(this, attente.Value);
         }
 
@@ -99,47 +99,105 @@ namespace Ranch
             }
         }
 
-        // ───── AU GRAND ABATTOIR (2026-12-22, Benjamin : « on choisit à qui on les livre », « celles qui vont pas, elles ne rentrent pas dans l'enclos ») ─────
+        // ───── AU GRAND ABATTOIR (2026-12-22, Benjamin : « celles qui vont pas, elles ne rentrent pas dans l'enclos » ; pour qui : l'employé répartit, AbattoirAccueil) ─────
         AbattoirCentral AbattoirDArrivee => QuaiDuPnj ? null : AbattoirCentral.De(EnclosDArrivee);
 
-        // Seules celles que le commerçant prend descendent. Une refusée qui barre le passage sort, attend à côté de la remorque, puis remonte.
-        IEnumerator DescendreALAbattoir(Mains mains, List<int> partantes, EnclosVente enclos, AbattoirCentral abattoir, NegociationCommercant pour)
+        [Header("À l'abattoir")]
+        [Tooltip("Les bêtes descendent et remontent d'autant plus vite à l'abattoir (1 : comme ailleurs).")]
+        [SerializeField, Min(1f)] float allureAbattoir = 1.6f;
+        [Tooltip("Temps entre le départ de deux files, et entre deux bêtes d'une même file (s).")]
+        [SerializeField, Min(0f)] float decalageAbattoir = 0.6f;
+        [Tooltip("Le temps que les refusées restent au parc d'attente, une fois les bonnes à leur place dans l'enclos (s).")]
+        [SerializeField, Min(0f)] float pauseParc = 2.5f;
+        bool presse;
+        int filesEnCours;
+
+        // Seules celles qu'un commerçant prendrait descendent, TOUTES LES FILES EN MÊME TEMPS (2026-12-23, Benjamin : « il faut que les bêtes descendent en même temps ;
+        // là, il y a une action après une action en attente » : 1 min 20 pour 4 bêtes). Les refusées qui barrent le passage vont au parc d'attente, chaque file
+        // dans sa rangée, les bonnes les suivent aussitôt. Les refusées ne ressortent que quand les bonnes sont à leur place, après une pause (`pauseParc` ; Benjamin :
+        // « ça a pas de sens que les bêtes, elles rentrent et elles ressortent direct, il faudrait calmer le jeu »).
+        IEnumerator DescendreALAbattoir(Mains mains, List<int> partantes, EnclosVente enclos, AbattoirCentral abattoir)
         {
-            var prises = new List<int>();
-            foreach (int i in partantes)
-            {
-                if (ChevalDerriere(i)) continue;
-                var refus = abattoir.Attribuer(betes[i], pour);
-                if (refus == NegociationCommercant.Refus.Aucun) prises.Add(i); else abattoir.Refuser(betes[i], refus);
-            }
+            var pretes = partantes.FindAll(i => !ChevalDerriere(i));
+            var refusees = abattoir.Repartir(pretes.ConvertAll(i => betes[i]));
+            var prises = pretes.FindAll(i => !refusees.Contains(betes[i]));
             if (prises.Count == 0) yield break;
             yield return AttendreLaBarriere();
-            var ecartees = new List<(Bovin bete, int place)>();
-            foreach (int i in partantes)
+            float debut = Time.time;
+            var parc = abattoir.Parc;
+            presse = true;
+            filesEnCours = 0;
+            int rangee = 0;
+            foreach (int f in Files(prises))
             {
-                if (prises.Contains(i) || ChevalDerriere(i) || !prises.Exists(p => MemeCouloir(i, p) && ZPlace(i) < ZPlace(p))) continue;
-                // (le long de la remorque, vers l'avant : derrière elle, il y a la barrière)
-                float cote = XPlace(i) < 0f ? -1f : 1f;
-                Vector3 attente = PointDerriere(cote * (demiLargeur + 2.5f), -2f - 3.5f * ecartees.Count);
-                ecartees.Add((betes[i], i));
-                betes[i].SortirDuVan(null, sortie => sortie.AttendreA(attente));
+                // celles qui sortent de cette file, l'arrière d'abord
+                var sortent = pretes.FindAll(i => MemeCouloir(i, f) && (prises.Contains(i) || prises.Exists(p => MemeCouloir(i, p) && ZPlace(i) < ZPlace(p))));
+                bool gene = sortent.Exists(i => !prises.Contains(i));
+                if (gene && !parc) continue;   // (pas de parc : cette file reste dedans)
+                if (gene) parc.Ouvert = true;
+                filesEnCours++;
+                StartCoroutine(ViderLaFile(mains, sortent, prises, enclos, parc, gene ? rangee++ : 0));
+                yield return new WaitForSeconds(decalageAbattoir);
             }
-            while (BeteEnChemin) yield return null;
-            yield return DescendreVersEnclos(mains, prises, enclos);
-            while (BeteEnChemin) yield return null;
-            if (ecartees.Count > 0) yield return new WaitForSeconds(1.5f);   // (la dernière dégage la rampe)
-            for (int n = ecartees.Count - 1; n >= 0; n--)
+            while (filesEnCours > 0 || BeteEnChemin) yield return null;
+            if (parc) parc.Ouvert = false;
+            presse = false;
+            NegociationCommercant.Noter($"abattoir : {prises.Count} descendue(s), {rangee} file(s) passée(s) par le parc, en {Time.time - debut:0.0} s");
+        }
+
+        IEnumerator ViderLaFile(Mains mains, List<int> sortent, List<int> prises, EnclosVente enclos, ParcAttente parc, int rangee)
+        {
+            int file = sortent[0], places = sortent.FindAll(i => !prises.Contains(i)).Count;
+            float cote = Mathf.Clamp(XPlace(file), -1.2f, 1.2f);
+            var ecartees = new List<Bovin>();   // (les refusées, dans l'ordre de sortie : la première va au fond du parc)
+            foreach (int i in sortent)
             {
-                var (b, place) = ecartees[n];
-                if (!b || !b.Echappee || !PorteOuverte) continue;   // (le joueur l'a reprise)
-                int libre = PlaceDuCouloir(place);
-                if (libre < 0) continue;
-                betes[libre] = b;
-                b.EntrerDansVan(this, libre);
-                float limite = Time.time + 20f;
-                while (b && b.DansLeCheminDuVan && !b.MonteDansVan && Time.time < limite) yield return null;
-                yield return new WaitForSeconds(1f);
+                var b = betes[i];
+                if (!b || !b.Transportee) continue;
+                if (prises.Contains(i))
+                {
+                    b.SortirDuVan(enclos.APlacePour(b) ? null : mains, sortie => EnBas(sortie, PointDerriere(5f, 3f), cote));
+                }
+                else
+                {
+                    int place = Mathf.Max(0, places - 1 - ecartees.Count);
+                    ecartees.Add(b);
+                    b.SortirDuVan(null, sortie => sortie.AllerAuParc(this, parc, parc.Chemin(sortie.transform.position, rangee, place, cote)));
+                }
+                StartCoroutine(SoulagerQuandElleSort(b));
+                yield return new WaitForSeconds(decalageAbattoir);
             }
+            if (ecartees.Count > 0)
+            {
+                float limite = Time.time + 40f;
+                while (Time.time < limite && (BeteEnChemin || enclos.BetesArrivent || ecartees.Exists(b => b && !b.DansLeParc))) yield return null;
+                parc.Ouvert = false;
+                yield return new WaitForSeconds(pauseParc);
+                parc.Ouvert = true;
+                ecartees.Reverse();   // (la dernière entrée ressort la première)
+                foreach (var b in ecartees)
+                {
+                    if (!b) continue;
+                    b.SortirDuParc();
+                    yield return new WaitForSeconds(2f * decalageAbattoir);
+                }
+                Bovin avant = null;
+                foreach (var b in ecartees)
+                {
+                    limite = Time.time + 40f;
+                    while (b && !b.RevenueDuParc && Time.time < limite) yield return null;
+                    while (avant && avant.DansLeCheminDuVan && !avant.MonteDansVan && Time.time < limite) yield return null;
+                    if (!b) continue;
+                    int libre = PlaceDuCouloir(file);
+                    bool reste = libre < 0 || !PorteOuverte;
+                    b.QuitterParc(reste);
+                    if (reste) continue;
+                    betes[libre] = b;
+                    b.EntrerDansVan(this, libre);
+                    avant = b;
+                }
+            }
+            filesEnCours--;
         }
 
         // ───── La colonne ─────
@@ -148,8 +206,7 @@ namespace Ranch
         // change referme la colonne).
         readonly List<Bovin> aChoisir = new List<Bovin>();
         readonly List<string> nomsAChoisir = new List<string>();
-        readonly List<NegociationCommercant> pourChoisir = new List<NegociationCommercant>();   // (à l'abattoir : le commerçant de cette ligne)
-        int premiereBete = 1;   // sa ligne dans la colonne, après « toutes » (une par commerçant)
+        int premiereBete = 1;   // sa ligne dans la colonne, après « toutes »
         int listees;
 
         void ListerBetes()
@@ -157,21 +214,12 @@ namespace Ranch
             if (ChoixActions.Visible && listees == DeLArriere().Count && aChoisir.TrueForAll(b => b && b.Transportee)) return;
             aChoisir.Clear();
             nomsAChoisir.Clear();
-            pourChoisir.Clear();
             listees = 0;
-            var abattoir = AbattoirDArrivee;
             foreach (int i in DeLArriere())
             {
                 listees++;
-                // deux commerçants la prendraient : une ligne pour chacun
-                var preneurs = abattoir ? abattoir.QuiLaPrend(betes[i]) : null;
-                int lignes = preneurs != null && preneurs.Count > 1 ? preneurs.Count : 1;
-                for (int k = 0; k < lignes; k++)
-                {
-                    aChoisir.Add(betes[i]);
-                    pourChoisir.Add(lignes > 1 ? preneurs[k] : null);
-                    nomsAChoisir.Add(lignes > 1 ? $"Faire descendre {betes[i].NomEtPoids} pour {preneurs[k].Appele}" : $"Faire descendre {betes[i].NomEtPoids}");
-                }
+                aChoisir.Add(betes[i]);
+                nomsAChoisir.Add($"Faire descendre {betes[i].NomEtPoids}");
             }
         }
 
@@ -188,26 +236,28 @@ namespace Ranch
         {
             var liste = new List<ActionColonne>();
             if (AUnPnj || NombreBetes == 0 || mains.PouleTenue || ChevalMene(mains)) return liste;
-            var abattoir = AbattoirDArrivee;
-            var attendent = abattoir ? abattoir.QuiAttendent() : null;
-            if (attendent != null && attendent.Count > 1)
-                foreach (var c in attendent)
-                    liste.Add(new ActionColonne { nom = $"Faire descendre pour {c.Appele}", possible = !Occupee && PorteOuverte, raison = PorteOuverte ? null : PorteFermee, agir = () => ToutFaireDescendre(mains, c) });
-            else liste.Add(ActionToutes(mains));
+            liste.Add(ActionToutes(mains));
             premiereBete = liste.Count;
+            // (2026-12-23, Benjamin : « à l'abattoir et à l'enclos, il faudrait vraiment qu'on n'ait qu'une option, faire descendre toutes les bêtes ; après, c'est
+            // le jeu qui dit ») : l'employé répartit, celles qui ne vont pas restent dedans. Ailleurs : une bête au choix aussi.
+            if (AbattoirDArrivee)
+            {
+                aChoisir.Clear();   // (aucune à cerner)
+                listees = 0;
+                return liste;
+            }
             // puis chacune, par son nom (aussi quand d'autres suivent déjà le joueur)
             ListerBetes();
             for (int i = 0; i < aChoisir.Count; i++)
             {
                 var b = aChoisir[i];
-                var pour = pourChoisir[i];
-                liste.Add(new ActionColonne { nom = nomsAChoisir[i], possible = PeutDescendre(b), raison = PorteOuverte ? null : PorteFermee, agir = () => FaireDescendre(b, mains, pour) });
+                liste.Add(new ActionColonne { nom = nomsAChoisir[i], possible = PeutDescendre(b), raison = PorteOuverte ? null : PorteFermee, agir = () => FaireDescendre(b, mains) });
             }
             return liste;
         }
 
         // ───── LE BOUTON (2026-12-17, Benjamin : « ajoute un bouton à l'intérieur du van où il faut interagir avec celui-ci » ; le cadre jaune au
-        // sol, refusé) : dans le coin droit de l'entrée, tourné vers l'arrière : on le voit dès que la porte est ouverte. ─────
+        // sol, refusé) : dans le coin GAUCHE de l'entrée, côté conducteur (2026-12-23, Benjamin : « quand on descend, on va de l'autre côté, c'est pas logique » ; avant : à droite), tourné vers l'arrière : on le voit dès que la porte est ouverte. ─────
         [Header("Le bouton des bêtes")]
         [Tooltip("Hauteur du bouton au-dessus du plancher (m).")]
         [SerializeField, Min(0.2f)] float hauteurBouton = 1.45f;
@@ -216,14 +266,14 @@ namespace Ranch
 
         void CreerBouton()
         {
-            // la paroi de droite : le bord de la file la plus à droite
+            // la paroi de gauche : le bord de la file la plus à gauche
             float bord = 0f, demiFile = 0.775f;
             for (int i = 0; i < placesBetes.Length; i++)
             {
-                bord = Mathf.Max(bord, XPlace(i));
+                bord = Mathf.Min(bord, XPlace(i));
                 for (int j = 0; j < i; j++) if (!MemeCouloir(i, j)) demiFile = Mathf.Min(demiFile, Mathf.Abs(XPlace(i) - XPlace(j)) / 2f);
             }
-            bouton = BoutonVan.Creer(this, transform, new Vector3(bord + demiFile - 0.2f, Charniere.y + hauteurBouton, Charniere.z + 0.25f), Quaternion.identity);
+            bouton = BoutonVan.Creer(this, transform, new Vector3(bord - demiFile + 0.2f, Charniere.y + hauteurBouton, Charniere.z + 0.25f), Quaternion.identity);
         }
 
         // (aussi dans la colonne d'une bête visée dans le van)
@@ -259,31 +309,27 @@ namespace Ranch
             return i >= 0 && !AUnPnj && !Occupee && PorteOuverte && bete.Transportee && !ChevalDerriere(i);
         }
 
-        // « pour » : à l'abattoir, le commerçant choisi (null : celui qui la prend ; personne : elle suit le joueur, et l'employé le dit).
-        public void FaireDescendre(Bovin bete, Mains mains, NegociationCommercant pour = null)
+        // (à l'abattoir, si personne ne la prendrait : elle suit le joueur, et l'employé le dit)
+        public void FaireDescendre(Bovin bete, Mains mains)
         {
             if (!bete || !PeutDescendre(bete)) return;
             var abattoir = AbattoirDArrivee;
-            if (abattoir)
-            {
-                var refus = abattoir.Attribuer(bete, pour);
-                if (refus != NegociationCommercant.Refus.Aucun) abattoir.Refuser(bete, refus);
-            }
+            if (abattoir) abattoir.Repartir(new List<Bovin> { bete });
             if (bouton) bouton.Appuyer();
             StartCoroutine(DescendreUne(bete, mains));
         }
 
-        public void ToutFaireDescendre(Mains mains, NegociationCommercant pour = null)
+        public void ToutFaireDescendre(Mains mains)
         {
             if (Occupee || !PorteOuverte || NombreBetes == 0) return;
             if (bouton) bouton.Appuyer();
-            StartCoroutine(DescendreToutes(mains, pour));
+            StartCoroutine(DescendreToutes(mains));
         }
 
         // (l'objet coupé pendant une descente : la suite est perdue, pas l'ordre suivant)
         void OnDisable()
         {
-            EnDescente = enMontee = EmbarqueChoisies = false;
+            EnDescente = enMontee = EmbarqueChoisies = presse = false;
             toutes.Remove(this);
         }
 
@@ -293,7 +339,7 @@ namespace Ranch
             while (!PorteOuverte && porteVoulue) yield return null;
         }
 
-        IEnumerator DescendreToutes(Mains mains, NegociationCommercant pour = null)
+        IEnumerator DescendreToutes(Mains mains)
         {
             EnDescente = true;
             var partantes = DeLArriere();
@@ -302,7 +348,7 @@ namespace Ranch
             int total = partantes.Count;
             var enclos = EnclosDArrivee;
             var abattoir = AbattoirDArrivee;
-            if (abattoir) yield return DescendreALAbattoir(mains, partantes, enclos, abattoir, pour);
+            if (abattoir) yield return DescendreALAbattoir(mains, partantes, enclos, abattoir);
             else if (enclos) yield return DescendreVersEnclos(mains, partantes, enclos);
             else for (int f = 0; f < files.Count && PorteOuverte; f++)
             {

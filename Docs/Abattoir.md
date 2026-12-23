@@ -1,6 +1,6 @@
 # Le grand abattoir
 
-Relu le 2026-12-22 (pour quel commerçant est le lot : codé, à essayer ; la chaîne à la main essayée en jeu avec la première bête de Sam : « franchement, là c'est pas mal » ; les deux mains et le
+Relu le 2026-12-23 (l'employé compte, le parc d'attente : VALIDÉS en jeu) ; 2026-12-22 (la chaîne à la main essayée en jeu avec la première bête de Sam : « franchement, là c'est pas mal » ; les deux mains et le
 transpalette essayés : « c'est nickel » ; le transpalette de Sam et l'essai « directement chez Sam » : « ça fonctionne bien »). PROTOTYPE, dans la scène d'essai de la négociation : Sam Miller, et le supermarché (2026-12-21, codé, pas vu en jeu : enclos de 26 × 12 m pour 36 bêtes, tournée à l'est avec demi-tour, son transpalette, un rayon de 20 places partagé avec les Hill, qui le livrent aussi). Rien n'est sauvé
 (comme la négociation).
 
@@ -30,18 +30,32 @@ commerçants ». Décisions : `GameDesign.md` § 8. La négociation, les prix et
 - **Le joueur bloque le camion** : l'aide descend le lui dire (`Agacement.md`).
 - **La première bête de Sam** (500 kg, son problème) : l'abattoir la prend, le camion en livre une caisse, Sam la goûte, puis il accepte de négocier.
 
-## Pour qui est le lot (2026-12-22, codé, à essayer)
+## Pour qui est le lot : l'employé compte (refait et VALIDÉ EN JEU le 2026-12-23 : « on peut le valider, c'est nickel », puis « on va rester comme ça, ça suffit largement pour le proto »)
 
-- **Décidé** (Benjamin) : deux commerçants attendent, « il faudrait qu'on choisisse à qui on les livre » ; les bêtes en trop ou trop légères « ne rentrent pas dans l'enclos et la personne,
-  elle le dit » ; « s'il y a un seul commerçant qui attend… il part tout seul ».
-- **Chaque bête est à UN commerçant** (`Bovin.Pour`, sauvé dans `BeteSauvee.pour`) et ne compte que pour lui. Donnée par `AbattoirCentral.Attribuer` (`AbattoirAccueil.cs`), jugée par
-  `NegociationCommercant.Juge` (`LotCommercant.cs`) : poids, vache ou taureau, compte déjà plein.
-- **Au bouton de la remorque** : à deux, une ligne « Faire descendre pour … » par commerçant ; pour une seule bête, une ligne par commerçant qui la prendrait. Un seul attend : « Faire descendre
-  toutes les bêtes », comme avant. À pied, le même choix en visant l'enclos.
-- **Celles qui ne vont pas** restent dans la remorque ; si elles barrent le passage, elles sortent, attendent à côté, puis remontent. Choisie seule au bouton, elle descend et suit le joueur.
-- **L'employé** vient le dire, une phrase par raison (trop légère, pas ce qui est commandé, en trop, personne n'attend) : dialogue « L'abattoir refuse des bêtes » (Ranch > Dialogues, Systèmes),
-  créé s'il manque puis à Benjamin. Rien n'est dit si l'autre commerçant attend la bête. Une bête lâchée dans l'enclos sans choix (choix de Claude) : au plus pressé qui la prend.
-- Essai : « Tester étape par étape », cinq cas.
+- **Décidé** (Benjamin, 2026-12-23, sur la proposition « c'est l'employé qui sait ») : « ok, il faudrait qu'il ait une petite pancarte dans la main, c'est fictif, on s'en fiche qu'il n'y a rien d'écrit » ;
+  « et il compte tout ». Remplace le choix du 2026-12-22 (« qu'on choisisse à qui on les livre »).
+- **Son chemin (Benjamin, 2026-12-23)** : la planchette, « j'aime bien » ; le bilan, « c'est très bien » ; mais « je suis encore perplexe, je trouve pas la livraison intuitive ». Après les cas où on se trompe : **une seule option à l'abattoir**, « Faire descendre toutes les bêtes », « et après, c'est le jeu qui dit » (codé). Celles qui ne vont pas restent dans la remorque : « j'aime bien le concept ».
+- **La rampe et le bouton : au joueur** (sa question : « le joueur, ou l'employé ? » ; conseil de Claude, validé avec le reste).
+- **Refusé ou retiré** : la question « C'est pour qui ? » (« il me valide tout, ça a aucun sens »), l'employé sur la remorque, le choix au bouton de la remorque, le bouton du quai, un clignotant.
+1. **Descendre** : la porte, le bouton rouge de la remorque (le seul), « Faire descendre toutes les bêtes », la seule ligne ici (ailleurs : chaque bête aussi). À pied : [E] sur l'enclos.
+2. **Il répartit** (`AbattoirCentral.Repartir`) : chaque bête à UN commerçant (`Bovin.Pour`, sauvé dans `BeteSauvee.pour`), le plus pressé d'abord, jugée par `NegociationCommercant.Juge`
+   (`LotCommercant.cs`). Celles que personne ne prendrait restent dans la remorque. Si elles barrent le passage : **le petit parc d'attente** (Benjamin, 2026-12-23 : « dans l'enclos, il faudrait créer un petit espace pour
+   ajouter les bêtes qui vont pas, et après elles reviennent dans la remorque » ; avant, elles attendaient dehors et couraient dans les barrières) : `ParcAttente`, contre la clôture du
+   fond, créé au lancement. **9 places (3 rangées de 3) suffisent à toutes les remorques** : au pire, 2 gêneuses avec 4 places, 6 avec 8, 9 avec le camion de 12. **Toutes les files en même temps** (Benjamin, 2026-12-23,
+   après une première version file par file, 1 min 20 pour 4 bêtes : « c'est un peu lent, il faut que les bêtes descendent en même temps ») ; réglages sur la remorque : `allureAbattoir` (1,6), `decalageAbattoir` (0,6 s). Essayé, 16 s pour 4 bêtes : « c'est rapide, sinon c'est pas mal », mais « ça a pas de sens que les bêtes, elles rentrent et elles
+   ressortent direct, il faudrait calmer le jeu » : elles attendent que les bonnes soient à leur place, puis `pauseParc` (2,5 s), et reviennent au pas : « c'est beaucoup mieux, on va rester sur ça » (VALIDÉ). En attendant, elles font quelques pas dans le parc
+   (« elles restent fixes, faut que ça apparaisse un peu naturel » : `Bovin.Patienter`).
+   La porte de la remorque ne se ferme pas tant qu'elles ne sont pas remontées.
+3. **Il compte** depuis la barrière, à sa place d'avant, du côté du bouton de la remorque, passé à gauche le 2026-12-23 (« mets l'employé là où il était avant et le bouton à gauche de la remorque » ; le bouton : VALIDÉ, « exactement le bon bouton ») : un trait sur sa planchette quand la bête PASSE la barrière (« il les note quand elles sont au milieu de l'enclos… ça va pas du tout ») (« pour le coup de trait, c'est nickel » : VALIDÉ). Ses yeux suivent la prochaine bête à compter, puis sa feuille le temps du trait, jamais le joueur
+   (« qu'il se concentre sur les bêtes », `RegardConversation.Fixer`) (`PlanchettePnj`, main gauche ; trois pavés provisoires, le vrai modèle plus tard).
+   **On ne peut pas lui parler pendant qu'il compte** (Benjamin, 2026-12-23 : « sinon ça paraît bizarre » ; `DialoguePnj.Occupe`) : de la première bête qui descend jusqu'à son bilan.
+4. **Validé tout de suite** : la mission se coche en vert, puis « Retourner voir … » (`ValiderLesComptes`).
+5. **Le bilan**, dès que la dernière a passé la barrière : il vient dire « J'ai 2 bêtes pour Sam Miller et 2 bêtes pour le gérant du supermarché. Va te faire payer. », ce qui manque, puis l'avertissement (Benjamin, 2026-12-23 : « on comprend pas trop… il faudrait dire à la fin : fais attention, t'avais des bêtes qui n'étaient pas comprises dans la commande ») : « Fais attention, tu avais 2 bêtes qui
+   n'étaient pas dans la commande. Elles sont trop légères, tu les gardes. » (`Avertissement`, dit par le dialogue du bilan ; « L'abattoir refuse des bêtes » ne sert plus que si personne n'a rien commandé) (dialogues « L'abattoir : le
+   bilan de l'employé » et « L'abattoir refuse des bêtes », créés s'ils manquent, puis à Benjamin). Jamais sur la remorque ni la rampe (`Remorque.SousLesPieds`) : le joueur
+   resté dessus, il lui parle d'à côté (`Remorque.ACote`) ; avant, il attendait et ne disait rien (« je n'ai eu aucune discussion »). Joueur à plus de 40 m : il laisse tomber. Le bilan pas encore dit n'est pas sauvé (les missions, si). Puis il fait entrer les lots, l'un après l'autre.
+- **La mission dit pour qui** : « 0/2 bêtes pour Sam Miller » ; le lieu est sur la boussole et dans le détail au téléphone.
+- Essais supprimés une fois validé (2026-12-23).
 
 ## Scripts
 

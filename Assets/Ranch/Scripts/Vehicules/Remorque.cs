@@ -170,8 +170,8 @@ namespace Ranch
         public bool EstUnVan => porte;
         // Grande ouverte : les bêtes peuvent monter ou sortir.
         public bool PorteOuverte => !porte || (porteVoulue && ouverture >= 0.999f);
-        public float VitesseMontee => vitesseMontee;
-        public float VitesseRecul => vitesseRecul;
+        public float VitesseMontee => vitesseMontee * (presse ? allureAbattoir : 1f);
+        public float VitesseRecul => vitesseRecul * (presse ? allureAbattoir : 1f);
 
         // Une bête marche sur la rampe ou dans le van (elle monte ou sort) : la porte ne se ferme pas sur elle.
         bool BeteEnChemin
@@ -185,6 +185,18 @@ namespace Ranch
 
         // Le pivot de la porte (en haut de la rampe) et le bout de la rampe ouverte, dans le repère du van.
         Vector3 Charniere => transform.InverseTransformPoint(porte.position);
+        // Ce point est-il dans la caisse, sur la rampe ou juste au pied ? (un PNJ n'y va pas : AbattoirAccueil)
+        public bool SousLesPieds(Vector3 point)
+        {
+            var p = transform.InverseTransformPoint(point);
+            return Mathf.Abs(p.x) < demiLargeur + 0.2f && p.z < avantInterieur && p.z > (PorteOuverte ? PiedRampe.z : Charniere.z) - 0.8f;
+        }
+        // Au sol, à côté d'elle, à la hauteur de ce point, du côté du bouton (à gauche) : jamais contre la caisse, au plus près le long de la rampe.
+        public Vector3 ACote(Vector3 point)
+        {
+            var p = transform.InverseTransformPoint(point);
+            return transform.TransformPoint(new Vector3(-demiLargeur - 0.9f, 0f, Mathf.Min(p.z, Charniere.z - 0.6f)));
+        }
         Vector3 PiedRampe => Charniere + Quaternion.Euler(-angleOuverture, 0f, 0f) * Vector3.up * longueurPorte;
         float XPlace(int i) => transform.InverseTransformPoint(placesBetes[i].position).x;
         float ZPlace(int i) => transform.InverseTransformPoint(placesBetes[i].position).z;
@@ -296,7 +308,7 @@ namespace Ranch
 
         void OuvrirOuFermer()
         {
-            if (porteVoulue && BeteEnChemin) return;
+            if (porteVoulue && (BeteEnChemin || EnDescente)) return;   // (EnDescente : des refusées sont au parc de l'abattoir, elles vont remonter)
             porteVoulue = !porteVoulue;
             Debug.Log($"Ranch : van {name} : porte {(porteVoulue ? "ouverte" : "fermée")}.", this);
         }
@@ -606,7 +618,7 @@ namespace Ranch
             // le van : sa porte visée s'ouvre ou se ferme (pas sur une bête qui passe)
             if (PorteAction(mains))
             {
-                peutAgir = !porteVoulue || !BeteEnChemin;
+                peutAgir = !porteVoulue || !(BeteEnChemin || EnDescente);
                 return porteVoulue ? "Fermer la porte" : "Ouvrir la porte";
             }
             // des bêtes le suivent : c'est le bouton à l'intérieur (BoutonVan, 2026-12-17) ; la porte s'ouvre en la regardant

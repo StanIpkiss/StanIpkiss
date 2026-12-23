@@ -25,7 +25,7 @@ namespace Ranch.Editeur
         // (la négociation seule, depuis les deux autres commerces : 300 × 110 m, plus long vers l'est)
         static readonly Vector2 DemiSolCommerces = new Vector2(150f, 55f);
         const float CentreSolCommerces = 70f;
-        const int VersionNegociation = 44;   // à monter quand la scène générée change
+        const int VersionNegociation = 46;   // à monter quand la scène générée change
 
         // LA LIVRAISON DES HILL, en vrai (2026-12-18) : leur pick-up arrive par la rue (de l'ouest, voie sud), s'arrête la remorque devant
         // l'enclos de Sam, et repart vers l'est (LivraisonHill).
@@ -110,7 +110,7 @@ namespace Ranch.Editeur
         {
             if (ApresLePlay(() => LancerEssaiRemorque(comment))) return;
             SessionState.SetString(CleRemorque, comment);
-            LancerSceneNegociation(false, comment.StartsWith("lot:") ? FenetreEtapes.Ouvrir : comment == "pied" || comment == "cheval" ? FenetreNegociation.OuvrirRemorque : FenetreNegociation.OuvrirAbattoir);
+            LancerSceneNegociation(false, comment == "pied" || comment == "cheval" ? FenetreNegociation.OuvrirRemorque : FenetreNegociation.OuvrirAbattoir);
             if (!EditorApplication.isPlayingOrWillChangePlaymode) SessionState.EraseString(CleRemorque);   // (annulé)
         }
 
@@ -128,7 +128,7 @@ namespace Ranch.Editeur
                 if (!Application.isPlaying) return;
                 if (comment == "cheval") EssaiNegociation.Instance.EssaiCheval();
                 else if (comment == "decharger") EssaiNegociation.Instance.EssaiDechargement();
-                else if (comment.StartsWith("lot:")) EssaiNegociation.Instance.EssaiLot(comment.Substring(4));   // (FenetreEtapes)
+                else if (comment.StartsWith("lot:")) EssaiNegociation.Instance.EssaiLot(comment.Substring(4));
                 else if (comment == "premiere") EssaiNegociation.Instance.EssaiDechargement(true);
                 else if (comment == "camion") EssaiNegociation.Instance.EssaiCamion();
                 else if (comment == "commande") EssaiNegociation.Instance.EssaiCommande(-1);
@@ -731,7 +731,25 @@ namespace Ranch.Editeur
                 if (GUILayout.Button(nom, GUILayout.Height(44f))) EditorApplication.delayCall += () => ConstructeurScene.LancerEssaiRemorque(comment);
                 EditorGUILayout.LabelField(explication, EditorStyles.wordWrappedMiniLabel);
             }
+            void Descendre(string nom, string etape, string explication)
+            {
+                EditorGUILayout.Space(4f);
+                if (GUILayout.Button(nom, GUILayout.Height(44f)))
+                {
+                    if (Application.isPlaying && EssaiNegociation.Instance && EssaiNegociation.Instance.Abattoir) EssaiNegociation.Instance.EssaiLot(etape);
+                    else EditorApplication.delayCall += () => ConstructeurScene.LancerEssaiRemorque("lot:" + etape);
+                }
+                EditorGUILayout.LabelField(explication, EditorStyles.wordWrappedMiniLabel);
+            }
             EditorGUILayout.Space(4f);
+            EditorGUILayout.LabelField("DESCENDRE LES BÊTES À L'ABATTOIR", EditorStyles.boldLabel);
+            Descendre("DEUX BÊTES SONT TROP LÉGÈRES", "legeres", "4 bêtes dans la remorque, Sam en veut 2 de 500 kg : les 2 légères attendent dans le petit parc, puis remontent, et l'employé te prévient.");
+            Descendre("DEUX BÊTES SONT EN TROP", "trop", "Sam en veut 2, tu en amènes 4.");
+            Descendre("TOUT EST BON", "seul", "4 bêtes pour Sam : elles descendent toutes, l'employé les compte.");
+            Descendre("DEUX COMMERÇANTS ATTENDENT", "deux", "2 bêtes pour Sam, 2 pour le supermarché.");
+            Descendre("PERSONNE N'ATTEND", "personne", "4 bêtes, aucune commande.");
+            if (Application.isPlaying && EssaiNegociation.Instance && EssaiNegociation.Instance.Abattoir) EditorGUILayout.HelpBox(EssaiNegociation.Instance.EtatLot, MessageType.None);
+            EditorGUILayout.Space(8f);
             EditorGUILayout.LabelField("COMBIEN DE CAISSES LE CAMION LIVRE", EditorStyles.boldLabel);
             Caisses = EditorGUILayout.IntSlider(Caisses, 0, 12);
             EditorGUILayout.LabelField(Caisses == 0 ? "Le vrai compte du jeu : une caisse pour 2 bêtes." : (Caisses < 3 ? "Portées à la main, une par une" : "Sur le transpalette, tout d'un coup") + $" : {Caisses * VitrineBoucherie.BarquettesParCaisse} barquettes.", EditorStyles.wordWrappedMiniLabel);

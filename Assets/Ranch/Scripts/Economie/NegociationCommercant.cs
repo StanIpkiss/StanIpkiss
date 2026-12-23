@@ -648,10 +648,12 @@ namespace Ranch
             bool ouvert = !Horaires || Horaires.Ouvert;
             string cle = bon ? $"bon:{ouvert}" : $"{Prises}:{TaureauxPris}:{Comptees}:{Temps.JourActuel}";   // (le jour : « demain 18:00 » devient « 18:00 »)
             if (cle == objectif) return;
+            // (2026-12-23, Benjamin : « il faut qu'il la valide et que le joueur comprenne qu'il a fait ») : la livraison se coche en vert, puis « Retourner voir… »
+            if (bon && Abattoir && objectif != null && !objectif.StartsWith("bon:")) Objectifs.Cocher(CleObjectif);
             objectif = cle;
             if (bon) Objectifs.Ajouter(CleObjectif, $"Retourner voir {(designation.Length > 0 ? designation : Nom)} : {Comptees}/{ALivrer.offre.nombre} bêtes livrées", ouvert ? "" : string.Format(Langue.T("fermé jusqu'à {0}"), Temps.FormatHeure(Horaires.Ouverture)));
-            else Objectifs.Ajouter(CleObjectif, $"{Langue.T("Livrer")} {AAmener} {Langue.T(Abattoir ? "à l'abattoir" : livrerA)}",
-                $"{Negociation.Dollars(ALivrer.offre.Total)}   {(Comptees > 0 ? string.Format(Langue.T("{0}/{1} déjà livrées"), Comptees, ALivrer.offre.nombre) : PoidsVoulus)}", ALivrer.echeance);
+            else Objectifs.Ajouter(CleObjectif, $"{Langue.T("Livrer")} {AAmener} {(Abattoir ? $"{Langue.T("pour")} {Langue.T(Appele)}" : Langue.T(livrerA))}",   // (2026-12-23, Benjamin : « on sait pas du tout à qui ça appartient » ; le lieu : la boussole, et le détail au téléphone)
+                $"{(Abattoir ? Langue.T("à l'abattoir") + "   " : "")}{Negociation.Dollars(ALivrer.offre.Total)}   {(Comptees > 0 ? string.Format(Langue.T("{0}/{1} déjà livrées"), Comptees, ALivrer.offre.nombre) : PoidsVoulus)}", ALivrer.echeance);
             if (!bon && Enclos) Objectifs.Placer(CleObjectif, Enclos.transform.position);
         }
 

@@ -32,7 +32,7 @@ namespace Ranch
         void SuivreLeConvoi()
         {
             var points = convoi.Points;
-            if (convoi.DoitAttendre(pointConvoi))
+            if (convoi.DoitAttendre(pointConvoi, this))
             {
                 if (convoi.Meneur && (convoi.Meneur.position - transform.position).sqrMagnitude < 64f) Regarder(convoi.Meneur.position);
                 return;

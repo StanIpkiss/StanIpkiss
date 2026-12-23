@@ -104,6 +104,8 @@ namespace Ranch
         readonly List<(List<Bovin> betes, Client client)> desHill = new List<(List<Bovin>, Client)>();
         ArriereBoutique arriere;
         QuaiLivraison quai;
+        // Où attendent les refusées qui barrent le passage (null : pas la place).
+        public ParcAttente Parc { get; private set; }
         bool recoit, livre;
         float prochainRegard;
         Vector3 posteReception, faceReception;
@@ -117,11 +119,15 @@ namespace Ranch
             quai = enclos ? enclos.GetComponentInChildren<QuaiLivraison>() : null;
             arriere = ArriereBoutique.Creer(batiment, enclos);
             if (!arriere) Debug.LogWarning("Ranch : l'abattoir n'a pas pu créer son entrée des bêtes (murs ou clôture manquants).", this);
+            Parc = ParcAttente.Creer(enclos, quai);   // (après le portillon, qui refait la clôture du fond)
+            if (!Parc) Debug.LogWarning("Ranch : l'abattoir n'a pas pu créer son parc d'attente.", this);
             if (camion) camion.Moteur.HorsService = "Le camion de l'abattoir";
             if (receptionniste)
             {
                 posteReception = receptionniste.position;
                 faceReception = CorpsPnj.De(receptionniste).Avant;
+                planchette = PlanchettePnj.Donner(receptionniste);
+                sonDialogue = Agacement.DialogueDe(receptionniste);
             }
             postes = new Pose[livreurs.Length];
             for (int i = 0; i < livreurs.Length; i++) postes[i] = new Pose(livreurs[i].position, Quaternion.LookRotation(CorpsPnj.De(livreurs[i]).Avant));
@@ -132,8 +138,9 @@ namespace Ranch
             if (Time.time < prochainRegard) return;
             prochainRegard = Time.time + 0.25f;
             if (enclos) TenirLesLots();
-            if (!recoit && aDire != NegociationCommercant.Refus.Aucun && receptionniste) StartCoroutine(DireLeRefus());
-            else if (!recoit && !PrendreLesBetes()) RegarderPasser();
+            if (sonDialogue) sonDialogue.Occupe = !vaParler && Compte;
+            if (enclos && receptionniste) ValiderLesComptes();
+            if (!recoit && receptionniste && !FaireLeBilan() && !DialoguePnj.Parle(receptionniste) && !PrendreLesBetes()) RegarderPasser();
             if (!livre && lots.Count > 0)
             {
                 var lot = lots[0];
@@ -144,7 +151,7 @@ namespace Ranch
 
         // ───── 1. Les bêtes ─────
 
-        // Quelqu'un a son compte (et plus rien n'arrive) : l'employé les fait entrer. Vrai : il y va.
+        // Un lot est validé (et plus rien n'arrive) : l'employé les fait entrer. Vrai : il y va.
         bool PrendreLesBetes()
         {
             if (!enclos || !receptionniste || enclos.BetesEnRoute) return false;
@@ -155,23 +162,38 @@ namespace Ranch
                 StartCoroutine(Recevoir(betes, new Lot { client = client, qui = VitrineBoucherie.Origine.Hill, betes = betes.Count }));
                 return true;
             }
-            // (deux commerçants ont leur compte : le plus pressé d'abord ; chaque bête est déjà à l'un des deux, Bovin.Pour)
+            if (aRentrer.Count == 0) return false;
+            var (prises, lot) = aRentrer[0];
+            aRentrer.RemoveAt(0);
+            StartCoroutine(Recevoir(prises, lot));
+            return true;
+        }
+
+        // LE COMPTE Y EST : VALIDÉ TOUT DE SUITE (2026-12-23, Benjamin : « j'ai mis toutes les bêtes et il me dit toujours 2 bêtes pour le gérant du supermarché » : le
+        // deuxième commerçant attendait que l'employé ait fini de rentrer les bêtes du premier, 45 s). L'employé les fait entrer ensuite, un lot après l'autre.
+        // (deux commerçants ont leur compte : le plus pressé d'abord ; chaque bête est déjà à l'un des deux, Bovin.Pour)
+        readonly List<(List<Bovin> betes, Lot lot)> aRentrer = new List<(List<Bovin>, Lot)>();
+        void ValiderLesComptes()
+        {
             foreach (var k in clients.OrderBy(k => k.commercant && k.commercant.ALivrer != null ? k.commercant.ALivrer.echeance : float.MaxValue))
             {
                 if (!k.commercant) continue;
                 if (k.commercant.Probleme is ProblemeBetesMaigres p && p.PourLAbattoir)
                 {
-                    var belle = p.RemettreALAbattoir();
-                    StartCoroutine(Recevoir(new List<Bovin> { belle }, new Lot { client = k, qui = VitrineBoucherie.Origine.Joueur, betes = 1, echantillon = true }));
-                    return true;
+                    Valider(new List<Bovin> { p.RemettreALAbattoir() }, new Lot { client = k, qui = VitrineBoucherie.Origine.Joueur, betes = 1, echantillon = true });
+                    continue;
                 }
                 if (!k.commercant.PourLAbattoir) continue;
                 var vendues = k.commercant.RemettreALAbattoir();
-                if (vendues == null) continue;
-                StartCoroutine(Recevoir(vendues, new Lot { client = k, qui = VitrineBoucherie.Origine.Joueur, betes = vendues.Count }));
-                return true;
+                if (vendues != null) Valider(vendues, new Lot { client = k, qui = VitrineBoucherie.Origine.Joueur, betes = vendues.Count });
             }
-            return false;
+        }
+
+        void Valider(List<Bovin> betes, Lot lot)
+        {
+            Dire($"compte validé pour {lot.client.commercant.Nom} : {betes.Count} bête(s)");
+            if (arriere) foreach (var b in betes) if (b) b.VendreA(arriere);   // (elles attendent leur tour dans l'enclos)
+            aRentrer.Add((betes, lot));
         }
 
         // Les bêtes que les Hill viennent de livrer pour ce commerçant (LivraisonHill) ; faux : il n'est pas client.
@@ -212,19 +234,27 @@ namespace Ranch
             lots.Add(lot);
         }
 
-        // Il se tourne vers la bête qui passe la barrière, sinon vers la remorque qui arrive.
+        // Il se tourne vers la prochaine bête à compter, sinon vers celle qui passe, sinon vers la remorque qui arrive ; ses yeux la suivent, pas le joueur.
+        RegardConversation regard;
         void RegarderPasser()
         {
             var corps = receptionniste ? CorpsPnj.De(receptionniste) : null;
-            if (!corps || !corps.Arrive || DialoguePnj.Parle(receptionniste)) return;
+            if (!corps || DialoguePnj.Parle(receptionniste)) return;
+            Transform bete = null;
             Vector3? quoi = null;
             float pres = float.MaxValue;
             foreach (var b in Bovin.Toutes)
             {
                 if (!b || !(b.VaDansEnclos == enclos || (b.DansLeCheminDuVan && quai && quai.Remorque && b.transform.IsChildOf(quai.Remorque.transform)))) continue;
                 float d = (b.transform.position - receptionniste.position).sqrMagnitude;
-                if (d < pres) { pres = d; quoi = b.transform.position; }
+                if (comptees.Contains(b)) d += 10000f;   // (déjà rayée : la suivante d'abord)
+                if (d < pres) { pres = d; quoi = b.transform.position; bete = b.transform; }
             }
+            if (!regard) regard = receptionniste.GetComponentInChildren<RegardConversation>();
+            // (entre deux bêtes, tant que la remorque se vide : il garde les yeux sur elle)
+            if (!bete && quai && quai.Remorque && quai.Remorque.EnDescente) bete = quai.Remorque.transform;
+            if (regard && bete) regard.Fixer(bete, Vector3.up, 0.6f);
+            if (!corps.Arrive) return;
             if (!quoi.HasValue && quai && quai.EnApproche) quoi = quai.EnApproche.PointArriere;
             Vector3 vers = quoi.HasValue ? Vector3.ProjectOnPlane(quoi.Value - receptionniste.position, Vector3.up) : faceReception;
             if (vers.sqrMagnitude > 0.25f && Vector3.Angle(corps.Avant, vers) > 25f) corps.FaireFace(vers);

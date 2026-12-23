@@ -51,7 +51,7 @@ namespace Ranch.Editeur
             }
             var employes = EmployesDeLAbattoir();
             var reception = Poser(employes[0], "Employé de la barrière (abattoir)",
-                enclos.TransformPoint(new Vector3(EnclosAbattoir.x / 2f + 0.9f, 0f, EnclosAbattoir.y / 2f - 0.5f)), quai.transform.forward);   // (du côté du portillon arrière : 19 m à faire au lieu de 31)
+                enclos.TransformPoint(new Vector3(EnclosAbattoir.x / 2f + 0.9f, 0f, EnclosAbattoir.y / 2f - 0.5f)), quai.transform.forward);   // (du côté du portillon arrière, 19 m à faire au lieu de 31, et du bouton de la remorque, à gauche depuis le 2026-12-23)
             var livreurs = new[]
             {
                 Poser(employes[1], "Chauffeur (abattoir)", new Vector3(50.6f, 0f, 22.4f), Vector3.left),

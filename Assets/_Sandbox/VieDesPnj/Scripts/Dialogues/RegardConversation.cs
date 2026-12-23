@@ -134,14 +134,35 @@ namespace Ranch
             return Vector3.Angle(AvantCorps, vers) <= champAttention;
         }
 
+        // CE QU'IL FAIT L'OCCUPE (2026-12-23, l'employé de l'abattoir, Benjamin : « il faudrait qu'il se concentre sur les bêtes et pas sur le joueur ») : la tête
+        // suit cette chose pendant ce temps, pas le joueur à côté de lui ; une conversation passe avant. « court » : un coup d'œil, qui passe avant le reste.
+        Transform chose, choseCourte;
+        Vector3 decalage, decalageCourt;
+        float finChose, finCourte;
+        Vector3 point;
+        public void Fixer(Transform quoi, Vector3 dessus, float secondes, bool court = false)
+        {
+            if (court) { choseCourte = quoi; decalageCourt = dessus; finCourte = Time.time + secondes; }
+            else { chose = quoi; decalage = dessus; finChose = Time.time + secondes; }
+        }
+        bool Fixe(out Vector3 p)
+        {
+            p = Vector3.zero;
+            if (choseCourte && Time.time < finCourte) p = choseCourte.position + decalageCourt;
+            else if (chose && Time.time < finChose) p = chose.position + decalage;
+            else return false;
+            return true;
+        }
+
         // Qui regarder : le joueur de la conversation, sinon celui qui est à côté.
         Mains Cible => EnConversation ? PontYarn.MainsEnCours : remarque ? joueurProche : null;
 
         void Update()
         {
             bool parle = EnConversation;
-            remarque = !parle && Remarque();
-            poids = Mathf.MoveTowards(poids, parle || remarque ? 1f : 0f, Time.deltaTime / Mathf.Max(0.01f, tempsRegard));
+            bool fixe = !parle && Fixe(out _);
+            remarque = !parle && !fixe && Remarque();
+            poids = Mathf.MoveTowards(poids, parle || remarque || fixe ? 1f : 0f, Time.deltaTime / Mathf.Max(0.01f, tempsRegard));
             if (!parle) return;
             var mains = PontYarn.MainsEnCours;
             if (!mains) return;
@@ -159,11 +180,27 @@ namespace Ranch
         void LateUpdate()
         {
             if (poids <= 0f || !tete) return;
-            var mains = Cible;
-            if (!mains) mains = derniereCible;   // (en revenant, il ramène la tête depuis le dernier regardé)
-            if (!mains) return;
-            derniereCible = mains;
-            var vers = Yeux(mains) - tete.position;
+            bool fixe = Fixe(out var voulu) && !EnConversation;
+            if (!fixe)
+            {
+                var mains = Cible;
+                if (!mains && !derniereCible)
+                {
+                    if (point == Vector3.zero) return;   // (il n'a encore rien regardé)
+                    voulu = point;
+                }
+                else
+                {
+                    if (!mains) mains = derniereCible;   // (en revenant, il ramène la tête depuis le dernier regardé)
+                    derniereCible = mains;
+                    voulu = Yeux(mains);
+                }
+            }
+            else derniereCible = null;
+            // (d'une chose à l'autre, la tête tourne, elle ne saute pas ; le joueur seul : comme avant, tout de suite)
+            bool change = fixe || Time.time < finChose + 0.6f || Time.time < finCourte + 0.6f;
+            point = change && point != Vector3.zero ? Vector3.Lerp(point, voulu, 1f - Mathf.Exp(-9f * Time.deltaTime)) : voulu;
+            var vers = point - tete.position;
             if (vers.sqrMagnitude < 0.0001f) return;
             var corps = Quaternion.LookRotation(AvantCorps);
             var local = Quaternion.Inverse(corps) * vers.normalized;

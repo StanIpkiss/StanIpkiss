@@ -104,8 +104,8 @@ namespace Ranch.Editeur
             return racine;
         }
 
-        // LE QUAI DE DÉCHARGEMENT (2026-12-17, QuaiLivraison ; à l'essai) : une barrière à deux battants dans le côté droit, un poteau avec la lampe et le
-        // bouton, des pneus contre lesquels on recule, et devant une allée de gravier bordée de rondins (sans collider) pour s'aligner.
+        // LE QUAI DE DÉCHARGEMENT (2026-12-17, QuaiLivraison ; à l'essai) : une barrière à deux battants dans le côté droit, un poteau avec la lampe,
+        // des pneus contre lesquels on recule, et devant une allée de gravier bordée de rondins (sans collider) pour s'aligner.
         static void ConstruireQuai(Transform enclos, Vector3 position, float ouverture, Material bois)
         {
             Material gravier = MateriauEnclos("Gravier", new Color(0.55f, 0.52f, 0.47f)), sombre = MateriauEnclos("Pneu", new Color(0.12f, 0.12f, 0.13f));
@@ -136,7 +136,6 @@ namespace Ranch.Editeur
             Lier(q, "battantGauche", gauche);
             Lier(q, "battantDroit", droit);
             Lier(q, "lampe", lampe.GetComponent<Renderer>());
-            Regler(q, "placeBouton", p => p.vector3Value = new Vector3(demi + 0.6f, 1.35f, 0.14f));
         }
     }
 }

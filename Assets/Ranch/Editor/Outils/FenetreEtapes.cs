@@ -30,22 +30,6 @@ namespace Ranch.Editeur
 
         static readonly Mecanique[] Mecaniques =
         {
-            new Mecanique
-            {
-                nom = "Pour quel commerçant est le lot", choix = "", variantes = new string[0], journal = "Logs/Tests/negociation_boucherie.txt",
-                etapes = new[]
-                {
-                    new Etape("deux", "DEUX COMMERÇANTS ATTENDENT", "4 bêtes dans la remorque, 2 pour Sam et 2 pour le supermarché. Recule, ouvre, bouton rouge : une ligne par commerçant. Livre l'un, puis l'autre."),
-                    new Etape("seul", "UN SEUL ATTEND", "4 bêtes pour Sam : rien à choisir, elles descendent toutes et le lot part tout seul.", Genre.Reussi),
-                    new Etape("legeres", "DEUX SONT TROP LÉGÈRES", "Sam veut 2 bêtes de 500 kg, il y en a 2 bonnes et 2 légères, à l'arrière. Les légères sortent, laissent passer, remontent ; l'employé vient te le dire.", Genre.Echoue),
-                    new Etape("trop", "DEUX SONT EN TROP", "Sam veut 2 bêtes, tu en amènes 4. Deux restent dans la remorque et l'employé vient te le dire.", Genre.Echoue),
-                    new Etape("personne", "PERSONNE N'ATTEND", "4 bêtes, aucune commande : rien ne descend, l'employé te le dit. Une seule, choisie au bouton, descend et te suit.", Genre.Echoue),
-                },
-                prete = () => EssaiNegociation.Instance && EssaiNegociation.Instance.Abattoir,
-                aller = (cle, i) => EssaiNegociation.Instance.EssaiLot(cle),
-                lancer = (cle, i) => ConstructeurScene.LancerEssaiRemorque("lot:" + cle),
-                etat = () => EssaiNegociation.Instance.EtatLot,
-            },
         };
 
         [OutilRanch("Ranch/Essais/Tester étape par étape")]
