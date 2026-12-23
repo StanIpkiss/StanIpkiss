@@ -199,10 +199,18 @@ namespace Ranch
             if (aAnnoncer.Count > 0)
             {
                 DernierBilan = Bilan();
+                var dites = aAnnoncer.ToList();
                 Dire($"bilan : {DernierBilan}");
                 yield return AllerParler(NoeudBilan);
                 dit = aParle;
-                if (dit) aAnnoncer.Clear();
+                // (seulement celles de sa phrase : une bête entrée pendant qu'il parlait sera annoncée après)
+                if (dit)
+                    foreach (var d in dites)
+                        if (aAnnoncer.TryGetValue(d.Key, out int n))
+                        {
+                            if (n > d.Value) aAnnoncer[d.Key] = n - d.Value;
+                            else aAnnoncer.Remove(d.Key);
+                        }
             }
             if (dit && aDire != NegociationCommercant.Refus.Aucun)
             {
@@ -216,11 +224,17 @@ namespace Ranch
                 Dire($"il dit ce qu'il refuse ({DernierRefus})");
                 // (personne n'a rien commandé : son dialogue « L'abattoir refuse des bêtes » ; sinon, l'avertissement, dit par le dialogue du bilan)
                 bool commande = aDire != NegociationCommercant.Refus.Personne;
+                var dites = aRefuser.Keys.ToList();
                 if (commande) DernierBilan = Avertissement();
                 if (commande) Dire($"avertissement : {DernierBilan}");
                 yield return AllerParler(commande ? NoeudBilan : NoeudRefus);
                 dit = aParle;
-                if (dit) aDire = NegociationCommercant.Refus.Aucun;
+                // (pareil : une bête refusée pendant qu'il parlait aura son explication)
+                if (dit)
+                {
+                    foreach (var b in dites) aRefuser.Remove(b);
+                    aDire = aRefuser.Count > 0 ? aRefuser.Values.First() : NegociationCommercant.Refus.Aucun;
+                }
             }
             if (!dit) prochainEssai = Time.time + 3f;
             // (des bêtes à faire entrer : il enchaîne, sans repasser par son poste)

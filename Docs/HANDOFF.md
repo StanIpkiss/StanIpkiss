@@ -1,6 +1,6 @@
 # Passation — 2026-12-23 (le but final du jeu, en discussion ; petit pâturage, pancarte du pâturage, abattoir)
 
-Derniers commits (2026-12-23, hash : `git log -2 --oneline`) : « Abattoir validé… », puis « Pâturage à la clôture validé… », poussés. Pas commité, laissé exprès : deux icônes (`Element la maison`, `Element la source`), la police LiberationSans, le réglage Yarn `Assembly-CSharp-generated.ysls.json`, les sauvegardes d'herbe peinte.
+Derniers commits (2026-12-23, hash : `git log -3 --oneline`) : « Abattoir validé… », puis « Pâturage à la clôture validé… », puis la correction de deux défauts de l'abattoir (à essayer), poussés. Pas commité, laissé exprès : deux icônes (`Element la maison`, `Element la source`), la police LiberationSans, le réglage Yarn `Assembly-CSharp-generated.ysls.json`, les sauvegardes d'herbe peinte.
 
 ## En cours : LA CONVERSATION À REPRENDRE, le but final du jeu
 
@@ -27,6 +27,7 @@ Refusé dans cette conversation : le sommet = les cinq commerçants acquis (« c
 Fenêtre « Ranch > Outils et debug » :
 - **TOUT LANCER : la pancarte du pâturage** : la caméra montre le pré, étiquettes poids et santé (18 bêtes, le plus grand pré). Journal : `Logs/Tests/cloture.txt`, lignes « PANCARTE ». Validée : supprimer la scène d'essai du pâturage et ses boutons.
 - La place gardée libre devant un pâturage, au PC : 3 m au lieu de 4. Si c'est encore trop, un devant plus léger.
+- **L'abattoir, deux défauts de la relecture corrigés le 2026-12-23** (`AbattoirAccueil.DireLeBilan`, `AbattoirCentral.Valider` ; compile) : une bête entrée ou refusée pendant que l'employé parle est annoncée juste après. À voir : amener une bête à pied dans l'enclos pendant son bilan. L'autre (abattoir sans arrière-boutique) ne se voit pas dans le jeu normal.
 - À confirmer avec lui : la paille dans les râteliers du vrai jeu (box, écuries) ; le contrat avec tant de vaches et tant de taureaux chez Sam.
 
 Plus anciens : voir `EnCours.md`.
@@ -66,9 +67,6 @@ Refusé, ne pas reproposer : petites bottes portées à la main ; couper la fice
 
 Repéré par Claude :
 - **Pas sauvegardé** : une négociation pas finie, les vitrines, la tournée du camion ; les bêtes choisies, la place et la porte de la remorque.
-- Relecture du 2026-12-23, pas corrigé (à proposer à Benjamin) :
-  - `AbattoirAccueil.DireLeBilan` : `aAnnoncer.Clear()` et `aDire = Aucun` viennent après la conversation ; une bête qui passe la barrière pendant qu'il parle est comptée pour la mission, mais jamais annoncée (ni son refus expliqué). Copier et vider au moment d'écrire la phrase, remettre si `aParle` est faux.
-  - `AbattoirCentral.Valider` : sans arrière-boutique (`ArriereBoutique.Creer` rend null, mur ou clôture manquants), les bêtes vendues restent au joueur et peuvent compter pour un deuxième commerçant. Seulement si un abattoir est mal construit.
 - Relecture du 2026-12-22, pas corrigé (sans effet aujourd'hui) : `PiloteTrajet.Etat` plante s'il est lu avant le premier trajet (`ligne` vide) ; tester `ligne != null`.
 - Où livrer les acheteurs de bêtes vivantes (parc d'engraissement, deux ranchs).
 - Deux textes de la fiche des poules montrent une touche ([G], [E]) : `Poule.cs`, propriété `Ponte`.

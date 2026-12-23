@@ -192,7 +192,13 @@ namespace Ranch
         void Valider(List<Bovin> betes, Lot lot)
         {
             Dire($"compte validé pour {lot.client.commercant.Nom} : {betes.Count} bête(s)");
-            if (arriere) foreach (var b in betes) if (b) b.VendreA(arriere);   // (elles attendent leur tour dans l'enclos)
+            // Vendues tout de suite, pour ne pas compter chez un deuxième commerçant : elles attendent leur tour dans l'enclos ; sans arrière-boutique, elles partent.
+            foreach (var b in betes)
+            {
+                if (!b) continue;
+                if (arriere) b.VendreA(arriere);
+                else Destroy(b.gameObject);
+            }
             aRentrer.Add((betes, lot));
         }
 
