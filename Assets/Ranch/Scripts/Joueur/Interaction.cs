@@ -99,6 +99,7 @@ namespace Ranch
             if (mains.Vehicule)
             {
                 SeuleAction(mains.Vehicule.Descendre, clavier);
+                if (mains.Vehicule) interfaceJeu.PointAuVolant(TirParLaVitre.Point, TirParLaVitre.Eclat);
                 return;
             }
             if (mains.Siege)

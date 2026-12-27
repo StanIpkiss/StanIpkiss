@@ -64,9 +64,18 @@ namespace Ranch
             var racine = DialoguePnj.RacineDe(t);
             var c = racine.GetComponent<CombattantPnj>();
             if (c) return c;
-            bool pnj = racine.GetComponentInChildren<ApparencePnj>() || racine.GetComponent<VendeurMenu>() || racine.GetComponent<CorpsPnj>()
-                       || racine.GetComponentInChildren<TemoinPnj>();
+            bool pnj = racine.GetComponent<VendeurMenu>() || racine.GetComponent<CorpsPnj>()
+                       || LuiMeme(racine, racine.GetComponentInChildren<ApparencePnj>()) || LuiMeme(racine, racine.GetComponentInChildren<TemoinPnj>());
             return pnj ? racine.gameObject.AddComponent<CombattantPnj>() : null;
+        }
+
+        // (2026-12-27, 17e essai de Benjamin : « la voiture, elle faisait que des tonneaux ») Celui trouvé sous cet objet est-il cet objet, ou seulement ASSIS
+        // DEDANS ? Une balle dans la caisse d'un pick-up trouvait son passager : la voiture devenait « un PNJ », avec une vie, et s'enfuyait en courant.
+        static bool LuiMeme(Transform racine, Component trouve)
+        {
+            if (!trouve || racine.GetComponent<Vehicule>() || racine.GetComponent<Remorque>()) return false;
+            var assis = trouve.GetComponentInParent<PoseAssisePnj>();
+            return !(assis && assis.enabled && assis.transform != racine && assis.transform.IsChildOf(racine));
         }
 
         public static bool OccupeDe(Transform t)
@@ -90,6 +99,9 @@ namespace Ranch
         CaracterePnj Caractere => CaracterePnj.De(transform);
 
         // ───── ce que les autres demandent ─────
+
+        // Assis dans un véhicule : il ne peut ni se battre, ni fuir, ni tomber par terre (2026-12-27, les balles à travers la vitre).
+        PoseAssisePnj SurSonSiege => TryGetComponent(out PoseAssisePnj p) && p.enabled ? p : null;
 
         // Le joueur le frappe (arme : une balle, 2026-11-30 : elle peut TUER, Vie.Mort ; un K.O. au sol peut encore être tué).
         public void PrendreCoup(float degats, Transform frappeur, Mains mains, bool arme = false)
@@ -115,12 +127,14 @@ namespace Ranch
             // en combat, il pare parfois (selon son caractère)
             bool pare = EnCombat && !arme && Random.value < ChanceGarde;
             vie.Garde = pare;
+            parBalle = arme;
             vie.Encaisser(degats, frappeur, arme);
             vie.Garde = false;
-            if (vie.EstKO) return;
+            parBalle = false;
+            if (vie.EstKO || SurSonSiege) return;
             // (2026-11-30) il tient une arme (ArmePnj) : il encaisse, mais ne part ni aux poings ni en courant ; c'est celui qui le
             // commande qui décide
-            if (ArmePnj.Tient(transform)) return;
+            if (ArmePnj.Tient(transform) || HommeDeMain.Ami(transform)) return;
             // une balle : on ne charge pas un homme armé à mains nues ; il fuit (sauf ceux qui ne fuient jamais)
             if (arme && !NeFuitPas && etatActuel == Etat.Combat) { Fuir(frappeur); return; }
             if (etatActuel != Etat.Rien) return;
@@ -222,6 +236,8 @@ namespace Ranch
             if (!a || !a.isActiveAndEnabled || etatActuel == Etat.KO || a.IsInTransition(0)) return;
             var info = a.GetCurrentAnimatorStateInfo(0);
             int h = info.shortNameHash;
+            // il marche ou court, hors combat : ses jambes d'abord (le coup reçu dure 1,8 s : il glissait, figé dans cette pose)
+            if (h == EtatHit && etatActuel == Etat.Rien && !Corps.CheminFini) { Jouer(EtatDeplacement, 0.15f); return; }
             bool auContact = EnCombat && adversaire && Vector3.Distance(adversaire.position, transform.position) <= 1.7f;
             if ((h == EtatHit || h == EtatJab || h == EtatPunch) && info.normalizedTime >= 0.9f)
             {
@@ -274,16 +290,25 @@ namespace Ranch
 
         // Un coup reçu (2026-11-14, Benjamin : « quand on tape, il faut un feedback de hit : qu'il est touché ») : il encaisse (Hit), recule
         // d'un pas sous le choc, et se tourne vers celui qui l'a frappé.
+        bool parBalle;
         void Touche(float degats, Transform frappeur)
         {
             if (vie.EstKO) return;
+            if (SurSonSiege is { } siege) { if (frappeur) siege.Sursauter(frappeur.position); return; }
+            if (vie.Valeur <= 0f) return;   // (il tombe : pas de geste avant)
+            // une balle, sur un homme qui ne fuit pas : le buste part avec ; en mouvement, il continue sur ses jambes
+            if (parBalle && NeFuitPas && frappeur)
+            {
+                Corps.Sursauter(frappeur.position);
+                if (!Corps.CheminFini || Corps.Vitesse > 0.5f || HommeDeMain.Ami(transform)) return;   // (l'homme de John riposte : pas figé dans ce geste)
+            }
             Jouer(EtatHit, 0.05f);
             finGeste = Time.time + 0.45f;
             enGarde = false;
             impactA = -1f;   // un coup reçu coupe le sien
             if (frappeur)
             {
-                Corps.Reculer(frappeur.position, 0.35f);
+                Corps.Reculer(frappeur.position, parBalle ? 0.15f : 0.35f);
                 if (EnCombat) Corps.FaireFace(frappeur.position - transform.position, true);   // (en fuite : il continue de fuir)
             }
         }
@@ -297,17 +322,33 @@ namespace Ranch
                 Renommee.Changer(dernierFrappeur, R ? R.renommeeBagarreGagnee : 1f);
             impactA = -1f;
             PrendreCorps();
+            var arme = ArmePnj.Sur(transform);
+            if (arme) arme.Lacher(SensDuCoup * 0.8f);
+            if (SurSonSiege is { } siege) { siege.Seffondrer(); return; }
+            elan = vie.Mort ? Vector3.ClampMagnitude(Corps.Avant * Corps.Vitesse, 4f) : Vector3.zero;
             Corps.Arreter();
             Corps.Courir(false);
-            Jouer(EtatKO, 0.1f);
+            if (!vie.Mort) Jouer(EtatKO, 0.1f);   // (mort : Mourir, tout de suite après)
         }
 
-        // MORT (2026-11-30, l'arme de poing) : il reste au sol (Dying_1, joué au K.O.) ; plus rien ne le fait bouger, parler ni regarder ;
+        Vector3 elan;
+        Vector3 SensDuCoup => dernierFrappeur ? Vector3.ProjectOnPlane(transform.position - dernierFrappeur.position, Vector3.up).normalized : -Corps.Avant;
+
+        // (2026-12-27, Benjamin : « un rigid body et pas une animation », « instantané ») il s'écroule, corps physique ; sans les os qu'il faut : l'animation.
+        void Secrouler()
+        {
+            if (SurSonSiege) return;
+            AssisePnj.Colliders(transform, false);   // (sa capsule debout)
+            if (!CorpsFauche.Tomber(transform, SensDuCoup, elan)) Jouer(EtatKO, 0.05f);
+        }
+
+        // MORT (2026-11-30, l'arme de poing) : il s'écroule et reste au sol ; plus rien ne le fait bouger, parler ni regarder ;
         // c'est un MEURTRE (les témoins le voient et l'entendent de loin ; le shérif, plus tard).
         void Mourir()
         {
             if (etatActuel != Etat.KO) TomberKO();
             etat = "mort";
+            if (!TryGetComponent(out CorpsFauche _)) Secrouler();
             Debug.Log($"Ranch : {name} est mort.", this);
             if (dernierFrappeur && dernierFrappeur.GetComponentInParent<Joueur>())
             {
@@ -386,6 +427,7 @@ namespace Ranch
         public void Remettre()
         {
             vie.Remettre();
+            if (TryGetComponent(out CorpsFauche tombe)) { tombe.Defaire(); AssisePnj.Colliders(transform, true); }
             foreach (var b in eteints) if (b) b.enabled = true;
             eteints.Clear();
             Finir("calme");

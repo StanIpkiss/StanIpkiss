@@ -25,6 +25,8 @@ namespace Ranch
         public bool EstKO => ko;
         // Tombé, il ne se relève plus (les hommes des Hill : HommeDeMain ; 2026-11-25). Faux : K.O. `dureeKO`, comme tout le monde.
         public bool ResteAuSol { get; set; }
+        // Jusqu'où elle remonte toute seule (part ; blessé gravement : moins).
+        public float RemonteJusqua { get; set; } = 1f;
         // Garde levée (le joueur : clic droit tenu ; un PNJ : son combat).
         public bool Garde { get; set; }
         public float DernierCoup => dernierCoup;
@@ -89,8 +91,8 @@ namespace Ranch
             }
             // elle remonte quand on ne prend plus de coups
             float delai = R ? R.delaiRegenVie : 8f;
-            if (Valeur < maximum && Time.time - dernierCoup > delai)
-                valeur = Mathf.Min(maximum, Valeur + (R ? R.regenVie : 5f) * Time.deltaTime);
+            if (Valeur < maximum * RemonteJusqua && Time.time - dernierCoup > delai)
+                valeur = Mathf.Min(maximum * RemonteJusqua, Valeur + (R ? R.regenVie : 5f) * Time.deltaTime);
         }
 
         // Essai : la vie pleine, debout.
@@ -99,6 +101,7 @@ namespace Ranch
             if (Mort) { Mort = false; ResteAuSol = false; }
             ko = false;
             valeur = maximum;
+            RemonteJusqua = 1f;
             Garde = false;
         }
     }

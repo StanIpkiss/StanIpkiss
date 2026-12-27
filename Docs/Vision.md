@@ -12,6 +12,19 @@ là-bas arrive ici par une capture ou un copier-coller.
 **Créer un empire et le protéger.** (Benjamin, 2026-12-21 ; référence : *Yellowstone* : les beaux chalets, les énormes terrains, le
 personnel, « construire quelque chose et le protéger à tout prix ».)
 
+## La colonne vertébrale (validée par Benjamin, 2026-12-27 : « c'est ça, t'as bien compris »)
+
+| | |
+|---|---|
+| **Le but** | bâtir un empire |
+| **L'obstacle** | toute la ville a peur des Hill, donc on dit non au joueur |
+| **Ce qu'on fait** | farmer, livrer, protéger (protéger : à faire) |
+| **Ce qui fait avancer** | tenir tête aux Hill : la peur baisse, un commerçant de plus ose suivre le joueur |
+| **La fin** | le dernier commerçant lâche les Hill : plus personne n'a peur d'eux |
+
+- **À éprouver par l'essai du face-à-face** (`EnCours.md`) : cette fin n'est forte que si chaque commerçant est vraiment arraché aux Hill ; « avoir tous les commerces » seul avait été jugé trop faible (2026-12-23).
+- **La règle pour tout ajout** : est-ce que ça aide à grandir ou à tenir tête aux Hill ? Sinon, ça attend (Reed, Fox, permis, renommée : de côté).
+
 ## Pour qui, où, combien
 
 - **Public** : les joueurs qui aiment **farmer et automatiser**.
@@ -35,6 +48,10 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
 - **Ce que le joueur fait le plus souvent** : s'occuper de ses bêtes, élever et dresser (validé le 2026-12-01, confirmé
   le 2026-12-21 après la boucle du trailer).
 - **Le but** : devenir **le plus gros fournisseur** (Benjamin, 2026-12-21). Remplace « contrôler Beckwood » (2026-12-01).
+- **Précisé** (Benjamin, 2026-12-26, « c'est l'empire, c'est le fait de grandir ») : le vrai but, c'est **l'empire** ; fournir la ville est le moyen de
+  le construire. Il faut quand même une fin claire, qui dise « ça y est, on a réussi » : **toujours ouverte**.
+- **Le fond du jeu** (validé par Benjamin, 2026-12-26, « c'est exactement ça ») : **au début, toute la ville a peur des Hill ; à la fin, plus personne**.
+  **Encore ouvert** : ce que le joueur fait concrètement à la fin, et comment il tient tête aux Hill (la boucle « protéger », pas encore faite).
 - **La boucle** (Benjamin, 2026-12-23, « c'est vraiment pas mal ») : **farmer, livrer, protéger**. Farmer et livrer sont jouables ; il manque
   protéger, et d'abord **protéger sa livraison** (« il faudrait qu'on la fasse »).
 - **La fin du jeu : pas encore trouvée** (Benjamin, 2026-12-21 : « par la suite je verrai ») ; ne rien inventer. Rouverte le 2026-12-23, en
@@ -52,6 +69,8 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
 ## Les clans
 
 - Ils existent pour qu'il y ait **contre qui se protéger** (Benjamin, 2026-12-02 : « sans adversaire, je ne me protège contre personne »).
+- **D'où vient la force des Hill : la PEUR** (Benjamin, 2026-12-26) : « c'est comme des gangsters, ils contrôlent la ville » ; un commerçant ne dit pas oui juste
+  « parce qu'il y a une personne qui peut donner des bêtes. Ils ont peur ».
 - **En réflexion** (2026-12-21). **Pour l'instant, on se concentre sur les Hill** ; Reed et Fox attendent.
 - Détail et historique : `Clans.md`, `ClansMecaniques.md` (brouillon : ce qui y contredit cette page ne compte plus).
 
@@ -76,6 +95,10 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
 - **Qu'est-ce qu'un joueur puissant peut faire, que le débutant ne peut pas ?** (2026-12-23, conversation arrêtée ici, à reprendre) Benjamin : « je sais pas »,
   « ce qui me vient à l'esprit, c'est les armes, c'est le fait de pouvoir vendre beaucoup de bêtes », puis « c'est pas ça à la fin, parce que au milieu du
   jeu, le joueur il pourra quand même vendre ses bêtes ».
+- **Piste de Benjamin pour la fin** (2026-12-26, **pas décidé**, « il faudrait peut-être chercher dans ça ») : « **sentir qu'on est les plus forts** ». Aujourd'hui les
+  commerces sont « juste des commerces » : « le poids, le pouvoir, la puissance, ça on le sent pas ». Reste à trouver ce qui fait dire « là, c'est nous les plus forts ».
+- **L'ordre de travail** (Benjamin, 2026-12-26) : d'abord **protéger**, les livraisons (« trouver quelque chose d'agréable et sympa »), ensuite le ranch unique qui
+  grandit (« plus intéressant » que d'acheter plein de pâturages, « pas encore sûr », « c'est à tester »).
 - Ce que les Hill font concrètement contre le joueur, et comment il se protège d'eux.
 - La coop.
 

@@ -284,6 +284,7 @@ namespace Ranch
         {
             if (!visible) return;
             if (EnSelle) { PoserEnSelle(); return; }
+            if (TireAuVolant) { PoserAuVolant(); return; }
             // L'avance vers la main libre de l'image d'avant est retirée : le recalage sous la caméra se fait sur le corps droit (elle est remise après).
             corps.position -= avanceMainLibre;
             avanceMainLibre = Vector3.zero;
@@ -463,7 +464,8 @@ namespace Ranch
 
         // La main entièrement orientée : les doigts vers ce point, le pouce vers le joueur (vers l'arrière du corps, à l'horizontale). Avec les doigts seuls, la main
         // pouvait tourner librement autour d'eux quand le bras bougeait (« le bras fait des rotations bizarres »).
-        void OrienterMain(Transform main, Transform doigt, Transform pouce, Vector3 vers, float poids)
+        // « versPouce » : une autre direction pour le pouce (monde).
+        void OrienterMain(Transform main, Transform doigt, Transform pouce, Vector3 vers, float poids, Vector3? versPouce = null)
         {
             if (!main || !doigt) return;
             Vector3 doigtsMonde = vers - main.position;
@@ -476,7 +478,7 @@ namespace Ranch
                 Vector3 pouceLocal = main.InverseTransformDirection(pouce.position - main.position);
                 // Le pouce vers le joueur, à l'horizontale (repère du corps, pas de la caméra) : avec la caméra, la main tournait quand on
                 // levait ou baissait les yeux (« il faudrait que la main reste fixe »).
-                Vector3 pouceVoulu = -transform.forward;
+                Vector3 pouceVoulu = versPouce ?? -transform.forward;
                 // L envoie (avant, haut) sur (doigts, pouce) dans le repère de la main ; M sur (doigts, pouce) voulus dans le monde :
                 // la rotation de la main est M · L⁻¹.
                 Quaternion local = Quaternion.LookRotation(doigtsLocal, pouceLocal);
@@ -644,7 +646,8 @@ namespace Ranch
         // Deux segments : le coude est placé à l'intersection des deux sphères (longueurs du bras), dans le plan qui contient la direction du
         // coude ; puis chaque os est tourné au plus court vers sa nouvelle direction. Le poids rapproche la cible de la pose animée.
         // Rend la distance restante entre le poignet et la cible (bras trop court : > 0).
-        float PoserBras(Transform[] bras, Vector3 cible, float cote, float poids)
+        // « versCoude » : où pointe le coude (monde) ; sinon, le réglage habituel.
+        float PoserBras(Transform[] bras, Vector3 cible, float cote, float poids, Vector3? versCoude = null)
         {
             if (poids < 0.001f || bras[0] == null || bras[1] == null || bras[2] == null) return 0f;
             Transform haut = bras[0], bas = bras[1], main = bras[2];
@@ -656,7 +659,7 @@ namespace Ranch
             Vector3 e = vers.normalized;
             float x = (a * a - b * b + c * c) / (2f * c);
             float h = Mathf.Sqrt(Mathf.Max(a * a - x * x, 0f));
-            Vector3 pole = (EnSelle ? rotationBuste : transform.rotation) * (new Vector3(directionCoude.x * cote, directionCoude.y, directionCoude.z));
+            Vector3 pole = versCoude ?? (EnSelle ? rotationBuste : transform.rotation) * (new Vector3(directionCoude.x * cote, directionCoude.y, directionCoude.z));
             Vector3 n = (pole - e * Vector3.Dot(pole, e)).normalized;
             Vector3 coude = epaule + e * x + n * h;
             float avant = (main.position - cible).magnitude;
@@ -681,7 +684,7 @@ namespace Ranch
             // Caché à cheval, au volant, assis, et pendant un mini-jeu (Benjamin, 2026-10-26 : « pendant les mini-jeux, le joueur n'a pas
             // besoin de voir son corps ni ses mains » : le corps visible, c'est pour le gameplay de base).
             // (2026-12-20) en selle, il se voit (CorpsJoueurSelle) ; caché seulement le temps de monter et de descendre
-            bool cache = mains && ((mains.Monture && !EnSelle) || mains.Vehicule || mains.Siege || (mains.MiniJeuEnCours && !VisibleMalgreMenu));
+            bool cache = mains && ((mains.Monture && !EnSelle) || (mains.Vehicule && !TireAuVolant) || mains.Siege || (mains.MiniJeuEnCours && !VisibleMalgreMenu));
             if (cache == visible)
             {
                 visible = !cache;
@@ -693,6 +696,7 @@ namespace Ranch
             if (mains && mains.MiniJeuEnCours && mains.PointDeTenue && mains.PointDeTenue != cameraJoueur) mains.PointDeTenue.localPosition = Vector3.zero;
             if (!EnSelle) chevalMesure = null;
             if (!cache && EnSelle && controleurValide && AnimatorPret()) { ReposEnSelle(dt); return; }
+            if (!cache && TireAuVolant && controleurValide && AnimatorPret()) { ReposAuVolant(); return; }   // (le bras par la fenêtre : CorpsJoueurVolant)
             if (cache || !controleurValide || !AnimatorPret())
             {
                 lacetCorps = transform.eulerAngles.y;

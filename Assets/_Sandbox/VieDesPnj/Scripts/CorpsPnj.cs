@@ -207,6 +207,30 @@ namespace Ranch
         // Son allure de course à lui (m/s ; 0 : celle du corps). 2026-12-03 : les Hill qui poursuivent le joueur courent plus vite.
         public float AllureCourse { get; set; }
 
+        // Il garde les yeux et son arme sur quelqu'un (ArmePnj ; 2026-12-27, Benjamin : « quand il tire ou il est touché, il bouge, mais son animation est
+        // bloquée ») : il marche de côté ou à reculons, face à lui, et ses pieds suivent quand il pivote. Pas en courant.
+        public Transform Visee { get => visee; set { visee = value; if (value) actif = true; } }
+        Transform visee;
+        float avantVise, coteVise;
+        bool coteMis;
+        static readonly int ParamAvant = Animator.StringToHash("Avant"), ParamCote = Animator.StringToHash("Cote");
+
+        bool EnVisant => visee && !Court && aCote;
+        bool aCote;
+
+        // Une balle le touche : le buste part avec le coup, par-dessus ce que font ses jambes.
+        public void Sursauter(Vector3 depuis)
+        {
+            sursautDebut = Time.time;
+            var dir = Vector3.ProjectOnPlane(transform.position - depuis, Vector3.up);
+            sursautVers = dir.sqrMagnitude < 0.0001f ? -Avant : dir.normalized;
+            sursautCote = Random.value < 0.5f ? -1f : 1f;
+        }
+        const float DureeSursaut = 0.5f;
+        float sursautDebut = -10f, sursautCote;
+        Vector3 sursautVers;
+        Transform buste;
+
         // Une prise rend la main ; seule la dernière relance l'ordre gardé (les autres prises commandent encore).
         public void Reprendre()
         {
@@ -250,7 +274,10 @@ namespace Ranch
             {
                 tete = a.GetBoneTransform(HumanBodyBones.Head);
                 cou = a.GetBoneTransform(HumanBodyBones.Neck);
+                buste = a.GetBoneTransform(HumanBodyBones.Chest);
+                if (!buste) buste = a.GetBoneTransform(HumanBodyBones.Spine);
             }
+            foreach (var p in a.parameters) aCote |= p.nameHash == ParamCote;
             regard = GetComponentInChildren<RegardConversation>();
             pasDeRotation = a.HasState(0, EtatTurnL) && a.HasState(0, EtatTurnR) && a.HasState(0, EtatDeplacement);
             if (pasDeRotation)
@@ -310,6 +337,14 @@ namespace Ranch
             }
             faceJoueur = false;
 
+            if (EnVisant) { MarcherEnVisant(dt); return; }
+            if (coteMis)   // (il ne vise plus : le pas de côté se fond dans la marche)
+            {
+                coteVise = Mathf.MoveTowards(coteVise, 0f, 9f * dt);
+                if (Anim) Anim.SetFloat(ParamCote, coteVise);
+                coteMis = coteVise != 0f;
+            }
+
             if (!CheminFini) Avancer(dt);
             else
             {
@@ -326,6 +361,40 @@ namespace Ranch
         void Animer()
         {
             if (actif && !enVirage) MarchePnj.Regler(Anim, vitesse);
+        }
+
+        // Face à celui qu'il vise ; ses jambes vont où il va (le mélange du contrôleur : devant, derrière, côtés, à leurs vraies vitesses).
+        void MarcherEnVisant(float dt)
+        {
+            if (enVirage) ArreterVirage();
+            if (!coteMis) avantVise = vitesse;
+            float angle = AngleVers(visee.position - transform.position), pas = Mathf.Clamp(angle, -300f * dt, 300f * dt);
+            transform.rotation = Quaternion.AngleAxis(pas, Vector3.up) * transform.rotation;
+            var va = Vector3.zero;
+            if (!CheminFini)
+            {
+                var position = transform.position;
+                while (index < chemin.Count - 1 && Plat(chemin[index] - position).magnitude < DistanceVisee * 0.6f) index++;
+                var vers = Plat(PointVise(position, out float reste) - position).normalized;
+                float voulue = Mathf.Min(vitesseMarche * facteur, Mathf.Sqrt(2f * freinageCourse * Mathf.Max(0f, reste)));
+                vitesse = Mathf.MoveTowards(vitesse, voulue, (voulue > vitesse ? accelerationCourse : freinageCourse) * dt);
+                transform.position += vers * Mathf.Min(vitesse * dt, reste);
+                va = vers * vitesse;
+                if (reste < 0.04f) { index = chemin.Count; vitesse = 0f; }
+                CollerAuSol();
+            }
+            else vitesse = 0f;
+            Vector3 devant = Avant, droite = Vector3.Cross(Vector3.up, devant);
+            float a = Vector3.Dot(va, devant), c = Vector3.Dot(va, droite);
+            if (va == Vector3.zero && dt > 0f) c = Mathf.Clamp(pas / dt / 200f, -1f, 1f) * 0.68f;   // (il pivote sur place : il piétine)
+            avantVise = Mathf.MoveTowards(avantVise, a, 9f * dt);
+            coteVise = Mathf.MoveTowards(coteVise, c, 9f * dt);
+            coteMis = true;
+            var anim = Anim;
+            if (!anim || !anim.isActiveAndEnabled) return;
+            anim.speed = 1f;
+            anim.SetFloat(ParamAvant, avantVise);
+            anim.SetFloat(ParamCote, coteVise);
         }
 
         void Freiner(float dt)
@@ -467,6 +536,8 @@ namespace Ranch
                 {
                     int etat = sensVirage > 0 ? EtatTurnR : EtatTurnL;
                     var info = Anim.GetCurrentAnimatorStateInfo(0);
+                    // (un coup reçu a pris la place de ses pas : il n'attend pas leur fin, figé)
+                    if (info.shortNameHash != etat && Time.time - debutVirage > 0.4f && !Anim.IsInTransition(0)) { enVirage = false; Anim.speed = 1f; return false; }
                     if (info.shortNameHash == etat && info.normalizedTime >= 0.95f && !Anim.IsInTransition(0))
                     {
                         // le quart de tour est allé au bout : un autre s'il reste beaucoup, sinon le pivot doux finit
@@ -529,6 +600,12 @@ namespace Ranch
 
         void LateUpdate()
         {
+            float t = (Time.time - sursautDebut) / DureeSursaut;
+            if (buste && t < 1f)
+            {
+                float force = Mathf.Min(1f, t / 0.12f) * (1f - t) * (1f - t) * 1.3f;
+                buste.rotation = Quaternion.AngleAxis(30f * force, Vector3.Cross(Vector3.up, sursautVers)) * Quaternion.AngleAxis(22f * force * sursautCote, Vector3.up) * buste.rotation;
+            }
             bool marcheLibre = vitesse > 0.2f && !CheminFini && !GesteEnCours() && !DialoguePnj.Parle(transform);
             poidsTete = Mathf.MoveTowards(poidsTete, marcheLibre ? Mathf.Clamp01(vitesse / 0.8f) : 0f, Time.deltaTime * 2.5f);
             if (poidsTete <= 0.001f || !tete) return;

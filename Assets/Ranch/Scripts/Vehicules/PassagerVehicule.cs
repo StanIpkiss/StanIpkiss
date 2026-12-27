@@ -9,8 +9,13 @@ namespace Ranch
     // portière refermée) et le relever à côté de sa portière. Même façon que Stanley dans le tutoriel (EtapeEnCamionnette, pas retouchée).
     public class PassagerVehicule
     {
-        // Le bassin du passager depuis le volant mis en miroir (repère du véhicule) : comme le PNJ conducteur et Stanley.
-        static readonly Vector3 BassinDepuisVolant = new Vector3(0f, -0.38f, -0.55f);
+        // Le bassin du passager depuis le volant mis en miroir (repère du véhicule), et le plancher sous ses pieds depuis le bassin.
+        // Mesurés sur le siège du pick-up, le seul modèle avec un volant à part (2026-12-27, Benjamin : « il est dans le fauteuil ») : le dos touche le
+        // dossier, les pieds touchent le sol, les genoux s'arrêtent à la planche de bord. Un autre modèle : ses propres mesures (Docs/Vehicules.md).
+        // (le siège du conducteur est le même, sans le miroir : GuetHill)
+        public static readonly Vector3 BassinDepuisVolant = new Vector3(0f, -0.36f, -0.31f);
+        static readonly Vector3 PlancherDepuisBassin = new Vector3(0f, -0.273f, 0.40f);
+        const float SortieDepuisBassin = -0.24f;   // m : il descend un peu en arrière de son siège, pas dans la portière ouverte
 
         public readonly Vehicule vehicule;
         readonly Transform pnj;
@@ -51,7 +56,50 @@ namespace Ranch
             local.x = -local.x;
             var assise = new GameObject("AssisePassager").transform;
             assise.SetParent(parent, true);
-            assise.SetPositionAndRotation(t.TransformPoint(local) + t.TransformVector(BassinDepuisVolant), Quaternion.LookRotation(t.forward));
+            assise.SetPositionAndRotation(t.TransformPoint(local) + t.TransformVector(BassinDepuisVolant), Quaternion.LookRotation(t.forward, t.up));
+            return AvecPlancher(assise);
+        }
+
+        // La place du conducteur, et où vont ses mains sur le volant (null : pas de volant).
+        public static Transform AssiseConducteur(Vehicule v, out Transform mainGauche, out Transform mainDroite)
+        {
+            mainGauche = mainDroite = null;
+            var volant = v ? Volant(v) : null;
+            if (!volant) return null;
+            var sol = v.GetComponent<RouesAuSol>();
+            Vector3 la = v.transform.InverseTransformPoint(volant.position);
+            Transform Repere(string nom, Vector3 local)
+            {
+                var t = new GameObject(nom).transform;
+                t.SetParent(sol && sol.Modele ? sol.Modele : v.transform, false);
+                t.SetPositionAndRotation(v.transform.TransformPoint(local), v.transform.rotation);
+                return t;
+            }
+            mainGauche = Repere("Main gauche", la + Vector3.left * 0.18f);
+            mainDroite = Repere("Main droite", la + Vector3.right * 0.18f);
+            return AvecPlancher(Repere("Assise conducteur", la + BassinDepuisVolant));
+        }
+
+        // Où repose une arme tombée entre les deux sièges (le milieu de l'arme), depuis l'assise du passager (null : assis ailleurs). Le bac est plus court
+        // qu'elle (26 cm, 36 cm) : elle s'appuie contre l'accoudoir.
+        static readonly Vector3 BacDepuisBassin = new Vector3(-0.3675f, 0.07f, 0.153f);
+        public static Transform Bac(Transform assise)
+        {
+            if (!assise || assise.name != "AssisePassager" || !assise.Find(PoseAssisePnj.NomPlancher)) return null;
+            var bac = assise.Find("Bac");
+            if (bac) return bac;
+            bac = new GameObject("Bac").transform;
+            bac.SetParent(assise, false);
+            bac.localPosition = BacDepuisBassin;
+            return bac;
+        }
+
+        // Le plancher sous ses pieds : PoseAssisePnj le cale dans le siège.
+        public static Transform AvecPlancher(Transform assise)
+        {
+            var plancher = new GameObject(PoseAssisePnj.NomPlancher).transform;
+            plancher.SetParent(assise, false);
+            plancher.localPosition = PlancherDepuisBassin;
             return assise;
         }
 
@@ -69,7 +117,7 @@ namespace Ranch
         {
             var t = v.transform;
             var assise = Assise(v);
-            float z = assise ? t.InverseTransformPoint(assise.position).z : 0f;
+            float z = assise ? t.InverseTransformPoint(assise.position).z + SortieDepuisBassin : 0f;
             float largeur = 1.1f;
             var corps = v.Corps as CharacterController;
             if (corps) largeur = corps.radius + 0.6f;

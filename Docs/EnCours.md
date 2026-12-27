@@ -26,6 +26,225 @@ Demandes de Benjamin pour la tâche en cours, une ligne par point. Court : un po
 3. « les PNJ en général, conduite, marche : un système solide et intelligent, autonome » : camion, Hill, voleurs faits ; à pied, un PNJ planté recalcule son chemin ; voitures de la ville et poursuite pas touchées
 6. ensuite, la confrontation avec les Hill sur la route (voler les bêtes ou saboter : pas répondu)
 
+## Le face-à-face avec les Hill sur la route (2026-12-26) : à travailler ensemble avant de coder (« il faut vraiment que ça soit bien »)
+
+Ses mots :
+1. les Hill veulent d'abord « m'empêcher de livrer et après peut-être voler mes bêtes »
+2. « une confrontation », « avec des hommes de main », « avec des armes » ; « on va tester ça »
+3. à éviter : comme le racket des œufs en ville (« il court sur toi », « pénible ») ; comme les barrages de police de Schedule I (« à chaque livraison, je trouve pas ça fun »)
+4. sa question, ouverte : « est-ce qu'on peut faire une livraison seul, ou est-ce qu'il faut absolument des hommes de main ? » ; « il faut qu'on sente une différence, mais ça veut pas forcément dire qu'on peut pas livrer »
+5. l'essai : dans la carte de debug, avec un pâturage, et livrer à partir de là ; pas une scène vide (« on sent pas quelque chose d'agréable »)
+
+6. (2026-12-27) **le gameplay se refait à zéro** : l'ancien (vol, patrouilles, racket) « je trouvais pas du tout le gameplay bien » ; ne pas partir de ce qui est codé
+7. deux sujets séparés : protéger sa livraison (MAINTENANT), protéger son ranch (plus tard, à refaire aussi)
+8. sa question, ouverte : « quand on n'a pas d'armes, qu'est-ce qui se passe ? comment on fait pour se protéger ? »
+
+9. (2026-12-27) **son idée** : des pick-up des Hill avec des hommes de main, arrêtés à des angles de route ; « c'est au joueur de faire attention et de choisir les bonnes routes » ; « ça peut être intéressant »
+10. ses questions, ouvertes : la confrontation (« j'ai toujours pas d'idée ») ; la poursuite : « comment tu peux empêcher une poursuite, comment les semer ? »
+
+### LE PLAN de la livraison à protéger (Benjamin, 2026-12-27 : « on va partir sur ça, j'aime beaucoup » ; commencer petit)
+
+- **Rouler correctement** (« ça j'aime bien ») : le centre de la mécanique. Depuis son premier essai : c'est la REMORQUE qui s'abîme, un seul pourcentage, pas chaque bête. L'effet sur l'argent est à décider avec lui.
+- **Les Hill postés à des angles de route** (son idée) : le joueur fait attention et choisit sa route. Vu : course-poursuite ; il veut rouler vite, et ça abîme ses bêtes.
+- **S'ils l'arrêtent et le mettent K.O.** : une courte animation où ils le mettent dans une poubelle (pour faire peur, pas le tuer) ; la livraison est perdue ; ils volent QUELQUES bêtes, jamais toutes : 1 sur 2, 2 ou 3 sur 8 (« sans rester dans l'excès »).
+- **Une progression** : les armes, les hommes de main, plus tard.
+- Refusé : perdre tout le chargement (« beaucoup trop punitif ») ; mourir (« un peu trop »).
+- Ouvert : comment ils arrêtent le joueur (proposé : un pick-up en travers devant, un collé derrière) ; rattraper les voleurs (proposé) ; ce que devient le délai du contrat après une livraison perdue.
+- Ordre proposé : 1. la conduite qui abîme (la remorque) ; 2. les Hill postés et la poursuite ; 3. l'arrêt, le K.O., la poubelle, le vol ; 4. armes et hommes de main.
+
+**L'essai à fabriquer (2026-12-27), ses mots ; CODÉ, ESSAYÉ DIX-NEUF FOIS** (`LivraisonProtegee.md`, « TOUT LANCER : la livraison sans arme ») :
+1. « une map avec des petites routes, très simples, avec quelques carrefours où je peux éviter des hommes de main », « assez grandes… enfin pas grandes »
+2. « deux groupes des hommes de main des Hill sur la map »
+3. « une destination de l'abattoir » : « quand on arrive à l'abattoir, on a gagné, il nous arrive plus rien »
+4. « la vie des bêtes : quand on roule mal, elles prennent des dégâts », « un feedback à l'écran »
+5. « les Hill nous suivent et nous arrêtent »
+6. « la confrontation : ils nous tapent avec les poings » ; K.O. : « petite animation, ils nous jettent dans une poubelle à côté »
+7. « après, on a un message qui nous dit on a perdu tant de bêtes »
+8. perdu : « moi, je pense qu'il faudrait recommencer »
+9. ouvert : « pour le vol des bêtes, il faudra voir pour que ça soit équilibré », « qu'on se mette d'accord »
+10. les vols de bêtes déjà dans le jeu : « c'était des protos, je suis pas encore satisfait », ne pas en tenir compte ; « qu'on retravaille tout pour que ça soit vraiment satisfaisant, impeccable, bien et cool à jouer »
+
+**Son homme mal assis (2026-12-27), ses mots**
+1. « il est mal installé sur le fauteuil. Il est dans le fauteuil », « il faut que tu fasses attention qu'il soit bien installé » : corrigé (dos contre le dossier, pieds au plancher, mains sur les cuisses) ; « c'est beaucoup mieux comme ça »
+2. PLUS TARD, pas pour ce proto (« ça, c'est à voir pour plus tard […] mais à noter ») : « il y a des tailles différentes […] il faudra qu'on trouve un système. Quand il y a une personne qui rentre dans une voiture, il faut que ça s'adapte à la voiture », « il y a GTA 6 qui a fait un système comme ça » (`Vehicules.md`, « Un PNJ passager »)
+3. les Hill de la livraison, conducteur et passager, avaient le même défaut : corrigé aussi (`GuetHill.Sieges`), à essayer
+4. sa question : « quand l'homme de main est touché, il peut plus après tirer, c'est ça ? » : la règle de la troisième balle n'est pas claire pour lui en jouant
+5. « c'est pas ouf que sa vie, elle se régénère au bout de 3 balles », « quand on est joueur, on comprend pas » : après la troisième balle, sa vie ne remonte plus ; VALIDÉ (« franchement, c'est nickel »)
+6. « faudrait qu'on ait un feedback de l'arme qui tombe » : assis dans le pick-up, elle disparaissait ; elle tombe maintenant entre les deux sièges et y reste ; VALIDÉ (« franchement, c'est nickel »)
+
+**VALIDÉ le 2026-12-27 : « yes c'est nickel ! on peut valider ça »** : l'escorte, le nombre de Hill selon ses hommes, les rétroviseurs.
+
+**PROCHAINE SESSION, ses mots : « on essaye avec la boucle complète ».** Pas encore précisé : lui demander d'abord ce qu'il met dedans (où elle commence, où elle finit), avant de coder.
+
+**Son essai de l'escorte (2026-12-27), ses mots** : « c'est pas mal » ; « une fois qu'on a validé tout ça […] on va pouvoir faire une pause et on reprendra les améliorations »
+1. « j'avais l'impression qu'il y avait beaucoup moins d'ennemis » : vrai (au journal, 0 puis 1 groupe) ; ils lui coupent la route maintenant ; VALIDÉ (`LivraisonProtegee.md`, « Combien de Hill »)
+2. « quand on est tout seul, que ça soit un peu plus facile », mais « de la confrontation » ; « quand on est avec des hommes de main […] vraiment plus dur », « il faut qu'on sente […] de la résistance » : trois niveaux, VALIDÉ
+3. « des rétroviseurs », « gauche et droite et le rétroviseur central », « un truc propre » : pour son pick-up de la livraison, VALIDÉ (`Vehicules.md`, « Les rétroviseurs ») ; « dans le jeu […] pour les véhicules » : ensuite
+
+**Une escorte (2026-12-27), ses mots** : VALIDÉ (`LivraisonProtegee.md`, « Une escorte »)
+1. « est-ce qu'on n'essaierait pas avec un homme de main qui est en voiture », « genre qui nous suit, tout qui nous protège » : un pick-up bleu derrière lui, deux hommes
+2. « ou alors devant, je sais pas trop » : pas codé, selon son retour
+3. « je sais pas combien on pourra se faire escorter », « donc, faut qu'on teste » : une ou deux voitures, deux boutons
+
+**Son retour sur la blessure grave (2026-12-27, assis dans le pick-up, capture)** : refait, à essayer
+1. « y a aucun feedback quand il est touché, on ne voit rien » : du volant, son bras gauche cachait le sang et les mains, posés en plus à la ceinture. Maintenant à chaque balle : une secousse, une giclée rouge, et du sang en plus de son côté gauche
+2. « pourquoi il regarde vers le bas » : la tête était pliée exprès ; il regarde devant lui
+
+**Son dix-neuvième essai (2026-12-27, bloqué, descendu à pied avec son homme), ses mots** : tout est codé, à essayer
+1. « quand on le tue, il tombe, il s'écroule et c'est instantané », « un rigid body et pas une animation », plus de « petite pause » : pour tout PNJ tué debout ; assis, il s'affaisse toujours sur son siège
+2. « il est pas trop intelligent », « on le tirait dessus, il était bloqué ou il bougeait pas » (son homme ; au journal : une seule balle tirée en 10 s, des Hill à 4 m) : corrigé
+3. « à une limite […] il fasse tomber son arme, et il peut plus tirer », « du sang sur lui », « il se tenait le ventre » : à sa troisième balle
+4. « j'ai pas testé encore dans la voiture quand il est touché »
+5. OUVERT : la même blessure grave pour les Hill ? Vu au journal, pas touché : un Hill en a tué un autre d'une balle dans la tête
+
+**Son retour suivant (2026-12-27, les blessures de l'homme pas encore testées), ses mots** : « je suis trop fan du gameplay », « c'est vraiment lourd »
+1. « quand il est en dehors, je peux traverser son corps à l'homme de main » : corrigé, à essayer
+2. « quand je suis conducteur et que je vise derrière moi, ça bug […] faut que ça bloque à un moment » : le regard bute, à essayer
+3. « dans le debug, quand il est touché, l'homme de main, pour que je puisse tester » : deux boutons dans la fenêtre « en direct »
+
+**Son dix-huitième essai (2026-12-27, avec l'homme de main, plus dur), ses mots** :
+1. « c'est pas mal, j'aime bien »
+2. son homme est mort : « c'est un peu du hasard, non ? » ; « ça pourrait être intéressant qu'il meure, mais comment faire en sorte que ça soit pas trop du hasard » ; « s'il meurt, on pourrait en recruter un autre, mais je sais pas » : OUVERT. Au journal : tué 2 s après la rencontre, d'une seule balle dans la tête (une chance sur dix, `chanceTetePnj`). Idée de Claude, pas validée : jamais tué d'un coup ; à zéro il tombe blessé, il ne meurt que si John le laisse là
+3. sa réponse : « on doit avoir un feedback quand il est touché, ça, je suis d'accord » ; « quand il est touché, on a l'occasion de faire attention, et après, ensuite, de livrer », « ça peut être intéressant » : codé, à essayer (quatre balles, il se replie, sa vie à l'écran)
+4. « j'ai jamais eu l'occasion encore de sortir de la voiture », « peut-être dans la vraie map » : le sauvetage dehors est laissé de côté
+
+**Son dix-septième essai (2026-12-27, avec une arme puis avec l'homme de main), ses mots** :
+1. « j'aime beaucoup mieux là, le gameplay que je viens de jouer » ; « on va dans le bon sens » : VALIDÉ, la version sans barrages
+2. « je suis vraiment pas fan des barrages » : refusés pour de bon
+3. l'arme : « c'est plus satisfaisant à jouer » ; « l'homme de main qui tire et tout, franchement, incroyable, t'as géré » : VALIDÉ
+4. « avec les hommes de main, ajouter de la difficulté, donc peut-être l'IA un peu plus nerveuse », « peut-être aussi un peu plus nombreux », « il faudra jauger » : codé, à essayer
+5. « j'ai eu l'impression que le conducteur était mort. Et la voiture, elle faisait que des tonneaux […] comme si elle buguait » : cause trouvée, corrigé, à revoir en jeu
+
+**Son troisième essai (2026-12-27), ses mots** :
+1. la scène de la poubelle : « c'est sympa », « pas parfait », « pour le proto, c'est très bien » : on n'y touche plus
+2. « quand on fait du hors-piste, on perd beaucoup trop de dégâts », « qu'on en prenne beaucoup moins » : cinq fois moins
+3. « il faudra tester dans la vraie map », « je sais pas si on pourra rester sur les routes » : à faire, plus tard
+4. « le joueur, il n'a pas de choix que de subir », « le clan, il fonce tout le temps dans sa remorque » ; « il faudrait que le clan essaye d'arrêter le joueur, et après il se fight » : ils ne tapent plus la remorque, ils barrent la route ; on s'arrête, on contourne, on tourne avant ou on leur fonce dedans ; deux barrages ratés, ils abandonnent
+5. « c'est beaucoup mieux » ; « peut-être améliorer la boucle » : la paie selon l'état du transport (validé, plus haut)
+
+**Son quatorzième essai (2026-12-27), le barrage, avec une arme, ses mots** :
+1. « j'ai l'impression que le joueur, il subit », « j'ai pas l'impression qu'il a le choix », « quand il a une confrontation, il peut juste s'en aller », « est-ce que c'est bien ? », « je suis perplexe »
+2. le journal : arrêté net au barrage, une balle (100 → 75), il repart 5 s après, poursuivi, il livre les 4 bêtes. Partir ne coûte rien, rester ne rapporte rien : ce n'est pas un choix
+3. sûr de lui : « il faut que tu enlèves les dégâts quand on va sur l'herbe ou etc. », « c'est les chocs qui va dans la remorque qui prennent des dégâts » : fait, virages compris ; les chocs de son pick-up comptent encore (le lui dire)
+4. proposé par Claude, PAS validé, rien de codé : donner une raison de rester. Battre les Hill au barrage : la ville l'apprend, elle a moins peur d'eux, un commerçant de plus ose le suivre (la colonne vertébrale, `Vision.md`). Partir : il livre et il est payé, mais la peur ne bouge pas. Les armes et les hommes de main sont ce qui permet de gagner ces combats
+5. sa question : « si je reste et que je me bats, ça veut dire qu'il faut tuer tous les ennemis de la ville, il faut tuer les ennemis qui me poursuivent, ça se passe comment ? Et même si je les tue, qu'est-ce qui se passe après ? »
+6. sur la proposition du point 4 : « tu m'apprends rien », « comment ça, la peur, elle baisse ? », « qu'est-ce que ça change dans mon jeu ? », « actuellement, est-ce qu'ils ont peur ? », « tu t'inventes ». Vérifié : la peur des Hill n'est codée nulle part (seulement écrite dans `Vision.md`). NE PLUS en parler comme d'un système du jeu ; partir de ce qui existe et se voit (les Hill livrent Sam et remplissent sa vitrine ; « Les Hill m'ont livré. Je n'ai besoin de rien pour l'instant »)
+7. REFUSÉ aussi (idée de Claude) : battus au barrage, les Hill ratent leur livraison chez Sam et sa vitrine se vide. « c'est pas réfléchi, ça a aucun sens parce que si on a plusieurs commerces, ça a aucun rapport », « je suis pas fan », « c'est nul ». Ne plus chercher une récompense en dehors de la route : deux idées refusées de suite. Rester sur ce qui se passe au barrage lui-même
+8. « bah, c'est exactement ce que j'ai testé », « j'ai essayé de foncer dedans, j'ai été bloqué », « ils ont fait que me tirer dessus », « j'ai pu contourner et me barrer », « il y a quoi que tu proposes de plus qu'avant, là ? » (Claude reproposait « fuir, mais ça fait mal »). La cause vue dans le code : au volant, il ne pouvait pas se servir de son arme
+9. proposé par Claude : tirer depuis le pick-up. « Ouais, pourquoi pas, c'est intéressant […] on peut tester ça », mais « il faut vraiment que ça soit quali de ouf ». Ses règles : « le point pour viser » ; « il faudrait que l'arme il sorte la main à la fenêtre comme ça et il tire là où on vise » ; « il peut pas tirer à l'intérieur de la voiture » ; « le point d'interaction dans la voiture, il faut pas qu'il apparaisse ». Codé (`LivraisonProtegee.md`, « Tirer par la fenêtre ») ; **validé au 15e essai**
+
+**Son seizième essai (2026-12-27), les Hill qui ripostent, avec une arme ; homme de main pas essayé, ses mots** :
+1. « c'est pas du tout agréable à jouer », « il y a des barrages partout, impossible de les traverser », « c'est pas du tout ce que je t'avais demandé », « faudrait pas que tu fasses des barrages partout » : les barrages sont REFUSÉS, éteints. Le journal : trois posés à chaque départ, deux au même carrefour (huit hommes d'un coup), foncer dedans arrête net
+2. « que ça soit avec une arme ou pas d'arme, y a rien qui est bien » ; « l'arme, c'est bien »
+3. l'homme de main : « j'ai pas testé », « ça changera rien tant que le gameplay est nul » : d'abord la livraison elle-même
+4. codé à la place, à essayer : les Hill qui roulent (« plutôt pas mal » au 11e), et l'un d'eux vient à sa rencontre si personne ne l'a vu
+
+**Son quinzième essai (2026-12-27), le tir par la fenêtre, ses mots** :
+1. « c'est vraiment sympa, c'est vraiment agréable à jouer » : le tir par la fenêtre est VALIDÉ
+2. « c'est beaucoup trop facile », « on sent que c'est simple », « il n'y avait pas vraiment de confrontation », « il faut améliorer absolument ça », « un peu plus dur, même quand on est tout seul ». Le journal : les Hill n'ont pas tiré une seule balle (assis, ils ne savaient pas ; au barrage, ils remontaient dès qu'il roulait) ; trois tués, un renversé, livré à 90 %. Codé : ils ripostent (`LivraisonProtegee.md`, « Les Hill ripostent »), **à essayer**
+3. « ensuite », « qu'on attaque avec les hommes de main avec nous et qui nous aident », « qu'on ressente la différence » : un premier homme, codé (`LivraisonProtegee.md`, « Un homme de main »), **à essayer**
+4. « après, on verra comment ça se passe pour gérer les hommes de main », « si on veut qu'ils viennent dans la voiture », « qu'ils nous suivent avec une voiture » : À DÉCIDER avec lui, après l'essai
+
+**Son treizième essai (2026-12-27), sans puis avec une arme, ses mots** :
+1. « là, c'est encore pire », « c'est pareil, j'ai testé avec et sans armes, j'ai eu aucune interaction », « ça va pas du tout »
+2. « je sais pas comment on pourrait rendre ça bien »
+3. la cause (journal) : sans arme, vu seulement à 57 s, l'abattoir 5 s après ; avec une arme, 70 s de route, jamais vu. La rencontre dépend du hasard : régler les Hill (nombre, vitesse, routes) ne fait que changer les chances. Le banc compte « poursuivi » même une poursuite de 5 s : il ne dit pas ce que Benjamin vit
+4. ce qu'il a aimé, lui, c'est la confrontation une fois arrêté (7e essai)
+5. proposé par Claude : arrêter de régler ; une rencontre sûre à chaque livraison, sur la route qu'il prend, à un endroit qui change : deux pick-up en travers entre les haies. Pas les barrages du 4e essai (lointains, on les ignorait). Ce qu'on y perd : éviter les Hill en choisissant sa route (sa demande n° 1 de « L'essai à fabriquer »)
+6. sa réponse à cette proposition : « comment on va jauger ça ? », « on va pas mettre le blocage juste à côté de l'abattoir, parce qu'il n'y a pas de course-poursuite », « il faut pas mettre ça non plus devant la maison », « il faut quand même une logique », « pourquoi pas essayer, mais… je sais pas » : codé avec sa règle, **à essayer, pas validé** (`LivraisonProtegee.md`, « Le barrage »)
+
+**Son douzième essai (2026-12-27), avec puis sans arme, ses mots** :
+1. « quand je réussis la livraison, j'aimerais pas que tu me mettes le menu, j'aimerais continuer à jouer » : codé, à essayer
+2. « je trouve que la vitesse, elle a pas du tout changé » : pas compris de quelle vitesse il parle ; journal : lui à 70 km/h, sa vitesse max d'origine. Question posée
+3. « sans arme, c'est beaucoup plus facile », « faudrait peut-être ajuster pour que ça soit un peu plus dur », « c'est pas ouf » : deux pick-up par groupe aussi sans arme ; codé, à essayer
+4. « si on est sans arme et que les Hill ont des armes, ça pose problème, je sais pas comment on peut rendre ça sympa avec des armes ou non » : ils ont ce qu'il a (déjà le cas) ; ce qui rend chaque version sympa reste ouvert
+
+**Son onzième essai (2026-12-27), avec une arme, ses mots** :
+1. « ouais, c'est plutôt pas mal »
+2. « j'ai l'impression que tu as changé la vitesse aussi. Je t'ai pas demandé ça » : son pick-up ralentissait à chaque choc (jusqu'à 45 km/h au journal) ; retiré
+3. « je suis pas trop fan que tu mettes une jauge du véhicule », « je voudrais garder quand même la remorque » : jauge du pick-up retirée
+4. « j'aimerais pouvoir tester avec une arme et sans arme » : deux boutons, « la livraison sans arme » et « la livraison avec une arme » ; pendant le Play, en haut de la fenêtre
+
+**Son dixième essai (2026-12-27), les Hill qui roulent, ses mots** :
+1. deux livraisons, deux réussies : « c'était trop facile, donc ça va toujours pas » (journal : 54 s sans être vu ; puis vu à 22 m, passé, à l'abattoir 8 s après)
+2. sa question, ouverte : « dans la progression dans le jeu, pour se faire sentir puissant, est-ce que c'est les armes ? est-ce que c'est les hommes de main ? », « qu'est-ce qui fait que t'es protégé ? », « il faut qu'on sente la différence »
+3. « pour l'instant, c'est juste la confrontation et la protection dans la livraison qui va pas », « il faudrait améliorer ça »
+4. proposé par Claude : chaque coup reçu fait perdre de la vitesse à son pick-up. Sa réponse : « ouais, ça peut être pas mal, mais après, si je peux aller au point de livraison tranquille, bah c'est pas ça qui va régler le problème, quoi. Mais pourquoi pas, ouais. »
+5. codé, joué au onzième : le pick-up qui s'abîme (retiré) ; les Hill roulent plutôt sur son chemin ; routes de 150 m au lieu de 100
+6. proposé par Claude pour sa question du point 2, pas validé : l'arme sert à gagner le combat une fois arrêté, les hommes de main protègent pendant qu'il roule
+
+**Son neuvième essai (2026-12-27), avec une arme, ses mots** :
+1. « c'est beaucoup mieux », « la confrontation elle est mieux » ; les animations : « j'ai pas trop vu », « c'est pas grave »
+2. « c'est trop facile pour livrer » : « je peux prendre une route là où il y a personne, je vérifie qu'il y a personne et voilà », « il n'y a aucune difficulté » ; « je sais pas trop encore »
+3. la cause (journal) : 1re partie, deux groupes l'ont vu, il livre quand même en 59 s sans être arrêté ; 2e partie, aux carrefours, aucun Hill à moins de 110 m, personne ne le voit : au dernier carrefour en 39 s. Les Hill ne bougent pas et une règle de Claude garde toujours un trajet libre
+4. proposé par Claude, accepté pour essayer (« il n'y a pas de souci, on peut essayer ») : deux groupes sur trois roulent sur les routes, une route vide ne le reste pas ; codé, à essayer (`LivraisonProtegee.md`, « Ceux qui roulent »)
+5. la poursuite n'est pas durcie : une seule chose à la fois
+
+**Son huitième essai (2026-12-27), avec une arme, ses mots ; corrigé, « beaucoup mieux » au neuvième** :
+1. « quand ils essayent de m'arrêter devant, l'IA, elle est trop intelligente », « dès que je vais à droite, il me bloque direct à droite », « on peut pas le dépasser » : il réagit en retard, se trompe parfois, reste en travers, est surpris quand on le passe
+2. « il est en arrêt », « il accélère direct », « on sent que c'est faux », « ça va beaucoup trop vite » : il met un temps à repartir et prend sa vitesse peu à peu
+3. « les armes, c'est sympa » ; « quand il tire ou il est touché ou quoi, il bouge, mais son animation, elle est bloquée » : pas de côté en visant, recul au tir, sursaut quand il est touché
+4. l'homme qui ouvrait la remorque : « je t'ai jamais demandé ça », « le vol des bêtes, il se fait que quand on est mort » : enlevé
+5. à surveiller : que ce ne soit pas devenu trop facile
+
+**Son septième essai (2026-12-27) : la confrontation sans rien, VALIDÉE** (« ouais, c'est beaucoup plus sympa, j'aime bien »).
+
+**Son idée (2026-12-27), acceptée, codée étape par étape : la confrontation change selon ce qu'on a**
+1. le problème : avec des armes, puis des hommes de main, « on est comme ça avec plus de support, ça sera beaucoup trop facile », « je vois pas comment on pourrait, pour que ça soit plus dur »
+2. « à chaque fois quand le joueur livre et qu'il a des armes ou des hommes de main, j'aimerais que la confrontation, elle soit différente »
+3. « 3 méthodes différentes » : « sans rien, sans homme de main » ; « une livraison avec seulement des armes » ; « avec des hommes de main, ou alors avec aussi les deux »
+4. avec des armes : « ça serait plus sympa de rajouter plus de véhicules pour que ça soit un peu plus dur » ; avec des hommes de main : « un peu pareil », « avec plus de personnes »
+5. d'accord sur le principe ; « il faut que le jeu il sache qu'est-ce qu'il a au moment de la livraison, des armes, des hommes de main, les deux »
+6. sa question, ouverte : « qu'est-ce qu'on fait en sorte pour que ça soit un peu plus dur » ; proposé par Claude : deux pick-up ensemble (un devant, un derrière), les Hill armés ; l'homme qui va prendre les bêtes pendant qu'on se bat : REFUSÉ au huitième essai, enlevé
+7. **La livraison avec une arme : codée le 2026-12-27, jouée au huitième essai, corrigée, à réessayer** (`LivraisonProtegee.md`, « Livrer avec une arme »). « Quand on a une arme, les hommes de main, ils ripostent aussi avec des armes » ; « faut faire vraiment attention à gérer », « si on fait pas attention, on peut vite mourir »
+8. l'ordre : « pour l'instant, on s'occupe avec une arme », « une fois qu'on a validé ça, on passe aux hommes de main »
+
+**Son sixième essai (2026-12-27), ses mots ; « c'est pas encore ça, mais ça va venir » ; codé, « beaucoup plus sympa » au septième** :
+1. « le joueur, il peut toujours aller au point de livraison sans se faire attraper » : trois groupes au lieu de deux (il avait dit « deux » : à confirmer)
+2. repéré « par une autre voiture […] hyper loin », « j'ai pas compris pourquoi » : plus d'appel entre groupes ; un groupe ne chasse que s'il l'a vu lui-même
+3. « quand je pousse la voiture, faudrait que je sente que je puisse quand même gérer », « là, je suis bloqué par la voiture et je peux plus rien faire » : leur pick-up cède ; en visant un bout, il tourne
+4. les hommes : « il faudrait que je puisse les écraser », « qu'il y ait un rigid body » : renversés à plus de 10 km/h, corps physiques, ils restent à terre
+5. « ils traversent les voitures, c'est pas du tout agréable » : ils en font le tour
+6. « que je peux sentir que je peux quand même les contrer. Et que s'ils m'arrêtent, faut que… » : phrase pas finie, à lui redemander
+
+**Son cinquième essai (2026-12-27), ses mots** :
+1. la poursuite en étau : « c'est un peu mieux, mais c'est pas encore ça », « c'est sympa », « je sais pas trop quoi changer » : à creuser avec lui
+2. « le plus important » : « j'ai l'impression qu'ils sont postés tout le temps au même endroit », « que ça n'a pas de sens », « je t'avais dit de les changer » : 58 places au lieu de 11, jamais le même coin deux fois de suite ; il n'en a pas reparlé au sixième
+
+**Son quatrième essai (2026-12-27), la poursuite en barrages : REFUSÉE ; refaite, « un peu mieux » au cinquième** :
+1. « ça va pas du tout encore la course-poursuite » ; « je roule, mais il se passe rien », « on sent pas qu'on est attaqué » : ils rattrapent en une dizaine de secondes et tapent dans la cabine
+2. « il faudrait vraiment qu'ils réussissent à nous arrêter », « qu'il y a de la confrontation » : l'un passe devant et freine, l'autre bloque la portière
+3. « à un moment, ils sont partis », « je t'ai jamais demandé qu'ils partent » : ils ne partent plus ; seulement après 12 s sans le voir
+4. « je me sens pas en danger », « j'ai l'impression que je peux aller très facilement au point B » ; « qu'on se concentre vraiment sur la confrontation, le trajet » : l'autre groupe arrive en renfort
+5. « dès que je fais des petits virages, le 100 % devient rouge un peu, mais ça ne descend pas » : corrigé, rouge seulement quand le chiffre baisse
+6. « la physique, j'aime bien »
+
+**VALIDÉ par Benjamin (2026-12-27), à coder plus tard : l'état du transport change la paie.** « Bien sûr, je veux que l'abattoir il paye moins » ; l'abattoir dit que « le client, il est pas trop satisfait des bêtes », et « que tu vas être payé moins » ; « selon l'état du transport, la récompense n'est pas la même ». Le calcul : « je sais pas encore, faut qu'on voit après », avec lui.
+
+**Où se postent les Hill (2026-12-27), ses mots ; première version REFUSÉE au cinquième essai, refaite** :
+1. « améliorer le côté stratégique, là où tu poses les clans », « c'est pas assez intelligent » : chacun garde sa route, il reste toujours un passage libre
+2. « à chaque livraison, que ça change, que ça soit pas toujours pareil » : pas aux carrefours des dernières livraisons
+3. « tu as mis 2 clans sur la même route, donc ça va pas » : plus jamais sur la même route, ni côte à côte
+4. proposé par Claude, à valider : ils retiennent sa dernière route et s'y postent plus souvent
+
+**Son deuxième essai (2026-12-27), la confrontation, ses mots ; « beaucoup mieux » au troisième** :
+1. « ils ne peuvent pas me faire descendre de la voiture », « il faut le mettre » : l'un s'accroche à la portière, l'ouvre et le sort de force
+2. « j'ai pas senti qu'ils pouvaient me percuter », « il faudrait peut-être accentuer ça » : coup dans la remorque, coup d'épaule, barrage ; on le voit, on est poussé
+3. la poubelle « ça va pas du tout », « mon corps, il est hyper rigide » ; « on a la caméra, on peut pas bouger, ils nous portent, et après ils nous jettent dans la poubelle » : refaite par ses yeux ; « juste décoratif »
+4. les dégâts : « vraiment pas mal, c'est beaucoup mieux » ; « mettre la remorque à 100 % et quand on prend des dégâts, on réduit » : fait
+5. les collisions, « pas du tout agréable », « la voiture elle s'arrête », « que ça soit agréable quand on s'arrête » : refaites, on est poussé et on glisse au lieu de s'arrêter net
+6. à lui demander : un bruit de tôle quand ça tape ? (aucun son ajouté)
+
+**Son premier essai (2026-12-27), ses mots ; dégâts VALIDÉS au deuxième (« beaucoup mieux »)** :
+1. « je suis pas du tout fan que chaque bête a sa vie ; il faudrait que la remorque ait son propre pourcentage de dégâts » (« très important ») : fait
+2. « c'est pas du tout agréable de conduire : dès que je fais un petit virage, elles prennent des dégâts, là je roule normalement » : seuls un choc, un vrai virage à plus de 55 km/h et foncer dans un champ abîment la remorque
+3. « le fait que les bêtes elles gueulent, c'est insupportable » : plus de cris pendant la livraison. À lui demander : les enlever ailleurs aussi (lasso, corde, marquage, remorque qu'on vient de remplir, bête qui a faim) ?
+4. « j'ai pas eu de confrontation encore », « après on pourra voir » : la suite, avec lui
+5. à décider avec lui : à quoi servent les dégâts (bêtes payées moins cher, ou réparation), et ce qui se passe à 0 %
+
+Proposé par Claude, à l'essai, pas validé : rare (la première livraison chez un nouveau commerçant) ; les Hill se voient de loin, sur la route ; les deux groupes se jaugent
+(nombre d'hommes, armes) ; plus faibles, ils reculent sans un coup de feu ; sinon se battre ou faire demi-tour. Le dernier face-à-face : candidat pour la fin du jeu.
+
 ## Ce que demande le commerçant (2026-12-21), Sam seul : les 7 points codés, à essayer
 
 1. « un nombre de taureaux et un nombre de vaches »

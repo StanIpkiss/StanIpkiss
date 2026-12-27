@@ -14,7 +14,8 @@ namespace Ranch
     //  - chaque tir : le son, l'éclair, un bruit déclaré (les bêtes ont peur), la conversation en cours se coupe (DialoguePnj.Combat).
     // Tant qu'il vise, son corps est à lui (CorpsPnj.Suspendre : sa routine attend) et il ne se bat plus aux poings. K.O. ou mort : l'arme
     // tombe (rangée). Celui qui le commande choisit ses cibles ; ArmePnj ne décide rien.
-    // (2026-12-16) Personne ne s'en sert pour l'instant : c'était le racket des boutiques, parti avec les commerces à acheter.
+    // Qui s'en sert : la livraison à protéger (2026-12-27) : à pied, TireurHill (à l'abri entre deux sorties) ; assis dans une voiture, TirPassager (il
+    // pose lui-même le bras : PoseAilleurs). Une cible assise dans une voiture : une balle juste passe par la vitre.
     public class ArmePnj : MonoBehaviour
     {
         static ReglagesRanch R => ReglagesRanch.Charges;
@@ -38,6 +39,16 @@ namespace Ranch
         public bool Tire => feu && cible;
         public Transform Cible => cible;
         public int Tirs { get; private set; }
+        // Comme il vise (1 : ReglagesRanch > Armes) et ce que ses balles enlèvent au joueur (négatif : ReglagesRanch) : à celui qui le commande.
+        public float Precision { get; set; } = 1f;
+        public float DegatsJoueur { get; set; } = -1f;
+        // Il est du côté de John : ses balles ne touchent ni John ni un autre homme à lui.
+        public bool AvecJohn { get; set; }
+        // Assis dans cette voiture : elle n'arrête pas ses balles (sa remorque, si). Son bras et l'arme sont posés par TirPassager.
+        public Transform SaVoiture { get; set; }
+        public bool PoseAilleurs { get; set; }
+        public float PartRecul => recul * recul;
+        public void Placer(Vector3 lieu, Quaternion sens) { if (arme) arme.transform.SetPositionAndRotation(lieu, sens); }
         // Ce qui se passe (pour le journal de celui qui le commande).
         public System.Action<string> Journal;
 
@@ -47,7 +58,7 @@ namespace Ranch
         AudioSource haut;
         Transform cible;
         bool feu, corpsPris;
-        float prochainTir, prochainFace, finEclair, poids;
+        float prochainTir, finEclair, poids, recul;
         Vie vie;
         Animator anim;
         CorpsPnj corps;
@@ -64,7 +75,7 @@ namespace Ranch
 
         public void Sortir()
         {
-            if (arme || !EnEtat) return;
+            if (arme || !PeutTenir) return;
             var modele = R ? R.prefabPistolet : null;
             if (modele)
             {
@@ -100,10 +111,11 @@ namespace Ranch
 
         public void Braquer(Transform laCible)
         {
-            if (!EnEtat || !laCible) return;
+            if (!PeutTenir || !laCible) return;
             Sortir();
             if (cible != laCible) Dire($"braque {Nom(laCible)}");
             cible = laCible;
+            Corps.Visee = laCible;   // (il lui fait face, même en marchant)
             PrendreCorps();
             // il ne se bat plus aux poings
             var c = GetComponent<CombattantPnj>();
@@ -112,7 +124,7 @@ namespace Ranch
 
         public void Feu(Transform laCible)
         {
-            if (!EnEtat || !laCible) return;
+            if (!PeutTenir || !laCible) return;
             bool nouveau = !feu || cible != laCible;
             Braquer(laCible);
             if (nouveau) { feu = true; prochainTir = Mathf.Max(prochainTir, Time.time + (R ? R.delaiPremierTirPnj : 0.4f)); Dire($"ouvre le feu sur {Nom(laCible)}"); }
@@ -126,6 +138,7 @@ namespace Ranch
             if (cible) Dire("baisse son arme");
             cible = null;
             feu = false;
+            if (corps) corps.Visee = null;
             RendreCorps();
         }
 
@@ -138,6 +151,24 @@ namespace Ranch
             eclair = null;
         }
 
+        // Blessé trop gravement pour tenir une arme (la livraison à protéger, HommeDeJohn).
+        public bool Desarme { get; set; }
+        bool PeutTenir => EnEtat && !Desarme;
+
+        // L'arme lui échappe et tombe pour de vrai (2026-12-27, Benjamin : « il fasse tomber son arme »). Assis : entre les deux sièges.
+        public void Lacher(Vector3 elan)
+        {
+            var bac = TryGetComponent(out HommeDeMain h) && h.Assis && TryGetComponent(out PoseAssisePnj pose) ? PassagerVehicule.Bac(pose.assise) : null;
+            if (bac) Sortir();   // (rentré, il ne la montrait plus : on la voit tomber quand même)
+            if (!arme) return;
+            Dire("lâche son arme");
+            if (eclair) eclair.enabled = false;
+            if (bac) ArmeTombee.TomberDansLaCabine(arme, transform, Os(HumanBodyBones.RightHand), bac);
+            else ArmeTombee.Tomber(arme, elan);
+            arme = null;
+            Ranger();
+        }
+
         // Debout et vivant (au sol, il ne tient plus rien).
         bool EnEtat => !vie || (!vie.EstKO && !vie.Mort);
 
@@ -148,13 +179,7 @@ namespace Ranch
             if (eclair && eclair.enabled && Time.time >= finEclair) eclair.enabled = false;
             if (!EnEtat) { if (arme) { Ranger(); Dire("tombe : l'arme lui échappe"); } return; }
             if (!cible) return;
-            if (CibleHorsJeu(cible)) { Dire($"{Nom(cible)} est à terre"); cible = null; feu = false; return; }
-            // face à sa cible (pas pendant un pas qu'on lui fait faire : il avance ou recule, l'arme toujours sur elle)
-            if (Time.time >= prochainFace && Corps.CheminFini)
-            {
-                prochainFace = Time.time + 0.3f;
-                Corps.FaireFace(cible.position - transform.position, true);
-            }
+            if (CibleHorsJeu(cible)) { Dire($"{Nom(cible)} est à terre"); cible = null; feu = false; Corps.Visee = null; return; }
             if (feu && poids > 0.85f && Time.time >= prochainTir) Tirer();
         }
 
@@ -162,21 +187,26 @@ namespace Ranch
         void LateUpdate()
         {
             poids = Mathf.MoveTowards(poids, cible && EnEtat ? 1f : 0f, Time.deltaTime / 0.25f);
-            if (!arme) return;
+            recul = Mathf.MoveTowards(recul, 0f, Time.deltaTime / 0.28f);
+            float saute = recul * recul;   // (le coup part : l'arme saute, le bras plie, l'épaule encaisse)
+            if (!arme || PoseAilleurs) return;
             var epaule = Os(HumanBodyBones.RightUpperArm);
             var coude = Os(HumanBodyBones.RightLowerArm);
             var main = Os(HumanBodyBones.RightHand);
             Vector3 avant = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
             if (cible && epaule && coude && main && poids > 0f)
             {
+                var buste = Os(HumanBodyBones.Chest);
+                if (buste && saute > 0f) buste.rotation = Quaternion.AngleAxis(-6f * saute, Vector3.Cross(Vector3.up, avant)) * Quaternion.AngleAxis(5f * saute, Vector3.up) * buste.rotation;
                 Vector3 vise = PointVise(cible);
                 Vector3 dir = (vise - epaule.position).normalized;
                 Vector3 pole = Vector3.Cross(Vector3.up, dir).normalized * 0.4f + Vector3.down * 0.9f;
-                GestePnj.PoserBras(epaule, coude, main, epaule.position + dir * 0.6f, pole, poids);
+                GestePnj.PoserBras(epaule, coude, main, epaule.position + dir * (0.6f - 0.09f * saute) + Vector3.up * (0.07f * saute), pole, poids);
             }
             Vector3 position = main ? main.position : transform.position + Vector3.up * 1f + avant * 0.3f;
             Quaternion bas = Quaternion.LookRotation((avant * 0.35f + Vector3.down).normalized, avant);
             Quaternion haut = cible ? Quaternion.LookRotation((PointVise(cible) - position).normalized, Vector3.up) : bas;
+            if (cible) haut *= Quaternion.Euler(-24f * saute, 0f, 0f);
             arme.transform.SetPositionAndRotation(position, Quaternion.Slerp(bas, haut, poids));
         }
 
@@ -186,10 +216,11 @@ namespace Ranch
         {
             prochainTir = Time.time + (R ? R.cadenceTirPnj : 0.9f) * Random.Range(0.85f, 1.2f);
             Tirs++;
+            recul = 1f;
             Vector3 depart = bouche ? bouche.position : arme ? arme.transform.position : transform.position + Vector3.up * 1.4f;
             Vector3 vise = PointVise(cible);
             float distance = Vector3.Distance(depart, vise);
-            float chance = Mathf.Lerp(R ? R.precisionPnjPres : 0.6f, R ? R.precisionPnjLoin : 0.15f, Mathf.InverseLerp(3f, 25f, distance));
+            float chance = Mathf.Lerp(R ? R.precisionPnjPres : 0.6f, R ? R.precisionPnjLoin : 0.15f, Mathf.InverseLerp(3f, 25f, distance)) * Precision;
             bool juste = Random.value < chance;
             Vector3 direction = (vise - depart).normalized;
             if (!juste)
@@ -207,6 +238,10 @@ namespace Ranch
             Bruits.Emettre(new Bruit(GenreBruit.Autre, 0.95f, 90f), depart);
             DialoguePnj.Combat(depart, $"{name} tire");
 
+            // dans une voiture : elle l'entoure ; une balle juste passe par la vitre (pas à travers la remorque)
+            var vise_ = cible.GetComponentInParent<Joueur>();
+            var habitacle = VoitureDe(cible);
+
             // le premier obstacle qui n'est pas lui-même
             int n = Physics.RaycastNonAlloc(depart, direction, touches, 80f, ~0, QueryTriggerInteraction.Ignore);
             System.Array.Sort(touches, 0, n, ParDistance);
@@ -214,44 +249,65 @@ namespace Ranch
             {
                 var t = touches[i].transform;
                 if (t.IsChildOf(transform)) continue;
+                bool remorque = t.GetComponentInParent<Remorque>();
+                if (SaVoiture && !remorque && t.IsChildOf(SaVoiture)) continue;
+                bool parLaVitre = juste && habitacle && !remorque && t.IsChildOf(habitacle);
+                if (AvecJohn && !parLaVitre && (t.GetComponentInParent<Joueur>() || HommeDeMain.Ami(t))) continue;
                 // le joueur
-                var joueur = t.GetComponentInParent<Joueur>();
+                var joueur = parLaVitre ? vise_ : t.GetComponentInParent<Joueur>();
                 if (joueur)
                 {
                     var vieJoueur = Vie.De(joueur);
                     float avant = vieJoueur ? vieJoueur.Valeur : 0f;
-                    if (vieJoueur) vieJoueur.Encaisser(R ? R.degatsBalleJoueur : 25f, transform, false);
+                    if (vieJoueur) vieJoueur.Encaisser(DegatsJoueur >= 0f ? DegatsJoueur : R ? R.degatsBalleJoueur : 25f, transform, false);
                     EffetCoup.Jouer(touches[i].point);
                     Dire($"tir n° {Tirs} : TOUCHE LE JOUEUR à {touches[i].distance:0.0} m : vie {avant:0} → {(vieJoueur ? vieJoueur.Valeur : 0f):0}{(vieJoueur && vieJoueur.EstKO ? " : K.O." : "")}");
                     return;
                 }
                 // un PNJ : la balle doit passer près de son corps (sa capsule est large)
-                var c = CombattantPnj.De(t);
+                var c = CombattantPnj.De(parLaVitre ? cible : t);
                 if (c)
                 {
-                    if (!Pistolet.DansLeCorps(c.transform, depart, direction)) continue;
-                    bool tete = juste && Random.value < (R ? R.chanceTetePnj : 0.1f);
-                    float degats = tete ? (R ? R.degatsTetePnj : 100f) : (R ? R.degatsBallePnj : 40f);
+                    if (!parLaVitre && !Pistolet.DansLeCorps(c.transform, depart, direction)) continue;
+                    // (un homme à John encaisse comme John : jamais mort d'une seule balle ; Benjamin : « que ça soit pas trop du hasard »)
+                    bool ami = HommeDeMain.Ami(c.transform);
+                    bool tete = juste && !ami && Random.value < (R ? R.chanceTetePnj : 0.1f);
+                    float degats = ami ? (DegatsJoueur >= 0f ? DegatsJoueur : R ? R.degatsBalleJoueur : 25f) : tete ? (R ? R.degatsTetePnj : 100f) : (R ? R.degatsBallePnj : 40f);
                     var v = Vie.De(c);
                     float avant = v ? v.Valeur : 0f;
-                    EffetCoup.Jouer(Pistolet.PointSurLeCorps(c.transform, depart, direction, touches[i].point));
+                    EffetCoup.Jouer(parLaVitre ? vise : Pistolet.PointSurLeCorps(c.transform, depart, direction, touches[i].point));
                     c.PrendreCoup(degats, transform, null, true);
                     Dire($"tir n° {Tirs} : touche {Nom(c.transform)}{(tete ? " À LA TÊTE" : "")} à {touches[i].distance:0.0} m : vie {avant:0} → {(v ? v.Valeur : 0f):0}{(v && v.Mort ? " : MORT" : "")}");
                     return;
                 }
                 // le décor
                 EffetCoup.Jouer(touches[i].point);
-                if (!touches[i].rigidbody) Pistolet.TrouDeBalle(touches[i].point, touches[i].normal);
+                if (!touches[i].rigidbody && !Pistolet.Roule(t)) Pistolet.TrouDeBalle(touches[i].point, touches[i].normal);
                 Dire($"tir n° {Tirs} : {(juste ? "le décor arrête la balle" : "raté")} (« {t.name} » à {touches[i].distance:0.0} m ; chance de toucher {chance * 100f:0} % à {distance:0.0} m)");
                 return;
             }
             Dire($"tir n° {Tirs} : raté, rien touché (chance {chance * 100f:0} % à {distance:0.0} m)");
         }
 
+        // La voiture où il est assis (John ou un PNJ) ; null : à pied.
+        public static Transform VoitureDe(Transform t)
+        {
+            if (!t) return null;
+            var joueur = t.GetComponentInParent<Joueur>();
+            if (joueur)
+            {
+                var mains = joueur.GetComponentInChildren<Mains>();
+                return mains && mains.Vehicule ? mains.Vehicule.transform : null;
+            }
+            var h = t.GetComponentInParent<HommeDeMain>();
+            return h && h.Assis ? h.transform.parent : null;
+        }
+
         // Où il vise : la poitrine (l'os du torse), sinon 1,3 m au-dessus de ses pieds.
         public static Vector3 PointVise(Transform t)
         {
             if (!t) return Vector3.zero;
+            if (t.TryGetComponent(out PoseAssisePnj assis) && assis.enabled && assis.Mesuree) return assis.Buste;
             var racine = t.GetComponentInParent<Joueur>() ? t.GetComponentInParent<Joueur>().transform : DialoguePnj.RacineDe(t);
             var a = racine.GetComponentInChildren<Animator>();
             var torse = a && a.isHuman ? a.GetBoneTransform(HumanBodyBones.Chest) : null;
@@ -282,7 +338,7 @@ namespace Ranch
             if (corps) corps.Reprendre();
         }
 
-        void OnDisable() { RendreCorps(); if (arme) Destroy(arme); arme = null; cible = null; feu = false; }
+        void OnDisable() { if (corps) corps.Visee = null; RendreCorps(); if (arme) Destroy(arme); arme = null; cible = null; feu = false; }
 
         void CreerEclair()
         {

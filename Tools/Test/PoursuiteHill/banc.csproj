@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputPath>$(TEMP)\PoursuiteHill\bin\</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><LangVersion>9</LangVersion><Optimize>true</Optimize><NoWarn>CS0649;CS0414;CS0169;CS0108;CS0626</NoWarn></PropertyGroup>
+<ItemGroup><Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\TourneeHill.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Vehicules\PoseFenetre.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\PlacementBarrage.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\PlacementHill.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\CarteLivraison.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\PiloteTraqueHill.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\PareChocs.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\Carambolages.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\ChocsDeBoites.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\PisteDeFuite.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\ReglagesLivraison.cs" /></ItemGroup></Project>

@@ -97,7 +97,7 @@ namespace Ranch
         // train de viser et le dialogue apparaît et coupe tout le gameplay »).
         public static bool JoueurVise
         {
-            get { foreach (var p in tous) if (p && p.EnMain && p.poidsVisee > 0.05f) return true; return false; }
+            get { foreach (var p in tous) if (p && p.EnMain && (p.poidsVisee > 0.05f || p.ParLaVitre)) return true; return false; }
         }
         public bool Recharge => finRecharge > 0f;
         public float PartRecharge => Recharge ? 1f - Mathf.Clamp01((finRecharge - Time.time) / dureeRecharge) : 0f;
@@ -141,11 +141,53 @@ namespace Ranch
         // Sauvegarde : les balles du chargeur (-1 : une ancienne partie, plein).
         public void RestaurerBalles(int balles) => Balles = balles < 0 ? chargeur : Mathf.Clamp(balles, 0, chargeur);
 
+        // ───── Par la fenêtre du pick-up (TirParLaVitre, 2026-12-27) : c'est lui qui la place, vise et décide du tir ─────
+
+        public bool ParLaVitre { get; private set; }
+        // Où va le poignet, et vers où pointent les doigts, quand la main gauche la tient seule (repère de l'arme).
+        public Vector3 PoignetGaucheSeul => new Vector3(-poignetDroit.x, poignetDroit.y, poignetDroit.z);
+        public Vector3 DoigtsGaucheSeul => new Vector3(-doigtsDroits.x, doigtsDroits.y, doigtsDroits.z);
+        public Vector3 Canon => bouche ? bouche.position : transform.position;
+        // Le recul du moment (1 : le coup part), et ce qu'il fait à l'arme (m, degrés).
+        public float PartRecul => recul;
+        public float ReculArme => reculArme;
+        public float Releve => releveArme;
+        public bool PretATirer => !Recharge && Balles > 0 && Time.time >= prochainTir;
+
+        // Au volant : sortie sans toucher à sa case de l'inventaire (en descendant, il reprend ce qu'il avait en main).
+        public void SortirParLaVitre(Mains mains)
+        {
+            this.mains = mains;
+            ParLaVitre = true;
+            poidsVisee = recul = 0f;
+            finRecharge = -1f;
+            base.Sortir(mains);
+            Dire($"sorti par la fenêtre ({Balles}/{chargeur} balles)");
+        }
+
+        public void CommencerARecharger()
+        {
+            if (Recharge || Balles >= chargeur) return;
+            finRecharge = Time.time + dureeRecharge;
+            JouerClic(0.7f);
+            Dire("recharge…");
+        }
+
+        // Un coup, du canon vers là. « parMetre » : la balle compte si elle passe à tant de cm par mètre d'un homme assis (les deux roulent).
+        // « aSoi » : ce qu'elle ne touche pas (son pick-up, sa remorque).
+        public void TirerParLaVitre(Vector3 canon, Vector3 vers, float ecart, float parMetre, System.Func<Transform, bool> aSoi, out bool touche, out bool mort)
+        {
+            Partir();
+            Vector3 sens = vers.normalized;
+            Balle(canon, Devier(sens, Vector3.up, Vector3.Cross(Vector3.up, sens).normalized, ecart), ecart, parMetre, aSoi, out touche, out mort);
+        }
+
         // ───── En main ─────
 
         public override void Sortir(Mains mains)
         {
             this.mains = mains;
+            ParLaVitre = false;
             poidsVisee = recul = 0f;
             finRecharge = -1f;
             base.Sortir(mains);
@@ -155,6 +197,7 @@ namespace Ranch
         public override void Ranger()
         {
             LacherVisee();
+            ParLaVitre = false;
             finRecharge = -1f;
             base.Ranger();
         }
@@ -162,6 +205,7 @@ namespace Ranch
         public override void PoserA(Vector3 position, float rotationY)
         {
             LacherVisee();
+            ParLaVitre = false;
             finRecharge = -1f;
             base.PoserA(position, rotationY);
         }
@@ -187,6 +231,7 @@ namespace Ranch
         void Update()
         {
             if (!EnMain || !mains) return;
+            if (ParLaVitre) { FinirDeRecharger(); EcranArme.Montrer(Balles, chargeur, PartRecharge); return; }
             bool peut = PeutUtiliser();
             var souris = Mouse.current;
             var clavier = Keyboard.current;
@@ -198,19 +243,8 @@ namespace Ranch
             if (Vise != viseAvant) { viseAvant = Vise; ReglerPrise(viseAvant); }
 
             // recharger ([R])
-            if (Recharge && Time.time >= finRecharge)
-            {
-                finRecharge = -1f;
-                Balles = chargeur;
-                JouerClic(0.9f);
-                Dire($"rechargé ({Balles} balles)");
-            }
-            if (peut && !Recharge && Balles < chargeur && clavier != null && clavier.rKey.wasPressedThisFrame)
-            {
-                finRecharge = Time.time + dureeRecharge;
-                JouerClic(0.7f);
-                Dire("recharge…");
-            }
+            FinirDeRecharger();
+            if (peut && clavier != null && clavier.rKey.wasPressedThisFrame) CommencerARecharger();
 
             // tirer (clic gauche : un coup par clic)
             if (peut && !Recharge && souris != null && souris.leftButton.wasPressedThisFrame && Time.time >= prochainTir)
@@ -221,6 +255,15 @@ namespace Ranch
 
             GererMenace(peut && Vise, clavier);
             EcranArme.Montrer(Balles, chargeur, PartRecharge);
+        }
+
+        void FinirDeRecharger()
+        {
+            if (!Recharge || Time.time < finRecharge) return;
+            finRecharge = -1f;
+            Balles = chargeur;
+            JouerClic(0.9f);
+            Dire($"rechargé ({Balles} balles)");
         }
 
         // ───── Sous la menace (Menace ; 2026-11-30, Benjamin : « à la Red Dead ») ─────
@@ -294,7 +337,7 @@ namespace Ranch
             System.Array.Sort(touches, 0, n, ParDistance);
             for (int i = 0; i < n; i++)
             {
-                if (touches[i].transform.IsChildOf(joueur)) continue;
+                if (touches[i].transform.IsChildOf(joueur) || HommeDeMain.Ami(touches[i].transform)) continue;
                 var c = CombattantPnj.De(touches[i].transform);
                 if (!c) return null;   // un mur devant
                 if (!DansLeCorps(c.transform, vue.position, vue.forward)) continue;
@@ -320,6 +363,7 @@ namespace Ranch
         // De la hanche (à droite, un peu bas) au centre de la vue (les organes de visée sur la ligne de l'œil), avec le recul.
         protected override void PlacerEnMain()
         {
+            if (ParLaVitre) return;
             float s = Mathf.SmoothStep(0f, 1f, poidsVisee);
             var visee = new Vector3(0f, -hauteurMire - sousLOeil, distanceVisee);
             Vector3 position = Vector3.Lerp(positionEnMain, visee, s) + Vector3.back * reculArme * recul;
@@ -338,60 +382,122 @@ namespace Ranch
 
         void Tirer()
         {
+            var vue = mains.CameraJoueur;
+            float ecart = Mathf.Lerp(dispersion.x, dispersion.y, poidsVisee);
+            Vector3 direction = Devier(vue.forward, vue.up, vue.right, ecart);
+            if (mains.Joueur) mains.Joueur.Recul(Mathf.Lerp(reculRegard.x, reculRegard.y, poidsVisee));
+            Partir();
+            Balle(vue.position, direction, ecart, 0f, null, out _, out _);
+        }
+
+        static Vector3 Devier(Vector3 sens, Vector3 enHaut, Vector3 aDroite, float ecart)
+        {
+            Vector2 hasard = Random.insideUnitCircle * ecart;
+            return Quaternion.AngleAxis(hasard.x, enHaut) * Quaternion.AngleAxis(hasard.y, aDroite) * sens;
+        }
+
+        // Le coup part : l'arme recule, le son, l'éclair, le bruit (les bêtes l'entendent).
+        void Partir()
+        {
             Balles--;
             prochainTir = Time.time + cadence;
             recul = 1f;
             DernierTir = Time.time;
             OuDernierTir = transform.position;
-            var vue = mains.CameraJoueur;
-            float ecart = Mathf.Lerp(dispersion.x, dispersion.y, poidsVisee);
-            Vector2 hasard = Random.insideUnitCircle * ecart;
-            Vector3 direction = Quaternion.AngleAxis(hasard.x, vue.up) * Quaternion.AngleAxis(hasard.y, vue.right) * vue.forward;
-
-            // le recul, le son, l'éclair, le bruit (les bêtes l'entendent)
-            if (mains.Joueur) mains.Joueur.Recul(Mathf.Lerp(reculRegard.x, reculRegard.y, poidsVisee));
             if (haut) haut.PlayOneShot(sonTir ? sonTir : SonFabrique(), volumeTir);
             Eclairer();
             Bruits.Emettre(bruitTir, bouche ? bouche.position : transform.position);
             DialoguePnj.Combat(transform.position, "coup de feu");   // un tir coupe la conversation, touché ou pas (2026-11-30)
+        }
 
-            // ce que la balle touche (le premier obstacle qui n'est pas le joueur)
+        // Ce que la balle touche (le premier obstacle qui n'est pas le joueur).
+        void Balle(Vector3 depart, Vector3 direction, float ecart, float parMetre, System.Func<Transform, bool> aSoi, out bool touche, out bool mort)
+        {
+            touche = mort = false;
             var joueur = mains.Joueur ? mains.Joueur.transform : mains.transform;
-            int n = Physics.RaycastNonAlloc(vue.position, direction, touches, portee, ~0, QueryTriggerInteraction.Ignore);
+            int n = Physics.RaycastNonAlloc(depart, direction, touches, portee, ~0, QueryTriggerInteraction.Ignore);
             System.Array.Sort(touches, 0, n, ParDistance);
             RaycastHit? premier = null;
             CombattantPnj combattant = null;
             for (int i = 0; i < n; i++)
             {
-                if (touches[i].transform.IsChildOf(joueur)) continue;
+                if (touches[i].transform.IsChildOf(joueur) || (aSoi != null && aSoi(touches[i].transform)) || HommeDeMain.Ami(touches[i].transform)) continue;
                 // un PNJ : sa capsule est large (1 m) ; la balle doit passer près de son CORPS (ses os), sinon elle continue
                 var c = CombattantPnj.De(touches[i].transform);
-                if (c && !DansLeCorps(c.transform, vue.position, direction)) continue;
+                if (c && !DansLeCorps(c.transform, depart, direction)) continue;
                 premier = touches[i];
                 combattant = c;
                 break;
             }
+            // un homme assis dans une voiture : sa vitre ne l'arrête pas
+            var assis = AssisVise(depart, direction, portee, premier?.distance ?? portee, premier?.transform, rayonTete, parMetre, out bool enPleineTete, out Vector3 surLui);
+            if (assis)
+            {
+                EffetCoup.Jouer(surLui);
+                var lui = CombattantPnj.De(assis.transform);
+                var saVie = Vie.De(lui);
+                float vieAvant = saVie.Valeur;
+                lui.PrendreCoup(enPleineTete ? degatsTete : DegatsAssis, joueur, mains, true);
+                touche = true;
+                mort = saVie.Mort;
+                Dire($"tir ({Balles} restantes) : {assis.name}, assis dans sa voiture, touché {(enPleineTete ? "À LA TÊTE" : "au corps")} à {Vector3.Distance(depart, surLui):0.0} m : " +
+                     $"vie {vieAvant:0} → {saVie.Valeur:0}{(mort ? " : MORT" : "")} (écart {ecart:0.0}°)");
+                return;
+            }
             if (premier == null) { Dire($"tir ({Balles} restantes) : rien touché (écart {ecart:0.0}°)"); return; }
             var impact = premier.Value;
-            if (combattant) impact.point = PointSurLeCorps(combattant.transform, vue.position, direction, impact.point);
+            if (combattant) impact.point = PointSurLeCorps(combattant.transform, depart, direction, impact.point);
             EffetCoup.Jouer(impact.point);
             if (!combattant)
             {
-                if (!impact.rigidbody) TrouDeBalle(impact.point, impact.normal);
+                if (!impact.rigidbody && !Roule(impact.transform)) TrouDeBalle(impact.point, impact.normal);
                 Dire($"tir ({Balles} restantes) : touche « {impact.transform.name} » à {impact.distance:0.0} m (pas un PNJ) ; écart {ecart:0.0}°");
                 Impact?.Invoke(impact.point, impact.transform);
                 return;
             }
-            bool tete = DansLaTete(combattant.transform, vue.position, direction);
+            bool tete = DansLaTete(combattant.transform, depart, direction);
             float degats = tete ? degatsTete : degatsCorps;
             var vie = Vie.De(combattant);
             float avant = vie ? vie.Valeur : 0f;
             combattant.PrendreCoup(degats, joueur, mains, true);
+            touche = true;
+            mort = vie && vie.Mort;
             Dire($"tir ({Balles} restantes) : {combattant.name} touché {(tete ? "À LA TÊTE" : "au corps")} à {impact.distance:0.0} m : " +
                  $"vie {avant:0} → {(vie ? vie.Valeur : 0f):0}{(vie && vie.Mort ? " : MORT" : "")} (visée {poidsVisee:0.0}, écart {ecart:0.0}°)");
         }
 
-        readonly RaycastHit[] touches = new RaycastHit[16];
+        readonly RaycastHit[] touches = new RaycastHit[32];
+
+        // ───── Un homme assis dans une voiture (2026-12-27) : ses colliders sont coupés, la balle touche la boîte de la voiture. On regarde si elle passe
+        // par sa tête ou le haut de son corps (là où il était dessiné : PoseAssisePnj). ─────
+        const float DegatsAssis = 50f, RayonBuste = 0.2f;
+
+        // « avant » et « obstacle » : ce que la balle rencontre d'abord ; sa propre voiture ne le protège pas. « parMetre » : la tolérance (compte au corps).
+        public static HommeDeMain AssisVise(Vector3 depart, Vector3 direction, float portee, float avant, Transform obstacle, float rayonTete, float parMetre, out bool tete, out Vector3 point)
+        {
+            HommeDeMain choisi = null;
+            tete = false;
+            point = depart;
+            float mieux = float.MaxValue;
+            foreach (var h in HommeDeMain.DansUneVoiture)
+            {
+                if (!h || h.AuSol || h.AvecJohn || !h.TryGetComponent(out PoseAssisePnj pose) || !pose.Mesuree) continue;
+                Vector3 t = pose.Tete, b = pose.Buste;
+                float loin = Vector3.Dot(b - depart, direction);
+                if (loin < 0.5f || loin > portee) continue;
+                if (avant < loin && !(obstacle && h.transform.parent && obstacle.IsChildOf(h.transform.parent))) continue;
+                float dT = DistanceAuRayon(t, depart, direction), dB = Mathf.Min(DistanceAuRayon(b, depart, direction), DistanceAuRayon(Vector3.Lerp(b, t, 0.5f), depart, direction));
+                bool enTete = dT <= rayonTete, enPlein = enTete || dB <= RayonBuste;
+                if (!enPlein && (parMetre <= 0f || Mathf.Min(dT - rayonTete, dB - RayonBuste) > 0.04f + parMetre * loin)) continue;
+                float note = loin + (enPlein ? 0f : 1000f);
+                if (note >= mieux) continue;
+                mieux = note;
+                choisi = h;
+                tete = enTete;
+                point = depart + direction * Mathf.Max(0f, Vector3.Dot((enTete ? t : b) - depart, direction) - 0.1f);
+            }
+            return choisi;
+        }
 
         // Où la balle a touché un décor (l'essai mesure la précision sur ses cibles).
         public static event System.Action<Vector3, Transform> Impact;
@@ -399,6 +505,9 @@ namespace Ranch
         // Une trace de balle (un petit disque sombre posé sur la surface, sur un décor immobile) ; les 40 dernières restent.
         static readonly Queue<GameObject> traces = new Queue<GameObject>();
         static Material materiauTrace;
+
+        // (un véhicule ou sa remorque : il repart, la trace resterait en l'air)
+        public static bool Roule(Transform t) => t.GetComponentInParent<Vehicule>() || t.GetComponentInParent<Remorque>();
 
         public static void TrouDeBalle(Vector3 point, Vector3 normale)
         {

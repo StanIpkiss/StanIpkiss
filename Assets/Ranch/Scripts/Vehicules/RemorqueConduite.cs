@@ -182,6 +182,21 @@ namespace Ranch
         }
 
         public float VitesseRoute => Accrochee ? vitesseRoute : 0f;
+
+        // (2026-12-27, Carambolages) Un véhicule lui rentre dedans : la caisse penche (« cote » : de combien elle est poussée vers la droite, m/s) et son
+        // arrière chasse (« tourne » : degrés par seconde, + : vers la droite) ; ses roues la remettent en ligne en roulant.
+        float chasse;
+        public void Cogner(float cote, float tourne)
+        {
+            vitessePenche += Mathf.Clamp(cote * 9f, -45f, 45f);
+            chasse = Mathf.Clamp(chasse + tourne, -32f, 32f);
+        }
+        void Chasser()
+        {
+            if (chasse == 0f) return;
+            angle += chasse * Time.deltaTime;
+            chasse = Mathf.MoveTowards(chasse, 0f, 90f * Time.deltaTime);
+        }
         // Son arrière touche les pneus du quai : le véhicule ne recule plus.
         public void Buter() { if (Accrochee && tracteur is VehiculeAMoteur moteur) moteur.Buter(); }
 

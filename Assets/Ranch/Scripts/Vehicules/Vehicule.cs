@@ -243,6 +243,7 @@ namespace Ranch
             mains.Vehicule = this;
             if (mains.Inventaire) mains.Inventaire.RangerPourMonter();   // mains libres au volant
             mains.Joueur.GetComponent<CharacterController>().enabled = false;
+            TirParLaVitre.Monter(mains, this);
         }
 
         // Une place où il peut se garer en ce moment (le pick-up refuse la place du stock avec la remorque).
@@ -252,6 +253,7 @@ namespace Ranch
         public void Descendre()
         {
             if (!conducteur) return;
+            TirParLaVitre.Quitter(conducteur);   // (l'arme rangée avant qu'il reprenne ce qu'il avait en main)
             vitesse = 0f;
             Transform proche = null;
             float meilleure = rayonGarage;
@@ -343,9 +345,19 @@ namespace Ranch
         {
             if (!conducteur) return;
             // la place du joueur suit la carrosserie posée sur la route (RouesAuSol : descente, inclinaison), plus le réglage des yeux
-            if (!sol) sol = GetComponent<RouesAuSol>();
-            Vector3 place = siege.position + transform.rotation * decalageYeux;
-            conducteur.Joueur.transform.position = sol ? sol.Corriger(place) : place;
+            Vector3 place = siege.position + transform.rotation * (decalageYeux + PencheConducteur);
+            conducteur.Joueur.transform.position = Corriger(place);
         }
+
+        Vector3 Corriger(Vector3 monde)
+        {
+            if (!sol) sol = GetComponent<RouesAuSol>();
+            return sol ? sol.Corriger(monde) : monde;
+        }
+
+        // Le conducteur se penche (m, repère du véhicule) : par sa fenêtre, pour tirer (TirParLaVitre).
+        public Vector3 PencheConducteur { get; set; }
+        // Un point de la cabine (repère du véhicule), là où il est dessiné : elle penche avec la route.
+        public Vector3 DansLaCabine(Vector3 local) => Corriger(transform.TransformPoint(local));
     }
 }

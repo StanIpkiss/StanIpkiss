@@ -126,8 +126,37 @@ namespace Ranch
         Image cercleViseur;
         GameObject pointViseur;
 
+        // AU VOLANT (2026-12-27, Benjamin : « le point d'interaction dans la voiture, il faut pas qu'il apparaisse ») : aucun point, sauf quand il tire par sa
+        // fenêtre (TirParLaVitre) : là où on vise. « force » : pâle, il ne peut pas tirer par là ; « eclat » : une balle vient de toucher quelqu'un.
+        Image imagePoint;
+        Color couleurPoint;
+        bool pointDuVolant;
+
+        public void PointAuVolant(float force, float eclat)
+        {
+            if (cercleViseur) cercleViseur.gameObject.SetActive(false);
+            if (!imagePoint)
+            {
+                var point = (canvas ? canvas.rootCanvas : GetComponentInParent<Canvas>().rootCanvas).transform.Find("Viseur");
+                imagePoint = point ? point.GetComponent<Image>() : null;
+                if (!imagePoint) return;
+                couleurPoint = imagePoint.color;
+            }
+            pointDuVolant = true;
+            imagePoint.gameObject.SetActive(force > 0.01f);
+            Color c = Color.Lerp(couleurPoint, new Color(1f, 0.25f, 0.15f, 1f), eclat);
+            c.a *= force;
+            imagePoint.color = c;
+        }
+
         public void Viser(bool utilisable)
         {
+            if (pointDuVolant)
+            {
+                pointDuVolant = false;
+                imagePoint.color = couleurPoint;
+                imagePoint.gameObject.SetActive(!utilisable);
+            }
             if (!cercleViseur)
             {
                 if (!utilisable) return;

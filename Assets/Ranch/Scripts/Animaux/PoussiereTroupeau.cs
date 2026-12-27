@@ -98,7 +98,7 @@ namespace Ranch
         }
 
         // Un rond au bord fondu.
-        static Texture2D Rond()
+        public static Texture2D Rond()
         {
             const int Cote = 32;
             var image = new Texture2D(Cote, Cote, TextureFormat.RGBA32, false) { name = "Poussière", wrapMode = TextureWrapMode.Clamp };

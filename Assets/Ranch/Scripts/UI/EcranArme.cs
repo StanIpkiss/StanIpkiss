@@ -40,6 +40,16 @@ namespace Ranch
             if (recharge) barreRecharge.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(partRecharge), 1f);
         }
 
+        // Plus haut de tant (un autre écran occupe le même coin : EcranRemorque).
+        static float monte;
+        public static void Monter(float de)
+        {
+            monte = de;
+            if (!canvas) return;
+            FabriqueUI.Placer(rangee, new Vector2(1f, 0f), new Vector2(-150f, 120f + de), new Vector2(110f, 24f));
+            FabriqueUI.Placer(fondRecharge.rectTransform, new Vector2(1f, 0f), new Vector2(-150f, 108f + de), new Vector2(110f, 3f));
+        }
+
         public static void Cacher()
         {
             if (canvas) canvas.enabled = false;
@@ -72,6 +82,7 @@ namespace Ranch
             barreRecharge = FabriqueUI.Panneau(fondRecharge.transform, "Rempli", Pleine);
             barreRecharge.raycastTarget = false;
             var r = barreRecharge.rectTransform;
+            Monter(monte);
             r.anchorMin = Vector2.zero;
             r.anchorMax = new Vector2(0f, 1f);
             r.offsetMin = r.offsetMax = Vector2.zero;

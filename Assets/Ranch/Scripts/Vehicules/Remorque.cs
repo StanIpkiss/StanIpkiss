@@ -598,6 +598,7 @@ namespace Ranch
                 Vector3 versAttelage = pas + Quaternion.Euler(0f, capAvant, 0f) * Vector3.forward * longueurBras;
                 angle = Mathf.DeltaAngle(cap, Mathf.Atan2(versAttelage.x, versAttelage.z) * Mathf.Rad2Deg);
             }
+            Chasser();
             angle = Mathf.Clamp(angle, -pliageMax, pliageMax);
             capAvant = cap + angle;
         }

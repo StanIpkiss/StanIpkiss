@@ -45,6 +45,13 @@ namespace Ranch
         void ReposEnSelle(float dt)
         {
             lacetCorps = mains.Monture.transform.eulerAngles.y;
+            AnimerAuRepos();
+            float voulue = Mathf.Clamp(Mathf.DeltaAngle(lacetCorps, transform.eulerAngles.y), -torsionEnSelle, torsionEnSelle);
+            torsionSelle = Mathf.MoveTowards(torsionSelle, voulue, 300f * dt);
+        }
+
+        void AnimerAuRepos()
+        {
             enVirage = false;
             etaitAuSol = true;
             enLAir = 0f;
@@ -54,8 +61,6 @@ namespace Ranch
             animator.SetBool(AuSol, true);
             animator.SetFloat(EnLAir, 0f);
             animator.speed = 1f;
-            float voulue = Mathf.Clamp(Mathf.DeltaAngle(lacetCorps, transform.eulerAngles.y), -torsionEnSelle, torsionEnSelle);
-            torsionSelle = Mathf.MoveTowards(torsionSelle, voulue, 300f * dt);
         }
 
         void PoserEnSelle()

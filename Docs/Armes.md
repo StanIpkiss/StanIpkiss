@@ -33,8 +33,8 @@ seulement l'arme de poing ». Le modèle est le **M1911 du pack « Low Poly Weap
 - **`Vie`** : `Encaisser(dégâts, frappeur, mortel)` ; un coup **mortel** (une balle) qui met la vie à 0 → **`Mort`** (il reste au sol,
   `ResteAuSol`), événement `Meurt` ; la garde ne protège pas d'une balle ; une balle tue aussi un K.O. Les poings ne tuent pas.
 - **`CombattantPnj.PrendreCoup(…, arme)`** : une balle = une agression qui s'entend de loin (délit, bruit 40 m) ; touché, il **fuit**
-  (on ne charge pas un homme armé), sauf ceux qui ne fuient jamais (`NeFuitPas`, les hommes de main) ; **mort** (`Mourir`) : au sol
-  (Dying_1), un **MEURTRE** déclaré aux témoins (`GenreDelit.Meurtre`, clan du lieu −30, bruit 40 m) ; plus de regard, de témoin, de
+  (on ne charge pas un homme armé), sauf ceux qui ne fuient jamais (`NeFuitPas`, les hommes de main) ; **mort** (`Mourir`) : il
+  s'écroule tout de suite, corps physique (`CorpsFauche.Tomber`, 2026-12-27 : plus d'animation ; assis, il s'affaisse sur son siège), un **MEURTRE** déclaré aux témoins (`GenreDelit.Meurtre`, clan du lieu −30, bruit 40 m) ; plus de regard, de témoin, de
   cerveau, de promenade, de dialogue ni de routine (éteints ; `Remettre` les rallume, pour l'essai). Pas de renommée « bagarre gagnée ».
 - **`EcranArme`** (`Scripts/UI`) : tant que l'arme est en main, une barrette par balle en bas à droite (pleine / tirée) et un trait qui
   se remplit pendant le rechargement. Aucun texte.
@@ -42,6 +42,18 @@ seulement l'arme de poing ». Le modèle est le **M1911 du pack « Low Poly Weap
   le prefab.
 - **Sauvegarde** : les pistolets de l'inventaire, des rangements et posés au sol, avec **les balles du chargeur** (`ObjetSauve.balles`,
   −1 = absent : plein ; `pistoletsSauves`).
+
+## Par la fenêtre du pick-up (`TirParLaVitre`, validé en jeu le 2026-12-27)
+
+Au volant d'un véhicule qui a une portière vitrée (le `PickUp4x4`), avec un pistolet dans une case (en main ou pas avant de monter).
+
+- **Clic droit tenu** : la vitre descend, il se penche, sa main gauche sort avec l'arme (0,26 s), un point au centre de l'écran, la vue se resserre un peu. **Clic gauche** : il tire ; sans viser, il sort le bras, tire moins précis (1,7° au lieu de 0,45°) et le rentre après 1,1 s. **[R]** : il rentre le bras, recharge, le ressort.
+- **La balle part du canon**, dehors, vers ce qui est sous le point. Jamais à travers la cabine : au-delà de 25° à droite, ou si sa remorque est devant, le point pâlit et rien ne part. En regardant derrière, il sort la tête et voit le long de la remorque.
+- **Le regard bute** (19e retour : « je peux viser derrière et tout […] faut que ça bloque à un moment », à essayer) : tant que l'arme est dehors, de 40° à droite de l'avant jusqu'à 172° par la gauche (derrière lui) ; il ne passe plus de l'arrière à la droite d'un coup. L'arme sortie en regardant ailleurs : le regard vient vite au bord le plus proche. Rentrée : il regarde partout. (`TirParLaVitre.RetenirLeRegard`, `PoseFenetre.Retenir` ; `banc.exe vitre bloque`)
+- **Le point** (`InterfaceJeu.PointAuVolant`) : aucun point au volant, dans aucun véhicule (demande de Benjamin), sauf le bras dehors. Rouge un instant quand une balle touche quelqu'un.
+- **Un homme assis** (`HommeDeMain.DansUneVoiture`, `Pistolet.AssisVise`) : ses colliders sont coupés ; la balle est comparée à sa tête et à son buste là où ils étaient DESSINÉS (`PoseAssisePnj.Tete`, `Buste`). Tirée de la fenêtre, elle compte aussi si elle passe tout près (4 cm + 0,8 cm par mètre). Tête 100, corps 50. À pied, on les touche aussi. Mort, il s'affaisse sur son siège. Seulement les hommes de main, pas les autres conducteurs.
+- **La pose** : `PoseFenetre` (calcul pur, six regards clés), `CorpsJoueurVolant` (le corps se montre seulement ce temps-là).
+- Piège : en `LateUpdate`, avant l'ordre 1000, les os d'un homme assis sont encore ceux de l'animation DEBOUT. Ne pas les lire.
 
 ## Sous la menace : les options en visant quelqu'un (2026-11-30)
 
@@ -75,6 +87,8 @@ coupe tout le gameplay ») : `Pistolet.JoueurVise` bloque `VendeurMenu.Aborder`.
 
 ## Les PNJ armés : `ArmePnj` (2026-11-30)
 
+**De nouveau utilisé (2026-12-27)** : les Hill de la livraison à protéger, quand John a une arme (`TireurHill` : ils s'abritent derrière leurs pick-up ; `LivraisonProtegee.md`). `Precision` et `DegatsJoueur` se règlent par celui qui commande l'arme ; au volant, une balle juste passe par la vitre ; plus de trace de balle sur un véhicule.
+
 Benjamin : « que l'employé qui a l'arme puisse braquer les clans et se défendre ; arme aussi ceux qui rackettent ; dans tous les cas ils
 sont armés et braquent ; ce qui change avec la renommée, c'est quand ils sont intimidés et quand ils peuvent tirer ; je veux voir une
 situation où ça dégénère ». `Combat/ArmePnj.cs`, posé par code (`ArmePnj.De`) ; il ne décide rien : celui qui le commande choisit.
@@ -87,8 +101,9 @@ situation où ça dégénère ». `Combat/ArmePnj.cs`, posé par code (`ArmePnj.
   (`precisionPnjPres` 60 % à 3 m → `precisionPnjLoin` 15 % à 25 m) ; raté, la balle part à côté et peut toucher quelqu'un d'autre ; le
   décor l'arrête (trace, poussière). Sur un PNJ : `degatsBallePnj` 40 (tête `chanceTetePnj` 10 % : 100), il peut mourir ; sur le
   JOUEUR : `degatsBalleJoueur` 25, **K.O. à 0, pas la mort** (pas encore de mort du joueur). Le son fabriqué du pistolet, l'éclair,
-  un bruit déclaré, et la conversation coupée. K.O. ou mort : l'arme lui échappe (rangée). Toutes les valeurs : `ReglagesRanch > Armes`.
-- **Personne ne s'en sert depuis le 2026-12-16** (c'était le racket des boutiques : ses hommes et l'employé armé).
+  un bruit déclaré, et la conversation coupée. K.O. ou mort : l'arme lui échappe et tombe au sol (`ArmePnj.Lacher`, `ArmeTombee` ; pas ramassable). Toutes les valeurs : `ReglagesRanch > Armes`.
+- **Assis dans une voiture** (2026-12-27) : `TirPassager` pose le bras (`PoseAilleurs`, `Placer`) ; `SaVoiture` n'arrête pas ses balles. Une cible assise se touche par la vitre, jamais à travers une remorque. `AvecJohn` : ses balles passent à côté de John et de ses hommes.
+- **Le racket ne s'en sert plus depuis le 2026-12-16** (c'était le racket des boutiques : ses hommes et l'employé armé).
 
 ## Le prefab
 
@@ -119,4 +134,4 @@ vie avant → après, écart), et sur une cible la distance du trou au centre.
 - ~~Les PNJ armés~~ : faits le 2026-11-30 (`ArmePnj`, prototype) ; reste : une vraie animation de visée et de tir, se mettre à couvert,
   recharger ; la mort du joueur.
 - Les balles comptées et achetées, l'armurerie (aux Hill, armes basiques ; les bonnes armes chez les Reed) ; les autres armes du pack.
-- Tirer sur les bêtes, les véhicules ; tirer depuis un cheval ou une voiture.
+- Tirer sur les bêtes, les véhicules ; tirer depuis un cheval.

@@ -62,6 +62,13 @@ import, les `Wheel_*` sous un `SteerPivot_*` sont remises sur leur pivot et la p
 `M_Ranch_Palette` est relié (remap de l'importeur) à un vrai matériau `M_Ranch_Palette.mat` (URP Lit + `ranch_palette.png`),
 créé à côté du modèle par `ImportVehicules.AssurerPalette` (appelé par les menus du pick-up). Ranch > Véhicules > Réparer le pick-up 4x4 : réimporte et recale le modèle dans le prefab existant.
 
+### Encaisser un choc (2026-12-27, à essayer)
+
+- La capsule du véhicule laisse le capot entrer de 1,2 m environ dans un obstacle. `PareChocs` (dossier `Livraison`) teste une boîte devant le pare-chocs : de face il s'arrête avec un petit rebond, en biais il glisse le long.
+- Ce qu'il appelle : `VehiculeAMoteur.ButerDevant(vitesse restante)`, valable une image ; `VehiculeAMoteur.Heurter(dv)`, la vitesse change d'un coup ; `RouesAuSol.Cogner(dv)`, la caisse penche et revient ; `Remorque.Cogner(côté, tour)`, la remorque se balance et chasse.
+- Entre véhicules : `Carambolages` (`LivraisonProtegee.md`).
+- Tout ça sert seulement à la livraison à protéger. Sans `PareChocs`, la conduite est inchangée.
+
 ## Caméra et radar de recul (`CameraRecul`, 2026-12-17, à essayer)
 
 Benjamin : « on ne voit rien quand on recule, pourquoi pas mettre un radar de recul avec une caméra ».
@@ -93,6 +100,19 @@ d'entrée (`PieceOuvrante` « entree ») : « Monter » l'ouvre (`Ouvrir`), il m
 (`FermerDoucement`, en tournant) ; déjà ouverte : il monte tout de suite. En descendant, elle s'ouvre puis se referme. Les PNJ
 conducteurs la referment aussi en tournant (`ConducteurPnj`).
 
+## Au volant : le point, et tirer par la fenêtre (validé en jeu le 2026-12-27)
+
+Benjamin : « le point d'interaction dans la voiture, il faut pas qu'il apparaisse » : plus de point au volant, dans tous les véhicules. Le bras par la fenêtre avec le pistolet (`TirParLaVitre`, branché par `Vehicule.MonterMaintenant` et `Descendre`) : `Armes.md`. `Vehicule.PencheConducteur` : le conducteur se penche ; `DansLaCabine` : un point de la cabine là où elle est dessinée. La vitre descend : le modèle n'est pas lisible en jeu, le verre est redessiné à part.
+
+## Les rétroviseurs (`Retroviseurs`, 2026-12-27, VALIDÉS sur le pick-up de la livraison)
+
+Les trois coques sont déjà dans le modèle du `PickUp4x4` ; le script pose l'image sur leur vitre. `Retroviseurs.De(vehicule)`, appelé pour l'instant par la livraison à protéger seulement ; demandé ensuite pour les véhicules du jeu.
+
+- Pas de vrais reflets (on n'y verrait que la benne) : vues larges, retournées. Avec une remorque, les deux du dehors regardent le long d'elle, et celui du milieu montre ce qu'il y a derrière elle (sinon : sa paroi).
+- Coût : une vue de plus par image au maximum, 30 fois par seconde au plus par rétro, seulement ceux qui sont à l'écran, sans ombres. Personne au volant : éteints.
+- L'herbe dessinée n'y apparaît pas (`HerbeDessinee` ne dessine que pour la caméra du joueur).
+- Places et angles réglés sur des rendus Blender pris des yeux de John.
+
 ## Un PNJ passager (`PassagerVehicule`, 2026-11-27)
 
 La base commune pour asseoir un PNJ côté passager (l'employé qu'on emmène à son terrain, `Docs/Employes.md`) : `APlacePassager(v)` (un
@@ -100,6 +120,10 @@ volant `SteeringWheel`, pas le quad), `Assise(v)` (le volant en miroir, accroch�
 `PieceOuvrante` côté droit qui n'est pas l'entrée), `Dehors(v)` (au sol, à côté de la portière passager). Par passager : `Monter()` /
 `Descendre()` (coroutines : portière ouverte, `PoseAssisePnj`, colliders et `CorpsPnj` coupés pendant le trajet) et `Lever()` (debout tout
 de suite). Même façon que Stanley dans le tutoriel (`EtapeEnCamionnette`, pas branché dessus).
+
+**Bien assis (2026-12-27, « il est dans le fauteuil » ; puis « c'est beaucoup mieux comme ça »).** Le bassin était 14 cm derrière la face du dossier. Il est maintenant posé d'après les mesures du siège du pick-up (`BassinDepuisVolant`), et l'assise a un enfant « Plancher » : `PoseAssisePnj` y pose les pieds (`Caler`), penche le dos de 10° et met les mains sur les cuisses ; le corps suit la pente de la voiture. Vérifié sur des rendus Blender du corps dans la vraie cabine : assis, blessé, penché à la fenêtre, et aux tailles 0,93 et 1,07. Vaut aussi pour l'employé passager et, depuis, pour les deux Hill de la livraison (`GuetHill` ; à essayer). Sans enfant « Plancher », la pose d'avant ne change pas : les autres conducteurs, les Hill des patrouilles et des vols, et Stanley sont encore dans leur dossier.
+
+**PLUS TARD (Benjamin) : « quand il y a une personne qui rentre dans une voiture, il faut que ça s'adapte à la voiture », avec « des tailles différentes » ; sa référence : GTA 6.** Piste, pas décidée : chaque place de chaque véhicule porte ses mesures (coussin, dossier, plancher, volant), et la pose s'en sert avec la taille de la personne, comme « Plancher » le fait déjà pour les pieds.
 
 ## Vehicule — la base
 

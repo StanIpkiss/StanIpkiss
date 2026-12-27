@@ -1,0 +1,37 @@
+using System; using System.Collections.Generic; using System.Linq; using System.Reflection; using UnityEngine; using Ranch;
+// « arrivee 200 » : John arrive sur le barrage, en roulant ; les Hill ripostent (GuetHill.Attendre : à moins de 48 m, 0,8 s). Seul, puis avec son homme de main.
+// Supposé : l'adresse de John (à sa fenêtre 60 % à 8 m, 30 % à 45 m ; à pied 75 % à 4 m, 35 % à 24 m). Le tir du passager est recopié en gros de TirPassager.
+static class BancArrivee {
+ static readonly BindingFlags F=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
+ static VehiculeAMoteur V(Vector3 p,float cap){var g=new GameObject();var v=g.AddComponent<VehiculeAMoteur>();v.Corps=g.AddComponent<CharacterController>();g.transform.position=p;g.transform.lacet=cap;PareChocs.De(v);return v;}
+ static float Env(string n,float d)=>Environment.GetEnvironmentVariable(n) is string s?float.Parse(s):d;
+ public static void Lancer(int N){
+  var LU=(Action<HommesEtVoitures>)Delegate.CreateDelegate(typeof(Action<HommesEtVoitures>),typeof(HommesEtVoitures).GetMethod("LateUpdate",F));var OE=typeof(TireurHill).GetMethod("OnEnable",F);var OU=typeof(TireurHill).GetMethod("Oublier",BindingFlags.Static|BindingFlags.NonPublic);
+  foreach(var (nom,stop,vite,pied,tire) in new[]{("fonce à 60 sans tirer",-3f,60f,false,false),("arrive à 40 en tirant, fonce",-3f,40f,false,true),("s'arrête à 35 m, à sa fenêtre",35f,40f,false,true),("s'arrête à 15 m, à sa fenêtre",15f,40f,false,true),("s'arrête à 20 m, descend, à l'abri",20f,40f,true,true)})foreach(bool homme in new[]{false,true}){
+   var r=new System.Random(5);UnityEngine.Random.r=new System.Random(9);int ko=0,vic=0,mortAmi=0;double perdue=0,tirs=0,parAmi=0,restent=0;var tko=new List<float>();var tvic=new List<float>();var pr=new List<float>();
+   for(int k=0;k<N;k++){Time.time=0;OU.Invoke(null,null);
+    var m=new LivraisonProtegee{gameObject=new GameObject()};m.AdresseAllie=Env("AMI",1.2f);var J=V(new Vector3(1.5f,0,-60),0);J.vitesse=vite/3.6f;var tr=new GameObject().AddComponent<Remorque>();var bc=tr.gameObject.AddComponent<BoxCollider>();bc.size=new Vector3(3.1f,3,8.9f);bc.center=new Vector3(0,1.5f,-.15f);tr.transform.position=J.transform.position-new Vector3(0,0,8.65f);
+    var hv=new HommesEtVoitures{gameObject=new GameObject()};m.Hommes=hv;var jg=new GameObject();m.Joueur=jg.AddComponent<Joueur>();m.AuVolant=true;m.BrasDehors=tire;jg.transform.position=J.transform.position;hv.Preparer(m,PareChocs.De(J),tr);
+    var hs=new List<HommeDeMain>();foreach(int c in new[]{1,-1}){var g=new GuetHill{gameObject=new GameObject()};g.PickUp=V(new Vector3(c*3f,0,0),Quaternion.LookRotation(new Vector3(-c*.97f,0,-.22f)).lacet);m.Groupes.Add(g);for(int i=0;i<2;i++){var hg=new GameObject();var h=hg.AddComponent<HommeDeMain>();h.Corps=hg.AddComponent<CorpsPnj>();hg.transform.position=new Vector3(c*(i==0?5.6f:4),0,2.7f);g.Hommes.Add(h);hs.Add(h);}}
+    HommeDeMain ami=null;TireurHill ta=null;if(homme){var ag=new GameObject();ami=ag.AddComponent<HommeDeMain>();ami.Corps=ag.AddComponent<CorpsPnj>();ami.Assis=true;ag.transform.parent=J.transform;m.Allie=ami;HommeDeMain.ami=ami;}
+    typeof(HommesEtVoitures).GetMethod("Relever",F).Invoke(hv,null);var ts=hs.Select(h=>{var t=TireurHill.De(h,m);OE.Invoke(t,null);return t;}).ToList();
+    float vie=100,dernier=-99,engage=-1,feuJ=0,recharge=0,feuA=2,rafA=0;int chargeur=7,balA=3;bool mort=false,premier=false;
+    ArmePnj.voie=a=>hv.Voit(a.transform.position,a.Cible);ArmePnj.touche=(d,a)=>{if(a.AvecJohn){Vie.De(a.Cible.GetComponent<HommeDeMain>()).Encaisser(r.NextDouble()<.1?100:40,a.transform);parAmi++;return;}if(ami&&a.Cible==ami.transform){Vie.De(ami).Encaisser(25,a.transform);return;}vie-=d;perdue+=d;dernier=Time.time;if(!premier){premier=true;pr.Add(Time.time-engage);}if(vie<=0)mort=true;};
+    float bascule=0;bool dehors=false;
+    while(Time.time<90&&!mort){Time.time+=Time.deltaTime;float dt=Time.deltaTime;if(Time.time-dernier>8)vie=Mathf.Min(100,vie+5*dt);
+     float z=J.transform.position.z,but=-stop-2.3f;bool roule=z<but-.3f;float vm=stop<0?vite/3.6f:Mathf.Min(vite/3.6f,Mathf.Sqrt(Mathf.Max(0,2*6*(but-z))));if(m.AuVolant){J.vitesse=roule?vm:0;J.transform.position+=new Vector3(0,0,J.vitesse*dt);tr.transform.position=J.transform.position-new Vector3(0,0,8.65f);jg.transform.position=J.transform.TransformPoint(new Vector3(-.4f,0,.2f));if(ami&&ami.Assis)ami.transform.position=J.transform.TransformPoint(new Vector3(.4f,0,.2f));}
+     if(stop<0&&!roule)break;
+     if(!roule&&pied&&m.AuVolant&&Time.time>engage+.3f&&engage>0){m.AuVolant=false;jg.transform.position=J.transform.TransformPoint(new Vector3(-1.9f,0,.4f));if(ami&&!ami.AuSol){ami.Assis=false;ami.transform.parent=null;ami.transform.position=J.transform.TransformPoint(new Vector3(1.9f,0,.4f));ta=TireurHill.De(ami,m,true);OE.Invoke(ta,null);}}
+     float loin=hs.Where(h=>!h.AuSol).Select(h=>(h.transform.position-jg.transform.position).magnitude).DefaultIfEmpty(99).Min();
+     if(engage<0&&loin<48){engage=Time.time;foreach(var t in ts)t.Presser(.8f);}
+     var jp=jg.transform.position;bool vise=tire&&engage>0;
+     if(!m.AuVolant){if(Time.time>bascule){dehors=!dehors&&vie>45&&Time.time>recharge;bascule=Time.time+(dehors?1.8f:1.2f+(float)r.NextDouble()*1.2f);}var porte=J.transform.TransformPoint(new Vector3(-1.9f,0,.4f));jg.transform.position=Vector3.MoveTowards(jp,dehors?porte+new Vector3(-1.4f,0,0):J.transform.TransformPoint(new Vector3(-2.2f,0,-8)),4.5f*dt);vise=dehors;}
+     if(vise&&Time.time>feuJ&&Time.time>recharge){var c=hs.Where(h=>!h.AuSol&&hv.Voit(h.transform.position,jg.transform)).OrderBy(h=>(h.transform.position-jp).magnitude).FirstOrDefault();if(c){feuJ=Time.time+.55f;float d=(c.transform.position-jp).magnitude;float ch=m.AuVolant?Mathf.Lerp(.6f,.3f,(d-8)/37)*(roule?.6f:1):Mathf.Lerp(.75f,.35f,(d-4)/20);if(--chargeur==0){chargeur=7;recharge=Time.time+1.6f;}if(r.NextDouble()<ch)Vie.De(c).Encaisser(r.NextDouble()<.12?100:40,jg.transform);}}
+     if(engage>0)for(int i=0;i<4;i++){var h=hs[i];if(h.AuSol)continue;ts[i].Combattre();h.Corps.Pas();var a=h.gameObject.GetComponent<ArmePnj>();int av=a.Tirs;a.Tour();tirs+=a.Tirs-av;}
+     if(ami&&!ami.AuSol&&engage>0){if(ami.Assis){if(Time.time>feuA&&Time.time>rafA){var c=hs.Where(h=>!h.AuSol&&hv.Voit(h.transform.position,ami.transform)&&h.transform.position.x>ami.transform.position.x-(h.transform.position.z-z)*.8f).OrderBy(h=>r.NextDouble()).FirstOrDefault();if(c){feuA=Time.time+.92f;if(--balA<=0){balA=3;rafA=Time.time+2.6f;}float d=(c.transform.position-ami.transform.position).magnitude;if(r.NextDouble()<Mathf.Lerp(.6f,.15f,Mathf.InverseLerp(3,25,d))*m.AdresseAllie*(roule?.8f:1)){parAmi++;Vie.De(c).Encaisser(r.NextDouble()<.1?100:40,ami.transform);}}}}
+       else{ta.Combattre();ami.Corps.Pas();ami.gameObject.GetComponent<ArmePnj>()?.Tour();}}
+     LU(hv);if(hs.All(h=>h.AuSol)){vic++;tvic.Add(Time.time-engage);break;}}
+    if(mort){ko++;tko.Add(Time.time-engage);}restent+=hs.Count(h=>!h.AuSol);if(ami&&ami.AuSol)mortAmi++;}
+   float Q(List<float> l)=>l.Count==0?float.NaN:l.OrderBy(x=>x).ElementAt(l.Count/2);
+   Console.WriteLine($"{nom,-36}{(homme?"AVEC UN HOMME":"seul         ")} : K.O. {100*ko/N,3} % ({Q(tko):0} s) ; les quatre à terre {100*vic/N,3} % ({Q(tvic):0} s) ; vie perdue {perdue/N:0} ; 1re balle reçue après {Q(pr):0.0} s ; balles des Hill {tirs/N:0.0} ; Hill debout à la fin {restent/N:0.0}{(homme?$" ; touches de l'homme {parAmi/N:0.0}, il tombe {100*mortAmi/N} %":"")}");}}
+}

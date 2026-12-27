@@ -23,6 +23,7 @@ namespace Ranch
         [SerializeField, Min(1f)] float vitesseMaxArriereKmh = 15f;
         [Tooltip("Vitesse gagnée par seconde, pied au plancher, au départ (km/h par seconde). Elle diminue près de la vitesse max.")]
         [SerializeField, Min(0.1f)] float accelerationKmh = 14f;
+        public float AccelerationKmh => accelerationKmh;
         [Tooltip("Vitesse perdue par seconde en freinant (km/h par seconde).")]
         [SerializeField, Min(0.1f)] float freinageKmh = 45f;
         [Tooltip("Vitesse perdue par seconde quand on lâche les pédales (km/h par seconde).")]
@@ -82,6 +83,12 @@ namespace Ranch
         // Quelque chose l'arrête en marche arrière (cette image : à rappeler tant que ça touche).
         public void Buter() { buteArriere = Time.frameCount; if (vitesse < 0f) vitesse = 0f; }
         int buteArriere = -10;
+        // (2026-12-27, PareChocs) Pareil en marche avant : son avant touche quelque chose, il ne va pas plus vite que « reste » (m/s ; 0 : un mur).
+        public void ButerDevant(float reste) { buteDevant = Time.frameCount; plafondDevant = Mathf.Max(0f, reste); if (vitesse > plafondDevant) vitesse = plafondDevant; }
+        int buteDevant = -10;
+        // (PareChocs) Un choc change sa vitesse d'un coup (m/s, dans son sens ; négatif : il est freiné ou repoussé en arrière).
+        public void Heurter(float dv) => vitesse += dv;
+        float plafondDevant;
         [Tooltip("De combien une remorque le rend mou à l'accélération (par tonne tirée). 0 : pas du tout.")]
         [SerializeField, Min(0f)] float lourdeurReprise = 0.1f;
         [Tooltip("De combien une remorque allonge son freinage (par tonne tirée). 0 : pas du tout.")]
@@ -91,6 +98,12 @@ namespace Ranch
         public float Empattement => empattement;
         // Le braquage des roues possible à cette vitesse (degrés).
         public float BraquagePossible => braquageMax * Mathf.Lerp(1f, braquageAVitesseMax, Mathf.Clamp01(Mathf.Abs(vitesse) / (vitesseMaxKmh * KmhVersMs)));
+        // Les pédales, là, maintenant : 1 : il accélère ; négatif : il demande la marche arrière ; 0 : rien.
+        public float Gaz { get; private set; }
+        // Où sont tournées ses roues avant, là, maintenant (degrés ; positif : à droite).
+        public float Braquage => braquage;
+        // Le même, moteur poussé compris (FacteurMoteur) : ce que Conduire applique vraiment.
+        public float BraquageReel => braquageMax * Mathf.Lerp(1f, braquageAVitesseMax, Mathf.Clamp01(Mathf.Abs(vitesse) / (vitesseMaxKmh * KmhVersMs * FacteurMoteur)));
         // Le cercle que fait son essieu arrière, roues braquées à fond (m).
         public float RayonBraquage => empattement / Mathf.Tan(braquageMax * Mathf.Deg2Rad);
         public float FreinageMs2 => freinageKmh * KmhVersMs;
@@ -149,6 +162,7 @@ namespace Ranch
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+            Gaz = 0f;
 
             // Garé et au repos : rien ne bouge, personne aux commandes, collé au sol, pièces déjà posées dans cet état → rien à refaire
             // (la première image au repos passe quand même par tout le calcul : dernière pose, verticale remise à −2).
@@ -180,6 +194,7 @@ namespace Ranch
                 tourner = Mathf.Clamp(t, -1f, 1f);
             }
 
+            Gaz = gaz ? partGaz : recul ? -partGaz : 0f;
             float vMax = vitesseMaxKmh * KmhVersMs * FacteurMoteur, vMaxArriere = vitesseMaxArriereKmh * KmhVersMs;
             float freinage = freinageKmh * KmhVersMs * dt * (frein ? partFrein : 1f) / (1f + lourdeurFreinage * ChargeTiree);
             if (frein || (gaz && vitesse < -0.1f) || (recul && vitesse > 0.1f))
@@ -192,6 +207,7 @@ namespace Ranch
                 vitesse = Mathf.MoveTowards(vitesse, 0f, ralentissementKmh * KmhVersMs * dt / (1f + lourdeurFreinage * ChargeTiree));
 
             if (vitesse < 0f && Time.frameCount - buteArriere <= 1) vitesse = 0f;
+            if (vitesse > plafondDevant && Time.frameCount == buteDevant) vitesse = plafondDevant;
 
             // la caméra de recul : dès qu'il recule, jusqu'à ce qu'il reparte en avant (à l'arrêt, elle reste : on peut viser le quai)
             if (EstConduite)

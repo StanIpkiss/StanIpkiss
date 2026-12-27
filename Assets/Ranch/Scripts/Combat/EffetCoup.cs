@@ -7,23 +7,40 @@ namespace Ranch
     // Un seul système de particules, réutilisé (Emit).
     public static class EffetCoup
     {
-        static ParticleSystem particules;
+        static ParticleSystem particules, sang;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Oublier() => particules = null;
+        static void Oublier() => particules = sang = null;
 
         public static void Jouer(Vector3 point)
         {
-            if (!particules) Creer();
+            if (!particules) particules = Creer();
             particules.transform.position = point;
             particules.Emit(14);
         }
 
-        static void Creer()
+        // Une balle sur l'homme de John : une giclée rouge (2026-12-27, Benjamin : « y a aucun feedback quand il est touché »).
+        public static void Sang(Vector3 point)
+        {
+            if (!sang)
+            {
+                sang = Creer();
+                var main = sang.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.6f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 2.6f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.065f);
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.55f, 0.02f, 0.02f, 1f), new Color(0.32f, 0.01f, 0.01f, 1f));
+                main.gravityModifier = 0.9f;
+            }
+            sang.transform.position = point;
+            sang.Emit(34);
+        }
+
+        static ParticleSystem Creer()
         {
             var o = new GameObject("Effet de coup");
             Object.DontDestroyOnLoad(o);
-            particules = o.AddComponent<ParticleSystem>();
+            var particules = o.AddComponent<ParticleSystem>();
             particules.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = particules.main;
             main.playOnAwake = false;
@@ -46,6 +63,7 @@ namespace Ranch
             var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             if (!shader) shader = Shader.Find("Sprites/Default");
             rendu.material = new Material(shader) { color = Color.white };
+            return particules;
         }
     }
 }

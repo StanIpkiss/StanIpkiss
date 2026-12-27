@@ -55,9 +55,38 @@ namespace Ranch
 
         void OnEnable() => stable = false;
 
+        // (2026-12-27, PareChocs) UN CHOC FAIT BASCULER LA CAISSE sur ses roues : un ressort, en plus de la pente. « dv » : de combien sa vitesse a changé
+        // d'un coup (m/s, repère du véhicule) ; freiné net, il plonge du nez ; poussé à droite, il penche à gauche. La cabine suit (Corriger).
+        const float RaideurChoc = 11f, AmortiChoc = 0.35f, BasculeMax = 7f;
+        float chocTangage, chocRoulis, vitesseChocTangage, vitesseChocRoulis;
+        bool secoue;
+
+        public void Cogner(Vector3 dv)
+        {
+            vitesseChocTangage = Mathf.Clamp(vitesseChocTangage + dv.z * 13f, -110f, 110f);
+            vitesseChocRoulis = Mathf.Clamp(vitesseChocRoulis + dv.x * 22f, -110f, 110f);
+            secoue = true;
+            stable = false;
+        }
+
+        void Osciller()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.04f);
+            vitesseChocTangage += (-chocTangage * RaideurChoc * RaideurChoc - vitesseChocTangage * 2f * AmortiChoc * RaideurChoc) * dt;
+            vitesseChocRoulis += (-chocRoulis * RaideurChoc * RaideurChoc - vitesseChocRoulis * 2f * AmortiChoc * RaideurChoc) * dt;
+            chocTangage = Mathf.Clamp(chocTangage + vitesseChocTangage * dt, -BasculeMax, BasculeMax);
+            chocRoulis = Mathf.Clamp(chocRoulis + vitesseChocRoulis * dt, -BasculeMax, BasculeMax);
+            if (Mathf.Abs(chocTangage) + Mathf.Abs(chocRoulis) > 0.02f || Mathf.Abs(vitesseChocTangage) + Mathf.Abs(vitesseChocRoulis) > 0.3f) return;
+            chocTangage = chocRoulis = vitesseChocTangage = vitesseChocRoulis = 0f;
+            secoue = false;
+        }
+
+        Quaternion Inclinaison => Quaternion.AngleAxis(-tangageLisse - chocTangage, Vector3.right) * Quaternion.AngleAxis(roulisLisse + chocRoulis, Vector3.forward);
+
         void LateUpdate()
         {
             if (!modele || roues == null) return;
+            if (secoue) { Osciller(); stable = false; }
             // Garé : le véhicule n'a pas bougé et le lissage a fini de converger → la pose est déjà la bonne, on ne la refait pas
             // (ni le rayon par roue). Une mesure de contrôle 4 fois par seconde, au cas où le sol bougerait (bête sous une roue…).
             if (stable && Time.time < prochaineMesure
@@ -102,7 +131,7 @@ namespace Ranch
             stable = Mathf.Abs(decalage - voulu) < 0.0001f && Mathf.Abs(tangageLisse - pente) < 0.001f && Mathf.Abs(roulisLisse - travers) < 0.001f;
             ecartMoyen = moyen; tangage = tangageLisse; roulis = roulisLisse;
             // l'avant plus haut : le nez se lève (rotation négative autour de la droite) ; la droite plus haute : rotation autour de l'avant
-            var inclinaison = Quaternion.AngleAxis(-tangageLisse, Vector3.right) * Quaternion.AngleAxis(roulisLisse, Vector3.forward);
+            var inclinaison = Inclinaison;
             modele.localPosition = positionBase + Vector3.up * decalage;
             modele.localRotation = inclinaison * rotationBase;
         }
@@ -116,7 +145,7 @@ namespace Ranch
         {
             if (!modele) return pointMonde;
             Vector3 local = transform.InverseTransformPoint(pointMonde);
-            var inclinaison = Quaternion.AngleAxis(-tangageLisse, Vector3.right) * Quaternion.AngleAxis(roulisLisse, Vector3.forward);
+            var inclinaison = Inclinaison;
             Vector3 corrige = positionBase + inclinaison * (local - positionBase) + Vector3.up * decalage;
             return transform.TransformPoint(corrige);
         }
@@ -131,6 +160,7 @@ namespace Ranch
             {
                 var c = impacts[i].collider;
                 if (!c || c.transform.IsChildOf(transform) || c is CharacterController) continue;
+                if (c.attachedRigidbody && !c.attachedRigidbody.isKinematic && impacts[i].point.y > p.y) continue;   // (un corps renversé, plus haut que l'essieu : on ne monte pas dessus)
                 if (!trouve || impacts[i].point.y > hauteur) { hauteur = impacts[i].point.y; trouve = true; }
             }
             return trouve;

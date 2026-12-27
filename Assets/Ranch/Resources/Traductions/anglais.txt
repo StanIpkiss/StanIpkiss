@@ -2381,3 +2381,12 @@ pour => for
 au supermarché => to the supermarket
 Aujourd'hui => Today
 {0}/{1} déjà livrées => {0}/{1} already delivered
+# La livraison à protéger (LivraisonProtegee, 2026-12-27)
+Livrer les bêtes à l'abattoir => Deliver the animals to the slaughterhouse
+Livraison perdue => Delivery lost
+Les Hill t'ont pris 1 bête sur {0} => The Hills took 1 of your {0} animals
+Les Hill t'ont pris {0} bêtes sur {1} => The Hills took {0} of your {1} animals
+Les Hill t'ont laissé ta seule bête => The Hills left you your only animal
+Recommencer la livraison => Restart the delivery
+C'est le pick-up des Hill => This is the Hills' pickup
+C'est le pick-up de tes hommes => This is your men's pickup

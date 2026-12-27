@@ -13,8 +13,16 @@ namespace Ranch
         Vie vie;
         readonly List<Vector3> chemin = new List<Vector3>();
 
+        // (la livraison à protéger) Un homme à John : ni les balles de John ni celles de ses hommes ne le touchent.
+        public bool AvecJohn { get; set; }
+        public static bool Ami(Transform t) { var h = t ? t.GetComponentInParent<HommeDeMain>() : null; return h && h.AvecJohn; }
+
         public CorpsPnj Corps => corps ? corps : corps = CorpsPnj.De(transform);
         public bool Assis { get; private set; }
+        // Tous ceux qui sont assis dans un véhicule (Pistolet : une balle les touche à travers la vitre).
+        static readonly List<HommeDeMain> dansUneVoiture = new List<HommeDeMain>();
+        public static IReadOnlyList<HommeDeMain> DansUneVoiture => dansUneVoiture;
+        void OnDestroy() => dansUneVoiture.Remove(this);
         // Pris par une bagarre (il se bat, fuit, ou est au sol).
         public bool EnBagarre => CombattantPnj.OccupeDe(transform) || (vie && vie.EstKO);
         // Pris : il se bat, ou il parle au joueur.
@@ -76,12 +84,14 @@ namespace Ranch
         {
             AssisePnj.Asseoir(Corps, vehicule, assise, mainGauche, mainDroite);
             Assis = true;
+            if (!dansUneVoiture.Contains(this)) dansUneVoiture.Add(this);
         }
 
         public void SeLever(Vector3 dehors, Vector3 face)
         {
             if (!Assis) return;
             Assis = false;
+            dansUneVoiture.Remove(this);
             AssisePnj.SeLever(Corps, dehors, face);
         }
 
@@ -115,7 +125,7 @@ namespace Ranch
         Vector3 butEnAttente;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void OublierLaRecherche() => imageDeRecherche = -1;
+        static void OublierLaRecherche() { imageDeRecherche = -1; dansUneVoiture.Clear(); }
 
         void ChercherLeCheminEnAttente()
         {
@@ -162,6 +172,17 @@ namespace Ranch
             if (toutDroit) { chemin.Clear(); chemin.Add(but); Corps.SuivreChemin(chemin); }
             else if (imageDeRecherche == Time.frameCount) MemoriserLaRecherche(but, false);
             else Chercher(but, false);
+        }
+
+        // Par ces points, tout droit de l'un à l'autre (HommesEtVoitures.Autour : il contourne une voiture).
+        public void Suivre(IReadOnlyList<Vector3> points, bool courir = false)
+        {
+            Corps.Precis = true;
+            Corps.Courir(courir);
+            rechercheEnAttente = false;
+            chemin.Clear();
+            foreach (var p in points) chemin.Add(new Vector3(p.x, transform.position.y, p.z));
+            Corps.SuivreChemin(chemin);
         }
 
         // En ville : par les trottoirs d'abord (le coût du sol des passants, ReseauRoutier.CoutPieton ; 2026-12-03, les Hill à pied). Faux : pas

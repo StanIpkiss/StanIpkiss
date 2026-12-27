@@ -1,0 +1,16 @@
+# Banc d'essai de la poursuite des Hill
+
+Fait rouler le vrai code (`PiloteTraqueHill`, `PareChocs`, `Carambolages`, `ChocsDeBoites`, `PisteDeFuite`, `ReglagesLivraison`) hors d'Unity, sur un plan de 16 carrefours. `FauxUnity.cs` remplace Unity ; la conduite y est recopiée de `VehiculeAMoteur.Conduire` : à remettre d'accord si elle change. Rien n'est écrit dans le projet.
+
+- Compiler : `dotnet build banc.csproj -c Release` ; le programme : `%TEMP%\PoursuiteHill\bin\banc.exe`
+- `banc.exe 1 96` : un groupe, 96 parties par type de joueur ; `2` : deux groupes derrière ; `3` : le deuxième est posté ailleurs et ne part que s'il le voit ; `4` : la livraison avec une arme, un pick-up devant et un qui reste derrière ; ajouter `fps30` : 30 images par seconde
+- `banc.exe log 3 esquive 4` : le déroulé d'une partie (joueurs : passif, esquive, humain, bagarre, fonce ; humain : 0,5 s de réaction, le mauvais côté une fois sur quatre)
+- `banc.exe tournee 200 2` : les Hill qui roulent (`BancTournee.cs`) : 200 livraisons, 2 groupes sur 3 qui roulent ; John se fait-il repérer ; `banc.exe tournee ronde 10` : ils roulent sans John, est-ce propre
+- `banc.exe tournee entier 100 humain arme` (ou `rien`) : LE PLUS UTILE : une livraison entière, du ranch à l'abattoir, tous les pick-up ; combien de fois il est ARRÊTÉ ; variables `ESP` (mètres entre carrefours, 150), `NERVEUX=1` ou `2` (avec un homme de main ou une voiture, deux voitures ; leurs tirs ne sont pas simulés), `JOHN=direct` (il fonce sans regarder aux carrefours, comme Benjamin : LE PLUS JUSTE), `SURVIT=1` (arrêté, il gagne et repart : pour compter les groupes), `ESCORTE=1` ou `2` (voitures derrière John ; ni leurs tirs, ni leurs hommes à pied), `ROULENT`, `TOURNEE`, `CHEMIN`, `SANSARME` (pick-up par groupe sans arme), `POIDS`, `FORCE`, `EPAULES`, `GROUPES`, `VUE`, `MOTEUR`, `DEVINE`, `REPIT`, `REACTION`, `REPRISE` ; `banc.exe tournee log 5 humain` : une partie en détail
+- avec `arme`, `tournee entier` compte aussi les balles du passager des Hill (recopié en gros de `TirPassager`) : tirées, reçues, K.O. ; elles n'arrêtent pas la partie
+- `banc.exe barrage routes 3000` : le barrage : tombe-t-on toujours dessus, où, et se pose-t-il hors de la vue ; `banc.exe barrage chocs` : foncer, pousser ou s'arrêter contre lui (variables `ECART`, `POIDS`, `POUSSE`)
+- `banc.exe pousse` : John bloqué derrière un pick-up en travers, moteur à fond ; en combien de temps il passe ; `banc.exe pousse 1 90 1 -3` : un cas en détail (décalage, angle, conducteur 1 ou 0, côté visé) ; variable `POUSSE` : une autre vitesse de poussée
+- `banc.exe vitre` : John tire par sa fenêtre (`PoseFenetre`) : pour chaque regard, son bras passe-t-il par l'ouverture, est-il assez long, la balle évite-t-elle son pick-up ; `banc.exe vitre poses` : une pose par ligne, pour la dessiner dans Blender
+- variables, pour essayer un réglage sans toucher au code : `CALE` (durée de calage), `REACTION`, `REPRISE`, `REPIT`, `DEVINE` (« Comme un vrai conducteur »), `DUREE` (secondes par partie, 45 sans rien dire)
+
+« arrêté » : sorti de son pick-up. La descente des hommes et la portière y sont en temps comptés, pas avec le vrai code. Pas dedans : les hommes renversés, la bagarre, les haies exactes de la carte.

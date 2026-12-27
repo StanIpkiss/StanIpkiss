@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputPath>$(TEMP)\FusilladeHill\bin\</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><LangVersion>9</LangVersion><Optimize>true</Optimize><NoWarn>CS0649;CS0414;CS0169;CS0108;CS0626;CS0067;CS0618</NoWarn></PropertyGroup>
+<ItemGroup><Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\PareChocs.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\ChocsDeBoites.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\ReglagesLivraison.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\HommesEtVoitures.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\TireurHill.cs" /></ItemGroup></Project>
