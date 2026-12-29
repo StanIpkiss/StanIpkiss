@@ -26,6 +26,7 @@ vue des tâches d'un salarié, ils reviennent à la page Salariés (d'abord la l
 - **Barre du haut** : « Ranch · nom de la propriété », jour et heure, argent, « Fermer ». **Barre de gauche** : deux onglets, **Ranch**
   et **Salariés** (2026-12-08, Benjamin : « un seul endroit où on peut organiser le terrain… et une option pour les vendre », « pas fan
   du stock puis d'un autre menu qui sert à rien à part ouvrir un menu pour déplacer » ; plan validé). Le PC s'ouvre sur **Ranch**.
+  Un troisième, **Livraison**, seulement dans l'essai de la boucle complète (2026-12-28, à voir en jeu) : `LivraisonProtegee.md`, « Préparer sa livraison au PC ».
 - **Ranch** (`PosteDeGestion.OuvrirRanch`, mode `Reorganiser`) : la vue iso du ranch, toujours, cadrée sur la propriété à droite de la
   **colonne du stock** (`EcranPC.LargeurColonne` 282 points = `PosteDeGestion.PartColonneStock` 0,27 de la vue).
   - **Colonne du stock**, à gauche : tout ce que le joueur possède et peut poser (terrains, poulaillers et bâtiments achetés, bêtes,

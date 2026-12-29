@@ -23,11 +23,7 @@ namespace Ranch.Editeur
             EditorGUILayout.Space(4f);
             if (!l)
             {
-                if (GUILayout.Button("TOUT LANCER : SANS ARME", GUILayout.Height(40f))) EditorApplication.delayCall += ConstructeurScene.ToutLancerLivraisonSansRien;
-                if (GUILayout.Button("TOUT LANCER : AVEC UNE ARME", GUILayout.Height(40f))) EditorApplication.delayCall += ConstructeurScene.ToutLancerLivraisonArme;
-                if (GUILayout.Button("TOUT LANCER : AVEC UNE ARME ET UN HOMME DE MAIN", GUILayout.Height(40f))) EditorApplication.delayCall += ConstructeurScene.ToutLancerLivraisonHomme;
-                if (GUILayout.Button("TOUT LANCER : AVEC UNE ARME ET UNE VOITURE D'ESCORTE", GUILayout.Height(40f))) EditorApplication.delayCall += ConstructeurScene.ToutLancerLivraisonEscorte;
-                EditorGUILayout.LabelField("Tu es au volant, 4 bêtes dans la remorque : amène-les à l'abattoir. Avec une arme : descends ([E]), elle est déjà dans ta main ; clic droit viser, clic gauche tirer, [R] recharger.", EditorStyles.wordWrappedMiniLabel);
+                if (GUILayout.Button("TOUT LANCER : LA BOUCLE COMPLÈTE (pâturage, Sam, abattoir)", GUILayout.Height(48f))) EditorApplication.delayCall += ConstructeurScene.ToutLancerBoucle;
             }
             else EnDirect(l);
 
@@ -46,18 +42,8 @@ namespace Ranch.Editeur
         static void EnDirect(LivraisonProtegee l)
         {
             // (Benjamin : « j'aimerais pouvoir tester avec une arme et sans arme ») en premier ; en vert : ce que tu joues là
-            EditorGUILayout.LabelField(l.NombreEscorte > 0 ? $"TU JOUES AVEC UNE ARME ET UNE ESCORTE ({l.NombreEscorte} voiture{(l.NombreEscorte > 1 ? "s" : "")})" : l.AvecHomme ? "TU JOUES AVEC UNE ARME ET UN HOMME DE MAIN" : l.AvecArme ? "TU JOUES AVEC UNE ARME" : "TU JOUES SANS ARME", EditorStyles.boldLabel);
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                Choix(l, "RECOMMENCER SANS ARME", false, false, 0);
-                Choix(l, "RECOMMENCER AVEC UNE ARME", true, false, 0);
-            }
-            Choix(l, "RECOMMENCER AVEC UNE ARME ET UN HOMME DE MAIN", true, true, 0);
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                Choix(l, "ESCORTE : UNE VOITURE", true, false, 1);
-                Choix(l, "ESCORTE : DEUX VOITURES", true, false, 2);
-            }
+            EditorGUILayout.LabelField(l.NombreEscorte > 0 ? $"TU JOUES AVEC UNE ARME{(l.AvecHomme ? ", UN HOMME DE MAIN" : "")} ET UNE ESCORTE ({l.Placement})" : l.AvecHomme ? "TU JOUES AVEC UNE ARME ET UN HOMME DE MAIN" : l.AvecArme ? "TU JOUES AVEC UNE ARME" : "TU JOUES SANS ARME", EditorStyles.boldLabel);
+            if (l.Boucle) Boucle(l);
             EditorGUILayout.Space(6f);
             EditorGUILayout.HelpBox(l.Etat, MessageType.None);
             foreach (var g in l.Groupes) if (g) EditorGUILayout.LabelField($"{g.name} : {g.Etat}", EditorStyles.wordWrappedLabel);
@@ -74,29 +60,51 @@ namespace Ranch.Editeur
             {
                 var vie = l.Allie ? Vie.De(l.Allie) : null;
                 EditorGUILayout.LabelField(!vie ? "Ton homme de main : absent" : l.Allie.AuSol ? "Ton homme de main : mort" : $"Ton homme de main : vie {vie.Valeur:0} sur {vie.Maximum:0}", EditorStyles.boldLabel);
-                using (new EditorGUI.DisabledScope(!l.Prete || !vie || l.Allie.AuSol))
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    if (GUILayout.Button("MON HOMME PREND UNE BALLE", GUILayout.Height(36f))) l.EssaiHommeTouche(l.Reglages.degatsDeLeursBalles);
-                    if (GUILayout.Button("MON HOMME EST GRAVEMENT BLESSÉ", GUILayout.Height(36f))) l.EssaiHommeTouche(Mathf.Max(1f, vie.Valeur - 25f));
-                    if (GUILayout.Button("MON HOMME MEURT", GUILayout.Height(36f))) l.EssaiHommeTouche(1000f);
-                }
             }
             using (new EditorGUI.DisabledScope(!l.Prete))
             {
-                if (GUILayout.Button("LES HILL ARRIVENT DERRIÈRE MOI (coups, barrage, portière)", GUILayout.Height(30f))) l.EssaiHillArrivent();
-                if (GUILayout.Button("DEUX HILL SUR LA ROUTE DEVANT MOI (les renverser, pousser leur pick-up)", GUILayout.Height(30f))) l.EssaiHillDevant();
-                if (GUILayout.Button("ME METTRE K.O. (la poubelle, le message)", GUILayout.Height(30f))) l.EssaiKO();
                 if (GUILayout.Button("ALLER JUSTE AVANT L'ABATTOIR", GUILayout.Height(30f))) l.EssaiAbattoir();
             }
         }
 
-        static void Choix(LivraisonProtegee l, string nom, bool arme, bool homme, int escorte)
+        // LA BOUCLE COMPLÈTE : où il en est, en clair, et de quoi sauter une étape. D'abord : qui vient avec lui (LivraisonProtegee.Composer).
+        static void Boucle(LivraisonProtegee l)
+        {
+            EditorGUILayout.Space(4f);
+            // (provisoire : dans le jeu, ce sera à l'ordinateur, au téléphone… pas décidé)
+            EditorGUILayout.LabelField(l.PeutComposer ? "MA LIVRAISON : QUI VIENT AVEC MOI (clique avant de partir)" : "MA LIVRAISON : QUI VIENT AVEC MOI (un clic maintenant compte pour la prochaine)", EditorStyles.boldLabel);
+            bool homme = LivraisonProtegee.HommeVoulu, devant = LivraisonProtegee.DevantVoulu && LivraisonProtegee.EscorteVoulue > 0, derriere = LivraisonProtegee.EscorteVoulue > (devant ? 1 : 0);
+            using (new EditorGUI.DisabledScope(!LivraisonProtegee.ArmeVoulue))
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (Case("UNE VOITURE DEVANT", devant)) l.Composer(homme, !devant, derriere);
+                if (Case("UN HOMME À CÔTÉ DE MOI", homme)) l.Composer(!homme, devant, derriere);
+                if (Case("UNE VOITURE DERRIÈRE", derriere)) l.Composer(homme, devant, !derriere);
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("RECOMMENCER AU RANCH, SANS ARME (tout seul)", GUILayout.Height(28f))) { LivraisonProtegee.ArmeVoulue = false; l.Recommencer(); }
+                if (GUILayout.Button("RECOMMENCER AU RANCH, AVEC UNE ARME", GUILayout.Height(28f))) { LivraisonProtegee.ArmeVoulue = true; l.Recommencer(); }
+            }
+            EditorGUILayout.Space(6f);
+            EditorGUILayout.HelpBox(l.EtapeBoucle, MessageType.Info);
+            EditorGUILayout.LabelField($"Tu as {Argent.Solde} $ (fictifs)", EditorStyles.boldLabel);
+            using (new EditorGUI.DisabledScope(l.EnCours != LivraisonProtegee.Moment.Ranch))
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("J'AI DÉJÀ LA COMMANDE (4 bêtes)", GUILayout.Height(36f))) l.EssaiCommandePrete();
+                if (GUILayout.Button("MES BÊTES DANS LA REMORQUE", GUILayout.Height(36f))) l.EssaiCharger();
+            }
+        }
+
+        // Un bouton vert quand c'est choisi.
+        static bool Case(string nom, bool oui)
         {
             var avant = GUI.backgroundColor;
-            if (l.AvecArme == arme && l.AvecHomme == homme && l.NombreEscorte == escorte) GUI.backgroundColor = new Color(0.55f, 0.85f, 0.55f);
-            if (GUILayout.Button(nom, GUILayout.Height(40f))) { ConstructeurScene.Choisir(arme, homme, escorte); l.Recommencer(); }
+            if (oui) GUI.backgroundColor = new Color(0.55f, 0.85f, 0.55f);
+            bool clic = GUILayout.Button(nom + (oui ? " : OUI" : " : NON"), GUILayout.Height(40f));
             GUI.backgroundColor = avant;
+            return clic;
         }
 
         // Le plan vu d'en haut : les routes, le ranch (vert), l'abattoir (jaune), les Hill (rouge : en chasse), John (bleu), ses hommes (bleu foncé) ; en gris, où les Hill étaient la

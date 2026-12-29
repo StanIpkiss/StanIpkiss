@@ -70,7 +70,7 @@ namespace Ranch
             float meilleure = float.MaxValue;
             int sansProgres = 0;
             bool pret = false;
-            while (v && Time.time < limite)
+            while (v && voitureVoulue && Time.time < limite)
             {
                 var porte = PassagerVehicule.Dehors(v);
                 float d = DistanceSol(transform.position, porte);
@@ -84,7 +84,7 @@ namespace Ranch
                 meilleure = Mathf.Min(meilleure, d);
                 Activite = $"va monter dans {v.Nom}";
                 Vector3 depart = v.transform.position;
-                yield return Rejoindre(porte, null, () => !v || (v.transform.position - depart).sqrMagnitude > 4f);
+                yield return Rejoindre(porte, null, () => !v || !voitureVoulue || (v.transform.position - depart).sqrMagnitude > 4f);
                 yield return new WaitForSeconds(0.2f);
             }
             if (!v || !pret)

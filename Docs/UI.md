@@ -1,7 +1,7 @@
 # Interface : HUD, menus, fiches, boussole
 
 Dossier : `Assets/Ranch/Scripts/UI/`. Textes en TextMeshPro, tous passés par `Langue.T` (voir `Langue.md`).
-Relu le 2026-12-22 (tâches par catégorie, trois au plus à l'écran) ; 2026-12-02 (audit : `FenetreModale`, `FabriqueUI.Ligne` et `TexteCentre`) ; 2026-11-30 (dialogue fermé par un combat ; sa taille à retravailler) ; 2026-11-29 (paroles en jeu essayées et retirées) ; avant : 2026-11-18 (tâches suivies : objectifs avec un lieu, boussole) ; avant : 2026-11-17 (audit : sons manquants, textes d'aide retirés, canvas des menus).
+Relu le 2026-12-28 (base du nouveau style validée, rien de codé) ; 2026-12-22 (tâches par catégorie, trois au plus à l'écran) ; 2026-12-02 (audit : `FenetreModale`, `FabriqueUI.Ligne` et `TexteCentre`) ; 2026-11-30 (dialogue fermé par un combat ; sa taille à retravailler) ; 2026-11-29 (paroles en jeu essayées et retirées) ; avant : 2026-11-18 (tâches suivies : objectifs avec un lieu, boussole) ; avant : 2026-11-17 (audit : sons manquants, textes d'aide retirés, canvas des menus).
 
 ## Règles de Benjamin (toujours valables)
 
@@ -11,6 +11,16 @@ Relu le 2026-12-22 (tâches par catégorie, trois au plus à l'écran) ; 2026-12
 - **Sons dans chaque interface** : survol, clic, refus, ouverture/fermeture dans tout commerce, menu, cabine, dialogue (`SonsInterface`).
 - **DA des menus de commerce** : cadre simple, pro, pas cartoon (pas de planchette) ; référence : `MenuBoucher`. La planchette est réservée à la fiche du cheval.
 - **Taille des images** : Unity réduit une image dont les côtés ne sont pas des puissances de 2 sans garder ses proportions (trophée écrasé). Une image affichée avec ses proportions (`Dessin` : `Icone_*`, `Hex_*`) est un carré de 2^n pixels, transparent autour du dessin.
+
+## Le nouveau style des interfaces (2026-12-28, base validée, RIEN DE CODÉ)
+
+- **Base validée** : le menu à la montagne (« ouais, c'est bien ce design »), `D:\HogarthDreams\beckwood\identite\trait-menu.png`.
+- Une ligne blanche en forme de montagne, textes blancs posés sur le jeu, menu à gauche de haut en bas, noir et blanc, police Familjen Grotesk.
+- **Dialogue toujours en bas, au centre.** Dans un coin : REFUSÉ.
+- Il aime : « quelque chose de simple, mais avec une identité visuelle ». Menus aimés : Firewatch, Heat Guardian, Alba.
+- **REFUSÉ** : trop cartoon, blocs de couleur (« très cubique »), pancartes, brun / orange / ocre, grands aplats bleus, tout ce qui fait « très IA ».
+- **À décider** : les boutons, le contrat et le dialogue tirés de cette base (`trait-da.png`, `trait-dialogue.png`, `trait-en-jeu.png`). Il n'a pas encore répondu.
+- **À décider** : la police remplace-t-elle Merriweather et Source Sans 3 ? En attendant, celles-ci restent.
 
 ## Le style commun : `StyleRanch`
 

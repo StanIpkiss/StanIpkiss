@@ -14,6 +14,7 @@ namespace Ranch
         public Vector3 position;
         public float rotationY;
         public bool recrute, loyauteVerrouillee;
+        public bool mort;   // tué en livraison (2026-12-28) : il ne revient pas
         public int salaire;
         public float loyaute;
         public int jourPaye, jourCompte, jourRale, jourPrime, jourRefus;
@@ -97,7 +98,7 @@ namespace Ranch
             var s = new EmployeSauve
             {
                 chemin = Sauvegarde.CheminDe(transform), nom = nom, position = PositionASauver, rotationY = transform.eulerAngles.y,
-                recrute = Recrute, salaire = salaireConclu, loyaute = loyaute, loyauteVerrouillee = loyauteVerrouillee,
+                mort = Mort, recrute = Recrute, salaire = salaireConclu, loyaute = loyaute, loyauteVerrouillee = loyauteVerrouillee,
                 jourPaye = jourPaye, jourCompte = jourCompte, jourRale = jourRale, jourPrime = jourDernierePrime, jourRefus = jourRefus,
                 terrain = LieuSauve.De(terrain),
             };
@@ -143,6 +144,7 @@ namespace Ranch
                     continue;
                 }
                 libres.Remove(e);
+                if (s.mort) { e.Mourir(false); continue; }
                 try { e.Restaurer(s); }
                 catch (Exception erreur) { Debug.LogError($"Ranch : sauvegarde : l'employé « {s.nom} » n'est repris qu'en partie : {erreur}", e); }
                 if (s.recrute) Debug.Log($"Ranch : sauvegarde : {s.nom} travaille toujours pour John (loyauté {e.Loyaute:0}, {e.Salaire} $/jour, {e.Taches.Count} tâche(s)).", e);

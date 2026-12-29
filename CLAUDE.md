@@ -11,11 +11,20 @@ Projet Unity 6 (URP, nouveau Input System). Jeu de ranch à la première personn
 - Avant de toucher à un système, lire `Docs/INDEX.md` (architecture, scènes, recettes) puis la fiche du système concerné (`Docs/Eau.md`, `Docs/Animaux.md`…) **au lieu de relire le code** ; n'ouvrir que les fichiers qu'on modifie.
 - Quand on change le comportement d'un système, mettre sa fiche à jour dans le même travail (et sa date « Relu le »). Un nouveau système = une nouvelle fiche, ajoutée à l'index.
 
+## Écrire court dans `Docs/` (règle du 2026-12-28)
+
+Benjamin : « faut pas faire des longs paragraphes ». Dans toutes les fiches :
+- Une idée par ligne, deux phrases au plus. Jamais un paragraphe qui s'allonge à chaque essai.
+- On écrit l'état actuel et on remplace l'ancien. D'un essai passé, garder seulement la décision ou le refus, avec sa raison.
+- Une partie déjà longue se raccourcit quand on travaille dessus, sans perdre une décision ni un refus. Pas de grand tri sans son accord.
+
 ## Rien d'oublié : la liste des demandes (règle du 2026-12-07)
 
 Benjamin : « tu implémentes qu'une chose ou deux, pas tout ». Pour une tâche **Normale** :
 - **`Docs/EnCours.md`** : ses demandes de la tâche en cours, **une ligne par point**, numérotées, avec ses mots. Je la lui montre avant de coder (« il en manque ? »). Un point ajouté en passant dans un message (« et aussi… ») y entre tout de suite.
-- **Toujours court** : seulement la tâche en cours, pas d'historique, pas d'explications (le détail va dans la fiche du système). Un point validé par Benjamin en jeu sort de la liste ; tâche finie = fichier vidé.
+- **Toujours court (limite du 2026-12-28)** : 40 lignes au plus, 160 caractères au plus par ligne, seulement la tâche en cours. Pas d'historique des essais, pas d'explications, pas de paragraphe. Un point validé en jeu sort tout de suite ; tâche finie = fichier vidé. Au-dessus de la limite : raccourcir avant d'ajouter.
+- **Ce qui n'est pas la tâche en cours** va dans `Docs/ResteAFaire.md` : 100 lignes au plus, mêmes lignes courtes. Ne le lire que si Benjamin demande ce qui reste.
+- **Le jeu seulement** : ce qui touche au site, au hub, aux packs ou aux ventes va dans `D:\HogarthDreams\EnCours.md`, jamais dans `Docs/`.
 - **Avant de rendre la main** : je compare la liste avec ce que j'ai vraiment modifié (le diff, pas mon souvenir) et je réponds **point par point** : ✅ fait (à essayer) / ⚠️ à moitié (ce qui manque) / ❌ pas fait (pourquoi). Jamais « c'est fait » en gros, jamais un point remis à plus tard sans le dire.
 - Tâche **Petite** : même compte rendu point par point, sans fichier.
 
@@ -34,10 +43,10 @@ Benjamin : « tu implémentes qu'une chose ou deux, pas tout ». Pour une tâche
 
 Ce protocole s'applique aux tâches **Normales** ; pour une tâche **Petite**, suivre « Taille de la tâche » ci-dessus.
 
-1. **Pas de banc d'essai (règle du 2026-11-04).** Benjamin teste en jeu, là où il joue ; l'ancien banc (scénarios, scripts) est supprimé depuis le 2026-12-22. Ne jamais demander à Benjamin de fermer son éditeur.
+1. **Pas de banc d'essai, sauf si Benjamin le demande (règle du 2026-11-04, précisée le 2026-12-28).** Benjamin teste en jeu, là où il joue. Cela vaut pour TOUS les bancs : scénarios dans Unity, `Tools/Test/PoursuiteHill` et `FusilladeHill` (`banc.exe`), et toute simulation écrite pour l'occasion. Ne pas en lancer, en compléter ni en créer de lui-même, même pour un défaut qui résiste : si un banc aiderait vraiment, le proposer en une ligne (ce qu'il dirait, combien de temps) et attendre son oui. Un oui vaut pour la tâche en cours. Compiler reste obligatoire. Les deux bancs existants sont gardés, ne pas les supprimer. Ne jamais demander à Benjamin de fermer son éditeur.
 2. **Compiler, puis Benjamin essaie** ce qui change.
    - **Tester seulement ce qui ne marche pas (règle du 2026-10-30).** En phase de test, on isole le défaut signalé et on ne teste que lui : pas de vérification globale du système, pas de mesures sur ce qui marche déjà, pas de reprise de tout le travail. On élargit seulement si la correction touche autre chose.
-3. **Mesurer avant de régler.** Un défaut se chiffre d'abord (vitesse de rotation, écart de vitesse, distance...) par une mesure (logs du jeu, signalement [F11]), puis on règle, puis on compare les chiffres. Les images servent à juger la forme du mouvement, pas à remplacer les mesures.
+3. **Mesurer avant de régler.** Un défaut se chiffre d'abord (vitesse de rotation, écart de vitesse, distance...) par une mesure prise dans SA partie (logs du jeu, signalement [F11] ; pas un banc, voir 1), puis on règle, puis on compare les chiffres. Les images servent à juger la forme du mouvement, pas à remplacer les mesures.
 4. **Peu de captures, petites** : quelques caméras, et seulement quand les chiffres ne suffisent pas (Blender : `look` avec un `max_size` petit, pas de rendus gardés dans le projet). **Les supprimer en fin de travail** : `Tools/Test/nettoyer-captures.ps1` (Logs des tests, miroir, dossier temporaire de Claude). Ne jamais supprimer les références de Benjamin (`Horses/Reference`), les textures ni les images qu'il a collées.
 5. **Le ressenti se juge en jeu, par Benjamin.** Les réglages sont dans l'inspecteur (`SerializeField`) ; en rendant la main, dire ce qui a été vérifié, ce qui n'a pas été essayé, et quel réglage monter ou baisser si ça ne lui plaît pas.
 6. **Tout est sauvegardé (règle du 2026-11-26).** Une mécanique validée (ou tout autre chose) est forcément comprise dans la sauvegarde en jeu : son état s'écrit à [F5] et se relit au chargement, codé dans le même travail (`Sauvegarde.Partie`, valeur « absent » pour les anciennes parties). Un état qu'on choisit de ne pas sauver se dit à Benjamin et se fait valider.

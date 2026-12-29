@@ -12,6 +12,11 @@ namespace Ranch
     // les contourner. Quand il est là, les Hill ont deux cibles : John, et lui.
     // Il ne reste jamais planté sous les balles (19e essai de Benjamin : « on le tirait dessus, il était bloqué ou il bougeait pas ») : un Hill le voit, il
     // tire tout de suite, abri ou pas (Riposter) ; touché, il se retourne contre celui qui l'a touché ; aucun abri : il change de place entre deux rafales.
+    // LES HILL VOIENT CLAIR (2026-12-28, Benjamin : « ils allaient vers les hommes de main et ils tiraient dessus, alors que j'étais juste à côté », « s'ils
+    // me voient, ils me tirent dessus », « qu'ils se mettent à couvert ») :
+    //  - John vu, c'est lui (Note) ; de loin, pas tous sur lui : les autres s'occupent de ses hommes. Revu trois fois par seconde (Reconsiderer) ;
+    //  - il apparaît à côté : le temps de réagir, il tire, abri ou pas (Surpris) ;
+    //  - il s'abrite de tous ceux qui peuvent l'avoir, derrière n'importe quelle voiture arrêtée, accroupi (AccroupiPnj) ; il se relève pour tirer.
     // GuetHill l'appelle à chaque image tant que ça se bat (Combattre). Le pistolet, le bras, la balle : ArmePnj. Les abris : HommesEtVoitures.Abri.
     public class TireurHill : MonoBehaviour
     {
@@ -62,7 +67,9 @@ namespace Ranch
 
         // Sorti de son abri (il tire, ou il y va).
         public bool Expose => !homme.AuSol && (geste == Geste.Sort || geste == Geste.Tire || geste == Geste.Touche);
-        int Exposes { get { int n = 0; foreach (var t in tous) if (t.Expose && t.allie == allie) n++; return n; } }
+        // (les Hill : ceux qui visent John se comptent entre eux ; un autre qui tire sur ses hommes ne leur prend pas leur tour)
+        int Exposes { get { int n = 0; foreach (var t in tous) if (t != this && t.Expose && t.allie == allie && (allie || !SurJohn || t.SurJohn)) n++; return n; } }
+        bool SurJohn => !allie && cible == mission.Joueur.transform;
         static bool UnContourne { get { foreach (var t in tous) if (t.contourne && t.Expose) return true; return false; } }
 
         static Vector3 Plat(Vector3 v) { v.y = 0f; return v; }
@@ -79,11 +86,25 @@ namespace Ranch
             cible = null;
             foreach (var t in mission.Cibles(allie))
             {
-                float note = Reste(t.position) * Random.Range(0.6f, 1.4f) + mission.Delaisse(t) + (mission.Hommes.Voit(transform.position, t) ? 0f : 12f) - (t == avant ? 4f : 0f);
+                float loin = Reste(t.position);
+                bool vu = mission.Hommes.Voit(transform.position, t);
+                float note = allie ? loin * Random.Range(0.6f, 1.4f) + (vu ? 0f : 12f) - (t == avant ? 4f : 0f)
+                    : Note(loin, vu && (loin > 40f || Degage(transform.position, t.position)), t == mission.Joueur.transform, t == avant, t == agresseur && Time.time - blesseA < 3f, DejaSurJohn >= R.Tireurs);
+                note += mission.Delaisse(t);
                 if (note < mieux) { mieux = note; cible = t; }
             }
             return cible;
         }
+
+        // Un Hill : qui viser ? Le plus petit gagne. John vu passe avant ses hommes, sauf un homme à bout portant quand John est loin ; « assez » : ils sont
+        // déjà assez sur lui (de près, ça ne compte pas).
+        public static float Note(float loin, bool vu, bool john, bool meme, bool maTouche, bool assez)
+        {
+            float n = loin + (vu ? 0f : 12f) - (meme ? 4f : 0f) - (maTouche ? 8f : 0f);
+            if (john) return vu ? n * 0.6f - 16f + (assez && !meme && loin > 12f ? 24f : 0f) : n - 3f;
+            return vu && loin < 4f ? n - 10f : n;
+        }
+        int DejaSurJohn { get { int n = 0; foreach (var t in tous) if (t != this && !t.allie && t.geste != Geste.Repos && !t.homme.AuSol && t.SurJohn) n++; return n; } }
 
         // Les premiers tirs, dans tant de secondes (GuetHill : au barrage, ils l'attendaient).
         public void Presser(float secondes) { if (geste == Geste.Repos) delai = secondes; }
@@ -96,11 +117,12 @@ namespace Ranch
             geste = Geste.Repos;
             contourne = false;
             arme.Ranger();
+            AccroupiPnj.De(homme).Baisse = false;
         }
 
         void Commencer()
         {
-            premierTir = Time.time + (delai >= 0f ? delai : allie ? 0.8f : R.delaiPremiersTirs);
+            premierTir = Time.time + (delai >= 0f ? delai : allie ? 0.8f : JohnACote ? Mathf.Min(1.2f, R.PremiersTirs) : R.PremiersTirs);
             delai = -1f;
             dernierVu = Time.time;
             touche = false;
@@ -108,6 +130,9 @@ namespace Ranch
             arme.Sortir();
             SAbriter(0f);
         }
+
+        // John à pied, juste là, et il le voit.
+        bool JohnACote => !mission.AuVolant && LivraisonProtegee.AViser(mission.Joueur.transform) && Reste(mission.Joueur.transform.position) < 14f && LeVoit(transform.position, mission.Joueur.transform);
 
         // À quelle vitesse John se déplace (une mesure par image, pour tous).
         static void Mesurer(Vector3 lieu)
@@ -131,13 +156,17 @@ namespace Ranch
             bool blesse = touche;
             touche = false;
             if (allie && blesse && agresseur && LivraisonProtegee.AViser(agresseur) && !HommeDeMain.Ami(agresseur)) cible = agresseur;
+            if (blesse) blesseA = Time.time;
+            if (!allie) Reconsiderer();
+            AccroupiPnj.De(homme).Baisse = geste == Geste.Cache && !LeVoit(transform.position);
             switch (geste)
             {
                 case Geste.Court:
+                    if (!allie && Surpris(blesse, ToutPres)) break;
                     if (Arrive(0.45f) || Time.time > jusqua) { geste = Geste.Cache; jusqua = Time.time + (allie ? Random.Range(R.tempsCache.x, R.tempsCache.y) * 0.5f : R.TempsCache) * attente; homme.Corps.Arreter(); }
                     break;
                 case Geste.Cache:
-                    if (allie && Riposter(blesse)) break;
+                    if (allie ? Riposter(blesse) : Surpris(blesse, DePres)) break;
                     if (blesse) { jusqua = Mathf.Max(jusqua, Time.time + 0.8f); prochainExamen = 0f; }
                     Attendre();
                     break;
@@ -154,6 +183,48 @@ namespace Ranch
                     if (Time.time > jusqua) SAbriter(1.3f);
                     break;
             }
+            return true;
+        }
+
+        // ───── Un Hill : il voit ce qui se passe ─────
+
+        float blesseA = -10f, prochainChoix, reagitA;
+        Transform surprise;
+
+        // John vient d'apparaître (ou de se cacher) : il change de cible tout de suite.
+        void Reconsiderer()
+        {
+            if (Time.time < prochainChoix || geste == Geste.Touche) return;
+            prochainChoix = Time.time + Random.Range(0.3f, 0.45f);
+            var avant = cible;
+            if (!Choisir()) { cible = avant; return; }
+            if (contourne && geste == Geste.Sort && LeVoit(transform.position) && Reste(Cible.position) < 15f && Degage(transform.position, Cible.position)) { Viser(); return; }
+            if (cible == avant) return;
+            LivraisonProtegee.Noter($"{name} : vise {(SurJohn ? "John" : cible.name)}, à {Reste(cible.position):0} m");
+            prochainExamen = 0f;
+            contourne = false;
+            if (geste == Geste.Tire) { arme.Feu(Cible); dernierPas = Time.time; }
+            else if (geste == Geste.Sort) SAbriter(0.3f);
+        }
+
+        // Quelqu'un est là, à découvert, et il le voit : le temps de réagir, puis il tire ; de moins près, d'abord un abri s'il y en a un à côté.
+        bool Surpris(bool blesse, float jusqua)
+        {
+            if (blesse) premierTir = Mathf.Min(premierTir, Time.time + 0.2f);
+            else if (Time.time < prochaineAlerte) return false;
+            prochaineAlerte = Time.time + 0.1f;
+            float loin = Reste(Cible.position);
+            if (loin > jusqua || !LeVoit(transform.position) || !Degage(transform.position, Cible.position)) { surprise = null; return false; }
+            if (surprise != cible) { surprise = cible; reagitA = Time.time + (blesse ? 0.2f : Random.Range(0.35f, 0.6f)); }
+            if (Time.time < reagitA || Time.time < premierTir) return false;
+            if ((loin > ToutPres || vie.Part < 0.6f) && Time.time > prochaineFuite && Abrite(out _, out _))
+            {
+                prochaineFuite = Time.time + 2.5f;
+                SAbriter(0.6f);
+                return true;
+            }
+            if (Exposes >= R.Tireurs + (loin > ToutPres ? 0 : 1)) return false;
+            Viser();
             return true;
         }
 
@@ -208,11 +279,12 @@ namespace Ranch
             attente = longtemps;
             contourne = false;
             geste = Geste.Court;
+            if (longtemps >= 1f) reagitA = Mathf.Max(reagitA, Time.time + 1.2f);   // (sa rafale est finie, ou il est touché : d'abord l'abri)
             Choisir();
-            if (!mission.Hommes.Abri(transform.position, Cible, allie, Pris, out cache, out sortie, out _, allie ? mission.Cibles(true) : null))
+            if (!mission.Hommes.Abri(transform.position, Cible, allie, Pris, out cache, out sortie, out _, mission.Cibles(allie)))
             {
                 // aucun abri : il s'écarte un peu, face à lui
-                cache = sortie = allie ? AilleursATirer() : transform.position;
+                cache = sortie = AilleursATirer();
             }
             prochainExamen = Time.time + 0.4f;
             Aller(cache, true, 2f + Reste(cache) / 4f);
@@ -224,7 +296,7 @@ namespace Ranch
             if (Time.time >= prochainExamen)
             {
                 prochainExamen = Time.time + 0.5f;
-                bool abri = mission.Hommes.Abri(transform.position, Cible, allie, Pris, out var mieux, out var dehors, out bool voit, allie ? mission.Cibles(true) : null);
+                bool abri = mission.Hommes.Abri(transform.position, Cible, allie, Pris, out var mieux, out var dehors, out bool voit, mission.Cibles(allie));
                 bool decouvert = LeVoit(transform.position);
                 if (abri && decouvert && Plat(mieux - transform.position).magnitude > 0.8f) { SAbriter(0.4f); return; }   // (John a tourné : il change de côté)
                 if (abri && Plat(mieux - cache).magnitude < 0.8f) sortie = dehors;
@@ -234,7 +306,7 @@ namespace Ranch
             if (allie && !leVerrait && Time.time >= jusqua) { jusqua = Time.time + 0.4f; if (ChangerDePlace()) return; }   // (caché, celui-là ; un autre ?)
             if (leVerrait && !rienVu) dernierVu = Time.time;   // (il attend son tour, pas la peine de le contourner)
             if (Time.time < jusqua || Time.time < premierTir || Exposes >= (allie ? 1 : R.Tireurs)) return;
-            if (!allie && Time.time - dernierVu > R.patienceContourner && !UnContourne && Contourner(out var flanc)) Sortir(flanc, true, 2f + Reste(flanc) / 3.5f);
+            if (!allie && Time.time - dernierVu > R.Patience && !UnContourne && Contourner(out var flanc)) Sortir(flanc, true, 2f + Reste(flanc) / 3.5f);
             else if (leVerrait) Sortir(sortie, false, 2.5f);
         }
 
@@ -246,8 +318,8 @@ namespace Ranch
         // Un abri à moins de 6 m, ailleurs qu'ici, où personne ne le voit.
         bool Abrite(out Vector3 la, out Vector3 dehors)
         {
-            var eux = mission.Cibles(true);
-            if (!mission.Hommes.Abri(transform.position, Cible, true, Pris, out la, out dehors, out _, eux)) return false;
+            var eux = mission.Cibles(allie);
+            if (!mission.Hommes.Abri(transform.position, Cible, allie, Pris, out la, out dehors, out _, eux)) return false;
             if (Reste(la) < 0.6f || Reste(la) > 6f) return false;
             foreach (var t in eux) if (Reste(t.position) < 35f && LeVoit(la, t)) return false;
             return true;
@@ -318,7 +390,7 @@ namespace Ranch
                 Vector3 p = transform.position + Quaternion.Euler(0f, tour + i * 45f, 0f) * Vector3.forward * 2.6f;
                 if (!mission.Hommes.Libre(p) || !Degage(transform.position, p)) continue;
                 float n = Random.Range(0f, 1f) + Mathf.Max(0f, 5f - Plat(p - Cible.position).magnitude) + 0.2f * Plat(p - mission.Joueur.transform.position).magnitude;
-                foreach (var t in mission.Cibles(true)) if (LeVoit(p, t)) n += 1f;
+                foreach (var t in mission.Cibles(allie)) if (LeVoit(p, t)) n += 1f;
                 if (n < note) { note = n; mieux = p; }
             }
             return mieux;

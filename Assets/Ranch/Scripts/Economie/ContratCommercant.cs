@@ -228,7 +228,7 @@ namespace Ranch
         // ───── La livraison du contrat est finie ─────
 
         void NoterLivraison(Vente v, bool faite) => Contrat.livraisonsFinies.Add(new LivraisonFinie
-            { jour = Mathf.FloorToInt(v.echeance / 24f), betes = v.offre.nombre, sexes = v.offre.sexes, taureaux = v.offre.taureaux, paye = faite ? v.offre.Total : 0, faite = faite });
+            { jour = Mathf.FloorToInt(v.echeance / 24f), betes = v.offre.nombre, sexes = v.offre.sexes, taureaux = v.offre.taureaux, paye = faite ? v.offre.Total - DerniereRetenue : 0, faite = faite });
 
         void LivraisonFaite(Vente v)
         {

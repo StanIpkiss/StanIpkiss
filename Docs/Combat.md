@@ -13,7 +13,7 @@ alternance), `Hit` (coup reçu), `Dying_1` (au sol, K.O.). Plus de coup de poing
 
 - **`Vie`** (`Scripts/Combat`) : sur le joueur et chaque PNJ qui se bat (posée toute seule : `Vie.De`). `maximum` 100 ;
   `Encaisser(dégâts, frappeur)` : garde levée → `reductionGarde` (70 %) en moins ; à 0 : **K.O.** `dureeKO` (6 s), puis debout avec 35 %
-  de sa vie ; elle remonte (`regenVie` 5/s) après `delaiRegenVie` (8 s) sans coup. Événements `Touche`, `KoDebut`, `KoFin`.
+  de sa vie ; elle remonte (`regenVie` 5/s) après `delaiRegenVie` (8 s) sans coup ; le joueur 2,5/s après 12 s (`regenJoueur`), ses hommes de main 1/s après 20 s (`regenHommes`) depuis le 2026-12-28 (« un peu plus long »). Événements `Touche`, `KoDebut`, `KoFin`.
 - **`PoingsJoueur`** (`Scripts/Combat`, posé tout seul sur le joueur **à chaque scène chargée** — fin du tutoriel, [F10] > Charger ;
   avant le 2026-11-17, une seule fois par Play : le joueur de la scène suivante n'avait ni poings ni K.O.) : **clic gauche** (rien en main, ni menu, ni dialogue, ni véhicule,
   ni cheval, ni mini-jeu, curseur pris) : un coup (`CorpsJoueur.JouerGeste`), toutes les `cadencePoing` (0,55 s) ; 0,22 s après, ce qui

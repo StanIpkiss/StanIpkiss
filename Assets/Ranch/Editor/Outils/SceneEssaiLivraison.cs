@@ -12,6 +12,7 @@ namespace Ranch.Editeur
     // (100 m jusqu'au 10e essai : le trajet durait 50 s, les Hill n'avaient pas le temps de l'arrêter) ; le ranch en bas à gauche, l'abattoir en haut à droite. Des haies cachent les routes d'à côté ; un trou d'un côté de chacune :
     // on peut couper par les champs (ça secoue). Les Hill peuvent se poster à trois angles de chaque carrefour, ou s'embusquer
     // dans un trou de haie, au milieu d'une route ; une poubelle à chaque carrefour.
+    // LA BOUCLE COMPLÈTE (« boucle ») : la même carte, avec un vrai pâturage au ranch, Sam et le vrai abattoir en ville (SceneEssaiBoucle.cs) ; sa scène à elle.
     public static partial class ConstructeurScene
     {
         const string CheminEssaiLivraison = "Assets/Ranch/Scenes/Essais/LivraisonProtegee.unity";
@@ -19,42 +20,32 @@ namespace Ranch.Editeur
         const int VersionLivraison = 3;   // à monter quand la scène générée change
         const float EcartCarrefours = 150f, DemiSolLivraison = EcartCarrefours * 1.5f + 80f, LargeurRouteLivraison = 9f;
 
-        [OutilRanch("Ranch/Essais/TOUT LANCER : la livraison sans arme")]
-        public static void ToutLancerLivraisonSansRien() { Choisir(false, false, 0); ToutLancerLivraison(); }
-
-        [OutilRanch("Ranch/Essais/TOUT LANCER : la livraison avec une arme")]
-        public static void ToutLancerLivraisonArme() { Choisir(true, false, 0); ToutLancerLivraison(); }
-
-        [OutilRanch("Ranch/Essais/TOUT LANCER : la livraison avec un homme de main")]
-        public static void ToutLancerLivraisonHomme() { Choisir(true, true, 0); ToutLancerLivraison(); }
-
-        [OutilRanch("Ranch/Essais/TOUT LANCER : la livraison avec une voiture d'escorte")]
-        public static void ToutLancerLivraisonEscorte() { Choisir(true, false, 1); ToutLancerLivraison(); }
-
         // Avec quoi John part : retenu d'un lancement à l'autre.
-        public static void Choisir(bool arme, bool homme, int escorte)
+        public static void Choisir(bool arme, bool homme, int escorte, bool devant = false)
         {
             LivraisonProtegee.ArmeVoulue = arme;
             LivraisonProtegee.HommeVoulu = homme;
             LivraisonProtegee.EscorteVoulue = escorte;
+            LivraisonProtegee.DevantVoulu = devant;
         }
 
-        // Avec ce qui est choisi (LivraisonProtegee.ArmeVoulue, HommeVoulu).
-        public static void ToutLancerLivraison()
+        static void LancerLivraison(bool boucle)
         {
-            if (Application.isPlaying && LivraisonProtegee.Actuelle)
+            string chemin = boucle ? CheminEssaiBoucle : CheminEssaiLivraison;
+            if (Application.isPlaying && LivraisonProtegee.Actuelle && LivraisonProtegee.Actuelle.Boucle == boucle)
             {
                 FenetreLivraison.Ouvrir();
                 LivraisonProtegee.Actuelle.Recommencer();
                 return;
             }
-            if (ApresLePlay(ToutLancerLivraison)) return;
+            if (ApresLePlay(() => LancerLivraison(boucle))) return;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            if (File.Exists(CheminEssaiLivraison)) EditorSceneManager.OpenScene(CheminEssaiLivraison);
+            if (File.Exists(chemin)) EditorSceneManager.OpenScene(chemin);
             var dedans = Object.FindAnyObjectByType<LivraisonProtegee>();
-            if ((!dedans || dedans.version != VersionLivraison || !File.Exists(CheminEssaiLivraison)) && !ConstruireEssaiLivraison()) return;
+            if ((!dedans || dedans.version != (boucle ? VersionBoucle : VersionLivraison) || !File.Exists(chemin)) && !ConstruireEssaiLivraison(boucle)) return;
             FenetreLivraison.Ouvrir();
-            Debug.Log("Ranch : la livraison à protéger : Play. Tu es au volant, 4 bêtes dans la remorque : amène-les à l'abattoir. État : fenêtre « Livraison à protéger » ; journal Logs/Tests/livraison_protegee.txt.");
+            if (boucle) Debug.Log("Ranch : la boucle complète : Play. Va négocier avec Sam (en ville, au bout de la carte), reviens charger tes bêtes, amène-les à l'abattoir, puis retourne voir Sam. État : fenêtre « Livraison à protéger » ; journal Logs/Tests/livraison_protegee.txt.");
+            else Debug.Log("Ranch : la livraison à protéger : Play. Tu es au volant, 4 bêtes dans la remorque : amène-les à l'abattoir. État : fenêtre « Livraison à protéger » ; journal Logs/Tests/livraison_protegee.txt.");
             EditorApplication.EnterPlaymode();
         }
 
@@ -64,26 +55,55 @@ namespace Ranch.Editeur
         {
             if (etat != PlayModeStateChange.ExitingEditMode && etat != PlayModeStateChange.EnteredPlayMode) return;
             var dedans = Object.FindAnyObjectByType<LivraisonProtegee>();
-            if (!dedans || dedans.version == VersionLivraison || dedans.gameObject.scene.path != CheminEssaiLivraison) return;
+            if (!dedans) return;
+            bool boucle = dedans.gameObject.scene.path == CheminEssaiBoucle;
+            if (dedans.version == (boucle ? VersionBoucle : VersionLivraison) || (!boucle && dedans.gameObject.scene.path != CheminEssaiLivraison)) return;
+            void Relancer() => LancerLivraison(boucle);
             Debug.Log("Ranch : cette carte d'essai date d'avant les derniers changements : elle se reconstruit, puis le Play repart.");
-            if (etat == PlayModeStateChange.EnteredPlayMode) { ApresLePlay(ToutLancerLivraison); return; }
+            if (etat == PlayModeStateChange.EnteredPlayMode) { ApresLePlay(Relancer); return; }
             EditorApplication.isPlaying = false;
-            EditorApplication.delayCall += ToutLancerLivraison;
+            EditorApplication.delayCall += Relancer;
         };
 
         // Les réglages : un fichier créé une seule fois, jamais écrasé.
         public static ReglagesLivraison ReglagesDeLivraison()
         {
             var r = AssetDatabase.LoadAssetAtPath<ReglagesLivraison>(CheminReglagesLivraison);
-            if (r) return r;
+            if (r) { VisagesDesHill(r); return r; }
             r = ScriptableObject.CreateInstance<ReglagesLivraison>();
             AssetDatabase.CreateAsset(r, CheminReglagesLivraison);
+            VisagesDesHill(r);
             AssetDatabase.SaveAssets();
             return r;
         }
 
-        static bool ConstruireEssaiLivraison()
+        // Qui sont les Hill de la livraison : les mêmes que ceux de la ville (HillAPied). Tout seul à la compilation, seulement si la liste est vide.
+        static void VisagesDesHill(ReglagesLivraison r)
         {
+            if (r.visagesHill != null && r.visagesHill.Length > 0) return;
+            var fiches = new List<ProfilPnj>();
+            foreach (var (_, nom) in HillAPied)
+            {
+                var f = AssetDatabase.LoadAssetAtPath<ProfilPnj>($"{ProfilPnj.Dossier}/{nom}.asset");
+                if (f && f.tenueDeClan) fiches.Add(f);
+            }
+            if (fiches.Count == 0) { Debug.LogWarning("Livraison à protéger : aucune fiche des Hill avec sa tenue (CreatorPersonnages)."); return; }
+            r.visagesHill = fiches.ToArray();
+            EditorUtility.SetDirty(r);
+            AssetDatabase.SaveAssetIfDirty(r);
+        }
+
+        [InitializeOnLoadMethod]
+        static void VisagesDesHillSiVides() => EditorApplication.delayCall += () =>
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            var r = AssetDatabase.LoadAssetAtPath<ReglagesLivraison>(CheminReglagesLivraison);
+            if (r) VisagesDesHill(r);
+        };
+
+        static bool ConstruireEssaiLivraison(bool boucle = false)
+        {
+            if (boucle && !PreparerPrefabsBoucle()) return false;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // chargés APRÈS NewScene (elle décharge les assets)
             var reglages = ChargerOuCreerReglages();
@@ -103,13 +123,19 @@ namespace Ranch.Editeur
             }
 
             ConstruireEnvironnement(m, m.prairie, false);
-            Bloc(PrimitiveType.Plane, "Sol", null, Vector3.zero, new Vector3(DemiSolLivraison / 5f, 1f, DemiSolLivraison / 5f), m.prairie);
+            // (la boucle : plus long à l'ouest pour le pâturage et la maison, à l'est pour la ville)
+            var sol = boucle ? SolBoucle : Rect.MinMaxRect(-DemiSolLivraison, -DemiSolLivraison, DemiSolLivraison, DemiSolLivraison);
+            Vector3 centre = new Vector3(sol.center.x, 0f, sol.center.y);
+            Bloc(PrimitiveType.Plane, "Sol", null, centre, new Vector3(sol.width / 10f, 1f, sol.height / 10f), m.prairie);
             var limites = new GameObject("Limites").transform;
-            const float bord = DemiSolLivraison - 3f;
-            MurInvisible(limites, new Vector3(0f, 3f, bord), new Vector3(2f * bord, 6f, 1f));
-            MurInvisible(limites, new Vector3(0f, 3f, -bord), new Vector3(2f * bord, 6f, 1f));
-            MurInvisible(limites, new Vector3(bord, 3f, 0f), new Vector3(1f, 6f, 2f * bord));
-            MurInvisible(limites, new Vector3(-bord, 3f, 0f), new Vector3(1f, 6f, 2f * bord));
+            float bordX = sol.width / 2f - 3f, bordZ = sol.height / 2f - 3f;
+            foreach (float cote in new[] { 1f, -1f })
+            {
+                MurInvisible(limites, centre + new Vector3(0f, 3f, cote * bordZ), new Vector3(2f * bordX, 6f, 1f));
+                MurInvisible(limites, centre + new Vector3(cote * bordX, 3f, 0f), new Vector3(1f, 6f, 2f * bordZ));
+            }
+            // (avant la carte : ils se construisent autour de zéro, puis vont à leur place)
+            var lieux = boucle ? ConstruireLieuxBoucle(m, reglages, scene) : null;
 
             // ───── les routes ─────
             var carte = new GameObject("Carte").AddComponent<CarteLivraison>();
@@ -123,8 +149,10 @@ namespace Ranch.Editeur
             for (int i = 0; i < noeuds.Length; i++)
             {
                 points[i] = Vide(i == DepartLivraison ? "Le ranch" : i == AbattoirLivraison ? "L'abattoir" : $"Carrefour {i}", carrefours, noeuds[i]);
+                if (boucle && i == AbattoirLivraison) continue;   // (la rue de la ville commence là)
                 bool cour = i >= DepartLivraison;
-                Bloc(PrimitiveType.Cylinder, cour ? "Cour" : "Rond", points[i], new Vector3(0f, cour ? 0.004f : 0.022f, 0f), cour ? new Vector3(44f, 0.012f, 44f) : new Vector3(17f, 0.012f, 17f), cour ? gravier : asphalte, false);
+                float large = boucle ? 40f : 44f;
+                Bloc(PrimitiveType.Cylinder, cour ? "Cour" : "Rond", points[i], new Vector3(0f, cour ? 0.004f : 0.022f, 0f), cour ? new Vector3(large, 0.012f, large) : new Vector3(17f, 0.012f, 17f), cour ? gravier : asphalte, false);
             }
             var chaussees = Vide("Routes", carte.transform, Vector3.zero);
             foreach (var r in routes)
@@ -138,7 +166,7 @@ namespace Ranch.Editeur
             }
 
             PlanterHaiesLivraison(m, noeuds, routes);
-            PlanterDecorLivraison(noeuds, routes);
+            PlanterDecorLivraison(noeuds, routes, boucle);
 
             // ───── les places des Hill et les poubelles, à chaque carrefour ─────
             var racinePostes = Vide("Places des Hill", carte.transform, Vector3.zero);
@@ -191,8 +219,8 @@ namespace Ranch.Editeur
             depart.rotation = Quaternion.LookRotation(Vector3.right);
             var arrivee = Vide("Arrivée", null, noeuds[AbattoirLivraison] + new Vector3(-3f, 0f, 0f));
             arrivee.rotation = Quaternion.LookRotation(Vector3.right);
-            ConstruireLocalBoucherie(m, noeuds[AbattoirLivraison] + new Vector3(0f, 0f, 13f), out _, out _, "Abattoir", 16f, 9f);
-            var grange = TrouverPrefab("GrangeRouge");
+            if (!boucle) ConstruireLocalBoucherie(m, noeuds[AbattoirLivraison] + new Vector3(0f, 0f, 13f), out _, out _, "Abattoir", 16f, 9f);
+            var grange = boucle ? null : TrouverPrefab("GrangeRouge");
             if (grange) ((GameObject)PrefabUtility.InstantiatePrefab(grange, scene)).transform.SetPositionAndRotation(noeuds[DepartLivraison] + new Vector3(-6f, 0f, 24f), Quaternion.LookRotation(Vector3.back));
 
             // ───── le jeu ─────
@@ -213,10 +241,13 @@ namespace Ranch.Editeur
             remorque.name = "Remorque de John";
             remorque.transform.SetPositionAndRotation(depart.position - depart.forward * 8f, depart.rotation);
 
+            if (boucle) FinirLaBoucle(lieux, reglages, scene, temps, canvas, pickUp, remorque);
+
             var modele = ConstruireGuetHill(pickUpPrefab, corpsPnj, scene);
 
             var mission = new GameObject("Livraison à protéger").AddComponent<LivraisonProtegee>();
-            mission.version = VersionLivraison;
+            mission.version = boucle ? VersionBoucle : VersionLivraison;
+            Regler(mission, "boucle", p => p.boolValue = boucle);
             Lier(mission, "pickUp", pickUp.GetComponent<VehiculeAMoteur>());
             Lier(mission, "remorque", remorque.GetComponent<Remorque>());
             Lier(mission, "vache", vache.GetComponent<Bovin>());
@@ -228,13 +259,15 @@ namespace Ranch.Editeur
             Lier(mission, "arrivee", arrivee);
             Lier(mission, "modeleGuet", modele);
             Lier(mission, "reglages", livraison);
+            if (boucle) Regler(mission, "salariesDeLEssai", p => { p.arraySize = lieux.salaries.Length; for (int i = 0; i < lieux.salaries.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = lieux.salaries[i]; });
             EditorUtility.SetDirty(mission);
 
             VerifierSolLivraison(points, postes, poubelles, depart, arrivee);
-            Directory.CreateDirectory(Path.GetDirectoryName(CheminEssaiLivraison));
-            EditorSceneManager.SaveScene(scene, CheminEssaiLivraison);
+            string chemin = boucle ? CheminEssaiBoucle : CheminEssaiLivraison;
+            Directory.CreateDirectory(Path.GetDirectoryName(chemin));
+            EditorSceneManager.SaveScene(scene, chemin);
             Selection.activeGameObject = mission.gameObject;
-            Debug.Log($"Carte d'essai de la livraison à protéger : {CheminEssaiLivraison}.");
+            Debug.Log($"Carte d'essai de la livraison à protéger : {chemin}.");
             return true;
         }
 
@@ -318,7 +351,7 @@ namespace Ranch.Editeur
         }
 
         // Des sapins et trois granges dans les champs, loin des routes : des repères, et de quoi slalomer si on coupe.
-        static void PlanterDecorLivraison(Vector3[] noeuds, List<Vector2Int> routes)
+        static void PlanterDecorLivraison(Vector3[] noeuds, List<Vector2Int> routes, bool boucle)
         {
             var racine = new GameObject("Champs").transform;
             var arbres = new List<GameObject>();
@@ -339,6 +372,7 @@ namespace Ranch.Editeur
             {
                 var p = new Vector3(((float)hasard.NextDouble() * 2f - 1f) * (DemiSolLivraison - 10f), 0f, ((float)hasard.NextDouble() * 2f - 1f) * (DemiSolLivraison - 10f));
                 if (DistanceAuxRoutes(p, noeuds, routes) < 14f || Vector3.Distance(p, noeuds[DepartLivraison]) < 42f || Vector3.Distance(p, noeuds[AbattoirLivraison]) < 34f) continue;
+                if (boucle && (DansLeRanchBoucle(p) || DansLaVilleBoucle(p))) continue;
                 if (pris.Exists(q => Vector3.Distance(p, q) < (pris.IndexOf(q) < 3 ? 20f : 9f))) continue;
                 pris.Add(p);
                 plantes++;

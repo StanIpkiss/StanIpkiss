@@ -1,10 +1,12 @@
 # La livraison à protéger (2026-12-27, essayée seize fois, confrontation sans rien validée)
 
-Amener ses bêtes du ranch à l'abattoir. Deux dangers : les chocs (la remorque s'abîme) et les Hill postés aux carrefours. Demandes de Benjamin, avec ses mots : `EnCours.md`, « L'essai à fabriquer ». Scripts : `Assets/Ranch/Scripts/Livraison/`.
+Amener ses bêtes du ranch à l'abattoir. Deux dangers : les chocs (la remorque s'abîme) et les Hill postés aux carrefours. Demandes de Benjamin, avec ses mots : `Archives/EnCours_2026-12-28.md`, « L'essai à fabriquer ». Scripts : `Assets/Ranch/Scripts/Livraison/`.
 
 **Écrit à neuf.** Rien de l'ancien vol (`VolDeBetes`, `VolsDesHill`) ni des patrouilles : « c'était des protos, je suis pas encore satisfait ». Ne pas s'en inspirer. Seules les briques de base servent : conduite, remorque, `HommeDeMain`, `CombattantPnj`, `Vie`.
 
-**Essayer** : Ranch > Essais > « TOUT LANCER : la livraison sans arme » (scène générée `Scenes/Essais/LivraisonProtegee.unity`). État, boutons et réglages : fenêtre « Livraison à protéger ». Journal : `Logs/Tests/livraison_protegee.txt`. La partie d'avant : `livraison_protegee_avant.txt`. Quinze essais de Benjamin le 2026-12-27 ; au 7e, la confrontation sans armes ni hommes de main : « c'est beaucoup plus sympa, j'aime bien ». La suite, en discussion (elle change selon ce qu'on a) : `EnCours.md`, « Son idée ». Les dégâts de la remorque : « vraiment pas mal, c'est beaucoup mieux ». La scène de la poubelle : « c'est sympa », « pour le proto, c'est très bien ». La confrontation : « beaucoup mieux », mais « le joueur, il n'a pas de choix que de subir ». 4e essai : la poursuite en barrages **refusée** (« je roule, mais il se passe rien »). Refaite en étau, compilée, essayée au banc (`Tools/Test/PoursuiteHill`). 5e essai : « un peu mieux, mais c'est pas encore ça », « c'est sympa », « je sais pas trop quoi changer ». Les places des Hill, refaites après ce 5e essai : **pas encore jouées**.
+**VALIDÉE le 2026-12-29** (« on peut valider cette mécanique. Après, il faudra la retravailler […] on a notre boucle »). Ses boutons d'essai sont supprimés, sauf la boucle complète et la fenêtre en direct.
+
+**Essayer** : « TOUT LANCER : la boucle complète » (la petite scène simple, `Scenes/Essais/LivraisonProtegee.unity`, n'a plus de bouton). État, boutons et réglages : fenêtre « Livraison à protéger ». Journal : `Logs/Tests/livraison_protegee.txt`. La partie d'avant : `livraison_protegee_avant.txt`. Quinze essais de Benjamin le 2026-12-27 ; au 7e, la confrontation sans armes ni hommes de main : « c'est beaucoup plus sympa, j'aime bien ». La suite, en discussion (elle change selon ce qu'on a) : `Archives/EnCours_2026-12-28.md`, « Son idée ». Les dégâts de la remorque : « vraiment pas mal, c'est beaucoup mieux ». La scène de la poubelle : « c'est sympa », « pour le proto, c'est très bien ». La confrontation : « beaucoup mieux », mais « le joueur, il n'a pas de choix que de subir ». 4e essai : la poursuite en barrages **refusée** (« je roule, mais il se passe rien »). Refaite en étau, compilée, essayée au banc (`Tools/Test/PoursuiteHill`). 5e essai : « un peu mieux, mais c'est pas encore ça », « c'est sympa », « je sais pas trop quoi changer ». Les places des Hill, refaites après ce 5e essai : **pas encore jouées**.
 
 ## Ce que le joueur vit
 
@@ -15,6 +17,94 @@ Amener ses bêtes du ranch à l'abattoir. Deux dangers : les chocs (la remorque 
 5. Leur échapper : pousser leur pick-up en visant un bout, un coup de volant dans leur portière (ils calent), renverser les hommes, ou 12 s hors de leur vue (ils suivent ses traces en attendant). Ils n'abandonnent jamais d'eux-mêmes ; ils s'arrêtent à 18 m de l'abattoir (gagné à 16).
 6. À l'abattoir : gagné, plus rien ne lui arrive. L'objectif se coche, pas de message, il continue à jouer (12e essai : « j'aimerais pas que tu me mettes le menu »).
 7. K.O. : par ses yeux, sans pouvoir bouger, ils le portent et le jettent dans la poubelle du carrefour le plus proche (clic ou Espace : passer), puis un message dit combien de bêtes ils ont prises. « Recommencer » : tout repart du ranch, chargement complet.
+
+## La boucle complète (`LivraisonBoucle`, 2026-12-28, **jouée : « c'est nickel »**)
+
+Benjamin : « j'ai un pâturage, je peux négocier avec un commerçant, ensuite je dois aller déposer les bêtes à l'abattoir ».
+
+**Essayer** : Ranch > Essais > « TOUT LANCER : la boucle complète (pâturage, Sam, abattoir) ». Scène générée à part, `Scenes/Essais/BoucleLivraison.unity` (`Editor/Outils/SceneEssaiBoucle.cs`, `VersionBoucle`) : l'essai rapide de la livraison reste intact. Même journal, avec une ligne « ÉTAPE » à chaque étape (l'heure, l'argent).
+
+1. À pied devant son pâturage (8 places, 8 bêtes dont 2 veaux et 1 trop légère), une arme, un homme de main, 1 500 $, 10 h. Le pick-up et la remorque de 4 places sont devant la barrière.
+2. Il va en ville négocier avec Sam (« Il te teste », sans premier service à rendre). Remorque vide : aucun Hill.
+3. Il revient, charge ses bêtes au lasso. Au volant avec au moins une bête, la livraison commence : les Hill se placent.
+4. À 42 m du ranch (`rayonRanch`), ils ne lui font rien et il peut encore charger. Plus loin, la remorque est fermée jusqu'à la ville.
+5. En ville : gagné. Les Hill font demi-tour et s'en vont. Il décharge au quai de l'abattoir, puis Sam le paye.
+6. Revenu au ranch, tout recommence ; ses hommes descendent et reprennent leurs tâches. Un salarié tué est perdu pour de bon.
+
+- **K.O. = la livraison est finie** (décidé le 2026-12-29 : « on ne peut pas la recommencer. Il faudrait qu'on renégocie avec le commerçant » ; il était reparti avec 3 bêtes sur 4 sans comprendre).
+  - Les bêtes prises sont perdues, jamais toutes ; les autres reviennent au pâturage, la remorque est vide.
+  - La vente est annulée (`NegociationCommercant.PerdueEnRoute`), dit sur l'écran « Livraison perdue », puis objectif « Renégocier avec Sam Miller » (sauvé).
+  - **La fidélité ne bouge pas** (2026-12-29 : « si on meurt, la fidélité, elle bouge pas […] la perte de bêtes, elle est déjà suffisante »).
+  - Sous contrat, le contrat continue, cette livraison est manquée ; une mise en jeu reste au commerçant (choix de Claude).
+- **Les Hill s'en vont** (premier essai : « ils restent et ne bougent plus » ; confirmé au journal du 28/12), aussi dans la livraison simple. `GuetHill.Renoncer` : 0,5 à 3 s, demi-tour, et ils roulent vers le carrefour le plus loin de lui (`CarteLivraison.AuLoin`) ; à pied, ils remontent d'abord ; sans conducteur, le survivant part à pied. `RetirerLesHillPasVus` les enlève à 40 m au moins, hors de sa vue (au volant, dans son dos, 120 m : les rétroviseurs). Un pick-up sans personne pour conduire reste là jusque-là. Banc : `banc.exe tournee partir 150`, 598 pick-up sur 600 à plus de 120 m en une minute, médiane 14 s.
+- Piège : un groupe figé ne met plus à jour `GuetHill.Distance` ; mesurer soi-même la distance avant de le retirer.
+- **L'homme de main reste assis** au ranch (`ResteAssis`), pour ne pas gêner. En ville, il descend maintenant (ci-dessous).
+- **Ses hommes le protègent à pied** (demandé le 2026-12-29 : « faut vraiment que le joueur, il sente […] ils le sécurisent », « rester autour, comme des agents de sécurité, comme une escorte » ; `GardeDuCorps`).
+  - Hors de chez lui, il descend : ils descendent tous, celui à côté de lui et ceux des voitures (garées à moins de 70 m). Il remonte : eux aussi.
+  - **REFUSÉ au 1er essai** : des places qui tournent avec lui (« ils courent dans tous les sens, je croyais que c'était un bug »).
+  - Refait, validé le 2026-12-29 (« c'est mieux […] on va rester sur ça ») : chacun garde le même côté de lui ; ils avancent ensemble, à son allure, et s'arrêtent ensemble, dos à lui.
+  - Il fait quelques pas ou se retourne : personne ne bouge. Pas la place : à la file derrière lui.
+  - Choix de Claude : personne droit devant lui, ni derrière la remorque ; il entre quelque part, ils attendent dehors, hors du passage de la porte.
+  - Des Hill arrivent : ils se battent comme avant, puis reprennent la garde.
+- **Repris tels quels** : `ConstruirePaturageFumier`, la boutique de Sam, `ConstruireAbattoir` (le supermarché y est devenu facultatif). Construits autour de zéro, puis décalés (`ConstruireAilleurs`). En plus : sa maison, pour dormir (la boutique ferme le soir).
+- **Ses hommes en voiture** : « Composer sa livraison », juste en dessous.
+- **Pas là** : le supermarché, la livraison des Hill chez Sam, la sauvegarde [F5].
+- L'arme est dans son sac : à pied, il la choisit lui-même s'il tenait le lasso en montant.
+- **Sauter une étape** (fenêtre « Livraison à protéger ») : « J'AI DÉJÀ LA COMMANDE (4 bêtes) », « MES BÊTES DANS LA REMORQUE », « ALLER JUSTE AVANT L'ABATTOIR ». « RECOMMENCER AU RANCH », avec ou sans arme.
+
+### Composer sa livraison (2026-12-28, **joué, « c’est beaucoup mieux »**)
+
+Benjamin : « avant qu'il livre, il peut gérer sa livraison comme il veut. Par exemple, mettre une voiture devant, une voiture derrière, ou alors qu'une voiture devant » ; « il faudra des voitures » ; « ce qu'on peut faire, c'est déjà gérer ces hommes ».
+
+- **Pour l'essai** : trois boutons oui / non dans la fenêtre « Livraison à protéger » : une voiture devant, un homme à côté de lui, une voiture derrière (`LivraisonProtegee.Composer`). Au ranch, tout de suite ; pendant une livraison, pour la prochaine. Retenu d'un lancement à l'autre.
+- **Dans le jeu : sur le PC du ranch**, section suivante. Pas décidé : d'où viennent les voitures, ce qu'elles coûtent.
+- **Au ranch**, elles attendent garées au bord de la route, à la sortie (`CarteLivraison.PlaceDAttente`). Celle de devant part dès qu'il roule vers la sortie, celle de derrière quand sa remorque est passée.
+- **Celle de derrière restait en arrière** (2026-12-28, « il y a une confrontation […] elle est toujours bloquée à l'arrière » ; à voir en jeu). Simulé : le Hill percuté calait contre son capot, elle restait derrière lui à 2 km/h, à 100 m de John en 5 s. Corrigé (`PiloteTraqueHill`) : il ne l'arrête plus (`VientDePercuter`), en retard elle a le moteur de celle de devant (`Presse`), et quand John roule elle ne se retourne pas contre un Hill derrière elle. Banc (`tournee entier`, quatre réglages), à plus de 30 m de sa place : 9 à 17 % du temps avant, 3 à 7 % après ; elle revient en 5 à 6 s.
+- **Au retour, elle ne faisait pas le trajet** : en repartant de chez Sam, elle reprenait les traces de l'aller, vers l'abattoir ; à plus de 150 m, `EntretenirLEscorte` l'enlevait et en posait une neuve au ranch. Corrigé : en ville, ses traces s'effacent quand il s'arrête ; elle n'est plus remplacée tant qu'il n'est pas rentré. Banc : `SAM=1 banc.exe tournee retour`.
+- **Perdue quand même** (`VoitureDEscorte.Rattraper`, choix de Claude) : à plus de 180 m, 4 s, sans un Hill à 70 m et sans qu'il la voie, elle reprend la route derrière lui, hors de sa vue. Jamais pendant un combat.
+- **Ses hommes dépendent de lui** (« s'il s'éloigne trop de ses hommes de main, il y a plus de chances qu'il meure » ; à voir en jeu) : les Hill les touchent normalement (× 1 ; 0,7 était trop facile) à moins de 30 m de John, plus (× 1,8) à partir de 80 m (`LivraisonProtegee.Risque` ; `risqueACoteDeToi`, `risqueLoinDeToi`, `distancesHommes`). Les chiffres : choix de Claude. Au journal : « est tombé, à X m de John ».
+- **En ville** (2026-12-28, « il faudrait qu'ils m'accompagnent à l'abattoir et pas qu'ils partent ») : elles restent avec lui (`VoitureDEscorte.Accompagner`). Elles le suivent dans la rue, se garent sur le bas-côté en face du quai pendant qu'il décharge, font demi-tour derrière lui et rentrent avec lui, celle de devant repassant devant. Au ranch (`SeRanger`), elles se remettent à leur place pour la prochaine ; une voiture à qui il manque un homme y est remplacée, gratuitement, dès qu'il ne la voit plus (`EntretenirLEscorte`). Se garer en face, rentrer avec lui et le remplacement gratuit : choix de Claude.
+- **Le retour en désordre** (essai du 2026-12-29 : « la voiture arrière bloque celle de devant », « elle n'arrive pas du tout au ranch » ; corrigé, à voir en jeu) :
+  - **Demandé : « que la voiture arrière laisse passer la voiture avant pour aller à son poste »** : elle serre à droite et ralentit (`PiloteTraqueHill.Ceder`).
+  - En ville, celle de devant repart la première ; l'autre attend qu'elle soit passée, 5 s au plus.
+  - Celle de devant freinait à 42 km/h aux carrefours, même tout droit (`dansLAxe`) ; à l'arrêt, elle se croyait coincée et reculait.
+  - John rentré, une voiture en retard rentre seule par les routes (`RentrerSeule`) ; après 40 s, une neuve est remise à sa place sans qu'il la voie.
+- Banc : `banc.exe tournee retour` (ajouter `log` pour chaque seconde), quatre trajets de retour : garées en face du quai, demi-tour en 4 à 6 s, devant John 78 à 86 % du retour, droites à leur place au ranch. Il ne simule ni les bâtiments ni l'arrivée exacte de John chez lui.
+
+### Préparer sa livraison au PC (`PageLivraison`, 2026-12-28 ; 7e version, d'après la maquette **VALIDÉE en jeu** : « c'est beaucoup mieux comme ça »)
+
+Benjamin : « une fois qu'il a mis les bêtes, il faut qu'il aille dans son PC » ; « l'idée, c'est qu'on puisse organiser la livraison, c'est-à-dire comment on gère nos hommes de main, c'est ça le plus important » ; « stylé, clair, compréhensible, pas avec des boutons partout ».
+
+- **Où** : troisième onglet « Livraison » du PC, seulement dans la boucle complète (`PageLivraison.Disponible`). Des bêtes dans la remorque : le PC s'ouvre dessus.
+- **REFUSÉ, ne pas y revenir** : la route vue de dessus ; le convoi de côté avec des sièges en bulles et une petite croix ; deux étapes « Véhicules » puis « Hommes », la remorque et les bêtes dans la vue (« ça, on s'en fiche ») ; des cases vides à deviner pour armer (« on comprend pas du tout comment on les arme », « il n'y a rien qui nous dit ») ; tout afficher en même temps ; un titre et des phrases d'explication (« le joueur, à force, il connaîtra le jeu ») ; « Donner une arme » en toutes lettres (« il faut que tu fasses des icônes, faire un plus ») ; à l'inverse, des « + » et des images sans aucun mot (« on comprend rien du tout »).
+- **CE QU'IL VEUT, ses mots** : « d'abord, il faut choisir des véhicules » (devant ou derrière) ; « on rentre dans la voiture et on a les sièges […] on peut cliquer sur les sièges » ; « quand on choisit un conducteur, on peut choisir ses armes » ; « un truc très épuré, très simple, très intuitif ». Sa maquette : « j'aime beaucoup », mais « la voiture au centre, elle est un peu trop à gauche ».
+- **1. Les voitures** : les trois pick-up dehors, devant le ranch, le vrai ; la sienne au milieu de l'image, les deux autres au même écart, tournées pareil (`SceneConvoi.Aligner`, calculé sur l'image). Clic sur celle de devant ou de derrière, ou sur le « + » d'une place vide : une barre en bas montre le garage en images (celle de l'autre place n'y est pas), « Retirer ». La coche verte valide : on entre dedans. La sienne ne se change pas : on entre tout de suite.
+- **2. Les hommes** : la caméra glisse jusque devant le pare-brise. Vitre, boîte à gants, levier et tableau de bord sont cachés ; le volant reste, il dit où est le conducteur. Une bulle « quelqu'un + » sur chaque siège vide ; clic : tous ses hommes, en photo, les libres d'abord. Déjà assis : grisé, pas cliquable, sa voiture en petit sur la photo (« qu'on comprenne qu'on ne peut pas le prendre », 2026-12-29 ; à revoir en jeu).
+- **3. Ses armes** : une bulle à côté de chaque tête montre ce qu'il porte ; une arme grisée et un « + », il n'a rien ; lui aussi a la sienne, et tient son pistolet. La barre des armes (« les armes, j'aime bien ») s'ouvre dès qu'il est assis, ou d'un clic sur lui ou sur sa bulle. Un clic, il l'a ; un autre, il la rend. « OK » : retour aux voitures. Au volant, seulement ce qui se tient d'une main (`EquipeLivraison.PeutPorter`) : les fusils ne sont pas proposés, et il laisse le sien s'il passe au volant. Personne ne change de siège tout seul pendant la préparation.
+- **4. « C'est prêt »** (ou « Fermer », ou Échap) : une voiture sans conducteur, le PC demande s'il faut en ajouter un. Oui : on entre, le siège du conducteur est choisi. Non : elle reste au ranch, avec son passager.
+- **1er essai en jeu** : « on avance, mais c'est pas ça » ; « j'ai aucun feedback de pouvoir cliquer », « aucune indication de est-ce que mon joueur il est armé », « quand on clique sur les véhicules, il faut des feedbacks ». Corrigé, **à revoir** : une plaque sous chaque voiture (qui est dedans) et chaque homme (ce qu'il porte), avec un bouton, vert s'il manque quelque chose (« Choisir une arme »), beige sinon (« Changer ») ; la sienne dit « Toi », « Armé » ou « Sans arme » et ne se clique pas. Souris dessus : la voiture grossit, l'homme se penche et regarde. Clic : la voiture rebondit, la caméra s'en approche ; une voiture choisie tombe sur ses roues.
+- **2e essai en jeu** : « on comprend rien » ; les « + » de la plaque ne faisaient pas ce qu'ils montraient ; « il faut choisir entre soit on sélectionne le véhicule, soit on choisit les employés » ; « changer, ça veut dire quoi, changer ? ». Refait en deux écrans, **refusé** : le premier ne parle que des voitures (« Changer de voiture », « Choisir une voiture » ; la sienne ne se clique pas) ; « Choisir les hommes », en bas à droite, mène au deuxième, qui ne parle que des hommes (leurs visages, « Choisir les hommes », « Hommes et armes ») : un clic, on entre. Règle : chaque bouton dit en toutes lettres ce qu'il fait, et rien dans une plaque ne ressemble à un bouton sans en être un.
+- **3e retour** : « quand on a sélectionné la voiture, il faut qu'il y ait un bouton et qu'on comprenne qu'on peut ajouter des personnes dans le véhicule. Et après, les armer. C'est tout. Je te demande pas plus compliqué. » Refait, **à revoir** : un seul écran, la voiture, puis « Ajouter des hommes », puis leurs armes.
+- **4e retour** : « Ok, c'est mieux », « les armes, j'aime bien », mais « les phrases, je suis pas fan […] c'est pas intuitif, il faudrait plus de symboles » ; pas fan « du petit rectangle de son nom avec choisir une arme » ; « il me dit que je suis armé, on voit rien » ; « quand on survole un homme de main, j'aimerais que ça soit surligné ». Refait, **à revoir** : des bulles avec un symbole et un « + » à la place des plaques et des phrases ; contour lumineux sous la souris (une deuxième caméra ne dessine que lui, `Resources/Interface/Lisere.shader` en trace le bord), sur les voitures aussi : choix de Claude.
+- **5e retour** : « c'est pas mal » ; le trait au survol « beaucoup trop épais », il le veut blanc, fin, discret ; un passager « va direct au siège conducteur, ça, j'ai pas envie » (choix de Claude, retiré) ; pas de fusil d'assaut au volant ; prévenir quand il manque un conducteur, « c'est le joueur qui décide ». Fait, **validé** : « c'est beaucoup mieux comme ça maintenant ». Compétences des hommes : proposées, **REFUSÉES** (« non, ne mets pas les compétences »). **Pour plus tard** : « quand il y aura plein de véhicules, faudra les catégoriser » (le choix du garage) ; rien à faire tant qu'il n'y a que quatre pick-up.
+- **Dans Unity** : des copies sans scripts (`CopieVisuelle`), là seulement quand la page est ouverte ; ses vrais véhicules sont cachés pendant ce temps. Le tableau de bord est découpé dans une copie du maillage : le FBX du pick-up doit rester en « Read/Write » (`isReadable: 1`), sinon il cache les genoux. Les hommes sont assis par code (`PoseHomme`), réglés sous Blender : mains au volant ou sur les cuisses, arme longue en travers, Uzi ou pistolet canon en l'air ; ce qu'il ne tient pas est posé entre les sièges.
+- **Refusés avant** : 4e version (tout à la fois), 5e (« + » et images sans mots), 6e (panneau à onglets : « on n'arrive pas à comprendre qu'on peut cliquer sur les voitures »), les « grands plus » « Ajouter un conducteur », cliquer seulement sur les hommes, cercles au sol, contours lumineux, hommes debout à côté des voitures.
+- **Les armes** (`ArmoireLivraison`, fichier `Assets/Ranch/Resources/ArmoireLivraison.asset`) : les modèles du pack « Low Poly Weapons VOL.1 » : AK-74, M4, fusil à pompe, sniper, Uzi, pistolet, grenade, fumigène. **PROTO** : elles se voient et se retiennent, mais seul le pistolet tire en livraison (`Homme.arme`). **Autant de pistolets que d'hommes** (2026-12-29 : « ajouter des pistolets à qui je veux » ; la limite de 3, choix de Claude, est retirée). Rien ne le dit sur la page. Pas de gilet ni de trousse : aucun modèle.
+- **Le garage** (`EquipeLivraison.Garage`) : « il aura des voitures différentes, il pourra choisir la voiture qu'il veut ». Le jeu n'a qu'un modèle qui roule : le même pick-up en bleu, rouge, blanc et noir (`PeintureVoiture`). Celle qu'il choisit est celle qui part avec lui. D'autres modèles : à ajouter là (il leur faut des roues qui tournent et un volant pour asseoir les hommes). « Pour ce qui est des véhicules, on verra ça plus tard ».
+- **« C'est prêt » : « un petit écran noir où ensuite il réapparaît dans sa voiture »** (2026-12-29 : « c'est rapide et qu'on comprenne » ; `MonterPourPartir` ; codé, pas vu en jeu).
+- **« C'est prêt »** ferme le PC. L'équipe s'applique à la fermeture (`LivraisonBoucle.AppliquerLEquipe`), seulement si elle a changé ; retenue d'un lancement à l'autre (`EquipeLivraison`, PlayerPrefs `livraison_equipe_3`).
+- **Sans pistolet**, un homme conduit ou accompagne mais ne tire pas et reste assis pendant un combat.
+- **Choix de Claude, à confirmer** : pistolets et 4 pick-up donnés d'office ; changer l'équipe redonne leur vie pleine aux hommes.
+- **CE SONT LES VRAIS SALARIÉS** (2026-12-28, codé, compile, pas vu en jeu) : pas d'hommes de main à part (« ils peuvent tout faire, quand le joueur aura plein de personnel, il pourra décider qui fait le transport »). La liste suit `Employe.Tous` (`EquipeLivraison.Synchroniser` : embauché, renvoyé, démissionnaire). Dans la voiture et sur la photo, un corps qui sait se battre, habillé exactement comme lui (`ApparencePnj.Comme`).
+  - **Tué : « perdu pour de bon, c'est intéressant ! »** (`Employe.Mourir`, annonce « X est mort ») : plus de remplaçant gratuit, sa place reste vide ; sauvé (`EmployeSauve.mort`), il ne revient pas au chargement. Son pistolet, lui, est rendu.
+  - **« C'est prêt » : tous dans la voiture, tout de suite** (2026-12-29 : « direct dans la voiture et que les tâches, elles soient abandonnées », « il faut que ça soit rapide » ; à revoir en jeu). Ils lâchent ce qu'ils font (`Employe.PartirEnLivraison`) ; au retour, ils reprennent leurs tâches. **REFUSÉ** : finir, puis venir à pied (« j'attends, c'est pas du tout agréable en jeu »).
+  - **« S'il meurt, les tâches, du coup, elles sont disponibles »** : tant qu'il vit, elles restent à lui ; mort, elles sont libres (« Ses tâches sont libres ») et se donnent à un autre au PC.
+  - **Un remplaçant garde la tâche** (décidé le 2026-12-29 : « on fait le A alors, c'est plus simple » ; codé, pas vu en jeu). Celui qui rentre n'a plus cette tâche ; personne ne l'a remplacé : il la reprend.
+  - **Partir avec ses hommes, sans bêtes** (demandé le 2026-12-29 : « que le joueur il puisse décider avec qui il part, pour qu'on sente la puissance » ; codé, pas vu en jeu). « C'est prêt », il prend la route : ils le suivent où il va et rentrent avec lui (`AvecSesHommes`, `VoitureDEscorte.balade`).
+  - Sans bêtes, aucun Hill sur les routes. Sans « C'est prêt », il part seul : celui à côté de lui reste à son travail (choix de Claude).
+  - Une bête dans la remorque les fait monter aussi (choix de Claude) ; au retour, ils descendent et reprennent leurs tâches ; la même équipe repart la fois d'après.
+  - À voir avec lui : un salarié pas payé part quand même ; les places sont vides la première fois. Plus de 7 salariés libres : une flèche montre les suivants ; aucun : « Aucun salarié ».
+  - **Dans l'essai** : cinq salariés déjà embauchés (Cole, Wyatt, Hank, Jesse, Travis), trois à recruter devant chez Sam (Boone, Clint, Mason). Rien n'est sauvé d'un Play à l'autre : les morts y reviennent. Plus tard : acheter armes et véhicules.
 
 ## Livrer avec une arme (joué une fois, au 8e essai : « les armes, c'est sympa » ; corrigé depuis, **à réessayer**)
 
@@ -69,6 +159,17 @@ Piège trouvé au banc : l'homme s'arrêtait 30 cm avant le bout de son pas de c
 
 `PoursuiteHill`, `banc.exe tournee entier 100 humain arme` : environ 2 balles reçues par poursuite (50 de vie), 11 % de K.O. par ces balles seules. La conduite des Hill n'a pas changé.
 
+## Les Hill à pied voient clair (`TireurHill`, 2026-12-28, **à voir en jeu**)
+
+Benjamin : « le clan, ils me tiraient pas dessus […] ils allaient vers les hommes de main […] alors que j'étais juste à côté » ; « qu'on sente qu'ils sont intelligents, que s'ils me voient, ils me tirent dessus, qu'ils se mettent à couvert » ; « c'est très important ». Cause : la cible était tirée au sort entre John et ses hommes, et ne changeait qu'au retour à l'abri. (Au journal : deux balles seulement avaient touché John.)
+
+- **Qui viser** (`Note`) : John vu passe avant ses hommes, revu trois fois par seconde. De plus de 12 m, pas plus de `Tireurs` sur lui ; les autres prennent ses hommes. Celui qui vient de le toucher compte plus. Le passager assis : John d'abord aussi.
+- **Surpris** : John apparaît à moins de 25 m et il le voit : 0,35 à 0,6 s pour réagir, puis il file à un abri à côté, ou il tire ; à moins de 9 m, il tire même en courant s'abriter.
+- **Face à sa cible** (2026-12-28, « il tirait dans son dos » ; à voir en jeu) : arrivé en courant, il restait en mode course et ne se tournait plus. À l'arrêt il se tourne toujours (`CorpsPnj.EnVisant`) ; il ne lève le bras qu'à moins de 55°, ne tire qu'à moins de 30° (`ArmePnj.DeFace`).
+- **À couvert** : derrière n'importe quelle voiture arrêtée (aussi celles de John, s'il n'est pas dedans), caché de tous ceux qui peuvent tirer sur lui, accroupi (`AccroupiPnj`).
+- Choix de Claude : John à pied à moins de 14 m quand ils descendent, premiers tirs après 1,2 s au lieu de 2,5.
+- Le journal note chaque changement de cible (« vise John, à 8 m »).
+
 ## Un homme de main (`HommeDeJohn`, **VALIDÉ au 17e** : « incroyable, t'as géré »)
 
 « qu'on attaque avec les hommes de main avec nous et qui nous aident », « qu'on ressente la différence ». Ranch > Essais > « TOUT LANCER : la livraison avec un homme de main ». Un seul, armé, à la place passager.
@@ -94,7 +195,8 @@ Banc (`NERVEUX=1 VAGUE=20 banc.exe tournee entier 120 humain arme`, sans compter
 - **Le sang se voit du volant** (« on ne voit rien ») : à chaque balle, une secousse, une giclée rouge (`EffetCoup.Sang`) et une étape de `TacheDeSang`, du côté gauche : le bras, puis la poitrine, puis ventre, cuisse, tempe et mains. Réglé sur des rendus Blender pris à la place des yeux de John ; l'os « Chest » de ce squelette est au nombril, ne pas s'en servir comme poitrine. Blessé gravement : Dans le pick-up il y reste, même si John descend ; à pied il se cache, moins vite, et remonte avec John. Sa vie ne remonte plus du tout (« c'est pas ouf que sa vie, elle se régénère au bout de 3 balles ») : la balle suivante le tue. Les Hill visent plutôt John (`LivraisonProtegee.Delaisse`), sans l'oublier. Bouton « MON HOMME EST GRAVEMENT BLESSÉ ».
 - Pas gardé : aller le chercher blessé hors du pick-up (idée de Claude) : Benjamin reste au volant, « j'ai jamais eu l'occasion de sortir de la voiture ».
 - Ni les balles de John ni son pick-up ne lui font du mal (`HommeDeMain.AvecJohn`).
-- Toujours le même visage (`ApparencePnj.Habiller`), mais des habits du même catalogue que les Hill : le reconnaître peut être un problème.
+- Toujours le même visage (`ApparencePnj.Habiller`), en habits ordinaires ; les Hill, eux, portent leur tenue de clan (juste en dessous).
+- **Le look des Hill** (2026-12-28, « je les reconnais pas du tout » ; à voir en jeu) : ils étaient habillés au hasard, comme n'importe qui. Maintenant, les vrais Hill de la ville (24 fiches, 4 tenues de `Clans.fbx`), tirés au sort à chaque livraison, deux tenues différentes par voiture (`LivraisonProtegee.EnHill`). La liste : `ReglagesLivraison.visagesHill`, remplie toute seule à la compilation si elle est vide.
 - **Pas décidé** : combien, ce qu'ils coûtent, comment on les choisit. Dans une autre voiture : « Une escorte », juste en dessous.
 
 **Pas vu dans Unity** : la pose du passager est dessinée dans Blender avec les vrais modèles ; le reste est compilé et calculé au banc.
@@ -117,17 +219,30 @@ Banc (`JOHN=direct SURVIT=1 NERVEUX=0|1|2 ESCORTE=0|1|2 banc.exe tournee entier 
 
 Trop ou pas assez : `AutreGroupe`, `GroupesEnsemble`, `QuiRoulent`.
 
+**Arrêté, il se bat contre ceux qui sont là** (2026-12-28, « quand on se combat arrêté, y a plein de Hill qui viennent spawn ? » ; à voir en jeu). Journal : aucun n'apparaît, mais 4 pick-up de plus arrivaient en 23 s, K.O. `LivraisonProtegee.CombatArrete` (arrêté ou à pied depuis 1,5 s, déjà poursuivi) : plus aucun groupe appelé ; celui qui venait, ou qui roule à moins de 250 m, s'en va ; ceux qui roulent n'accourent plus aux coups de feu, ils doivent le voir. Il reprend la route : le suivant peut venir 6 ou 12 s après. 
+
+**« C'est plus facile qu'avant […] trop facile »** (2026-12-28 ; à voir en jeu). Journal, par livraison : 26 balles des Hill avant, 10 après ; 8 touchaient, 2 ou 3 après. Causes : plus personne n'était appelé à l'arrêt, et ses hommes près de lui étaient moins touchés. Maintenant, avec des hommes :
+- à l'arrêt, UN pick-up vient en renfort, un seul par arrêt (son idée : « 1 voiture qui est appelée, c'est tout ») : celui qui venait déjà, sinon le mieux placé après 6 ou 12 s (`LivraisonProtegee.Renfort`) ;
+- ils visent 20 % mieux, premiers tirs après 1,5 s au lieu de 2,5, ils contournent après 3 s au lieu de 5 (`ReglagesLivraison.Precision`, `PremiersTirs`, `Patience`) ;
+- ses hommes près de lui : touchés normalement (`risqueACoteDeToi` 1, avant 0,7) ; loin : toujours 1,8.
+Seul, rien ne change.
+
 ## Une escorte (`VoitureDEscorte`, 2026-12-27, **VALIDÉE** : « c'est pas mal », puis « yes c'est nickel »)
 
-« un homme de main qui est en voiture […] genre qui nous suit, tout qui nous protège […] ou alors devant, je sais pas trop […] je sais pas combien on pourra se faire escorter […] donc, faut qu'on teste. » Une ou deux voitures, derrière ; John est seul dans son pick-up, armé. Devant : pas codé. Choix retenu : `LivraisonProtegee.EscorteVoulue`.
+« un homme de main qui est en voiture […] genre qui nous suit, tout qui nous protège […] ou alors devant, je sais pas trop […] je sais pas combien on pourra se faire escorter […] donc, faut qu'on teste. » Une ou deux voitures ; John est seul dans son pick-up, armé. Choix retenu : `LivraisonProtegee.EscorteVoulue`, `DevantVoulu` (dans la boucle complète, c'est l'équipe du PC qui les écrit).
 
 - **Elle suit** la remorque à 9 m (la deuxième 8 m plus loin), par les traces de John. Même conducteur que les Hill (`PiloteTraqueHill.Escorter`), à la même vitesse maximale. Le passager tire à droite (`TirPassager`).
+- **Elle protège la remorque d'abord** (2026-12-28, « ils font attention à que la cargaison, elle est pas touchée […] c'est ça, à la base, on a des hommes de main pour être protégé de ça » ; à voir en jeu) : un Hill vise la remorque, la voiture de derrière va sur lui avant tout autre, même pendant son repos ; percuté, il cale. Les tireurs (escorte et homme de main) le visent d'abord ; une balle touche quelqu'un dedans, il abandonne. Deux voitures : celle de devant garde sa place. Au journal : « LA REMORQUE EST PROTÉGÉE ».
 - **Elle percute** : un Hill à moins de 40 m de John, d'abord celui qui lui barre la route (`Repartir`, un Hill par voiture) ; choc au-dessus de 9 km/h, il cale (`Carambolages.LEscorte`). Puis 4 s de repos derrière John.
-- **John arrêté, des Hill autour** : les deux descendent et se battent. Il repart, ou plus personne : ils remontent et le rattrapent.
+- **Ils ne descendent que quand John descend** (2026-12-28, « ils descendent que quand je descends » ; à voir en jeu) : au volant, même arrêté, ils restent assis et le tireur tire par sa fenêtre. À pied avec des Hill autour : les deux descendent et se battent. John se remet au volant, ou plus personne depuis 1 s : ils remontent.
 - Conducteur mort au volant : la voiture est perdue pour cette livraison, l'autre descend. Mort à pied : l'autre prend le volant.
 - John la pousse sans rien sentir. Peinte en bleu à l'exécution : tous les pick-up du jeu sont du même vert.
 - Les Hill sont les mêmes qu'avec un homme de main (`nerveux`, huit pick-up).
-- Pas pour eux : la blessure grave, la vie à l'écran. Morts à la quatrième balle.
+- Pas pour eux : la blessure grave. Morts à la quatrième balle.
+- **Une voiture DEVANT** (`PiloteDevant`, 2026-12-28, **joué : « c’est beaucoup mieux »**). Elle roule à une quinzaine de mètres devant John, par le plus court chemin vers l'abattoir. Elle ne sait pas où il va tourner : avant un carrefour elle se rapproche ; il file, elle va tout droit ; il ralentit, elle s'attend à tourner ; dès que son capot braque, elle prend sa rue (`CarteLivraison.OuIlTourne`). Deux chemins qui se valent : elle parie sur le tout droit. Trompée quand même, elle fait demi-tour au frein à main, le rattrape et repasse devant, jamais juste avant un virage. Un Hill entre elle et lui : elle freine devant, si elle est seule ; avec une autre voiture derrière, elle garde sa place.
+- **Son essai du 28/12** : « ça va pas du tout […] la voiture de devant, elle était rarement devant ». Journal : elle démarrait 2 s avant qu'il passe le premier carrefour à 51 km/h ; elle quittait sa place pour percuter ; ses hommes attendaient qu'il soit au volant pour remonter ; le nez dans une haie, elle y restait. Les quatre sont corrigés (**à voir en jeu**). Le journal dit maintenant ce qu'elle fait et la part du temps où elle est devant.
+
+Banc à ses vitesses (`SURVIT=1 DEVANT=1 NERVEUX=2 ESCORTE=2 JOHN=direct VJOHN=53 VTOURNE=27 TRAJET=0,1,2,6,10,11,15,17`), 40 livraisons, part du temps passée devant John quand il roule : 83 % sur son trajet, 80 à 89 % sur trois autres. Seule, au hasard des routes : 75 %. Le banc ne simule ni les hommes à pied, ni la remontée exacte.
 
 Banc (`NERVEUX=1 VAGUE=20 ESCORTE=0|1|2 banc.exe tournee entier 300 humain arme`), sans leurs tirs ni leurs hommes à pied, qu'il ne simule pas :
 
@@ -241,9 +356,10 @@ Refait le 2026-12-27 après le premier essai de Benjamin : « il faudrait que la
 - Un seul pourcentage, son état : **de 100 % (intacte) à 0**, il baisse. Benjamin, 2e essai : « mettre la remorque à 100 % et quand on prend des dégâts, on réduit, pour qu'on comprenne mieux ». **Les bêtes ne perdent jamais de santé** : une bête qui en perd crie et clignote (`Detresse`), c'était la cause des cris.
 - **Les chocs, rien d'autre** (14e essai : « il faut que tu enlèves les dégâts quand on va sur l'herbe […] c'est pas ça qui compte, c'est les chocs qui va dans la remorque ») :
   - un choc de son pick-up (mur, haie, Hill) : 2 % par m/s perdu au-delà de 10 km/h (un mur à 50 km/h : 22 % ; le barrage à 70 : 29 %) ;
-  - un coup des Hill dans la remorque : 5 % à 30 km/h, rien sous 10 km/h (ils ne le font plus exprès) ; un coup d'épaule dans la cabine ne lui coûte rien.
+  - un Hill fonce exprès dans la remorque : 8 % à 30 km/h, 4 % au moins, 12 % au plus (`degatsBelier`) ;
+  - un contact sans le vouloir : 5 % à 30 km/h, rien sous 10 km/h ; un coup d'épaule dans la cabine ne lui coûte rien.
 - N'abîment jamais : l'herbe, les champs, les virages, freiner. Codé puis retiré : ne pas les remettre.
-- À quoi ils servent : **validé, pas encore codé** : l'abattoir dit que le client n'est pas trop satisfait des bêtes, et paie moins selon l'état du transport. Le calcul, et ce qui se passe à 0 % : à voir avec Benjamin.
+- **La paie** (2026-12-28, « plus on met des dégâts, on gagne moins de sous à la vente » ; à voir en jeu) : l'état de la remorque à l'arrivée reste sur les bêtes livrées (`Bovin.AbimeTransport`) ; plusieurs trajets : la moyenne. **Le commerçant le dit en donnant les sous** (« plutôt le commerçant ») : « Désolé, mais les bêtes ont pris des coups sur la route. Je te retire 120 $. » Barème validé (« niquel ») : 95 % et plus, rien ; sinon la moitié de ce qui manque (80 % : −10 % ; 50 % : −25 % ; 0 % : −50 %). **Jamais à perte à cause du transport** (« il peut perdre des sous, mais il faut faire attention qu'il soit pas à perte ») : il paye au moins le prix d'achat du veau (300 $ vache, 500 $ taureau) + 100 $ par bête (chiffre de Claude). Réglages sur le commerçant (`transportSansPerte`, `transportRetenue`, `transportGainMini`).
 
 ## La confrontation (refaite après le 2e essai)
 
@@ -260,7 +376,7 @@ Ses mots : « ils ne peuvent pas me faire descendre de la voiture » ; « j'ai p
 - **Pas de renfort** : enlevé après le 6e essai. Le groupe qui l'avait vu appelait l'autre, à 206 m : « j'ai pas compris pourquoi je me suis fait repérer par une autre voiture », « elle était hyper loin ». C'était une idée de Claude, pas la sienne.
 - **Se défendre** : leur rentrer dedans, à plus de 15 km/h de côté ou 30 de face : ils calent 2,5 s, fument, et on peut les pousser. C'est le volant du joueur qui dit qui a tapé.
 - **Pousser** (6e essai : « quand je pousse la voiture, faudrait que je sente que je puisse quand même gérer », « je suis bloqué par la voiture et je peux plus rien faire ») : le nez contre leur pick-up, en accélérant, il cède toujours, jusqu'à 9 km/h (12 sans conducteur). Au milieu, il recule tout droit : ça ne sort pas de là. Vers un bout, il tourne et le passage s'ouvre. Ses pneus fument, la cabine vibre. Écarté du passage, il lui faut 2 s pour repartir (`repitEcarte`) : au banc, sans ça, il rebloquait John en une seconde. Avant, il freinait quatre fois plus fort que le moteur de John ne pousse.
-- Jamais la remorque exprès (3e essai : « le clan, il fonce tout le temps dans sa remorque »).
+- **Le bélier dans la remorque** (2026-12-28, « il faudrait qu'ils puissent vouloir foncer dans le fourgon, pour faire perdre des dégâts » ; à voir en jeu) : celui de derrière prend son élan et tape l'arrière ; celui de côté se met à hauteur de la remorque et se rabat dedans ; celui qui barre, une fois, en remontant. Seulement quand John roule à plus de 14 km/h. Pas sans arrêt (3e essai : « il fonce tout le temps dans sa remorque ») : 9 à 15 s de repos par pick-up (`reposBelier`), 5 s entre deux Hill. `PiloteTraqueHill.Belier` ; le reste du temps, ils l'évitent (`SansToucher`).
 - À pied : deux hommes au plus frappent en même temps (`hommesEnsemble`), les autres attendent autour.
 
 Pourquoi les barrages étaient ratés : un calcul de freinage bloquait les Hill à 81 km/h, même route dégagée et moteur poussé ; ils devaient prendre 14 à 34 m d'avance, jamais atteints (58 s sans rien dans sa partie) ; et ils partaient après deux ratés, ce qu'il n'avait pas demandé.
@@ -290,8 +406,9 @@ Les hommes autour des voitures (vrai code, 2 000 placements tirés au sort) : il
 
 ## À l'écran (images, pas de texte)
 
+- `EcranHomme`, à gauche de la remorque : la vie de l'homme de main, affichée pendant toute la livraison (2026-12-28 ; avant, seulement touché). Les hommes de l'escorte aussi. Depuis le 28/12 (« un peu trop chargé », « beaucoup plus petits », « qui se calent en ligne ») : 40 × 34 au lieu de 104 × 84, tous sur une seule ligne (joué : « c’est beaucoup mieux »).
 - `EcranRemorque`, en bas à droite : une remorque dessinée, son pourcentage, une barre pleine qui se vide ; ce qu'elle vient de perdre reste un instant en rouge. Elle ne rougit que si le chiffre baisse (4e essai : « il y a le 100 % qui devient rouge un peu, mais ça ne descend pas ») ; un choc qui coûte la fait sursauter.
-- `ReperePoursuite` : une flèche vers les Hill qui l'ont vu, blanche (ils le reconnaissent) puis rouge (poursuite). Un groupe qui n'a rien vu n'est jamais signalé.
+- `ReperePoursuite` : une flèche vers les Hill qui l'ont vu, blanche (ils le reconnaissent) puis rouge (poursuite). Un groupe qui n'a rien vu n'est jamais signalé. Elle montre un homme encore debout, pas un pick-up vide ; plus personne debout ou plus de conducteur : plus de flèche (2026-12-28, à voir en jeu).
 - `BilanLivraison` : le message quand il a perdu et le voile noir.
 
 ## Qui fait quoi
@@ -299,6 +416,8 @@ Les hommes autour des voitures (vrai code, 2 000 placements tirés au sort) : il
 | Script | Rôle |
 |---|---|
 | `LivraisonProtegee` | la mission : départ, rôles des Hill, victoire, défaite, journal, boutons d'essai |
+| `EquipeLivraison`, `PageLivraison` | ses hommes, armes et voitures ; la page du PC où il les place |
+| `SceneConvoi`, `CopieVisuelle` | le convoi en 3D dans la page ; copier un objet sans ses scripts |
 | `CarteLivraison` | carrefours, routes, places des Hill, poubelles ; retient les dernières places et la dernière route |
 | `PlacementHill` | le calcul pur : où les poster |
 | `PlacementBarrage` | le calcul pur : quelle route barrer, et quand le décider |
@@ -317,6 +436,8 @@ Les hommes autour des voitures (vrai code, 2 000 placements tirés au sort) : il
 | `TirPassager` | un homme armé à la place passager : il se penche par sa fenêtre et tire |
 | `HommeDeJohn` | l'homme de main de John : il fait comme lui |
 | `VoitureDEscorte` | une voiture de ses hommes : suit, percute, descend, remonte ; la peinture bleue |
+| `AccroupiPnj` | un homme caché s'accroupit, se relève pour tirer |
+| `PiloteDevant` | la voiture qui roule devant John (la suite de `PiloteTraqueHill`) |
 | `EcranHomme` | sa vie à l'écran, quand il est touché |
 | `CorpsFauche` | un homme renversé, ou tué d'une balle : ses os deviennent des corps physiques |
 | `TenirLeVentre`, `TacheDeSang`, `ArmeTombee` (`Combat`) | la blessure grave : les mains, le sang, l'arme au sol |
@@ -326,9 +447,15 @@ Les hommes autour des voitures (vrai code, 2 000 placements tirés au sort) : il
 
 Éditeur : `SceneEssaiLivraison.cs` (la carte ; monter `VersionLivraison` quand elle change), `FenetreLivraison.cs`.
 
+## Refusé, ne pas reproposer (14e essai)
+
+- Battre les Hill fait baisser la peur en ville : « tu t'inventes ». Cette peur n'est codée nulle part.
+- Battus, les Hill ratent leur livraison et la vitrine de Sam se vide : « ça a aucun sens ».
+- Donc pas de récompense cherchée en dehors de la route : rester sur ce qui se passe pendant la livraison.
+
 ## Pièges
 
-- Changer la poursuite : passer le banc AVANT de le lui faire essayer. Une simulation recopiée à la main disait 20 esquives arrêtées sur 24, le vrai code en arrêtait 2.
+- Changer la poursuite : compiler, puis Benjamin essaie en jeu ; le banc seulement s'il le demande (règle du 2026-12-28, `CLAUDE.md`). S'il le demande, faire tourner le vrai code : une simulation recopiée à la main disait 20 esquives arrêtées sur 24, le vrai code en arrêtait 2.
 - Derrière lui et à plus de 7 m de côté, un Hill est encore dans l'autre rue : il suit ses traces. Sinon il coupe le carrefour et percute la remorque (41 km/h au banc).
 - L'écran du K.O. (`EcranCombat`) met 1,2 s à s'effacer après `Vie.Remettre` : la scène de la poubelle attend sous le voile noir.
 - Pendant la scène, aucun corps de John n'est montré ; le vrai est caché sous la poubelle.
@@ -346,5 +473,4 @@ Les hommes autour des voitures (vrai code, 2 000 placements tirés au sort) : il
 
 - L'équilibre du vol : 1 bête sur 2, 1 ou 2 sur 4, 2 ou 3 sur 8. « Qu'on se mette d'accord. »
 - On ne voit pas les Hill embarquer les bêtes. Les rattraper : proposé, pas codé.
-- Dans le vrai jeu : recommencer avec quelles bêtes ? Et le délai du contrat ?
-- Pas de sauvegarde. Pas de sons nouveaux. Les hommes de main à soi : comment les gérer.
+- Pas de sauvegarde. Pas de sons nouveaux. Les hommes de main à soi : comment les gérer (ordinateur, téléphone, leur parler : pas décidé).

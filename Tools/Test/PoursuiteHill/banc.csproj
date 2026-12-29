@@ -6,6 +6,7 @@
 <Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\CarteLivraison.cs" />
 <Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\PiloteTraqueHill.cs" />
 <Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\PareChocs.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\PiloteDevant.cs" />
 <Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\Carambolages.cs" />
 <Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\ChocsDeBoites.cs" />
 <Compile Include="$(MSBuildThisFileDirectory)..\..\..\Assets\Ranch\Scripts\Livraison\PisteDeFuite.cs" />

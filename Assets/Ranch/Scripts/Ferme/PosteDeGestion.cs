@@ -304,6 +304,7 @@ namespace Ranch
             ecran.Ouvrir();
             // (2026-12-08) le PC s'ouvre sur le ranch : la vue, le stock à gauche
             OuvrirRanch();
+            if (ecran.MontrerLaLivraison()) RevenirEcran();
 
             // Le seau tenu en main suit la caméra : on le cache le temps du PC.
             seauVisible = mains.Recipient.gameObject.activeSelf;
@@ -596,7 +597,7 @@ namespace Ranch
                     // le ranch : d'abord ce qu'on pose ou déplace, puis le menu ouvert, puis le PC se ferme (Échap ; le clic droit ne ferme pas)
                     if ((echap || clicDroit) && EnPose) AnnulerPose();
                     else if ((echap || clicDroit) && menu) FermerMenu();
-                    else if (echap || (quitter && !EnPose)) { Fermer(); return; }
+                    else if (echap || (quitter && !EnPose)) { if (!ecran || !ecran.Retenir()) Fermer(); return; }
                 }
                 else if (echap || clicDroit)
                 {

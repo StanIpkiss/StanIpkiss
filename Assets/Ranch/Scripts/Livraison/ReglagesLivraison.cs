@@ -29,6 +29,9 @@ namespace Ranch
         [Tooltip("Le temps pour te reconnaître : de tout près, puis au bout de leur vue (s).")]
         public Vector2 tempsPourVoir = new Vector2(0.4f, 1.6f);
 
+        [Tooltip("Qui ils sont : leurs fiches de personnage (leur corps et leur tenue des Hill). Tirés au sort à chaque livraison. Rempli tout seul s'il est vide.")]
+        public ProfilPnj[] visagesHill = new ProfilPnj[0];
+
         [Header("La poursuite")]
         [Tooltip("Leur moteur (1 : comme le tien). Plus haut : ils te rattrapent plus vite.")]
         [Range(0.8f, 1.8f)] public float moteurHill = 1.2f;
@@ -50,6 +53,10 @@ namespace Ranch
         [Range(0f, 15f)] public float dureeCale = 2.5f;
         [Tooltip("Un choc à 30 km/h entre un Hill et ta remorque : ce qu'elle perd (%). Un petit choc (« Choc Doux ») : rien.")]
         [Range(0f, 25f)] public float degatsPercute = 5f;
+        [Tooltip("Un Hill fonce EXPRÈS dans ta remorque, à 30 km/h : ce qu'elle perd (%). Au moins la moitié, même doucement. 0 : ils ne le font jamais.")]
+        [Range(0f, 25f)] public float degatsBelier = 8f;
+        [Tooltip("Après avoir foncé dans ta remorque, le même Hill attend tant de secondes avant de recommencer, au moins et au plus.")]
+        public Vector2 reposBelier = new Vector2(9f, 15f);
 
         [Header("Comme un vrai conducteur (sinon, on ne peut pas les passer)")]
         [Tooltip("Tu donnes un coup de volant : il s'en aperçoit tant de secondes après. Plus haut : plus facile à feinter.")]
@@ -106,6 +113,12 @@ namespace Ranch
         [Range(0.1f, 2f)] public float precisionHill = 1.2f;
         [Tooltip("La même, quand tu bouges : à multiplier (0,5 : ils te touchent deux fois moins).")]
         [Range(0.1f, 1f)] public float precisionSiTuBouges = 0.5f;
+        [Tooltip("Tes hommes près de toi : les Hill les touchent tant de fois moins (1 : pareil).")]
+        [Range(0.2f, 1f)] public float risqueACoteDeToi = 1f;
+        [Tooltip("Tes hommes laissés loin de toi : les Hill les touchent tant de fois plus (1 : pareil).")]
+        [Range(1f, 3f)] public float risqueLoinDeToi = 1.8f;
+        [Tooltip("Jusqu'où c'est « près de toi », à partir d'où c'est « loin » (m).")]
+        public Vector2 distancesHommes = new Vector2(30f, 80f);
         [Tooltip("La même, quand tu restes au volant : la cabine te protège un peu.")]
         [Range(0f, 1f)] public float precisionDansLaCabine = 0.6f;
         [Tooltip("Ce que t'enlève une de leurs balles (ta vie : 100). À 0 : K.O.")]
@@ -136,6 +149,10 @@ namespace Ranch
         public float ReposRafale => Vif(1f, 0.75f);
         public float TempsCache => Vif(Random.Range(tempsCache.x, tempsCache.y), 0.75f);
         public int Tireurs => tireursEnsemble + (nerveux ? 1 : 0);
+        // (2026-12-28, Benjamin : « c'est plus facile qu'avant […] trop facile » : ils tirent plus tôt, visent mieux, le contournent plus vite)
+        public float Precision => Vif(precisionHill, 1.2f);
+        public float PremiersTirs => Vif(delaiPremiersTirs, 0.6f);
+        public float Patience => Vif(patienceContourner, 0.6f);
 
         // Combien de bêtes ils prennent sur « n » : au moins une, jamais toutes. « hasard » : 0 à 1.
         public int Volees(int n, float hasard)

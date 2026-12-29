@@ -23,6 +23,8 @@ namespace Ranch
     // ILS TIRENT AUSSI EN ROULANT (15e essai : « c'est beaucoup trop facile », « il n'y avait pas vraiment de confrontation ») : avec une arme, le passager se
     // penche par sa fenêtre et tire (TirPassager). Au barrage, dès que John est à portée ou qu'il tire, ils se mettent à l'abri et ripostent, même s'il
     // roule ; ils ne remontent que s'il s'en va.
+    // IL EST ARRIVÉ (ou rentré chez lui) : ils remontent, font demi-tour et s'en vont par la route, loin de lui (2026-12-28, Benjamin : « il faudrait qu'ils
+    // s'en aillent, parce que là ils restent et ne bougent plus ») ; LivraisonProtegee les enlève dès qu'il ne les voit plus.
     // EN PANNE : John a tué leur conducteur en tirant par sa fenêtre (TirParLaVitre). Leur pick-up dérive et s'arrête ; ils ne le poursuivent plus. S'il en
     // reste un, il descend, et il tire si John est tout près.
     // Neuf : rien de l'ancien vol (VolDeBetes) ni des patrouilles. Les hommes, leurs coups et leur vie : HommeDeMain, CombattantPnj, Vie.
@@ -122,6 +124,8 @@ namespace Ranch
                 Vector3 p = Debout(i);
                 hommes[i].Corps.Teleporter(p, pickUp.transform.forward);
                 Traversable(hommes[i]);
+                var h = hommes[i];
+                Vie.De(h).Touche += (degats, qui) => { if (h && h.Assis && pilote) pilote.LacherLaRemorque(); };   // (une balle : il laisse la remorque)
             }
         }
 
@@ -300,6 +304,7 @@ namespace Ranch
 
         TourneeHill tournee;
         public bool Second => second;
+        bool venait, sEnVa;
         bool roule, second;   // il fait des tournées ; il suit le premier pick-up de son groupe
         float prochainRappel;
         static readonly List<Vector3> suite = new List<Vector3>();
@@ -319,6 +324,7 @@ namespace Ranch
             EtapeEnCours = Etape.Tourne;
             Soupcon = 0f;
             tournee = null;
+            venait = sEnVa = false;
             prochainRappel = 0f;
             pilote.Meneur = null;
             pilote.Donner(PiloteTraqueHill.Consigne.Arret);   // (l'ancien trajet est oublié)
@@ -331,6 +337,16 @@ namespace Ranch
             {
                 // derrière l'autre ; perdu de vue, il le rejoint par la route
                 tournee = null;
+                // (l'autre part seul en renfort : celui-là reste au loin)
+                if (mission.Renfort == Binome)
+                {
+                    if (sEnVa) return;
+                    sEnVa = true;
+                    pilote.Meneur = null;
+                    pilote.Suivre(mission.Carte.Itineraire(pickUp.transform.position, mission.Carte.AuLoin(Cible)), true, CarteLivraison.VitessePresse);
+                    return;
+                }
+                sEnVa = false;
                 bool pres = Plat(Binome.pickUp.transform.position - pickUp.transform.position).magnitude < 40f;
                 pilote.Meneur = pres ? Binome.pilote : null;
                 if (Time.time < prochainRappel) return;
@@ -339,7 +355,19 @@ namespace Ranch
                 return;
             }
             pilote.Meneur = null;
-            if (mission.Rabatteur == this)
+            // John se bat à l'arrêt : celui qui venait, ou qui passe par là, s'en va
+            if (!mission.CombatArrete) sEnVa = false;
+            else if (!sEnVa && mission.Renfort != this && (venait || Distance < 250f))
+            {
+                sEnVa = true;
+                tournee = null;
+                pilote.Suivre(mission.Carte.Itineraire(pickUp.transform.position, mission.Carte.AuLoin(Cible)), true, CarteLivraison.VitessePresse);
+                Dire($"ne vient plus (John se bat à l'arrêt), à {Distance:0} m");
+            }
+            venait = mission.Rabatteur == this || mission.Renfort == this;
+            if (mission.Renfort == this) sEnVa = false;
+            if (sEnVa) return;
+            if (venait)
             {
                 // personne ne l'a encore vu : celui-là vient lui couper la route
                 tournee = null;
@@ -380,7 +408,8 @@ namespace Ranch
             Soupcon = Mathf.Clamp01(Soupcon + Time.deltaTime * (lui ? 1f / Mathf.Max(0.05f, temps) : -0.4f));
             // (il leur rentre dedans : pas besoin de le reconnaître)
             // (avec une arme : il leur tire dessus de loin)
-            bool coupDeFeu = mission.AvecArme && Time.time - Pistolet.DernierTir < 0.3f && Plat(Pistolet.OuDernierTir - pickUp.transform.position).magnitude < 90f;
+            // (John se bat à l'arrêt : ceux qui roulent n'accourent pas au bruit, il faut qu'ils le voient)
+            bool coupDeFeu = mission.AvecArme && !(mission.CombatArrete && EtapeEnCours == Etape.Tourne) && Time.time - Pistolet.DernierTir < 0.3f && Plat(Pistolet.OuDernierTir - pickUp.transform.position).magnitude < 90f;
             // (en roulant, ils peuvent frotter une haie : seulement s'il est là)
             bool percute = !mission.AlAbri && Time.time - PareChocs.De(pickUp).DernierCoup < 0.3f && (EtapeEnCours != Etape.Tourne || Distance < 16f);
             if (Soupcon < 1f && !coupDeFeu && !percute) return false;
@@ -397,7 +426,7 @@ namespace Ranch
             Dire($"l'ont vu, à {Distance:0} m");
             if (assis) Partir();
             else StartCoroutine(Embarquer());
-            if (Binome) Binome.Alerter();
+            if (Binome && mission.Renfort != this) Binome.Alerter();   // (en renfort, il vient seul)
         }
 
         // (la fenêtre d'essai) D'un coup là, assis dans leur pick-up, à ses trousses.
@@ -490,6 +519,7 @@ namespace Ranch
         void Partir()
         {
             EtapeEnCours = Etape.Poursuit;
+            ARenonce = false;
             pilote.FreinAMain = false;
             pilote.Meneur = null;
             dernierVu = Time.time;
@@ -506,12 +536,27 @@ namespace Ranch
             return true;
         }
 
-        // Il est arrivé : ils s'arrêtent là.
+        // Il est arrivé : un temps pour comprendre (pas tous ensemble), puis demi-tour, et ils s'en vont loin de lui.
+        public bool ARenonce { get; private set; }
+        float partA = -1f;
         void Renoncer()
         {
-            Dire("il est à l'abattoir : ils s'arrêtent");
-            EtapeEnCours = Etape.Fige;
+            Dire("il est à l'abri : ils s'en vont");
+            ARenonce = true;
+            EtapeEnCours = Etape.Rentre;
+            Soupcon = revuDepuis = 0f;
+            partA = Time.time + Random.Range(0.5f, 3f);
+            pilote.FreinAMain = false;
+            pilote.Meneur = null;
             pilote.Donner(PiloteTraqueHill.Consigne.Arret);
+        }
+
+        // À pied, sans voiture : il s'en va par la route.
+        readonly HashSet<HommeDeMain> partis = new HashSet<HommeDeMain>();
+        void PartirAPied(HommeDeMain h)
+        {
+            TireurHill.De(h, mission).Finir();
+            if (partis.Add(h)) h.Suivre(mission.Carte.Itineraire(h.transform.position, mission.Carte.AuLoin(Cible)), true);
         }
 
         // Qui passe devant, qui reste sur le côté : la mission le décide (LivraisonProtegee).
@@ -597,7 +642,7 @@ namespace Ranch
         // Il a une arme : chacun à l'abri, et ils tirent.
         void Fusiller()
         {
-            if (mission.AlAbri && mission.AuVolant) { EtapeEnCours = Etape.Embarque; StartCoroutine(EmbarquerPuisRentrer()); return; }
+            if (mission.AlAbri && (mission.AuVolant || mission.Finie)) { StartCoroutine(Embarquer()); return; }   // (puis Renoncer)
             float loin = float.MaxValue;
             foreach (var h in hommes) if (!h.AuSol) loin = Mathf.Min(loin, Plat(Cible - h.transform.position).magnitude);
             // au barrage, il arrivait en roulant : il ne « repart » que s'il s'éloigne ; de loin, ils tiennent un moment, puis viennent le chercher
@@ -618,7 +663,7 @@ namespace Ranch
             if (mission.AvecArme) { Fusiller(); return; }
             // il est en train d'être sorti de force : l'autre regarde
             if (mission.EstArrache) { foreach (var h in hommes) if (!h.AuSol && !h.Pris) h.Regarder(mission.Joueur.transform.position); return; }
-            if (mission.AlAbri && mission.AuVolant) { Lacher(); EtapeEnCours = Etape.Embarque; StartCoroutine(EmbarquerPuisRentrer()); return; }
+            if (mission.AlAbri && (mission.AuVolant || mission.Finie)) { Lacher(); StartCoroutine(Embarquer()); return; }
             // il a filé
             float loin = float.MaxValue;
             foreach (var h in hommes) if (!h.AuSol) loin = Mathf.Min(loin, Plat(Cible - h.transform.position).magnitude);
@@ -803,6 +848,7 @@ namespace Ranch
             foreach (var h in hommes)
             {
                 if (h.AuSol || h.Assis) continue;
+                if (mission.Finie) { PartirAPied(h); continue; }
                 float loin = Plat(Cible - h.transform.position).magnitude;
                 if (!mission.AvecArme) { if (!mission.AuVolant && loin < 14f) h.SeBattre(mission.Joueur); }
                 else if (loin < PresDeLaPanne && !mission.AlAbri) TireurHill.De(h, mission).Combattre();
@@ -822,18 +868,23 @@ namespace Ranch
             pilote.Suivre(mission.Carte.Itineraire(pickUp.transform.position, retour));
         }
 
-        IEnumerator EmbarquerPuisRentrer()
-        {
-            yield return Embarquer();
-            if (EtapeEnCours == Etape.Poursuit) Abandonner("il est à l'abattoir");
-        }
-
         void Rentrer()
         {
             // ils le revoient en chemin
             revuDepuis = Voit && !mission.AlAbri && Distance < reglages.porteeVue ? revuDepuis + Time.deltaTime : 0f;
             Soupcon = Mathf.Clamp01(revuDepuis / 1.2f);
             if (Soupcon >= 1f) { Alerter(); return; }
+            if (ARenonce)
+            {
+                if (partA >= 0f)
+                {
+                    if (Time.time < partA) return;
+                    partA = -1f;
+                    pilote.Suivre(mission.Carte.Itineraire(pickUp.transform.position, mission.Carte.AuLoin(Cible)), true);
+                }
+                else if (pilote.Arrive) { ARenonce = false; CommencerATourner(); }
+                return;
+            }
             if (!pilote.Arrive || Mathf.Abs(pickUp.Vitesse) > 0.3f) return;
             foreach (var h in hommes) Sortir(h);
             for (int i = 0; i < hommes.Length; i++) if (!hommes[i].AuSol) hommes[i].Ordonner(Debout(i));

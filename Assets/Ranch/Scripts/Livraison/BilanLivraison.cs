@@ -51,12 +51,12 @@ namespace Ranch
             if (Cursor.lockState != CursorLockMode.None) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
         }
 
-        public void Montrer(string titre, string phrase, List<Bete> betes, string bouton, System.Action apres)
+        public void Montrer(string titre, string phrase, List<Bete> betes, string bouton, System.Action apres, string dessous = "")
         {
             Fermer();
             suite = apres;
             int colonnes = Mathf.Min(6, Mathf.Max(1, betes.Count)), rangs = Mathf.CeilToInt(betes.Count / (float)colonnes);
-            float hauteur = 218f + rangs * (Cote + 22f);
+            float ligne = dessous.Length > 0 ? 34f : 0f, hauteur = 218f + ligne + rangs * (Cote + 22f);
             carte = FabriqueUI.Rect("Carte", transform);
             FabriqueUI.Placer(carte, new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(Largeur, hauteur));
             groupe = carte.gameObject.AddComponent<CanvasGroup>();
@@ -69,11 +69,12 @@ namespace Ranch
             float y = hauteur / 2f;
             FabriqueUI.TexteCentre(carte, "Titre", Langue.T(titre), 30, new Color(0.68f, 0.16f, 0.1f), StyleRanch.Titre, new Vector2(0f, y - 44f), new Vector2(Largeur - 40f, 44f));
             FabriqueUI.TexteCentre(carte, "Phrase", phrase, 21, StyleRanch.Encre, StyleRanch.Moyenne, new Vector2(0f, y - 88f), new Vector2(Largeur - 60f, 34f));
+            if (ligne > 0f) FabriqueUI.TexteCentre(carte, "Suite", dessous, 19, new Color(0.68f, 0.16f, 0.1f), StyleRanch.Grasse, new Vector2(0f, y - 120f), new Vector2(Largeur - 40f, 32f));
 
             for (int i = 0; i < betes.Count; i++)
             {
                 int rang = i / colonnes, dansLeRang = Mathf.Min(colonnes, betes.Count - rang * colonnes);
-                var place = new Vector2((i % colonnes - (dansLeRang - 1) / 2f) * (Cote + Ecart), y - 122f - Cote / 2f - rang * (Cote + 22f));
+                var place = new Vector2((i % colonnes - (dansLeRang - 1) / 2f) * (Cote + Ecart), y - 122f - ligne - Cote / 2f - rang * (Cote + 22f));
                 Dessiner(betes[i], place);
             }
 

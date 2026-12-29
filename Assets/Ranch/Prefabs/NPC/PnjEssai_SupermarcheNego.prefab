@@ -7926,7 +7926,7 @@ MonoBehaviour:
   gainEntame: 0.5
   perteRatee: 1
   perteRetard: 1
-  offreDeDepart: e80300001a0400004c0400007e040000
+  offreDeDepart: b0040000e20400001405000046050000
   hasardOffre: 100
   betesDemandees:
   - {x: 10, y: 11}

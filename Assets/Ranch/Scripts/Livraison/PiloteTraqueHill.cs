@@ -13,15 +13,18 @@ namespace Ranch
     //  - en face (le joueur roule vers lui) : il se met en travers de la route ;
     //  - DERIVER : son conducteur est mort au volant (le joueur tire par sa fenêtre) : plus de gaz, il part doucement d'un côté et s'arrête ;
     //  - À JOHN (Escorte, VoitureDEscorte ; Benjamin : « un homme de main qui est en voiture […] qui nous suit, qui nous protège ») : le même conducteur.
-    //    FERMER : il roule derrière la remorque. PERCUTER : il fonce dans le pick-up des Hill qui gêne John (Cible), le moteur de l'autre cale ;
+    //    FERMER : il roule derrière la remorque (ou devant John : PiloteDevant). PERCUTER : il fonce dans le pick-up des Hill qui gêne John (Cible), le moteur de l'autre cale ;
     //  - ROUTE : il suit un trajet : il rentre à son poste, ou il fait sa tournée (Continuer), derrière un autre s'il a un Meneur ; ARRET.
     // UN CONDUCTEUR, PAS UN AIMANT (8e essai : « l'IA, elle est trop intelligente. Dès que je vais à droite, il me bloque direct à droite », « il repart à
     // toute vitesse », « on peut pas le dépasser ») : il voit les écarts du joueur en retard (tempsReaction) ; arrêté en travers, il y reste ; dépassé, il
     // est surpris (repitDepasse) ; il démarre en douceur, sans moteur poussé (Doser).
-    // Jamais la remorque exprès (3e essai : « le clan, il fonce tout le temps dans sa remorque ») : SansToucher l'en écarte. La meilleure défense : lui
+    //  - LE BÉLIER (2026-12-28, Benjamin : « il faudrait qu'ils puissent vouloir foncer dans le fourgon, pour faire perdre des dégâts ») : de temps en temps, il
+    //    fonce dans la remorque, par derrière ou par le côté. Pas sans arrêt (3e essai : « il fonce tout le temps dans sa remorque ») : un long repos entre deux.
+    //    Les hommes de John l'en empêchent : l'escorte va d'abord sur lui, les tireurs le visent d'abord, une balle qui touche et il abandonne.
+    // Le reste du temps, SansToucher l'écarte de la remorque. La meilleure défense : lui
     // rentrer dedans (Caler). Réglé par simulation (Docs/LivraisonProtegee.md). Il ne voit plus le joueur : il suit ses traces (PisteDeFuite). Il dévie ce qui
     // gêne (un éventail de boîtes devant lui) et, coincé, il recule.
-    public class PiloteTraqueHill : MonoBehaviour, IPiloteVehicule
+    public partial class PiloteTraqueHill : MonoBehaviour, IPiloteVehicule
     {
         public enum Consigne { Arret, Barrer, Flanquer, Route, Fermer, Derive, Percuter }
 
@@ -61,6 +64,9 @@ namespace Ranch
         public ReglagesLivraison Reglages { get; set; }
         // Il donne un coup d'épaule, là, maintenant.
         public bool EnAttaque => epauleDepuis >= 0f && Time.time - epauleDepuis > PriseDElan;
+        // LE BÉLIER : il s'en prend à la remorque (il se place, puis il fonce).
+        public bool EnBelier => belierDepuis >= 0f;
+        public bool FonceDansLaRemorque => EnBelier && belierFonce >= 0f;
         // Il est devant et il freine.
         public bool EnBarrage => barre;
         // Garé en travers de la route, frein serré : il ne part pas comme une boule de billard.
@@ -75,6 +81,9 @@ namespace Ranch
         float cote, prochainCote, coinceDepuis = -1f, reculeJusqua = -1f, sensRecul = 1f;
         float epauleDepuis = -1f, prochaineEpaule, degageJusqua = -1f;
         int epaules;                 // les coups d'épaule avant de passer devant
+        float belierDepuis = -1f, belierFonce = -1f, prochainBelier;
+        bool belierDerriere, belierEnPassant;   // par derrière ; il l'a déjà fait en remontant (Barrer : une fois)
+        static float dernierBelier = -100f;     // (tous les Hill : jamais deux à la suite)
         bool barre, enFace, pivote;  // devant lui et il freine ; en travers de sa route ; il se tourne
         Vector3 axeBarrage;
         bool plante;                 // arrêté en travers : il n'en bouge plus
@@ -101,7 +110,9 @@ namespace Ranch
         public void Donner(Consigne ordre)
         {
             if (Ordre == ordre) return;
+            if (Ordre == Consigne.Arret || Ordre == Consigne.Route) { prochainBelier = Mathf.Max(prochainBelier, Time.time + Random.Range(3f, 6f)); belierEnPassant = false; }
             Ordre = ordre;
+            belierDepuis = belierFonce = -1f;
             if (ordre == Consigne.Derive) { deriveDepuis = Time.time; sensDerive = (Random.value < 0.5f ? -1f : 1f) * Random.Range(0.15f, 0.4f); }
             coinceDepuis = reculeJusqua = degageJusqua = epauleDepuis = -1f;
             prochainCote = 0f;
@@ -159,15 +170,26 @@ namespace Ranch
         public void CalerParLEscorte(float kmh)
         {
             if (Cale || !Reglages || Reglages.dureeCale <= 0f || (Ordre != Consigne.Barrer && Ordre != Consigne.Flanquer && Ordre != Consigne.Fermer)) return;
-            Dire?.Invoke($"percuté par l'escorte à {kmh:0} km/h : il cale");
+            Dire?.Invoke($"percuté par l'escorte à {kmh:0} km/h : il cale{(EnBelier ? " ; LA REMORQUE EST PROTÉGÉE" : "")}");
             caleJusqua = Time.time + Reglages.dureeCale;
             cogne = true;
             Lacher();
         }
 
+        // CELLE DE DERRIÈRE NE RESTE PLUS EN ARRIÈRE (2026-12-28, Benjamin : « à chaque fois […] il y a une confrontation […] elle est toujours bloquée à
+        // l'arrière » ; simulé : le Hill calait contre son capot, elle restait derrière lui à 2 km/h, à 100 m de John en 5 s). En retard, elle a le moteur de
+        // celle de devant ; celui qu'elle vient de percuter ne l'arrête plus, elle le pousse et passe.
+        const float EnRetardDe = 6f;   // m derrière sa place
+        bool Presse => Escorte && (Devant || (Proie && Ordre != Consigne.Route && Ordre != Consigne.Arret && Plat(Proie.transform.position - transform.position).magnitude > LongueurConvoi + DerriereRemorque + EnRetardDe));
+        public bool VientDePercuter(VehiculeAMoteur v) => v && v == percute && Time.time < percuteJusqua;   // (celui qu’elle vient de percuter)
+        VehiculeAMoteur percute;
+        float percuteJusqua = -1f;
+
         // Il l'a eu : il reprend sa place derrière John.
         public void APercute()
         {
+            percute = Cible;
+            percuteJusqua = Time.time + 3.5f;
             souffleJusqua = Time.time + ReposEscorte;
             Donner(Consigne.Fermer);
         }
@@ -176,6 +198,7 @@ namespace Ranch
         public void ATouche()
         {
             degageJusqua = Time.time + 0.6f;
+            if (FonceDansLaRemorque) FinirBelier();
             if (epauleDepuis < 0f) return;
             FinirEpaule();
         }
@@ -186,9 +209,66 @@ namespace Ranch
             prochaineEpaule = Time.time + (Reglages ? Reglages.ReposCoups : 1.7f);
         }
 
+        void FinirBelier()
+        {
+            belierDepuis = belierFonce = -1f;
+            prochainBelier = Time.time + (Reglages ? Random.Range(Reglages.reposBelier.x, Reglages.reposBelier.y) : 12f);
+            dernierBelier = Time.time;
+        }
+
+        // Une balle a touché quelqu'un dedans : il laisse la remorque.
+        public void LacherLaRemorque()
+        {
+            if (!EnBelier) return;
+            FinirBelier();
+            hesiteJusqua = Time.time + 1f;
+            Dire?.Invoke("touché par une balle, il abandonne ; LA REMORQUE EST PROTÉGÉE");
+        }
+
+        const float EntreBeliers = 5f;   // s
+        bool PeutBelier(Transform t, float z, float x, float vp)
+        {
+            if (!Remorque || !Reglages || Reglages.degatsBelier <= 0f || !VoitLaProie || vp < 4f || epauleDepuis >= 0f) return false;
+            if (Time.time < prochainBelier || Time.time < hesiteJusqua || Time.time < degageJusqua) return false;
+            if (Time.time >= dernierBelier && Time.time < dernierBelier + EntreBeliers) return false;   // (« >= » : l'horloge repart à 0 à chaque Play)
+            if (Vector3.Angle(Plat(t.forward), Plat(Remorque.transform.forward)) > 30f) return false;     // (pas en plein virage)
+            if (Ordre == Consigne.Fermer) return z < -LongueurConvoi && z > -(LongueurConvoi + DerriereRemorque + 8f) && Mathf.Abs(x) < 5f;
+            if (Mathf.Abs(x) < 2.6f || Mathf.Abs(x) > 7f || z < -(LongueurConvoi + 3f)) return false;
+            return Ordre == Consigne.Flanquer ? z < 4f : Ordre == Consigne.Barrer && !belierEnPassant && z < -3f;
+        }
+
+        // Par derrière : il lève le pied une seconde, puis il fonce. Par le côté : il se met à hauteur de la remorque, puis il se rabat dedans.
+        void Belier(Transform t, float vp, out Vector3 vise, out float allure)
+        {
+            var caisse = Remorque.transform;
+            Vector3 milieu = caisse.TransformPoint(Remorque.center), ax = Plat(caisse.forward).normalized, bx = Plat(caisse.right).normalized;
+            Vector3 rel = Plat(t.position - milieu);
+            float zt = Vector3.Dot(rel, ax), xt = Vector3.Dot(rel, bx), depuis = Time.time - belierDepuis;
+            if (belierDerriere)
+            {
+                if (belierFonce < 0f && depuis > 0.8f) belierFonce = Time.time;
+                vise = milieu;
+                allure = FonceDansLaRemorque ? vp + 8f : Mathf.Max(0f, vp - 1f);
+            }
+            else
+            {
+                float sens = xt < 0f ? -1f : 1f;
+                if (belierFonce < 0f && Mathf.Abs(zt) < 2.2f && Mathf.Abs(xt) < 6f) belierFonce = Time.time;
+                vise = milieu + ax * (zt + (FonceDansLaRemorque ? 5.5f : 10f)) + bx * (sens * (FonceDansLaRemorque ? -0.8f : ecartDouble));
+                allure = Mathf.Max(0f, vp + (FonceDansLaRemorque ? 2f : 0f) + Mathf.Clamp(-zt * 1.5f, -5f, 7f));
+            }
+            Etat = FonceDansLaRemorque ? "fonce dans ta remorque" : "vise ta remorque";
+            if (vp < 3f || (FonceDansLaRemorque ? Time.time - belierFonce > (belierDerriere ? 3.5f : 1.6f) : depuis > 4f))
+            {
+                Dire?.Invoke("n'a pas réussi à toucher la remorque");
+                FinirBelier();
+            }
+        }
+
         // Le joueur s'est dégagé : à refaire, avec encore des coups avant.
         void Lacher()
         {
+            if (EnBelier) FinirBelier();
             epauleDepuis = -1f;
             barre = enFace = pivote = plante = false;
             epaules = Reglages ? Reglages.Epaules : 1;
@@ -222,10 +302,11 @@ namespace Ranch
             if (Mathf.Abs(v.Vitesse) < 0.5f && elan <= 0f)
             {
                 if (repartA < 0f) repartA = Time.time + Random.Range(0.4f, 0.8f);
-                if (Time.time < repartA) return 0f;
+                if (Time.time < repartA && !Escorte) return 0f;   // (à John : tout de suite. Elle attendait, se croyait coincée et reculait ; journal du 29/12)
             }
             repartA = -1f;
             elan = Mathf.MoveTowards(elan, 1f, Time.deltaTime / 1.4f);
+            if (Presse) return Mathf.Lerp(0.6f, 1f, elan);   // (elle ouvre la route : John ne doit pas l'attendre)
             bool pres = Ordre != Consigne.Route && Proie && Plat(Proie.transform.position - v.transform.position).magnitude < 45f;
             float lance = Mathf.InverseLerp(6f, 14f, v.Vitesse);   // (lancé, il rattrape ; c'est son démarrage qui ne doit pas être celui d'une fusée)
             float reprise = Reglages ? Mathf.Lerp(Reglages.Reprise, 27f, pres ? lance : Mathf.Max(0.5f, lance)) : 24f;
@@ -277,10 +358,10 @@ namespace Ranch
             bool enArriere = false, eviteLaProie = false, libreDePasser = false;
             pivote = false;
             bool loin = Ordre != Consigne.Route && (!VoitLaProie || LoinDuJoueur(t));
-            v.FacteurMoteur = (Reglages ? Reglages.moteurHill : 1.2f) * (Ordre == Consigne.Route ? 1f : loin ? Loin : Pres);
+            v.FacteurMoteur = (Reglages ? Reglages.moteurHill : 1.2f) * (Ordre == Consigne.Route ? 1f : Presse ? MoteurDevant : loin ? Loin : Pres);
             if (Ordre == Consigne.Route) { eviteLaProie = true; Rouler(t, out vise, out allure); }
             else if (ProieAPied) VersLePieton(t, out vise, out allure);
-            else if (Escorte) { eviteLaProie = true; Escorter(v, out vise, out allure); }
+            else if (Escorte) { eviteLaProie = true; Escorter(v, out vise, out allure, out enArriere); }
             else Chasser(v, loin, out vise, out allure, out eviteLaProie, out libreDePasser, out enArriere);
             if (enArriere) { gaz = -0.6f; elan = 0f; return true; }
 
@@ -305,6 +386,7 @@ namespace Ranch
 
             float braquage = Mathf.Atan(2f * v.Empattement * Mathf.Sin(Mathf.Clamp(choisi, -90f, 90f) * Mathf.Deg2Rad) / Mathf.Clamp(Mathf.Min(libre, vers.magnitude), 4f, 11f)) * Mathf.Rad2Deg;
             tourner = pivote ? 0f : Mathf.Clamp(braquage / Mathf.Max(1f, v.BraquageReel), -1f, 1f);
+            float voulait = allure;
             if (!pivote)
             {
                 allure = Mathf.Min(allure, Mathf.Lerp(VitesseMax, 5.5f, Mathf.Clamp01((Mathf.Abs(choisi) - 8f) / 52f)));
@@ -319,10 +401,11 @@ namespace Ranch
             if (gaz <= 0f) { elan = Mathf.MoveTowards(elan, 0f, Time.deltaTime * 2f); if (Mathf.Abs(v.Vitesse) < 0.3f && allure < 0.3f) repartA = -1f; }
 
             // coincé : les gaz, et il n'avance pas
-            if (gaz > 0f && allure > 2f && Mathf.Abs(v.Vitesse) < 0.6f)
+            // (l'escorte, le nez dans la haie : elle n'a même plus de quoi accélérer, elle y restait)
+            if (Mathf.Abs(v.Vitesse) < 0.6f && (gaz > 0f && allure > 2f || (Escorte && voulait > 2f)))
             {
                 if (coinceDepuis < 0f) coinceDepuis = Time.time;
-                if (Time.time - coinceDepuis > 0.9f)
+                if (Time.time - coinceDepuis > (Escorte ? 1.4f : 0.9f))
                 {
                     reculeJusqua = Time.time + 1f;
                     sensRecul = choisi > 0f ? -1f : 1f;
@@ -397,8 +480,9 @@ namespace Ranch
 
         const float ReposEscorte = 4f, ElanEscorte = 8f;   // s entre deux ; m/s de plus que celui qu'il percute
 
-        void Escorter(VehiculeAMoteur v, out Vector3 vise, out float allure)
+        void Escorter(VehiculeAMoteur v, out Vector3 vise, out float allure, out bool enArriere)
         {
+            enArriere = Cede = false;
             var t = v.transform;
             var p = Proie.transform;
             Vector3 f = Plat(p.forward).normalized, r = Plat(p.right).normalized, ici = p.position;
@@ -416,6 +500,13 @@ namespace Ranch
                     allure = Mathf.Max(vp + avantageDouble, 9f);
                     Etat = "remonte pour te dégager";
                 }
+                else if (Devant && z > 3.5f && cz < z - 1f && cz > -8f)
+                {
+                    // l'autre est entre elle et John, ou à la portière de John : elle freine devant lui, il lui rentre dedans
+                    vise = ici + f * (z + 10f) + r * Mathf.Clamp(cx, -ecartDouble, ecartDouble);
+                    allure = Mathf.Max(0f, Mathf.Min(vp, Cible.Vitesse) - 6f);
+                    Etat = "freine devant un Hill";
+                }
                 else
                 {
                     vise = Cible.transform.position + Cible.transform.forward * (Mathf.Max(0f, Cible.Vitesse) * 0.3f) + r * (Mathf.Abs(cx) > 1.5f ? Mathf.Sign(cx) * 0.5f : 0f);
@@ -425,6 +516,15 @@ namespace Ranch
                 SansToucher(v, z, x, vp, ref vise, ref allure);
                 return;
             }
+            if (Devant) RoulerDevant(v, z, x, vp, out vise, out allure, out enArriere);
+            else SuivreDerriere(v, z, x, vp, out vise, out allure);
+        }
+
+        void SuivreDerriere(VehiculeAMoteur v, float z, float x, float vp, out Vector3 vise, out float allure)
+        {
+            var t = v.transform;
+            var p = Proie.transform;
+            Vector3 f = Plat(p.forward).normalized, r = Plat(p.right).normalized, ici = p.position;
             Etat = "te suit";
             if (z > -3f)
             {
@@ -435,12 +535,45 @@ namespace Ranch
             }
             if (Piste == null || !Piste.Devant(t.position, 9f + v.Vitesse * 0.45f, out vise)) vise = ici;
             float trop = Plat(t.position - ici).magnitude - (LongueurConvoi + DerriereRemorque);
-            allure = tresLoin ? VitesseMax : trop > 0f ? Mathf.Min(VitesseMax, vp + Mathf.Sqrt(9f * trop)) : Mathf.Max(0f, vp + trop);
+            allure = trop > 25f ? VitesseMax : trop > 0f ? Mathf.Min(VitesseMax, vp + Mathf.Sqrt(9f * trop)) : Mathf.Max(0f, vp + trop);
+            Ceder(v, vp, ref vise, ref allure);
             SansToucher(v, z, x, vp, ref vise, ref allure);
         }
 
-        // Qui s'occupe de qui : chacun fonce dans un Hill qui poursuit John de près, d'abord celui qui lui barre la route ; sinon il reste derrière John.
+        // ELLE LAISSE PASSER CELLE DE DEVANT (2026-12-29, Benjamin : « il faudrait que la voiture arrière laisse passer la voiture avant pour aller à son poste ») :
+        // tant que l'autre est derrière John, celle-ci serre à droite et ralentit ; passée, elle lui laisse la place devant elle.
+        public PiloteTraqueHill LaissePasser { get; set; }
+        // Celle de devant : l'autre, qu'elle doit doubler par la gauche.
+        public PiloteTraqueHill Suiveuse { get; set; }
+        public bool Cede { get; private set; }
+        float cedeDepuis = -1f, cedePlusAvant;
+        const float CedeA = 55f, CedeAuPlus = 9f, CedeRepos = 5f;   // m ; s (l'autre est bloquée ailleurs : elle ne l'attend pas sans fin)
+        void Ceder(VehiculeAMoteur v, float vp, ref Vector3 vise, ref float allure)
+        {
+            var c = LaissePasser;
+            float cz = 0f;
+            if (c) Place(c.transform, out cz, out _);
+            Vector3 rel = c ? Plat(c.transform.position - v.transform.position) : Vector3.zero;
+            if (Devant || !c || c.Cale || cz > -3f || rel.magnitude > CedeA) { cedeDepuis = -1f; return; }
+            if (Time.time < cedePlusAvant) return;
+            if (cedeDepuis < 0f) cedeDepuis = Time.time;
+            if (Time.time - cedeDepuis > CedeAuPlus) { cedeDepuis = -1f; cedePlusAvant = Time.time + CedeRepos; return; }
+            Etat = "laisse passer celle de devant";
+            float devance = Vector3.Dot(rel, Plat(v.transform.forward).normalized);
+            if (devance > 6f) { allure = Mathf.Min(allure, Mathf.Max(0f, c.vehicule.Vitesse + (devance - 14f) * 0.7f)); return; }
+            Cede = true;
+            allure = Mathf.Min(allure, Mathf.Max(5f, vp * 0.55f));
+            Vector3 vers = Plat(vise - v.transform.position);
+            if (vers.sqrMagnitude < 1f || Vector3.Angle(vers, Plat(v.transform.forward)) > 20f) return;   // (elle tourne : elle ne se déporte pas)
+            if (Carte && Carte.AuBordDroit(v.transform.position, v.transform.forward, 11f, AuBord, out var bord)) vise = bord;
+            else { vers.Normalize(); vise += new Vector3(vers.z, 0f, -vers.x) * 2.2f; }
+        }
+
+        // Qui s'occupe de qui : chacun fonce dans un Hill qui poursuit John de près, d'abord celui qui s'en prend à la remorque (2026-12-28, Benjamin : « ils font
+        // attention à ce que la cargaison, elle est pas touchée […] à la base, on a des hommes de main pour être protégé de ça ») : même en reprenant son
+        // souffle, même un peu derrière elle. Ensuite celui qui barre la route à John ; sinon il reste derrière John.
         const float PresDeJohn = 40f;   // m
+        public static float DevantPercute = 3f;
         public static void Repartir(List<PiloteTraqueHill> escorte, List<PiloteTraqueHill> enChasse)
         {
             foreach (var e in escorte)
@@ -448,14 +581,18 @@ namespace Ranch
                 if (e.Ordre != Consigne.Fermer && e.Ordre != Consigne.Percuter) continue;
                 PiloteTraqueHill mieux = null;
                 float note = float.MaxValue;
-                if (!e.Souffle)
-                    foreach (var h in enChasse)
+                foreach (var h in enChasse)
                     {
+                        if (e.Souffle && !h.EnBelier) continue;
                         if (h.Cale || Plat(h.transform.position - e.Proie.transform.position).magnitude > PresDeJohn) continue;
+                        // (celle de devant garde sa place : l'autre s'en occupe ; seule, seulement ceux qui sont devant lui)
+                        if (e.Devant && (escorte.Count > 1 || Vector3.Dot(h.transform.position - e.Proie.transform.position, e.Proie.transform.forward) < DevantPercute)) continue;
+                        // (John roule : elle ne ralentit pas pour un Hill qui est derrière elle)
+                        if (!e.Devant && e.Proie.Vitesse > 4f && Vector3.Dot(h.transform.position - e.transform.position, e.Proie.transform.forward) < (h.EnBelier ? -8f : -3f)) continue;
                         bool pris = false;
                         foreach (var a in escorte) if (a != e && a.Ordre == Consigne.Percuter && a.Cible == h.vehicule) pris = true;
                         if (pris) continue;
-                        float n = Plat(h.transform.position - e.transform.position).magnitude - (h.EnBarrage ? 15f : 0f) - (e.Cible == h.vehicule ? 8f : 0f);
+                        float n = Plat(h.transform.position - e.transform.position).magnitude - (h.EnBelier ? 60f : 0f) - (h.EnBarrage ? 15f : 0f) - (e.Cible == h.vehicule ? 8f : 0f);
                         if (n < note) { note = n; mieux = h; }
                     }
                 e.Cible = mieux ? mieux.vehicule : null;
@@ -561,6 +698,16 @@ namespace Ranch
                 }
                 return;
             }
+
+            if (!EnBelier && PeutBelier(t, z, x, vp))
+            {
+                belierDepuis = Time.time;
+                belierFonce = -1f;
+                belierDerriere = Ordre == Consigne.Fermer;
+                if (Ordre == Consigne.Barrer) belierEnPassant = true;
+                Dire?.Invoke($"vise la remorque, {(belierDerriere ? "par derrière" : "par le côté")}");
+            }
+            if (EnBelier) { Belier(t, vp, out vise, out allure); return; }
 
             if (Ordre == Consigne.Fermer && !(z < -(LongueurConvoi + DerriereRemorque + 25f)))
             {
@@ -675,7 +822,7 @@ namespace Ranch
             }
             else if (zt < long_ + DemiLongueur + 0.2f && Mathf.Abs(xt) < large + 1.05f)
             {
-                if (Mathf.Abs(xt) < large + 0.55f) allure = Mathf.Min(allure, Mathf.Max(0f, vp - 4f));
+                if (Mathf.Abs(xt) < large + 0.55f && !(Escorte && Devant && zt > 0f)) allure = Mathf.Min(allure, Mathf.Max(0f, vp - 4f));
                 vise += bx * ((xt > 0f ? 1f : -1f) * (large + 1.25f - Mathf.Abs(xt)) * 2.2f);
             }
         }
@@ -683,6 +830,7 @@ namespace Ranch
         // Par où passer : à gauche s'il y a la place (son côté de conducteur), sinon à droite.
         void ChoisirCote(Transform p, Vector3 r)
         {
+            if (Devant && Suiveuse && Suiveuse.Cede) { cote = -1f; return; }   // (l'autre serre à droite)
             if (cote != 0f && Time.time < prochainCote) return;
             prochainCote = Time.time + 1.5f;
             float gauche = Place(p, -r), droite = Place(p, r);
@@ -712,6 +860,7 @@ namespace Ranch
                 bool elle = Proie && c.transform.IsChildOf(Proie.transform);
                 if (elle && !eviteLaProie) continue;
                 if (Ordre == Consigne.Percuter && Cible && c.transform.IsChildOf(Cible.transform)) continue;
+                if (Escorte && VientDePercuter(percute) && c.transform.IsChildOf(percute.transform)) continue;
                 if (Ordre == Consigne.Route && Meneur && c.transform.IsChildOf(Meneur.transform)) continue;   // (il garde sa distance)
                 float d = Mathf.Max(0f, touches[i].distance - DemiLongueur);
                 if (d < libre) { libre = d; surLaProie = elle; }

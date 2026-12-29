@@ -161,11 +161,12 @@ namespace Ranch
             var boite = new ChocsDeBoites.Boite(t.TransformPoint(milieuRemorque), t.forward, demiLargeurRemorque, demiLongueurRemorque);
             if (!ChocsDeBoites.Toucher(p.Boite, boite, out var sens, out float profondeur, out var point)) return;
             float c = Rapprochement(p, Plan(vitesseRemorque), point, sens);
+            bool expres = g.Pilote.FonceDansLaRemorque;   // (le bélier : il vise la remorque)
             Vector3 ou = Monde(point, t.position.y + 1f), vers = Monde(sens), pousse = Vector3.zero;
             if (c > 0f)
             {
                 float elan = ChocsDeBoites.Elan(c, p.Masse, MasseRemorque, c > 1.5f ? Rebond : 0f);
-                Vector3 dv = vers * (elan / MasseRemorque);
+                Vector3 dv = vers * (elan / MasseRemorque * (expres && c > 1f ? reglages.forcePercute : 1f));
                 p.Encaisser(-vers * (elan / p.Masse), ou);
                 // dans son sens : tout le convoi le sent ; de côté : elle se balance et chasse, et tire un peu l'arrière du pick-up
                 Vector3 local = t.InverseTransformDirection(dv);
@@ -175,7 +176,7 @@ namespace Ranch
                 john.Encaisser(pousse, john.transform.position - john.transform.forward * 2f);
             }
             p.Deplacer(-vers * profondeur);
-            Prevenir(g, true, false, c, pousse, ou);   // (jamais exprès dans la remorque)
+            Prevenir(g, true, expres, c, pousse, ou);
         }
 
         // Une voiture de John contre un pick-up des Hill.

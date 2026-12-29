@@ -1,11 +1,15 @@
 # La vision du jeu
 
-Relu le 2026-12-23 (la boucle farmer, livrer, protéger ; le but final en discussion) ; 2026-12-21 (création, réponses de Benjamin ; Vendre devient un pilier ; cœur confirmé). **Seul ce fichier fait foi pour la vision d'ensemble** (le détail : `GameDesign.md`). Une fiche de système
+Relu le 2026-12-28 (le nom du jeu : Beckwood) ; 2026-12-23 (la boucle farmer, livrer, protéger ; le but final en discussion) ; 2026-12-21 (création, réponses de Benjamin ; Vendre devient un pilier ; cœur confirmé). **Seul ce fichier fait foi pour la vision d'ensemble** (le détail : `GameDesign.md`). Une fiche de système
 qui le contredit est en retard : c'est ce fichier qui a raison. Une décision qui touche le jeu entier s'écrit ici, avec sa date ;
 le détail d'un système reste dans sa fiche. Une question ouverte s'écrit comme telle, jamais comme une décision.
 
 Source de Benjamin : son site, catégorie « Tableaux » (Milanote n'est plus utilisé). Claude ne peut pas le lire : une décision prise
 là-bas arrive ici par une capture ou un copier-coller.
+
+## Le nom
+
+**Beckwood** (Benjamin, 2026-12-28 : « mon vrai nom de jeu, c'est Beckwood »). « Don't Touch My Ranch » était provisoire.
 
 ## Le jeu en une phrase
 
@@ -76,6 +80,7 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
 
 ## Questions ouvertes
 
+- **Loger et nourrir ses gens** (idée de Benjamin, 2026-12-28, « vraiment intéressante », pas codée) : l'hôtel, puis ses propres chalets ; manger pour reprendre de la vie. `Employes.md`, dernière section.
 - La fin du jeu, et si « le plus gros fournisseur » suffit comme but (Benjamin, 2026-12-23 : « est-ce que c'est vraiment ça que j'ai envie de faire ? »).
 - La place des clans : « pour l'instant, dans le jeu, ils rentrent pas en équation » (Benjamin, 2026-12-23).
 - La progression : « un gros point faible » (Benjamin, 2026-12-23). **Décidé, l'ordre** : d'abord une fin claire (« il faut qu'on ait la fin, il faut
@@ -86,6 +91,8 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
   servent plus à rien ». Même jour : « je dis pas qu'on valide l'idée, mais ça peut être intéressant de partir sur ça » ; s'il se fait, « il faut pas que
   le joueur il puisse les couper tout d'un coup, sinon ça n'a aucun but » ; la place sur la carte : « pas vraiment un souci » ; et « ça règle toujours pas
   qu'est-ce qui se passe à la fin ».
+  **2026-12-28 : il veut tester le prototype d'un seul ranch avec des arbres**, et trouver comment l'agrandir. Plus tard, on y place « des ranchs, des maisons, des garages pour nos véhicules ».
+  À décider, « le plus important » : la mécanique pour couper les arbres.
 - **Faut-il absolument les clans ?** (Benjamin, 2026-12-23) ; son envie : « que chaque clan ait son truc ». Sa direction : « ils peuvent répondre à un
   besoin du jeu… ça peut faire partie de la progression ».
 - **Ce qu'il cherche pour la fin** (Benjamin, 2026-12-23) : « un vrai but », « une vraie mécanique », pas une histoire. **Refusé** : la scène où les Hill
@@ -97,6 +104,7 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
   jeu, le joueur il pourra quand même vendre ses bêtes ».
 - **Piste de Benjamin pour la fin** (2026-12-26, **pas décidé**, « il faudrait peut-être chercher dans ça ») : « **sentir qu'on est les plus forts** ». Aujourd'hui les
   commerces sont « juste des commerces » : « le poids, le pouvoir, la puissance, ça on le sent pas ». Reste à trouver ce qui fait dire « là, c'est nous les plus forts ».
+- **Partir quelque part avec ses hommes**, en choisissant avec qui (Benjamin, 2026-12-29, « pour qu'on sente la puissance ») : premier essai dans la livraison (`LivraisonProtegee.md`).
 - **L'ordre de travail** (Benjamin, 2026-12-26) : d'abord **protéger**, les livraisons (« trouver quelque chose d'agréable et sympa »), ensuite le ranch unique qui
   grandit (« plus intéressant » que d'acheter plein de pâturages, « pas encore sûr », « c'est à tester »).
 - Ce que les Hill font concrètement contre le joueur, et comment il se protège d'eux.

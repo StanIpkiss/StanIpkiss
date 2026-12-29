@@ -47,6 +47,12 @@ namespace Ranch
         [System.Serializable]
         public class Reglages
         {
+            [Tooltip("L'état du transport (%) à partir duquel il paye tout.")]
+            [Range(0f, 100f)] public float transportSansPerte = 95f;
+            [Tooltip("En dessous : il retire cette part de ce qui manque. 0,5 : une remorque à 80 % fait perdre 10 % du prix, à 50 % : 25 %, à 0 % : la moitié.")]
+            [Range(0f, 1f)] public float transportRetenue = 0.5f;
+            [Tooltip("Même avec une remorque détruite, il paye au moins le prix d'achat du veau plus tant de dollars par bête (jamais plus que le prix convenu).")]
+            [Min(0)] public int transportGainMini = 100;
             [Tooltip("Les délais de livraison possibles (jours), du plus court au plus long. Sa demande est au 2e (3 jours : Benjamin, 2026-12-21).")]
             public int[] delais = { 1, 3 };
             [Tooltip("Pressé : ce qu'il enlève par bête ($) si on livre au plus tard.")]

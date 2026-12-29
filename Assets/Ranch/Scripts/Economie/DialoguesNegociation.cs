@@ -46,6 +46,7 @@ namespace Ranch
             N.Conclure();
             // (2026-12-20, Benjamin : « c'est au joueur à lui de venir parler au commerçant s'il a besoin de quelque chose ») : payé, pas de « Autre chose ? »
             PresentateurDialogueRanch.FinirApresReplique = true;
+            PresentateurDialogueRanch.AutreReplique = N.PhraseTransport;   // (à la place de « Belles bêtes » : elles ont pris des coups)
         }
 
         [YarnFunction("nego_mot_reste"), MotDialogue("NegoReste", "vente négociée : les bêtes qu'il reste à lui livrer")]

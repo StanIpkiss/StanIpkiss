@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bbf62149ca34ba1a574f4df5c18103f, type: 3}
+  m_Name: ArmoireLivraison
+  m_EditorClassIdentifier: 
+  armes:
+  - nom: "AK-74"
+    genre: 0
+    modele: {fileID: 1487774384131766, guid: ee329c3cd08e58645834d20702d7f6c6, type: 3}
+    image: {fileID: 21300000, guid: e563bf2f67cf446ca558c6507a94d1cc, type: 3}
+    poignee: {x: 0, y: -0.075, z: 0.085}
+    appui: {x: 0, y: 0.012, z: -0.21}
+  - nom: "M4"
+    genre: 0
+    modele: {fileID: 1117582899397640, guid: 689946d975a0e55449b1e7ae41933e73, type: 3}
+    image: {fileID: 21300000, guid: 7520c9be822842a0a85f257f009a4171, type: 3}
+    poignee: {x: 0, y: -0.04, z: 0.145}
+    appui: {x: 0, y: 0.055, z: -0.13}
+  - nom: "Fusil \xE0 pompe"
+    genre: 0
+    modele: {fileID: 1236257789494122, guid: 8b0b86b42def11849a8eba21f4a6a684, type: 3}
+    image: {fileID: 21300000, guid: bbad9451c3e4415db422512437afd5bc, type: 3}
+    poignee: {x: 0, y: -0.1, z: 0.19}
+    appui: {x: 0, y: -0.02, z: -0.13}
+  - nom: "Sniper"
+    genre: 0
+    modele: {fileID: 1829597508155286, guid: 7359baf27e84aa44cafac3788c8be0f1, type: 3}
+    image: {fileID: 21300000, guid: f04b9ed7e57548f0a0a4a9c0c8f67bff, type: 3}
+    poignee: {x: 0, y: -0.085, z: 0.185}
+    appui: {x: 0, y: 0, z: -0.2}
+  - nom: "Uzi"
+    genre: 0
+    modele: {fileID: 1095254202041702, guid: 6273e2936e9d6a24e9f64c7c70d6bd19, type: 3}
+    image: {fileID: 21300000, guid: a7317e65ab21423893b1eccae315975f, type: 3}
+    poignee: {x: 0, y: -0.035, z: 0.037}
+    appui: {x: 0, y: 0, z: 0}
+  - nom: "Pistolet"
+    genre: 1
+    modele: {fileID: 1694449805434718, guid: 6f1a7354265853f44b0ed5e2e43676ad, type: 3}
+    image: {fileID: 21300000, guid: e46c1893d5f544179777a76106df14cc, type: 3}
+    poignee: {x: 0, y: -0.055, z: 0.047}
+    appui: {x: 0, y: 0, z: 0}
+  - nom: "Grenade"
+    genre: 2
+    modele: {fileID: 1698056052845220, guid: 5a2bf64643e1fb0439ea39c0fc9b00ff, type: 3}
+    image: {fileID: 21300000, guid: 28f0e1d73ce4419eadd84bb89786c83c, type: 3}
+    poignee: {x: 0, y: 0, z: 0}
+    appui: {x: 0, y: 0, z: 0}
+  - nom: "Fumig\xE8ne"
+    genre: 2
+    modele: {fileID: 1062895056798360, guid: 8b4cba336c093ff41ae9321f9f8433d6, type: 3}
+    image: {fileID: 21300000, guid: ebc928713ad04a548f0266aaf6a82bb9, type: 3}
+    poignee: {x: 0, y: 0, z: 0}
+    appui: {x: 0, y: 0, z: 0}
+  voitures:
+  - {fileID: 21300000, guid: 14a296dcde084308bd287b39e4b12c16, type: 3}
+  - {fileID: 21300000, guid: 646bc19d53414023ba8f2c21be3813cb, type: 3}
+  - {fileID: 21300000, guid: 8f333636a4e94aa29e603a533677cdb7, type: 3}
+  - {fileID: 21300000, guid: 281bec4084aa4026be95809ccf732953, type: 3}

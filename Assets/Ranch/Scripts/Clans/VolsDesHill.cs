@@ -311,7 +311,7 @@ namespace Ranch
             var presents = new System.Collections.Generic.List<Employe>();
             foreach (var e in Employe.Tous)
             {
-                if (!e || !e.Recrute) continue;
+                if (!e || !e.Recrute || e.EnLivraison) continue;
                 bool la = e.EnService && Vector3.ProjectOnPlane(e.transform.position - enCours.Cible.transform.position, Vector3.up).magnitude <= r.distanceEmployePrevient;
                 if (la || e == essaiSurPlace) presents.Add(e);
             }

@@ -1070,6 +1070,7 @@ namespace Ranch
             SauverObjets(partie);
             partie.employesSauves = true;
             foreach (var e in Employe.Tous) if (e) partie.employes.Add(e.Sauver());
+            partie.employes.AddRange(Employe.SauverLesMorts());
             SauverChevaux(partie);
             partie.memoirePnjSauvee = true;
             partie.memoirePnj = MemoirePnj.ToJson();

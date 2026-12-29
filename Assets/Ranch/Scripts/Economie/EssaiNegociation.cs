@@ -21,6 +21,8 @@ namespace Ranch
         [Tooltip("Les pâturages déjà pleins, pour les grosses ventes : leur eau et leur foin se remplissent tout seuls.")]
         [SerializeField] Troupeau[] troupeaux = new Troupeau[0];
         [SerializeField] Bovin modeleVache, modeleTaureau;
+        [Tooltip("Où en est le commerçant au départ (NegociationCommercant.EssaiNiveau) ; −1 : au tout début, avec son problème s'il en a un.")]
+        [SerializeField] int niveauDepart = -1;
         [Tooltip("L'argent de John au début de l'essai ($, fictif).")]
         [Min(0)] [SerializeField] int argentDepart = 1500;
         [Tooltip("L'heure au début de l'essai (ensuite, l'horloge tourne comme en jeu).")]
@@ -677,6 +679,7 @@ namespace Ranch
             posteFace = CorpsPnj.De(commercant.transform).Avant;
             if (Joueur.Actuel) placeJoueur = Joueur.Actuel.transform.position;
             foreach (var c in commercants) if (c) postes[c] = new Pose(c.transform.position, Quaternion.LookRotation(CorpsPnj.De(c.transform).Avant));
+            if (niveauDepart >= 0) commercant.EssaiNiveau(niveauDepart);
             foreach (var t in troupeaux)
             {
                 if (!t.paturage) continue;

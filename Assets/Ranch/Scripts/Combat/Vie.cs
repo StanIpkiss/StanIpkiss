@@ -7,7 +7,8 @@ namespace Ranch
     // PNJ qui se bat (posée toute seule : Vie.De).
     //  - Encaisser(dégâts, frappeur) : moins avec la GARDE levée (ReglagesRanch.reductionGarde) ; à 0 : K.O. (au sol `dureeKO`), puis il
     //    se relève avec une partie de sa vie ; on ne meurt pas aux poings.
-    //  - Elle remonte toute seule quand on ne prend plus de coups (`regenVie` par seconde, après `delaiRegenVie`).
+    //  - Elle remonte toute seule quand on ne prend plus de coups (`regenVie` par seconde, après `delaiRegenVie`) ; plus lentement pour
+    //    le joueur (`regenJoueur`) et pour ses hommes de main (`regenHommes`).
     public class Vie : MonoBehaviour
     {
         [Tooltip("Vie pleine.")]
@@ -51,7 +52,9 @@ namespace Ranch
         void Awake()
         {
             if (valeur < 0f) valeur = maximum;
+            joueur = GetComponentInParent<Joueur>();
         }
+        bool joueur;
 
         // MORT (2026-11-30, l'arme de poing ; Benjamin : « ça tue ») : un coup MORTEL (une balle) qui met la vie à 0 tue ; il ne se relève
         // jamais (le corps reste au sol). Les poings ne tuent pas (K.O.). Une balle sur quelqu'un déjà K.O. le tue aussi.
@@ -90,9 +93,11 @@ namespace Ranch
                 return;
             }
             // elle remonte quand on ne prend plus de coups
-            float delai = R ? R.delaiRegenVie : 8f;
-            if (Valeur < maximum * RemonteJusqua && Time.time - dernierCoup > delai)
-                valeur = Mathf.Min(maximum * RemonteJusqua, Valeur + (R ? R.regenVie : 5f) * Time.deltaTime);
+            if (Valeur >= maximum * RemonteJusqua) return;
+            float delai = R ? R.delaiRegenVie : 8f, vitesse = R ? R.regenVie : 5f;
+            if (R && joueur) { delai = R.delaiRegenJoueur; vitesse = R.regenJoueur; }
+            else if (R && HommeDeMain.Ami(transform)) { delai = R.delaiRegenHommes; vitesse = R.regenHommes; }
+            if (Time.time - dernierCoup > delai) valeur = Mathf.Min(maximum * RemonteJusqua, Valeur + vitesse * Time.deltaTime);
         }
 
         // Essai : la vie pleine, debout.

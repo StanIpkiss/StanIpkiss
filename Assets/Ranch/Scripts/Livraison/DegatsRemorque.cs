@@ -48,7 +48,8 @@ namespace Ranch
         public void Heurtee(Carambolages.Coup c)
         {
             if (!Actif || !reglages) return;
-            float points = c.surRemorque ? reglages.degatsPercute * Mathf.Clamp((c.force * 3.6f - reglages.chocDoux) / 20f, 0f, 1.6f)
+            float points = c.surRemorque && c.parEux ? reglages.degatsBelier * Mathf.Clamp(c.force * 3.6f / 30f, 0.5f, 1.5f)   // (exprès : même un petit coup compte)
+                : c.surRemorque ? reglages.degatsPercute * Mathf.Clamp((c.force * 3.6f - reglages.chocDoux) / 20f, 0f, 1.6f)
                 : Mathf.Max(0f, Mathf.Abs(Vector3.Dot(c.pousse, Remorque.transform.forward)) * 3.6f - reglages.chocDoux) / 3.6f * reglages.degatsChoc;
             if (points > 0f) Abimer(points);
             LivraisonProtegee.Noter($"{(c.parEux ? c.hill.name + " le percute" : "contact avec " + c.hill.name)}, {(c.surRemorque ? "dans la remorque" : "dans son pick-up")}, à {c.force * 3.6f:0} km/h : -{points:0.0} % (remorque à {Etat:0} %)");

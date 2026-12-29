@@ -1730,6 +1730,8 @@ namespace Ranch
 
         // (2026-12-22) À l'abattoir : le commerçant à qui elle est livrée (AbattoirCentral.Attribuer) ; null : à personne.
         public NegociationCommercant Pour { get; set; }
+        // Ce que la remorque avait perdu à l'arrivée (%, LivraisonProtegee) : le commerçant paye moins. Elle, elle n'a rien.
+        public float AbimeTransport { get; set; }
 
         // L'enclos où elle va (null : elle n'y va pas) et la place qu'elle y prendra.
         public EnclosVente VaDansEnclos => activite == Activite.VersEnclos ? enclosVise : null;

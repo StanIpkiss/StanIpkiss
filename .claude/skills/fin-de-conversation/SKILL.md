@@ -63,10 +63,13 @@ Dernier commit : <hash court et titre, depuis `git log -1 --oneline`>. Pas encor
 ## Pièges
 ```
 
+**Court** : 80 lignes au plus, une idée par ligne, deux phrases au plus par ligne. Le récit des essais n'y va pas.
+
 Ne recopie pas les règles de `CLAUDE.md` dans la passation : il est déjà lu à chaque conversation.
 
 ## 5. Ranger
 
+- `Docs/EnCours.md` : 40 lignes au plus, sans les points validés. Ce qui attend va dans `Docs/ResteAFaire.md` (100 lignes au plus). Rien sur le site ni les packs : `D:\HogarthDreams\EnCours.md`.
 - Si des captures ont été faites pendant la conversation : `Tools/Test/nettoyer-captures.ps1`.
 - Si des lignes de diagnostic provisoires (logs de debug) ont été ajoutées et que le sujet est validé : les lister dans
   « À régler plus tard », ne pas les retirer sans accord.

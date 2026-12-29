@@ -180,13 +180,17 @@ namespace Ranch
             if (!EnEtat) { if (arme) { Ranger(); Dire("tombe : l'arme lui échappe"); } return; }
             if (!cible) return;
             if (CibleHorsJeu(cible)) { Dire($"{Nom(cible)} est à terre"); cible = null; feu = false; Corps.Visee = null; return; }
-            if (feu && poids > 0.85f && Time.time >= prochainTir) Tirer();
+            if (feu && poids > 0.85f && Time.time >= prochainTir && DeFace(30f)) Tirer();
         }
+
+        // Son corps est tourné vers sa cible, à tant de degrés près : sinon il se tourne d'abord, le bras baissé (2026-12-28, Benjamin : « il tirait dans
+        // son dos »). Assis dans une voiture, TirPassager s'en occupe.
+        bool DeFace(float angle) => PoseAilleurs || Vector3.Angle(Vector3.ProjectOnPlane(cible.position - transform.position, Vector3.up), Corps.Avant) < angle;
 
         // Le bras (IK, après l'animation) et l'arme dans la main.
         void LateUpdate()
         {
-            poids = Mathf.MoveTowards(poids, cible && EnEtat ? 1f : 0f, Time.deltaTime / 0.25f);
+            poids = Mathf.MoveTowards(poids, cible && EnEtat && DeFace(55f) ? 1f : 0f, Time.deltaTime / 0.25f);
             recul = Mathf.MoveTowards(recul, 0f, Time.deltaTime / 0.28f);
             float saute = recul * recul;   // (le coup part : l'arme saute, le bras plie, l'épaule encaisse)
             if (!arme || PoseAilleurs) return;

@@ -6,6 +6,7 @@ namespace Ranch
 {
     // OÙ SONT LES HILL QUI T'ONT VU (2026-12-27) : une flèche autour du centre de l'écran, vers eux. Blanche, elle apparaît pendant qu'ils te
     // reconnaissent ; rouge, ils te poursuivent (elle bat quand ils sont tout près) ; elle s'en va quand ils t'ont perdu. Aucun texte.
+    // Elle montre un homme encore debout, pas un pick-up vide ; plus personne pour se battre, ou plus de conducteur : plus de flèche (2026-12-28, Benjamin).
     // Des Hill qui n'ont rien vu ne sont jamais signalés : c'est au joueur de les repérer.
     public class ReperePoursuite : MonoBehaviour
     {
@@ -40,14 +41,16 @@ namespace Ranch
             for (int i = 0; i < fleches.Count; i++)
             {
                 var g = i < groupes.Count ? groupes[i] : null;
-                bool chasse = g && g.EnChasse;
-                float voulue = !g || InterfaceJeu.EstMasquee ? 0f : chasse ? 1f : g.EtapeEnCours == GuetHill.Etape.Guette || g.EtapeEnCours == GuetHill.Etape.Barre || g.EtapeEnCours == GuetHill.Etape.Tourne || g.EtapeEnCours == GuetHill.Etape.Rentre ? g.Soupcon * 0.85f : 0f;
+                var lui = g ? LePlusPres(g) : null;
+                bool chasse = lui && g.EnChasse;
+                float voulue = !lui || InterfaceJeu.EstMasquee ? 0f : chasse ? 1f : g.EtapeEnCours == GuetHill.Etape.Guette || g.EtapeEnCours == GuetHill.Etape.Barre || g.EtapeEnCours == GuetHill.Etape.Tourne || g.EtapeEnCours == GuetHill.Etape.Rentre ? g.Soupcon * 0.85f : 0f;
                 forces[i] = Mathf.MoveTowards(forces[i], voulue, Time.deltaTime * 3f);
                 fleches[i].enabled = forces[i] > 0.01f;
-                if (!g || !fleches[i].enabled) continue;
-                Vector3 vers = g.PickUp.transform.position - vue.position;
+                if (!lui) { forces[i] = 0f; fleches[i].enabled = false; }
+                if (!fleches[i].enabled) continue;
+                Vector3 vers = lui.position - vue.position;
                 float angle = Vector3.SignedAngle(Vector3.ProjectOnPlane(vue.forward, Vector3.up), Vector3.ProjectOnPlane(vers, Vector3.up), Vector3.up);
-                float bat = chasse && g.Distance < 25f ? 1f + 0.16f * Mathf.Sin(Time.time * 9f) : 1f;
+                float bat = chasse && vers.magnitude < 25f ? 1f + 0.16f * Mathf.Sin(Time.time * 9f) : 1f;
                 var r = fleches[i].rectTransform;
                 r.anchoredPosition = Quaternion.Euler(0f, 0f, -angle) * Vector3.up * Rayon;
                 r.localRotation = Quaternion.Euler(0f, 0f, -angle);
@@ -56,6 +59,20 @@ namespace Ranch
                 c.a = forces[i] * 0.9f;
                 fleches[i].color = c;
             }
+        }
+
+        // Celui du groupe qui peut encore se battre, le plus près de lui.
+        Transform LePlusPres(GuetHill g)
+        {
+            Transform mieux = null;
+            float loin = float.MaxValue;
+            foreach (var h in g.Hommes)
+            {
+                if (!h || h.AuSol) continue;
+                float d = (h.transform.position - vue.position).sqrMagnitude;
+                if (d < loin) { loin = d; mieux = h.transform; }
+            }
+            return mieux;
         }
 
         // Un chevron vers le haut, bord doux.

@@ -260,6 +260,8 @@ namespace Ranch
 
         // 2. Cocher / décocher une chose à faire dans la zone (un abreuvoir, un râtelier, une mangeoire ; le poulailler : ses œufs).
         // Faux : ce n'est pas un lieu de la zone, ou il n'y a plus de place (2 à remplir ; les œufs en plus).
+        // UNE TÂCHE = UNE SEULE PERSONNE (2026-12-29, Benjamin : « c'est pas possible que 2 employés peuvent prendre la même tâche ») : faux si un autre, présent au
+        // ranch, l'a déjà. Celui qui l'a est en livraison : elle change de mains, et il rentre sans elle (« on fait le A alors »).
         public bool Cocher(int groupe, Component lieu)
         {
             var zone = ZoneDeTache(groupe);
@@ -267,10 +269,30 @@ namespace Ranch
             foreach (var t in TravauxDe(groupe))
                 if (t.Lieu == lieu) { RetirerTache(t); return true; }
             if (!PeutPrendre(groupe, type)) return false;
+            if (PrisParUnAutre(lieu)) return false;
+            foreach (var e in tous) if (e != this) e.LaisserSaTache(lieu, nom);
             var tache = new TacheEmploye { Groupe = groupe, Zone = zone, type = type, Lieu = lieu };
             taches.Add(tache);
             Evenement?.Invoke(this, $"nouveau travail : {TacheEmploye.Travail(type)}");
             return true;
+        }
+
+        // Un autre salarié, présent au ranch, s'en occupe déjà.
+        public bool PrisParUnAutre(Component lieu)
+        {
+            foreach (var e in tous)
+                if (e != this && e.Recrute && !e.EnLivraison && e.taches.Exists(t => t.Lieu == lieu)) return true;
+            return false;
+        }
+
+        void LaisserSaTache(Component lieu, string aQui)
+        {
+            foreach (var t in taches.FindAll(t => t.Lieu == lieu))
+            {
+                RetirerTache(t);
+                if (TravauxDe(t.Groupe).Count == 0) RetirerGroupe(t.Groupe);
+                Evenement?.Invoke(this, $"en livraison : sa tâche est donnée à {aQui}");
+            }
         }
 
         // 2. Le rangement où il prend ses objets (armoire, coffre), ou la brouette (foin : retirée à l'employé qui l'avait).
@@ -448,6 +470,7 @@ namespace Ranch
             get
             {
                 if (!Recrute) return "pas embauché";
+                if (EnLivraison) return "en livraison";
                 if (!PayeAujourdhui) return "attend sa paie du jour";
                 if (Rale) return $"râle : il ne travaille pas aujourd'hui (loyauté {loyaute:0})";
                 if (!EnService) return $"hors service (il travaille {Horaires})";
@@ -612,9 +635,11 @@ namespace Ranch
                 // maison n'a pas de PorteMaison, le point se calculait depuis le PC (4,5 m devant l'écran) et tombait PILE dans l'ouverture
                 // de la porte (x de -0,6 à 0,6 ; employés à -0,5 et 0,7). Maintenant : devant la façade (+Z de la maison), À GAUCHE de la
                 // porte, à 0,8 m de son emprise : le passage reste libre.
-                if (maisonDuPc.GetComponent<Deplacable>() is { } d)
+                // (2026-12-29, « ils bloquent l'entrée, je ne peux pas passer ») : pareil pour une maison posée dans la scène, sans Deplacable.
+                if (maisonDuPc != poste.transform)
                 {
-                    var local = new Vector3(d.CentreEmprise.x - 2.2f - rang * 1.2f, 0f, d.CentreEmprise.y + d.Emprise.y / 2f + 0.8f);
+                    MesurerLaMaison(maisonDuPc, out var centre, out var taille);
+                    var local = new Vector3(centre.x - 2.2f - rang * 1.2f, 0f, centre.y + taille.y / 2f + 0.8f);
                     point = maisonDuPc.position + Quaternion.Euler(0f, maisonDuPc.eulerAngles.y, 0f) * local;
                 }
                 else point = maisonDuPc.TransformPoint(new Vector3(-1.5f + rang * 1.2f, 0f, 4.5f));
@@ -623,16 +648,32 @@ namespace Ranch
             }
         }
 
+        // Son emprise au sol : celle du Deplacable, sinon mesurée une fois sur ses maillages.
+        Transform maisonMesuree;
+        Vector2 centreMaison, tailleMaison;
+        void MesurerLaMaison(Transform laMaison, out Vector2 centre, out Vector2 taille)
+        {
+            if (laMaison.GetComponent<Deplacable>() is { } d) { centre = d.CentreEmprise; taille = d.Emprise; return; }
+            if (maisonMesuree != laMaison)
+            {
+                Deplacable.EmpriseDe(laMaison.gameObject, out centreMaison, out tailleMaison);
+                maisonMesuree = laMaison;
+            }
+            centre = centreMaison;
+            taille = tailleMaison;
+        }
+
         // La maison du PC : le plus petit parent du PC qui contient la porte de la maison (2026-11-27, Benjamin : « il s'en va… est-ce
         // qu'il sait où est le terrain ? » : c'était transform.root, juste dans la scène d'essai où la maison est à la racine ; dans la carte,
         // la racine est un grand objet de la carte, et le point « devant la maison » tombait ailleurs). Sans porte : le PC lui-même.
         // D'abord le plus petit parent déplaçable au PC (la maison elle-même : la petite maison n'a pas de PorteMaison, 2026-12-08).
+        // Sinon, celui qui contient aussi le lit ou l'armoire : les petites maisons posées dans une scène n'ont ni l'un ni l'autre (2026-12-29).
         static Transform MaisonDe(PosteDeGestion poste)
         {
             for (var t = poste.transform; t; t = t.parent)
                 if (t.GetComponent<Deplacable>() && !t.GetComponent<Paturage>()) return t;
             for (var t = poste.transform; t; t = t.parent)
-                if (t.GetComponentInChildren<PorteMaison>(true)) return t;
+                if (t.GetComponentInChildren<PorteMaison>(true) || t.GetComponentInChildren<Lit>(true) || t.GetComponentInChildren<Armoire>(true)) return t;
             return poste.transform;
         }
 
@@ -766,7 +807,7 @@ namespace Ranch
         // Seul un renvoi l'interrompt (il ne laisse pas la brouette au milieu du ranch à la fin de sa journée).
         IEnumerator Nourrir(Ratelier ratelier, Grange choisie)
         {
-            Func<bool> renvoye = () => !Recrute;
+            Func<bool> renvoye = () => !Recrute || EnLivraison;
             // la grange de la tâche (sa provision) ; sans elle, la plus proche
             var grange = choisie && choisie.EmplacementBrouette ? choisie : GrangeLaPlusProche();
             if (!grange)
@@ -1027,8 +1068,8 @@ namespace Ranch
                 yield break;
             }
             Activite = $"range {Seau.Nom} {(ou is Armoire ? "dans l'armoire" : "dans le coffre")}";
-            yield return Rejoindre(ou.Devant, null, () => !Recrute || !Seau);
-            if (!Recrute || !Seau) yield break;
+            yield return Rejoindre(ou.Devant, null, () => !Recrute || EnLivraison || !Seau);
+            if (!Recrute || EnLivraison || !Seau) yield break;
             Regarder(ou.transform.position);
             ou.Ouvert = true;
             yield return Attendre(0.5f, () => false);
@@ -1043,9 +1084,22 @@ namespace Ranch
             ou.Ouvert = false;
         }
 
-        // Il est renvoyé : son seau retourne tout de suite dans sa réserve (ou une armoire qui a de la place ; sinon
-        // posé à ses pieds).
+        // Il est renvoyé : ses affaires sont rendues, et il redevient un habitant.
         public void Renvoyer()
+        {
+            RentrerDeLivraison();
+            RendreSesAffaires();
+            Recrute = false;
+            VieDHabitant(true);
+            taches.Clear();
+            Array.Clear(zonesTaches, 0, zonesTaches.Length);
+            jourPaye = -1;
+            salaireConclu = 0;
+        }
+
+        // Il s'arrête là (renvoyé, ou il part en livraison) : son seau retourne tout de suite dans sa réserve (ou une armoire qui a de la
+        // place ; sinon posé à ses pieds).
+        void RendreSesAffaires()
         {
             // Sa brouette reste là où elle est, et n'est plus à lui.
             if (pousse && brouette) LacherBrouette(brouette.transform.position, brouette.transform.rotation);
@@ -1078,16 +1132,10 @@ namespace Ranch
                 else sac.PoserA(transform.position + transform.forward * 0.6f, transform.eulerAngles.y);
                 sac = null;
             }
-            Recrute = false;
-            VieDHabitant(true);
-            taches.Clear();
-            Array.Clear(zonesTaches, 0, zonesTaches.Length);
             // en voiture : il descend tout de suite
             if (passager != null) passager.Lever();
             passager = null;
             voitureVoulue = null;
-            jourPaye = -1;
-            salaireConclu = 0;
         }
 
         // ───── Sa journée ─────
@@ -1099,6 +1147,13 @@ namespace Ranch
                 // Le joueur lui parle : il reste là, tourné vers lui, jusqu'à la fin de la conversation.
                 while (EnConversation) yield return null;
                 raison = null;
+                // Dans une voiture de la livraison (EmployeLivraison) : il ne travaille pas ici.
+                if (EnLivraison)
+                {
+                    Activite = "en livraison";
+                    yield return attenteEmpeche;
+                    continue;
+                }
                 // Le joueur l'emmène à son terrain en voiture (EmployePassager) : il monte, puis descend près du terrain.
                 if (voitureVoulue)
                 {
@@ -1508,8 +1563,8 @@ namespace Ranch
                 yield break;
             }
             Activite = $"range son panier dans {NomDuRangement(coffre)}";
-            yield return Rejoindre(coffre.Devant, null, () => !Recrute);
-            if (!Recrute || !panier) yield break;
+            yield return Rejoindre(coffre.Devant, null, () => !Recrute || EnLivraison);
+            if (!Recrute || EnLivraison || !panier) yield break;
             Regarder(coffre.transform.position);
             coffre.Ouvert = true;
             yield return Attendre(0.5f, () => false);

@@ -215,7 +215,8 @@ namespace Ranch
         bool coteMis;
         static readonly int ParamAvant = Animator.StringToHash("Avant"), ParamCote = Animator.StringToHash("Cote");
 
-        bool EnVisant => visee && !Court && aCote;
+        // (arrivé en courant, « Court » reste vrai : à l'arrêt, il se tourne quand même ; 2026-12-28, Benjamin : « quand il tire, il n'est pas en face »)
+        bool EnVisant => visee && aCote && (!Court || CheminFini);
         bool aCote;
 
         // Une balle le touche : le buste part avec le coup, par-dessus ce que font ses jambes.
@@ -338,6 +339,7 @@ namespace Ranch
             faceJoueur = false;
 
             if (EnVisant) { MarcherEnVisant(dt); return; }
+            if (visee && CheminFini) { faceFinale = Plat(visee.position - transform.position); pivotVif = true; }   // (un corps sans pas de côté)
             if (coteMis)   // (il ne vise plus : le pas de côté se fond dans la marche)
             {
                 coteVise = Mathf.MoveTowards(coteVise, 0f, 9f * dt);

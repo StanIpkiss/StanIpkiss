@@ -118,7 +118,7 @@ namespace Ranch
         void Chercher()
         {
             float portee = allie ? PorteeAllie : PorteeHill;
-            if (cible && LivraisonProtegee.AViser(cible) && Peut(cible, portee)) { ligne = true; return; }
+            if (cible && LivraisonProtegee.AViser(cible) && !(allie && mission.PlusUrgent(cible)) && Peut(cible, portee)) { ligne = true; return; }
             ligne = false;
             if (finRafale > 0f && cible && LivraisonProtegee.AViser(cible) && Time.time - ligneVue < 0.7f) return;   // (une haie passe entre eux)
             Transform mieux = null;
@@ -126,6 +126,7 @@ namespace Ranch
             foreach (var t in mission.Cibles(allie))
             {
                 float n = (t.position - transform.position).magnitude * Random.Range(0.6f, 1.4f) + mission.Delaisse(t);
+                if (!allie && t == mission.Joueur.transform) n -= 15f;   // (les Hill : John d'abord ; Benjamin, 28/12)
                 if (n >= note || !Peut(t, portee)) continue;
                 note = n;
                 mieux = t;

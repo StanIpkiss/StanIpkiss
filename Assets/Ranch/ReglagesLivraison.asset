@@ -12,21 +12,72 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a1aacb8f64252540af639e929141538, type: 3}
   m_Name: ReglagesLivraison
   m_EditorClassIdentifier: 
-  virageDoux: 3.6
-  freinageDoux: 6
-  resistance: 1.4
-  degatsConduite: 3
   degatsChoc: 2
-  vitesseChamp: 18
-  cahotsChamp: 0.5
-  santeMin: 5
-  groupes: 2
+  chocDoux: 10
+  poidsBlocage: 6
+  groupesPostes: 3
+  groupesQuiRoulent: 2
+  vitesseTournee: 45
+  surTonChemin: 1
   porteeVue: 60
   tempsPourVoir: {x: 0.4, y: 1.6}
+  visagesHill:
+  - {fileID: 11400000, guid: 78a8cd952ec5a7c43bed077b0079db30, type: 2}
+  - {fileID: 11400000, guid: b0c5e9183c559914c817f002a3b75bb3, type: 2}
+  - {fileID: 11400000, guid: 998d1e0a60a8a3f4bad2f86aee50e9d3, type: 2}
+  - {fileID: 11400000, guid: 18d4c9013d8e5ab47b4b96e778f35b4e, type: 2}
+  - {fileID: 11400000, guid: 5bf92afe1e3ce414f878b13008f337ab, type: 2}
+  - {fileID: 11400000, guid: 35f1404a73ce9ce47a20007e2db4e56d, type: 2}
+  - {fileID: 11400000, guid: e9e351dfa303e6e41b1907043ab4047a, type: 2}
+  - {fileID: 11400000, guid: 687204d75f52197498f22436c729aa07, type: 2}
+  - {fileID: 11400000, guid: c4714c13ad529f5459ea5822eefd0819, type: 2}
+  - {fileID: 11400000, guid: 5f7efb45494e4a14c82e87e1aa86dfdb, type: 2}
+  - {fileID: 11400000, guid: 7d7e5c1c0bd3e084e83b8811902a8174, type: 2}
+  - {fileID: 11400000, guid: 0af0d4426f378fd49b984136032adc38, type: 2}
+  - {fileID: 11400000, guid: e1ad8490c0ecfe846a12a8ea32f89b3d, type: 2}
+  - {fileID: 11400000, guid: 29dbf880e2e46c94fb3055b0d6e81739, type: 2}
+  - {fileID: 11400000, guid: 34931979502e38343a2efd1157144c2b, type: 2}
+  - {fileID: 11400000, guid: 71952bb5bd99070478f01d75832d7ede, type: 2}
+  - {fileID: 11400000, guid: 1b6b7416f34ab5a47bcdd0a5e36ca87e, type: 2}
+  - {fileID: 11400000, guid: 4a3d1f4758b398d439d72109a15862e3, type: 2}
+  - {fileID: 11400000, guid: e6dd84bc5b8d8ee499d676bf9b7b2bd6, type: 2}
+  - {fileID: 11400000, guid: 0cd6c1099ff061442977d7beb431ce42, type: 2}
+  - {fileID: 11400000, guid: 39b267332702efb45b4d5a4cf8ab61f4, type: 2}
+  - {fileID: 11400000, guid: 20b3404fb6f88b24e9d8c7bf94da3c94, type: 2}
+  - {fileID: 11400000, guid: c158daf072775cb40a01a7942c665732, type: 2}
+  - {fileID: 11400000, guid: edd83b76f2d9277478cbc30eebf69151, type: 2}
   moteurHill: 1.2
-  tempsPourSemer: 7
-  abriAbattoir: 40
+  secondesSansTeVoir: 12
+  finDePoursuite: 18
+  coupsEpaule: 1
+  reposCoups: {x: 1.2, y: 2.2}
+  forcePercute: 1.7
+  poidsBarrage: 2.5
+  dureeCale: 2.5
+  degatsPercute: 5
+  tempsReaction: 0.6
+  chanceDeviner: 0.6
+  repriseHill: 12
+  repitDepasse: 1
+  vitessePousser: 9
+  repitEcarte: 2
+  vitesseEcraser: 10
+  chanceEsquive: 0.35
   tempsArrete: 0.7
-  tempsPortiere: 0.8
+  secondesPortiere: 1.2
+  vitesseSecouer: 4
   attenteDuSecond: 3.5
+  hommesEnsemble: 2
+  pickUpSansArme: 2
+  pickUpParGroupe: 2
+  vitessePousserArme: 4
+  delaiPremiersTirs: 2.5
+  tireursEnsemble: 2
+  ballesParSortie: {x: 3, y: 4}
+  tempsCache: {x: 1, y: 2}
+  patienceContourner: 5
+  precisionHill: 1.2
+  precisionSiTuBouges: 0.5
+  precisionDansLaCabine: 0.6
+  degatsDeLeursBalles: 25
   partVolee: {x: 0.25, y: 0.38}

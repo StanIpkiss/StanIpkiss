@@ -4,7 +4,17 @@ Dossier : `Assets/Ranch/Scripts/Employes/` (`Employe`, `TacheEmploye`, `Chemin`)
 Prefab : `Prefabs/Employes/Ouvrier` (`ConstructeurEmployes` ; migrations `AjoutOuvrier`, `AjoutVisageOuvrier`).
 Un ouvrier est posé dans le niveau 1 et le bac à sable (près du départ du joueur) et dans la carte principale (en
 ville, devant le diner). Réglages : `ReglagesRanch`, section « Employés ».
-Relu le 2026-12-10 (panier qui disparaissait des mains du joueur : l'employé oublie au chargement ce qu'il portait, `VerifierPanier` ; Chemin : sans allocations, hommes de main pas obstacles ; son poste n'est plus dans la porte de la cabane ; salaire de base 25 $ au lieu de 50) ; 2026-12-07 (une journée pas payée ne coûte plus de loyauté) ; 2026-12-04 (il remet un objet là où il l'a pris ; une barrière qu'il ouvre ne laisse pas sortir les bêtes et se referme seule) ; 2026-12-03 (il reste sur son terrain ; journal des activités ; râler seulement SOUS 50 ; le travail qu'un salarié a prévu est à lui : le joueur ne peut pas le faire) ; 2026-12-02 (audit : leur contact dans le téléphone est déclaré par `ContactsEmployes`, voir `Telephone.md`) ; 2026-11-27 (emmené en voiture à son terrain ; une tâche = une zone + 2 choses à remplir + les œufs en plus ; viser plus facilement au PC) ; 2026-11-24 (loyauté de départ) ; 2026-11-22 (règles de loyauté revues ; PC refait : tâches en 4 étapes sur la vue iso) ; 2026-11-21 (les rôles remplacés par 2 tâches, page Salariés refaite en cartes ; clics du PC dans la scène d'essai) ; 2026-11-18 (Stanley envoie un message au 2e poulailler acheté : on peut embaucher Marcel ; voir `Telephone.md`) ; avant : 2026-10-16.
+Relu le 2026-12-28 (partir en livraison, mourir ; loger et nourrir ses gens) ; 2026-12-10 (panier qui disparaissait des mains du joueur : l'employé oublie au chargement ce qu'il portait, `VerifierPanier` ; Chemin : sans allocations, hommes de main pas obstacles ; son poste n'est plus dans la porte de la cabane ; salaire de base 25 $ au lieu de 50) ; 2026-12-07 (une journée pas payée ne coûte plus de loyauté) ; 2026-12-04 (il remet un objet là où il l'a pris ; une barrière qu'il ouvre ne laisse pas sortir les bêtes et se referme seule) ; 2026-12-03 (il reste sur son terrain ; journal des activités ; râler seulement SOUS 50 ; le travail qu'un salarié a prévu est à lui : le joueur ne peut pas le faire) ; 2026-12-02 (audit : leur contact dans le téléphone est déclaré par `ContactsEmployes`, voir `Telephone.md`) ; 2026-11-27 (emmené en voiture à son terrain ; une tâche = une zone + 2 choses à remplir + les œufs en plus ; viser plus facilement au PC) ; 2026-11-24 (loyauté de départ) ; 2026-11-22 (règles de loyauté revues ; PC refait : tâches en 4 étapes sur la vue iso) ; 2026-11-21 (les rôles remplacés par 2 tâches, page Salariés refaite en cartes ; clics du PC dans la scène d'essai) ; 2026-11-18 (Stanley envoie un message au 2e poulailler acheté : on peut embaucher Marcel ; voir `Telephone.md`) ; avant : 2026-10-16.
+
+## En livraison (2026-12-28, codé, pas vu en jeu)
+
+Un salarié peut partir en livraison (page « Livraison » du PC, `LivraisonProtegee.md`). `EmployeLivraison.cs` : `PartirEnLivraison` (il rend ses affaires,
+son corps du ranch se cache), `RentrerDeLivraison`, `Mourir` : perdu pour de bon, sauvé (`EmployeSauve.mort`), ses tâches sont libres. « C'est prêt » : il lâche tout
+et il est tout de suite dans la voiture (2026-12-29) ; au retour il reprend ses tâches, sauf celles données à un autre entre-temps.
+
+**Une tâche = une seule personne** (Benjamin, 2026-12-29 : « c'est pas possible que 2 employés peuvent prendre la même tâche » ; codé, pas vu en jeu).
+- Un salarié présent l'a déjà : grisée au PC, avec son nom (`Employe.Cocher`, `PrisParUnAutre`). Deux tâches doublées dans une ancienne partie le restent.
+- Il est en livraison : elle se donne à un autre, qui la garde (`LaisserSaTache`).
 
 ## Le nouveau recrutement (validé par Benjamin le 2026-11-18 ; première version codée le même jour, compile, pas vue en jeu)
 
@@ -149,7 +159,8 @@ loyauté.
   du PC qui est `Deplacable`, sinon celui qui contient sa `PorteMaison`). **2026-12-08** (Benjamin : « dans la cabane, les employés me
   bloquent, je ne peux plus sortir ») : la petite maison n'a pas de `PorteMaison`, le point se mesurait depuis le PC et tombait dans
   l'ouverture de la porte ; maintenant devant la façade (+Z), à gauche de la porte (x = centre − 2,2 − rang × 1,2 m), à 0,8 m de
-  l'emprise : le passage reste libre. Corrigé le 2026-11-27 (« il s'en va ») : c'était `transform.root`, juste seulement quand la
+  l'emprise : le passage reste libre. **2026-12-29** (« ils bloquent l'entrée ») : pareil pour une maison sans `Deplacable`, reconnue à son lit ou son armoire
+  et mesurée sur ses maillages (à revoir en jeu). Corrigé le 2026-11-27 (« il s'en va ») : c'était `transform.root`, juste seulement quand la
   maison est à la racine de la scène ; dans la carte, le point tombait ailleurs. À la descente, `Logs/Tests/emmener.txt` écrit le
   terrain, le PC, le point visé et sa distance.
 - Renvoyé en voiture : il descend tout de suite. **Sauvegarde** : assis en voiture, il est sauvé debout à côté de la portière passager
@@ -294,3 +305,14 @@ Les lieux d'une tâche sont retrouvés par genre et position (`LieuSauve`) ; la 
 travail (`groupe` ; -1 dans une ancienne partie : une tâche par travail). Un lieu de travail qui n'est plus là : ce travail est retiré, à
 recocher au PC ; un rangement ou une provision qui n'est plus là : à rechoisir (avertissement en console). Ce qu'il porte est sauvé dans le rangement où il l'a pris (case libre), sinon à ses pieds. Repris une image après le reste (`Sauvegarde.RestaurerEmployes`).
 Essai : « TOUT LANCER : le recrutement », bouton « Sauver les employés, relancer la scène et les reprendre » (le journal compare avant et après). Pas d'animation de marche.
+
+## Loger et nourrir ses gens (idée de Benjamin, 2026-12-28 ; RIEN DE CODÉ)
+
+« Je trouve cette mécanique de jeu vraiment intéressante. » Pour les hommes de main et les employés du ranch.
+
+- **Au début, l'hôtel** : un hôtel en ville, « ils iront là-bas pour dormir ».
+- **Plus tard, le ranch** : en progressant, on pose « des demeures, comme des chalets » ; chaque employé y a sa chambre.
+- **La vie ne remonte plus toute seule** (« le but, je pense, c'est de ne pas augmenter la vie toute seule ») : un homme de main blessé mange dans le chalet et récupère.
+- **Les provisions** : « ça sera à nous de faire les provisions ».
+
+Pas décidé, à voir avec lui : où ils mangent tant qu'il n'y a pas de chalet ; qui paie l'hôtel ; ce que sont les provisions et où on les trouve ; si le joueur récupère pareil ; combien de chambres par chalet. En attendant, leur vie remonte encore seule, lentement (`regenHommes`).

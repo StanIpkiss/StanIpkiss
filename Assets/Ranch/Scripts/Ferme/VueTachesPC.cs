@@ -368,8 +368,12 @@ namespace Ranch
             var liste = etapeOuverte != 0 ? Possibles(etapeOuverte) : new List<Component>();
             if (Zone && etapeOuverte != EtapeZone && etapeOuverte != EtapeQuoi)
                 foreach (var c in TacheEmploye.LieuxDe(Zone)) if (!liste.Contains(c)) liste.Add(c);
+            liste.RemoveAll(PriseParUnAutre);
             return liste;
         }
+
+        // Une tâche, une seule personne (2026-12-29) : un autre salarié présent au ranch s'en occupe déjà.
+        bool PriseParUnAutre(Component c) => employe && TacheEmploye.TypeDe(c, out _) && !Travaux.Exists(t => t.Lieu == c) && employe.PrisParUnAutre(c);
 
         // Un clic sur une chose de la vue (ou sa pastille) : un choix de l'étape ouverte se choisit ; une chose de la zone se coche (pas
         // encore prise) ou ouvre sa première question (déjà prise).
@@ -699,7 +703,7 @@ namespace Ranch
                 if (!c) continue;
                 bool coche = travaux.Exists(t => t.Lieu == c);
                 TacheEmploye.TypeDe(c, out var type);
-                bool possible = coche || employe.PeutPrendre(tacheIndex, type);
+                bool possible = coche || (employe.PeutPrendre(tacheIndex, type) && !PriseParUnAutre(c));
                 string qui = Precision(c, 3);
                 KitPC.Ecrire(l, $"{(coche ? "✓ " : "")}{TacheEmploye.Travail(type)} <size=85%><color={(coche ? "#E3EDD8" : "#73492E")}>· {NomDe(c, 3)}{(qui != null ? " · " + qui : "")}</color></size>");
                 b.interactable = possible;
@@ -860,7 +864,7 @@ namespace Ranch
             var ouvertes = etapeOuverte != 0 ? Possibles(etapeOuverte) : new List<Component>();
             foreach (var c in ouvertes)
             {
-                if (!Visible(c)) continue;
+                if (!Visible(c) || PriseParUnAutre(c)) continue;
                 var pts = AEcran(camera, CoinsSol(c));
                 if (pts == null) continue;
                 if (c == survolee) traceur.Ligne(pts, true, KitPC.Or, 4f);
@@ -881,7 +885,7 @@ namespace Ranch
             if (Zone && etapeOuverte != EtapeZone && etapeOuverte != EtapeQuoi)
                 foreach (var c in TacheEmploye.LieuxDe(Zone))
                 {
-                    if (ouvertes.Contains(c) || !Visible(c) || AEcran(camera, CoinsSol(c)) is not { } lieu) continue;
+                    if (ouvertes.Contains(c) || !Visible(c) || PriseParUnAutre(c) || AEcran(camera, CoinsSol(c)) is not { } lieu) continue;
                     var pris = Travaux.Find(t => t.Lieu == c);
                     if (c == survolee) traceur.Ligne(lieu, true, KitPC.Or, 4f);
                     else if (pris != null) traceur.Ligne(lieu, true, KitPC.Vert, 3.5f);

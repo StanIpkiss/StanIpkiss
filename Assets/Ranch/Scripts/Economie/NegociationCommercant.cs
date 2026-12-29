@@ -37,7 +37,7 @@ namespace Ranch
 
         [Header("Ses demandes, par niveau de fidélité (FICTIF, à régler)")]
         [Tooltip("Son offre de départ ($ par bête), au plus bas.")]
-        [SerializeField] int[] offreDeDepart = { 1000, 1050, 1100, 1150 };
+        [SerializeField] int[] offreDeDepart = { 1200, 1250, 1300, 1350 };
         [Tooltip("Son offre peut monter au hasard jusqu'à autant de plus ($, par pas de 50).")]
         [Min(0)] [SerializeField] int hasardOffre = 100;
         [Tooltip("Les bêtes qu'il demande (de X à Y).")]
@@ -101,6 +101,8 @@ namespace Ranch
             public float echeance, gain;   // echeance : heure absolue du jeu (jour × 24 + heure)
             public bool duContrat;         // une livraison du contrat (ContratCommercant)
             public bool recue;             // l'abattoir a pris les bêtes (AbattoirCentral)
+            public int plancher;           // ce qu'il paye au moins ($), même si tout est abîmé
+            public float abime;            // ce que le transport a perdu (%, en moyenne sur les bêtes livrées)
             public int mise;               // l'argent du joueur posé sur le comptoir (ProblemeMise) : loupé, c'est lui qu'il perd, pas la fidélité
 
             // Veut-il une vache, un taureau ? Et le poids qu'il demande pour une bête de ce sexe.
@@ -542,6 +544,8 @@ namespace Ranch
             Comptees = n;
             TaureauxComptes = betes.FindAll(b => b.SexeBete == Bovin.Sexe.Taureau).Count;
             ALivrer.recue = true;
+            ALivrer.abime = Abime(betes, n);
+            ALivrer.plancher = Plancher(betes, n);
             foreach (var b in betes) b.Pour = null;   // (prises : elles ne comptent plus dans la vente suivante)
             return betes;
         }
@@ -583,6 +587,38 @@ namespace Ranch
             Noter($"dans l'enclos : {n}/{ALivrer.offre.nombre} ({MinutesRestantes:0.0} min à jouer avant la fin)");
         }
 
+        static float Abime(List<Bovin> betes, int n)
+        {
+            float total = 0f;
+            for (int i = 0; i < betes.Count && i < n; i++) total += betes[i].AbimeTransport;
+            return total / Mathf.Max(1, Mathf.Min(n, betes.Count));
+        }
+
+        // LA PAIE SELON L'ÉTAT DU TRANSPORT (2026-12-28, Benjamin : « plus on met des dégâts, on gagne moins de sous à la vente » ; « le commerçant, quand il nous
+        // donne les sous, il dit : désolé, mais là, les bêtes, elles ont pris un truc »). Ce qu'il vient de retirer ($), et sa phrase (null : rien à dire).
+        public int DerniereRetenue { get; private set; }
+        public string PhraseTransport { get; private set; }
+        // JAMAIS À PERTE à cause du transport (2026-12-28, Benjamin : « il peut perdre des sous, mais il faut faire attention qu'il soit pas à perte ») : au moins le
+        // prix d'achat des veaux, plus un petit gain.
+        const int VeauInconnu = 500;
+        int Plancher(List<Bovin> betes, int n)
+        {
+            int total = 0;
+            for (int i = 0; i < betes.Count && i < n; i++) total += (betes[i].PrixAchatVeau > 0 ? betes[i].PrixAchatVeau : VeauInconnu) + regles.transportGainMini;
+            return total;
+        }
+
+        int Retenir(int total, float abime, int plancher)
+        {
+            bool perd = 100f - abime < regles.transportSansPerte;
+            DerniereRetenue = perd ? Mathf.RoundToInt(total * abime / 100f * regles.transportRetenue) : 0;
+            DerniereRetenue = Mathf.Clamp(DerniereRetenue, 0, Mathf.Max(0, total - plancher));
+            PhraseTransport = DerniereRetenue <= 0 ? null
+                : Langue.T(abime < 40f ? $"Désolé, mais les bêtes ont pris des coups sur la route. Je te retire {Negociation.Dollars(DerniereRetenue)}."
+                    : $"Désolé, mais regarde dans quel état elles arrivent. Je te retire {Negociation.Dollars(DerniereRetenue)}.");
+            return total - DerniereRetenue;
+        }
+
         // Marché conclu (dialogue) : il prend les bêtes et paye tout d'un coup.
         public void Conclure()
         {
@@ -594,8 +630,10 @@ namespace Ranch
             var betes = vente.recue ? new List<Bovin>() : BetesQuiConviennent();
             for (int i = 0; i < betes.Count && i < vente.offre.nombre; i++)
                 if (!Vitrine || !Vitrine.Emmenera(betes[i])) Destroy(betes[i].gameObject);
-            RemiseArgent.Donner(transform, vente.offre.Total);   // de la main à la main
-            Noter($"MARCHÉ CONCLU : {vente.offre.nombre} bêtes livrées (au moins {vente.poidsMin:0} kg), payées {vente.offre.Total} $ en liasses (le joueur avait {Argent.Solde} $)");
+            if (!vente.recue) { vente.abime = Abime(betes, vente.offre.nombre); vente.plancher = Plancher(betes, vente.offre.nombre); }
+            int paye = Retenir(vente.offre.Total, vente.abime, vente.plancher);
+            RemiseArgent.Donner(transform, paye);   // de la main à la main
+            Noter($"MARCHÉ CONCLU : {vente.offre.nombre} bêtes livrées (au moins {vente.poidsMin:0} kg), payées {paye} $ sur {vente.offre.Total} (transport à {100f - vente.abime:0} %) en liasses (le joueur avait {Argent.Solde} $)");
             Objectifs.Cocher(CleObjectif);
             Finir();
             if (vente.duContrat && Contrat != null) LivraisonFaite(vente);
@@ -614,6 +652,7 @@ namespace Ranch
         void Update()
         {
             SuivreLeContrat();
+            if (aRenegocier && (ALivrer != null || Contrat != null)) { aRenegocier = false; Objectifs.Cocher(CleRenegocier); }
             if (ALivrer == null) return;
             bool fini = Temps.Maintenant >= ALivrer.echeance;
             if (fini || Time.time >= prochainCompte)
@@ -624,15 +663,51 @@ namespace Ranch
             // le compte y est : plus d'heure limite, il attend que le joueur vienne
             if (!fini || Complet) { AfficherObjectif(); return; }
             Noter($"EN RETARD : {Comptees}/{ALivrer.offre.nombre} dans l'enclos ; rien n'est payé, les bêtes restent au joueur");
-            if (ALivrer.mise == 0) Changer(-ALivrer.gain - perteRetard, "livraison en retard");
-            DevaitLivrer = true;
             // (Benjamin : « il a loupé le délai… la fidélité, elle diminue, il faut que ça soit clair »)
             Objectifs.Echouer(CleObjectif, ALivrer.mise > 0 ? $"Livraison ratée : {Nom} garde ta mise de {Negociation.Dollars(ALivrer.mise)}" : $"Livraison ratée : la fidélité de {Nom} baisse");
+            if (ALivrer.mise == 0) Changer(-ALivrer.gain - perteRetard, "livraison en retard");
+            DevaitLivrer = true;
             var ratee = ALivrer;
             bool duContrat = ratee.duContrat && Contrat != null;
             Finir();
             if (duContrat) LivraisonManquee(ratee);
             VenteEnRetard?.Invoke(this);
+        }
+
+        // PERDUE EN ROUTE (2026-12-29, Benjamin : « quand on meurt, il faudrait que la livraison, elle se finisse, on ne peut pas la recommencer ; il faudrait qu'on
+        // renégocie avec le commerçant ») : la vente est annulée et un objectif dit de retourner négocier. LA FIDÉLITÉ NE BOUGE PAS (« si on meurt, la fidélité,
+        // elle bouge pas ; la perte de bêtes est déjà suffisante ») ; un contrat continue, seule cette livraison est manquée. À qui étaient ces bêtes : celui
+        // pour qui elles sont marquées ; sinon la vente la plus pressée qui en veut. Null : elles n'étaient promises à personne.
+        public static NegociationCommercant PerdueEnRoute(List<Bovin> chargement)
+        {
+            NegociationCommercant qui = null;
+            bool marquee = false;
+            foreach (var c in tous)
+            {
+                if (!c || c.ALivrer == null || c.ALivrer.recue) continue;
+                bool pourLui = chargement.Exists(b => b && b.Pour == c);
+                if (!pourLui && !chargement.Exists(b => b && !b.Pour && c.ALivrer.Veut(b))) continue;
+                if (qui && (marquee && !pourLui || marquee == pourLui && c.ALivrer.echeance >= qui.ALivrer.echeance)) continue;
+                qui = c;
+                marquee = pourLui;
+            }
+            if (!qui) return null;
+            foreach (var b in chargement) if (b && b.Pour == qui) b.Pour = null;
+            Noter($"PERDUE EN ROUTE : la vente avec {qui.Nom} est annulée");
+            Objectifs.Retirer(qui.CleObjectif);
+            if (qui.ALivrer.duContrat && qui.Contrat != null) qui.NoterLivraison(qui.ALivrer, false);
+            qui.Finir();
+            VenteEnRetard?.Invoke(qui);   // (ce qui dépendait de cette vente se termine aussi : la mise, le nombre imposé)
+            if (qui.Contrat == null) { qui.aRenegocier = true; qui.AfficherRenegocier(); }
+            return qui;
+        }
+
+        bool aRenegocier;   // (sauvé : SauvegardeNegociation)
+        string CleRenegocier => "vente-negociee:refaire:" + name;
+        void AfficherRenegocier()
+        {
+            Objectifs.Ajouter(CleRenegocier, $"Renégocier avec {Nom}");
+            Objectifs.Placer(CleRenegocier, transform);
         }
 
         string CleObjectif => "vente-negociee:" + name;   // (un objectif par commerçant)

@@ -13,7 +13,8 @@ namespace Ranch
     // BLESSÉ GRAVEMENT (19e essai : « à une limite […] il fasse tomber son arme, et il peut plus tirer », « du sang sur lui », « il se tenait le ventre ») :
     // sous Grave, son arme tombe, il ne tire plus de toute la livraison ; plié, les mains sur la blessure. Dans le pick-up il y reste, même si John descend ;
     // à pied il va se cacher, moins vite, et remonte quand John remonte. Sa vie ne remonte plus (Benjamin : « c'est pas ouf que sa vie, elle se régénère au bout de 3 balles »). Les Hill visent plutôt John.
-    // Comment les gérer (combien, dans la voiture ou dans une autre) : pas décidé. LivraisonProtegee le crée à chaque départ. Rien à sauver.
+    // LA BOUCLE COMPLÈTE (LivraisonBoucle) : au ranch, il reste assis (ResteAssis) : John charge. Partout ailleurs, il descend avec lui et le protège (GardeDuCorps).
+    // Qui c'est, et s'il a un pistolet : EquipeLivraison (la page « Livraison » du PC). Sans arme, il reste assis. LivraisonProtegee le crée. Rien à sauver.
     public class HommeDeJohn : MonoBehaviour
     {
         const int Visage = 7;   // toujours le même homme (ApparencePnj)
@@ -33,13 +34,19 @@ namespace Ranch
             h.AvecJohn = true;
             h.gameObject.SetActive(true);
             var apparence = h.GetComponentInChildren<ApparencePnj>();
-            if (apparence) apparence.Habiller(Visage);
+            var fiche = m.Equipe?.A(EquipeLivraison.Place.ACoteDeToi);
+            if (fiche != null) fiche.Habiller(apparence);
+            else if (apparence) apparence.Habiller(Visage);
             var j = h.gameObject.AddComponent<HommeDeJohn>();
+            j.Fiche = fiche;
+            j.SansArme = fiche != null && !fiche.arme;
+            if (j.SansArme) ArmePnj.De(h.transform).Desarme = true;
             j.mission = m;
             j.Homme = h;
             h.Corps.AllureCourse = Course;
             j.vie = Vie.De(h);
             j.vie.Touche += j.Touche;
+            fiche?.Suivre(j.vie);
             j.ecran = EcranHomme.Creer(j.vie);
             return j;
         }
@@ -51,13 +58,15 @@ namespace Ranch
 
         const float Grave = 30f, CourseBlesse = 3.6f;
         public bool Blesse { get; private set; }
+        public EquipeLivraison.Homme Fiche { get; private set; }
+        public bool SansArme { get; private set; }
 
         void BlesserGravement(Transform par)
         {
             Blesse = true;
             vie.RemonteJusqua = 0f;
             var arme = ArmePnj.De(transform);
-            arme.Lacher(par ? Plat(transform.position - par.position).normalized * 0.8f : Vector3.zero);
+            if (!SansArme) arme.Lacher(par ? Plat(transform.position - par.position).normalized * 0.8f : Vector3.zero);
             arme.Desarme = true;
             TenirLeVentre.De(transform);
             Homme.Corps.AllureCourse = CourseBlesse;
@@ -68,7 +77,7 @@ namespace Ranch
         {
             touche = Time.time;
             LivraisonProtegee.Noter($"Homme de John touché : il lui reste {vie.Valeur:0}");
-            if (Homme.Assis) TirPassager.De(Homme, mission, true).SeBaisser(SeCache);
+            if (Homme.Assis && !SansArme) TirPassager.De(Homme, mission, true).SeBaisser(SeCache);
             Saigner();
             if (!Blesse && vie.Valeur > 0f && vie.Valeur <= Grave) BlesserGravement(par);
         }
@@ -106,25 +115,27 @@ namespace Ranch
             if (!place || Homme.Assis || Homme.AuSol) return;
             TireurHill.De(Homme, mission, true).Finir();
             Homme.Asseoir(PickUp.transform, place, null, null);
-            porteA = -1f;
+            porteA = remonteDepuis = -1f;
             laisse = false;
         }
 
         void Update()
         {
             if (!mission || Time.deltaTime <= 0f || Homme.AuSol) return;
-            if (mission.EnCours != LivraisonProtegee.Moment.Route && mission.EnCours != LivraisonProtegee.Moment.Gagnee) return;
+            if (mission.EnCours != LivraisonProtegee.Moment.Route && mission.EnCours != LivraisonProtegee.Moment.Gagnee && mission.EnCours != LivraisonProtegee.Moment.Ranch) return;
             if (Homme.EnBagarre) CombattantPnj.De(transform).Cesser("il a une arme");
             if (Homme.Assis)
             {
                 if (TryGetComponent(out PoseAssisePnj pose)) { pose.Choc = 1.8f; pose.Plie = !Blesse && Time.time - touche < SeCache ? 1f : 0f; pose.Souffre = Blesse ? 1f : 0f; }
-                if (Blesse) return;
+                if (Blesse || (SansArme && !mission.GardeJohn)) return;
+                if (mission.AuVolant && SansArme) return;
                 if (mission.AuVolant) TirPassager.De(Homme, mission, true).Couvrir(PickUp);
-                else if (!mission.EstArrache && Mathf.Abs(PickUp.Vitesse) < 3f) Descendre();
+                else if (!mission.EstArrache && !mission.ResteAssis && Mathf.Abs(PickUp.Vitesse) < 3f) Descendre();
                 return;
             }
             if (mission.AuVolant) Remonter();
-            else if (Blesse) SeCacher();
+            else if (SansArme && !Blesse && mission.Cibles(true).Count == 0) ResterAvecJohn();
+            else if (Blesse || SansArme) SeCacher();
             else if (!TireurHill.De(Homme, mission, true).Combattre()) ResterAvecJohn();
         }
 
@@ -143,6 +154,7 @@ namespace Ranch
             if (porte) porte.FermerDoucement();
         }
 
+        float remonteDepuis = -1f;
         void Remonter()
         {
             var tireur = TireurHill.De(Homme, mission, true);
@@ -151,11 +163,14 @@ namespace Ranch
             if (loin > Abandonne)
             {
                 if (!laisse) { laisse = true; Homme.Corps.Arreter(); LivraisonProtegee.Noter("John est parti sans son homme"); }
-                if (!Blesse) tireur.Combattre();
+                if (!Blesse && !SansArme) tireur.Combattre();
                 return;
             }
             laisse = false;
             tireur.Finir();
+            // (personne ne se bat : John ne l'oublie pas en repartant ; comme VoitureDEscorte.Monter)
+            if (remonteDepuis < 0f) remonteDepuis = Time.time;
+            if (mission.EnCours == LivraisonProtegee.Moment.Gagnee && Time.time - remonteDepuis > 5f) { Asseoir(); return; }
             if (loin < 1.3f && Mathf.Abs(PickUp.Vitesse) < 3f)
             {
                 var porte = PassagerVehicule.Portiere(PickUp);
@@ -183,6 +198,8 @@ namespace Ranch
 
         void ResterAvecJohn()
         {
+            remonteDepuis = -1f;
+            if (mission.GardeJohn) { GardeDuCorps.De(Homme, mission).Garder(); return; }
             var john = mission.Joueur.transform;
             if (Loin(john.position) > PresDeJohn) Aller(john.position - john.forward * 1.4f + john.right * 1.4f, Loin(john.position) > 8f);
         }

@@ -46,6 +46,8 @@ namespace Ranch
         // Une action le demande (vente payée, 2026-12-20) : la prochaine réplique est la dernière, la conversation se ferme après elle, quelles que
         // soient les cartes qui suivent dans le graphe (« Autre chose ? »).
         public static bool FinirApresReplique;
+        // Une action le demande (les bêtes livrées ont pris des coups, 2026-12-28) : la prochaine réplique est remplacée par celle-ci, une fois.
+        public static string AutreReplique;
 
         async YarnTask DerniereRepliquePuisFin(float duree)
         {
@@ -58,6 +60,7 @@ namespace Ranch
         public override YarnTask OnDialogueStartedAsync()
         {
             FinirApresReplique = false;
+            AutreReplique = null;
             // les fiches chargées (celles des PNJ de la scène et celles de leurs dialogues), relues à chaque conversation
             fiches.Clear();
             foreach (var f in UnityEngine.Resources.FindObjectsOfTypeAll<ProfilPnj>())
@@ -94,6 +97,8 @@ namespace Ranch
             var tags = line.Metadata ?? Array.Empty<string>();
             nom = NomDe(line, tags);
             replique = line.TextWithoutCharacterName.Text;
+            if (!string.IsNullOrEmpty(AutreReplique)) replique = AutreReplique;
+            AutreReplique = null;
             DernierNom = nom;
             DerniereReplique = replique;
 

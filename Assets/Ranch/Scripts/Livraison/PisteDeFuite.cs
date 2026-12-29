@@ -43,6 +43,23 @@ namespace Ranch
             return true;
         }
 
+        // En remontant les traces : le premier endroit, à « loin » mètres au moins du bout, qui convient ; et dans quel sens il roulait.
+        public bool EnArriere(float loin, System.Func<Vector3, Quaternion, bool> convient, out Vector3 point, out Quaternion sens)
+        {
+            float l = 0f;
+            for (int i = points.Count - 2; i > 0; i--)
+            {
+                l += Plat(points[i + 1] - points[i]).magnitude;
+                if (l < loin) continue;
+                point = points[i];
+                sens = Quaternion.LookRotation(Plat(points[i + 1] - points[i - 1]));
+                if (convient(point, sens)) return true;
+            }
+            point = default;
+            sens = Quaternion.identity;
+            return false;
+        }
+
         static Vector3 Plat(Vector3 v) { v.y = 0f; return v; }
     }
 }

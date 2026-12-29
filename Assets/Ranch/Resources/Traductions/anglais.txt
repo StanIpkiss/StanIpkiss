@@ -2390,3 +2390,6 @@ Les Hill t'ont laissé ta seule bête => The Hills left you your only animal
 Recommencer la livraison => Restart the delivery
 C'est le pick-up des Hill => This is the Hills' pickup
 C'est le pick-up de tes hommes => This is your men's pickup
+Ta vente avec {0} est annulée : il faut la renégocier => Your sale with {0} is cancelled: you need to renegotiate it
+Ta livraison pour {0} est annulée => Your delivery for {0} is cancelled
+Renégocier avec {0} => Renegotiate with {0}

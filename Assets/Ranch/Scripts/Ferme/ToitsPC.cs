@@ -68,7 +68,13 @@ namespace Ranch
         {
             if (!m) return m;
             if (copies.TryGetValue(m, out var copie) && copie) return copie;
-            copie = new Material(m) { name = m.name + " (transparent)" };
+            return copies[m] = Transparent(m, Opacite);
+        }
+
+        // Une copie presque transparente de cette matière (à détruire par celui qui la demande).
+        public static Material Transparent(Material m, float opacite)
+        {
+            var copie = new Material(m) { name = m.name + " (transparent)" };
             copie.SetFloat("_Surface", 1f);
             copie.SetFloat("_Blend", 0f);
             copie.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
@@ -82,10 +88,10 @@ namespace Ranch
             if (copie.HasProperty("_BaseColor"))
             {
                 var c = copie.GetColor("_BaseColor");
-                c.a = Opacite;
+                c.a = opacite;
                 copie.SetColor("_BaseColor", c);
             }
-            return copies[m] = copie;
+            return copie;
         }
     }
 }

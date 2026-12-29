@@ -60,9 +60,13 @@ namespace Ranch
             vie.Touche += (degats, frappeur) =>
             {
                 EcranCombat.Coup();
-                Secouer(new Vector2(3f, Random.value < 0.5f ? -2f : 2f));   // le coup reçu secoue la vue
-                if (corps && !vie.EstKO) corps.JouerGeste("Hit");
-                if (frappeur && mains) Bousculade.Pousser(mains, frappeur.position, R ? R.reculBagarre : 0.6f);
+                // (2026-12-28, Benjamin : « quand je tire accroupi, la caméra est buggée […] elle va vers trop le bas » : en visant, le coup ne baisse
+                // plus la vue ; accroupi, pas le geste « Hit », fait debout : le corps se relevait dans la caméra ; et presque plus repoussé)
+                bool vise = joueur && joueur.ZoomVisee > 0f, bas = joueur && joueur.Accroupi;
+                float cote = Random.value < 0.5f ? -1f : 1f;
+                Secouer(vise ? new Vector2(0f, cote) : new Vector2(3f, 2f * cote));   // le coup reçu secoue la vue
+                if (corps && !vie.EstKO && !bas) corps.JouerGeste("Hit");
+                if (frappeur && mains) Bousculade.Pousser(mains, frappeur.position, (R ? R.reculBagarre : 0.6f) * (bas ? 0.15f : 1f));
             };
         }
 

@@ -21,7 +21,7 @@ namespace Ranch.Editeur
             PnjEssai("AbattoirLivreur", "Livreur de l'abattoir", new[] { ("On livre les commerçants du coin.", new[] { "D'accord." }) }),
         };
 
-        // Rend son enclos.
+        // Rend son enclos. « rayonSupermarche » null : pas de supermarché (la boucle complète, SceneEssaiBoucle.cs).
         static Transform ConstruireAbattoir(Materiaux m, ReglagesRanch reglages, UnityEngine.SceneManagement.Scene scene, EssaiNegociation essai, VitrineBoucherie vitrineSam, VitrineBoucherie rayonSupermarche)
         {
             float l = LocalAbattoir.x, p = LocalAbattoir.y;
@@ -135,12 +135,12 @@ namespace Ranch.Editeur
                 Points("retour", retour2);
             });
             Client(0, "chez Sam", vitrineSam, 0f, 0f, aller, retour);
-            Client(1, "le supermarché", rayonSupermarche, xs, FondSupermarche - 9f, allerSuper, retourSuper);
+            if (rayonSupermarche) Client(1, "le supermarché", rayonSupermarche, xs, FondSupermarche - 9f, allerSuper, retourSuper);
             Lier(essai, "abattoir", abattoir);
 
             VerifierTournee(camion, aller, retour);
-            VerifierTournee(camion, allerSuper, retourSuper);
-            foreach (var point in new[] { reception.position, livreurs[0].position, livreurs[1].position, new Vector3(XAbattoir, 0f, 17.5f), enclos.position, enclos.position + new Vector3(48f, 0f, 0f), new Vector3(66f, 0f, 37f), new Vector3(2.2f, 0f, 20.55f), new Vector3(xs + 2.2f, 0f, 20.55f) })
+            if (rayonSupermarche) VerifierTournee(camion, allerSuper, retourSuper);
+            foreach (var point in new[] { reception.position, livreurs[0].position, livreurs[1].position, new Vector3(XAbattoir, 0f, 17.5f), enclos.position, enclos.position + new Vector3(48f, 0f, 0f), new Vector3(66f, 0f, 37f), new Vector3(2.2f, 0f, 20.55f), new Vector3((rayonSupermarche ? xs : 0f) + 2.2f, 0f, 20.55f) })
                 if (!Physics.Raycast(new Vector3(point.x, 3f, point.z), Vector3.down, 20f)) Debug.LogWarning($"Abattoir : pas de sol en {point} !");
             return enclos;
         }

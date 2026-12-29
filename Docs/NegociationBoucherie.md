@@ -21,7 +21,7 @@ Benjamin : « on teste la première approche du commerçant : je mets mon argent
 | 4 bêtes | 1 000 $ | il te teste |
 | 6 bêtes | 1 500 $ | client |
 
-- Chiffres validés (« ils sont bons »), comparés à l'onglet « Rythme 1h » du Google Sheet le 2026-12-22 : dans cette partie simulée, le joueur a ses 2 premières bêtes prêtes vers 2 h, avec environ 600 $ : seule la promesse de 2 bêtes (500 $) est possible ; 4 et 6 demandent le pâturage de 8 places (vers 3 h). L'onglet compte 1 000 à 1 100 $ par bête, comme ici. Réglages : `promesses`, sur Sam dans la scène.
+- Chiffres validés (« ils sont bons »), comparés à l'onglet « Rythme 1h » du Google Sheet le 2026-12-22 : dans cette partie simulée, le joueur a ses 2 premières bêtes prêtes vers 2 h, avec environ 600 $ : seule la promesse de 2 bêtes (500 $) est possible ; 4 et 6 demandent le pâturage de 8 places (vers 3 h). L'onglet compte 1 000 à 1 100 $ par bête (Sam paye 200 $ de plus depuis le 2026-12-28 ; onglet pas mis à jour). Réglages : `promesses`, sur Sam dans la scène.
 - **REFUSÉ (2026-12-22) : choisir la somme dans le dialogue** : « je suis vraiment pas fan du menu dialogue… c'est pas du tout agréable… il n'y a rien ». Demandé : « que la caméra se mette
   correctement sur le comptoir », « qu'il montre de l'argent », « un menu qui montre choisir X somme », « faut que ça soit sympa ».
 - **L'écran** (`MenuMise`) : « Mon argent, sur ton comptoir. » ferme le dialogue. John vient devant le comptoir ; l'image garde le visage de Sam en haut, le comptoir en bas.
@@ -167,6 +167,7 @@ prix proposés par Claude, **pas encore validés** :
   pancarte OUVERT / FERMÉ (scène d'essai : Sam et le supermarché) ; ses bêtes livrées, la mission dit « fermé jusqu'à 06:00 ». À essayer.
 - **Livrer** : compté par sexe (une vache de trop ne remplace pas un taureau) ; une bête d'un sexe pas demandé : croix rouge « Taureau » ou « Vache ».
 - **Délai loupé** : rien n'est payé, « Livraison ratée : la fidélité de Sam Miller baisse » en rouge.
+- **K.O. sur la route** (Benjamin, 2026-12-29) : la vente est annulée, il faut renégocier ; la fidélité ne bouge pas (`PerdueEnRoute`, `LivraisonProtegee.md`).
 - **Essayer** : « Livrer à l'abattoir » > SAM ME FAIT UNE COMMANDE, puis un bouton par commande. Acceptée, elle est sauvée (« Sauvegarde », à la fin).
 
 ## Les commerçants, un par un (2026-12-21) : d'abord un tableau, on code après
@@ -275,7 +276,7 @@ Niveaux : il te teste à 2, client à 6, fidèle à 12 (une avance de 3 au-dessu
 
 | | Il s'en fiche | Il te teste | Client | Fidèle |
 |---|---|---|---|---|
-| Son offre ($ par bête) | 1 000-1 100 | 1 050-1 150 | 1 100-1 200 | 1 150-1 250 |
+| Son offre ($ par bête ; +200 $ le 2026-12-28, avec l'accord de Benjamin : une adulte achetée au marché ne se revend plus à perte) | 1 200-1 300 | 1 250-1 350 | 1 300-1 400 | 1 350-1 450 |
 | **Essais** | 2 | 2 | 3 | 3 |
 | **1er refus** | compte | compte | gratuit* | gratuit* |
 | **Quand il refuse** | « Je reste à X $. Je ne te connais pas encore assez. » | ce qui le gêne, sans chiffre | exactement ce qu'il veut | pareil |
@@ -372,9 +373,9 @@ La scène fait 300 × 110 m ; tout est le long de la même rue, à l'est de Sam 
 
 | | Bêtes demandées, par niveau de fidélité | Poids | Offre de départ | Enclos |
 |---|---|---|---|---|
-| Sam | 3-4 / 4-5 / 5-6 / 6-7 | 500 kg | 1 000 à 1 150 $ | 12 places |
+| Sam | 3-4 / 4-5 / 5-6 / 6-7 | 500 kg | 1 200 à 1 350 $ | 12 places |
 | Abattoir | 6-7 / 7-8 / 8-9 / 9-10 | 350 kg | 650 à 800 $ | 14 places |
-| Supermarché | 10-11 / 11-12 / 12-14 / 14-16 | 500 kg | 1 000 à 1 150 $ | 20 places |
+| Supermarché | 10-11 / 11-12 / 12-14 / 14-16 | 500 kg | 1 200 à 1 350 $ | 20 places |
 
 - L'abattoir comme commerce du milieu : choix de Claude (il est déjà dans le jeu), avec son seuil (350 kg) et son prix de mission 1★ (650 $) ; le
   reste est FICTIF. Chiffres sur leurs prefabs (`PnjEssai_AbattoirNego`, `PnjEssai_SupermarcheNego`).

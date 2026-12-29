@@ -122,13 +122,14 @@ namespace Ranch
             tourRemorque = Mathf.DeltaAngle(dernierLacet, remorque.eulerAngles.y) * Mathf.Deg2Rad / dt;
             dernierLieu = remorque.position;
             dernierLacet = remorque.eulerAngles.y;
-            if (mission.EnCours != LivraisonProtegee.Moment.Route) { obstacles.Clear(); return; }
+            bool enRoute = mission.EnCours == LivraisonProtegee.Moment.Route;
+            if (!enRoute && !(mission.Boucle && mission.EnCours == LivraisonProtegee.Moment.Gagnee)) { obstacles.Clear(); return; }   // (en ville aussi : ses hommes sont à pied autour de lui)
             if (vitesseRemorque.sqrMagnitude > 1600f) { vitesseRemorque = Vector3.zero; tourRemorque = 0f; }   // (déplacée d'un coup)
             Relever();
             // (sorti du pick-up, John a de nouveau un corps : il marche à côté d'eux, il ne bute pas dessus)
             if (etaitAuVolant && !mission.AuVolant) foreach (var c in corps) if (c) c.Ignorer(Presents(mission.Joueur));
             etaitAuVolant = mission.AuVolant;
-            foreach (var g in mission.Groupes)
+            if (enRoute) foreach (var g in mission.Groupes)
                 foreach (var h in g.Hommes)
                     if (h && !h.Assis && !h.AuSol && h.gameObject.activeInHierarchy) Tenir(g, h, dt);
             foreach (var ami in mission.Amis)   // (les hommes à John : jamais renversés, ils s'écartent)
@@ -319,7 +320,7 @@ namespace Ranch
             return true;
         }
 
-        // Derrière un de leurs pick-up, par rapport à celui qu'ils visent : où se cacher, et le pas de côté pour lui tirer dessus. « pris » : la place d'un
+        // Derrière une voiture arrêtée, plutôt un de leurs pick-up, par rapport à celui qu'ils visent : où se cacher, et le pas de côté pour lui tirer dessus. « pris » : la place d'un
         // autre. « voit » : de ce pas de côté, il le voit. « chezJohn » : l'homme de John, derrière le pick-up ou la remorque de John, sinon une voiture des
         // Hill toute proche. « autres » : ceux qui lui tirent aussi dessus ; mieux vaut être caché d'eux tous. Faux : aucun abri.
         public bool Abri(Vector3 homme, Transform vise, bool chezJohn, Predicate<Vector3> pris, out Vector3 cache, out Vector3 sortie, out bool voit, List<Transform> autres = null)
@@ -332,7 +333,8 @@ namespace Ranch
             foreach (var o in obstacles)
             {
                 bool aNous = o.aJohn || o.escorte, aEux = chezJohn && !aNous;
-                if ((aNous && !chezJohn) || o.vitesse.sqrMagnitude > 1f || (aEux && Plat(o.centre - homme).magnitude > 9f)) continue;
+                // (un Hill prend ce qu'il y a : une voiture à John tout près, si John n'est pas dedans)
+                if ((aNous && !chezJohn && (Plat(o.centre - homme).magnitude > 9f || (o.aJohn && mission.AuVolant))) || o.vitesse.sqrMagnitude > 1f || (aEux && Plat(o.centre - homme).magnitude > 9f)) continue;
                 Vector2 vers = (Plan(lui) - o.boite.centre).normalized;
                 for (int face = 0; face < 4; face++)
                 {
@@ -360,7 +362,7 @@ namespace Ranch
                             if (vu && Libre(plusLoin) && Voit(plusLoin, vise)) dehors = plusLoin;   // (pas au ras de la carrosserie)
                         }
                         float aLui = Plat(la - lui).magnitude;
-                        float note = Plat(la - homme).magnitude + (vu ? 0f : 9f) + Mathf.Max(0f, 6f - aLui) * 2f + Mathf.Max(0f, aLui - 20f) + (aEux ? 3f : 0f);
+                        float note = Plat(la - homme).magnitude + (vu ? 0f : 9f) + Mathf.Max(0f, 6f - aLui) * 2f + Mathf.Max(0f, aLui - 20f) + (aEux || (aNous && !chezJohn) ? 3f : 0f);
                         if (note >= mieux) continue;
                         if (autres != null) foreach (var a in autres) if (a && a != vise && Plat(a.position - la).magnitude < 35f && Voit(la, a)) note += 5f;
                         if (note >= mieux) continue;

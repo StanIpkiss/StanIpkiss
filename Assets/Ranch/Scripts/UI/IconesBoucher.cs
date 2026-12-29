@@ -135,6 +135,8 @@ namespace Ranch
         public static Sprite FlecheGauche() => Faire("flecheG", p => Mathf.Min(Segment(p, new Vector2(80f, 104f), new Vector2(42f, 64f), 9f), Segment(p, new Vector2(42f, 64f), new Vector2(80f, 24f), 9f)));
         public static Sprite FlecheDroite() => Faire("flecheD", p => Mathf.Min(Segment(p, new Vector2(48f, 104f), new Vector2(86f, 64f), 9f), Segment(p, new Vector2(86f, 64f), new Vector2(48f, 24f), 9f)));
         public static Sprite Croix() => Faire("croix", p => Mathf.Min(Segment(p, new Vector2(30f, 30f), new Vector2(98f, 98f), 10f), Segment(p, new Vector2(30f, 98f), new Vector2(98f, 30f), 10f)));
+        // Quelqu'un : une tête, des épaules.
+        public static Sprite Personne() => Faire("personne", p => Mathf.Min(Cercle(p, new Vector2(64f, 88f), 23f), Mathf.Max(Boite(p, new Vector2(64f, 22f), new Vector2(42f, 36f), 30f), 14f - p.y)));
         public static Sprite Coche() => Faire("coche", p => Mathf.Min(Segment(p, new Vector2(22f, 66f), new Vector2(52f, 34f), 10f), Segment(p, new Vector2(52f, 34f), new Vector2(108f, 96f), 10f)));
         public static Sprite Bovin() => Faire("bovin", p =>
         {

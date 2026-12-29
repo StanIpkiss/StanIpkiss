@@ -13,7 +13,7 @@ namespace Ranch
         {
             public string nom;
             public float points;
-            public bool devaitLivrer, sousContrat, demandePlus;
+            public bool devaitLivrer, sousContrat, demandePlus, aRenegocier;
             public int contratPasAvant, marchePasAvant;
             // (JsonUtility ne garde pas « null » : un drapeau dit si c'est là)
             public bool aContrat, aVente, aDemande;
@@ -43,7 +43,7 @@ namespace Ranch
                 if (!c) continue;
                 var s = new Sauve
                 {
-                    nom = c.name, points = c.Points, devaitLivrer = c.DevaitLivrer, sousContrat = c.AEteSousContrat, demandePlus = c.demandePlus,
+                    nom = c.name, points = c.Points, devaitLivrer = c.DevaitLivrer, aRenegocier = c.aRenegocier, sousContrat = c.AEteSousContrat, demandePlus = c.demandePlus,
                     contratPasAvant = c.contratPasAvant, marchePasAvant = c.marchePasAvant,
                     aContrat = c.Contrat != null, contrat = c.Contrat, aVente = c.ALivrer != null, vente = c.ALivrer,
                     comptees = c.Comptees, taureauxComptes = c.TaureauxComptes,
@@ -88,6 +88,9 @@ namespace Ranch
             EnCours = demandes[0] = demandes[1] = demandes[2] = null;
             Points = s.points;
             DevaitLivrer = s.devaitLivrer;
+            if (aRenegocier && !s.aRenegocier) Objectifs.Retirer(CleRenegocier);
+            aRenegocier = s.aRenegocier;
+            if (aRenegocier) AfficherRenegocier();
             AEteSousContrat = s.sousContrat;
             demandePlus = s.demandePlus;
             contratPasAvant = s.contratPasAvant;

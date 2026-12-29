@@ -111,6 +111,19 @@ namespace Ranch
             if (animator) animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         }
 
+        // Habillé exactement comme lui : sa fiche, sinon son tirage (un salarié dans une voiture de la livraison). Faux : il n'est pas encore habillé.
+        public bool Comme(ApparencePnj autre)
+        {
+            if (!autre || (!autre.profil && autre.GraineTiree == 0)) return false;
+            TrouverModele();
+            profil = autre.profil;
+            if (autre.catalogue) catalogue = autre.catalogue;
+            PeauImposee = autre.PeauImposee;
+            if (profil) HabillerSelonFiche();
+            else Habiller(autre.GraineTiree);
+            return true;
+        }
+
         // Retire la tenue en place et en tire une autre (graine 0 : au hasard).
         public void Habiller(int graineVoulue)
         {

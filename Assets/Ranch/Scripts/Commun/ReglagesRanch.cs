@@ -545,6 +545,15 @@ namespace Ranch
         [Min(0f)] public float delaiRegenVie = 8f;
         [Tooltip("… de tant par seconde.")]
         [Min(0f)] public float regenVie = 5f;
+        // (2026-12-28, Benjamin : la régénération des hommes de main, « beaucoup trop rapide » ; « pareil pour le joueur, un peu plus long »)
+        [Tooltip("Le joueur : combien de secondes sans prendre de coup avant que sa vie remonte.")]
+        [Min(0f)] public float delaiRegenJoueur = 12f;
+        [Tooltip("Le joueur : vie regagnée par seconde.")]
+        [Min(0f)] public float regenJoueur = 2.5f;
+        [Tooltip("Tes hommes de main : combien de secondes sans être touchés avant que leur vie remonte.")]
+        [Min(0f)] public float delaiRegenHommes = 20f;
+        [Tooltip("Tes hommes de main : vie regagnée par seconde.")]
+        [Min(0f)] public float regenHommes = 1f;
 
         // (2026-11-14, Benjamin : le joueur « puissant, connu selon ses choix » ; Docs/Renommee.md)
         [Section("Renommée (0 personne, 100 le boss de Beckwood)")]

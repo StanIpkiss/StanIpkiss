@@ -86,7 +86,7 @@ prefabs ni la scène ; rien à sauver (refait au chargement). Chaque morceau gar
   Ce calcul ne compte pas les vaches (3 vaches au boucher : environ 60 $ par minute de plus). Le vrai frein est le prix des bêtes.
 - Tableau Google mis à jour le 2026-11-25. **À trancher** : sa vérification « les grands pâturages coûtent moins cher par place » n'est plus respectée
   (100 / 150 / 167 / 144 $).
-- Écarts à trancher entre le tableau et le jeu : taureau 1 200 dans le tableau, 1 500 dans le jeu ; élevage 25 min contre 5 min.
+- Écarts à trancher entre le tableau et le jeu : taureau 1 200 dans le tableau, 1 100 dans le jeu (2026-12-28) ; élevage 25 min contre 5 min.
 ## Barriere
 
 - Un battant qui pivote sur ses gonds (l'objet lui-même) et s'étend vers son -Z local sur `largeur`. [E] ouvre ou

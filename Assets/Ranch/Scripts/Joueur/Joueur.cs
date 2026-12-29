@@ -128,6 +128,8 @@ namespace Ranch
         bool etaitAuSol = true;
 
         // Caméra : la phase des pas, la force du balancement, le penché, le tassement d'atterrissage, le champ de départ.
+        float hausseVisee;   // m : accroupi et en visant, il se redresse un peu
+        const float HausseVisee = 0.17f;
         float phasePas, forceBalancement, penche, tassement, retourTassement, champDeBase;
 
         // Pendant un geste (puiser, verser) on peut regarder mais pas marcher.
@@ -351,8 +353,11 @@ namespace Ranch
                 vue.fieldOfView = tenue ? Mathf.Lerp(vue.fieldOfView, champ, 1f - Mathf.Exp(-6f * dt)) : champDeBase;
             }
             if (!tenue) return;
+            // (2026-12-28, Benjamin : accroupi en visant, la caméra « va vers trop le bas » : les yeux étaient à 0,90 m, plus bas qu'un capot)
+            bool redresse = Accroupi && ZoomVisee > 0f && (hausseVisee > 0f || PlaceAuDessus(HausseVisee));
+            hausseVisee = Mathf.MoveTowards(hausseVisee, redresse ? HausseVisee : 0f, dt * 1.1f);
             Vector3 porte = transform.InverseTransformDirection(DecalagePorte + Corde.Decalage);
-            cameraJoueur.localPosition = new Vector3(cameraCote + cote + porte.x, cameraDebout - (hauteurDebout - hauteur) + haut + tassement + porte.y, cameraFond + porte.z);
+            cameraJoueur.localPosition = new Vector3(cameraCote + cote + porte.x, cameraDebout - (hauteurDebout - hauteur) + Mathf.Min(hausseVisee, hauteurDebout - hauteur) + haut + tassement + porte.y, cameraFond + porte.z);
             cameraJoueur.localRotation = Quaternion.Euler(inclinaisonCamera + TangagePorte + SecousseCamera.x + Corde.Secousse.x, 0f,
                 penche + roulis + RoulisPorte + SecousseCamera.y + Corde.Choc * 1.2f + Corde.Secousse.y);
         }

@@ -12,6 +12,7 @@ namespace Ranch
     //   posé ouvre SON MENU à côté de lui : Déplacer, Ranger au stock, Vendre +X $ (grisés avec la raison quand c'est impossible).
     // - SALARIÉS : ce qu'il reste à payer aujourd'hui (« Tout payer »), puis une carte par salarié : son état, sa loyauté, ses tâches,
     //   « Payer » et « Gérer » (la vue iso et ses tâches : VueTachesPC).
+    // - LIVRAISON (2026-12-28, seulement dans la boucle complète) : son convoi, ses hommes, leurs armes (PageLivraison).
     // Créée par code par le PC (PosteDeGestion) à sa première ouverture.
     public class EcranPC : MonoBehaviour
     {
@@ -27,8 +28,10 @@ namespace Ranch
         RawImage imageVue;
         VisagesPC visages;
         TMP_Text titre, jourHeure, argent;
-        enum Onglet { Ranch, Salaries }
-        (Button bouton, Image fond, Image icone, TMP_Text nom) ongletRanch, ongletSalaries;
+        enum Onglet { Ranch, Salaries, Livraison }
+        (Button bouton, Image fond, Image icone, TMP_Text nom) ongletRanch, ongletSalaries, ongletLivraison;
+        PageLivraison pageLivraison;
+        bool surLivraison;   // (le mode Écran montre les salariés, ou la livraison)
         GameObject colonneStock, pageSalaries;
         // (2026-12-08) la confirmation d'une vente : « Vendre … pour … $ ? » Oui / Non
         GameObject fenetreVente;
@@ -97,7 +100,7 @@ namespace Ranch
             jourHeure = KitPC.Texte(rangee, "Jour", "", 16f, KitPC.Brun, StyleRanch.Grasse);
             argent = KitPC.Texte(rangee, "Argent", "", 16f, KitPC.Brun, StyleRanch.Grasse);
             var fermer = KitPC.Bouton(rangee, "Fermer", "Fermer", KitPC.Papier, 15f, 38f, 110f);
-            fermer.bouton.onClick.AddListener(() => poste.Fermer());
+            fermer.bouton.onClick.AddListener(() => { if (!Retenir()) poste.Fermer(); });
 
             // la barre de gauche : les deux catégories
             var cote = FabriqueUI.Panneau(racine, "Categories", KitPC.Barre);
@@ -113,8 +116,10 @@ namespace Ranch
             ongletRanch = Onglet_(pileCote, "Ranch", IconesBoucher.Stock(), Onglet.Ranch);
             ongletSalaries = Onglet_(pileCote, "Salariés", IconesBoucher.Bovin(), Onglet.Salaries);
             ongletSalaries.icone.sprite = IconesDessinees.Main();
+            ongletLivraison = Onglet_(pileCote, "Livraison", IconesBoucher.Bovin(), Onglet.Livraison);
 
             pageSalaries = ConstruireSalaries(contenu);
+            if (PageLivraison.Disponible) pageLivraison = PageLivraison.Creer(contenu, poste);
             colonneStock = ConstruireColonneStock(contenu);
 
             // la vue iso : le bouton retour en haut à gauche (tâches d'un salarié), le bandeau en haut au milieu
@@ -173,6 +178,7 @@ namespace Ranch
             bouton.onClick.AddListener(() =>
             {
                 Taches.Cacher();
+                surLivraison = cible == Onglet.Livraison;
                 // « Ranch » : la vue du ranch et son stock (2026-12-08) ; « Salariés » : la page des salariés (le mode Écran)
                 if (cible == Onglet.Ranch)
                 {
@@ -689,9 +695,9 @@ namespace Ranch
             // son état, en couleur : vert au travail, orange s'il attend quelque chose
             bool pret = false;
             foreach (var t in e.Taches) pret |= t.Complete;
-            string etat = !e.PayeAujourdhui ? "Attend sa paie" : e.Rale ? "Râle aujourd'hui" : !pret ? "Attend une tâche"
+            string etat = e.EnLivraison ? "En livraison" : !e.PayeAujourdhui ? "Attend sa paie" : e.Rale ? "Râle aujourd'hui" : !pret ? "Attend une tâche"
                 : !e.EnService ? "Hors service" : "Au travail";
-            bool bien = etat == "Au travail";
+            bool bien = etat == "Au travail" || e.EnLivraison;
             KitPC.Ecrire(c.etat, etat);
             var couleurTexte = bien ? KitPC.Vert : e.Rale ? KitPC.Rouge : KitPC.Orange;
             if (c.etat.color != couleurTexte) c.etat.color = couleurTexte;
@@ -764,18 +770,31 @@ namespace Ranch
             transform.SetAsLastSibling();
             groupe.alpha = 0f;
             Taches.Cacher();
+            surLivraison = false;
+            if (pageLivraison) pageLivraison.Ouvrir();
             Rafraichir();
         }
+
+        // Ses bêtes sont dans la remorque : le PC s'ouvre sur la livraison à préparer.
+        public bool MontrerLaLivraison()
+        {
+            if (!PageLivraison.Disponible || LivraisonProtegee.Actuelle.BetesChargees == 0) return false;
+            return surLivraison = true;
+        }
+
+        // Il veut fermer le PC : pas tout de suite, la livraison a une question à lui poser (PageLivraison.Retenir).
+        public bool Retenir() => pageLivraison && pageLivraison.Retenir();
 
         public void Fermer()
         {
             Taches.Cacher();
+            if (pageLivraison) pageLivraison.Fermer();
             gameObject.SetActive(false);
         }
 
         // Vrai si l'appli a perdu ses morceaux (scripts recompilés pendant le Play : les références rangées par paires ne survivent pas
         // au rechargement) ; le PC la reconstruit alors (2026-11-22 : « pour gérer l'employé j'ai aucune interface »).
-        public bool Cassee => !ongletRanch.fond || !ongletSalaries.fond || !colonneStock || !menu || !fenetreVente || !Taches || !Taches.Entiere || !visages;
+        public bool Cassee => !ongletRanch.fond || !ongletSalaries.fond || !ongletLivraison.fond || (PageLivraison.Disponible && (!pageLivraison || !pageLivraison.Entiere)) || !colonneStock || !menu || !fenetreVente || !Taches || !Taches.Entiere || !visages;
 
         // Le bouton retour des tâches d'un salarié (et Échap) : retour à la page des salariés.
         public void RetourDepuisVue()
@@ -836,15 +855,20 @@ namespace Ranch
             // Écran = la page des salariés, Tâches = la vue d'un salarié ; tout le reste = le ranch
             bool ranch = mode != PosteDeGestion.ModePC.Ecran && mode != PosteDeGestion.ModePC.Taches;
             Colorer(ongletRanch, ranch);
-            Colorer(ongletSalaries, !ranch);
+            bool livraison = appli && surLivraison && PageLivraison.Disponible;
+            Colorer(ongletSalaries, !ranch && !livraison);
+            Colorer(ongletLivraison, livraison);
+            KitPC.Montrer(ongletLivraison.bouton, PageLivraison.Disponible);
 
             // le fond et la page seulement dans l'appli ; la vue iso montre le ranch
             if (fondContenu.enabled != appli) fondContenu.enabled = appli;
             bool vue = !appli && imageVue.texture;
             if (imageVue.enabled != vue) imageVue.enabled = vue;
             visages.Rafraichir(vue && !poste.EnApproche);
-            KitPC.Montrer(pageSalaries, appli);
-            if (appli) RafraichirSalaries();
+            KitPC.Montrer(pageSalaries, appli && !livraison);
+            if (appli && !livraison) RafraichirSalaries();
+            if (pageLivraison) KitPC.Montrer(pageLivraison, livraison);
+            if (livraison) pageLivraison.Rafraichir();
             KitPC.Montrer(colonneStock, ranch);
             if (ranch) RafraichirStock();
             RafraichirMenu(ranch);
