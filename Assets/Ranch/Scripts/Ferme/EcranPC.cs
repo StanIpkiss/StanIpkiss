@@ -14,7 +14,7 @@ namespace Ranch
     //   « Payer » et « Gérer » (la vue iso et ses tâches : VueTachesPC).
     // - LIVRAISON (2026-12-28, seulement dans la boucle complète) : son convoi, ses hommes, leurs armes (PageLivraison).
     // Créée par code par le PC (PosteDeGestion) à sa première ouverture.
-    public class EcranPC : MonoBehaviour
+    public partial class EcranPC : MonoBehaviour
     {
         const float HauteurHaut = 58f, LargeurCote = 96f, DureeFondu = 0.2f;
         // La taille de l'écran de l'appli, en points (16:10 environ, comme la dalle du moniteur : 54 × 34 cm). Plus petite = tout paraît
@@ -146,6 +146,7 @@ namespace Ranch
 
             ConstruireTouches(contenu);
             ConstruireMenu(contenu);
+            ConstruireMenuTravail(contenu);
             Taches = VueTachesPC.Creer(contenu, poste);
             // le retour reste par-dessus la vue des tâches
             boutonRetour.transform.SetAsLastSibling();
@@ -255,7 +256,7 @@ namespace Ranch
 
             var tete = KitPC.Rangee(fond.transform, "Tete", 10f);
             FabriqueUI.Placer(tete, new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(LargeurColonne - 32f, 44f));
-            KitPC.Taille(KitPC.Texte(tete, "Titre", "Stock", 24f, KitPC.Encre, StyleRanch.Titre), -1f, 44f);
+            KitPC.Taille(KitPC.Texte(tete, "Titre", poste.Foret ? "Construire" : "Stock", 24f, KitPC.Encre, StyleRanch.Titre), -1f, 44f);
             sousStock = KitPC.Texte(tete, "Sous", "", 14f, KitPC.Brun, StyleRanch.Grasse, TextAlignmentOptions.Right);
             KitPC.Taille(sousStock, -1f, 44f, true);
 
@@ -264,6 +265,7 @@ namespace Ranch
             zone.offsetMax = new Vector2(0f, -56f);
             var pile = PageQuiDefile(zone, "Defile", out _, new RectOffset(12, 12, 4, 16), 8f);
             listeStock = pile;
+            if (poste.Foret) ConstruireCartes(pile);   // (EcranConstruire : les constructions d'abord, le stock dessous)
             stockVide = KitPC.Texte(pile, "Vide", "Ton stock est vide", 16f, KitPC.Brun, StyleRanch.Grasse, TextAlignmentOptions.Left, 34f);
             return fond.gameObject;
         }
@@ -290,8 +292,9 @@ namespace Ranch
             var groupes = Groupes();
             int total = 0;
             foreach (var g in groupes) total += g.entrees.Count;
-            KitPC.Ecrire(sousStock, total == 0 ? "" : total == 1 ? "1 à poser" : $"{total} à poser");
-            KitPC.Montrer(stockVide, total == 0);
+            if (poste.Foret) RafraichirCartes();
+            else KitPC.Ecrire(sousStock, total == 0 ? "" : total == 1 ? "1 à poser" : $"{total} à poser");
+            KitPC.Montrer(stockVide, total == 0 && !poste.Foret);
 
             // les lignes : refaites seulement si le stock change
             // (2026-12-07 : la description aussi : un stock de foin dont la quantité baisse garde le même nom et le même nombre)
@@ -300,7 +303,7 @@ namespace Ranch
             if (cle.ToString() == formeStock) return;
             formeStock = cle.ToString();
             for (int i = listeStock.childCount - 1; i >= 0; i--)
-                if (listeStock.GetChild(i) != stockVide.transform) Destroy(listeStock.GetChild(i).gameObject);
+                if (listeStock.GetChild(i) != stockVide.transform && listeStock.GetChild(i) != cartesConstruire) Destroy(listeStock.GetChild(i).gameObject);
             string categorie = null;
             foreach (var g in groupes)
             {
@@ -517,19 +520,28 @@ namespace Ranch
             KitPC.Ecrire(libelleVendre, prix > 0 ? $"Vendre +{prix} $" : "Vendre");
             KitPC.Ecrire(refusVendre, refusV ?? "");
             KitPC.Montrer(refusVendre, refusV != null);
+            // (l'essai du ranch dans la forêt : on déplace, rien ne se range ni ne se vend)
+            KitPC.Montrer(boutonRanger, !poste.Foret);
+            KitPC.Montrer(boutonVendre, !poste.Foret);
+            if (poste.Foret) { KitPC.Montrer(refusRanger, false); KitPC.Montrer(refusVendre, false); }
 
             PlacerMenu();
         }
 
         // La souris est sur le menu de l'élément.
-        public bool SurLeMenu(Vector2 souris) => menu.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(menu, souris, null);
+        public bool SurLeMenu(Vector2 souris) => (menu.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(menu, souris, null))
+                                                 || (cadreTravail.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(cadreTravail, souris, null));
 
         // À droite de l'élément (à gauche s'il n'y a pas la place), sans sortir de la vue ni passer sous la colonne du stock. Le PC le rappelle
         // après avoir bougé la caméra : le menu suit son élément.
         public void PlacerMenu()
         {
-            if (!menu.gameObject.activeSelf || !poste.ElementDuMenu) return;
-            var place = poste.PlaceDuMenu;
+            if (menu.gameObject.activeSelf && poste.ElementDuMenu) PlacerPresDe(menu, poste.PlaceDuMenu);
+            else if (cadreTravail.gameObject.activeSelf && poste.TravailDuMenu) PlacerPresDe(cadreTravail, poste.PlaceDuMenu);
+        }
+
+        void PlacerPresDe(RectTransform menu, Rect place)
+        {
             RectTransformUtility.ScreenPointToLocalPointInRectangle(contenu, place.min, null, out var bas);
             RectTransformUtility.ScreenPointToLocalPointInRectangle(contenu, place.max, null, out var haut);
             var cadre = contenu.rect;
@@ -615,7 +627,7 @@ namespace Ranch
             KitPC.Ecrire(sousSalaries, salaries.Count == 0 ? "" : salaries.Count == 1 ? "1 employé" : $"{salaries.Count} employés");
             KitPC.Ecrire(aPayer, $"{reste} $");
             toutPayer.interactable = reste > 0 && Argent.Solde >= reste;
-            KitPC.Montrer(bandeauPaie, salaries.Count > 0);
+            KitPC.Montrer(bandeauPaie, salaries.Count > 0 && PaieDuJour);
             KitPC.Montrer(salariesVide, salaries.Count == 0);
 
             bool memes = salaries.Count == cartes.Count;
@@ -691,13 +703,14 @@ namespace Ranch
         {
             var e = c.employe;
             KitPC.Avatar(c.avatar, e);
-            KitPC.Ecrire(c.salaire, $"{e.Salaire} $ / jour");
+            KitPC.Ecrire(c.salaire, !poste.Foret ? $"{e.Salaire} $ / jour" : PaieDuJour ? $"{e.Salaire} $ et {poste.Foret.Reglages.oeufsParRepas} œufs par jour" : $"Mange {poste.Foret.Reglages.oeufsParRepas} œufs par jour");
             // son état, en couleur : vert au travail, orange s'il attend quelque chose
             bool pret = false;
             foreach (var t in e.Taches) pret |= t.Complete;
             string etat = e.EnLivraison ? "En livraison" : !e.PayeAujourdhui ? "Attend sa paie" : e.Rale ? "Râle aujourd'hui" : !pret ? "Attend une tâche"
                 : !e.EnService ? "Hors service" : "Au travail";
             bool bien = etat == "Au travail" || e.EnLivraison;
+            if (poste.Foret) { etat = e.EtatAuRanch; bien = e.TientSonOutil || etat == "À sa tâche"; }
             KitPC.Ecrire(c.etat, etat);
             var couleurTexte = bien ? KitPC.Vert : e.Rale ? KitPC.Rouge : KitPC.Orange;
             if (c.etat.color != couleurTexte) c.etat.color = couleurTexte;
@@ -737,6 +750,7 @@ namespace Ranch
             c.payer.interactable = !paye && Argent.Solde >= e.Salaire;
             KitPC.Ecrire(c.libellePayer, paye ? "Payé" : $"Payer {e.Salaire} $");
             KitPC.Teinter(c.payer, paye ? KitPC.Carte : KitPC.Vert);
+            KitPC.Montrer(c.payer, PaieDuJour);
             KitPC.Montrer(c.actions, !c.confirmer);
             KitPC.Montrer(c.confirmation, c.confirmer);
         }
@@ -794,7 +808,7 @@ namespace Ranch
 
         // Vrai si l'appli a perdu ses morceaux (scripts recompilés pendant le Play : les références rangées par paires ne survivent pas
         // au rechargement) ; le PC la reconstruit alors (2026-11-22 : « pour gérer l'employé j'ai aucune interface »).
-        public bool Cassee => !ongletRanch.fond || !ongletSalaries.fond || !ongletLivraison.fond || (PageLivraison.Disponible && (!pageLivraison || !pageLivraison.Entiere)) || !colonneStock || !menu || !fenetreVente || !Taches || !Taches.Entiere || !visages;
+        public bool Cassee => !ongletRanch.fond || !ongletSalaries.fond || !ongletLivraison.fond || (PageLivraison.Disponible && (!pageLivraison || !pageLivraison.Entiere)) || !colonneStock || !menu || !cadreTravail || !fenetreVente || !Taches || !Taches.Entiere || !visages;
 
         // Le bouton retour des tâches d'un salarié (et Échap) : retour à la page des salariés.
         public void RetourDepuisVue()
@@ -872,6 +886,7 @@ namespace Ranch
             KitPC.Montrer(colonneStock, ranch);
             if (ranch) RafraichirStock();
             RafraichirMenu(ranch);
+            RafraichirMenuTravail(ranch);
             RafraichirTouches(ranch);
 
             KitPC.Montrer(boutonRetour, mode == PosteDeGestion.ModePC.Taches);

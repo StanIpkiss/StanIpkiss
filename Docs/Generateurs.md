@@ -2,7 +2,7 @@
 
 Dossier : `Assets/Ranch/Editor/` (namespace `Ranch.Editeur`). Toutes les commandes sont dans le menu **Ranch** d'Unity.
 Le plugin de cartes : `Assets/Cartographe/` (lire `Assets/Cartographe/CARTOGRAPHE.md`).
-Relu le 2026-11-17 (copies avant la reconstruction de la carte et avant les passes du relief).
+Relu le 2026-12-29 (le ranch du joueur ; la ferme du père et l'abattoir) ; 2026-11-17 (copies avant la reconstruction de la carte et avant les passes du relief).
 
 ## Principe
 
@@ -106,6 +106,30 @@ Relu le 2026-11-17 (copies avant la reconstruction de la carte et avant les pass
   toutes les tuiles du pack » (`RefaireRoutesKit` ; relance aussi allées, piquets, terrain et herbe). Calcul « pur », essayable hors d'Unity
   (`ConstruireBaseKit`, `ProfilDeVoieKit`, `ConstruireRubanKit`, `ConstruireJonctionKit`, `AplanirKit`).
 - « Ranch > Débogage > Captures des routes » (`CapturesRoutes.cs`) : ~150 vues PNG dans `Captures/` (à supprimer ensuite ; l'outil ne supprime que ses propres fichiers `{endroit}-{vue}.png`).
+
+## Le ranch du joueur (`Editor/Carte/RanchDuJoueur.cs`, 2026-12-29 ; posé, « Ok parfait »)
+
+- « Le ranch du joueur : tout poser », CartePrincipale ouverte : une copie (`SauvegardeAvant`), puis tout, puis la scène est enregistrée.
+- Le terrain : x 140 à 430, z -745 à -605 (l'ancien « Grand ranch » de `ReliefSud`), 290 × 140 m.
+- Le sol : lac de 88 × 60 m réduit à 44 × 30 m, cour plate autour de (333, -655), allée de 79 m, 14 % en moyenne.
+- L'entrée est à x 256, pas au milieu de la façade : là, le talus monte à 31 %. Pas de portail, une ouverture de 7 m.
+- La clôture blanche : `Genere/Carte/ClotureRanch.asset`. Les lisses en bois sont retirées du maillage « Clôtures » de la vallée, là seulement.
+- La forêt : `Genere/Carte/ArbresRanch.asset`, dessinée par `ForetDesCollines` ; une capsule par tronc. Un décor : on ne coupe rien.
+- L'ancien petit ranch DÉMÉNAGE (maison, zone du PC, poulailler, source, John, `DepartApresTutoriel`) : ses branchements restent. Le reste est éteint, pas supprimé.
+- Le pick-up et une remorque (`VehiculeOffert` : au joueur, donc sauvegardée). Toutes les pancartes `TerrainAVendre` sont éteintes.
+- Relancé : seulement la clôture et la forêt (repère : le groupe « Lieux/Ranch du joueur »). Bilan : `Logs/Tests/ranch_du_joueur.txt`.
+- Si une passe de relief du sud est relancée : elle remet la grande eau. Supprimer le groupe « Ranch du joueur », puis relancer l'outil.
+
+## La ferme du père au ranch, l'abattoir à sa place (`Editor/Carte/AbattoirCarte.cs`, 2026-12-29 ; posé à 18 h 22, pas encore commenté par Benjamin)
+
+- « La ferme du père au ranch, l'abattoir à sa place », CartePrincipale ouverte : une copie (scène, relief, `ArbresZone`), puis tout, scène enregistrée.
+- Viennent au ranch, une seule fois : `MaisonStanley`, Stanley, `DepartChezStanley`, son pick-up, son repère, la grange, le silo, la remise.
+- Restent là-bas, éteints : la clôture, le champ, le poulailler et ses poules, la source, la zone.
+- L'abattoir (groupe « Abattoir de la carte ») : le quai en (1,5 ; 202), tourné vers l'est ; l'entrée en (-10 ; 175), au bout de la route du père.
+- Il est construit à plat dans le sens du plan du parc (`solFixeParc`), puis tourné d'un demi-tour : un point `p` du plan est en `OrigineAbattoir - p`.
+- L'ancien abattoir du sud est supprimé, l'herbe y repousse ; sa petite route d'entrée reste jusqu'à ce qu'on refasse les routes.
+- Relancé : seulement l'abattoir, refait à neuf (une retouche à la main dans son groupe serait perdue). Bilan : `Logs/Tests/abattoir_carte.txt`.
+- Le générateur du tutoriel vise toujours l'ancienne ferme (`FermeStanleyCarte`) : ne pas le relancer sur la nouvelle carte.
 
 ## Les passes de relief et de décor de la carte (`Editor/Carte/`)
 

@@ -17,7 +17,7 @@ namespace Ranch
     // Dans la vue : clic molette + glisser déplace la vue, la molette zoome ; Échap ou clic droit revient à l'appli ; dans l'appli, [E] ou
     // Échap ferme le PC.
     [DefaultExecutionOrder(10)]
-    public class PosteDeGestion : MonoBehaviour, IInteractif
+    public partial class PosteDeGestion : MonoBehaviour, IInteractif
     {
         [Tooltip("La propriété du joueur : la vue s'ouvre sur elle, et sa limite y est tracée.")]
         [SerializeField] ZoneRanch zone;
@@ -36,6 +36,8 @@ namespace Ranch
         public TMP_Text Etiquette => etiquette;
         [Tooltip("Distance de la caméra (en mètres) quand la vue iso s'ouvre.")]
         [SerializeField] float hauteurDepart = 55f;
+        [Tooltip("Une propriété plus grande que ça (m) ne tient pas dans la vue : elle s'ouvre autour du PC, sur cette largeur.")]
+        [SerializeField] float vueDepartMax = 70f;
         [Tooltip("Distance de la caméra au plus près et au plus loin (vue iso).")]
         [SerializeField] Vector2 limitesHauteur = new Vector2(20f, 90f);
         [Tooltip("Zoom à la molette : ce que change un cran, en % de la distance (plus grand = zoom plus rapide).")]
@@ -135,7 +137,7 @@ namespace Ranch
         public bool Ouvert => mains;
         // Le joueur a ouvert ce PC au moins une fois (pour le tutoriel : « regarder le PC »).
         public bool AEteOuvert { get; private set; }
-        bool EnPose => selection || terrainAPoser > 0 || poulaillerAPoser > 0 || batimentAPoser.HasValue || beteAPoser > 0 || chevalAPoser > 0 || foinAPoser > 0;
+        bool EnPose => selection || terrainAPoser > 0 || poulaillerAPoser > 0 || batimentAPoser.HasValue || beteAPoser > 0 || chevalAPoser > 0 || foinAPoser > 0 || constructionAPoser;
         // La caméra de la vue iso : la sienne, qui ne dessine que dans l'écran du moniteur (EcranPC.ContenuEcran).
         Camera cameraVue;
         public Camera CameraVue => cameraVue;
@@ -290,7 +292,7 @@ namespace Ranch
             approche = dalle ? 0f : 1f;
             // la caméra de la vue iso attend au-dessus de la propriété ; elle ne dessine que dans l'écran du moniteur
             PreparerCameraVue(cameraJoueur.GetComponent<Camera>());
-            focus = zone.transform.position;
+            focus = CentreDeDepart;
             hauteurVuePrete = false;   // (la hauteur du sol est reprise d'un coup à l'ouverture)
             lacet = LacetDeBase;
             lacetVoulu = null;
@@ -332,6 +334,7 @@ namespace Ranch
             if (ecran) ecran.Fermer();
             if (cameraVue) cameraVue.enabled = false;
             toits.Regler(false);
+            SuivreForet(false);
             cameraJoueur.SetParent(parentCamera, false);
             cameraJoueur.localPosition = positionCamera;
             cameraJoueur.localRotation = rotationCamera;
@@ -360,6 +363,8 @@ namespace Ranch
             aVendre = null;
             stockAVendre = null;
             menu = null;
+            menuTravail = null;
+            constructionAPoser = null;
             apercu.Cacher();
             apercuPret = false;
         }
@@ -431,13 +436,18 @@ namespace Ranch
         EntreeStock? stockAVendre;
         Deplacable menu;
 
+        // (2026-12-29, le ranch unique : 290 × 140 m) une propriété trop grande pour la vue s'ouvre sur la maison, pas sur son milieu, en pleine forêt.
+        float TailleZone => Mathf.Max(zone.Taille.x, zone.Taille.y);
+        bool TropGrande => TailleZone > vueDepartMax * 1.5f;
+        Vector3 CentreDeDepart => TropGrande ? transform.position : zone.transform.position;
+
         public void OuvrirRanch()
         {
             Annuler();
             mode = ModePC.Reorganiser;
             zone.Afficher(true);
             lacetVoulu = null;
-            CadrerSur(zone.transform.position, Mathf.Max(zone.Taille.x, zone.Taille.y), -PartColonneStock);
+            CadrerSur(CentreDeDepart, Mathf.Min(TailleZone, TropGrande ? vueDepartMax : TailleZone), -PartColonneStock);
         }
 
         // L'élément dont le menu est ouvert (null : aucun), et la place qu'il prend dans la vue (pixels de l'écran du jeu) : le menu le suit
@@ -447,7 +457,7 @@ namespace Ranch
         {
             get
             {
-                var r = menu.EmpriseActuelle;
+                var r = menu ? menu.EmpriseActuelle : menuTravail.Emprise;
                 Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
                 for (int i = 0; i < 4; i++)
                 {
@@ -470,16 +480,19 @@ namespace Ranch
         // Le menu se ferme quand son élément sort de la partie visible de la vue (pas pendant que la vue se recentre sur lui).
         void FermerMenuHorsVue()
         {
-            if (!menu || (focusVoulu.HasValue && !glisseVue)) return;
+            if (!MenuOuvert || (focusVoulu.HasValue && !glisseVue)) return;
             var libre = cadreVue;
             libre.xMin += cadreVue.width * PartColonneStock;
-            if (!libre.Contains(SurEcran(menu.EmpriseActuelle.centre))) menu = null;
+            if (libre.Contains(SurEcran((menu ? menu.EmpriseActuelle : menuTravail.Emprise).centre))) return;
+            menu = null;
+            menuTravail = null;
         }
 
         public void FermerMenu()
         {
             frameClicUI = Time.frameCount;
             menu = null;
+            menuTravail = null;
         }
 
         public void DeplacerDepuisMenu()
@@ -596,7 +609,7 @@ namespace Ranch
                 {
                     // le ranch : d'abord ce qu'on pose ou déplace, puis le menu ouvert, puis le PC se ferme (Échap ; le clic droit ne ferme pas)
                     if ((echap || clicDroit) && EnPose) AnnulerPose();
-                    else if ((echap || clicDroit) && menu) FermerMenu();
+                    else if ((echap || clicDroit) && MenuOuvert) FermerMenu();
                     else if (echap || (quitter && !EnPose)) { if (!ecran || !ecran.Retenir()) Fermer(); return; }
                 }
                 else if (echap || clicDroit)
@@ -622,6 +635,7 @@ namespace Ranch
             bool vue = mode != ModePC.Ecran;
             if (cameraVue.enabled != vue) cameraVue.enabled = vue;
             toits.Regler(vue);
+            SuivreForet(vue);
             if (!vue || souris == null) return;
             var cadre = ecran.ContenuEcran();
             PreparerImageVue(cadre);
@@ -866,7 +880,7 @@ namespace Ranch
 
         public bool TientUnElementPose => selection && !selectionDuStock;
         public bool EnTrainDePoser => EnPose;
-        public string NomTenu => selection ? selection.Nom : null;
+        public string NomTenu => selection ? selection.Nom : constructionAPoser ? constructionAPoser.nom : null;
         // Ce qu'on tient se tourne avec cette touche (pas une bête, un cheval ou du foin).
         public bool PeutTourner => EnPose && beteAPoser == 0 && chevalAPoser == 0 && foinAPoser == 0;
         public string ToucheTourner => toucheTourner.ToString();
@@ -890,6 +904,7 @@ namespace Ranch
         void Survoler(Vector3 sol, bool clic, bool surUI)
         {
             if (menu && !menu.isActiveAndEnabled) menu = null;   // (vendu, rangé)
+            if (SurvolerForet(sol, clic, surUI)) return;   // (un morceau de forêt, un chantier : PosteForet)
             var survole = surUI ? null : ElementSous(sol);
             var montre = survole ? survole : menu;
             contour.enabled = montre;
@@ -922,6 +937,7 @@ namespace Ranch
         // Un élément ou un terrain en main : son contour suit la souris ; clic pour poser, [R] pour tourner.
         void Poser(Vector3 sol, bool clic, bool tourner)
         {
+            if (constructionAPoser) { PoserConstruction(sol, clic, tourner); return; }   // (PosteForet)
             if (beteAPoser > 0) { MettreBete(sol, clic); return; }
             if (chevalAPoser > 0) { MettreCheval(sol, clic); return; }
             if (foinAPoser > 0) { MettreFoin(sol, clic); return; }
@@ -1124,6 +1140,8 @@ namespace Ranch
         bool EstValide(EmpriseOrientee rectangle, PaturageCloture enclos = null, Vector3 position = default, float angle = 0f)
         {
             if (!DansLaPropriete(rectangle)) return false;
+            if (Foret && !Foret.Libre(rectangle)) return false;   // (là où il reste des arbres)
+            if (ForetDesCollines.ArbreDans(rectangle)) return false;   // (les sapins de la carte aussi)
             EmpriseOrientee passage = default;
             if (enclos && !DansLaPropriete(passage = enclos.PassageA(position, angle))) return false;
             foreach (var autre in Deplacable.Tous)
@@ -1257,20 +1275,22 @@ namespace Ranch
         Vector3 DecalageColonne(float angle)
         {
             float largeur = 2f * (distanceVoulue ?? distance) * Mathf.Tan(cameraVue.fieldOfView * 0.5f * Mathf.Deg2Rad) * cameraVue.aspect;
-            return Quaternion.Euler(0f, angle, 0f) * Vector3.right * (-largeur * (PartColonneStock - (menu ? PartMenu : 0f)) * 0.5f);
+            return Quaternion.Euler(0f, angle, 0f) * Vector3.right * (-largeur * (PartColonneStock - (MenuOuvert ? PartMenu : 0f)) * 0.5f);
         }
 
         // (2026-12-22, Benjamin : « quand on clique sur un pâturage, la caméra elle se recentre sur le pâturage ») : elle y glisse. Elle ne
         // recule que si l'élément ne tient pas entre la colonne du stock et son menu.
-        void RecentrerSur(Deplacable element)
+        void RecentrerSur(Deplacable element) => RecentrerSur(element.EmpriseActuelle);
+
+        void RecentrerSur(EmpriseOrientee place)
         {
-            var c = element.EmpriseActuelle.centre;
+            var c = place.centre;
             zoomSouris = false;
             Vector3 droite = Quaternion.Euler(0f, lacet, 0f) * Vector3.right, avant = Quaternion.Euler(0f, lacet, 0f) * Vector3.forward;
             float demiLargeur = 0f, demiHauteur = 0f;
             for (int i = 0; i < 4; i++)
             {
-                Vector2 coin = element.EmpriseActuelle.Coin(i) - c;
+                Vector2 coin = place.Coin(i) - c;
                 demiLargeur = Mathf.Max(demiLargeur, Mathf.Abs(coin.x * droite.x + coin.y * droite.z));
                 demiHauteur = Mathf.Max(demiHauteur, Mathf.Abs(coin.x * avant.x + coin.y * avant.z) * Mathf.Sin(inclinaisonVue * Mathf.Deg2Rad));
             }
@@ -1338,7 +1358,7 @@ namespace Ranch
                     zoomSouris = true;
                     focusVoulu = null;
                     // (2026-12-22, Benjamin : « quand on dézoome, le petit pop-up il s'enlève »)
-                    if (crans < 0f) menu = null;
+                    if (crans < 0f) { menu = null; menuTravail = null; }
                 }
             }
             if (distanceVoulue.HasValue)

@@ -8,6 +8,8 @@ Amener ses bêtes du ranch à l'abattoir. Deux dangers : les chocs (la remorque 
 
 **Essayer** : « TOUT LANCER : la boucle complète » (la petite scène simple, `Scenes/Essais/LivraisonProtegee.unity`, n'a plus de bouton). État, boutons et réglages : fenêtre « Livraison à protéger ». Journal : `Logs/Tests/livraison_protegee.txt`. La partie d'avant : `livraison_protegee_avant.txt`. Quinze essais de Benjamin le 2026-12-27 ; au 7e, la confrontation sans armes ni hommes de main : « c'est beaucoup plus sympa, j'aime bien ». La suite, en discussion (elle change selon ce qu'on a) : `Archives/EnCours_2026-12-28.md`, « Son idée ». Les dégâts de la remorque : « vraiment pas mal, c'est beaucoup mieux ». La scène de la poubelle : « c'est sympa », « pour le proto, c'est très bien ». La confrontation : « beaucoup mieux », mais « le joueur, il n'a pas de choix que de subir ». 4e essai : la poursuite en barrages **refusée** (« je roule, mais il se passe rien »). Refaite en étau, compilée, essayée au banc (`Tools/Test/PoursuiteHill`). 5e essai : « un peu mieux, mais c'est pas encore ça », « c'est sympa », « je sais pas trop quoi changer ». Les places des Hill, refaites après ce 5e essai : **pas encore jouées**.
 
+**Reprise dans l'essai « Le ranch qui grandit »** (2026-12-29, `RanchQuiGrandit.md`) : John commence chez lui (`placeJohn`), et la toute première livraison se fait sans les Hill (`premiereTranquille`). Décochés, rien ne change ici.
+
 ## Ce que le joueur vit
 
 1. Au volant, 4 bêtes dans la remorque (3 vaches, 1 taureau). 16 carrefours à 150 m environ les uns des autres (100 m jusqu'au 10e essai), 4 routes en moins, des haies qui cachent la route voisine. On peut couper par les champs (trou dans les haies).

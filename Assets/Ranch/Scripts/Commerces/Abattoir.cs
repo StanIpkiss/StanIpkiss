@@ -8,6 +8,7 @@ namespace Ranch
     {
         [Tooltip("Il ne prend pas une bête adulte plus légère (kg).")]
         [SerializeField, Min(0f)] float poidsMin = 350f;
+        public float PoidsMin => poidsMin;
 
         public override string Refus(Bovin bete) => bete.EstAdulte && bete.Poids < poidsMin ? $"Trop légère : {poidsMin:0} kg et plus" : null;
         protected override bool PoidsRempliAuPalier(Bovin bete, Boucher.Palier p) => Refus(bete) == null;

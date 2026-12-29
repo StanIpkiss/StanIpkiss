@@ -147,7 +147,11 @@ namespace Ranch
             // ce choix (« {0} » = le produit ; vide : « Où récupérer {0} ? ») ; chaque lieu qui n'est pas « sur la carte » est un bouton ;
             // demanderLieu : la question est posée même s'il n'y a qu'un lieu.
             public string questionLivraison;
-            public bool demanderLieu;        }
+            public bool demanderLieu;
+            // UN TROC (2026-12-29, le voisin : du foin contre un morceau de forêt ouvert) : ce qu'on donne, écrit à la place du prix (« 3 bottes ») ; le mot du bouton ;
+            // la question (« {0} » : ce qu'on donne) et sa deuxième ligne. Son « prix » reste à 0, c'est « donnerOuEchoue » qui prend ce qu'on donne.
+            public string prixTexte, verbe, question, detailQuestion;
+        }
 
         public class Destination
         {

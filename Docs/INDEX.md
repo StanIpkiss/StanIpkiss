@@ -20,6 +20,8 @@ fait foi pour le détail, [Vision.md](Vision.md) pour la vision d'ensemble ; les
 | Fiche | Système | Dossier de scripts |
 |---|---|---|
 | [**Vision**](Vision.md) | **LA VISION DU JEU (fait foi)** : la phrase, le public, les piliers, le but, les questions ouvertes. À lire avant toute discussion de game design | — |
+| [**Le ranch qui grandit**](RanchQuiGrandit.md) | ESSAI REFUSÉ (2026-12-29, « non ya rien qui va »), ne pas le continuer : tout ensemble, John commence seul ; foin au voisin contre de la place, construire, vendre, recruter, protéger ; scène à part | `Construction`, `Employes`, `Commerces`, `Livraison` |
+| [**Le ranch dans la forêt**](RanchForet.md) | PREMIER ESSAI (2026-12-29, « pas trop satisfait »), rien de validé : un seul ranch plein d'arbres ; les hommes coupent et construisent, le joueur ramène les troncs et les nourrit ; menu « Construire » du PC ; scène à part | `Construction`, `Employes`, `Ferme` |
 | [Commun](Commun.md) | `IInteractif`, la base des mini-jeux `MiniJeu`, les réglages `ReglagesRanch` | `Commun` |
 | [Joueur](Joueur.md) | déplacement, boucle d'interaction, `Mains`, inventaire à 6 cases, argent, modèle animé (Humanoid, pas encore branché) | `Joueur` |
 | [Statut social](StatutSocial.md) | réputation du joueur 0–100 (un par joueur), barre qui n'apparaît que quand elle change, ce qui la fait monter ou baisser | `Joueur`, `UI` |
@@ -69,7 +71,7 @@ fait foi pour le détail, [Vision.md](Vision.md) pour la vision d'ensemble ; les
 | [La boucle des clans](BoucleClans.md) | EN COURS (2026-12-03) : construire, vendre, défendre, sur la carte principale ; la patrouille des Hill devant Reed Feed (donner ses œufs ou se battre) ; la copie de la carte (permis, mairie, shérif) mise de côté | `Editor/Outils`, `Clans` |
 | [La boucherie indépendante](EconomieBoucherie.md) | PROTOTYPE (2026-12-11, Studio DEC-002 / DEC-003) : l'habitant a faim et vient acheter au rayon, le boucher appelle l'éleveur quand le rayon se vide ; le stock se voit sur le rayon, l'argent passe de main en main ; elle ne s'achète pas ; scène d'essai | `Economie` |
 | [Négocier avec un commerçant](NegociationBoucherie.md) | 2026-12-16, prototype : l'écran de négociation (prix, nombre de bêtes, délai, patience), la fidélité du commerçant, la livraison ; scène d'essai avec les vraies bêtes, le pick-up et le van | `Economie`, `UI` |
-| [Le grand abattoir](Abattoir.md) | 2026-12-21, prototype : où l'on livre les bêtes ; son camion livre la viande chez Sam et au supermarché, qui remplissent leur vitrine | `Commerces`, `Vehicules` |
+| [Le grand abattoir](Abattoir.md) | Où l'on livre les bêtes ; dans la carte principale depuis le 2026-12-29 (il paye lui-même) ; dans la scène d'essai, son camion livre la viande chez Sam et au supermarché, qui remplissent leur vitrine | `Commerces`, `Vehicules` |
 | [Vehicules](Vehicules.md) | conduite, pick-up et benne, remorque à bétail, quad | `Vehicules` |
 | [Systeme](Systeme.md) | horloge et heure, jour/nuit, pause, sauvegarde (ce qui est sauvé ou non) | `Systeme` |
 | [Playtest](Playtest.md) | suivi de partie pour les playtests du Bac à sable : argent, achats, ventes, temps (JSON + CSV) | `Systeme` |
@@ -124,6 +126,8 @@ restent dans le plugin.
 | `Assets/Ranch/Scenes/Tutoriel.unity` | le début du jeu : John chez Stanley (copie de la carte principale + tutoriel) | non |
 | `Assets/Ranch/Scenes/CartePrincipale.unity` | toute la carte du jeu (800 m, Beckwood, clans) | non |
 | `Assets/Ranch/Scenes/Essais/CarteDebug.unity` | copie de la carte principale pour des parties de debug sauvées ([F8] ne bloque pas [F5]) ; `Outils.md` | non (copiée) |
+| `Assets/Ranch/Scenes/Essais/RanchQuiGrandit.unity` | tout ensemble, John commence seul ; `RanchQuiGrandit.md` | oui |
+| `Assets/Ranch/Scenes/Essais/RanchForet.unity` | l'essai du ranch dans la forêt ; `RanchForet.md` | oui |
 | `Assets/Ranch/Scenes/BacASable.unity` | tout tester librement (100 000 €, cheval, lasso, bêtes sauvages, ouvrier) | non |
 | `Assets/Ranch/Scenes/Niveau1.unity` | ancienne suite du tutoriel de Walt (petite carte, agence foncière) | oui |
 | `Assets/Ranch/Scenes/RanchTest.unity` | scène de test d'origine | oui |

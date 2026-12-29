@@ -1,0 +1,2925 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48dd9a01ae6555146b59fabcba931469, type: 3}
+  m_Name: ArbresRanch
+  m_EditorClassIdentifier: 
+  sortes:
+  - {fileID: 4453526591365979028, guid: 38c1f8c5c48e1934f9f1a81c8f3dd2ea, type: 3}
+  - {fileID: 7539533799228303762, guid: 693f9a44af46b63409db95b8187770f0, type: 3}
+  - {fileID: 6192738459751179191, guid: 9b2cbc76aab6dd84c935fcf58f6c7be5, type: 3}
+  - {fileID: 5447016626982609090, guid: 9e2950d6f9497fa448c75b3018ba6cf0, type: 3}
+  sapins:
+  - pied: {x: 288.2202, y: 72.84358, z: -654.4733}
+    rotation: 0.083812654
+    largeur: 0.8960328
+    hauteur: 0.9142052
+    sorte: 0
+  - pied: {x: 343.79797, y: 74.73081, z: -711.20416}
+    rotation: 1.5527015
+    largeur: 1.3704108
+    hauteur: 1.2830689
+    sorte: 2
+  - pied: {x: 212.51254, y: 84.50123, z: -696.3544}
+    rotation: 5.3987556
+    largeur: 0.85626435
+    hauteur: 0.89809895
+    sorte: 3
+  - pied: {x: 396.85657, y: 65.695045, z: -620.8685}
+    rotation: 1.9575775
+    largeur: 1.1265489
+    hauteur: 1.1881841
+    sorte: 3
+  - pied: {x: 413.40128, y: 69.93196, z: -688.8878}
+    rotation: 1.5221019
+    largeur: 1.046549
+    hauteur: 1.1346605
+    sorte: 0
+  - pied: {x: 425.50693, y: 69.42019, z: -676.7177}
+    rotation: 2.5230794
+    largeur: 1.4816861
+    hauteur: 1.6086179
+    sorte: 0
+  - pied: {x: 366.29025, y: 74.629265, z: -713.8938}
+    rotation: 0.72434443
+    largeur: 1.119268
+    hauteur: 1.183089
+    sorte: 2
+  - pied: {x: 378.9552, y: 69.218605, z: -697.2113}
+    rotation: 2.590645
+    largeur: 0.98065823
+    hauteur: 0.9625654
+    sorte: 0
+  - pied: {x: 355.77786, y: 69.10467, z: -691.15405}
+    rotation: 1.2564669
+    largeur: 1.26478
+    hauteur: 1.2152152
+    sorte: 0
+  - pied: {x: 236.66222, y: 69.05063, z: -618.497}
+    rotation: 5.362433
+    largeur: 1.3232156
+    hauteur: 1.2598577
+    sorte: 0
+  - pied: {x: 212.86433, y: 86.89107, z: -727.546}
+    rotation: 4.361903
+    largeur: 1.1421559
+    hauteur: 1.2231925
+    sorte: 1
+  - pied: {x: 146.21553, y: 81.67897, z: -649.84326}
+    rotation: 0.3902832
+    largeur: 1.1947997
+    hauteur: 1.1125721
+    sorte: 0
+  - pied: {x: 251.61113, y: 66.758575, z: -620.9202}
+    rotation: 0.67691153
+    largeur: 1.0729465
+    hauteur: 1.0287317
+    sorte: 3
+  - pied: {x: 157.00002, y: 86.914314, z: -687.12274}
+    rotation: 4.1008615
+    largeur: 0.94401157
+    hauteur: 0.96335983
+    sorte: 0
+  - pied: {x: 201.07462, y: 72.075424, z: -619.68115}
+    rotation: 0.89396966
+    largeur: 1.0554416
+    hauteur: 1.08397
+    sorte: 3
+  - pied: {x: 202.71826, y: 81.883675, z: -673.6801}
+    rotation: 0.7781878
+    largeur: 0.9829447
+    hauteur: 0.98207957
+    sorte: 0
+  - pied: {x: 196.11626, y: 79.1791, z: -657.09375}
+    rotation: 0.11362482
+    largeur: 1.0596805
+    hauteur: 1.1178188
+    sorte: 3
+  - pied: {x: 288.86618, y: 82.92526, z: -741.3977}
+    rotation: 4.3877606
+    largeur: 0.83658475
+    hauteur: 0.87055874
+    sorte: 2
+  - pied: {x: 412.83624, y: 77.343994, z: -721.2495}
+    rotation: 5.85017
+    largeur: 1.2622337
+    hauteur: 1.1701586
+    sorte: 0
+  - pied: {x: 171.43315, y: 89.526566, z: -722.7149}
+    rotation: 3.5692928
+    largeur: 0.9131506
+    hauteur: 0.8959961
+    sorte: 1
+  - pied: {x: 395.0022, y: 74.99714, z: -716.4696}
+    rotation: 5.680163
+    largeur: 0.94534624
+    hauteur: 1.0249552
+    sorte: 3
+  - pied: {x: 318.59207, y: 79.317245, z: -717.68854}
+    rotation: 3.655052
+    largeur: 1.0740286
+    hauteur: 1.0421999
+    sorte: 0
+  - pied: {x: 400.96637, y: 73.8135, z: -710.95935}
+    rotation: 0.49900508
+    largeur: 1.104282
+    hauteur: 1.1483516
+    sorte: 1
+  - pied: {x: 243.81868, y: 85.21067, z: -740.1972}
+    rotation: 3.2277915
+    largeur: 0.8724282
+    hauteur: 0.93417126
+    sorte: 2
+  - pied: {x: 282.07773, y: 81.197044, z: -711.2923}
+    rotation: 3.4888866
+    largeur: 1.1918486
+    hauteur: 1.1682441
+    sorte: 1
+  - pied: {x: 374.16733, y: 65.92601, z: -617.17896}
+    rotation: 1.5175894
+    largeur: 0.9459147
+    hauteur: 0.97206783
+    sorte: 2
+  - pied: {x: 419.45285, y: 57.543297, z: -610.14044}
+    rotation: 1.8906873
+    largeur: 0.9759284
+    hauteur: 1.0265523
+    sorte: 0
+  - pied: {x: 402.08524, y: 78.91404, z: -732.89667}
+    rotation: 2.2588842
+    largeur: 1.214545
+    hauteur: 1.2082936
+    sorte: 0
+  - pied: {x: 193.2884, y: 87.2611, z: -710.8883}
+    rotation: 5.828573
+    largeur: 1.1095954
+    hauteur: 1.1797035
+    sorte: 0
+  - pied: {x: 347.4521, y: 69.36283, z: -695.0415}
+    rotation: 1.8858753
+    largeur: 1.2008133
+    hauteur: 1.142787
+    sorte: 0
+  - pied: {x: 254.25464, y: 75.20379, z: -654.9485}
+    rotation: 0.1848943
+    largeur: 1.2267007
+    hauteur: 1.267736
+    sorte: 3
+  - pied: {x: 306.99246, y: 80.69457, z: -720.39557}
+    rotation: 1.2300024
+    largeur: 1.1780931
+    hauteur: 1.2599505
+    sorte: 0
+  - pied: {x: 272.26398, y: 76.37458, z: -669.8293}
+    rotation: 0.1329435
+    largeur: 0.9784728
+    hauteur: 0.99124855
+    sorte: 0
+  - pied: {x: 303.3041, y: 82.03587, z: -736.38513}
+    rotation: 3.8460984
+    largeur: 1.1936332
+    hauteur: 1.2432467
+    sorte: 0
+  - pied: {x: 156.48099, y: 90.481224, z: -722.3597}
+    rotation: 0.9276811
+    largeur: 1.116624
+    hauteur: 1.0440447
+    sorte: 2
+  - pied: {x: 193.4101, y: 88.598236, z: -737.6426}
+    rotation: 5.082472
+    largeur: 1.1845645
+    hauteur: 1.205968
+    sorte: 2
+  - pied: {x: 272.92014, y: 74.647736, z: -661.4897}
+    rotation: 3.2923992
+    largeur: 1.2783461
+    hauteur: 1.2339194
+    sorte: 0
+  - pied: {x: 245.35678, y: 76.22876, z: -660.2627}
+    rotation: 6.1354527
+    largeur: 1.2453874
+    hauteur: 1.188763
+    sorte: 2
+  - pied: {x: 417.1488, y: 62.616814, z: -619.974}
+    rotation: 4.8038125
+    largeur: 1.2786587
+    hauteur: 1.1939942
+    sorte: 0
+  - pied: {x: 281.94772, y: 70.13135, z: -639.5114}
+    rotation: 1.7678837
+    largeur: 1.1699971
+    hauteur: 1.1421932
+    sorte: 0
+  - pied: {x: 282.7941, y: 80.691986, z: -706.4001}
+    rotation: 1.2209113
+    largeur: 0.9099393
+    hauteur: 0.85508615
+    sorte: 2
+  - pied: {x: 179.00058, y: 78.86649, z: -647.3715}
+    rotation: 4.1106277
+    largeur: 1.0690238
+    hauteur: 1.0919492
+    sorte: 3
+  - pied: {x: 165.2875, y: 90.376976, z: -733.13794}
+    rotation: 1.9733847
+    largeur: 1.2247714
+    hauteur: 1.2856957
+    sorte: 0
+  - pied: {x: 148.43492, y: 90.0743, z: -709.487}
+    rotation: 6.1430216
+    largeur: 0.8504763
+    hauteur: 0.9086317
+    sorte: 0
+  - pied: {x: 151.02432, y: 80.895935, z: -646.7506}
+    rotation: 5.1016154
+    largeur: 1.7598215
+    hauteur: 1.663096
+    sorte: 0
+  - pied: {x: 186.40182, y: 72.13503, z: -614.4873}
+    rotation: 0.16014396
+    largeur: 0.9527244
+    hauteur: 1.0272527
+    sorte: 2
+  - pied: {x: 161.83499, y: 87.62939, z: -695.13745}
+    rotation: 2.6772537
+    largeur: 1.1209787
+    hauteur: 1.1699867
+    sorte: 0
+  - pied: {x: 333.77515, y: 77.89597, z: -718.5072}
+    rotation: 5.555143
+    largeur: 1.3233491
+    hauteur: 1.2957151
+    sorte: 2
+  - pied: {x: 206.48763, y: 80.59763, z: -667.7309}
+    rotation: 3.9697814
+    largeur: 1.4715173
+    hauteur: 1.3917646
+    sorte: 0
+  - pied: {x: 397.07837, y: 79.67625, z: -740.9593}
+    rotation: 5.781656
+    largeur: 0.91555685
+    hauteur: 0.8574814
+    sorte: 3
+  - pied: {x: 425.1964, y: 76.848946, z: -715.72546}
+    rotation: 1.6751643
+    largeur: 1.2061834
+    hauteur: 1.2012573
+    sorte: 0
+  - pied: {x: 270.21405, y: 68.10654, z: -631.92316}
+    rotation: 3.0961063
+    largeur: 0.92424834
+    hauteur: 0.984868
+    sorte: 3
+  - pied: {x: 239.57475, y: 71.64737, z: -629.4872}
+    rotation: 2.7301075
+    largeur: 1.0894108
+    hauteur: 1.0908812
+    sorte: 3
+  - pied: {x: 246.24985, y: 75.63364, z: -654.2142}
+    rotation: 5.580386
+    largeur: 1.5324306
+    hauteur: 1.4876697
+    sorte: 3
+  - pied: {x: 296.04938, y: 62.341576, z: -613.7704}
+    rotation: 3.7137089
+    largeur: 1.6237828
+    hauteur: 1.5369467
+    sorte: 0
+  - pied: {x: 259.4993, y: 66.7648, z: -625.2629}
+    rotation: 2.399457
+    largeur: 1.189491
+    hauteur: 1.117721
+    sorte: 0
+  - pied: {x: 422.25446, y: 69.59456, z: -680.5801}
+    rotation: 3.6820056
+    largeur: 1.1493303
+    hauteur: 1.1074255
+    sorte: 0
+  - pied: {x: 383.24173, y: 75.140724, z: -717.3675}
+    rotation: 4.987594
+    largeur: 1.273696
+    hauteur: 1.2238997
+    sorte: 0
+  - pied: {x: 169.57043, y: 81.15297, z: -660.03796}
+    rotation: 2.40718
+    largeur: 1.1820053
+    hauteur: 1.1259714
+    sorte: 3
+  - pied: {x: 250.47661, y: 76.818954, z: -664.0937}
+    rotation: 0.5326402
+    largeur: 1.2940378
+    hauteur: 1.2280871
+    sorte: 0
+  - pied: {x: 421.79437, y: 68.134384, z: -640.99097}
+    rotation: 2.7004387
+    largeur: 1.4316772
+    hauteur: 1.440559
+    sorte: 3
+  - pied: {x: 158.52693, y: 82.54541, z: -662.87384}
+    rotation: 3.484314
+    largeur: 1.0112402
+    hauteur: 0.94919723
+    sorte: 3
+  - pied: {x: 358.88733, y: 64.78959, z: -611.033}
+    rotation: 6.178123
+    largeur: 1.22676
+    hauteur: 1.173376
+    sorte: 2
+  - pied: {x: 361.2868, y: 69.52217, z: -698.46075}
+    rotation: 5.910264
+    largeur: 1.0253788
+    hauteur: 0.97127545
+    sorte: 1
+  - pied: {x: 179.17836, y: 89.379814, z: -731.67}
+    rotation: 4.1705885
+    largeur: 0.89596796
+    hauteur: 0.94908774
+    sorte: 3
+  - pied: {x: 354.2027, y: 80.729904, z: -738.948}
+    rotation: 4.065804
+    largeur: 0.9393327
+    hauteur: 0.92320436
+    sorte: 2
+  - pied: {x: 275.048, y: 72.642395, z: -645.07623}
+    rotation: 1.3386631
+    largeur: 1.1511239
+    hauteur: 1.1643738
+    sorte: 0
+  - pied: {x: 262.67447, y: 81.54712, z: -701.25006}
+    rotation: 0.40216303
+    largeur: 1.0500572
+    hauteur: 1.0701132
+    sorte: 0
+  - pied: {x: 201.81102, y: 75.09319, z: -632.8188}
+    rotation: 4.291899
+    largeur: 0.8783269
+    hauteur: 0.9428613
+    sorte: 0
+  - pied: {x: 255.52463, y: 79.65763, z: -682.17175}
+    rotation: 4.686248
+    largeur: 1.6436723
+    hauteur: 1.5923558
+    sorte: 0
+  - pied: {x: 181.21477, y: 86.698845, z: -697.58435}
+    rotation: 0.14139643
+    largeur: 0.9716447
+    hauteur: 1.0239884
+    sorte: 0
+  - pied: {x: 330.34222, y: 72.62007, z: -702.2154}
+    rotation: 5.755968
+    largeur: 1.1176126
+    hauteur: 1.1416949
+    sorte: 3
+  - pied: {x: 192.59471, y: 81.90062, z: -670.059}
+    rotation: 2.1858654
+    largeur: 1.0845747
+    hauteur: 1.1379609
+    sorte: 2
+  - pied: {x: 162.52336, y: 88.690834, z: -704.9045}
+    rotation: 2.935601
+    largeur: 1.3079475
+    hauteur: 1.2620178
+    sorte: 3
+  - pied: {x: 152.89706, y: 81.67479, z: -653.1664}
+    rotation: 4.256012
+    largeur: 0.9416136
+    hauteur: 0.9209562
+    sorte: 0
+  - pied: {x: 359.37698, y: 68.55158, z: -620.13257}
+    rotation: 3.0167003
+    largeur: 0.8072818
+    hauteur: 0.86568975
+    sorte: 3
+  - pied: {x: 218.9158, y: 84.71537, z: -702.3073}
+    rotation: 0.24283825
+    largeur: 0.88824195
+    hauteur: 0.8976669
+    sorte: 0
+  - pied: {x: 226.6888, y: 72.27123, z: -627.45245}
+    rotation: 2.458291
+    largeur: 1.1450143
+    hauteur: 1.1855522
+    sorte: 2
+  - pied: {x: 270.49066, y: 81.671486, z: -708.07745}
+    rotation: 0.014450515
+    largeur: 0.9261992
+    hauteur: 0.85762703
+    sorte: 0
+  - pied: {x: 208.84386, y: 76.86188, z: -646.37463}
+    rotation: 5.6569343
+    largeur: 1.166329
+    hauteur: 1.0890741
+    sorte: 0
+  - pied: {x: 310.16852, y: 79.73129, z: -715.3985}
+    rotation: 2.270046
+    largeur: 1.2756348
+    hauteur: 1.2874866
+    sorte: 1
+  - pied: {x: 277.57413, y: 73.80672, z: -654.3273}
+    rotation: 2.7577245
+    largeur: 1.168787
+    hauteur: 1.2201397
+    sorte: 0
+  - pied: {x: 262.18964, y: 83.4791, z: -726.7084}
+    rotation: 1.5730603
+    largeur: 0.8977178
+    hauteur: 0.9521363
+    sorte: 0
+  - pied: {x: 244.87474, y: 84.67865, z: -727.76874}
+    rotation: 1.021325
+    largeur: 1.0029813
+    hauteur: 0.996262
+    sorte: 0
+  - pied: {x: 167.22728, y: 83.34111, z: -668.6815}
+    rotation: 0.5392815
+    largeur: 1.0349668
+    hauteur: 1.0385755
+    sorte: 3
+  - pied: {x: 271.56992, y: 83.50165, z: -738.70435}
+    rotation: 1.1295098
+    largeur: 1.2188435
+    hauteur: 1.3171647
+    sorte: 2
+  - pied: {x: 164.0885, y: 75.47426, z: -620.31335}
+    rotation: 2.2723262
+    largeur: 1.1692599
+    hauteur: 1.2037956
+    sorte: 1
+  - pied: {x: 218.41039, y: 73.67955, z: -630.8596}
+    rotation: 4.2171054
+    largeur: 0.9245109
+    hauteur: 0.9647886
+    sorte: 0
+  - pied: {x: 231.41023, y: 85.579735, z: -726.97577}
+    rotation: 5.603047
+    largeur: 1.2308477
+    hauteur: 1.2599732
+    sorte: 2
+  - pied: {x: 413.2501, y: 58.53911, z: -609.8131}
+    rotation: 1.2715589
+    largeur: 1.072718
+    hauteur: 1.136125
+    sorte: 0
+  - pied: {x: 143.16501, y: 83.03943, z: -660.5096}
+    rotation: 3.8697977
+    largeur: 1.1925086
+    hauteur: 1.1756449
+    sorte: 0
+  - pied: {x: 168.26698, y: 78.11549, z: -637.2739}
+    rotation: 2.326318
+    largeur: 0.99852854
+    hauteur: 1.0368996
+    sorte: 3
+  - pied: {x: 186.31226, y: 73.67573, z: -621.241}
+    rotation: 1.3051383
+    largeur: 0.8545654
+    hauteur: 0.90520173
+    sorte: 0
+  - pied: {x: 176.21947, y: 89.10173, z: -720.65686}
+    rotation: 0.7033008
+    largeur: 0.9681869
+    hauteur: 1.0200298
+    sorte: 0
+  - pied: {x: 179.66536, y: 76.28733, z: -631.7426}
+    rotation: 0.5421081
+    largeur: 1.1935169
+    hauteur: 1.1382654
+    sorte: 0
+  - pied: {x: 187.67279, y: 79.14499, z: -652.85065}
+    rotation: 3.161127
+    largeur: 1.0204653
+    hauteur: 1.0128703
+    sorte: 2
+  - pied: {x: 344.03793, y: 68.4824, z: -620.029}
+    rotation: 4.979778
+    largeur: 0.9845001
+    hauteur: 1.0115614
+    sorte: 3
+  - pied: {x: 424.36047, y: 68.905846, z: -666.3733}
+    rotation: 1.4695294
+    largeur: 0.9798498
+    hauteur: 0.957124
+    sorte: 0
+  - pied: {x: 274.11368, y: 79.91123, z: -693.9652}
+    rotation: 6.253085
+    largeur: 0.9364663
+    hauteur: 0.97778463
+    sorte: 0
+  - pied: {x: 251.3507, y: 73.02022, z: -640.06134}
+    rotation: 1.3299772
+    largeur: 1.2123421
+    hauteur: 1.1670746
+    sorte: 0
+  - pied: {x: 266.1563, y: 72.646774, z: -642.7446}
+    rotation: 4.838544
+    largeur: 0.8798954
+    hauteur: 0.9407661
+    sorte: 0
+  - pied: {x: 293.88745, y: 70.34323, z: -644.9754}
+    rotation: 3.7254283
+    largeur: 1.1524717
+    hauteur: 1.1328346
+    sorte: 0
+  - pied: {x: 285.4472, y: 74.712265, z: -671.8424}
+    rotation: 5.947513
+    largeur: 1.3245372
+    hauteur: 1.2346194
+    sorte: 0
+  - pied: {x: 250.17812, y: 78.978836, z: -675.2521}
+    rotation: 0.7736633
+    largeur: 1.0242733
+    hauteur: 1.0502013
+    sorte: 0
+  - pied: {x: 152.0368, y: 91.36182, z: -735.0571}
+    rotation: 5.1645155
+    largeur: 1.258763
+    hauteur: 1.2344096
+    sorte: 0
+  - pied: {x: 196.89943, y: 74.00963, z: -626.3422}
+    rotation: 4.11828
+    largeur: 1.1632186
+    hauteur: 1.135482
+    sorte: 3
+  - pied: {x: 392.9035, y: 72.71864, z: -710.2189}
+    rotation: 1.6656497
+    largeur: 1.6758237
+    hauteur: 1.6021918
+    sorte: 3
+  - pied: {x: 238.73264, y: 76.30472, z: -655.30927}
+    rotation: 1.4478151
+    largeur: 1.1219288
+    hauteur: 1.0747633
+    sorte: 2
+  - pied: {x: 152.55272, y: 79.63587, z: -638.69104}
+    rotation: 2.3536143
+    largeur: 0.8476007
+    hauteur: 0.851905
+    sorte: 3
+  - pied: {x: 283.74454, y: 76.233826, z: -679.589}
+    rotation: 5.2636085
+    largeur: 0.9319916
+    hauteur: 0.92991793
+    sorte: 3
+  - pied: {x: 152.86244, y: 83.74712, z: -666.0162}
+    rotation: 0.30914313
+    largeur: 0.93533474
+    hauteur: 0.9289671
+    sorte: 0
+  - pied: {x: 175.15155, y: 85.29797, z: -684.2594}
+    rotation: 3.8895016
+    largeur: 1.1388968
+    hauteur: 1.1154585
+    sorte: 3
+  - pied: {x: 251.34012, y: 75.72172, z: -659.0137}
+    rotation: 3.5487983
+    largeur: 1.2600945
+    hauteur: 1.1930873
+    sorte: 0
+  - pied: {x: 416.9431, y: 67.26327, z: -632.87683}
+    rotation: 3.1080158
+    largeur: 1.054859
+    hauteur: 0.9778693
+    sorte: 0
+  - pied: {x: 385.64178, y: 61.675026, z: -611.9867}
+    rotation: 5.575087
+    largeur: 1.4801203
+    hauteur: 1.5617857
+    sorte: 2
+  - pied: {x: 310.57285, y: 76.56517, z: -703.6667}
+    rotation: 2.0878975
+    largeur: 1.1905793
+    hauteur: 1.2355922
+    sorte: 2
+  - pied: {x: 215.06946, y: 76.932625, z: -649.5481}
+    rotation: 2.459706
+    largeur: 1.0419663
+    hauteur: 0.9898517
+    sorte: 0
+  - pied: {x: 171.2109, y: 75.21698, z: -622.05774}
+    rotation: 2.515841
+    largeur: 0.9738692
+    hauteur: 0.90680075
+    sorte: 0
+  - pied: {x: 360.23965, y: 74.89855, z: -713.6738}
+    rotation: 6.055197
+    largeur: 1.1404029
+    hauteur: 1.0896014
+    sorte: 0
+  - pied: {x: 405.11606, y: 71.80395, z: -702.0271}
+    rotation: 0.8495131
+    largeur: 1.0746815
+    hauteur: 1.0384407
+    sorte: 2
+  - pied: {x: 196.2216, y: 83.2932, z: -679.8341}
+    rotation: 4.9539013
+    largeur: 0.83251655
+    hauteur: 0.8767954
+    sorte: 0
+  - pied: {x: 274.46307, y: 82.52217, z: -723.08014}
+    rotation: 5.923059
+    largeur: 0.92343044
+    hauteur: 0.99100006
+    sorte: 3
+  - pied: {x: 425.95386, y: 68.6055, z: -657.7763}
+    rotation: 5.621013
+    largeur: 0.991341
+    hauteur: 0.99877185
+    sorte: 1
+  - pied: {x: 161.93672, y: 79.71632, z: -644.6063}
+    rotation: 0.44105563
+    largeur: 1.1617756
+    hauteur: 1.2000505
+    sorte: 2
+  - pied: {x: 205.22838, y: 68.95691, z: -609.7571}
+    rotation: 4.2082906
+    largeur: 1.1222802
+    hauteur: 1.1728953
+    sorte: 0
+  - pied: {x: 211.32819, y: 85.645515, z: -706.5409}
+    rotation: 5.3189554
+    largeur: 1.0716249
+    hauteur: 1.012052
+    sorte: 0
+  - pied: {x: 157.40273, y: 78.59944, z: -634.37805}
+    rotation: 5.0380883
+    largeur: 0.93428403
+    hauteur: 0.95175385
+    sorte: 1
+  - pied: {x: 383.10614, y: 79.28947, z: -732.4791}
+    rotation: 2.1545963
+    largeur: 1.0106274
+    hauteur: 0.9490633
+    sorte: 2
+  - pied: {x: 415.48965, y: 73.02593, z: -701.15076}
+    rotation: 5.234801
+    largeur: 1.313172
+    hauteur: 1.3164647
+    sorte: 2
+  - pied: {x: 391.08572, y: 77.65243, z: -725.4014}
+    rotation: 5.9106135
+    largeur: 0.873613
+    hauteur: 0.8570993
+    sorte: 0
+  - pied: {x: 293.0019, y: 73.377846, z: -679.39264}
+    rotation: 2.144843
+    largeur: 1.6720963
+    hauteur: 1.6586028
+    sorte: 1
+  - pied: {x: 232.87926, y: 80.256516, z: -675.7909}
+    rotation: 2.0274189
+    largeur: 0.88670796
+    hauteur: 0.929651
+    sorte: 3
+  - pied: {x: 160.89604, y: 74.53816, z: -615.28754}
+    rotation: 0.149543
+    largeur: 0.84102005
+    hauteur: 0.865694
+    sorte: 0
+  - pied: {x: 313.32114, y: 73.76613, z: -697.67993}
+    rotation: 6.0467134
+    largeur: 1.0213932
+    hauteur: 1.0382084
+    sorte: 3
+  - pied: {x: 144.63086, y: 91.15268, z: -721.3521}
+    rotation: 0.9468453
+    largeur: 0.98154074
+    hauteur: 0.9576168
+    sorte: 2
+  - pied: {x: 402.17105, y: 65.79281, z: -622.20636}
+    rotation: 2.2227976
+    largeur: 1.0711292
+    hauteur: 1.0722786
+    sorte: 0
+  - pied: {x: 205.7661, y: 82.70277, z: -679.90643}
+    rotation: 1.9648074
+    largeur: 0.89216185
+    hauteur: 0.86353177
+    sorte: 2
+  - pied: {x: 209.22784, y: 87.53445, z: -738.73047}
+    rotation: 3.0431843
+    largeur: 1.5243098
+    hauteur: 1.6548256
+    sorte: 2
+  - pied: {x: 187.42342, y: 88.2511, z: -719.06354}
+    rotation: 1.1661041
+    largeur: 1.3923143
+    hauteur: 1.2978812
+    sorte: 0
+  - pied: {x: 370.38614, y: 80.28291, z: -739.30225}
+    rotation: 4.113526
+    largeur: 1.0305942
+    hauteur: 0.9606789
+    sorte: 2
+  - pied: {x: 245.66731, y: 66.95911, z: -617.07263}
+    rotation: 4.052393
+    largeur: 1.2087748
+    hauteur: 1.1618651
+    sorte: 3
+  - pied: {x: 330.66315, y: 81.61302, z: -741.38184}
+    rotation: 0.056312498
+    largeur: 0.83480597
+    hauteur: 0.8748468
+    sorte: 3
+  - pied: {x: 237.09683, y: 78.03387, z: -664.72614}
+    rotation: 0.5787159
+    largeur: 1.300239
+    hauteur: 1.2271894
+    sorte: 3
+  - pied: {x: 381.38376, y: 71.35076, z: -707.86707}
+    rotation: 4.209137
+    largeur: 0.9956893
+    hauteur: 0.9825807
+    sorte: 0
+  - pied: {x: 320.8938, y: 81.89478, z: -741.3643}
+    rotation: 5.706424
+    largeur: 1.0177397
+    hauteur: 1.0483348
+    sorte: 3
+  - pied: {x: 223.65446, y: 75.30016, z: -641.83026}
+    rotation: 4.958022
+    largeur: 1.0555751
+    hauteur: 0.9902194
+    sorte: 2
+  - pied: {x: 415.41864, y: 79.0414, z: -736.92}
+    rotation: 0.2642569
+    largeur: 0.9682487
+    hauteur: 0.9751837
+    sorte: 0
+  - pied: {x: 329.55215, y: 68.46154, z: -622.72516}
+    rotation: 4.700995
+    largeur: 1.2542565
+    hauteur: 1.2847731
+    sorte: 3
+  - pied: {x: 193.90536, y: 77.20831, z: -642.78107}
+    rotation: 0.06678565
+    largeur: 0.9481498
+    hauteur: 0.9348412
+    sorte: 0
+  - pied: {x: 150.25255, y: 86.23818, z: -679.0609}
+    rotation: 1.9969971
+    largeur: 0.9174819
+    hauteur: 0.92923445
+    sorte: 0
+  - pied: {x: 143.15047, y: 75.216934, z: -613.35297}
+    rotation: 1.6749032
+    largeur: 1.6207895
+    hauteur: 1.58798
+    sorte: 0
+  - pied: {x: 380.16315, y: 79.95673, z: -738.74005}
+    rotation: 4.3304358
+    largeur: 1.396255
+    hauteur: 1.5123603
+    sorte: 3
+  - pied: {x: 186.17015, y: 89.25297, z: -741.1188}
+    rotation: 0.5609983
+    largeur: 0.9709386
+    hauteur: 0.9166684
+    sorte: 1
+  - pied: {x: 186.6528, y: 87.23838, z: -705.7201}
+    rotation: 4.352974
+    largeur: 0.81016016
+    hauteur: 0.8556068
+    sorte: 0
+  - pied: {x: 196.64162, y: 79.84569, z: -662.3851}
+    rotation: 3.7792385
+    largeur: 1.141838
+    hauteur: 1.1698775
+    sorte: 2
+  - pied: {x: 278.02063, y: 75.3609, z: -666.37897}
+    rotation: 2.8604114
+    largeur: 1.1952393
+    hauteur: 1.1912012
+    sorte: 3
+  - pied: {x: 217.13571, y: 79.46411, z: -665.5485}
+    rotation: 1.0001813
+    largeur: 1.0127571
+    hauteur: 0.9864486
+    sorte: 3
+  - pied: {x: 240.30823, y: 84.71897, z: -721.7455}
+    rotation: 5.98545
+    largeur: 0.84971344
+    hauteur: 0.8634123
+    sorte: 2
+  - pied: {x: 184.53099, y: 75.77749, z: -630.9122}
+    rotation: 2.5917807
+    largeur: 1.2875032
+    hauteur: 1.2085222
+    sorte: 0
+  - pied: {x: 157.42206, y: 89.83145, z: -713.8055}
+    rotation: 5.303019
+    largeur: 1.1397358
+    hauteur: 1.0554391
+    sorte: 0
+  - pied: {x: 148.11281, y: 83.505806, z: -663.89667}
+    rotation: 5.750784
+    largeur: 0.9558965
+    hauteur: 0.89161795
+    sorte: 2
+  - pied: {x: 407.72528, y: 66.07225, z: -624.5147}
+    rotation: 2.5455742
+    largeur: 1.0206187
+    hauteur: 0.95658034
+    sorte: 0
+  - pied: {x: 262.10388, y: 82.32754, z: -709.0603}
+    rotation: 1.6703774
+    largeur: 1.1750265
+    hauteur: 1.1814088
+    sorte: 0
+  - pied: {x: 300.87115, y: 81.46778, z: -726.95087}
+    rotation: 5.8716407
+    largeur: 1.1446015
+    hauteur: 1.1425093
+    sorte: 0
+  - pied: {x: 231.80977, y: 81.73311, z: -685.1763}
+    rotation: 0.42994666
+    largeur: 0.95336217
+    hauteur: 0.9808847
+    sorte: 2
+  - pied: {x: 416.943, y: 60.491364, z: -615.1075}
+    rotation: 3.348586
+    largeur: 1.1687968
+    hauteur: 1.1759241
+    sorte: 2
+  - pied: {x: 276.6373, y: 77.21006, z: -678.3165}
+    rotation: 2.7591398
+    largeur: 1.2713197
+    hauteur: 1.2474836
+    sorte: 0
+  - pied: {x: 411.66125, y: 69.107605, z: -681.0349}
+    rotation: 0.68702835
+    largeur: 1.0879002
+    hauteur: 1.1171987
+    sorte: 0
+  - pied: {x: 374.6265, y: 71.715904, z: -708.2144}
+    rotation: 3.9094105
+    largeur: 0.9301477
+    hauteur: 0.88715106
+    sorte: 2
+  - pied: {x: 241.86676, y: 79.99826, z: -678.0688}
+    rotation: 3.364546
+    largeur: 1.1690505
+    hauteur: 1.1049604
+    sorte: 3
+  - pied: {x: 283.53943, y: 81.99976, z: -723.05396}
+    rotation: 3.1388245
+    largeur: 0.8539867
+    hauteur: 0.8550093
+    sorte: 0
+  - pied: {x: 375.9543, y: 79.28826, z: -731.22845}
+    rotation: 6.129873
+    largeur: 1.1376177
+    hauteur: 1.1015898
+    sorte: 0
+  - pied: {x: 250.75285, y: 74.546074, z: -648.99493}
+    rotation: 2.8156147
+    largeur: 1.2434423
+    hauteur: 1.1790677
+    sorte: 3
+  - pied: {x: 180.5649, y: 82.41828, z: -668.54504}
+    rotation: 5.1806555
+    largeur: 0.988028
+    hauteur: 1.0717952
+    sorte: 0
+  - pied: {x: 426.5255, y: 75.23721, z: -707.8741}
+    rotation: 4.238608
+    largeur: 1.0872475
+    hauteur: 1.1693842
+    sorte: 0
+  - pied: {x: 267.36334, y: 78.87364, z: -682.7163}
+    rotation: 5.0137444
+    largeur: 1.0410527
+    hauteur: 1.1305146
+    sorte: 3
+  - pied: {x: 364.0713, y: 78.952965, z: -727.34485}
+    rotation: 3.434121
+    largeur: 1.0524727
+    hauteur: 1.015549
+    sorte: 3
+  - pied: {x: 169.23354, y: 87.10478, z: -694.7769}
+    rotation: 4.3574443
+    largeur: 1.0524844
+    hauteur: 1.1110483
+    sorte: 0
+  - pied: {x: 322.29074, y: 76.37893, z: -708.55396}
+    rotation: 0.7093064
+    largeur: 1.1811283
+    hauteur: 1.1750889
+    sorte: 3
+  - pied: {x: 389.10944, y: 75.11766, z: -717.4714}
+    rotation: 4.3155403
+    largeur: 1.2929592
+    hauteur: 1.2719989
+    sorte: 0
+  - pied: {x: 406.6977, y: 70.335495, z: -695.0941}
+    rotation: 6.258327
+    largeur: 0.95068794
+    hauteur: 0.9801868
+    sorte: 2
+  - pied: {x: 339.71738, y: 81.252846, z: -740.2897}
+    rotation: 5.7506976
+    largeur: 1.2051235
+    hauteur: 1.2094499
+    sorte: 1
+  - pied: {x: 180.43842, y: 71.28561, z: -608.28595}
+    rotation: 2.2602403
+    largeur: 1.0759937
+    hauteur: 1.0284234
+    sorte: 0
+  - pied: {x: 409.9606, y: 61.917244, z: -615.31903}
+    rotation: 2.87842
+    largeur: 0.9832351
+    hauteur: 1.0295112
+    sorte: 0
+  - pied: {x: 266.40253, y: 80.726326, z: -696.1718}
+    rotation: 1.9058448
+    largeur: 1.2474685
+    hauteur: 1.2620816
+    sorte: 0
+  - pied: {x: 292.81796, y: 75.13261, z: -687.3811}
+    rotation: 2.136463
+    largeur: 1.2395078
+    hauteur: 1.2331905
+    sorte: 1
+  - pied: {x: 367.30157, y: 72.48063, z: -709.0397}
+    rotation: 3.0472114
+    largeur: 1.1301936
+    hauteur: 1.1101494
+    sorte: 1
+  - pied: {x: 227.404, y: 84.15414, z: -702.6371}
+    rotation: 1.3886168
+    largeur: 0.87596023
+    hauteur: 0.86581284
+    sorte: 1
+  - pied: {x: 418.15714, y: 69.02465, z: -657.1623}
+    rotation: 3.0078056
+    largeur: 1.324277
+    hauteur: 1.2715589
+    sorte: 3
+  - pied: {x: 344.623, y: 77.76656, z: -721.41956}
+    rotation: 5.289147
+    largeur: 0.9708139
+    hauteur: 1.0431719
+    sorte: 3
+  - pied: {x: 301.62695, y: 66.98341, z: -623.72095}
+    rotation: 5.242397
+    largeur: 0.9939572
+    hauteur: 1.0696416
+    sorte: 0
+  - pied: {x: 323.46667, y: 80.77831, z: -728.38257}
+    rotation: 3.0933876
+    largeur: 1.1146139
+    hauteur: 1.103419
+    sorte: 0
+  - pied: {x: 212.6133, y: 78.20779, z: -658.4308}
+    rotation: 1.0955395
+    largeur: 0.8540077
+    hauteur: 0.9187889
+    sorte: 2
+  - pied: {x: 308.80286, y: 72.986084, z: -693.0144}
+    rotation: 4.5958776
+    largeur: 1.1616818
+    hauteur: 1.1930084
+    sorte: 0
+  - pied: {x: 246.82841, y: 80.301, z: -682.40234}
+    rotation: 1.7029241
+    largeur: 1.5305432
+    hauteur: 1.6203882
+    sorte: 0
+  - pied: {x: 362.5867, y: 69.10485, z: -693.36536}
+    rotation: 5.1607633
+    largeur: 1.1055467
+    hauteur: 1.1632968
+    sorte: 0
+  - pied: {x: 199.70871, y: 81.43634, z: -669.95966}
+    rotation: 6.1244264
+    largeur: 0.8943662
+    hauteur: 0.89192367
+    sorte: 1
+  - pied: {x: 219.90651, y: 84.04145, z: -696.7548}
+    rotation: 1.462327
+    largeur: 0.8876715
+    hauteur: 0.89630353
+    sorte: 0
+  - pied: {x: 174.59096, y: 87.93006, z: -704.92633}
+    rotation: 2.2877812
+    largeur: 0.87486166
+    hauteur: 0.8714063
+    sorte: 3
+  - pied: {x: 272.17136, y: 61.692726, z: -608.0797}
+    rotation: 6.129218
+    largeur: 1.2036271
+    hauteur: 1.1860973
+    sorte: 1
+  - pied: {x: 289.12454, y: 80.96367, z: -713.4605}
+    rotation: 1.7117237
+    largeur: 1.1216877
+    hauteur: 1.1791942
+    sorte: 1
+  - pied: {x: 257.5995, y: 80.99059, z: -693.2387}
+    rotation: 3.7394269
+    largeur: 1.3117969
+    hauteur: 1.2700201
+    sorte: 3
+  - pied: {x: 247.99043, y: 84.06181, z: -719.4197}
+    rotation: 4.075562
+    largeur: 0.8309761
+    hauteur: 0.88882416
+    sorte: 2
+  - pied: {x: 414.13828, y: 71.45252, z: -695.5984}
+    rotation: 3.296795
+    largeur: 1.2912979
+    hauteur: 1.2996567
+    sorte: 3
+  - pied: {x: 201.89122, y: 88.072945, z: -739.3528}
+    rotation: 3.258804
+    largeur: 1.0784168
+    hauteur: 1.0208619
+    sorte: 3
+  - pied: {x: 177.08202, y: 73.98995, z: -618.7652}
+    rotation: 5.8459682
+    largeur: 0.9119902
+    hauteur: 0.8892509
+    sorte: 0
+  - pied: {x: 245.19644, y: 84.889114, z: -734.3253}
+    rotation: 5.4176683
+    largeur: 1.2527435
+    hauteur: 1.172779
+    sorte: 1
+  - pied: {x: 257.3254, y: 80.32443, z: -687.82623}
+    rotation: 5.9161463
+    largeur: 1.0568075
+    hauteur: 0.98651624
+    sorte: 0
+  - pied: {x: 284.49664, y: 78.81749, z: -695.10944}
+    rotation: 6.049795
+    largeur: 1.0233338
+    hauteur: 0.9770187
+    sorte: 0
+  - pied: {x: 261.76938, y: 83.965744, z: -737.30334}
+    rotation: 6.2475543
+    largeur: 1.235597
+    hauteur: 1.1674407
+    sorte: 0
+  - pied: {x: 225.35356, y: 85.772995, z: -721.888}
+    rotation: 3.7539496
+    largeur: 0.9814881
+    hauteur: 0.967173
+    sorte: 1
+  - pied: {x: 419.7121, y: 69.0384, z: -669.2294}
+    rotation: 0.2089345
+    largeur: 1.115269
+    hauteur: 1.1272659
+    sorte: 2
+  - pied: {x: 259.47165, y: 74.08523, z: -649.3563}
+    rotation: 5.846218
+    largeur: 0.941576
+    hauteur: 1.006662
+    sorte: 2
+  - pied: {x: 160.242, y: 79.173, z: -639.9021}
+    rotation: 5.225271
+    largeur: 1.1323164
+    hauteur: 1.1092474
+    sorte: 3
+  - pied: {x: 244.925, y: 83.57766, z: -709.60974}
+    rotation: 2.5838192
+    largeur: 1.3054736
+    hauteur: 1.2513624
+    sorte: 1
+  - pied: {x: 189.95271, y: 88.45, z: -726.4214}
+    rotation: 2.0042815
+    largeur: 1.0814949
+    hauteur: 1.1369936
+    sorte: 3
+  - pied: {x: 144.39491, y: 89.260124, z: -699.3393}
+    rotation: 4.5804524
+    largeur: 1.2209065
+    hauteur: 1.1949195
+    sorte: 1
+  - pied: {x: 260.47058, y: 71.27242, z: -635.02856}
+    rotation: 1.6263856
+    largeur: 0.90885293
+    hauteur: 0.9237809
+    sorte: 3
+  - pied: {x: 174.8396, y: 89.945625, z: -738.8267}
+    rotation: 5.388666
+    largeur: 0.81051254
+    hauteur: 0.8579288
+    sorte: 1
+  - pied: {x: 400.12296, y: 69.16313, z: -688.8513}
+    rotation: 4.6828437
+    largeur: 1.1132683
+    hauteur: 1.0847805
+    sorte: 3
+  - pied: {x: 405.58627, y: 69.46807, z: -690.4268}
+    rotation: 1.836179
+    largeur: 1.5928322
+    hauteur: 1.5628364
+    sorte: 3
+  - pied: {x: 354.7251, y: 70.36196, z: -701.1693}
+    rotation: 1.796604
+    largeur: 1.0145043
+    hauteur: 0.94597846
+    sorte: 3
+  - pied: {x: 171.19794, y: 79.23439, z: -646.0796}
+    rotation: 3.5820522
+    largeur: 0.92457175
+    hauteur: 0.9647835
+    sorte: 3
+  - pied: {x: 359.42917, y: 71.59797, z: -705.5461}
+    rotation: 1.0704422
+    largeur: 1.0719407
+    hauteur: 1.1191689
+    sorte: 2
+  - pied: {x: 332.57874, y: 80.44587, z: -729.50476}
+    rotation: 4.925333
+    largeur: 1.260468
+    hauteur: 1.2189434
+    sorte: 3
+  - pied: {x: 171.53499, y: 89.18452, z: -717.2806}
+    rotation: 2.3677042
+    largeur: 0.8872292
+    hauteur: 0.9048419
+    sorte: 0
+  - pied: {x: 341.00293, y: 70.75519, z: -700.38324}
+    rotation: 3.7520545
+    largeur: 1.298328
+    hauteur: 1.3994722
+    sorte: 2
+  - pied: {x: 416.21555, y: 75.826744, z: -712.9309}
+    rotation: 5.4512644
+    largeur: 1.0738089
+    hauteur: 1.0582381
+    sorte: 2
+  - pied: {x: 390.48355, y: 69.42365, z: -697.27423}
+    rotation: 1.1080041
+    largeur: 0.9394124
+    hauteur: 0.90222377
+    sorte: 3
+  - pied: {x: 240.47247, y: 84.17641, z: -713.30334}
+    rotation: 0.7122812
+    largeur: 0.9328471
+    hauteur: 0.9465684
+    sorte: 3
+  - pied: {x: 418.89948, y: 70.5746, z: -689.0174}
+    rotation: 0.66119105
+    largeur: 1.271813
+    hauteur: 1.2163285
+    sorte: 3
+  - pied: {x: 192.27512, y: 75.33003, z: -631.2591}
+    rotation: 5.0691447
+    largeur: 0.9413431
+    hauteur: 0.943536
+    sorte: 0
+  - pied: {x: 156.78888, y: 80.36415, z: -646.2445}
+    rotation: 0.63385075
+    largeur: 1.1312771
+    hauteur: 1.1659026
+    sorte: 3
+  - pied: {x: 224.33961, y: 73.92431, z: -634.1098}
+    rotation: 1.6800467
+    largeur: 0.9428085
+    hauteur: 1.0200132
+    sorte: 1
+  - pied: {x: 326.19772, y: 63.283005, z: -610.6934}
+    rotation: 1.9013616
+    largeur: 1.0845088
+    hauteur: 1.1588476
+    sorte: 1
+  - pied: {x: 372.2262, y: 70.12055, z: -703.1898}
+    rotation: 3.3705118
+    largeur: 1.3328656
+    hauteur: 1.2858189
+    sorte: 0
+  - pied: {x: 211.46063, y: 72.82516, z: -625.3401}
+    rotation: 6.1975183
+    largeur: 1.5299246
+    hauteur: 1.4762084
+    sorte: 0
+  - pied: {x: 161.69283, y: 90.09392, z: -721.4533}
+    rotation: 1.9975538
+    largeur: 1.2206569
+    hauteur: 1.2150635
+    sorte: 0
+  - pied: {x: 287.95923, y: 70.744835, z: -642.76917}
+    rotation: 4.239958
+    largeur: 1.2450018
+    hauteur: 1.3483496
+    sorte: 0
+  - pied: {x: 184.4356, y: 83.0763, z: -673.9284}
+    rotation: 0.37287027
+    largeur: 1.307082
+    hauteur: 1.2274731
+    sorte: 1
+  - pied: {x: 426.5503, y: 78.7637, z: -731.5081}
+    rotation: 2.4002607
+    largeur: 1.2289629
+    hauteur: 1.1681358
+    sorte: 2
+  - pied: {x: 158.14236, y: 91.07688, z: -738.3746}
+    rotation: 4.179819
+    largeur: 0.9850038
+    hauteur: 0.97295594
+    sorte: 3
+  - pied: {x: 395.5264, y: 70.1301, z: -699.622}
+    rotation: 6.034793
+    largeur: 0.92303026
+    hauteur: 0.89677393
+    sorte: 0
+  - pied: {x: 272.1288, y: 77.528946, z: -677.0748}
+    rotation: 1.508659
+    largeur: 1.2533109
+    hauteur: 1.2071062
+    sorte: 0
+  - pied: {x: 213.68001, y: 82.91932, z: -684.8558}
+    rotation: 0.59328353
+    largeur: 1.2822938
+    hauteur: 1.2534704
+    sorte: 1
+  - pied: {x: 406.70688, y: 69.11193, z: -683.7284}
+    rotation: 0.57507986
+    largeur: 1.1475139
+    hauteur: 1.2303538
+    sorte: 3
+  - pied: {x: 258.42358, y: 78.45213, z: -675.60596}
+    rotation: 2.5677369
+    largeur: 1.2610952
+    hauteur: 1.1933024
+    sorte: 2
+  - pied: {x: 261.6916, y: 81.03505, z: -695.99634}
+    rotation: 0.4833054
+    largeur: 1.0857635
+    hauteur: 1.089966
+    sorte: 2
+  - pied: {x: 312.0604, y: 77.88555, z: -708.6097}
+    rotation: 2.2625842
+    largeur: 1.5734694
+    hauteur: 1.566429
+    sorte: 1
+  - pied: {x: 150.43929, y: 76.44972, z: -619.7301}
+    rotation: 2.6006691
+    largeur: 1.0622222
+    hauteur: 1.118927
+    sorte: 3
+  - pied: {x: 206.49277, y: 84.12395, z: -690.1308}
+    rotation: 3.1306493
+    largeur: 1.1498245
+    hauteur: 1.2404855
+    sorte: 2
+  - pied: {x: 248.89365, y: 82.11411, z: -697.54584}
+    rotation: 1.6273514
+    largeur: 1.2911487
+    hauteur: 1.2177874
+    sorte: 0
+  - pied: {x: 228.33472, y: 83.262695, z: -695.1007}
+    rotation: 1.3081568
+    largeur: 1.0315629
+    hauteur: 1.0278295
+    sorte: 2
+  - pied: {x: 330.33878, y: 81.10562, z: -735.0201}
+    rotation: 1.641458
+    largeur: 1.0468031
+    hauteur: 0.9925977
+    sorte: 2
+  - pied: {x: 160.04747, y: 85.32535, z: -677.742}
+    rotation: 2.373944
+    largeur: 1.0108299
+    hauteur: 1.0899826
+    sorte: 2
+  - pied: {x: 295.6218, y: 79.83442, z: -708.39}
+    rotation: 4.1143703
+    largeur: 1.3161168
+    hauteur: 1.2391208
+    sorte: 3
+  - pied: {x: 205.10577, y: 76.18148, z: -640.22076}
+    rotation: 0.716237
+    largeur: 1.1346033
+    hauteur: 1.1220298
+    sorte: 3
+  - pied: {x: 219.02441, y: 76.09669, z: -645.2881}
+    rotation: 4.3799424
+    largeur: 0.92149436
+    hauteur: 0.90707433
+    sorte: 3
+  - pied: {x: 363.97864, y: 76.92393, z: -719.2835}
+    rotation: 2.780231
+    largeur: 0.94659597
+    hauteur: 0.87751263
+    sorte: 0
+  - pied: {x: 226.08205, y: 76.30874, z: -649.91693}
+    rotation: 1.7044604
+    largeur: 1.3841268
+    hauteur: 1.3222791
+    sorte: 2
+  - pied: {x: 177.0384, y: 87.19774, z: -699.6042}
+    rotation: 0.30885658
+    largeur: 1.5461197
+    hauteur: 1.5518649
+    sorte: 0
+  - pied: {x: 372.17767, y: 76.54024, z: -719.4186}
+    rotation: 0.35015234
+    largeur: 1.1130689
+    hauteur: 1.1967973
+    sorte: 3
+  - pied: {x: 233.75276, y: 76.906944, z: -659.1897}
+    rotation: 0.15408549
+    largeur: 0.9724715
+    hauteur: 0.9314968
+    sorte: 0
+  - pied: {x: 178.36003, y: 80.34133, z: -656.5835}
+    rotation: 6.05662
+    largeur: 1.2298942
+    hauteur: 1.2149853
+    sorte: 3
+  - pied: {x: 294.41357, y: 65.703094, z: -621.9711}
+    rotation: 4.0970535
+    largeur: 0.9254487
+    hauteur: 0.9199155
+    sorte: 2
+  - pied: {x: 326.2035, y: 70.10047, z: -693.06}
+    rotation: 0.49834552
+    largeur: 1.3637791
+    hauteur: 1.3590407
+    sorte: 0
+  - pied: {x: 231.51161, y: 72.92642, z: -632.0964}
+    rotation: 5.1222343
+    largeur: 1.7144784
+    hauteur: 1.6244112
+    sorte: 0
+  - pied: {x: 297.36407, y: 70.76641, z: -658.79785}
+    rotation: 0.962893
+    largeur: 0.7928243
+    hauteur: 0.85550004
+    sorte: 0
+  - pied: {x: 203.76314, y: 86.298416, z: -708.0195}
+    rotation: 2.9626138
+    largeur: 1.224373
+    hauteur: 1.1725868
+    sorte: 0
+  - pied: {x: 198.49728, y: 78.068665, z: -650.41656}
+    rotation: 2.8222113
+    largeur: 1.1691626
+    hauteur: 1.1366513
+    sorte: 2
+  - pied: {x: 220.74268, y: 86.25412, z: -725.3516}
+    rotation: 4.01218
+    largeur: 1.2121086
+    hauteur: 1.2062835
+    sorte: 0
+  - pied: {x: 310.9286, y: 81.50712, z: -732.55695}
+    rotation: 0.6652707
+    largeur: 1.0721867
+    hauteur: 1.0646796
+    sorte: 1
+  - pied: {x: 238.35414, y: 85.3993, z: -735.8194}
+    rotation: 2.940472
+    largeur: 1.4232876
+    hauteur: 1.4375234
+    sorte: 3
+  - pied: {x: 218.64197, y: 85.75353, z: -714.00195}
+    rotation: 2.5432024
+    largeur: 1.1874615
+    hauteur: 1.1139373
+    sorte: 3
+  - pied: {x: 245.01414, y: 74.970116, z: -649.26385}
+    rotation: 4.4370217
+    largeur: 1.2215515
+    hauteur: 1.1569756
+    sorte: 0
+  - pied: {x: 397.79773, y: 58.391884, z: -608.3462}
+    rotation: 1.8385808
+    largeur: 0.89476085
+    hauteur: 0.96090996
+    sorte: 0
+  - pied: {x: 337.8624, y: 66.18881, z: -613.4705}
+    rotation: 1.3653198
+    largeur: 1.3798486
+    hauteur: 1.326953
+    sorte: 2
+  - pied: {x: 173.89633, y: 76.931335, z: -632.7561}
+    rotation: 1.1615355
+    largeur: 0.98099816
+    hauteur: 0.958951
+    sorte: 0
+  - pied: {x: 169.58018, y: 87.74239, z: -700.22345}
+    rotation: 5.1775947
+    largeur: 1.3036722
+    hauteur: 1.2791322
+    sorte: 3
+  - pied: {x: 399.63547, y: 62.138603, z: -613.75745}
+    rotation: 0.51473236
+    largeur: 1.3182592
+    hauteur: 1.2508631
+    sorte: 2
+  - pied: {x: 210.048, y: 80.95549, z: -670.955}
+    rotation: 1.7029648
+    largeur: 0.9301959
+    hauteur: 0.92147493
+    sorte: 0
+  - pied: {x: 297.44684, y: 75.52923, z: -692.7634}
+    rotation: 1.4441475
+    largeur: 1.3656722
+    hauteur: 1.2676085
+    sorte: 3
+  - pied: {x: 239.3918, y: 73.223335, z: -636.6069}
+    rotation: 1.7746688
+    largeur: 1.2768323
+    hauteur: 1.2272011
+    sorte: 1
+  - pied: {x: 236.9037, y: 84.12088, z: -709.4351}
+    rotation: 3.0384772
+    largeur: 0.9292535
+    hauteur: 0.9015216
+    sorte: 2
+  - pied: {x: 234.64928, y: 84.768814, z: -715.9427}
+    rotation: 4.6654673
+    largeur: 1.1475798
+    hauteur: 1.1953183
+    sorte: 0
+  - pied: {x: 261.79263, y: 80.416885, z: -690.98553}
+    rotation: 1.9004807
+    largeur: 1.165313
+    hauteur: 1.2555385
+    sorte: 0
+  - pied: {x: 272.6512, y: 78.489265, z: -683.2808}
+    rotation: 5.91599
+    largeur: 1.0427426
+    hauteur: 0.99139464
+    sorte: 0
+  - pied: {x: 198.60506, y: 87.96667, z: -729.8023}
+    rotation: 6.264344
+    largeur: 1.1217366
+    hauteur: 1.1626363
+    sorte: 3
+  - pied: {x: 150.599, y: 78.33186, z: -629.1512}
+    rotation: 1.6004208
+    largeur: 1.1363735
+    hauteur: 1.1155121
+    sorte: 0
+  - pied: {x: 421.91724, y: 68.85571, z: -653.24884}
+    rotation: 5.0504236
+    largeur: 1.0713334
+    hauteur: 1.0000889
+    sorte: 0
+  - pied: {x: 287.46558, y: 79.561005, z: -701.8609}
+    rotation: 5.2568755
+    largeur: 1.262626
+    hauteur: 1.23651
+    sorte: 0
+  - pied: {x: 232.4221, y: 84.03233, z: -704.9318}
+    rotation: 3.7700193
+    largeur: 0.9882695
+    hauteur: 0.91588914
+    sorte: 2
+  - pied: {x: 185.98357, y: 86.02316, z: -694.5637}
+    rotation: 3.7446282
+    largeur: 1.1296034
+    hauteur: 1.1089613
+    sorte: 0
+  - pied: {x: 315.68845, y: 80.46802, z: -722.9441}
+    rotation: 5.2981033
+    largeur: 1.0587227
+    hauteur: 1.0630395
+    sorte: 0
+  - pied: {x: 409.2444, y: 68.87682, z: -636.3413}
+    rotation: 3.6917582
+    largeur: 1.0018435
+    hauteur: 0.94258004
+    sorte: 3
+  - pied: {x: 216.15045, y: 70.21543, z: -617.1909}
+    rotation: 2.9500906
+    largeur: 1.085499
+    hauteur: 1.1684023
+    sorte: 0
+  - pied: {x: 180.80988, y: 88.05735, z: -710.4527}
+    rotation: 4.060922
+    largeur: 1.2509645
+    hauteur: 1.1597242
+    sorte: 3
+  - pied: {x: 246.05022, y: 81.737015, z: -692.7215}
+    rotation: 4.41718
+    largeur: 0.9158116
+    hauteur: 0.88335145
+    sorte: 0
+  - pied: {x: 324.51062, y: 72.86425, z: -700.604}
+    rotation: 2.6895592
+    largeur: 0.9876027
+    hauteur: 0.94713223
+    sorte: 1
+  - pied: {x: 223.96707, y: 82.283775, z: -685.2577}
+    rotation: 6.1727324
+    largeur: 1.1700853
+    hauteur: 1.2357211
+    sorte: 0
+  - pied: {x: 205.99779, y: 87.101295, z: -721.35443}
+    rotation: 6.2343616
+    largeur: 1.209403
+    hauteur: 1.2386799
+    sorte: 0
+  - pied: {x: 215.7843, y: 67.66622, z: -608.576}
+    rotation: 2.9962006
+    largeur: 1.2672977
+    hauteur: 1.272039
+    sorte: 2
+  - pied: {x: 272.6298, y: 81.10661, z: -703.62646}
+    rotation: 6.0790267
+    largeur: 0.9834747
+    hauteur: 1.0065002
+    sorte: 0
+  - pied: {x: 408.82037, y: 69.065506, z: -645.7167}
+    rotation: 3.7704177
+    largeur: 1.1690425
+    hauteur: 1.243826
+    sorte: 1
+  - pied: {x: 252.54584, y: 84.27504, z: -730.98975}
+    rotation: 0.8447105
+    largeur: 1.0084053
+    hauteur: 1.0875565
+    sorte: 2
+  - pied: {x: 270.06076, y: 80.86296, z: -699.6424}
+    rotation: 2.020244
+    largeur: 1.2998652
+    hauteur: 1.2788335
+    sorte: 3
+  - pied: {x: 226.8319, y: 67.3325, z: -609.8697}
+    rotation: 2.8782947
+    largeur: 1.1907748
+    hauteur: 1.2027316
+    sorte: 2
+  - pied: {x: 221.05835, y: 80.10169, z: -670.096}
+    rotation: 3.1615293
+    largeur: 0.9129234
+    hauteur: 0.9000987
+    sorte: 1
+  - pied: {x: 146.75124, y: 92.03477, z: -741.84875}
+    rotation: 1.2755553
+    largeur: 1.0994321
+    hauteur: 1.1330637
+    sorte: 0
+  - pied: {x: 205.42908, y: 85.28041, z: -698.93567}
+    rotation: 3.6181214
+    largeur: 1.1380157
+    hauteur: 1.1851758
+    sorte: 3
+  - pied: {x: 182.28885, y: 88.85037, z: -723.7271}
+    rotation: 1.4353203
+    largeur: 0.9579426
+    hauteur: 0.95514727
+    sorte: 0
+  - pied: {x: 387.50507, y: 79.84182, z: -739.8478}
+    rotation: 1.629052
+    largeur: 1.0574471
+    hauteur: 1.0556775
+    sorte: 0
+  - pied: {x: 387.56195, y: 69.11309, z: -692.9369}
+    rotation: 4.2403226
+    largeur: 0.9511785
+    hauteur: 1.0318333
+    sorte: 0
+  - pied: {x: 256.91364, y: 82.09991, z: -702.7527}
+    rotation: 4.1330533
+    largeur: 1.51731
+    hauteur: 1.4647176
+    sorte: 0
+  - pied: {x: 225.75696, y: 85.153305, z: -712.5863}
+    rotation: 3.8826542
+    largeur: 0.88728964
+    hauteur: 0.85300034
+    sorte: 0
+  - pied: {x: 163.95892, y: 90.29097, z: -728.4189}
+    rotation: 0.25266504
+    largeur: 1.3218242
+    hauteur: 1.2827495
+    sorte: 0
+  - pied: {x: 253.35211, y: 83.34559, z: -714.2545}
+    rotation: 3.1996815
+    largeur: 1.1105323
+    hauteur: 1.0577483
+    sorte: 0
+  - pied: {x: 377.52933, y: 70.14902, z: -703.92914}
+    rotation: 2.06887
+    largeur: 1.4253061
+    hauteur: 1.5124345
+    sorte: 3
+  - pied: {x: 263.99194, y: 76.9031, z: -668.8381}
+    rotation: 0.1323139
+    largeur: 1.0539834
+    hauteur: 1.138934
+    sorte: 0
+  - pied: {x: 163.19395, y: 81.32153, z: -655.7771}
+    rotation: 2.7029543
+    largeur: 0.8185711
+    hauteur: 0.8768889
+    sorte: 1
+  - pied: {x: 147.27573, y: 77.493, z: -623.289}
+    rotation: 5.162995
+    largeur: 1.339521
+    hauteur: 1.2850336
+    sorte: 0
+  - pied: {x: 207.5386, y: 87.41153, z: -731.9691}
+    rotation: 2.3776686
+    largeur: 1.2261612
+    hauteur: 1.1693925
+    sorte: 2
+  - pied: {x: 402.8447, y: 76.496735, z: -720.3257}
+    rotation: 1.6000341
+    largeur: 0.88495606
+    hauteur: 0.85011864
+    sorte: 3
+  - pied: {x: 426.8742, y: 64.06498, z: -629.55005}
+    rotation: 1.411629
+    largeur: 1.1016672
+    hauteur: 1.1679512
+    sorte: 1
+  - pied: {x: 230.75107, y: 68.00047, z: -613.04425}
+    rotation: 0.83431196
+    largeur: 0.92827296
+    hauteur: 0.88593334
+    sorte: 3
+  - pied: {x: 209.357, y: 79.16972, z: -662.87067}
+    rotation: 5.2628803
+    largeur: 1.3054068
+    hauteur: 1.2665588
+    sorte: 2
+  - pied: {x: 377.94263, y: 60.18696, z: -608.8649}
+    rotation: 2.488445
+    largeur: 0.95646554
+    hauteur: 1.0140381
+    sorte: 0
+  - pied: {x: 300.53317, y: 80.79404, z: -718.19684}
+    rotation: 4.348301
+    largeur: 1.1747684
+    hauteur: 1.182087
+    sorte: 2
+  - pied: {x: 233.88176, y: 85.57003, z: -731.90564}
+    rotation: 0.944866
+    largeur: 0.8827787
+    hauteur: 0.91268986
+    sorte: 0
+  - pied: {x: 219.94138, y: 86.536934, z: -731.81036}
+    rotation: 2.068236
+    largeur: 1.0174699
+    hauteur: 1.1029806
+    sorte: 0
+  - pied: {x: 379.89035, y: 73.649345, z: -713.4805}
+    rotation: 4.6597466
+    largeur: 1.1744968
+    hauteur: 1.2759516
+    sorte: 2
+  - pied: {x: 240.01396, y: 83.49165, z: -704.83966}
+    rotation: 2.1216676
+    largeur: 1.0523179
+    hauteur: 1.0746474
+    sorte: 0
+  - pied: {x: 157.64091, y: 76.94667, z: -624.7836}
+    rotation: 2.4321277
+    largeur: 1.0873837
+    hauteur: 1.0506688
+    sorte: 0
+  - pied: {x: 425.15134, y: 79.34439, z: -739.4118}
+    rotation: 5.144215
+    largeur: 1.2023038
+    hauteur: 1.2792985
+    sorte: 0
+  - pied: {x: 226.76793, y: 85.93143, z: -727.88776}
+    rotation: 4.858345
+    largeur: 1.4871998
+    hauteur: 1.5116665
+    sorte: 2
+  - pied: {x: 154.03342, y: 88.92489, z: -701.7887}
+    rotation: 3.8562994
+    largeur: 1.1916921
+    hauteur: 1.138254
+    sorte: 3
+  - pied: {x: 292.93823, y: 81.48121, z: -722.399}
+    rotation: 2.4351044
+    largeur: 1.1584356
+    hauteur: 1.164136
+    sorte: 2
+  - pied: {x: 245.48705, y: 73.24679, z: -639.0398}
+    rotation: 3.0632935
+    largeur: 1.0832044
+    hauteur: 1.1151274
+    sorte: 3
+  - pied: {x: 209.94795, y: 77.79597, z: -653.31006}
+    rotation: 1.4980596
+    largeur: 1.2704439
+    hauteur: 1.2427167
+    sorte: 0
+  - pied: {x: 176.38002, y: 86.48523, z: -693.437}
+    rotation: 2.1350567
+    largeur: 1.3680475
+    hauteur: 1.2892263
+    sorte: 3
+  - pied: {x: 144.1005, y: 87.61109, z: -686.04755}
+    rotation: 0.7531898
+    largeur: 0.94367325
+    hauteur: 0.9105395
+    sorte: 1
+  - pied: {x: 267.40344, y: 73.79732, z: -650.27234}
+    rotation: 5.0349374
+    largeur: 0.947171
+    hauteur: 0.92650485
+    sorte: 1
+  - pied: {x: 243.29062, y: 78.12914, z: -667.4342}
+    rotation: 0.5163888
+    largeur: 1.0431081
+    hauteur: 1.0730869
+    sorte: 1
+  - pied: {x: 174.04892, y: 89.77177, z: -732.8528}
+    rotation: 4.960647
+    largeur: 1.1451269
+    hauteur: 1.1272992
+    sorte: 1
+  - pied: {x: 167.11282, y: 89.92695, z: -724.83813}
+    rotation: 4.518549
+    largeur: 1.1190948
+    hauteur: 1.153418
+    sorte: 0
+  - pied: {x: 200.90964, y: 83.85281, z: -685.5148}
+    rotation: 2.5179574
+    largeur: 0.87299186
+    hauteur: 0.9305374
+    sorte: 3
+  - pied: {x: 279.40985, y: 82.90306, z: -735.24286}
+    rotation: 5.431689
+    largeur: 1.3006788
+    hauteur: 1.2056819
+    sorte: 3
+  - pied: {x: 281.7622, y: 80.038704, z: -700.462}
+    rotation: 6.2353716
+    largeur: 1.309556
+    hauteur: 1.2528272
+    sorte: 0
+  - pied: {x: 261.35834, y: 78.97355, z: -680.2935}
+    rotation: 0.37458175
+    largeur: 0.93629885
+    hauteur: 0.8812853
+    sorte: 3
+  - pied: {x: 256.9305, y: 75.370636, z: -659.48346}
+    rotation: 3.1410027
+    largeur: 0.9747531
+    hauteur: 0.9999375
+    sorte: 3
+  - pied: {x: 282.38715, y: 72.80195, z: -647.5415}
+    rotation: 6.1627793
+    largeur: 0.8822598
+    hauteur: 0.8961305
+    sorte: 3
+  - pied: {x: 415.81503, y: 69.12544, z: -678.59814}
+    rotation: 6.18505
+    largeur: 1.1657524
+    hauteur: 1.1157553
+    sorte: 0
+  - pied: {x: 146.70465, y: 82.596596, z: -656.5106}
+    rotation: 0.7011753
+    largeur: 1.1830858
+    hauteur: 1.1845018
+    sorte: 0
+  - pied: {x: 279.7509, y: 79.078186, z: -692.3675}
+    rotation: 5.7549195
+    largeur: 0.8619313
+    hauteur: 0.87245613
+    sorte: 2
+  - pied: {x: 216.9265, y: 85.377106, z: -707.9129}
+    rotation: 1.4086688
+    largeur: 1.1248176
+    hauteur: 1.0695071
+    sorte: 0
+  - pied: {x: 230.79811, y: 86.03375, z: -738.86505}
+    rotation: 1.353003
+    largeur: 1.1492229
+    hauteur: 1.1459696
+    sorte: 3
+  - pied: {x: 267.75406, y: 76.09842, z: -665.865}
+    rotation: 4.323381
+    largeur: 1.2260934
+    hauteur: 1.1935216
+    sorte: 1
+  - pied: {x: 307.31537, y: 79.211815, z: -711.4687}
+    rotation: 3.969423
+    largeur: 1.0849884
+    hauteur: 1.1462321
+    sorte: 2
+  - pied: {x: 239.08932, y: 75.20795, z: -648.17694}
+    rotation: 5.7722573
+    largeur: 1.2238799
+    hauteur: 1.2474648
+    sorte: 0
+  - pied: {x: 250.90298, y: 81.26703, z: -691.69336}
+    rotation: 1.7454164
+    largeur: 1.0760531
+    hauteur: 1.1356993
+    sorte: 2
+  - pied: {x: 225.33083, y: 86.49472, z: -740.7821}
+    rotation: 5.673207
+    largeur: 1.2246392
+    hauteur: 1.2138696
+    sorte: 3
+  - pied: {x: 243.1233, y: 65.66665, z: -611.76697}
+    rotation: 5.910011
+    largeur: 1.0187584
+    hauteur: 1.0880415
+    sorte: 0
+  - pied: {x: 422.89987, y: 73.539635, z: -700.8086}
+    rotation: 6.162141
+    largeur: 1.0572066
+    hauteur: 1.0187079
+    sorte: 3
+  - pied: {x: 235.07393, y: 83.3906, z: -700.4688}
+    rotation: 1.1144776
+    largeur: 1.1782053
+    hauteur: 1.2315396
+    sorte: 0
+  - pied: {x: 370.96616, y: 78.23564, z: -724.9171}
+    rotation: 0.38082376
+    largeur: 0.8444336
+    hauteur: 0.871285
+    sorte: 0
+  - pied: {x: 180.56119, y: 85.190216, z: -685.90027}
+    rotation: 0.045820795
+    largeur: 0.813166
+    hauteur: 0.8522374
+    sorte: 0
+  - pied: {x: 241.11581, y: 82.957855, z: -700.3709}
+    rotation: 1.1463659
+    largeur: 0.9301701
+    hauteur: 0.8633855
+    sorte: 3
+  - pied: {x: 370.36072, y: 69.10467, z: -694.11096}
+    rotation: 3.1538894
+    largeur: 1.2049142
+    hauteur: 1.264875
+    sorte: 0
+  - pied: {x: 158.14214, y: 90.718475, z: -729.4145}
+    rotation: 3.038429
+    largeur: 1.1553246
+    hauteur: 1.1217746
+    sorte: 0
+  - pied: {x: 378.15854, y: 77.09685, z: -721.8996}
+    rotation: 5.1882887
+    largeur: 1.1252443
+    hauteur: 1.2050471
+    sorte: 3
+  - pied: {x: 170.51843, y: 90.13406, z: -736.2194}
+    rotation: 3.4558914
+    largeur: 1.4652712
+    hauteur: 1.3939291
+    sorte: 0
+  - pied: {x: 154.04634, y: 82.16886, z: -658.57367}
+    rotation: 2.6762571
+    largeur: 0.85601056
+    hauteur: 0.8680774
+    sorte: 0
+  - pied: {x: 238.99275, y: 70.38483, z: -624.2437}
+    rotation: 0.40218335
+    largeur: 1.304147
+    hauteur: 1.2651846
+    sorte: 3
+  - pied: {x: 231.93361, y: 78.278854, z: -664.0209}
+    rotation: 3.5116682
+    largeur: 1.054852
+    hauteur: 1.0065951
+    sorte: 3
+  - pied: {x: 401.94196, y: 69.74078, z: -694.402}
+    rotation: 4.5060463
+    largeur: 1.5784227
+    hauteur: 1.5798123
+    sorte: 0
+  - pied: {x: 221.83809, y: 78.54031, z: -663.03046}
+    rotation: 2.285404
+    largeur: 1.4540831
+    hauteur: 1.4155115
+    sorte: 0
+  - pied: {x: 230.49075, y: 74.671844, z: -640.8828}
+    rotation: 4.5923905
+    largeur: 1.2033252
+    hauteur: 1.1636379
+    sorte: 3
+  - pied: {x: 317.7607, y: 81.59855, z: -736.50586}
+    rotation: 3.0616324
+    largeur: 1.3052577
+    hauteur: 1.2166784
+    sorte: 2
+  - pied: {x: 256.8189, y: 84.48237, z: -741.69464}
+    rotation: 3.5337858
+    largeur: 1.174021
+    hauteur: 1.1449819
+    sorte: 0
+  - pied: {x: 426.6899, y: 57.58603, z: -613.78326}
+    rotation: 5.9227695
+    largeur: 0.91293657
+    hauteur: 0.85727274
+    sorte: 3
+  - pied: {x: 227.18867, y: 78.69574, z: -664.5207}
+    rotation: 2.8927376
+    largeur: 1.5952302
+    hauteur: 1.5246574
+    sorte: 1
+  - pied: {x: 221.72858, y: 81.188385, z: -676.90704}
+    rotation: 4.756078
+    largeur: 1.0829655
+    hauteur: 1.1561092
+    sorte: 0
+  - pied: {x: 422.6203, y: 60.02334, z: -617.2366}
+    rotation: 4.912135
+    largeur: 1.0160013
+    hauteur: 0.9930411
+    sorte: 0
+  - pied: {x: 282.3656, y: 62.95674, z: -613.4107}
+    rotation: 1.183074
+    largeur: 1.0133334
+    hauteur: 0.99061
+    sorte: 0
+  - pied: {x: 353.8437, y: 79.15689, z: -728.04126}
+    rotation: 5.196758
+    largeur: 1.0805345
+    hauteur: 1.1341312
+    sorte: 2
+  - pied: {x: 217.74751, y: 86.928314, z: -738.48755}
+    rotation: 4.1738763
+    largeur: 0.9812116
+    hauteur: 1.0193027
+    sorte: 2
+  - pied: {x: 298.6644, y: 82.60486, z: -741.6583}
+    rotation: 1.5131885
+    largeur: 1.0947485
+    hauteur: 1.1263424
+    sorte: 0
+  - pied: {x: 219.04036, y: 77.24896, z: -653.3636}
+    rotation: 3.7870848
+    largeur: 1.2131822
+    hauteur: 1.2553353
+    sorte: 3
+  - pied: {x: 178.20401, y: 75.38575, z: -626.155}
+    rotation: 1.5971013
+    largeur: 0.9337711
+    hauteur: 0.8973901
+    sorte: 1
+  - pied: {x: 383.73672, y: 69.10467, z: -689.0255}
+    rotation: 3.8828208
+    largeur: 1.0556314
+    hauteur: 1.0142118
+    sorte: 2
+  - pied: {x: 276.24786, y: 68.88376, z: -635.41766}
+    rotation: 6.2714643
+    largeur: 1.2036004
+    hauteur: 1.2767954
+    sorte: 2
+  - pied: {x: 170.47374, y: 86.230606, z: -688.68445}
+    rotation: 0.7081975
+    largeur: 1.1819208
+    hauteur: 1.1871709
+    sorte: 0
+  - pied: {x: 219.40622, y: 68.431946, z: -611.9734}
+    rotation: 3.627501
+    largeur: 1.0361186
+    hauteur: 1.0377091
+    sorte: 0
+  - pied: {x: 145.62895, y: 80.096504, z: -638.1392}
+    rotation: 4.154158
+    largeur: 1.3302671
+    hauteur: 1.3074205
+    sorte: 2
+  - pied: {x: 165.03246, y: 73.27503, z: -611.51514}
+    rotation: 5.389825
+    largeur: 1.1525744
+    hauteur: 1.1559356
+    sorte: 0
+  - pied: {x: 368.26135, y: 63.532524, z: -611.07166}
+    rotation: 3.1974182
+    largeur: 1.191944
+    hauteur: 1.2790961
+    sorte: 2
+  - pied: {x: 144.34106, y: 79.330734, z: -632.35144}
+    rotation: 6.1964083
+    largeur: 1.0795407
+    hauteur: 1.1120733
+    sorte: 3
+  - pied: {x: 350.1574, y: 72.785355, z: -707.0968}
+    rotation: 1.2690349
+    largeur: 1.3001064
+    hauteur: 1.2833313
+    sorte: 3
+  - pied: {x: 254.48605, y: 77.47248, z: -667.96747}
+    rotation: 2.7545962
+    largeur: 1.2308272
+    hauteur: 1.3192146
+    sorte: 0
+  - pied: {x: 175.97128, y: 88.601616, z: -713.27124}
+    rotation: 2.2654748
+    largeur: 0.8554391
+    hauteur: 0.907092
+    sorte: 2
+  - pied: {x: 222.73758, y: 77.56472, z: -658.32623}
+    rotation: 4.195961
+    largeur: 1.2814333
+    hauteur: 1.2621254
+    sorte: 1
+  - pied: {x: 368.38864, y: 69.42417, z: -698.7904}
+    rotation: 3.4663732
+    largeur: 1.1570072
+    hauteur: 1.1823322
+    sorte: 0
+  - pied: {x: 184.8816, y: 89.07104, z: -734.2651}
+    rotation: 5.819756
+    largeur: 1.3332834
+    hauteur: 1.2611632
+    sorte: 1
+  - pied: {x: 162.46114, y: 77.22509, z: -628.6031}
+    rotation: 5.954301
+    largeur: 1.4803988
+    hauteur: 1.516075
+    sorte: 3
+  - pied: {x: 194.69798, y: 86.22121, z: -700.9982}
+    rotation: 2.311973
+    largeur: 1.368766
+    hauteur: 1.2754343
+    sorte: 3
+  - pied: {x: 143.63809, y: 91.703354, z: -731.9874}
+    rotation: 2.503276
+    largeur: 0.93496996
+    hauteur: 0.8691188
+    sorte: 2
+  - pied: {x: 221.47284, y: 70.93169, z: -620.878}
+    rotation: 1.8367705
+    largeur: 1.0536675
+    hauteur: 1.0772595
+    sorte: 0
+  - pied: {x: 173.59001, y: 72.874535, z: -612.46674}
+    rotation: 2.26704
+    largeur: 1.1466006
+    hauteur: 1.1890626
+    sorte: 0
+  - pied: {x: 314.57126, y: 71.50629, z: -692.0694}
+    rotation: 2.037141
+    largeur: 1.2000755
+    hauteur: 1.154808
+    sorte: 2
+  - pied: {x: 226.83005, y: 69.250984, z: -616.3941}
+    rotation: 3.4058442
+    largeur: 1.0050014
+    hauteur: 1.0509037
+    sorte: 3
+  - pied: {x: 238.35477, y: 85.081856, z: -726.68243}
+    rotation: 5.3127007
+    largeur: 1.1905581
+    hauteur: 1.1125462
+    sorte: 0
+  - pied: {x: 167.02846, y: 90.5834, z: -741.12274}
+    rotation: 4.6428313
+    largeur: 1.2897602
+    hauteur: 1.2374005
+    sorte: 1
+  - pied: {x: 156.66624, y: 77.8684, z: -629.4341}
+    rotation: 4.3244734
+    largeur: 1.0041746
+    hauteur: 0.98354036
+    sorte: 1
+  - pied: {x: 385.47287, y: 77.63427, z: -724.9066}
+    rotation: 0.14389509
+    largeur: 1.1659299
+    hauteur: 1.2475607
+    sorte: 0
+  - pied: {x: 385.60672, y: 70.01386, z: -702.7473}
+    rotation: 3.0091698
+    largeur: 1.1081538
+    hauteur: 1.146656
+    sorte: 0
+  - pied: {x: 261.3822, y: 83.06085, z: -718.0361}
+    rotation: 4.389036
+    largeur: 1.230242
+    hauteur: 1.220173
+    sorte: 0
+  - pied: {x: 275.10034, y: 81.7761, z: -712.8572}
+    rotation: 3.996967
+    largeur: 1.0559254
+    hauteur: 1.1457478
+    sorte: 1
+  - pied: {x: 200.90776, y: 78.86054, z: -656.9087}
+    rotation: 5.6464243
+    largeur: 1.263948
+    hauteur: 1.2972246
+    sorte: 0
+  - pied: {x: 248.67628, y: 82.62989, z: -702.2862}
+    rotation: 1.215162
+    largeur: 1.1994408
+    hauteur: 1.1778228
+    sorte: 0
+  - pied: {x: 191.40964, y: 83.75456, z: -680.852}
+    rotation: 3.2412217
+    largeur: 0.93221295
+    hauteur: 0.92080307
+    sorte: 0
+  - pied: {x: 213.50435, y: 87.09397, z: -734.959}
+    rotation: 5.4890323
+    largeur: 1.0820022
+    hauteur: 1.1105201
+    sorte: 3
+  - pied: {x: 229.74963, y: 70.50496, z: -621.61786}
+    rotation: 5.211783
+    largeur: 1.1065238
+    hauteur: 1.0437124
+    sorte: 3
+  - pied: {x: 403.1853, y: 68.15669, z: -630.12976}
+    rotation: 4.34423
+    largeur: 1.1299473
+    hauteur: 1.2277758
+    sorte: 0
+  - pied: {x: 230.09412, y: 84.693726, z: -710.6368}
+    rotation: 2.5583324
+    largeur: 1.2299343
+    hauteur: 1.1509209
+    sorte: 3
+  - pied: {x: 233.10292, y: 75.55324, z: -647.81757}
+    rotation: 0.7130051
+    largeur: 1.1401721
+    hauteur: 1.2246675
+    sorte: 2
+  - pied: {x: 272.14734, y: 74.30958, z: -656.2614}
+    rotation: 2.2565994
+    largeur: 0.8099406
+    hauteur: 0.8685582
+    sorte: 3
+  - pied: {x: 194.40895, y: 84.11382, z: -684.4591}
+    rotation: 4.1868434
+    largeur: 0.8781661
+    hauteur: 0.888241
+    sorte: 0
+  - pied: {x: 317.38727, y: 73.9034, z: -700.0812}
+    rotation: 3.543802
+    largeur: 1.1367712
+    hauteur: 1.1418099
+    sorte: 0
+  - pied: {x: 217.73442, y: 77.856064, z: -657.85284}
+    rotation: 0.45851275
+    largeur: 1.2046872
+    hauteur: 1.2996303
+    sorte: 3
+  - pied: {x: 152.5434, y: 77.32707, z: -624.52527}
+    rotation: 0.57077616
+    largeur: 0.8799464
+    hauteur: 0.8828054
+    sorte: 0
+  - pied: {x: 188.20836, y: 84.91597, z: -687.32623}
+    rotation: 2.0351837
+    largeur: 1.266324
+    hauteur: 1.3618748
+    sorte: 0
+  - pied: {x: 276.37146, y: 80.43228, z: -699.7436}
+    rotation: 6.2190056
+    largeur: 1.0409319
+    hauteur: 1.1257715
+    sorte: 2
+  - pied: {x: 294.2735, y: 72.22974, z: -670.5112}
+    rotation: 6.2689533
+    largeur: 1.1572955
+    hauteur: 1.0906051
+    sorte: 3
+  - pied: {x: 219.83847, y: 86.053185, z: -719.9259}
+    rotation: 6.241689
+    largeur: 1.115412
+    hauteur: 1.0428956
+    sorte: 0
+  - pied: {x: 234.85414, y: 82.76727, z: -694.7753}
+    rotation: 4.3293824
+    largeur: 0.97123295
+    hauteur: 0.9001228
+    sorte: 0
+  - pied: {x: 326.00198, y: 81.580505, z: -739.3709}
+    rotation: 2.8164172
+    largeur: 1.368982
+    hauteur: 1.3405612
+    sorte: 0
+  - pied: {x: 185.12794, y: 77.47277, z: -641.1}
+    rotation: 0.6440084
+    largeur: 1.2284565
+    hauteur: 1.2130705
+    sorte: 0
+  - pied: {x: 277.50348, y: 65.63673, z: -629.9123}
+    rotation: 3.8491013
+    largeur: 1.3631645
+    hauteur: 1.264588
+    sorte: 0
+  - pied: {x: 270.57834, y: 79.73458, z: -690.4308}
+    rotation: 4.3258176
+    largeur: 0.94359094
+    hauteur: 0.9467397
+    sorte: 1
+  - pied: {x: 406.84543, y: 58.799774, z: -609.1491}
+    rotation: 4.5341835
+    largeur: 1.2671657
+    hauteur: 1.2487824
+    sorte: 0
+  - pied: {x: 302.82828, y: 79.28067, z: -709.5586}
+    rotation: 4.2298117
+    largeur: 1.1556846
+    hauteur: 1.1721873
+    sorte: 0
+  - pied: {x: 287.54956, y: 77.078674, z: -689.06494}
+    rotation: 1.0445969
+    largeur: 1.4913602
+    hauteur: 1.4605933
+    sorte: 0
+  - pied: {x: 334.5941, y: 69.276436, z: -691.17267}
+    rotation: 2.1732025
+    largeur: 0.9856662
+    hauteur: 0.977841
+    sorte: 2
+  - pied: {x: 253.65634, y: 81.93116, z: -698.9135}
+    rotation: 5.154036
+    largeur: 0.86955523
+    hauteur: 0.87236273
+    sorte: 0
+  - pied: {x: 165.82887, y: 89.21267, z: -712.759}
+    rotation: 4.8921556
+    largeur: 1.2149485
+    hauteur: 1.2035832
+    sorte: 3
+  - pied: {x: 169.67468, y: 72.55229, z: -609.9476}
+    rotation: 2.9286268
+    largeur: 1.1380681
+    hauteur: 1.1105409
+    sorte: 3
+  - pied: {x: 301.57568, y: 77.68013, z: -702.62354}
+    rotation: 4.972512
+    largeur: 1.1771926
+    hauteur: 1.150676
+    sorte: 3
+  - pied: {x: 186.62424, y: 80.40585, z: -661.983}
+    rotation: 0.9581761
+    largeur: 1.1881632
+    hauteur: 1.2748498
+    sorte: 0
+  - pied: {x: 170.82552, y: 88.834076, z: -712.10077}
+    rotation: 0.29355347
+    largeur: 0.81298405
+    hauteur: 0.8578413
+    sorte: 3
+  - pied: {x: 407.1907, y: 79.4414, z: -740.81415}
+    rotation: 3.4043767
+    largeur: 1.1832997
+    hauteur: 1.1857708
+    sorte: 3
+  - pied: {x: 217.33418, y: 80.90292, z: -673.38983}
+    rotation: 3.9576702
+    largeur: 1.0979472
+    hauteur: 1.1642109
+    sorte: 3
+  - pied: {x: 194.39024, y: 85.08716, z: -691.465}
+    rotation: 2.9845233
+    largeur: 1.0108536
+    hauteur: 1.090222
+    sorte: 3
+  - pied: {x: 302.83762, y: 73.69645, z: -691.27295}
+    rotation: 1.8157719
+    largeur: 0.8730773
+    hauteur: 0.9310012
+    sorte: 3
+  - pied: {x: 294.39185, y: 78.79774, z: -703.0133}
+    rotation: 2.507215
+    largeur: 1.2536857
+    hauteur: 1.2339894
+    sorte: 3
+  - pied: {x: 224.6631, y: 85.55353, z: -717.2979}
+    rotation: 1.79387
+    largeur: 1.0686632
+    hauteur: 1.0285568
+    sorte: 0
+  - pied: {x: 285.52563, y: 66.99497, z: -634.41327}
+    rotation: 1.161518
+    largeur: 1.0427033
+    hauteur: 1.0007052
+    sorte: 3
+  - pied: {x: 149.7618, y: 91.19916, z: -727.3106}
+    rotation: 1.8767456
+    largeur: 1.0277325
+    hauteur: 1.0089822
+    sorte: 2
+  - pied: {x: 389.4722, y: 65.250595, z: -618.9376}
+    rotation: 3.8483217
+    largeur: 0.9086398
+    hauteur: 0.9581627
+    sorte: 0
+  - pied: {x: 196.50742, y: 87.66908, z: -719.7992}
+    rotation: 5.435628
+    largeur: 1.2108595
+    hauteur: 1.2250195
+    sorte: 0
+  - pied: {x: 352.76483, y: 76.34977, z: -716.64075}
+    rotation: 5.392883
+    largeur: 1.2268913
+    hauteur: 1.2751875
+    sorte: 3
+  - pied: {x: 317.0301, y: 77.75643, z: -710.43805}
+    rotation: 5.317873
+    largeur: 0.9459953
+    hauteur: 1.0250965
+    sorte: 0
+  - pied: {x: 306.5944, y: 74.99854, z: -697.2224}
+    rotation: 5.442397
+    largeur: 1.3211496
+    hauteur: 1.2365189
+    sorte: 0
+  - pied: {x: 167.83298, y: 76.81743, z: -628.9917}
+    rotation: 1.0185944
+    largeur: 0.9432752
+    hauteur: 0.9182165
+    sorte: 0
+  - pied: {x: 424.1774, y: 68.40824, z: -647.2294}
+    rotation: 4.359106
+    largeur: 1.2934926
+    hauteur: 1.2237574
+    sorte: 0
+  - pied: {x: 240.90706, y: 81.5007, z: -688.03326}
+    rotation: 0.5299182
+    largeur: 0.9087391
+    hauteur: 0.9264853
+    sorte: 0
+  - pied: {x: 162.16023, y: 78.166504, z: -634.20215}
+    rotation: 2.0542598
+    largeur: 1.0689892
+    hauteur: 1.11545
+    sorte: 1
+  - pied: {x: 252.86592, y: 82.86132, z: -707.8058}
+    rotation: 6.1338954
+    largeur: 1.1860524
+    hauteur: 1.1679871
+    sorte: 0
+  - pied: {x: 350.69955, y: 65.35118, z: -610.5631}
+    rotation: 5.885015
+    largeur: 1.0447873
+    hauteur: 1.0139202
+    sorte: 3
+  - pied: {x: 426.76285, y: 70.49936, z: -684.2117}
+    rotation: 5.8820624
+    largeur: 0.8797756
+    hauteur: 0.9272025
+    sorte: 2
+  - pied: {x: 224.48389, y: 86.25433, z: -732.78595}
+    rotation: 4.410812
+    largeur: 1.1924143
+    hauteur: 1.1086679
+    sorte: 0
+  - pied: {x: 223.41711, y: 84.92922, z: -707.90045}
+    rotation: 4.607758
+    largeur: 1.1724335
+    hauteur: 1.1180326
+    sorte: 2
+  - pied: {x: 396.1288, y: 69.24983, z: -692.6938}
+    rotation: 0.94441587
+    largeur: 1.2444133
+    hauteur: 1.2660003
+    sorte: 0
+  - pied: {x: 186.09998, y: 76.51508, z: -635.6127}
+    rotation: 2.398634
+    largeur: 1.1246308
+    hauteur: 1.067039
+    sorte: 2
+  - pied: {x: 171.08994, y: 84.29604, z: -676.0178}
+    rotation: 3.4805663
+    largeur: 1.1761853
+    hauteur: 1.1111878
+    sorte: 0
+  - pied: {x: 279.4196, y: 76.215965, z: -674.09216}
+    rotation: 1.5692375
+    largeur: 1.1244905
+    hauteur: 1.1313137
+    sorte: 0
+  - pied: {x: 240.26967, y: 76.52337, z: -659.77124}
+    rotation: 3.5234761
+    largeur: 0.96943206
+    hauteur: 1.0018115
+    sorte: 0
+  - pied: {x: 298.7575, y: 77.15948, z: -698.91516}
+    rotation: 1.3733385
+    largeur: 1.2206417
+    hauteur: 1.1812518
+    sorte: 1
+  - pied: {x: 253.2557, y: 62.073257, z: -613.723}
+    rotation: 1.1745535
+    largeur: 1.0689013
+    hauteur: 1.132124
+    sorte: 0
+  - pied: {x: 299.96637, y: 71.41376, z: -682.72815}
+    rotation: 2.8166804
+    largeur: 0.95456755
+    hauteur: 0.8843682
+    sorte: 0
+  - pied: {x: 223.36977, y: 84.16447, z: -700.0305}
+    rotation: 3.8653774
+    largeur: 1.1606584
+    hauteur: 1.1578367
+    sorte: 3
+  - pied: {x: 235.3843, y: 66.74736, z: -610.0124}
+    rotation: 1.279543
+    largeur: 1.2404783
+    hauteur: 1.2867616
+    sorte: 2
+  - pied: {x: 318.35422, y: 75.64484, z: -704.9674}
+    rotation: 5.881953
+    largeur: 1.1222508
+    hauteur: 1.1099608
+    sorte: 0
+  - pied: {x: 184.3183, y: 74.76455, z: -625.609}
+    rotation: 5.7639065
+    largeur: 1.1242108
+    hauteur: 1.0481564
+    sorte: 2
+  - pied: {x: 414.39212, y: 69.05496, z: -673.41174}
+    rotation: 3.9703412
+    largeur: 1.3373134
+    hauteur: 1.2456858
+    sorte: 0
+  - pied: {x: 185.83919, y: 84.017006, z: -680.2811}
+    rotation: 5.911496
+    largeur: 1.2862834
+    hauteur: 1.292766
+    sorte: 2
+  - pied: {x: 242.71399, y: 74.2723, z: -643.744}
+    rotation: 3.2682922
+    largeur: 0.93948925
+    hauteur: 0.9758304
+    sorte: 0
+  - pied: {x: 235.11514, y: 85.83535, z: -741.0983}
+    rotation: 5.5010123
+    largeur: 1.2730372
+    hauteur: 1.2758905
+    sorte: 0
+  - pied: {x: 147.97058, y: 85.32034, z: -672.2193}
+    rotation: 5.7827816
+    largeur: 0.9121818
+    hauteur: 0.92148864
+    sorte: 3
+  - pied: {x: 290.61035, y: 60.492645, z: -609.0644}
+    rotation: 5.8111267
+    largeur: 1.0185409
+    hauteur: 1.0969615
+    sorte: 0
+  - pied: {x: 279.8154, y: 77.91888, z: -685.4868}
+    rotation: 1.253673
+    largeur: 1.0363863
+    hauteur: 0.989685
+    sorte: 0
+  - pied: {x: 228.35944, y: 77.01423, z: -655.6173}
+    rotation: 2.0437453
+    largeur: 1.6260688
+    hauteur: 1.5911069
+    sorte: 0
+  - pied: {x: 424.4221, y: 61.906387, z: -622.74805}
+    rotation: 5.5177345
+    largeur: 1.0270767
+    hauteur: 1.0300553
+    sorte: 0
+  - pied: {x: 211.59424, y: 81.976616, z: -677.65594}
+    rotation: 6.0665345
+    largeur: 0.97757274
+    hauteur: 0.91949385
+    sorte: 0
+  - pied: {x: 177.47621, y: 77.87184, z: -640.31085}
+    rotation: 1.473898
+    largeur: 0.913807
+    hauteur: 0.89638937
+    sorte: 0
+  - pied: {x: 290.1888, y: 77.92069, z: -695.6991}
+    rotation: 0.7736786
+    largeur: 0.91674876
+    hauteur: 0.9522457
+    sorte: 0
+  - pied: {x: 179.55084, y: 89.594284, z: -738.28827}
+    rotation: 6.140566
+    largeur: 1.1370038
+    hauteur: 1.0825466
+    sorte: 3
+  - pied: {x: 233.26984, y: 76.247826, z: -652.6871}
+    rotation: 1.4830552
+    largeur: 1.0322453
+    hauteur: 0.9615852
+    sorte: 0
+  - pied: {x: 172.02359, y: 89.71997, z: -727.52515}
+    rotation: 3.7548747
+    largeur: 1.1887916
+    hauteur: 1.1742374
+    sorte: 0
+  - pied: {x: 413.93298, y: 66.029816, z: -626.8289}
+    rotation: 3.7098982
+    largeur: 0.9761387
+    hauteur: 0.98402834
+    sorte: 3
+  - pied: {x: 155.95325, y: 75.02978, z: -615.7613}
+    rotation: 3.3294275
+    largeur: 1.2467715
+    hauteur: 1.2084645
+    sorte: 3
+  - pied: {x: 251.25706, y: 71.121895, z: -631.32227}
+    rotation: 6.0976224
+    largeur: 0.8711947
+    hauteur: 0.92226267
+    sorte: 0
+  - pied: {x: 261.97696, y: 79.732025, z: -685.89746}
+    rotation: 4.49111
+    largeur: 1.126595
+    hauteur: 1.0723666
+    sorte: 2
+  - pied: {x: 206.38962, y: 78.49183, z: -656.5602}
+    rotation: 4.1997986
+    largeur: 1.1336597
+    hauteur: 1.06118
+    sorte: 2
+  - pied: {x: 320.31842, y: 61.33515, z: -608.2946}
+    rotation: 5.0295568
+    largeur: 1.3661091
+    hauteur: 1.3952855
+    sorte: 2
+  - pied: {x: 402.73898, y: 69.08978, z: -641.1365}
+    rotation: 2.1080322
+    largeur: 1.0949831
+    hauteur: 1.0765678
+    sorte: 3
+  - pied: {x: 238.3575, y: 67.61647, z: -613.9319}
+    rotation: 4.4597225
+    largeur: 0.88894117
+    hauteur: 0.926739
+    sorte: 0
+  - pied: {x: 374.78653, y: 74.61039, z: -715.0809}
+    rotation: 2.5883386
+    largeur: 0.9871972
+    hauteur: 1.0695041
+    sorte: 2
+  - pied: {x: 217.50037, y: 75.11301, z: -638.0709}
+    rotation: 0.8190878
+    largeur: 1.2484177
+    hauteur: 1.2513735
+    sorte: 0
+  - pied: {x: 344.6574, y: 80.13698, z: -731.974}
+    rotation: 0.41755527
+    largeur: 1.0290133
+    hauteur: 1.0602459
+    sorte: 0
+  - pied: {x: 235.84756, y: 74.12811, z: -640.018}
+    rotation: 5.336495
+    largeur: 1.3523607
+    hauteur: 1.4100478
+    sorte: 0
+  - pied: {x: 264.66315, y: 74.81267, z: -658.0942}
+    rotation: 3.2974892
+    largeur: 1.0302193
+    hauteur: 1.0125393
+    sorte: 0
+  - pied: {x: 232.92241, y: 71.26582, z: -625.5821}
+    rotation: 5.746177
+    largeur: 1.161748
+    hauteur: 1.1489339
+    sorte: 1
+  - pied: {x: 184.02127, y: 85.5185, z: -689.8091}
+    rotation: 4.0065384
+    largeur: 1.3914422
+    hauteur: 1.3179967
+    sorte: 0
+  - pied: {x: 420.45786, y: 68.99093, z: -662.3906}
+    rotation: 1.0358342
+    largeur: 1.0179018
+    hauteur: 0.9603833
+    sorte: 0
+  - pied: {x: 148.75629, y: 73.50192, z: -608.74146}
+    rotation: 4.133219
+    largeur: 0.87159836
+    hauteur: 0.87010133
+    sorte: 3
+  - pied: {x: 259.20206, y: 77.531876, z: -670.36597}
+    rotation: 1.8878256
+    largeur: 1.0496911
+    hauteur: 1.0497618
+    sorte: 0
+  - pied: {x: 203.79565, y: 78.999275, z: -660.7267}
+    rotation: 2.5897872
+    largeur: 1.0649846
+    hauteur: 1.0028024
+    sorte: 0
+  - pied: {x: 202.45772, y: 77.20418, z: -646.1745}
+    rotation: 5.8322754
+    largeur: 1.2096379
+    hauteur: 1.1479673
+    sorte: 0
+  - pied: {x: 222.59016, y: 86.531944, z: -737.0534}
+    rotation: 4.4026165
+    largeur: 1.0652429
+    hauteur: 1.0309453
+    sorte: 2
+  - pied: {x: 146.14066, y: 80.81225, z: -643.53174}
+    rotation: 0.094045736
+    largeur: 1.0217606
+    hauteur: 1.0059727
+    sorte: 2
+  - pied: {x: 213.27678, y: 87.38905, z: -741.98737}
+    rotation: 0.932265
+    largeur: 1.2121013
+    hauteur: 1.1441756
+    sorte: 0
+  - pied: {x: 229.38586, y: 85.14559, z: -716.06134}
+    rotation: 0.30425614
+    largeur: 1.3482898
+    hauteur: 1.2523105
+    sorte: 0
+  - pied: {x: 296.4247, y: 80.62621, z: -714.13074}
+    rotation: 6.145536
+    largeur: 1.291114
+    hauteur: 1.2638588
+    sorte: 0
+  - pied: {x: 320.2504, y: 71.248924, z: -694.3802}
+    rotation: 3.0733762
+    largeur: 1.0476005
+    hauteur: 1.0977242
+    sorte: 0
+  - pied: {x: 230.97662, y: 85.404495, z: -722.39087}
+    rotation: 3.0873537
+    largeur: 1.1151009
+    hauteur: 1.1682932
+    sorte: 1
+  - pied: {x: 240.65543, y: 82.19234, z: -693.36865}
+    rotation: 2.3955722
+    largeur: 0.8673071
+    hauteur: 0.85459226
+    sorte: 0
+  - pied: {x: 364.77133, y: 70.61912, z: -703.8882}
+    rotation: 5.209565
+    largeur: 1.1482034
+    hauteur: 1.0978267
+    sorte: 3
+  - pied: {x: 393.24475, y: 71.07274, z: -704.6083}
+    rotation: 0.15957057
+    largeur: 0.9376292
+    hauteur: 0.98337716
+    sorte: 2
+  - pied: {x: 378.95352, y: 69.10467, z: -691.55695}
+    rotation: 5.70106
+    largeur: 0.8518876
+    hauteur: 0.871884
+    sorte: 2
+  - pied: {x: 323.2187, y: 81.29424, z: -734.663}
+    rotation: 5.6964226
+    largeur: 0.9743391
+    hauteur: 1.0460062
+    sorte: 0
+  - pied: {x: 177.54726, y: 84.28096, z: -678.56824}
+    rotation: 1.4318235
+    largeur: 1.2865472
+    hauteur: 1.2208526
+    sorte: 0
+  - pied: {x: 165.66876, y: 78.94653, z: -641.3349}
+    rotation: 5.0950108
+    largeur: 1.1765501
+    hauteur: 1.2757281
+    sorte: 0
+  - pied: {x: 200.32426, y: 80.35137, z: -665.17126}
+    rotation: 5.2366853
+    largeur: 1.2028812
+    hauteur: 1.1854722
+    sorte: 1
+  - pied: {x: 167.84264, y: 88.392456, z: -705.29047}
+    rotation: 3.093885
+    largeur: 1.6071489
+    hauteur: 1.5110785
+    sorte: 0
+  - pied: {x: 189.4505, y: 86.2987, z: -698.6454}
+    rotation: 2.758712
+    largeur: 0.89312404
+    hauteur: 0.8506133
+    sorte: 0
+  - pied: {x: 250.96536, y: 84.61237, z: -737.0146}
+    rotation: 4.623897
+    largeur: 0.89066494
+    hauteur: 0.9613236
+    sorte: 0
+  - pied: {x: 154.4396, y: 73.74422, z: -610.7727}
+    rotation: 2.0269814
+    largeur: 1.1515762
+    hauteur: 1.1361439
+    sorte: 3
+  - pied: {x: 288.3704, y: 80.35803, z: -707.2333}
+    rotation: 1.3941222
+    largeur: 1.0492789
+    hauteur: 1.1285679
+    sorte: 1
+  - pied: {x: 313.0865, y: 82.13158, z: -741.39276}
+    rotation: 2.1336174
+    largeur: 1.2578099
+    hauteur: 1.1787454
+    sorte: 0
+  - pied: {x: 196.82845, y: 82.27543, z: -673.8234}
+    rotation: 5.1279545
+    largeur: 0.99077535
+    hauteur: 0.9535578
+    sorte: 2
+  - pied: {x: 380.02252, y: 78.63895, z: -728.214}
+    rotation: 4.2695065
+    largeur: 1.0198402
+    hauteur: 0.9793015
+    sorte: 3
+  - pied: {x: 304.1941, y: 80.255905, z: -715.28485}
+    rotation: 4.670286
+    largeur: 0.9759877
+    hauteur: 1.053075
+    sorte: 2
+  - pied: {x: 286.2025, y: 73.877304, z: -664.36774}
+    rotation: 4.619757
+    largeur: 1.3559468
+    hauteur: 1.2829957
+    sorte: 3
+  - pied: {x: 310.39423, y: 81.03637, z: -725.8622}
+    rotation: 0.08985443
+    largeur: 0.82207555
+    hauteur: 0.8611237
+    sorte: 2
+  - pied: {x: 386.5371, y: 72.998795, z: -712.04193}
+    rotation: 4.287328
+    largeur: 1.5434062
+    hauteur: 1.6220057
+    sorte: 2
+  - pied: {x: 143.86325, y: 86.58152, z: -678.8477}
+    rotation: 5.7715816
+    largeur: 1.1564817
+    hauteur: 1.2055776
+    sorte: 2
+  - pied: {x: 274.45316, y: 71.43427, z: -640.1125}
+    rotation: 3.6019742
+    largeur: 1.5637648
+    hauteur: 1.463367
+    sorte: 0
+  - pied: {x: 150.74313, y: 75.21517, z: -615.00165}
+    rotation: 4.611824
+    largeur: 1.1979611
+    hauteur: 1.1184726
+    sorte: 0
+  - pied: {x: 217.12123, y: 83.47686, z: -690.62616}
+    rotation: 0.03301967
+    largeur: 1.0258528
+    hauteur: 1.1095991
+    sorte: 3
+  - pied: {x: 193.97102, y: 69.92654, z: -608.69806}
+    rotation: 4.4605384
+    largeur: 1.208029
+    hauteur: 1.1869036
+    sorte: 3
+  - pied: {x: 166.52167, y: 74.36185, z: -616.3106}
+    rotation: 3.422081
+    largeur: 0.8971472
+    hauteur: 0.85420173
+    sorte: 3
+  - pied: {x: 264.28833, y: 78.156044, z: -676.6345}
+    rotation: 4.2596493
+    largeur: 0.8502493
+    hauteur: 0.8888845
+    sorte: 3
+  - pied: {x: 425.00803, y: 69.06131, z: -671.422}
+    rotation: 4.429509
+    largeur: 0.9760638
+    hauteur: 0.9588582
+    sorte: 3
+  - pied: {x: 198.67404, y: 85.38033, z: -695.93286}
+    rotation: 6.02803
+    largeur: 1.1814913
+    hauteur: 1.1325129
+    sorte: 0
+  - pied: {x: 261.14948, y: 75.5415, z: -662.0497}
+    rotation: 2.2947545
+    largeur: 0.84675777
+    hauteur: 0.8973391
+    sorte: 0
+  - pied: {x: 276.14633, y: 78.97173, z: -688.772}
+    rotation: 2.46228
+    largeur: 0.86820954
+    hauteur: 0.90481824
+    sorte: 0
+  - pied: {x: 288.9837, y: 82.33498, z: -732.8931}
+    rotation: 4.3880734
+    largeur: 0.9389834
+    hauteur: 0.98278475
+    sorte: 0
+  - pied: {x: 420.26462, y: 71.95087, z: -694.6575}
+    rotation: 1.3921229
+    largeur: 0.97706246
+    hauteur: 1.0326759
+    sorte: 1
+  - pied: {x: 197.26501, y: 76.08832, z: -637.01056}
+    rotation: 5.7656164
+    largeur: 0.8509444
+    hauteur: 0.89010954
+    sorte: 2
+  - pied: {x: 191.78973, y: 82.87145, z: -675.4934}
+    rotation: 5.163034
+    largeur: 0.93521905
+    hauteur: 1.0035317
+    sorte: 0
+  - pied: {x: 375.23553, y: 69.10467, z: -694.32965}
+    rotation: 5.2611656
+    largeur: 1.09859
+    hauteur: 1.0739865
+    sorte: 2
+  - pied: {x: 286.79593, y: 64.491165, z: -618.779}
+    rotation: 5.881293
+    largeur: 1.1757859
+    hauteur: 1.1059495
+    sorte: 1
+  - pied: {x: 406.08978, y: 63.98925, z: -618.74115}
+    rotation: 0.17774099
+    largeur: 0.91223603
+    hauteur: 0.85378623
+    sorte: 0
+  - pied: {x: 227.60265, y: 79.78199, z: -670.7116}
+    rotation: 5.1432886
+    largeur: 1.1010618
+    hauteur: 1.020639
+    sorte: 0
+  - pied: {x: 180.64944, y: 87.52057, z: -704.68604}
+    rotation: 5.781393
+    largeur: 1.0186625
+    hauteur: 0.9522971
+    sorte: 0
+  - pied: {x: 211.36688, y: 86.19605, z: -713.04816}
+    rotation: 5.12996
+    largeur: 1.2651541
+    hauteur: 1.2794589
+    sorte: 2
+  - pied: {x: 148.98453, y: 79.218346, z: -633.82153}
+    rotation: 5.9494042
+    largeur: 0.9526005
+    hauteur: 1.030454
+    sorte: 3
+  - pied: {x: 410.2036, y: 78.5518, z: -729.8305}
+    rotation: 3.7102213
+    largeur: 1.2845814
+    hauteur: 1.2409294
+    sorte: 3
+  - pied: {x: 422.63312, y: 78.00015, z: -723.1729}
+    rotation: 4.637196
+    largeur: 0.9030465
+    hauteur: 0.8522677
+    sorte: 2
+  - pied: {x: 267.3399, y: 81.49808, z: -703.93555}
+    rotation: 4.8123584
+    largeur: 0.8101951
+    hauteur: 0.8547719
+    sorte: 3
+  - pied: {x: 143.7629, y: 84.36105, z: -666.4748}
+    rotation: 2.3486483
+    largeur: 1.240814
+    hauteur: 1.2037307
+    sorte: 1
+  - pied: {x: 356.86792, y: 69.31152, z: -695.86005}
+    rotation: 3.0573704
+    largeur: 0.9917613
+    hauteur: 1.0397106
+    sorte: 3
+  - pied: {x: 203.9282, y: 78.03945, z: -652.45374}
+    rotation: 4.0943885
+    largeur: 0.959185
+    hauteur: 1.0377924
+    sorte: 1
+  - pied: {x: 342.11493, y: 63.91034, z: -608.27606}
+    rotation: 4.203547
+    largeur: 1.1071973
+    hauteur: 1.1410234
+    sorte: 0
+  - pied: {x: 150.67473, y: 90.495865, z: -716.5683}
+    rotation: 2.5452063
+    largeur: 1.2369496
+    hauteur: 1.2191216
+    sorte: 0
+  - pied: {x: 371.07388, y: 73.56654, z: -712.1304}
+    rotation: 1.4866961
+    largeur: 1.1477791
+    hauteur: 1.1462342
+    sorte: 3
+  - pied: {x: 165.52089, y: 89.6425, z: -718.179}
+    rotation: 2.4087799
+    largeur: 1.297527
+    hauteur: 1.2988142
+    sorte: 3
+  - pied: {x: 402.3874, y: 69.06053, z: -681.1318}
+    rotation: 4.3073683
+    largeur: 1.228887
+    hauteur: 1.2105097
+    sorte: 0
+  - pied: {x: 145.57802, y: 78.45513, z: -627.5701}
+    rotation: 3.7103956
+    largeur: 1.0189141
+    hauteur: 1.1059586
+    sorte: 3
+  - pied: {x: 251.70403, y: 80.45683, z: -685.93787}
+    rotation: 2.907531
+    largeur: 1.1819258
+    hauteur: 1.1545467
+    sorte: 2
+  pointes: []
+  cones: []
+  nappe: []
+  materiauCanopee: {fileID: 0}
+  bilan: 580 sapins du ranch du joueur (2026-12-29 17:48)

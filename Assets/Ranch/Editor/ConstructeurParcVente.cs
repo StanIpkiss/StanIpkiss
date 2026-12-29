@@ -174,10 +174,15 @@ namespace Ranch.Editeur
             return (PlaceCommercantParc(boucherie), PlaceCommercantParc(bureau));
         }
 
+        // La hauteur du sol sous les pièces du parc. « solFixeParc » : tout se construit à plat, à cette hauteur (AbattoirCarte construit dans le sens du plan,
+        // puis tourne l'ensemble : le sol lu là où il construit ne serait pas le bon).
+        static float? solFixeParc;
+        static float SolParc(Vector3 p, float defaut) => solFixeParc ?? TerrainJeu.Sol(p, defaut);
+
         static Vector3 PointPlanParc(Vector3 origine, Vector2 p)
         {
             var w = origine + new Vector3(p.x, 0f, p.y);
-            w.y = TerrainJeu.Sol(w, 0f);
+            w.y = SolParc(w, 0f);
             return w;
         }
 
@@ -215,7 +220,7 @@ namespace Ranch.Editeur
             for (float x = r.xMin; x <= r.xMax + 0.01f; x += Mathf.Max(0.5f, r.width / 12f))
                 for (float z = r.yMin; z <= r.yMax + 0.01f; z += Mathf.Max(0.5f, r.height / 12f))
                 {
-                    float h = TerrainJeu.Sol(origine + new Vector3(x, 0f, z), 0f);
+                    float h = SolParc(origine + new Vector3(x, 0f, z), 0f);
                     bas = Mathf.Min(bas, h);
                     haut = Mathf.Max(haut, h);
                 }
@@ -257,7 +262,7 @@ namespace Ranch.Editeur
             var hauteurs = new float[nx + 1, nz + 1];
             for (int i = 0; i <= nx; i++)
                 for (int j = 0; j <= nz; j++)
-                    hauteurs[i, j] = TerrainJeu.Sol(origine + new Vector3(bornes.xMin + i * PasDalleParc, 0f, bornes.yMin + j * PasDalleParc), 0f) + HauteurAsphalteParc;
+                    hauteurs[i, j] = SolParc(origine + new Vector3(bornes.xMin + i * PasDalleParc, 0f, bornes.yMin + j * PasDalleParc), 0f) + HauteurAsphalteParc;
             Vector3 Normale(int i, int j)
             {
                 float gx = hauteurs[Mathf.Min(i + 1, nx), j] - hauteurs[Mathf.Max(i - 1, 0), j];
@@ -396,18 +401,22 @@ namespace Ranch.Editeur
             return (b - a).sqrMagnitude > 0.04f;
         }
 
-        // La clôture de ranch : des poteaux tous les 2,5 m qui suivent le sol, trois lisses ; tout autour, ouverte à l'entrée.
-        static void ClotureParc(Transform parent, Vector3 origine, float xEntree, Material bois)
+        // La clôture de ranch : des poteaux tous les 2,5 m qui suivent le sol, trois lisses ; tout autour, ouverte à l'entrée. « tour » : ce qu'elle
+        // entoure, dans le plan (l'abattoir de la carte a sa taille à lui : AbattoirCarte).
+        static void ClotureParc(Transform parent, Vector3 origine, float xEntree, Material bois) =>
+            ClotureParc(parent, origine, xEntree, bois, RectPlan(-DemiClotureParc, DemiClotureParc, ZClotureAvantParc, ZClotureFondParc));
+
+        static void ClotureParc(Transform parent, Vector3 origine, float xEntree, Material bois, Rect tour)
         {
             var assembleur = new AssembleurParc();
             float g = xEntree - DemiEntreeParc - 1.5f, d = xEntree + DemiEntreeParc + 1.5f;
             var lignes = new List<(Vector2, Vector2)>
             {
-                (new Vector2(-DemiClotureParc, ZClotureAvantParc), new Vector2(g, ZClotureAvantParc)),
-                (new Vector2(d, ZClotureAvantParc), new Vector2(DemiClotureParc, ZClotureAvantParc)),
-                (new Vector2(DemiClotureParc, ZClotureAvantParc), new Vector2(DemiClotureParc, ZClotureFondParc)),
-                (new Vector2(DemiClotureParc, ZClotureFondParc), new Vector2(-DemiClotureParc, ZClotureFondParc)),
-                (new Vector2(-DemiClotureParc, ZClotureFondParc), new Vector2(-DemiClotureParc, ZClotureAvantParc)),
+                (new Vector2(tour.xMin, tour.yMax), new Vector2(g, tour.yMax)),
+                (new Vector2(d, tour.yMax), new Vector2(tour.xMax, tour.yMax)),
+                (new Vector2(tour.xMax, tour.yMax), new Vector2(tour.xMax, tour.yMin)),
+                (new Vector2(tour.xMax, tour.yMin), new Vector2(tour.xMin, tour.yMin)),
+                (new Vector2(tour.xMin, tour.yMin), new Vector2(tour.xMin, tour.yMax)),
             };
             foreach (var (a, b) in lignes)
             {
@@ -483,7 +492,52 @@ namespace Ranch.Editeur
             return racine;
         }
 
-        // ───── L'herbe ─────
+        // ───── Les arbres et l'herbe ─────
+
+        // Les arbres du terrain dans ces rectangles : retirés. Rend combien.
+        static int RetirerArbresParc(Terrain terrain, IEnumerable<Rect> zones)
+        {
+            var donnees = terrain.terrainData;
+            Vector3 o = terrain.transform.position, taille = donnees.size;
+            var garde = new List<TreeInstance>();
+            int retires = 0;
+            foreach (var arbre in donnees.treeInstances)
+            {
+                var p = new Vector2(o.x + arbre.position.x * taille.x, o.z + arbre.position.z * taille.z);
+                if (zones.Any(z => z.Contains(p))) retires++;
+                else garde.Add(arbre);
+            }
+            if (retires > 0) donnees.SetTreeInstances(garde.ToArray(), true);
+            return retires;
+        }
+
+        // L'herbe du terrain dans ces rectangles : retirée. Rend combien de cases avaient de l'herbe.
+        static int RetirerHerbeParc(Terrain terrain, IEnumerable<Rect> zones)
+        {
+            var donnees = terrain.terrainData;
+            int n = donnees.detailWidth, couches = donnees.detailPrototypes.Length, cases = 0;
+            if (n == 0 || couches == 0) return 0;
+            Vector3 o = terrain.transform.position;
+            float cote = donnees.size.x / n;
+            foreach (var z in zones)
+            {
+                int i0 = Mathf.Clamp(Mathf.FloorToInt((z.xMin - o.x) / cote), 0, n - 1), i1 = Mathf.Clamp(Mathf.CeilToInt((z.xMax - o.x) / cote), 0, n - 1);
+                int j0 = Mathf.Clamp(Mathf.FloorToInt((z.yMin - o.z) / cote), 0, n - 1), j1 = Mathf.Clamp(Mathf.CeilToInt((z.yMax - o.z) / cote), 0, n - 1);
+                int l = i1 - i0 + 1, h = j1 - j0 + 1;
+                var vide = new bool[h, l];
+                for (int c = 0; c < couches; c++)
+                {
+                    var couche = donnees.GetDetailLayer(i0, j0, l, h, c);
+                    bool change = false;
+                    for (int j = 0; j < h; j++)
+                        for (int i = 0; i < l; i++)
+                            if (couche[j, i] > 0) { couche[j, i] = 0; change = true; vide[j, i] = true; }
+                    if (change) donnees.SetDetailLayer(i0, j0, c, couche);
+                }
+                foreach (bool v in vide) if (v) cases++;
+            }
+            return cases;
+        }
 
         // L'herbe du terrain revient (copiée de la copie de sécurité d'avant le premier parc) dans ces rectangles du monde ; avec
         // « seulement » : seulement dans les cases dont le milieu (x, z du monde) le vérifie, les autres gardent leur herbe d'aujourd'hui.
@@ -607,8 +661,8 @@ namespace Ranch.Editeur
                 {
                     float s0 = longueur * i / n, s1 = longueur * (i + 1) / n;
                     Vector3 p0 = Vector3.Lerp(pa, pb, i / (float)n), p1 = Vector3.Lerp(pa, pb, (i + 1) / (float)n);
-                    p0.y = TerrainJeu.Sol(p0, 0f) + HauteurTraitParc;
-                    p1.y = TerrainJeu.Sol(p1, 0f) + HauteurTraitParc;
+                    p0.y = SolParc(p0, 0f) + HauteurTraitParc;
+                    p1.y = SolParc(p1, 0f) + HauteurTraitParc;
                     float u0 = (s0 % TuileGoudronX) / TuileGoudronX, u1 = Mathf.Min(1f, u0 + (s1 - s0) / TuileGoudronX);
                     Face(p0 + cote, p1 + cote, p1 - cote, p0 - cote,
                          new[] { new Vector2(u0, LigneV1), new Vector2(u1, LigneV1), new Vector2(u1, LigneV0), new Vector2(u0, LigneV0) });
@@ -633,7 +687,7 @@ namespace Ranch.Editeur
                 for (int i = 0; i < n; i++)
                 {
                     Vector3 p0 = Vector3.Lerp(pa, pb, i / (float)n), p1 = Vector3.Lerp(pa, pb, (i + 1) / (float)n);
-                    float h0 = TerrainJeu.Sol(p0, 0f), h1 = TerrainJeu.Sol(p1, 0f);
+                    float h0 = SolParc(p0, 0f), h1 = SolParc(p1, 0f);
                     var milieu = (p0 + p1) / 2f;
                     float haut = (h0 + h1) / 2f + hauteur, bas = Mathf.Min(h0, h1) - 0.15f;
                     milieu.y = (haut + bas) / 2f;

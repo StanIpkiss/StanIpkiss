@@ -16,6 +16,7 @@ namespace Ranch
     //     repartent aussitôt ; il la rentre avec SON transpalette. À la livraison d'après, l'aide reprend les palettes vides ;
     //  3. le commerçant ramasse ses caisses, les range dans sa réserve, puis remplit sa vitrine (VitrineBoucherie.Recevoir).
     // Un commerçant qui n'est pas dans `clients` garde son propre enclos. PAS SAUVÉ (prototype, comme la négociation).
+    // (2026-12-29) Dans la carte principale, aucun client : l'abattoir paye lui-même (AbattoirDirect.cs).
     public partial class AbattoirCentral : MonoBehaviour
     {
         [System.Serializable]
@@ -155,6 +156,13 @@ namespace Ranch
         bool PrendreLesBetes()
         {
             if (!enclos || !receptionniste || enclos.BetesEnRoute) return false;
+            if (payees.Count > 0)
+            {
+                var prochaines = payees[0];
+                payees.RemoveAt(0);
+                StartCoroutine(RentrerDirect(prochaines));
+                return true;
+            }
             if (desHill.Count > 0)
             {
                 var (betes, client) = desHill[0];

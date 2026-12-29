@@ -707,7 +707,7 @@ namespace Ranch
             TypeObjet.SacGraines5 or TypeObjet.SacGraines10 or TypeObjet.SacGraines20 => NouveauSac(type),
             TypeObjet.Cigarette => NouvelleCigarette(),
             TypeObjet.Lasso => NouveauLasso(),
-            TypeObjet.Selle or TypeObjet.TuyauArrosage or TypeObjet.Brosse or TypeObjet.Licol or TypeObjet.Longe or TypeObjet.Fourche or TypeObjet.FerAMarquer => NouvelObjetTenu(type),
+            TypeObjet.Selle or TypeObjet.TuyauArrosage or TypeObjet.Brosse or TypeObjet.Licol or TypeObjet.Longe or TypeObjet.Fourche or TypeObjet.FerAMarquer or TypeObjet.Faux or TypeObjet.Marteau => NouvelObjetTenu(type),
             TypeObjet.Pistolet => NouveauPistolet(),
             _ => new ObjetAPoser(type, niveau),
         };

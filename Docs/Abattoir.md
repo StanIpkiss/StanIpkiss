@@ -1,13 +1,28 @@
 # Le grand abattoir
 
-Relu le 2026-12-23 (l'employé compte, le parc d'attente : VALIDÉS en jeu) ; 2026-12-22 (la chaîne à la main essayée en jeu avec la première bête de Sam : « franchement, là c'est pas mal » ; les deux mains et le
+Relu le 2026-12-29 (dans la carte principale, sans commerçant) ; 2026-12-23 (l'employé compte, le parc d'attente : VALIDÉS en jeu) ; 2026-12-22 (la chaîne à la main essayée en jeu avec la première bête de Sam : « franchement, là c'est pas mal » ; les deux mains et le
 transpalette essayés : « c'est nickel » ; le transpalette de Sam et l'essai « directement chez Sam » : « ça fonctionne bien »). PROTOTYPE, dans la scène d'essai de la négociation : Sam Miller, et le supermarché (2026-12-21, codé, pas vu en jeu : enclos de 26 × 12 m pour 36 bêtes, tournée à l'est avec demi-tour, son transpalette, un rayon de 20 places partagé avec les Hill, qui le livrent aussi). Rien n'est sauvé
 (comme la négociation).
 
 Benjamin (2026-12-21) : « pour négocier on va voir les commerçants, et le point de livraison se fait à l'abattoir, ensuite l'abattoir livre aux
 commerçants ». Décisions : `GameDesign.md` § 8. La négociation, les prix et le poids minimum ne changent pas : `NegociationBoucherie.md`.
 
-## Ce qui se passe
+## Dans la carte principale (2026-12-29 ; l'enclos et le quai essayés : « c'est nickel » ; sa nouvelle place, pas encore vue)
+
+- **Décidé** (Benjamin) : « ajoute l'abattoir comme on avait fait dans les tests », « qu'on peut reculer et tout », là « où il y a les deux » ; « mets juste l'abattoir ».
+- **Sa place** (Benjamin, 2026-12-29) : « l'abattoir là-bas, à l'ancienne place du père », pour qu'il y ait plusieurs routes (« il n'y a qu'une seule route »).
+- Par la route, depuis le ranch : 1 247 m (902 m à la place d'avant, au sud de la ville). L'autre chemin, par le pont du désert : 1 474 m.
+- **On entre dans le bâtiment** (2026-12-29) : « on peut pas rentrer dans le truc », « comme le prototype ». Refusé : le hangar fermé.
+- Le même quai, le même enclos (26 × 12 m, 36 bêtes), le même employé, le local de 16 × 12 m du prototype (en tôle) ; sa chambre froide est vide ici.
+- **L'abattoir paye lui-même** (choix de Claude, à valider) : ici, il n'y a pas de Sam derrière. Prix au poids déjà réglés, 350 kg au moins, veau à prix fixe.
+- L'employé vient dire « J'ai 4 bêtes. Ça te fait … $. », l'argent tombe, puis il les fait entrer derrière le bâtiment. Les trop légères restent dans la remorque.
+- Parti avant d'être payé : les bêtes attendent dans l'enclos, encore au joueur (donc sauvées) ; il est payé à son retour.
+- Une mission de bêtes de l'abattoir se remplit toute seule, à son prix. Celles du boucher ne sont plus proposées (il n'est plus là).
+- Ni camion ni livreurs : ils ne servent qu'aux commerçants, qui ne sont pas dans la carte.
+- Code : `AbattoirDirect.cs` (sert seulement si `clients` est vide et `acheteur` réglé). Pose : `Editor/Carte/AbattoirCarte.cs`, bilan `Logs/Tests/abattoir_carte.txt`.
+- Essai : « TOUT LANCER : livrer à l'abattoir », du ranch, remorque pleine ; route, manœuvre et paie chronométrées dans `Logs/Tests/livraison_abattoir.txt`.
+
+## Ce qui se passe (la scène d'essai, avec les commerçants)
 
 1. **Le joueur** négocie chez Sam, puis amène les bêtes dans l'enclos de l'abattoir (même quai, même déchargement qu'avant).
 2. **L'employé de la barrière** attend que le compte y soit et que plus aucune bête n'arrive, referme, puis les fait entrer (`ArriereBoutique`).

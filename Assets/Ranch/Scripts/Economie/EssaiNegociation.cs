@@ -31,6 +31,9 @@ namespace Ranch
         [Tooltip("Au départ, le troupeau pour tout essayer : 2 veaux, 5 bêtes assez lourdes pour Sam, 1 trop légère (2026-12-17, Benjamin : « ajoute des bêtes pour que je debug »). Décoché : des bêtes maigres et une de 500 kg.")]
         [SerializeField] bool troupeauDebug = true;
 
+        [Tooltip("Coché : aucune bête au départ, et peut-être aucun pâturage (« Le ranch qui grandit » : John commence seul).")]
+        [SerializeField] bool sansTroupeau;
+
         [Tooltip("Les remorques garées dans la scène (2, 4, 8, 12 places).")]
         [SerializeField] Remorque[] remorques = new Remorque[0];
         [Tooltip("Le grand abattoir, où on livre les bêtes de Sam (2026-12-21 ; pas dans la progression).")]
@@ -646,6 +649,8 @@ namespace Ranch
         public static EssaiNegociation Instance { get; private set; }
         public NegociationCommercant Commercant => commercant;
         public Paturage Paturage => paturage;
+        // Le premier pâturage construit dans une scène qui commence sans (« Le ranch qui grandit »).
+        public void PremierPaturage(Paturage p) { if (!paturage) paturage = p; }
         public float Vitesse { get; private set; } = 1f;
 
         readonly Dictionary<Bovin, string> lieux = new Dictionary<Bovin, string>();
@@ -680,6 +685,7 @@ namespace Ranch
             if (Joueur.Actuel) placeJoueur = Joueur.Actuel.transform.position;
             foreach (var c in commercants) if (c) postes[c] = new Pose(c.transform.position, Quaternion.LookRotation(CorpsPnj.De(c.transform).Avant));
             if (niveauDepart >= 0) commercant.EssaiNiveau(niveauDepart);
+            if (sansTroupeau) { EauAutomatique = false; return; }
             foreach (var t in troupeaux)
             {
                 if (!t.paturage) continue;
@@ -847,7 +853,7 @@ namespace Ranch
 
         void SuivrePoids()
         {
-            if (EauAutomatique) foreach (var a in paturage.Abreuvoirs) if (a && a.Eau < a.Capacite * 0.3f) a.Restaurer(a.Capacite);
+            if (EauAutomatique && paturage) foreach (var a in paturage.Abreuvoirs) if (a && a.Eau < a.Capacite * 0.3f) a.Restaurer(a.Capacite);
             // les pâturages déjà pleins : eau et foin moyen tout seuls (ici on essaie la vente)
             foreach (var t in troupeaux)
             {
@@ -869,7 +875,7 @@ namespace Ranch
             prochainPoids = Time.time + 60f;
             var texte = new System.Text.StringBuilder();
             foreach (var b in Bovin.Toutes) if (b && b.AuJoueur) texte.Append($" {b.Nom}{(b.EstAdulte ? "" : $" ({b.Description})")} {b.Poids:0} kg (faim {b.Faim:0}),");
-            NegociationCommercant.Noter($"poids à {Time.time / 60f:0} min :{texte} herbe {paturage.Herbe:0} %");
+            NegociationCommercant.Noter($"poids à {Time.time / 60f:0} min :{texte} herbe {(paturage ? paturage.Herbe : 0f):0} %");
         }
 
         // ───── Le journal : chaque bête qui change de place ─────

@@ -30,6 +30,9 @@ namespace Ranch
         Fourche,
         // Le fer à marquer (2026-12-18, FerAMarquer).
         FerAMarquer,
+        // Les outils de John au ranch (2026-12-29, OutilDuJoueur) : faucher le foin, monter un chantier.
+        Faux,
+        Marteau,
     }
 
     // Un objet de l'inventaire.
@@ -95,6 +98,8 @@ namespace Ranch
             TypeObjet.Poule => "Poule",
             TypeObjet.Fourche => "Fourche",
             TypeObjet.FerAMarquer => "Fer à marquer",
+            TypeObjet.Faux => "Faux",
+            TypeObjet.Marteau => "Marteau",
             _ => $"Pâturage niveau {niveau}",
         };
 

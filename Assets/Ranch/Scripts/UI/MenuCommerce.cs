@@ -523,7 +523,7 @@ namespace Ranch
                 // rien sous le nom (selle, licol…) : le nom au milieu de la ligne
                 bool sousLeNom = !string.IsNullOrEmpty(l.etat.text);
                 l.nom.rectTransform.anchoredPosition = new Vector2(96f, sousLeNom ? -14f : -(HauteurProduit - 30f) / 2f);
-                l.prix.text = (p.vente ? "+" : "") + Prix(p.prix);
+                l.prix.text = p.prixTexte != null ? Langue.T(p.prixTexte) : (p.vente ? "+" : "") + Prix(p.prix);
                 l.prix.color = grise ? Gris : p.vente ? VertOk : Encre;
             }
 
@@ -570,7 +570,7 @@ namespace Ranch
             prixAcheter.color = libelleAcheter.color;
             if (ficheSale)
             {
-                string verbe = fiche != null && fiche.vente ? "Vendre" : "Acheter";
+                string verbe = fiche?.verbe ?? (fiche != null && fiche.vente ? "Vendre" : "Acheter");
                 libelleAcheter.text = fiche == null ? "" : !possible ? Langue.T(fiche.refus ?? "Plus disponible") : Langue.T(verbe);
                 // pas possible : ni pièce, ni trait, ni prix ; la raison au milieu du bouton (Benjamin, 2026-11-11 : « il y a un trait »)
                 if (separationAcheter) separationAcheter.enabled = possible;
@@ -579,7 +579,7 @@ namespace Ranch
                 libelleAcheter.alignment = possible ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Center;
                 float ha = zoneAcheter.sizeDelta.y;
                 Case(libelleAcheter.rectTransform, possible ? 20f : 12f, 0f, possible ? la - 20f - 128f : la - 24f, ha);
-                prixAcheter.text = possible ? (fiche.vente ? "+" : "") + Prix(fiche.prix * quantite) : "—";
+                prixAcheter.text = !possible ? "—" : fiche.prixTexte != null ? Langue.T(fiche.prixTexte) : (fiche.vente ? "+" : "") + Prix(fiche.prix * quantite);
             }
             // au maximum à cause de l'inventaire : « Inventaire plein » à côté de la quantité ; il clignote quand on appuie sur +
             bool inventaireMax = possible && fiche.versInventaire && !fiche.vente && quantite >= fiche.max && Mains && fiche.max >= Mains.Inventaire.CasesLibres;
@@ -702,6 +702,8 @@ namespace Ranch
             string quoi = quantite > 1 ? $"{quantite} × {nom}" : nom;
             question.text = string.Format(Langue.T(produit.vente ? "Vendre {0} ?" : "Acheter {0} ?"), quoi);
             detailQuestion.text = string.Format(Langue.T(produit.vente ? "Il vous en donne {0}." : "Vous payez {0}."), Prix(produit.prix * quantite));
+            if (produit.question != null) question.text = string.Format(Langue.T(produit.question), Langue.T(produit.prixTexte ?? quoi));
+            if (produit.detailQuestion != null) detailQuestion.text = Langue.T(produit.detailQuestion);
             confirmation.gameObject.SetActive(true);
             confirmation.SetAsLastSibling();
             animations.SetAsLastSibling();
@@ -1015,7 +1017,7 @@ namespace Ranch
         void AnimerAchat(MenuMagasin.Produit produit, int nombre)
         {
             Vector2 bouton = new Vector2(XFiche + LargeurFiche / 2f, -(YHaut + HauteurCol - 16f - 28f));
-            var montant = Ecrire(animations, (produit.vente ? "+" : "−") + Prix(produit.prix * nombre), 44, produit.vente ? OrPalier : Brun,
+            var montant = Ecrire(animations, (produit.vente ? "+" : "−") + (produit.prixTexte != null ? Langue.T(produit.prixTexte) : Prix(produit.prix * nombre)), 44, produit.vente ? OrPalier : Brun,
                 StyleRanch.Grasse, TextAlignmentOptions.Center);
             FabriqueUI.Contourer(montant, new Color(1f, 0.97f, 0.9f, 0.9f), 0.2f);
             var r = montant.rectTransform;

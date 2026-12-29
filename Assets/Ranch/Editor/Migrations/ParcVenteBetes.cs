@@ -348,50 +348,5 @@ namespace Ranch.Editeur
             mesure = $"bord sud de la route mesuré à z {bord:0.0}";
             return bord - 0.5f;
         }
-
-        // Les arbres du terrain dans ces rectangles : retirés. Rend combien.
-        static int RetirerArbresParc(Terrain terrain, IEnumerable<Rect> zones)
-        {
-            var donnees = terrain.terrainData;
-            Vector3 o = terrain.transform.position, taille = donnees.size;
-            var garde = new List<TreeInstance>();
-            int retires = 0;
-            foreach (var arbre in donnees.treeInstances)
-            {
-                var p = new Vector2(o.x + arbre.position.x * taille.x, o.z + arbre.position.z * taille.z);
-                if (zones.Any(z => z.Contains(p))) retires++;
-                else garde.Add(arbre);
-            }
-            if (retires > 0) donnees.SetTreeInstances(garde.ToArray(), true);
-            return retires;
-        }
-
-        // L'herbe du terrain dans ces rectangles : retirée. Rend combien de cases avaient de l'herbe.
-        static int RetirerHerbeParc(Terrain terrain, IEnumerable<Rect> zones)
-        {
-            var donnees = terrain.terrainData;
-            int n = donnees.detailWidth, couches = donnees.detailPrototypes.Length, cases = 0;
-            if (n == 0 || couches == 0) return 0;
-            Vector3 o = terrain.transform.position;
-            float cote = donnees.size.x / n;
-            foreach (var z in zones)
-            {
-                int i0 = Mathf.Clamp(Mathf.FloorToInt((z.xMin - o.x) / cote), 0, n - 1), i1 = Mathf.Clamp(Mathf.CeilToInt((z.xMax - o.x) / cote), 0, n - 1);
-                int j0 = Mathf.Clamp(Mathf.FloorToInt((z.yMin - o.z) / cote), 0, n - 1), j1 = Mathf.Clamp(Mathf.CeilToInt((z.yMax - o.z) / cote), 0, n - 1);
-                int l = i1 - i0 + 1, h = j1 - j0 + 1;
-                var vide = new bool[h, l];
-                for (int c = 0; c < couches; c++)
-                {
-                    var couche = donnees.GetDetailLayer(i0, j0, l, h, c);
-                    bool change = false;
-                    for (int j = 0; j < h; j++)
-                        for (int i = 0; i < l; i++)
-                            if (couche[j, i] > 0) { couche[j, i] = 0; change = true; vide[j, i] = true; }
-                    if (change) donnees.SetDetailLayer(i0, j0, c, couche);
-                }
-                foreach (bool v in vide) if (v) cases++;
-            }
-            return cases;
-        }
     }
 }

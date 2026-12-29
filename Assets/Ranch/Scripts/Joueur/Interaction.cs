@@ -43,7 +43,7 @@ namespace Ranch
 
         // Ce qu'on vise s'utilise avec ce qu'on tient (seau, graines, panier, selle, tuyau, brouette pleine) : au clic.
         static bool SUtiliseAvecLObjetTenu(IInteractif cible) =>
-            cible is PointEauMiniJeu or RemplissageMangeoire or RamassageOeufs or OeufAuSol or SupportSelle or RangementTuyau or Ratelier or BacCompost or SupportFoin;
+            cible is PointEauMiniJeu or RemplissageMangeoire or RamassageOeufs or OeufAuSol or SupportSelle or RangementTuyau or Ratelier or BacCompost or SupportFoin or GardeManger;
 
         // Le nom de la touche de dépose, en texte : refait seulement si le réglage change (pas une chaîne neuve à chaque image).
         Key toucheLacherVue;
@@ -352,7 +352,8 @@ namespace Ranch
                 // (2026-12-16) la brouette de fumier poussée dans un pâturage : clic gauche TENU, elle s'épand en marchant
                 var lieu = FumierPaturage.PourEpandre(mains);
                 // la fourche en main : le viseur s'ouvre sur un tas qu'elle peut prendre (clic gauche, Fourche)
-                interfaceJeu.Viser(lieu || (mains.Inventaire.EnMain is Fourche fourche && (fourche.TasVise(rayon) || fourche.RatelierVise(rayon))));
+                interfaceJeu.Viser(lieu || (mains.Inventaire.EnMain is Fourche fourche && (fourche.TasVise(rayon) || fourche.RatelierVise(rayon)))
+                    || (mains.Inventaire.EnMain is OutilDuJoueur outil && outil.ADuTravail));   // (la faux devant un champ mûr, le marteau devant un chantier)
                 // (un nouvel appui ; tenu, il reprend dès que le sol a de la place)
                 bool tenu = ClicObjet(true);
                 if (!tenu || !mains.Brouette) epand = false;
@@ -387,7 +388,7 @@ namespace Ranch
             if (SUtiliseAvecLObjetTenu(cible))
             {
                 // (la fourche fait elle-même son geste dans le bac : Fourche)
-                if (peutAgir && mains.Inventaire.EnMain is not Fourche && ClicObjet()) cible.Interagir(mains);
+                if (peutAgir && mains.Inventaire.EnMain is not (Fourche or OutilDuJoueur) && ClicObjet()) cible.Interagir(mains);
                 return;
             }
             if (peutAgir && clavier != null && clavier[toucheInteraction].wasPressedThisFrame)

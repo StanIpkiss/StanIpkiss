@@ -17,6 +17,10 @@ namespace Ranch
         [Tooltip("Décalage de la place du joueur au volant (m, repère du véhicule : x à droite, y en haut, z en avant) : monter ou "
                  + "descendre la caméra dans la cabine (2026-11-16, « caméra mal placée dans la cabine »). Se règle en Play.")]
         [SerializeField] Vector3 decalageYeux;
+        [Tooltip("Combien le regard penche avec la cabine dans une pente : 1 = tout (la route reste au même endroit de l'image), 0 = l'horizon reste droit.")]
+        [SerializeField, Range(0f, 1f)] float suiviPente = 1f;
+        [Tooltip("Vitesse à laquelle le regard prend la pente (plus bas : plus doux, les bosses se sentent moins).")]
+        [SerializeField, Min(0.5f)] float douceurRegardPente = 6f;
 
         [Tooltip("Où le joueur se retrouve en descendant (m, repère du véhicule) : à côté de la portière du conducteur.")]
         [SerializeField] Vector3 descente = new Vector3(-2.2f, 0f, 0f);
@@ -240,6 +244,7 @@ namespace Ranch
             ConduitParLeJoueur = true;
             conducteur = mains;
             placeActuelle = null;
+            penteRegard = Quaternion.identity;
             mains.Vehicule = this;
             if (mains.Inventaire) mains.Inventaire.RangerPourMonter();   // mains libres au volant
             mains.Joueur.GetComponent<CharacterController>().enabled = false;
@@ -344,10 +349,18 @@ namespace Ranch
         protected virtual void LateUpdate()
         {
             if (!conducteur) return;
-            // la place du joueur suit la carrosserie posée sur la route (RouesAuSol : descente, inclinaison), plus le réglage des yeux
+            // Ses YEUX suivent la carrosserie posée sur la route (RouesAuSol), pas ses pieds : 1,60 m plus haut, la caméra restée à la verticale
+            // glissait de 33 cm dans la cabine à 12° (2026-12-29, « dans une pente elle recule énormément »).
             Vector3 place = siege.position + transform.rotation * (decalageYeux + PencheConducteur);
-            conducteur.Joueur.transform.position = Corriger(place);
+            var joueur = conducteur.Joueur;
+            if (!sol) sol = GetComponent<RouesAuSol>();
+            if (!sol) { joueur.transform.position = place; return; }
+            sol.Poser();
+            joueur.transform.position = sol.CorrigerYeux(place, joueur.HauteurYeux) - Vector3.up * joueur.HauteurYeux;
+            penteRegard = Quaternion.Slerp(penteRegard, Quaternion.Slerp(Quaternion.identity, sol.PenteMonde, suiviPente), 1f - Mathf.Exp(-douceurRegardPente * Time.deltaTime));
+            joueur.PencherRegard(penteRegard);
         }
+        Quaternion penteRegard = Quaternion.identity;
 
         Vector3 Corriger(Vector3 monde)
         {

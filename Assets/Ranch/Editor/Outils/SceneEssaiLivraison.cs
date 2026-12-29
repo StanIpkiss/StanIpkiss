@@ -13,6 +13,7 @@ namespace Ranch.Editeur
     // on peut couper par les champs (ça secoue). Les Hill peuvent se poster à trois angles de chaque carrefour, ou s'embusquer
     // dans un trou de haie, au milieu d'une route ; une poubelle à chaque carrefour.
     // LA BOUCLE COMPLÈTE (« boucle ») : la même carte, avec un vrai pâturage au ranch, Sam et le vrai abattoir en ville (SceneEssaiBoucle.cs) ; sa scène à elle.
+    // LE RANCH QUI GRANDIT (« grandir ») : la boucle, avec le ranch dans la forêt et le voisin à la place du pâturage (SceneEssaiRanchQuiGrandit.cs) ; sa scène aussi.
     public static partial class ConstructeurScene
     {
         const string CheminEssaiLivraison = "Assets/Ranch/Scenes/Essais/LivraisonProtegee.unity";
@@ -32,7 +33,7 @@ namespace Ranch.Editeur
         static void LancerLivraison(bool boucle)
         {
             string chemin = boucle ? CheminEssaiBoucle : CheminEssaiLivraison;
-            if (Application.isPlaying && LivraisonProtegee.Actuelle && LivraisonProtegee.Actuelle.Boucle == boucle)
+            if (Application.isPlaying && LivraisonProtegee.Actuelle && LivraisonProtegee.Actuelle.Boucle == boucle && !EssaiRanchQuiGrandit.Instance)
             {
                 FenetreLivraison.Ouvrir();
                 LivraisonProtegee.Actuelle.Recommencer();
@@ -56,9 +57,10 @@ namespace Ranch.Editeur
             if (etat != PlayModeStateChange.ExitingEditMode && etat != PlayModeStateChange.EnteredPlayMode) return;
             var dedans = Object.FindAnyObjectByType<LivraisonProtegee>();
             if (!dedans) return;
-            bool boucle = dedans.gameObject.scene.path == CheminEssaiBoucle;
-            if (dedans.version == (boucle ? VersionBoucle : VersionLivraison) || (!boucle && dedans.gameObject.scene.path != CheminEssaiLivraison)) return;
-            void Relancer() => LancerLivraison(boucle);
+            string ici = dedans.gameObject.scene.path;
+            bool boucle = ici == CheminEssaiBoucle, grandir = ici == CheminGrandir;
+            if (dedans.version == (grandir ? VersionGrandir : boucle ? VersionBoucle : VersionLivraison) || (!boucle && !grandir && ici != CheminEssaiLivraison)) return;
+            void Relancer() { if (grandir) LancerGrandir(0); else LancerLivraison(boucle); }
             Debug.Log("Ranch : cette carte d'essai date d'avant les derniers changements : elle se reconstruit, puis le Play repart.");
             if (etat == PlayModeStateChange.EnteredPlayMode) { ApresLePlay(Relancer); return; }
             EditorApplication.isPlaying = false;
@@ -101,9 +103,9 @@ namespace Ranch.Editeur
             if (r) VisagesDesHill(r);
         };
 
-        static bool ConstruireEssaiLivraison(bool boucle = false)
+        static bool ConstruireEssaiLivraison(bool boucle = false, bool grandir = false)
         {
-            if (boucle && !PreparerPrefabsBoucle()) return false;
+            if (grandir ? !PreparerPrefabsGrandir() : boucle && !PreparerPrefabsBoucle()) return false;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // chargés APRÈS NewScene (elle décharge les assets)
             var reglages = ChargerOuCreerReglages();
@@ -135,7 +137,9 @@ namespace Ranch.Editeur
                 MurInvisible(limites, centre + new Vector3(cote * bordX, 3f, 0f), new Vector3(1f, 6f, 2f * bordZ));
             }
             // (avant la carte : ils se construisent autour de zéro, puis vont à leur place)
-            var lieux = boucle ? ConstruireLieuxBoucle(m, reglages, scene) : null;
+            var lieux = boucle && !grandir ? ConstruireLieuxBoucle(m, reglages, scene) : null;
+            var lieuxGrandir = grandir ? ConstruireLieuxGrandir(m, reglages, scene) : null;
+            if (grandir && lieuxGrandir == null) return false;
 
             // ───── les routes ─────
             var carte = new GameObject("Carte").AddComponent<CarteLivraison>();
@@ -151,7 +155,7 @@ namespace Ranch.Editeur
                 points[i] = Vide(i == DepartLivraison ? "Le ranch" : i == AbattoirLivraison ? "L'abattoir" : $"Carrefour {i}", carrefours, noeuds[i]);
                 if (boucle && i == AbattoirLivraison) continue;   // (la rue de la ville commence là)
                 bool cour = i >= DepartLivraison;
-                float large = boucle ? 40f : 44f;
+                float large = grandir ? 22f : boucle ? 40f : 44f;   // (grandir : la cour s'arrête à la clôture du ranch)
                 Bloc(PrimitiveType.Cylinder, cour ? "Cour" : "Rond", points[i], new Vector3(0f, cour ? 0.004f : 0.022f, 0f), cour ? new Vector3(large, 0.012f, large) : new Vector3(17f, 0.012f, 17f), cour ? gravier : asphalte, false);
             }
             var chaussees = Vide("Routes", carte.transform, Vector3.zero);
@@ -166,7 +170,7 @@ namespace Ranch.Editeur
             }
 
             PlanterHaiesLivraison(m, noeuds, routes);
-            PlanterDecorLivraison(noeuds, routes, boucle);
+            PlanterDecorLivraison(noeuds, routes, boucle, grandir);
 
             // ───── les places des Hill et les poubelles, à chaque carrefour ─────
             var racinePostes = Vide("Places des Hill", carte.transform, Vector3.zero);
@@ -241,12 +245,13 @@ namespace Ranch.Editeur
             remorque.name = "Remorque de John";
             remorque.transform.SetPositionAndRotation(depart.position - depart.forward * 8f, depart.rotation);
 
-            if (boucle) FinirLaBoucle(lieux, reglages, scene, temps, canvas, pickUp, remorque);
+            if (grandir) FinirGrandir(lieuxGrandir, reglages, scene, temps, canvas, pickUp, remorque);
+            else if (boucle) FinirLaBoucle(lieux, reglages, scene, temps, canvas, pickUp, remorque);
 
             var modele = ConstruireGuetHill(pickUpPrefab, corpsPnj, scene);
 
             var mission = new GameObject("Livraison à protéger").AddComponent<LivraisonProtegee>();
-            mission.version = boucle ? VersionBoucle : VersionLivraison;
+            mission.version = grandir ? VersionGrandir : boucle ? VersionBoucle : VersionLivraison;
             Regler(mission, "boucle", p => p.boolValue = boucle);
             Lier(mission, "pickUp", pickUp.GetComponent<VehiculeAMoteur>());
             Lier(mission, "remorque", remorque.GetComponent<Remorque>());
@@ -259,11 +264,17 @@ namespace Ranch.Editeur
             Lier(mission, "arrivee", arrivee);
             Lier(mission, "modeleGuet", modele);
             Lier(mission, "reglages", livraison);
-            if (boucle) Regler(mission, "salariesDeLEssai", p => { p.arraySize = lieux.salaries.Length; for (int i = 0; i < lieux.salaries.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = lieux.salaries[i]; });
+            if (grandir)
+            {
+                Lier(mission, "placeJohn", lieuxGrandir.john);
+                Regler(mission, "rayonRanch", p => p.floatValue = 75f);
+                Regler(mission, "premiereTranquille", p => p.boolValue = true);
+            }
+            else if (boucle) Regler(mission, "salariesDeLEssai", p => { p.arraySize = lieux.salaries.Length; for (int i = 0; i < lieux.salaries.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = lieux.salaries[i]; });
             EditorUtility.SetDirty(mission);
 
             VerifierSolLivraison(points, postes, poubelles, depart, arrivee);
-            string chemin = boucle ? CheminEssaiBoucle : CheminEssaiLivraison;
+            string chemin = grandir ? CheminGrandir : boucle ? CheminEssaiBoucle : CheminEssaiLivraison;
             Directory.CreateDirectory(Path.GetDirectoryName(chemin));
             EditorSceneManager.SaveScene(scene, chemin);
             Selection.activeGameObject = mission.gameObject;
@@ -351,7 +362,7 @@ namespace Ranch.Editeur
         }
 
         // Des sapins et trois granges dans les champs, loin des routes : des repères, et de quoi slalomer si on coupe.
-        static void PlanterDecorLivraison(Vector3[] noeuds, List<Vector2Int> routes, bool boucle)
+        static void PlanterDecorLivraison(Vector3[] noeuds, List<Vector2Int> routes, bool boucle, bool grandir)
         {
             var racine = new GameObject("Champs").transform;
             var arbres = new List<GameObject>();
@@ -372,7 +383,7 @@ namespace Ranch.Editeur
             {
                 var p = new Vector3(((float)hasard.NextDouble() * 2f - 1f) * (DemiSolLivraison - 10f), 0f, ((float)hasard.NextDouble() * 2f - 1f) * (DemiSolLivraison - 10f));
                 if (DistanceAuxRoutes(p, noeuds, routes) < 14f || Vector3.Distance(p, noeuds[DepartLivraison]) < 42f || Vector3.Distance(p, noeuds[AbattoirLivraison]) < 34f) continue;
-                if (boucle && (DansLeRanchBoucle(p) || DansLaVilleBoucle(p))) continue;
+                if (boucle && ((grandir ? DansLeRanchForet(p) : DansLeRanchBoucle(p)) || DansLaVilleBoucle(p))) continue;
                 if (pris.Exists(q => Vector3.Distance(p, q) < (pris.IndexOf(q) < 3 ? 20f : 9f))) continue;
                 pris.Add(p);
                 plantes++;

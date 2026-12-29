@@ -35,8 +35,8 @@ namespace Ranch
         void EnBas(Bovin sortie, Vector3? attente, float cote = 0f)
         {
             var enclos = EnclosDArrivee;
-            // (au grand abattoir, seulement celle qu'un commerçant prendrait : AbattoirAccueil)
-            if (enclos && (QuaiDuPnj || (enclos.APlacePour(sortie) && (!AbattoirCentral.De(enclos) || sortie.Pour)))) sortie.AllerDansEnclos(enclos, QuaiDuPnj ? QuaiDuPnj : Quai, cote);
+            // (au grand abattoir, seulement celle qu'il prend : AbattoirAccueil, AbattoirDirect)
+            if (enclos && (QuaiDuPnj || (enclos.APlacePour(sortie) && AbattoirCentral.LaPrend(enclos, sortie)))) sortie.AllerDansEnclos(enclos, QuaiDuPnj ? QuaiDuPnj : Quai, cote);
             else if (attente.HasValue) sortie.DegagerLaRampe(this, attente.Value);
         }
 

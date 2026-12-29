@@ -3593,11 +3593,6 @@ MonoBehaviour:
     largeur: 1.5136647
     hauteur: 1.5136648
     sorte: 0
-  - pied: {x: 28.677979, y: 0.48973274, z: 178.30896}
-    rotation: 3.5174897
-    largeur: 1.4479822
-    hauteur: 1.447982
-    sorte: 2
   - pied: {x: 137.24854, y: -0.12656975, z: 283.28613}
     rotation: 4.11594
     largeur: 1.2941793
@@ -5653,11 +5648,6 @@ MonoBehaviour:
     largeur: 1.2112968
     hauteur: 1.2112963
     sorte: 1
-  - pied: {x: 17.763, y: 0.02445221, z: 183.28625}
-    rotation: 0.48511192
-    largeur: 1.0647312
-    hauteur: 1.0647312
-    sorte: 3
   - pied: {x: 75.88745, y: 0.3490486, z: 280.80713}
     rotation: 0.92524874
     largeur: 1.1547796
@@ -6018,11 +6008,6 @@ MonoBehaviour:
     largeur: 1.240899
     hauteur: 1.2408986
     sorte: 0
-  - pied: {x: 40.71643, y: 0.056016922, z: 186.09875}
-    rotation: 1.1348596
-    largeur: 1.0885384
-    hauteur: 1.0885384
-    sorte: 2
   - pied: {x: 303.26318, y: 0.25918007, z: 156.72131}
     rotation: 5.686408
     largeur: 1.6280713
@@ -6873,11 +6858,6 @@ MonoBehaviour:
     largeur: 1.0092927
     hauteur: 1.0092927
     sorte: 0
-  - pied: {x: 28.909546, y: 0.53993225, z: 176.78857}
-    rotation: 1.4754312
-    largeur: 0.91848785
-    hauteur: 0.9184878
-    sorte: 0
   - pied: {x: 94.32556, y: 3.6541538, z: 310.54285}
     rotation: 1.372654
     largeur: 0.9604858
@@ -7648,11 +7628,6 @@ MonoBehaviour:
     largeur: 1.5460954
     hauteur: 1.5460949
     sorte: 3
-  - pied: {x: 16.180847, y: 0.016273499, z: 196.31628}
-    rotation: 3.643526
-    largeur: 1.1303394
-    hauteur: 1.1303394
-    sorte: 0
   - pied: {x: 277.07397, y: 0.14106369, z: 147.0315}
     rotation: 3.268289
     largeur: 1.1572899
@@ -7962,11 +7937,6 @@ MonoBehaviour:
     rotation: 4.099469
     largeur: 1.0778944
     hauteur: 1.0778943
-    sorte: 1
-  - pied: {x: 22.065186, y: 0.050403595, z: 190.39453}
-    rotation: 5.4716682
-    largeur: 1.1485043
-    hauteur: 1.1485043
     sorte: 1
   - pied: {x: 326.46143, y: 3.1162224, z: 171.25964}
     rotation: 2.1062832
@@ -8332,11 +8302,6 @@ MonoBehaviour:
     rotation: 5.1029134
     largeur: 1.4131435
     hauteur: 1.4131436
-    sorte: 0
-  - pied: {x: 18.184204, y: 0.036579132, z: 189.87585}
-    rotation: 4.6641397
-    largeur: 1.4815899
-    hauteur: 1.4815897
     sorte: 0
   - pied: {x: 181.54639, y: 0.23248863, z: 287.20593}
     rotation: 2.8202593
@@ -8898,11 +8863,6 @@ MonoBehaviour:
     largeur: 1.02389
     hauteur: 1.0238899
     sorte: 2
-  - pied: {x: 43.465576, y: 0.027849197, z: 186.1687}
-    rotation: 1.3719751
-    largeur: 1.2805238
-    hauteur: 1.2805238
-    sorte: 3
   - pied: {x: -19.008484, y: -0.74910355, z: 141.57227}
     rotation: 4.9190316
     largeur: 1.3885698
@@ -9062,11 +9022,6 @@ MonoBehaviour:
     rotation: 5.5402927
     largeur: 1.34388
     hauteur: 1.34388
-    sorte: 2
-  - pied: {x: 21.802063, y: 0.09656143, z: 185.12024}
-    rotation: 0.4376669
-    largeur: 1.5050522
-    hauteur: 1.5050522
     sorte: 2
   - pied: {x: 232.11853, y: -0.089710236, z: -3.4040527}
     rotation: 5.597011
@@ -9677,11 +9632,6 @@ MonoBehaviour:
     rotation: 2.0894208
     largeur: 1.0891676
     hauteur: 1.0891675
-    sorte: 0
-  - pied: {x: 19.056458, y: 0.030788422, z: 177.51135}
-    rotation: 2.63145
-    largeur: 1.1012421
-    hauteur: 1.1012421
     sorte: 0
   - pied: {x: -7.980713, y: 1.670414, z: -133.23083}
     rotation: 4.1151524
@@ -11088,11 +11038,6 @@ MonoBehaviour:
     largeur: 1.5283966
     hauteur: 1.5283966
     sorte: 0
-  - pied: {x: 16.677124, y: 0.019609451, z: 191.21619}
-    rotation: 6.0073466
-    largeur: 0.9262028
-    hauteur: 0.9262028
-    sorte: 3
   - pied: {x: 17.774841, y: 0.17227936, z: -147.81079}
     rotation: 3.6634512
     largeur: 1.265917
@@ -11203,11 +11148,6 @@ MonoBehaviour:
     largeur: 1.1167765
     hauteur: 1.1167766
     sorte: 1
-  - pied: {x: 16.374939, y: 0.008720398, z: 188.66455}
-    rotation: 2.486823
-    largeur: 1.1984969
-    hauteur: 1.198497
-    sorte: 0
   - pied: {x: 54.754272, y: 2.6007385, z: 308.40234}
     rotation: 2.2627246
     largeur: 1.0275745

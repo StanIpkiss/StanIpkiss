@@ -75,7 +75,7 @@ namespace Ranch
             // un employé posé à part (l'ancien Marcel) : le même dialogue, plus l'ancienne conversation écrite dans le code
             foreach (var employe in FindObjectsByType<Employe>(FindObjectsSortMode.None))
             {
-                if (employe.GetComponentInChildren<DialoguePnj>(true)) continue;
+                if (employe.DuVoisin || employe.GetComponentInChildren<DialoguePnj>(true)) continue;
                 employe.gameObject.AddComponent<DialoguePnj>().Regler(graphe.projet, graphe.Titre);
                 anciens++;
             }

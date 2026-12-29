@@ -86,6 +86,34 @@ namespace Ranch
             }
         }
 
+        // Un arbre dessiné en série a-t-il son pied dans ce rectangle ? (2026-12-29, PosteDeGestion : on ne pose rien sur les sapins du ranch.)
+        // Les pieds sont rangés par carrés, une fois : la question revient à chaque image pendant qu'on déplace un objet.
+        const float CarrePieds = 8f, MargePied = 0.4f;
+        static Dictionary<(int, int), List<Vector2>> piedsParCarre;
+
+        public static bool ArbreDans(EmpriseOrientee rectangle)
+        {
+            if (piedsParCarre == null)
+            {
+                piedsParCarre = new Dictionary<(int, int), List<Vector2>>();
+                foreach (var p in Pieds())
+                {
+                    var cle = (Mathf.FloorToInt(p.x / CarrePieds), Mathf.FloorToInt(p.z / CarrePieds));
+                    if (!piedsParCarre.TryGetValue(cle, out var liste)) piedsParCarre[cle] = liste = new List<Vector2>();
+                    liste.Add(new Vector2(p.x, p.z));
+                }
+            }
+            var large = rectangle.Agrandie(MargePied);
+            Vector2 min = large.Coin(0), max = min;
+            for (int k = 1; k < 4; k++) { min = Vector2.Min(min, large.Coin(k)); max = Vector2.Max(max, large.Coin(k)); }
+            for (int x = Mathf.FloorToInt(min.x / CarrePieds); x <= Mathf.FloorToInt(max.x / CarrePieds); x++)
+                for (int z = Mathf.FloorToInt(min.y / CarrePieds); z <= Mathf.FloorToInt(max.y / CarrePieds); z++)
+                    if (piedsParCarre.TryGetValue((x, z), out var liste))
+                        foreach (var pied in liste)
+                            if (large.Contient(pied)) return true;
+            return false;
+        }
+
         public int NombreSapins => donnees && donnees.sapins != null ? donnees.sapins.Length : 0;
         public int NombrePointes => donnees && donnees.pointes != null ? donnees.pointes.Length : 0;
 
@@ -94,11 +122,13 @@ namespace Ranch
             Preparer();
             RenderPipelineManager.beginCameraRendering += Dessiner;
             if (!actives.Contains(this)) actives.Add(this);
+            piedsParCarre = null;
         }
 
         void OnDisable()
         {
             actives.Remove(this);
+            piedsParCarre = null;
             RenderPipelineManager.beginCameraRendering -= Dessiner;
             Vider();
         }
@@ -106,7 +136,7 @@ namespace Ranch
         // un réglage changé dans l'inspecteur : tout est refait au prochain dessin (pas pendant OnValidate, où Unity refuse de détruire)
         void OnValidate() => aRefaire = true;
         // (outils de la carte) les données ont changé : tout est refait au prochain dessin
-        public void Refaire() => aRefaire = true;
+        public void Refaire() { aRefaire = true; piedsParCarre = null; }
         bool aRefaire;
 
         void Vider()

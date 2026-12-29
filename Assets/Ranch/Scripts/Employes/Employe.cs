@@ -112,6 +112,7 @@ namespace Ranch
         // Chaque jour qui passe : le matin, il peut démissionner ou râler (selon sa loyauté).
         void Update()
         {
+            MontrerSonBesoin();
             if (!Recrute || !temps) return;
             if (jourCompte < 0) jourCompte = Jour;
             while (jourCompte < Jour && Recrute)
@@ -469,9 +470,18 @@ namespace Ranch
         {
             get
             {
+                if (DuVoisin) return EnService ? null : "chez lui, pour la nuit";   // (EmployeVoisin)
                 if (!Recrute) return "pas embauché";
                 if (EnLivraison) return "en livraison";
-                if (!PayeAujourdhui) return "attend sa paie du jour";
+                // (2026-12-29, l'essai du ranch dans la forêt) ils mangent au lieu d'être payés, et vont au travail donné au PC (EmployeForet)
+                if (ForetRanch.Actuelle)
+                {
+                    if (!EnService) return $"hors service (il travaille {Horaires})";
+                    if (AttendSaPaie) return "attend sa paie du jour";
+                    if (!AMange) return "n'a rien à manger";
+                    if (VaTravailler) return null;
+                }
+                else if (!PayeAujourdhui) return "attend sa paie du jour";
                 if (Rale) return $"râle : il ne travaille pas aujourd'hui (loyauté {loyaute:0})";
                 if (!EnService) return $"hors service (il travaille {Horaires})";
                 if (taches.Count == 0) return "attend une tâche";
@@ -490,7 +500,12 @@ namespace Ranch
         // Sa réponse quand quelque chose l'empêche de travailler (voir Empechement).
         string RaisonDEmpechement()
         {
-            if (!PayeAujourdhui) return "Tu ne m'as pas payé aujourd'hui.";
+            if (ForetRanch.Actuelle)
+            {
+                if (EnService && AttendSaPaie) return "Tu ne m'as pas payé aujourd'hui.";
+                if (EnService && !AMange) return "Je n'ai rien à manger.";
+            }
+            else if (!PayeAujourdhui) return "Tu ne m'as pas payé aujourd'hui.";
             if (Rale) return "J'en ai marre. Aujourd'hui, je ne fais rien.";
             if (!EnService)
             {
@@ -520,8 +535,8 @@ namespace Ranch
 
         public string Decrire(Mains mains, out bool peutAgir)
         {
-            peutAgir = true;
-            return $"Parler à {nom}";
+            peutAgir = !DuVoisin;
+            return DuVoisin ? null : $"Parler à {nom}";
         }
 
         // Au PC : le joueur lui paie sa journée (faux : déjà payé, ou pas assez d'argent). Sans paie du jour, il ne
@@ -615,6 +630,7 @@ namespace Ranch
         {
             get
             {
+                if (ForetRanch.Actuelle) return ForetRanch.Actuelle.PlaceDAttente(this);   // (l'essai du ranch dans la forêt)
                 var poste = Poste;
                 if (!poste && terrain)
                 {
@@ -1148,6 +1164,7 @@ namespace Ranch
                 // Le joueur lui parle : il reste là, tourné vers lui, jusqu'à la fin de la conversation.
                 while (EnConversation) yield return null;
                 raison = null;
+                if (DuVoisin) { yield return VivreChezLeVoisin(); continue; }
                 // Dans une voiture de la livraison (EmployeLivraison) : il ne travaille pas ici.
                 if (EnLivraison)
                 {
@@ -1168,6 +1185,12 @@ namespace Ranch
                     continue;
                 }
 
+                SuivreSonTravail();
+                if (DoitManger)
+                {
+                    yield return Manger();
+                    continue;
+                }
                 if (Empeche())
                 {
                     // Le ramasseur range d'abord son panier dans le coffre.
@@ -1182,12 +1205,19 @@ namespace Ranch
                     if (Recrute && (transform.position - attente).sqrMagnitude > 0.04f)
                     {
                         Activite = $"va devant la maison ({Empechement})";
-                        yield return Rejoindre(attente, null, () => !Empeche() || SeauARanger);
+                        yield return Rejoindre(attente, null, () => !Empeche() || SeauARanger || DoitManger);
                         // Tourné vers la porte : on le voit en sortant de la maison.
-                        if (Empeche() && Poste is { } poste) Regarder(MaisonDe(poste).position);
+                        if (RienAManger) Regarder(ForetRanch.Actuelle.GardeManger.transform.position);
+                        else if (Empeche() && Poste is { } poste) Regarder(MaisonDe(poste).position);
                     }
                     // Empêché : inutile de tout recalculer à chaque image.
                     yield return attenteEmpeche;
+                    continue;
+                }
+
+                if (VaTravailler)
+                {
+                    yield return Travailler();
                     continue;
                 }
 
@@ -1348,7 +1378,7 @@ namespace Ranch
         // dit pourquoi il attend).
         IEnumerator AttendreALaMaison()
         {
-            Func<bool> repartir = () => Empeche() || ADuTravail() || SeauARanger;
+            Func<bool> repartir = () => Empeche() || ADuTravail() || SeauARanger || VaTravailler;
             var attente = PointAttente;
             if ((transform.position - attente).sqrMagnitude > 0.04f)
             {

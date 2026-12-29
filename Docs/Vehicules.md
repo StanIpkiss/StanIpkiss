@@ -10,7 +10,7 @@ supermarché, agence Fox, domaines des clans, épaves de la casse, Beckwood Truc
 1. les retirer de la scène ouverte » (CartePrincipale, Tutoriel, Essais/Temoins ; copie d'avant) puis « 2. supprimer leurs prefabs
 du projet » (refusé tant qu'une scène s'en sert ; copies dans `Sauvegardes/Voitures-decor/`). Les voitures viendront des PNJ, en vrais
 véhicules (`Pnj.md`, circulation). La voiture à voler de la scène des témoins : le modèle du pick-up 4x4.
-Relu le 2026-12-23 (le bouton de la remorque côté conducteur : validé) ; 2026-12-22 (« Jamais en rond ») ; 2026-12-21 (le camion de l'abattoir) ; 2026-12-19 (la porte des remorques ne se ferme jamais seule ; accrocher / décrocher sur l'attache seulement ; les bêtes choisies montent seules près de la rampe) ; 2026-12-18 (le van : une par une, sabots, la caisse se tasse, la porte se ferme après le chargement) ; 2026-12-17 (caméra et radar de recul ; remorque de 8 places, camion de 12 places) ; 2026-12-08 (les poules prennent une case du coffre du pick-up, et sont sauvées dedans) ; 2026-12-07 (le van à bêtes) ; 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
+Relu le 2026-12-29 (la caméra au volant en pente : à essayer) ; 2026-12-23 (le bouton de la remorque côté conducteur : validé) ; 2026-12-22 (« Jamais en rond ») ; 2026-12-21 (le camion de l'abattoir) ; 2026-12-19 (la porte des remorques ne se ferme jamais seule ; accrocher / décrocher sur l'attache seulement ; les bêtes choisies montent seules près de la rampe) ; 2026-12-18 (le van : une par une, sabots, la caisse se tasse, la porte se ferme après le chargement) ; 2026-12-17 (caméra et radar de recul ; remorque de 8 places, camion de 12 places) ; 2026-12-08 (les poules prennent une case du coffre du pick-up, et sont sauvées dedans) ; 2026-12-07 (le van à bêtes) ; 2026-12-03 (`PilotePoursuite`, `EvitementVehicule`, `FacteurMoteur`) ; 2026-12-02 (un cheval dans la remorque) ; 2026-11-27 (un PNJ passager : `PassagerVehicule`) ; 2026-11-17 (optimisation : véhicule garé qui dort) ; avant : 2026-11-15.
 
 ## VehiculeAMoteur — un vrai moteur (2026-11-15)
 
@@ -89,9 +89,10 @@ moyen (`decalageMax` 0,5 m) et s'incline (tangage avant / arrière, roulis gauch
 (`douceur` 14). Lecture en Play : `ecartMoyen`, `tangage`, `roulis`. **Garé, il dort** (optimisation du 2026-11-17) : véhicule
 immobile et pose convergée → ni rayon ni écriture, sauf une mesure de contrôle toutes les 0,25 s ; et `VehiculeAMoteur.Conduire` sort
 tôt à l'arrêt sans conducteur ni pilote (pièces déjà posées). Un réglage changé en Play sur un véhicule garé s'applique donc au plus 0,25 s après. **La place du joueur suit la carrosserie** (2026-11-16,
-« caméra mal placée dans la cabine ») : `Vehicule.LateUpdate` pose le joueur sur `RouesAuSol.Corriger(siege + decalageYeux)` (même
-descente et inclinaison que le modèle) ; **`decalageYeux`** (sur le véhicule, repère du véhicule) monte / descend / avance la caméra,
-réglable en Play. Les repères du PNJ conducteur (assise, mains) sont accrochés au modèle posé : il descend et penche avec lui.
+« caméra mal placée dans la cabine ») : **`decalageYeux`** (sur le véhicule, repère du véhicule) monte / descend / avance la caméra, réglable en Play.
+**Ses yeux restent au même endroit de la cabine en pente** (2026-12-29, « elle recule énormément » ; à essayer) : `RouesAuSol.CorrigerYeux`, carrosserie posée d'abord (`Poser`).
+Le regard penche avec la cabine : `suiviPente` 1 (0 = horizon droit), `douceurRegardPente` 6 (plus bas = plus doux), sur le véhicule.
+Les repères du PNJ conducteur (assise, mains) sont accrochés au modèle posé : il descend et penche avec lui.
 
 ## Monter par la portière (2026-11-16)
 

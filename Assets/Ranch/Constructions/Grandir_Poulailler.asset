@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 948b3a78d7b322f44968e6891a2fb0e6, type: 3}
+  m_Name: Grandir_Poulailler
+  m_EditorClassIdentifier: 
+  titre: Poulailler
+  nom: le poulailler
+  description: "2 poules : des \u0153ufs pour tes hommes, et \xE0 vendre"
+  image: {fileID: 21300000, guid: 1b55d80564ad56f40bc9e1b2cf661128, type: 3}
+  modele: {fileID: 3281405642293492465, guid: bbe340c55960dfb44a2913c78377cdbe, type: 3}
+  troncs: 4
+  prix: 120
+  coups: 40
+  hommesMax: 2
+  lits: 0
+  poules: 2
+  demiTour: 0

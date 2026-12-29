@@ -97,7 +97,12 @@ namespace Ranch.Editeur
                 Regler(fumier, "depart", p => p.vector3Value += PlaceDuRanch);
             });
 
-            // ───── la ville ─────
+            ConstruireVilleBoucle(m, reglages, scene, lieux);
+            return lieux;
+        }
+
+        // La ville (celle du ranch qui grandit aussi : SceneEssaiRanchQuiGrandit.cs).
+        static void ConstruireVilleBoucle(Materiaux m, ReglagesRanch reglages, Scene scene, LieuxBoucle lieux) =>
             ConstruireAilleurs(scene, PlaceDeLaVille, () =>
             {
                 Bloc(PrimitiveType.Cube, "Chaussée", null, new Vector3(54f, 0.01f, 12f), new Vector3(182f, 0.02f, 8f), MateriauExistant("RouteEssai", new Color(0.27f, 0.26f, 0.26f)), false);
@@ -113,7 +118,22 @@ namespace Ranch.Editeur
                 var vitrine = ConstruireVitrine(m, boutique, boucher.GetComponent<NegociationCommercant>());
                 ConstruireAbattoir(m, reglages, scene, lieux.essai, vitrine, null);
             });
-            return lieux;
+
+        // Sam, son essai (argent, heure), les bêtes, le pick-up et la remorque de John.
+        static void BrancherLeCommercant(LieuxBoucle lieux, GameObject pickUp, GameObject remorque)
+        {
+            var essai = lieux.essai;
+            var commercant = lieux.boucher.GetComponent<NegociationCommercant>();
+            essai.version = VersionNegociation;
+            Lier(essai, "commercant", commercant);
+            Regler(essai, "commercants", p => { p.arraySize = 1; p.GetArrayElementAtIndex(0).objectReferenceValue = commercant; });
+            Regler(essai, "devantures", p => { p.arraySize = 1; p.GetArrayElementAtIndex(0).vector3Value = PlaceDeLaVille + new Vector3(0f, 0.2f, 17.5f); });
+            Regler(essai, "niveauDepart", p => p.intValue = 1);
+            Lier(essai, "modeleVache", TrouverPrefab("Vache").GetComponent<Bovin>());
+            Lier(essai, "modeleTaureau", TrouverPrefab("Taureau").GetComponent<Bovin>());
+            Lier(essai, "pickUp", pickUp.GetComponent<Vehicule>());
+            Regler(essai, "remorques", p => { p.arraySize = 1; p.GetArrayElementAtIndex(0).objectReferenceValue = remorque.GetComponent<Remorque>(); });
+            EditorUtility.SetDirty(essai);
         }
 
         // Quand John, l'interface, son pick-up et sa remorque sont là : sa maison, et l'essai (troupeau, argent, heure).
@@ -152,19 +172,8 @@ namespace Ranch.Editeur
             var candidats = new[] { "Boone", "Clint", "Mason" };
             for (int i = 0; i < candidats.Length; i++) SalarieDeLaBoucle(reglages, scene, candidats[i], 26 + i, PlaceDeLaVille + new Vector3(-8.2f + i * 1.1f, 0.12f, 17f), Vector3.back);
 
-            var essai = lieux.essai;
-            var sam = lieux.boucher.GetComponent<NegociationCommercant>();
-            essai.version = VersionNegociation;
-            Lier(essai, "commercant", sam);
-            Regler(essai, "commercants", p => { p.arraySize = 1; p.GetArrayElementAtIndex(0).objectReferenceValue = sam; });
-            Regler(essai, "devantures", p => { p.arraySize = 1; p.GetArrayElementAtIndex(0).vector3Value = PlaceDeLaVille + new Vector3(0f, 0.2f, 17.5f); });
-            Regler(essai, "niveauDepart", p => p.intValue = 1);
-            Lier(essai, "paturage", lieux.paturage.GetComponent<Paturage>());
-            Lier(essai, "modeleVache", TrouverPrefab("Vache").GetComponent<Bovin>());
-            Lier(essai, "modeleTaureau", TrouverPrefab("Taureau").GetComponent<Bovin>());
-            Lier(essai, "pickUp", pickUp.GetComponent<Vehicule>());
-            Regler(essai, "remorques", p => { p.arraySize = 1; p.GetArrayElementAtIndex(0).objectReferenceValue = remorque.GetComponent<Remorque>(); });
-            EditorUtility.SetDirty(essai);
+            BrancherLeCommercant(lieux, pickUp, remorque);
+            Lier(lieux.essai, "paturage", lieux.paturage.GetComponent<Paturage>());
 
             // du sol partout où l'on marche ou conduit, et la place libre devant le pâturage
             Physics.SyncTransforms();

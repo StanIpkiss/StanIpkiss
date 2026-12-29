@@ -604,6 +604,7 @@ namespace Ranch
         // Le cou d'une bête, dans son repère : devant, en haut de son corps.
         static Vector3 CouDe(ICibleLasso bete)
         {
+            if (bete is IAttacheLasso attache) return attache.PointLasso;   // (un tronc : son bout)
             var bovin = bete.transform.GetComponent<Bovin>();
             if (bovin && bovin.CorpsVivant) return bete.transform.InverseTransformPoint(bovin.CorpsVivant.PointCou);
             var corps = bete.transform.GetComponent<CharacterController>();

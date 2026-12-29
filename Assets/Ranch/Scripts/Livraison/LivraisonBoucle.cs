@@ -30,6 +30,12 @@ namespace Ranch
         [Tooltip("La ville, à partir de l'arrivée (m) : jusqu'où elle s'étend.")]
         [SerializeField, Min(0f)] float rayonVille = 85f;
 
+        [Tooltip("« Le ranch qui grandit » : où John commence, chez lui ; le convoi reste garé à sa place (Depart). Vide : le convoi devant la barrière du pâturage, John à côté.")]
+        [SerializeField] Transform placeJohn;
+        [Tooltip("Coché : la toute première livraison se fait sans les Hill sur les routes.")]
+        [SerializeField] bool premiereTranquille;
+        bool dejaParti;
+
         public bool Boucle => boucle;
         public bool PresDuRanch(Vector3 p) => Plat(p - carte.Ranch).magnitude < rayonRanch;
         bool EnVille(Vector3 p) => Plat(p - (arrivee.position + arrivee.forward * rayonVille)).magnitude < rayonVille;
@@ -78,7 +84,8 @@ namespace Ranch
             yield return new WaitForSeconds(0.4f);   // (tout se pose au sol)
             Bloquer(false);
             var v = pickUp.transform;
-            EssaiNegociation.PlacerJohn(v.position - v.right * 3f + Vector3.up * 0.1f, v.right);
+            if (placeJohn) EssaiNegociation.PlacerJohn(placeJohn.position, placeJohn.forward);
+            else EssaiNegociation.PlacerJohn(v.position - v.right * 3f + Vector3.up * 0.1f, v.right);
             EnCours = Moment.Ranch;
             ecran.Noir(false, 0.7f);
             Noter($"===== AU RANCH, {(AvecHomme ? "AVEC UNE ARME ET UN HOMME DE MAIN" : AvecArme ? "AVEC UNE ARME" : "SANS ARME")} ; escorte : {Placement} : {remorque.NombreBetes} bête(s) dans la remorque =====");
@@ -104,7 +111,7 @@ namespace Ranch
             var paturage = EssaiNegociation.Instance ? EssaiNegociation.Instance.Paturage : null;
             Barriere barriere = null;
             if (paturage) foreach (var b in paturage.Barrieres) if (b && (!barriere || b.Milieu.z > barriere.Milieu.z)) barriere = b;   // (celle de la route)
-            if (!barriere) { RamenerLeConvoi(depart.position, depart.rotation); yield break; }
+            if (!barriere || placeJohn) { RamenerLeConvoi(depart.position, depart.rotation); yield break; }
             Vector3 cap = barriere.VersLExterieur(paturage.transform.position), pied = barriere.Milieu + cap * 7f;
             RamenerLeConvoi(pied + cap * 12f, Quaternion.LookRotation(cap));
             yield return null;
@@ -280,8 +287,12 @@ namespace Ranch
             NoterLeChargement();
             Degats.Preparer(reglages, pareChocs);
             var tournees = new List<(GuetHill groupe, CarteLivraison.Poste poste)>();
-            var placer = PlacerLesHill(tournees);
-            while (placer.MoveNext()) yield return placer.Current;
+            if (!premiereTranquille || dejaParti)
+            {
+                var placer = PlacerLesHill(tournees);
+                while (placer.MoveNext()) yield return placer.Current;
+            }
+            dejaParti = true;
             if (sonHomme) sonHomme.Traversable();   // (les nouveaux pick-up aussi)
             foreach (var e in escorte) if (e) e.Traversables();
             if (remorqueEcran) Destroy(remorqueEcran.gameObject);

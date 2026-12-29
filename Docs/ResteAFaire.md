@@ -5,6 +5,7 @@ Le détail d'avant, avec tous ses mots : `Archives/EnCours_2026-12-28.md`.
 
 ## Codé, à essayer en jeu
 
+- Livraison à protéger : au K.O., la fidélité ne bouge plus
 - Pancarte du pâturage : la caméra montre le pré, étiquettes poids et santé
 - Pâturage : 3 m libres devant au lieu de 4 ; ensuite, supprimer la scène d'essai et ses boutons
 - Paille : de loin (40 et 90 m), le liseré, les bêtes au râtelier
@@ -25,6 +26,10 @@ Le détail d'avant, avec tous ses mots : `Archives/EnCours_2026-12-28.md`.
 - Progression avec les bêtes, dans la scène de la négociation
 - Saccades : à mesurer de nouveau
 
+## Les essais du ranch du 2026-12-29 (pas validés)
+
+- « Le ranch dans la forêt » et « Le ranch qui grandit » : que garder, que supprimer (scènes, scripts, boutons) ? Lui montrer la liste.
+
 ## À valider
 
 - Blender : 4 âges du taureau et de la vache, tailles, cornes, yeux de la vache marron
@@ -38,6 +43,12 @@ Le détail d'avant, avec tous ses mots : `Archives/EnCours_2026-12-28.md`.
 - Livraison : enlever les cris des bêtes ailleurs aussi ? un bruit de tôle aux chocs ?
 - Livraison : ce qui se passe quand la remorque est à 0 %, l'équilibre du vol, le délai du contrat après une perte
 - Livraison : les Hill retiennent sa dernière route (proposé par Claude)
+- Livraison : un salarié pas payé part-il ? (aujourd'hui : oui)
+- Livraison : au K.O. avec une mise en jeu, le commerçant la garde (choix de Claude). La lui rendre ?
+- Livraison : pendant la garde à pied, pistolet en main ou rangé ? (aujourd'hui : rangé)
+- Interfaces : garder les boutons, le contrat et le dialogue tirés de la montagne ?
+- Livraison : quelles autres voitures ? (un seul modèle roule : le pick-up)
+- Ce qui rend le joueur plus fort : les armes ou les hommes de main ? La même blessure grave pour les Hill ?
 - Les autres commerçants : un tableau d'abord, « on va rien coder »
 - La palette vide de l'abattoir
 - Le lasso dès le départ ? 120 $, « un peu excessif »
@@ -47,6 +58,7 @@ Le détail d'avant, avec tous ses mots : `Archives/EnCours_2026-12-28.md`.
 
 ## Plus tard
 
+- Livraison : la retravailler, l'essayer dans la vraie carte ; les rétroviseurs sur les autres véhicules
 - Protéger son ranch : à refaire de zéro
 - Un PNJ s'adapte à la voiture où il monte (`Vehicules.md`)
 - Stocker le foin : un achat donne 200, une botte en demande 240
@@ -62,3 +74,9 @@ Le détail d'avant, avec tous ses mots : `Archives/EnCours_2026-12-28.md`.
 Sections de décembre jamais vidées (détail dans l'archive) : négociation, seuils de poids, remorques, autres commerces,
 marquage au fer, bêtes qui suivent, prendre la boutique, contrat fidèle, fumier, permis, chevaux, ventes et missions par palier,
 menu [F8], progression, reproduction au bouton, optimisation.
+
+## Après le déménagement de la ferme du père (2026-12-29)
+
+- La route du ranch n'est pas dans le réseau de circulation : les Hill ne peuvent pas encore y rouler pour une embuscade.
+- L'outil dit « ATTENTION, sur le chemin : Cloture, Carre 0 2 » : sans doute une fausse alerte de `VerifierRecul`, à confirmer en reculant.
+- Le tutoriel et le dialogue du père parlent encore de l'ancienne ferme et du « terrain d'en face » : à refaire quand l'histoire est décidée.

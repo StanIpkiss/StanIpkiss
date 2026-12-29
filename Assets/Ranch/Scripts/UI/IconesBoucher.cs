@@ -251,6 +251,10 @@ namespace Ranch
         public static Sprite Exclamation() => Faire("exclamation", p =>
             Mathf.Min(Segment(p, new Vector2(64f, 104f), new Vector2(64f, 52f), 11f), Cercle(p, new Vector2(64f, 26f), 11f)));
 
+        // TROIS POINTS (2026-12-29, le ranch dans la forêt) : il attend qu'on lui dise quoi faire.
+        public static Sprite Points() => Faire("points", p => Mathf.Min(Cercle(p, new Vector2(26f, 64f), 13f),
+            Mathf.Min(Cercle(p, new Vector2(64f, 64f), 13f), Cercle(p, new Vector2(102f, 64f), 13f))));
+
         // ───── LA CARTE DU TÉLÉPHONE (2026-12-02, Benjamin : « les icônes, on n'arrive pas à comprendre ce que c'est ») : un pictogramme
         // par sorte de commerce (CarteTelephone) ─────
 

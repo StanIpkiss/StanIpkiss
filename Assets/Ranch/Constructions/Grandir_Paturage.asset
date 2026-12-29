@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 948b3a78d7b322f44968e6891a2fb0e6, type: 3}
+  m_Name: Grandir_Paturage
+  m_EditorClassIdentifier: 
+  titre: "P\xE2turage"
+  nom: "le p\xE2turage"
+  description: "3 b\xEAtes, avec leur eau et leur foin"
+  image: {fileID: 21300000, guid: 624a1774c6dfda64f8eee44d70280649, type: 3}
+  modele: {fileID: 7760555497538237463, guid: 047a9294405aa6c44bd6be994fb3ce29, type: 3}
+  troncs: 4
+  prix: 300
+  coups: 40
+  hommesMax: 3
+  lits: 0
+  poules: 0
+  demiTour: 1

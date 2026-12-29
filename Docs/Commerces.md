@@ -5,7 +5,7 @@ Dossier : `Assets/Ranch/Scripts/Commerces/` (`Acheteur`, `Abattoir`, `Boucher`, 
 `MenuMarche`, `MenuTerrains`, `MenuVente`).
 PNJ : `Prefabs/NPC/Pnj*`. Le rôle du PNJ et ses horaires sont sur **son prefab** ; seuls les liens vers la scène (menu,
 tas…) sont sur l'instance (`Editor/OutilsPnj.cs`, `RoleDuPnj<T>`).
-Relu le 2026-12-22 (fourche chez Reed Feed, support à foin retiré) ; 2026-12-21 (la ligne d'aide « Clic… · [E] ou Échap : fermer » des panneaux de magasin et de vente est cachée par `MenuPnj.Awake` et n'est plus créée par `ConstructeurMagasin` : règle « aucun texte d'aide ») ; 2026-12-10 (remorque à bétail à 1 000 €) ; 2026-12-07 (parc de vente des bêtes au sud de la ville, refait proprement puis avec le pack de routes ; le foin de Reed va au stock du PC ; scène d'essai de la vente des bêtes) ; 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
+Relu le 2026-12-29 (le parc de vente remplacé par l'abattoir ; le troc de l'essai) ; 2026-12-22 (fourche chez Reed Feed, support à foin retiré) ; 2026-12-21 (la ligne d'aide « Clic… · [E] ou Échap : fermer » des panneaux de magasin et de vente est cachée par `MenuPnj.Awake` et n'est plus créée par `ConstructeurMagasin` : règle « aucun texte d'aide ») ; 2026-12-10 (remorque à bétail à 1 000 €) ; 2026-12-07 (parc de vente des bêtes au sud de la ville, refait proprement puis avec le pack de routes ; le foin de Reed va au stock du PC ; scène d'essai de la vente des bêtes) ; 2026-12-02 (audit : la grange achetée est un `BatimentAchete`) ; 2026-11-29 (vendeur de pâturages, foin chez Reed, commerçants devant leur bâtiment) ; avant : 2026-10-19 (poule au marché aux bêtes).
 
 **Carte principale (2026-11-29, codé, compile, pas vu en jeu)** :
 - **Vendeur de pâturages** (`VentePaturages`, prefab `PnjVendeurPaturages`, outil « Poser le vendeur de pâturages ici ») : les 4 niveaux
@@ -71,6 +71,8 @@ pose le prefab `PnjBoucher` derrière le comptoir si la boutique a une `PlaceCom
 cette migration (elle reposerait un boucher en ville).
 
 ## L'interface des commerces : MenuCommerce (2026-11-11) — codée, pas vue en jeu
+
+**Troc (2026-12-29, essai « Le ranch qui grandit », `RanchQuiGrandit.md`)** : un produit peut avoir un prix en mots (`prixTexte` : « 3 bottes »), son bouton (`verbe`) et sa question. Exemples : `MenuVoisin`, `AcheteurOeufs`.
 
 Benjamin : « pour le marchand de matériel, s'inspirer des autres interfaces, avec des catégories sur la gauche en colonne » (3 colonnes).
 `Scripts/UI/MenuCommerce.cs` (MenuFlottant, même style que `MenuBoucher` : cadre papier, en-tête « MAGASIN » + nom du magasin et
@@ -332,6 +334,9 @@ compteurs), puis `MenuBoucher.OuvrirEssai` ; celles qui restent sont retirées �
 
 
 ## Le parc de vente des bêtes, au sud de la ville (2026-12-07)
+
+**Plus utilisé depuis le 2026-12-29** : le grand abattoir l'a remplacé, puis est parti à l'ancienne ferme du père (`Abattoir.md`). La boucherie, son boucher et l'ancien vendeur sont éteints,
+pas supprimés (« Parc de vente (ancien : boucherie et bureau) »). Ce qui suit décrit l'ancien parc.
 
 Benjamin : « pour poser l'enclos, mettre les bêtes, il n'y a pas beaucoup de place ; il faut un terrain où il y a de la place, et qu'on
 puisse se garer ; là c'est en pleine rue ». Choisi : le pré au sud de Beckwood, à l'est de la route du pont, entre la route du tour de

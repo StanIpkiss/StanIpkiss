@@ -83,8 +83,20 @@ namespace Ranch
 
         Quaternion Inclinaison => Quaternion.AngleAxis(-tangageLisse - chocTangage, Vector3.right) * Quaternion.AngleAxis(roulisLisse + chocRoulis, Vector3.forward);
 
-        void LateUpdate()
+        // La pente seule, sans la bascule d'un choc.
+        Quaternion Pente => Quaternion.AngleAxis(-tangageLisse, Vector3.right) * Quaternion.AngleAxis(roulisLisse, Vector3.forward);
+        // La même, dans le monde : le regard du conducteur la suit (Vehicule).
+        public Quaternion PenteMonde => transform.rotation * Pente * Quaternion.Inverse(transform.rotation);
+
+        int imagePosee = -1;
+
+        void LateUpdate() => Poser();
+
+        // Une fois par image. Le véhicule du joueur l'appelle plus tôt : la carrosserie prend sa pente AVANT qu'on y place la caméra.
+        public void Poser()
         {
+            if (imagePosee == Time.frameCount) return;
+            imagePosee = Time.frameCount;
             if (!modele || roues == null) return;
             if (secoue) { Osciller(); stable = false; }
             // Garé : le véhicule n'a pas bougé et le lissage a fini de converger → la pose est déjà la bonne, on ne la refait pas
@@ -148,6 +160,15 @@ namespace Ranch
             var inclinaison = Inclinaison;
             Vector3 corrige = positionBase + inclinaison * (local - positionBase) + Vector3.up * decalage;
             return transform.TransformPoint(corrige);
+        }
+
+        // Les yeux du conducteur, « hauteur » m au-dessus de sa place : ils restent au même endroit de la cabine quelle que soit la pente.
+        // La bascule d'un choc ne les emporte pas : sa tête a son propre mouvement (CabineSecouee).
+        public Vector3 CorrigerYeux(Vector3 placeMonde, float hauteur)
+        {
+            if (!modele) return placeMonde + Vector3.up * hauteur;
+            Vector3 place = transform.InverseTransformPoint(placeMonde) - positionBase, yeux = place + Vector3.up * hauteur;
+            return transform.TransformPoint(positionBase + Pente * yeux + (Inclinaison * place - Pente * place) + Vector3.up * decalage);
         }
 
         // Le sol sous ce point (le plus haut sous lui, sauf le véhicule lui-même et ce qu'il transporte).

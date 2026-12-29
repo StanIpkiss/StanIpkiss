@@ -14,11 +14,18 @@ namespace Ranch
 
         Transform tete, racine, cameraJoueur;
         float finA = -1f;
+        bool calme;
 
         public static IconeAppel Montrer(Transform racine) => Creer(racine, IconesBoucher.Telephone(), Rouge, 0.72f);
 
         // Une autre image sur un fond de couleur, jusqu'à ce qu'on la détruise (2026-12-11 : le boucher bloqué faute d'argent, DEC-004).
-        public static IconeAppel Montrer(Transform racine, Sprite image, Color fond) => Creer(racine, image, fond, 0.66f);
+        // calme : elle ne bat pas (2026-12-29, un homme du ranch qui n'a rien à faire).
+        public static IconeAppel Montrer(Transform racine, Sprite image, Color fond, bool calme = false)
+        {
+            var icone = Creer(racine, image, fond, 0.66f);
+            icone.calme = calme;
+            return icone;
+        }
 
         public static IconeAppel Alerte(Transform racine, float duree)
         {
@@ -79,7 +86,7 @@ namespace Ranch
                 distance = Vector3.Distance(cameraJoueur.position, transform.position);
             }
             // il bat comme une sonnerie ; plus grand de loin
-            float battement = 1f + 0.12f * Mathf.Max(0f, Mathf.Sin(Time.time * 14f)) * (Mathf.Repeat(Time.time, 1.2f) < 0.6f ? 1f : 0f);
+            float battement = calme ? 1f : 1f + 0.12f * Mathf.Max(0f, Mathf.Sin(Time.time * 14f)) * (Mathf.Repeat(Time.time, 1.2f) < 0.6f ? 1f : 0f);
             transform.localScale = Vector3.one * Taille * Mathf.Clamp(distance / 8f, 1f, 4f) * battement;
         }
     }

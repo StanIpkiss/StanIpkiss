@@ -49,6 +49,12 @@ namespace Ranch
                 foreach (var e in Employe.Tous)
                 {
                     if (!e || !e.Recrute) continue;
+                    // (l'essai du ranch dans la forêt) le morceau qu'il coupe, le chantier qu'il monte
+                    if (e.Travail)
+                    {
+                        if (!parChose.TryGetValue(e.Travail, out var bande)) parChose[e.Travail] = bande = new List<Employe>();
+                        bande.Add(e);
+                    }
                     foreach (var t in e.Taches)
                     {
                         if (!t.Lieu) continue;
@@ -114,6 +120,7 @@ namespace Ranch
         // Le haut de la chose (un enclos : un peu au-dessus de son milieu).
         Vector3 Haut(Component c)
         {
+            if (c is TravailRanch travail) return travail.PointVisages;
             if (TacheEmploye.EstZone(c)) return c.transform.position + Vector3.up * 2f;
             if (!boites.TryGetValue(c, out var b)) boites[c] = b = Abreuvoir.BoiteDesMeshes(c.transform);
             return c.transform.TransformPoint(b.center.x, b.max.y, b.center.z);

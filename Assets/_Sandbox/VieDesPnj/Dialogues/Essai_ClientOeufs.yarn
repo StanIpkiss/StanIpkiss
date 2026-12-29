@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_ClientOeufs.asset ».
+title: Essai_ClientOeufs
+---
+<<oublier_cartes>>
+<<jump Essai_ClientOeufs__normal>>
+===
+title: Essai_ClientOeufs__normal
+---
+<<jump Essai_ClientOeufs_c6>>
+===
+title: Essai_ClientOeufs_c3
+---
+<<retenir_carte "Essai_ClientOeufs_c3">>
+Casey Webb: Des œufs frais ? Je t'en prends tous les jours. #qui:10ebfe543581
+-> Regarde mes œufs.
+    <<jump Essai_ClientOeufs_c5>>
+-> Au revoir.
+    <<jump Essai_ClientOeufs_c4>>
+===
+title: Essai_ClientOeufs_c4
+---
+<<stop>>
+===
+title: Essai_ClientOeufs_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_ClientOeufs_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_ClientOeufs_c7>>
+<<else>>
+    <<jump Essai_ClientOeufs_c3>>
+<<endif>>
+===
+title: Essai_ClientOeufs_c7
+---
+<<retenir_carte "Essai_ClientOeufs_c7">>
+Casey Webb: Tu m'as apporté des œufs ? #qui:10ebfe543581
+-> Regarde mes œufs.
+    <<jump Essai_ClientOeufs_c9>>
+-> Au revoir.
+    <<jump Essai_ClientOeufs_c8>>
+===
+title: Essai_ClientOeufs_c8
+---
+<<stop>>
+===
+title: Essai_ClientOeufs_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_ClientOeufs__fin
+---
+<<stop>>
+===

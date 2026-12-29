@@ -23,6 +23,10 @@ namespace Ranch
             axeZ = new Vector2(s, c);
         }
 
+        EmpriseOrientee(Vector2 centre, Vector2 demi, Vector2 axeX, Vector2 axeZ) { this.centre = centre; this.demi = demi; this.axeX = axeX; this.axeZ = axeZ; }
+        // La même, plus large de « marge » mètres de chaque côté.
+        public EmpriseOrientee Agrandie(float marge) => new EmpriseOrientee(centre, demi + Vector2.one * marge, axeX, axeZ);
+
         public float Surface => 4f * demi.x * demi.y;
 
         public Vector2 Coin(int i)

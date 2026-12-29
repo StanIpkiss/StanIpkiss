@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 948b3a78d7b322f44968e6891a2fb0e6, type: 3}
+  m_Name: Chalet
+  m_EditorClassIdentifier: 
+  titre: Chalet
+  nom: le chalet
+  description: '4 lits : une grande maison pour tes hommes'
+  image: {fileID: 21300000, guid: 65260c3132f8e744da8a5dea5b454b46, type: 3}
+  modele: {fileID: 6403539431730703764, guid: 0046f28b3b85cbc41a156af4c92ab919, type: 3}
+  troncs: 20
+  coups: 180
+  hommesMax: 6
+  lits: 4
+  poules: 0
+  demiTour: 0

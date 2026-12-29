@@ -252,7 +252,8 @@ namespace Ranch
         protected float FacteurPalier => reglages ? reglages.PrixAuPalier(1f) : 1f;
 
         // `palier` : la colonne choisie dans le menu ; la commande (CommandesBetes.PalierCommande) : la bête compte pour elle.
-        public void Vendre(Bovin bete, int prixChoisi = -1, Boucher.Palier palier = null)
+        // `elleReste` : payée, mais encore là (à l'abattoir, l'employé la fait entrer à pied : AbattoirDirect).
+        public void Vendre(Bovin bete, int prixChoisi = -1, Boucher.Palier palier = null, bool elleReste = false)
         {
             if (!bete || RefusPour(bete) != null) return;
             int prix = prixChoisi >= 0 ? prixChoisi : Prix(bete);
@@ -264,7 +265,7 @@ namespace Ranch
             // Pour le suivi de playtest : « Vente de vache », « Vente de taureau », « Vente de veau femelle »…
             string nature = bete.EstAdulte ? Genre(bete) : $"veau {(bete.SexeBete == Bovin.Sexe.Taureau ? "mâle" : "femelle")}";
             PlaytestTracker.NoterGain(prix, "Vente de " + nature);
-            Destroy(bete.gameObject);
+            if (!elleReste) Destroy(bete.gameObject);
         }
     }
 }

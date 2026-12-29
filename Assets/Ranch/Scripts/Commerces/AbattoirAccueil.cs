@@ -43,6 +43,7 @@ namespace Ranch
         // légère ne perd pas sa place pour une lourde que l'autre prendrait aussi).
         public HashSet<Bovin> Repartir(List<Bovin> betes)
         {
+            if (Direct) return RefuserLesLegeres(betes);
             var refusees = new HashSet<Bovin>();
             foreach (var b in betes) b.Pour = null;
             foreach (var b in betes.OrderBy(b => QuiLaPrend(b).Count).ToList())
@@ -88,15 +89,19 @@ namespace Ranch
                 if (!arrive) comptees.Remove(b);
                 // (comptée quand elle PASSE la barrière, pas une fois à sa place : 2026-12-23, Benjamin : « il les note quand elles sont au milieu de l'enclos »)
                 if (!dedans && !(b.VaDansEnclos == enclos && enclos.Distance(b.transform.position) < AvantLaBarriere)) continue;
-                if (!b.Pour)
+                if (Direct) { if (!CompterDirect(b)) continue; }
+                else
                 {
-                    var preneurs = QuiLaPrend(b);
-                    if (preneurs.Count == 0) continue;
-                    Donner(b, preneurs[0]);
+                    if (!b.Pour)
+                    {
+                        var preneurs = QuiLaPrend(b);
+                        if (preneurs.Count == 0) continue;
+                        Donner(b, preneurs[0]);
+                    }
+                    if (!comptees.Add(b)) continue;
+                    aAnnoncer.TryGetValue(b.Pour, out int n);
+                    aAnnoncer[b.Pour] = n + 1;
                 }
-                if (!comptees.Add(b)) continue;
-                aAnnoncer.TryGetValue(b.Pour, out int n);
-                aAnnoncer[b.Pour] = n + 1;
                 derniereComptee = Time.time;
                 if (planchette) planchette.Compter();
             }
@@ -115,6 +120,7 @@ namespace Ranch
         // comprises dans la commande ») : combien, et pourquoi si c'est pareil pour toutes. Déjà traduite ; pas de « : » (Yarn).
         string Avertissement()
         {
+            if (Direct) return AvertissementDirect();
             int n = Mathf.Max(1, aRefuser.Count);
             bool pareil = aRefuser.Values.Distinct().Count() < 2;
             string s = n > 1 ? string.Format(Langue.T("Fais attention, tu avais {0} bêtes qui n'étaient pas dans la commande."), n)
@@ -161,13 +167,13 @@ namespace Ranch
         // première bête qui descend jusqu'à son bilan, que lui seul commence.
         DialoguePnj sonDialogue;
         bool vaParler;   // (il est devant le joueur, il va lui parler)
-        bool Compte => aAnnoncer.Count > 0 || aDire != NegociationCommercant.Refus.Aucun || !ToutesEntrees;
+        bool Compte => aAnnoncer.Count > 0 || aPayer.Count > 0 || aDire != NegociationCommercant.Refus.Aucun || !ToutesEntrees;
 
         // Il vient dire son compte, et ce qu'il a refusé. Vrai : il y va. Le joueur au volant, à cheval : il attend (et fait entrer les bêtes en attendant) ;
         // sur la rampe, près du bouton : il lui parle d'à côté ; parti : il laisse tomber, les missions sont cochées.
         bool FaireLeBilan()
         {
-            if (aAnnoncer.Count == 0 && aDire == NegociationCommercant.Refus.Aucun) return false;
+            if (aAnnoncer.Count == 0 && aPayer.Count == 0 && aDire == NegociationCommercant.Refus.Aucun) return false;
             if (!ToutesEntrees || !Joueur.Actuel) return false;
             // (le joueur est au volant, dans un menu : il l'attend un peu avant d'aller faire entrer les bêtes, sinon son bilan vient 45 s trop tard)
             bool patiente = Time.time < derniereComptee + 8f;
@@ -175,7 +181,7 @@ namespace Ranch
             Vector3 lui = Joueur.Actuel.transform.position;
             if ((lui - receptionniste.position).sqrMagnitude > 40f * 40f)
             {
-                aAnnoncer.Clear();
+                aAnnoncer.Clear();   // (pas aPayer : il les payera à son retour)
                 aDire = NegociationCommercant.Refus.Aucun;
                 return false;
             }
@@ -196,6 +202,11 @@ namespace Ranch
         {
             recoit = true;
             bool dit = true;
+            if (aPayer.Count > 0)
+            {
+                yield return PayerDirect();
+                dit = aParle;
+            }
             if (aAnnoncer.Count > 0)
             {
                 DernierBilan = Bilan();
@@ -238,7 +249,7 @@ namespace Ranch
             }
             if (!dit) prochainEssai = Time.time + 3f;
             // (des bêtes à faire entrer : il enchaîne, sans repasser par son poste)
-            if (aRentrer.Count == 0) yield return MainPnj.Aller(receptionniste, faceReception, posteReception);
+            if (aRentrer.Count == 0 && payees.Count == 0) yield return MainPnj.Aller(receptionniste, faceReception, posteReception);
             recoit = false;
         }
 

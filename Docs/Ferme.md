@@ -6,7 +6,13 @@ Prefabs : `Prefabs/Ferme/` : MaisonRanch (PC, armoire, lit ; niveau 1 et bac à 
 (plus grande, avec porche ; carte principale), Grange, Source, Lit, ChaiseABascule ; et les maquettes des clans (GrandeMaison,
 GrandeMaisonHill, EcurieHill, ArenaRodeoHill, PoulaillerHill, PaturageHill, MaisonReed, GrangeDelavee, GrangeRouge,
 Eolienne, VillaFox, PortailFox, ArcheHill, ArcheReed : sans script de jeu).
-Relu le 2026-12-22 (navigation dans la vue, touches à l'écran ; pose contre une clôture) ; 2026-12-08 (PC : onglets Ranch / Salariés, stock en colonne, menu d'un élément cliqué : Déplacer / Ranger / Vendre ; le joueur emmené par une maison déplacée est reposé et dégagé ; la caméra du PC suit l'écran) ; 2026-12-07 (le foin acheté attend au stock du PC) ; 2026-12-02 (audit : bâtiments achetés en une table, `BatimentAchete` ; carrière en séance pas rangeable ; maison livrée avec un terrain des Fox) ; 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
+Relu le 2026-12-29 (le ranch unique vu au PC) ; 2026-12-22 (navigation dans la vue, touches à l'écran ; pose contre une clôture) ; 2026-12-08 (PC : onglets Ranch / Salariés, stock en colonne, menu d'un élément cliqué : Déplacer / Ranger / Vendre ; le joueur emmené par une maison déplacée est reposé et dégagé ; la caméra du PC suit l'écran) ; 2026-12-07 (le foin acheté attend au stock du PC) ; 2026-12-02 (audit : bâtiments achetés en une table, `BatimentAchete` ; carrière en séance pas rangeable ; maison livrée avec un terrain des Fox) ; 2026-11-24 (toits transparents) ; 2026-11-22 (PC refait en appli plein écran + vue iso, d'après la maquette validée « PC du ranch ») ; avant : 2026-11-12.
+
+**Essai du ranch dans la forêt (2026-12-29, `RanchForet.md`)** : là, la colonne « Stock » devient « Construire », et un morceau de forêt ou un chantier a son menu (`PosteForet`, `EcranConstruire`). Ailleurs, le PC ne change pas.
+**Essai « Le ranch qui grandit » (`RanchQuiGrandit.md`)** : une construction coûte des dollars et des troncs, le foin se lit dans la réserve, et la paie du jour est là.
+
+**Le ranch unique (2026-12-29, `Generateurs.md`)** : une propriété trop grande pour la vue (plus de 105 m) s'ouvre autour du PC, sur 70 m (`vueDepartMax`).
+**Les sapins gênent** : on ne pose rien là où un arbre en série a son pied (`ForetDesCollines.ArbreDans`).
 
 ## PosteDeGestion : le PC du bureau (`[DefaultExecutionOrder(10)]`) — refait le 2026-11-22
 

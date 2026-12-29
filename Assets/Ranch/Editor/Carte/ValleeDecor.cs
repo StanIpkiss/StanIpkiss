@@ -148,7 +148,7 @@ namespace Ranch.Editeur
                 Cloturer(axe, new[] { porte });
             }
             foreach (var (_, x, y, l, p) in GrandsTerrainsOuest) Rectangle(x, y, l, p, new Vector2(x + l / 2f, y + p));
-            Rectangle(RanchX, RanchY, RanchLargeur, RanchProfondeur, new Vector2(RanchX + RanchLargeur / 2f, RanchY));
+            // (le Grand ranch du sud est LE ranch du joueur depuis le 2026-12-29 : sa clôture est la blanche, RanchDuJoueur)
             // Les petits terrains à vendre de toute la carte : l'entrée est à leur pancarte.
             foreach (var lieu in TerrainsAVendreCarte)
             {

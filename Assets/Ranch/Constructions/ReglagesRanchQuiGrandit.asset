@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38e9232dddd97ca4a96073b9c2330299, type: 3}
+  m_Name: ReglagesRanchQuiGrandit
+  m_EditorClassIdentifier: 
+  coupsGrandSapin: 20
+  coupsPetitSapin: 10
+  dureeCoup: 1.3
+  dureeChute: 1.5
+  cordeAPied: 3.5
+  cordeACheval: 5.5
+  vitesseAPied: 0.6
+  distanceDuTas: 3
+  litsDeDepart: 1
+  oeufsParRepas: 3
+  oeufsDeDepart: 6
+  delaiArrivee: 8
+  hommesMax: 8
+  delaiSigneFaim: 4
+  delaiSigneLibre: 12
+  foretAuVoisin: 1
+  hommesRecrutes: 1
+  hommesPayes: 1
+  bottesParMorceau: 02000000030000000400000005000000060000000700000008000000
+  poidsBotte: 240
+  cordeDesHommes: 2.2
+  coupsParTouffe: 2
+  coupsDeJohn: 3
+  constructions:
+  - {fileID: 11400000, guid: 0b6774321e429bb48bc3d04e2592b93f, type: 2}
+  - {fileID: 11400000, guid: db5e5312517a748428ce8ec73ca64de0, type: 2}
+  - {fileID: 11400000, guid: a855115a7705f3f469f5b6493d40d181, type: 2}
+  - {fileID: 11400000, guid: 7645b0f64e07f694faedd32b3e949aaf, type: 2}
+  - {fileID: 11400000, guid: 10e9af985ac9a5f479481735f9653a75, type: 2}

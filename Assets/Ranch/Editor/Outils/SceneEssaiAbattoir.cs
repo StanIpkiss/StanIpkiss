@@ -21,14 +21,9 @@ namespace Ranch.Editeur
             PnjEssai("AbattoirLivreur", "Livreur de l'abattoir", new[] { ("On livre les commerçants du coin.", new[] { "D'accord." }) }),
         };
 
-        // Rend son enclos. « rayonSupermarche » null : pas de supermarché (la boucle complète, SceneEssaiBoucle.cs).
-        static Transform ConstruireAbattoir(Materiaux m, ReglagesRanch reglages, UnityEngine.SceneManagement.Scene scene, EssaiNegociation essai, VitrineBoucherie vitrineSam, VitrineBoucherie rayonSupermarche)
+        // La porte de service dans le mur de gauche du local, et la chambre froide derrière une cloison (aussi à l'abattoir de la carte : AbattoirCarte).
+        static void PorteDeServiceAbattoir(Transform batiment, float l, float p)
         {
-            float l = LocalAbattoir.x, p = LocalAbattoir.y;
-            Bloc(PrimitiveType.Cube, "Trottoir", null, new Vector3(XAbattoir, 0.06f, 18.5f), new Vector3(l + 4f, 0.12f, 5f), MateriauExistant("TrottoirEssai", new Color(0.62f, 0.6f, 0.56f)));
-            var batiment = ConstruireLocalBoucherie(m, new Vector3(XAbattoir, 0f, FacadeAbattoir), out _, out _, "Abattoir", l, p);
-
-            // la porte de service dans le mur de l'ouest, et la chambre froide derrière une cloison
             const float Bas = 5f, Haut = 7.2f, H = 4.2f, HautPorte = 2.6f, E = 0.25f;
             var ancien = batiment.Find("Mur gauche");
             var mur = ancien.GetComponent<Renderer>().sharedMaterial;
@@ -37,6 +32,16 @@ namespace Ranch.Editeur
             Bloc(PrimitiveType.Cube, "Mur gauche (derrière)", batiment, new Vector3(-l / 2f, H / 2f, (Haut + p) / 2f), new Vector3(E, H, p - Haut), mur);
             Bloc(PrimitiveType.Cube, "Au-dessus de la porte de service", batiment, new Vector3(-l / 2f, (H + HautPorte) / 2f, (Bas + Haut) / 2f), new Vector3(E, H - HautPorte, Haut - Bas), mur);
             Bloc(PrimitiveType.Cube, "Cloison de la chambre froide", batiment, new Vector3(-4.6f, H / 2f, p / 2f), new Vector3(0.15f, H, p), MateriauExistant("EtalBlanc", new Color(0.88f, 0.88f, 0.86f)));
+        }
+
+        // Rend son enclos. « rayonSupermarche » null : pas de supermarché (la boucle complète, SceneEssaiBoucle.cs).
+        static Transform ConstruireAbattoir(Materiaux m, ReglagesRanch reglages, UnityEngine.SceneManagement.Scene scene, EssaiNegociation essai, VitrineBoucherie vitrineSam, VitrineBoucherie rayonSupermarche)
+        {
+            float l = LocalAbattoir.x, p = LocalAbattoir.y;
+            Bloc(PrimitiveType.Cube, "Trottoir", null, new Vector3(XAbattoir, 0.06f, 18.5f), new Vector3(l + 4f, 0.12f, 5f), MateriauExistant("TrottoirEssai", new Color(0.62f, 0.6f, 0.56f)));
+            var batiment = ConstruireLocalBoucherie(m, new Vector3(XAbattoir, 0f, FacadeAbattoir), out _, out _, "Abattoir", l, p);
+
+            PorteDeServiceAbattoir(batiment, l, p);
             var froid = PileDeCaisses("Chambre froide (caisses prêtes)", batiment, new Vector3(-6.3f, 0.12f, 0.7f), Quaternion.identity, 4);
 
             var enclos = PoserEnclosVente("Enclos de l'abattoir", new Vector3(XAbattoir + l / 2f + 3f + EnclosAbattoir.x / 2f, 0f, 25f), EnclosAbattoir, 36);

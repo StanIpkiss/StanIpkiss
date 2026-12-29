@@ -110,7 +110,8 @@ namespace Ranch
             get
             {
                 if (!mains) mains = GetComponent<Mains>();
-                return mains && mains.Porte ? mains.Porte.FacteurVitesse : 1f;
+                if (mains && mains.Porte) return mains.Porte.FacteurVitesse;
+                return mains ? TroncRanch.Frein(mains) : 1f;   // (un tronc au bout du lasso, à pied)
             }
         }
         float vitesseVerticale;
@@ -358,8 +359,19 @@ namespace Ranch
             hausseVisee = Mathf.MoveTowards(hausseVisee, redresse ? HausseVisee : 0f, dt * 1.1f);
             Vector3 porte = transform.InverseTransformDirection(DecalagePorte + Corde.Decalage);
             cameraJoueur.localPosition = new Vector3(cameraCote + cote + porte.x, cameraDebout - (hauteurDebout - hauteur) + Mathf.Min(hausseVisee, hauteurDebout - hauteur) + haut + tassement + porte.y, cameraFond + porte.z);
-            cameraJoueur.localRotation = Quaternion.Euler(inclinaisonCamera + TangagePorte + SecousseCamera.x + Corde.Secousse.x, 0f,
+            regardDroit = Quaternion.Euler(inclinaisonCamera + TangagePorte + SecousseCamera.x + Corde.Secousse.x, 0f,
                 penche + roulis + RoulisPorte + SecousseCamera.y + Corde.Choc * 1.2f + Corde.Secousse.y);
+            cameraJoueur.localRotation = regardDroit;
+        }
+
+        // Le regard sans la pente du véhicule.
+        Quaternion regardDroit = Quaternion.identity;
+
+        // Au volant : le regard penche avec la cabine (Vehicule, après AnimerCamera). Rien quand un mini-jeu ou un menu tient la caméra.
+        public void PencherRegard(Quaternion penteMonde)
+        {
+            if (RegardBloque || cameraJoueur.parent != transform) return;
+            cameraJoueur.localRotation = Quaternion.Inverse(transform.rotation) * penteMonde * transform.rotation * regardDroit;
         }
 
         // Après une cinématique qui a tenu la caméra : le corps prend le cap de la caméra, le regard son inclinaison,

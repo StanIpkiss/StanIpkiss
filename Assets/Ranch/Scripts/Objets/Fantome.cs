@@ -23,12 +23,18 @@ namespace Ranch
             if (racine) racine.SetActive(false);
         }
 
-        // Une copie de chaque forme visible de l'objet, placée comme dans l'objet (même s'il est caché, au stock).
         void Construire(GameObject source)
         {
             if (racine) Object.Destroy(racine);
             modele = source;
-            racine = new GameObject("Apercu");
+            racine = Copier(source, null);
+        }
+
+        // Une copie de chaque forme visible de l'objet, placée comme dans l'objet (même s'il est caché, au stock). « pieces » : la liste des copies
+        // (null : inutile ; Chantier les montre une à une).
+        public static GameObject Copier(GameObject source, System.Collections.Generic.List<MeshRenderer> pieces)
+        {
+            var racine = new GameObject("Apercu");
             var origine = source.transform;
             // À l'échelle de l'objet (un grand coffre est agrandi : l'aperçu doit avoir la taille de ce qu'on posera).
             racine.transform.localScale = origine.lossyScale;
@@ -57,7 +63,9 @@ namespace Ranch
                 var copie = piece.AddComponent<MeshRenderer>();
                 copie.sharedMaterials = rendu.sharedMaterials;
                 copie.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                pieces?.Add(copie);
             }
+            return racine;
         }
 
         // Visible dans l'objet : aucun parent caché entre lui et la racine (la racine peut l'être, au stock).

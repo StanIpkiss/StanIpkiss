@@ -1,0 +1,59 @@
+// FICHIER ÉCRIT PAR L'ÉDITEUR DE DIALOGUES (Ranch > Dialogues) : ne pas le modifier à la main,
+// il est réécrit à chaque changement de « Assets/_Sandbox/VieDesPnj/Dialogues/Graphes/Essai_Voisin.asset ».
+title: Essai_Voisin
+---
+<<oublier_cartes>>
+<<jump Essai_Voisin__normal>>
+===
+title: Essai_Voisin__normal
+---
+<<jump Essai_Voisin_c6>>
+===
+title: Essai_Voisin_c3
+---
+<<retenir_carte "Essai_Voisin_c3">>
+Hollis Boyd: Les Hill ont coupé l'eau. Plus rien ne pousse chez moi. Donne-moi du foin, mes gars t'ouvrent la forêt. #qui:c117bd885da5
+-> Voyons ça.
+    <<jump Essai_Voisin_c5>>
+-> Plus tard.
+    <<jump Essai_Voisin_c4>>
+===
+title: Essai_Voisin_c4
+---
+<<stop>>
+===
+title: Essai_Voisin_c5
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_Voisin_c6
+---
+<<if connait_nom()>>
+    <<jump Essai_Voisin_c7>>
+<<else>>
+    <<jump Essai_Voisin_c3>>
+<<endif>>
+===
+title: Essai_Voisin_c7
+---
+<<retenir_carte "Essai_Voisin_c7">>
+Hollis Boyd: Alors, tu m'apportes du foin ? #qui:c117bd885da5
+-> Voyons ça.
+    <<jump Essai_Voisin_c9>>
+-> Plus tard.
+    <<jump Essai_Voisin_c8>>
+===
+title: Essai_Voisin_c8
+---
+<<stop>>
+===
+title: Essai_Voisin_c9
+---
+<<boutique>>
+<<stop>>
+===
+title: Essai_Voisin__fin
+---
+<<stop>>
+===

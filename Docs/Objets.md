@@ -3,7 +3,11 @@
 Dossier : `Assets/Ranch/Scripts/Objets/` (`ObjetAPoser` (+ `TypeObjet`, `IObjetInventaire`), `ObjetTenu`, `PriseEnMain`, `Panier`,
 `SacGraines`, `Cigarette`, `Lasso`, `CordeSimulee`, `ICibleLasso`, `Selle`, `Brosse`, `Licol`, `Longe`, `TuyauArrosage`, `PoseObjets`, `Fantome`).
 Prefabs : `Prefabs/Objets/` (Seau, Bonbonne, Brouette, Panier, SacGraines5kg/10kg/20kg, Cigarette, Lasso, Brosse, Licol, Longe, TuyauArrosage).
-Relu le 2026-12-23 (la mauvaise bête : au lasso et dans l'enclos, plus dans la remorque ; le reste relu le 2026-11-12).
+Relu le 2026-12-29 (lasso sur un tronc, faux et marteau de l'essai) ; 2026-12-23 (la mauvaise bête : au lasso et dans l'enclos, plus dans la remorque ; le reste relu le 2026-11-12).
+
+**Lasso (2026-12-29)** : il prend aussi un tronc (`TroncRanch`, essai du ranch dans la forêt). Une cible peut dire où la boucle se serre : `IAttacheLasso`.
+
+**Faux et marteau (2026-12-29, `OutilDuJoueur`, essai « Le ranch qui grandit »)** : clic gauche tenu, John fauche le champ devant lui ou monte le chantier. Prefabs `FauxDeJohn`, `MarteauDeJohn` ; pas vus en jeu.
 
 ## Les types
 

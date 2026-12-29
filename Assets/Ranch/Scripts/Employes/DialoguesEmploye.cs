@@ -11,7 +11,8 @@ namespace Ranch
         static Employe EnCours => PontYarn.PnjObjetEnCours ? PontYarn.PnjObjetEnCours.GetComponentInParent<Employe>() : null;
 
         [YarnFunction("peut_embaucher"), ConditionDialogue("On peut l'embaucher (il cherche du travail, pas embauché, pas de refus aujourd'hui)", Categorie = "L'embauche")]
-        public static bool PeutEmbaucher() => EnCours && !EnCours.Recrute && !EnCours.RefuseAujourdhui && RecrutementPnj.Recrutable(EnCours);
+        public static bool PeutEmbaucher() => EnCours && !EnCours.Recrute && !EnCours.RefuseAujourdhui && RecrutementPnj.Recrutable(EnCours)
+            && (!ForetRanch.Actuelle || ForetRanch.Actuelle.LitLibre);   // (« Le ranch qui grandit » : pas de lit pour lui, pas d'embauche)
 
         // ───── Le salaire et la négociation (2026-11-23, Benjamin : le prix dépend du statut social du joueur ; il peut négocier ; trop
         // peu, le PNJ refuse et on ne peut plus lui demander de la journée) ─────
