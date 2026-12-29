@@ -210,7 +210,7 @@ namespace Ranch
         {
             if (!mission || Time.deltaTime <= 0f) return;
             bool enRoute = mission.EnCours == LivraisonProtegee.Moment.Route;
-            if (!enRoute && mission.EnCours != LivraisonProtegee.Moment.Gagnee && !(etape == Etape.Attend && mission.AvecSesHommes) && !((etape == Etape.Accompagne || etape == Etape.AuRanch || etape == Etape.Roule || etape == Etape.Garde) && mission.EnCours == LivraisonProtegee.Moment.Ranch)) { Pilote.Donner(PiloteTraqueHill.Consigne.Arret); return; }
+            if (!enRoute && mission.EnCours != LivraisonProtegee.Moment.Gagnee && !(etape == Etape.Attend && mission.AvecSesHommes) && !((etape == Etape.Accompagne || etape == Etape.AuRanch || etape == Etape.Roule || etape == Etape.Garde || etape == Etape.Descendus) && mission.EnCours == LivraisonProtegee.Moment.Ranch)) { Pilote.Donner(PiloteTraqueHill.Consigne.Arret); return; }
             foreach (var h in hommes) if (!h.AuSol && h.EnBagarre) CombattantPnj.De(h.transform).Cesser("il a une arme");
             NoterSaPlace(enRoute);
             SeConnaitre();

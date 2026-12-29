@@ -899,6 +899,7 @@ namespace Ranch
                 if (renvoye()) yield break;
                 Regarder(ratelier.transform.TransformPoint(forme.center));
                 yield return Attendre(0.4f, renvoye);
+                if (renvoye() || !brouette) yield break;   // (parti en livraison à cet instant : la brouette n'est plus à lui)
                 var charge = brouette.Contenu;
                 charge.Retirer(ratelier.Deposer(charge.nourriture, charge.quantite, charge.age));
                 yield return Attendre(0.4f, renvoye);
@@ -1038,7 +1039,7 @@ namespace Ranch
             Regarder(ou.transform.position);
             ou.Ouvert = true;
             yield return Attendre(0.5f, () => false);
-            if (SeauDans(ou, out var seau))
+            if (!EnLivraison && SeauDans(ou, out var seau))
             {
                 int pris = ou.CaseDe(seau);
                 ou.Remplacer(pris, null);
@@ -1395,7 +1396,7 @@ namespace Ranch
                 armoire.Ouvert = true;
                 yield return Attendre(0.5f, () => false);
                 int place = armoire.CaseDe(nouveau);
-                if (place >= 0)
+                if (place >= 0 && !EnLivraison)
                 {
                     armoire.Remplacer(place, null);
                     armoire.Reserver(place, nouveau, this);   // (sa case lui reste gardée)
@@ -1419,6 +1420,7 @@ namespace Ranch
             versBac = versBac.sqrMagnitude > 0.0001f ? versBac.normalized : transform.forward;
             Vector3 dessus = new Vector3(transform.position.x, mangeoire.HauteurSurface + 0.35f, transform.position.z) + versBac * 0.5f;
             yield return BougerObjet(sac.transform, dessus, Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(Vector3.up, versBac, 0.8f)), 0.45f);
+            if (Empeche() || !sac) yield break;
             var graines = sac.Graines;
             while (!Empeche() && sac && !sac.Vide && mangeoire.Accepte(graines) && !mangeoire.Pleine(graines))
             {
@@ -1495,7 +1497,7 @@ namespace Ranch
                 coffre.Ouvert = true;
                 yield return Attendre(0.5f, () => false);
                 int place = coffre.CaseDe(vide);
-                if (place >= 0)
+                if (place >= 0 && !EnLivraison)
                 {
                     coffre.Remplacer(place, null);
                     coffre.Reserver(place, vide, this);   // (sa case lui reste gardée)

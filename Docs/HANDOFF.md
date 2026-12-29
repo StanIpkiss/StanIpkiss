@@ -1,61 +1,63 @@
-# Passation — 2026-12-28 (livraison à protéger, salariés en livraison, style des interfaces)
+# Passation — 2026-12-29 (livraison à protéger validée, gardes à pied, K.O. = vente à renégocier)
 
-Dernier commit : 8d3d08b « Livraison à protéger validée… » (2026-12-27). Pas encore commité : tout le travail du 2026-12-28, et les règles de `CLAUDE.md`.
-Pas de nous, laissé de côté : icônes Brouette, maison et source, réglage Yarn, `CartePrincipale.unity`, `Sauvegardes/` (herbe, anciennes cartes supprimées).
+Dernier commit : 9f68ece « Livraison à protéger, boucle complète validée… », poussé. Ensuite, un commit de corrections après relecture du code, avec cette passation. Rien d'autre à commiter.
+Pas de nous, laissé de côté : `CartePrincipale.unity` (2 valeurs), icônes Brouette, maison et source, un matériau, `Sauvegardes/` (19 anciennes copies supprimées, 4 copies d'herbe). Demandé à Benjamin si c'est lui : pas de réponse.
 
 ## En cours
 
-- **La livraison à protéger** : la boucle complète marche (pâturage, Sam, route, abattoir, paiement).
-- Dernier travail : les hommes de la page « Livraison » sont ses vrais salariés. Codé, compile, pas vu en jeu.
-- **Prochaine action** : lui demander son verdict sur ces salariés. Il a dit : « à la prochaine session, je vais tester tout ça ».
-- **Ensuite** : le prototype d'un seul ranch avec des arbres, comment l'agrandir, et « le plus important », la mécanique pour couper les arbres. En parler avant de coder.
+- **La livraison à protéger est validée** : « on peut valider cette mécanique. Après, il faudra la retravailler […] on a notre boucle ». Rien en cours dessus.
+- **Prochaine action** : lui demander par quoi continuer. Prévu dans `EnCours.md` : le prototype d'un seul ranch avec des arbres, puis comment l'agrandir.
+- « Le plus important » : la mécanique pour couper les arbres. En parler avant de coder.
 - Piste de Claude, pas validée : couper les arbres serait la façon d'agrandir le ranch.
 
 ## Codé, PAS encore vu en jeu
 
-« TOUT LANCER : la boucle complète (pâturage, Sam, abattoir) ». La liste numérotée est dans `EnCours.md`. À regarder d'abord :
-- Au PC, payer Cole, lui donner une tâche, puis le mettre dans une voiture : il finit, range, marche jusqu'à la voiture et monte.
-- Au retour, il descend et reprend sa tâche.
-- S'il meurt : « Ses tâches sont libres », et on peut les donner à un autre (trois hommes à recruter devant chez Sam).
-- Plus ancien, « TOUT LANCER : la pancarte du pâturage », et le bilan de l'abattoir quand une bête entre pendant qu'on parle. Le reste : `ResteAFaire.md`.
+Avec « TOUT LANCER : la boucle complète (pâturage, Sam, abattoir) » :
+- K.O. : la vente est annulée, dit en rouge sur « Livraison perdue », puis l'objectif « Renégocier avec Sam Miller ». La fidélité ne bouge plus.
+- K.O. : les bêtes laissées par les Hill sont au pâturage, la remorque est vide.
+- K.O. sous contrat : le contrat continue, cette livraison est manquée.
+- Le retour corrigé : la voiture arrière laisse passer celle de devant, les deux rentrent au ranch. Il ne l'a pas commenté depuis.
+- Après relecture : un salarié appelé en plein travail reprend bien ses tâches au retour ; les hommes à pied remontent quand les Hill abandonnent près du ranch.
+- Plus ancien : « TOUT LANCER : la pancarte du pâturage », et le bilan de l'abattoir quand une bête entre pendant qu'on parle. Le reste : `ResteAFaire.md`.
 
 ## Validé en jeu (depuis la dernière passation)
 
-- La boucle complète : « c'est nickel ».
-- La page « Livraison » du PC (voitures, sièges, armes) : « c'est beaucoup mieux comme ça maintenant ». Ne pas la redessiner.
-- La voiture de devant et les petites icônes en ligne : « c'est beaucoup mieux ».
-- Les Hill plus durs : « ok, c'est mieux ». Les Hill dans la remorque et la paie : « vraiment pas mal ».
+- La boucle de la livraison avec ses vrais salariés, choisis au PC.
+- Ses hommes qui le protègent à pied, refaits : « c'est mieux […] on va rester sur ça ».
 
 ## Décisions de design prises (le détail est dans les fiches)
 
-- Le nom du jeu : Beckwood → `Vision.md`.
-- Pas d'hommes de main à part : les salariés font tout, le joueur choisit qui part → `LivraisonProtegee.md`.
-- Un salarié tué est perdu pour de bon, ses tâches sont libres → `LivraisonProtegee.md`, `Employes.md`.
-- La paie baisse avec l'état du transport, jamais à perte, et le commerçant le dit → `LivraisonProtegee.md`.
-- Sam et le supermarché payent 1 200 $ au départ, le taureau 1 100 $ → `NegociationBoucherie.md`.
-- Style des interfaces : la base est le menu à la montagne, dialogue en bas au centre, rien de codé → `UI.md`.
-- Refusé : les compétences des hommes, les fusils au volant, un passager envoyé seul au volant.
-- Idée à garder, pas décidée : loger et nourrir ses gens (hôtel, chalets, provisions) → `Employes.md`.
+- K.O. = la livraison est finie, on ne la recommence pas, on renégocie → `LivraisonProtegee.md`, `NegociationBoucherie.md`.
+- K.O. : la fidélité ne bouge pas, « la perte de bêtes, elle est déjà suffisante » → `LivraisonProtegee.md`.
+- Une tâche = une seule personne ; le remplaçant la garde au retour du premier → `LivraisonProtegee.md`.
+- « C'est prêt » : écran noir, puis John au volant et ses hommes assis → `LivraisonProtegee.md`.
+- Ses hommes le suivent même sans bêtes → `LivraisonProtegee.md`.
+- Refusé : des gardes dont la place tourne avec John (« je croyais que c'était un bug ») → `LivraisonProtegee.md`.
 
 ## Questions ouvertes
 
-- Un salarié pas payé part-il en livraison ? Aujourd'hui, oui.
+- K.O. avec une mise en jeu : le commerçant la garde (choix de Claude). La lui rendre ?
+- Pendant la garde à pied, pistolet en main ou rangé ? Aujourd'hui, rangé.
+- Un salarié pas payé part-il en livraison ? Aujourd'hui, oui. Les autres questions : `EnCours.md`, 15 à 17.
 - Style des interfaces : garde-t-on les boutons, le contrat et le dialogue tirés de la montagne ? Il n'a pas répondu.
-- **La fin du jeu** : la direction est posée (`Vision.md`, « La colonne vertébrale »), mais pour lui « on n'a toujours pas la fin du jeu, c'est pas grave ». Ne pas resservir les fins refusées.
+- La fin du jeu : direction posée (`Vision.md`, « La colonne vertébrale »). Ne pas resservir les fins refusées.
 
 ## À régler plus tard (noté par Benjamin)
 
+- Retravailler la livraison ; l'essayer dans la vraie carte.
 - Ranger les véhicules par catégories quand il y en aura plein ; acheter armes et véhicules.
 - Le stock de foin ; débloquer les commerçants ; l'employé qui livre seul ; le prix du lasso ; les textures des remorques.
 - À cheval : les rênes, monter et descendre, la vraie selle, qu'il modélisera.
 
 Repéré par Claude, pas corrigé :
+- En ville, la voiture de devant se coince encore parfois pendant son demi-tour (journal du 29/12).
 - Des textes du 2026-12-28 n'ont pas leur traduction dans `anglais.txt` : « est mort. Ses tâches sont libres », « En livraison », la question du conducteur, la phrase de Sam sur les bêtes abîmées.
 - Les boutiques et le bilan de la journée affichent des €, le reste du jeu des $.
 - La tâche « Payer la banque » s'affiche par-dessus les boutiques et le PC.
 - Pas sauvegardé : la négociation en cours, les vitrines, la tournée du camion, les bêtes choisies, la place et la porte de la remorque.
 - `PiloteTrajet.Etat` plante s'il est lu avant le premier trajet. `Poule.cs` (`Ponte`) montre des touches.
 - `C:\Users\benja\DontTouchMyRanch_Banc`, copie de l'ancien banc : regarder dedans et demander avant de supprimer.
+- `GardeDuCorps` écrit une ligne de mesure par garde au journal : à retirer avec son accord.
 
 ## Pièges
 
