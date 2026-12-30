@@ -1,6 +1,6 @@
 # Passation — 2026-12-30 (croiser des bovins : la mangeoire et la naissance)
 
-Dernier commit : 879809e « Un seul ranch au sud de la carte, enclos et quai de l'abattoir : validés ». Pas encore commité : tout le prototype des croisements et ses fiches.
+Dernier commit : « Croiser des bovins (scène d'essai) : la boucle validée… » (5913db4), poussé, puis cette passation. Code relu. Pas encore commité : rien d'autre à nous.
 Laissé de côté : les nouvelles copies de `Sauvegardes/`, les scripts `Tools/Hogarth/` du 12-29 ; et, pas de nous : 23 copies supprimées dans `Sauvegardes/`, les icônes Brouette, maison et source, `BonbonnePlastique.mat`.
 
 ## En cours
@@ -50,6 +50,9 @@ Laissé de côté : les nouvelles copies de `Sauvegardes/`, les scripts `Tools/H
 
 Repéré par Claude, pas corrigé :
 - **Croisements : rien n'est sauvegardé** (race, vache pleine, naissance, mangeoire, découvertes). Proposé : le coder avec les caractéristiques ; il n'a pas répondu.
+- **Croisements, 2 défauts vus à la relecture** (il doit dire oui avant de corriger) :
+  - Une bête reprise au lasso pendant le repas : la mangeoire reste bloquée, sans rien afficher, tant que le couple n'est pas revenu (`MangeoireMelange.Attend`).
+  - Le foin s'abîme en plein repas : une fourchée versée juste après (1,5 s) disparaît (`EnclosCroisement.Verifier`).
 - Le debug des croisements (fenêtre « Croiser : en direct », journal, boutons) : à retirer quand le prototype entier est fini.
 - La route du ranch n'est pas dans le réseau de circulation : les Hill ne peuvent pas encore y rouler.
 - Le tutoriel et le dialogue du père parlent encore de l'ancienne ferme.
