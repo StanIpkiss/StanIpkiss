@@ -228,6 +228,8 @@ namespace Ranch
                 var regarde = Cheval.Regarde(rayon, porteeInteraction, out float distanceCheval);
                 if (regarde && (!vise || distanceCheval < impact.distance + 0.3f) && (cible == null || distanceCheval < impact.distance)) cible = regarde;
             }
+            // (2026-12-30) une vache qui met bas : [E] sur elle, on l'aide (NaissanceVeau)
+            if (cible is Bovin enTravail && enTravail.Naissance) cible = enTravail.Naissance;
             // (2026-12-20) une vache ou un taureau sans corde : comme si on ne visait rien ; tout passe par le lasso
             if (cible is Bovin sansCorde && !sansCorde.Sauvage && !sansCorde.SUtilise(mains)) cible = null;
             // (2026-12-16) une bête suit le joueur : l'enclos de vente se vise en entier, d'un peu plus loin ([E] : elle y va seule)
@@ -352,7 +354,7 @@ namespace Ranch
                 // (2026-12-16) la brouette de fumier poussée dans un pâturage : clic gauche TENU, elle s'épand en marchant
                 var lieu = FumierPaturage.PourEpandre(mains);
                 // la fourche en main : le viseur s'ouvre sur un tas qu'elle peut prendre (clic gauche, Fourche)
-                interfaceJeu.Viser(lieu || (mains.Inventaire.EnMain is Fourche fourche && (fourche.TasVise(rayon) || fourche.RatelierVise(rayon)))
+                interfaceJeu.Viser(lieu || (mains.Inventaire.EnMain is Fourche fourche && (fourche.TasVise(rayon) || fourche.RatelierVise(rayon) || fourche.MelangeVise(rayon)))
                     || (mains.Inventaire.EnMain is OutilDuJoueur outil && outil.ADuTravail));   // (la faux devant un champ mûr, le marteau devant un chantier)
                 // (un nouvel appui ; tenu, il reprend dès que le sol a de la place)
                 bool tenu = ClicObjet(true);

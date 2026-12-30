@@ -7,7 +7,7 @@ Relu le 2026-12-23 (support, botte et fourche compris dans le pâturage : valid�
 
 ## Nourriture — une fiche par nourriture (ScriptableObject, Create > Ranch > Nourriture)
 
-- `type` (`TypeNourriture` : Herbe, Foin, Cereales, Graines — **ajouter à la fin**), `qualite` (Faible, Moyenne,
+- `type` (`TypeNourriture` : Herbe, Foin, Cereales, Graines, Fumier, Compost, Luzerne, Trefle (ces deux-là : essai des croisements, `Croisement.md`) — **ajouter à la fin**), `qualite` (Faible, Moyenne,
   Elevee → sa note dans la qualité d'élevage : `ReglagesRanch.noteNourritureFaible/Moyenne/Elevee`).
 - `valeurNutritive` (points de faim par unité), `gainPoids` (kg par unité), `effetSante` (Positif, Neutre,
   NegatifALaLongue) + `santeParMinute` + `minutesAvantEffetNegatif`, `conservationMinutes` (passé ce temps, le lot est

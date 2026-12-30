@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de37ff0a91252534f8ff9f3013ef3a61, type: 3}
+  m_Name: Croisement
+  m_EditorClassIdentifier: 
+  ingredients:
+  - nom: Foin
+    icone: 0
+    nourriture: {fileID: 11400000, guid: 54753ac9ba7cf5842a89499f9146941c, type: 2}
+    couleur: {r: 0.9, g: 0.76, b: 0.36, a: 1}
+    trait: Mange moins
+    rustique: 1
+    muscle: 0
+    gras: 0
+  - nom: Luzerne
+    icone: 1
+    nourriture: {fileID: 11400000, guid: 3526b41f30753c944882317d659819ba, type: 2}
+    couleur: {r: 0.27, g: 0.58, b: 0.3, a: 1}
+    trait: Plus lourde
+    rustique: 0
+    muscle: 1
+    gras: 0
+  - nom: "Tr\xE8fle"
+    icone: 2
+    nourriture: {fileID: 11400000, guid: 511399dd9e7b7d349993ec23db03b313, type: 2}
+    couleur: {r: 0.66, g: 0.84, b: 0.4, a: 1}
+    trait: "Viande plus ch\xE8re"
+    rustique: 0
+    muscle: 0
+    gras: 1
+  coupsPourMelanger: 3
+  secondesRepas: 6
+  croisements:
+  - a: {fileID: 11400000, guid: 28f017c041fbfe744bafab2083b334b5, type: 2}
+    b: {fileID: 11400000, guid: 5452d6a070f05ca40a89c0fbbb0c7b20, type: 2}
+    melange: 0
+    avec: 1
+    veau: {fileID: 11400000, guid: 451faca73d727394d8e088f0fcfd3862, type: 2}
+  - a: {fileID: 11400000, guid: 28f017c041fbfe744bafab2083b334b5, type: 2}
+    b: {fileID: 11400000, guid: 5452d6a070f05ca40a89c0fbbb0c7b20, type: 2}
+    melange: 0
+    avec: 2
+    veau: {fileID: 11400000, guid: 2aee0abc9f4eb0940bd8ccaa97fce0a1, type: 2}
+  - a: {fileID: 11400000, guid: 28f017c041fbfe744bafab2083b334b5, type: 2}
+    b: {fileID: 11400000, guid: 5452d6a070f05ca40a89c0fbbb0c7b20, type: 2}
+    melange: 1
+    avec: 2
+    veau: {fileID: 11400000, guid: 13d7a3a63e8946e458f31b9daa71d914, type: 2}
+  santeMin: 60
+  delaiApresRepas: 1.5
+  dureeMessage: 5
+  minutesGestation: 0.5
+  minutesCroissance: 1
+  minutesRepos: 0
+  facteurTaureau: 1.25
+  formeMaigre: 1
+  formeGrosse: 1
+  multiplicateurCroise: 1.5

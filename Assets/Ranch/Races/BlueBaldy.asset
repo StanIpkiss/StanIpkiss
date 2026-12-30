@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb6068d91718d5e458cfb7c22bdd0c81, type: 3}
+  m_Name: BlueBaldy
+  m_EditorClassIdentifier: 
+  nom: Blue Baldy
+  croisee: 1
+  reglages: {fileID: 11400000, guid: d3f46469f93a4fe41a237bc2a3474edc, type: 2}
+  corps: {r: 0.40784314, g: 0.47843137, b: 0.5568628, a: 1}
+  tete: {r: 0.9411765, g: 0.9254902, b: 0.9019608, a: 1}
+  dessous: {r: 0.76862746, g: 0.8, b: 0.83137256, a: 1}
+  corpulence: -0.2
+  taille: 1.12
+  poidsNaissance: 40
+  poidsAdulte: 600
+  appetit: 0.5
+  prixKg: 2

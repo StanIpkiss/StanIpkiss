@@ -32,7 +32,9 @@ namespace Ranch
             instance.derniereDemande = Time.unscaledTime;
             // (arrondi en dessous, comme dans la colonne : « 500 kg » veut dire qu'elle les a)
             int kilos = Mathf.FloorToInt(bete.Poids);
-            string niveau = reglages.QualiteElevage(bete);
+            // (2026-12-30, « je n'ai aucun feedback des races ») une bête de race : sa race, et si elle est prête à croiser, à la place de la qualité
+            bool prete = false;
+            string niveau = bete.Race ? bete.EtatPourCroiser(out prete) : reglages.QualiteElevage(bete);
             bool demandee = NegociationCommercant.Convient(bete, out bool bonne, out int voulu, out _);
             if (!demandee) voulu = -1;
             if (bete == instance.montree && kilos == instance.poidsMontre && niveau == instance.qualiteMontree && voulu == instance.vouluMontre && bonne == instance.bonneMontree) return;
@@ -41,14 +43,16 @@ namespace Ranch
             instance.montree = bete;
             instance.poidsMontre = kilos;
             instance.qualiteMontree = niveau;
-            instance.nom.text = bete.Nom;
+            instance.nom.text = !bete.Race ? bete.Nom
+                : $"{bete.Nom} · {Langue.T(!bete.EstAdulte ? "Veau" : bete.SexeBete == Bovin.Sexe.Vache ? "Vache" : "Taureau")} · {bete.Race.nom}";
             instance.poids.text = demandee ? RepereMauvaiseBete.Texte(bete, voulu) : Langue.T($"{kilos} kg");
             var couleur = bonne ? RepereMauvaiseBete.VertClair : RepereMauvaiseBete.Rouge;
             instance.poids.color = demandee ? couleur : Color.white;
             instance.verdict.gameObject.SetActive(demandee);
             instance.verdict.sprite = bonne ? IconesBoucher.Coche() : IconesBoucher.Croix();
             instance.verdict.color = couleur;
-            instance.qualite.text = Langue.T($"Qualité : {niveau}");
+            instance.qualite.text = Langue.T(bete.Race ? niveau : $"Qualité : {niveau}");
+            instance.qualite.color = !bete.Race ? Color.white : prete ? RepereMauvaiseBete.VertClair : RepereMauvaiseBete.Rouge;
         }
 
         static void Creer()

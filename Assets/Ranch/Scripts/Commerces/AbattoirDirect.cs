@@ -41,7 +41,7 @@ namespace Ranch
         {
             if (aDire == NegociationCommercant.Refus.Aucun) aRefuser.Clear();
             aRefuser[b] = aDire = NegociationCommercant.Refus.Legere;
-            Dire($"{b.Nom}, {b.Poids:0} kg : trop légère");
+            Dire($"{b.Nom}, {b.Poids:0} kg : {(b.Race ? acheteur.RefusPour(b) : "trop légère")}");
         }
 
         // Elle vient de passer la barrière. Vrai : c'est une de plus.
@@ -109,8 +109,20 @@ namespace Ranch
             recoit = false;
         }
 
-        string AvertissementDirect() => aRefuser.Count > 1
+        string AvertissementDirect() => AvertissementDeRace() ?? (aRefuser.Count > 1
             ? string.Format(Langue.T("{0} bêtes sont trop légères, tu les gardes. Reviens quand elles feront {1} kg."), aRefuser.Count, acheteur.PoidsMin.ToString("0"))
-            : string.Format(Langue.T("Une bête est trop légère, tu la gardes. Reviens quand elle fera {0} kg."), acheteur.PoidsMin.ToString("0"));
+            : string.Format(Langue.T("Une bête est trop légère, tu la gardes. Reviens quand elle fera {0} kg."), acheteur.PoidsMin.ToString("0")));
+
+        // Des bêtes de race (Docs/Croisement.md) : trop jeunes ou malades, jamais trop légères. Null : aucune n'en est.
+        string AvertissementDeRace()
+        {
+            int jeunes = 0, malades = 0;
+            foreach (var b in aRefuser.Keys)
+                if (b && b.Race) { if (!b.EstAdulte) jeunes++; else malades++; }
+            if (jeunes + malades == 0) return null;
+            string s = jeunes == 0 ? null : Langue.T(jeunes > 1 ? "Je ne prends pas les veaux, tu les gardes." : "Je ne prends pas les veaux, tu le gardes.");
+            string m = malades == 0 ? null : Langue.T(malades > 1 ? "Des bêtes ne sont pas en bonne santé, tu les gardes." : "Une bête n'est pas en bonne santé, tu la gardes.");
+            return s == null ? m : m == null ? s : s + " " + m;
+        }
     }
 }

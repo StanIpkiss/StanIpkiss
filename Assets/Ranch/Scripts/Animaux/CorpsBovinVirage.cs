@@ -71,7 +71,7 @@ namespace Ranch
             }
             tournes = liste.ToArray();
             if (System.Array.Exists(tournes, t => !t)) { Debug.LogWarning($"Ranch : {name} : il manque un os, elle ne s'oriente pas.", this); tournes = new Transform[0]; }
-            else { LierLutte(liste); tournes = liste.ToArray(); }
+            else { LierLutte(liste); LierNaissance(); tournes = liste.ToArray(); }
             animes = new Quaternion[tournes.Length];
             ecrits = new Quaternion[tournes.Length];
         }
@@ -121,6 +121,7 @@ namespace Ranch
             }
 
             Lutter(dt);
+            MettreBas(dt);
             Vector3 haut = transform.up;
             float avantCorps = courbeCorps * 0.5f, encolure = courbeTete - avantCorps;
             Tourner(dos, avantCorps, haut);
@@ -128,7 +129,8 @@ namespace Ranch
             Tourner(cou, encolure * 0.3f, haut);
             Tourner(cou2, encolure * 0.35f, haut);
             Tourner(osTete, encolure * 0.35f, haut);
-            PoserLesPieds(dt, haut);
+            if (couchee > 0f) LacherLeSol();   // (couchée : CorpsBovinNaissance)
+            else PoserLesPieds(dt, haut);
 
             for (int i = 0; i < tournes.Length; i++) ecrits[i] = tournes[i].localRotation;
             dejaEcrit = true;
@@ -150,7 +152,7 @@ namespace Ranch
             for (int i = 0; i < pieds.Length; i++)
             {
                 var p = pieds[i];
-                Vector3 enLair = SabotLeve(i, taille);   // (elle rue, ou se dresse : CorpsBovinLutte)
+                Vector3 enLair = SabotLeve(i, taille) + Pietiner(i, taille);   // (elle rue, ou se dresse : CorpsBovinLutte ; elle met bas : CorpsBovinNaissance)
                 bool pose = p.anime.y < p.repos.y + 0.008f * hauteur;
                 Vector3 v = p.anime;
                 v.z = p.repos.z + (v.z - p.repos.z) * Mathf.Lerp(1f, longueurPas, partPas);

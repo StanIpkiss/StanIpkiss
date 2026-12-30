@@ -43,6 +43,7 @@ fait foi pour le détail, [Vision.md](Vision.md) pour la vision d'ensemble ; les
 | [Objets](Objets.md) | types d'objets, objets tenus (panier, sac, cigarette, lasso), pose des abreuvoirs/mangeoires | `Objets` |
 | [Animaux](Animaux.md) | bœufs (besoins, comportement, reproduction, évasion), poules, chien, bêtes sauvages | `Animaux` |
 | [Marquage au fer](Marquage.md) | prototype : le fer à marquer, son brasero, la marque du ranch sur la hanche (sauvée) | `Objets`, `Animaux` |
+| [Préparer et croiser](Croisement.md) | prototype (2026-12-30) : deux races de bovins, la mangeoire où on mélange leur nourriture, le veau que ça donne | `Animaux`, `Paturage` |
 | [Fumier](Fumier.md) | prototype : le fumier du pâturage, la santé des bêtes, la fourche, l'épandage sur l'herbe | `Paturage`, `Objets` |
 | [Chevaux](Chevaux.md) | monter, allures, sauts, animation calculée, obstacles, besoins, écurie et box | `Chevaux` |
 | [Peur](Peur.md) | les bruits qui font peur : `Bruits.Emettre` côté source, `IEntendBruits` côté bête ; réaction du cheval (`PeurCheval`), klaxon | `Animaux`, `Chevaux`, `Vehicules` |
@@ -128,6 +129,7 @@ restent dans le plugin.
 | `Assets/Ranch/Scenes/Essais/CarteDebug.unity` | copie de la carte principale pour des parties de debug sauvées ([F8] ne bloque pas [F5]) ; `Outils.md` | non (copiée) |
 | `Assets/Ranch/Scenes/Essais/RanchQuiGrandit.unity` | tout ensemble, John commence seul ; `RanchQuiGrandit.md` | oui |
 | `Assets/Ranch/Scenes/Essais/RanchForet.unity` | l'essai du ranch dans la forêt ; `RanchForet.md` | oui |
+| `Assets/Ranch/Scenes/Essais/Croisement.unity` | préparer et croiser des bovins (créée au premier « TOUT LANCER ») ; `Croisement.md` | non (copie de `Cloture.unity`) |
 | `Assets/Ranch/Scenes/BacASable.unity` | tout tester librement (100 000 €, cheval, lasso, bêtes sauvages, ouvrier) | non |
 | `Assets/Ranch/Scenes/Niveau1.unity` | ancienne suite du tutoriel de Walt (petite carte, agence foncière) | oui |
 | `Assets/Ranch/Scenes/RanchTest.unity` | scène de test d'origine | oui |

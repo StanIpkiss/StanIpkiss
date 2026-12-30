@@ -93,7 +93,9 @@ namespace Ranch
 
         // La qualité se voit : terne (faible), blond (moyen), plus vert (de qualité).
         public static Color Teinte(Nourriture foin) =>
-            !foin || foin.qualite == QualiteNourriture.Moyenne ? Color.white
+            foin && foin.type == TypeNourriture.Luzerne ? new Color(0.36f, 0.72f, 0.5f)
+            : foin && foin.type == TypeNourriture.Trefle ? new Color(0.72f, 1.2f, 0.75f)
+            : !foin || foin.qualite == QualiteNourriture.Moyenne ? Color.white
             : foin.qualite == QualiteNourriture.Faible ? new Color(0.75f, 0.74f, 0.78f) : new Color(0.74f, 0.96f, 0.62f);
 
         // Là où les bêtes mangent : le tas, sans les brins qui dépassent.

@@ -594,6 +594,10 @@ namespace Ranch
         {
             if (!Sauvegarde.Reprise) interfaceJeu.AfficherMessage(message);
         }
+        public void Annoncer(string message, float secondes)
+        {
+            if (!Sauvegarde.Reprise) interfaceJeu.AfficherMessage(message, secondes);
+        }
 
         // ───── Les objets achetés : un nouvel exemplaire, sur le modèle de départ ─────
 

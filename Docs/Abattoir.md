@@ -1,6 +1,6 @@
 # Le grand abattoir
 
-Relu le 2026-12-29 (dans la carte principale, sans commerçant) ; 2026-12-23 (l'employé compte, le parc d'attente : VALIDÉS en jeu) ; 2026-12-22 (la chaîne à la main essayée en jeu avec la première bête de Sam : « franchement, là c'est pas mal » ; les deux mains et le
+Relu le 2026-12-30 (bêtes de race, prototype) ; 2026-12-29 (dans la carte principale, sans commerçant) ; 2026-12-23 (l'employé compte, le parc d'attente : VALIDÉS en jeu) ; 2026-12-22 (la chaîne à la main essayée en jeu avec la première bête de Sam : « franchement, là c'est pas mal » ; les deux mains et le
 transpalette essayés : « c'est nickel » ; le transpalette de Sam et l'essai « directement chez Sam » : « ça fonctionne bien »). PROTOTYPE, dans la scène d'essai de la négociation : Sam Miller, et le supermarché (2026-12-21, codé, pas vu en jeu : enclos de 26 × 12 m pour 36 bêtes, tournée à l'est avec demi-tour, son transpalette, un rayon de 20 places partagé avec les Hill, qui le livrent aussi). Rien n'est sauvé
 (comme la négociation).
 
@@ -18,6 +18,7 @@ commerçants ». Décisions : `GameDesign.md` § 8. La négociation, les prix et
 - L'employé vient dire « J'ai 4 bêtes. Ça te fait … $. », l'argent tombe, puis il les fait entrer derrière le bâtiment. Les trop légères restent dans la remorque.
 - Parti avant d'être payé : les bêtes attendent dans l'enclos, encore au joueur (donc sauvées) ; il est payé à son retour.
 - Une mission de bêtes de l'abattoir se remplit toute seule, à son prix. Celles du boucher ne sont plus proposées (il n'est plus là).
+- **Bêtes de race** (prototype du 2026-12-30) : adultes et en bonne santé, sans poids minimum ; une croisée vaut plus. Voir `Croisement.md`.
 - Ni camion ni livreurs : ils ne servent qu'aux commerçants, qui ne sont pas dans la carte.
 - Code : `AbattoirDirect.cs` (sert seulement si `clients` est vide et `acheteur` réglé). Pose : `Editor/Carte/AbattoirCarte.cs`, bilan `Logs/Tests/abattoir_carte.txt`.
 - Essai : « TOUT LANCER : livrer à l'abattoir », du ranch, remorque pleine ; route, manœuvre et paie chronométrées dans `Logs/Tests/livraison_abattoir.txt`.

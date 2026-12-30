@@ -3,8 +3,9 @@
 Dossier : `Assets/Ranch/Scripts/Paturage/` (`Paturage`, `Barriere`, `Pancarte`, `Ratelier` ; à l'essai : `PaturageCloture`, `PoseCloture`, `AccrocheCloture`).
 Prefabs : `Prefabs/Paturage/` (TerrainNiveau1…4, AbreuvoirSimple/Double/Source, Ratelier, Barriere). Les pâturages de
 départ sont construits dans chaque scène par le générateur.
-Relu le 2026-12-23 (petit pâturage validé ; 3 m libres devant, à voir ; la pancarte montre le pré, à essayer) ; 2026-12-22 (à la clôture, dans le vrai jeu, support à foin compris ; le PC, la pose côte à côte, la clôture commune) ; 2026-12-10 (sur le relief) ; 2026-12-08 (revente au PC) ; 2026-11-25 (niveaux et prix) ; 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
+Relu le 2026-12-30 (bêtes de race, prototype) ; 2026-12-23 (petit pâturage validé ; 3 m libres devant, à voir ; la pancarte montre le pré, à essayer) ; 2026-12-22 (à la clôture, dans le vrai jeu, support à foin compris ; le PC, la pose côte à côte, la clôture commune) ; 2026-12-10 (sur le relief) ; 2026-12-08 (revente au PC) ; 2026-11-25 (niveaux et prix) ; 2026-11-17 (audit : `BarriereDeLaPorte` null sans porte, matériau du sol détruit avec le pâturage, pancarte désactivée en pleine lecture) ; avant : 2026-10-16.
 
+- `capacitePropre` (2026-12-30) : le nombre de bêtes d'un enclos particulier (l'enclos des croisements) ; 0 = celui de son niveau. Voir `Croisement.md`.
 - **Dans le vrai jeu** (2026-12-22, Benjamin : « c'est validé, on passe le pâturage dans le vrai jeu » ; validé en jeu le 2026-12-23) : les pâturages achetés sont `TerrainCloture1…4`
   (`ReglagesRanch.modelesTerrain`) ; `TerrainNiveau1…4` ne servent plus qu'à les fabriquer et aux anciennes scènes. Sauvegarde : comme avant (`terrainsPoses`, `paturages`). Une
   partie d'avant : ses pâturages reviennent à la clôture, à leur place, avec leur eau et leur foin ; l'abreuvoir ne reprend pas son ancienne place, et la tâche d'un salarié

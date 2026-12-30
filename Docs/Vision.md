@@ -38,6 +38,40 @@ personnel, « construire quelque chose et le protéger à tout prix ».)
   - Bien reçu, à confirmer (par Claude) : avant de livrer, choisir qui vient et qui garde le ranch ; un ranch laissé vide se fait prendre des bêtes. « Ouais, d'accord, c'est super. »
   - **Sa question** : « qu'est-ce qu'il fait du coup le joueur, dans une partie, pendant 10 heures ? »
 - **S'occuper du ranch est à retravailler** : « il manque quelque chose et c'est pas ce que je veux ». L'économie passe avant.
+- **L'intention, en ville** (Benjamin, 2026-12-29, « c'est ça ») : au début, on n'est pas le bienvenu. « Faut que ça soit dur », « que c'est tendu, que tu risques quelque chose ».
+  - **La progression** : « plus tu deviens puissant, plus tu as des hommes de main, plus tu peux contrôler la situation ».
+  - La raison (par Claude, « en vrai, c'est ça ») : à Beckwood, vendre sans passer par les Hill, ça ne se fait pas ; le joueur le fait.
+  - **Se cacher, se battre, fuir : déjà fait** (Benjamin, même jour : « c'est ce qu'on a fait déjà »), dans la livraison (`LivraisonProtegee.md`). Ne plus le lui redemander.
+- **Le vide, dans ses mots** (Benjamin, 2026-12-29) : « on ressent pas les objectifs, les possibilités, la progression ».
+  - En partie (« oui, ya de ça ») : une livraison réussie ne change rien à la suivante, tout recommence pareil (par Claude). **Ouvert** : ce qui change d'une livraison à l'autre.
+  - **Bien reçu, pas encore décidé** (par Claude, « ça fait hésiter, c'est sûr ») : après une livraison, de quoi faire une seule chose : un homme, une bête d'une meilleure race, ou agrandir le ranch.
+    Le choix change la livraison suivante ; ce qu'on laisse devient l'objectif d'après. **Ouvert** : comment obtenir chacune autrement qu'en payant.
+- **Six questions, ses réponses sur le jeu actuel** (Benjamin, 2026-12-29) :
+  - Pénible à refaire : « aller à chaque fois vers un commerçant et faire les commandes » ; peut-être « la mécanique qui est pas bien ».
+  - L'objectif qui se voit : « les chalets », « pouvoir accueillir des employés ». Pas encore fait.
+  - Ce à quoi on renonce : « pas à grand-chose ». Un employé dit oui, « trop facile » ; le foin s'achète ; « il n'y a aucune possibilité ».
+  - Ce que grandir met en danger : « il n'y a aucun danger ». En livraison, « tu perds 2 petites bêtes, c'est tout ».
+  - Ce que consomme un ranch plus gros : « du foin, c'est tout ».
+  - Ce qui change après une livraison : « rien ».
+- **Ce qui lui saute aux yeux** (Benjamin, 2026-12-29) : « chaque besoin, c'est que de l'argent ». « Je vends une vache, j'achète, j'ai un seau. » « Il n'y a pas de difficulté. »
+  - Les hommes de main : « c'est juste un bonus, on n'a pas besoin d'eux ». **Ouvert** : ce qu'il faut à la place de l'argent, pour chaque besoin.
+  - **Bien reçu, pas encore décidé** (par Claude, « c'est plus intéressant ») : l'argent achète les outils, jamais les belles bêtes, les gros clients, la place ni les hommes.
+- **D'abord citer tous les problèmes importants, et les comprendre** (Benjamin, 2026-12-29). Il ajoute :
+  - Les Hill « n'ont aucun objectif » ; « on ne défend pas notre ranch », « qu'est-ce qu'on défend ? ».
+  - La ville « est déserte », « il n'y a pas de PNJ », « qu'est-ce que je vais aller chercher en ville ? ».
+- **Le point faible du début** (Benjamin, 2026-12-29, son tableau blanc) : hommes de main, bêtes, nourriture, matériaux, les Hill ont tout ça ; nous, « on peut que acheter », « il n'y a aucun gameplay ».
+  - « C'est le début de ça qui pose problème. » **Ouvert** : comment on obtient chacune des quatre choses autrement qu'en achetant.
+  - La boucle « contact, livrer, protéger » : « c'est pas encore ça », « il faudrait qu'on revoie tout ».
+  - **Pas convaincu** : attraper sa première bête au lasso au lieu de l'acheter (par Claude) : « le joueur, il fait ça une fois et après, c'est bon ? ».
+  - **Négocier est « trop pauvre »**, et « ça vient du pâturage, ça vient de ce qu'on a » ; aller au commerce aussi, « il faudrait approfondir ça ».
+  - **Retenu** (Benjamin, 2026-12-29, « c'est exactement ça », « on peut le noter ») : des races de bêtes, et chacune a une **conséquence** sur ce que fait le joueur.
+    Changer juste la robe : non, « il n'y a pas de grand changement ». Exemples (par Claude), pas fixés : la rustique mange peu, la lourde vide le foin, la nerveuse est dure au lasso.
+    Sa limite : « c'est pas ça qui va faire toute la beauté du jeu ».
+    **En essai** (2026-12-30) : Hereford et Angus ; la boucle est validée. **Décidé, à tester** (même jour) : race + race = nouvelle race ; ingrédient + ingrédient = caractéristique. Fiche : `Croisement.md`.
+  - **Le contact, point faible** (Benjamin, même jour) : « il n'y a pas de gameplay de négocier avec un commerçant », « peut-être je me suis un peu emballé ». **Ouvert** : quoi en faire.
+    **D'accord** (« ouais, t'as raison », proposé par Claude) : le contact reste court et dit quelle bête le commerçant veut ; le jeu est au ranch et sur la route.
+  - **La ville est vide** (Benjamin, même jour) : « qu'est-ce qu'on peut faire dans la ville ? », « on fait rien ». Il cherche une ville où « c'est vivant », avec des objectifs « un peu plus poussés ».
+  - **Il manque l'intention** : « c'est que des boucles », « il n'y a pas de jeu réel » ; dans *Schedule I*, « il y a un gameplay, il y a quelque chose ». Réponse : « L'intention, en ville », plus haut.
 - **La suite, « ultra important »** : « se poser les bonnes questions pour aller vers notre thème central » : le but, l'économie, les Hill.
 
 ## Ce que fait le joueur (validé par Benjamin, 2026-12-29 : « oui exactement »)

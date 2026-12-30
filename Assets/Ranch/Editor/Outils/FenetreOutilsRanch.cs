@@ -84,6 +84,8 @@ namespace Ranch.Editeur
             ("Boucle/Créer la copie d'essai de la carte principale", "1. Tester en jeu", "La boucle complète (copie de la carte)", "Créer la copie d'essai de la carte principale", "Une copie de ta carte principale pour essayer la boucle complète (clans qui jouent, permis, mairie, shérif) sans toucher ta vraie carte. Déjà faite : l'ouvre (ou la remplace, si tu le demandes)."),
             ("Boucle/Poser la mairie ici (objet sélectionné ou centre de la vue, copie de la carte)", "1. Tester en jeu", "La boucle complète (copie de la carte)", "Poser la mairie ici", "Dans la copie : la mairie (grand bâtiment, CITY HALL, horloge, place) sur l'objet sélectionné ou au centre de ta vue, la façade tournée vers toi. Puis Ctrl+S."),
             ("Boucle/Poser le bureau du shérif ici (objet sélectionné ou centre de la vue, copie de la carte)", "1. Tester en jeu", "La boucle complète (copie de la carte)", "Poser le bureau du shérif ici", "Dans la copie : le bureau du shérif (porche, SHERIFF, cellules, parking) sur l'objet sélectionné ou au centre de ta vue. Puis Ctrl+S."),
+            ("Essais/TOUT LANCER : préparer et croiser des bovins", "1. Tester en jeu", "Préparer et croiser", "TOUT LANCER : préparer et croiser des bovins", "Une vache et un taureau de deux races, une mangeoire où tu verses deux nourritures (foin, luzerne ou trèfle) et les mélanges à la fourche, et le veau que ça donne. L'abattoir au bout. Une scène à part. F4 accélère le temps."),
+            ("Essais/Préparer et croiser, en direct", "1. Tester en jeu", "Préparer et croiser", "Préparer et croiser, en direct", "Pendant le Play : l'état de chaque bête, ce que dit l'enclos, la mangeoire, le temps, et un bouton qui met un couple dans l'enclos sans passer par le lasso."),
             ("Essais/TOUT LANCER : la croissance des bêtes", "1. Tester en jeu", "La croissance des bêtes", "TOUT LANCER : la croissance des bêtes", "Quatre veaux naissent dans un pâturage et deviennent adultes en une minute, avec les vrais modèles de Blender. Derrière toi, les âges côte à côte."),
             ("Essais/La croissance, en direct", "1. Tester en jeu", "La croissance des bêtes", "La croissance, en direct", "Pendant le Play : l'âge et la taille de chaque bête, une caméra qui la suit, revoir depuis la naissance, aller plus ou moins vite."),
             ("Essais/Refaire la scène de la croissance", "1. Tester en jeu", "La croissance des bêtes", "Refaire la scène de la croissance", "Reconstruit la scène d'essai de la croissance."),
@@ -414,12 +416,12 @@ namespace Ranch.Editeur
         // outil, ou un outil qui a changé, s'ajoute ici en première ligne, à la place de son ancienne ligne (UNE par outil) ; 6 lignes au plus, les plus vieilles s'enlèvent.
         static readonly (string date, string chemin, string quoi)[] Nouveautes =
         {
+            ("30/12", "Ranch/Essais/TOUT LANCER : préparer et croiser des bovins", "CHANGÉ : la naissance. La vache s'agite puis se couche, [E] sur elle : tu attrapes le veau par les pattes ou la tête (clic gauche tenu) et tu tires ; une fois sorti, sa poche s'en va, il sèche tout doucement et sa race apparaît. Pour l'essayer tout de suite : fenêtre « Croiser : en direct », bouton « Une naissance ». Et la mangeoire : deux cases, puis le symbole pour mélanger."),
             ("29/12", "Ranch/Carte/La ferme du père au ranch, l'abattoir à sa place (carte principale)", "CHANGÉ : la ferme du père vient au ranch de John, et l'abattoir prend sa place, de l'autre côté de la ville. Le bâtiment est ouvert comme dans le prototype. Une copie de la carte est faite avant."),
             ("29/12", "Ranch/Essais/TOUT LANCER : livrer à l'abattoir (carte principale)", "NOUVEAU : la livraison pour de vrai, dans la carte principale. Tu pars de ta cabane au volant, la remorque pleine ; la route, la manœuvre et la paie sont chronométrées."),
             ("29/12", "Ranch/Carte/Le ranch du joueur : tout poser (carte principale)", "NOUVEAU : le ranch du sud devient LE ranch de John, dans la carte principale. Un clic : petit lac, forêt, clôture blanche tout autour, allée, cabane avec PC et lit, un poulailler, le pick-up et une remorque. Une copie de la carte est faite avant."),
             ("29/12", "Ranch/Essais/TOUT LANCER : le ranch qui grandit", "NOUVEAU : tout ensemble, dans une scène à part. John commence seul : il fauche son foin, le donne au voisin qui ouvre la forêt, construit, élève, vend en ville, recrute, et protège ses livraisons des Hill. Trois points de départ : début, milieu, fin."),
             ("29/12", "Ranch/Essais/TOUT LANCER : le ranch dans la forêt", "NOUVEAU : un ranch dans la forêt, dans une scène à part. Au PC, tu envoies tes hommes couper, tu poses tes constructions et tu choisis qui les monte. Tu ramènes les troncs au lasso, tu nourris tes hommes avec tes œufs."),
-            ("29/12", "Ranch/Essais/La livraison à protéger, en direct", "ALLÉGÉE : la livraison est validée, les boutons d'essai sont partis. Restent le plan, l'état, les réglages, et de quoi sauter la négociation, le chargement ou la route."),
         };
 
         // Ce que montrent les onglets Tester, Voir, Préparer (leur chemin), dans l'ordre ; « # … » : un titre. (2026-12-22, Benjamin : « il y a des trucs que
@@ -429,7 +431,10 @@ namespace Ranch.Editeur
             new string[0],   // Récent : dessiné à part
             new[]
             {
-                "# En ce moment : le ranch du joueur",
+                "# En ce moment : préparer et croiser des bovins",
+                "Ranch/Essais/TOUT LANCER : préparer et croiser des bovins",
+                "Ranch/Essais/Préparer et croiser, en direct",
+                "# Le ranch du joueur",
                 "Ranch/Carte/La ferme du père au ranch, l'abattoir à sa place (carte principale)",
                 "Ranch/Essais/TOUT LANCER : livrer à l'abattoir (carte principale)",
                 "Ranch/Carte/Le ranch du joueur : tout poser (carte principale)",

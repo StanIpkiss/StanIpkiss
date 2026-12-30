@@ -109,6 +109,14 @@ namespace Ranch
             finMessage = Time.unscaledTime + 2f;
         }
 
+        // Un message qu'il faut le temps de lire ; plusieurs lignes : chacune se traduit à part.
+        public void AfficherMessage(string message, float secondes)
+        {
+            texteMessage.text = string.Join("\n", System.Array.ConvertAll(message.Split('\n'), Langue.T));
+            texteMessage.gameObject.SetActive(true);
+            finMessage = Time.unscaledTime + secondes;
+        }
+
         void Update()
         {
             // Masquer l'interface : l'option de ReglagesRanch, inversée par sa touche.

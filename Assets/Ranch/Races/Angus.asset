@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb6068d91718d5e458cfb7c22bdd0c81, type: 3}
+  m_Name: Angus
+  m_EditorClassIdentifier: 
+  nom: Angus
+  croisee: 0
+  reglages: {fileID: 11400000, guid: d3f46469f93a4fe41a237bc2a3474edc, type: 2}
+  corps: {r: 0.14901961, g: 0.14117648, b: 0.14901961, a: 1}
+  tete: {r: 0.14901961, g: 0.14117648, b: 0.14901961, a: 1}
+  dessous: {r: 0.1254902, g: 0.11764706, b: 0.1254902, a: 1}
+  poidsNaissance: 40
+  poidsAdulte: 400
+  poidsMin: 300
+  maigreSous: 380
+  grosseAuDessus: 500
+  poidsMax: 650
+  vitessePrise: 2
+  vitessePerte: 1
+  prixKg: 2

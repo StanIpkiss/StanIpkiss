@@ -51,6 +51,9 @@ namespace Ranch
 
         public event Action FoinDepose;
 
+        // Seulement pour ces bêtes-là, et la fourche n'y verse pas comme dans un râtelier (la mangeoire des croisements : MangeoireMelange.Recevoir). Null : pour toutes.
+        public Func<Bovin, bool> Reserve;
+
         // ───── Viser pour y verser (2026-12-22, Benjamin : « il faut bien viser quelque part pour pouvoir le verser ») ─────
         // Les barreaux sont fins et le foin ne se touche pas : le regard passait au travers. Ici, tout son volume compte, un peu plus large que lui.
         static readonly List<Ratelier> tous = new List<Ratelier>();
@@ -63,6 +66,7 @@ namespace Ranch
             distance = portee;
             foreach (var r in tous)
             {
+                if (r.Reserve != null) continue;
                 var local = new Ray(r.transform.InverseTransformPoint(regard.origin), r.transform.InverseTransformDirection(regard.direction));
                 var volume = new Bounds(new Vector3(0f, 0.65f, 0f), new Vector3(r.longueur + 0.5f, 1.5f, 1.2f));
                 float d = 0f;
@@ -99,7 +103,7 @@ namespace Ranch
         void Update()
         {
             contenu.VieillirCetteFrame();
-            bool enPaille = paille && !contenu.Vide && contenu.nourriture.type == TypeNourriture.Foin;
+            bool enPaille = paille && !contenu.Vide && contenu.nourriture.EnPaille;
             if (!enPaille)
             {
                 if (paille && paille.gameObject.activeSelf) paille.gameObject.SetActive(false);
@@ -252,6 +256,7 @@ namespace Ranch
         public bool PlaceLibrePour(Bovin bete)
         {
             places.RemoveAll(b => !b);
+            if (Reserve != null && !Reserve(bete)) return false;
             return AuBord(bete) || places.Count < PlacesParRangee;
         }
 

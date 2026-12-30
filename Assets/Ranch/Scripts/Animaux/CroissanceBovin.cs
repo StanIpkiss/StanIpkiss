@@ -47,6 +47,11 @@ namespace Ranch
         public int NombreAges => ages.Length;
         public bool EnAttente { get; private set; }
         public bool HorsDeVue { get => horsDeVue; set => horsDeVue = value; }
+        public CorpsBovin ModeleAdulte => ages != null && ages.Length > 0 ? ages[ages.Length - 1] : null;
+        public CorpsBovin ModeleVeau => ages != null && ages.Length > 0 ? ages[0] : null;
+        public CorpsBovin ModeleVeauPour(Bovin.Sexe sexe) => sexe == Bovin.Sexe.Taureau && agesMale != null && agesMale.Length > 1 ? agesMale[0] : ModeleVeau;
+        // Le veau garde la matière qu'on lui a vue naître (son museau, ses sabots). Avant sa première image.
+        public void GarderRobe(Material sienne) => robe = sienne;
         // La hauteur de son dos, en ce moment (m).
         public float HauteurActuelle { get; private set; }
 
@@ -90,7 +95,7 @@ namespace Ranch
             }
             else EnAttente = false;
 
-            HauteurActuelle = HauteurA(part);
+            HauteurActuelle = HauteurA(part) * (bete.Race ? bete.Race.taille : 1f);
             float adulte = ages[ages.Length - 1].Hauteur;
             Vector3 taille = Vector3.one * (HauteurActuelle / adulte);
             if (transform.localScale != taille) transform.localScale = taille;
@@ -100,6 +105,12 @@ namespace Ranch
             gras = gras < 0f ? Mathf.Max(gras, -1f) * maigre : Mathf.Min(gras, 1f) * ronde;
             float propre = adulte / ages[Age].Hauteur;
             var corps = new Vector3(1f + gras, 1f + gras * 0.25f, 1f + gras * 0.25f) * propre;
+            if (bete.Race)
+            {
+                // une bête de race : mince ou ronde selon sa race, par son ventre et ses flancs (CorpsBovinRace)
+                corps = Vector3.one * propre;
+                Corps.Corpulence(bete.EstAdulte ? bete.Race.corpulence : 0f);
+            }
             if ((Corps.transform.localScale - corps).sqrMagnitude > 1e-6f) Corps.transform.localScale = corps;
         }
 
@@ -125,6 +136,7 @@ namespace Ranch
             EnAttente = false;
             if (!robe && robes != null && robes.Length > 0) robe = robes[bete.Numero % robes.Length];
             Corps.Habiller(robe);
+            Corps.PorterRace(bete.Race);   // (sa robe et ses formes ; sans race : rien)
             bete.ModeleChange();
         }
 

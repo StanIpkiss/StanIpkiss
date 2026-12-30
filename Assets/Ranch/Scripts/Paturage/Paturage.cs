@@ -27,6 +27,8 @@ namespace Ranch
         [SerializeField] Vector2 taille = new Vector2(30f, 24f);
         [Tooltip("Niveau du terrain (selon sa taille, voir ReglagesRanch) : il fixe le nombre max de bêtes.")]
         [SerializeField, Min(1)] int niveau = 1;
+        [Tooltip("Nombre max de bêtes de cet enclos ; 0 : celui de son niveau. (L'enclos des croisements.)")]
+        [SerializeField, Min(0)] int capacitePropre;
         [Tooltip("Distance gardée avec la clôture quand les bêtes errent.")]
         [SerializeField] float marge = 2f;
 
@@ -239,7 +241,7 @@ namespace Ranch
         public void MarquerAchete() => Achete = true;
         public Vector2 Taille => taille;
         // Nombre max de bêtes, selon le niveau du terrain.
-        public int CapaciteBetes => reglages.Niveau(niveau).maxBetes;
+        public int CapaciteBetes => capacitePropre > 0 ? capacitePropre : reglages.Niveau(niveau).maxBetes;
         public bool Plein => Occupants >= CapaciteBetes;
 
         // Nombre de bêtes qui vivent ici (celles en route vers un autre pâturage comptent encore pour celui-ci).

@@ -122,14 +122,15 @@ namespace Ranch
         public int PrixAchatVeau => veau ? veau.PrixAchat(sexe) : 0;
         public int PrixAchatAdulte => prixAchatAdulte;
         public int PrixVenteVeau => veau ? veau.PrixVente(sexe) : 0;
-        public float PrixKgAbattoir => prixKgAbattoir;
+        public float PrixKgAbattoir => race ? race.PrixKg : prixKgAbattoir;
         public float PrixKgBoucher => prixKgBoucher;
-        public float PoidsNaissance => poidsNaissance;
-        public float PoidsDepart => poidsAdulteDepart;
-        public float MinutesCroissance => minutesCroissance;
-        public float MinutesGestation => minutesGestation;
-        float PoidsMax => poidsMax;
-        float MinutesRepos => minutesRepos;
+        // (une bête de race : les siens, BovinRace)
+        public float PoidsNaissance => race ? race.poidsNaissance * FacteurSexe : poidsNaissance;
+        public float PoidsDepart => race ? race.poidsAdulte * FacteurSexe : poidsAdulteDepart;
+        public float MinutesCroissance => race ? race.reglages.minutesCroissance : minutesCroissance;
+        public float MinutesGestation => race ? race.reglages.minutesGestation : minutesGestation;
+        float PoidsMax => race ? PoidsDepart : poidsMax;
+        float MinutesRepos => race ? race.reglages.minutesRepos : minutesRepos;
         float BaisseFaimParMinute => 100f * 60f / secondesFaimPleineAVide;
         float BaisseSoifParMinute => 100f * 60f / secondesSoifPleineAVide;
         // Foin (kg) pris au râtelier par point de faim regagné.
@@ -534,6 +535,13 @@ namespace Ranch
             if (Choisie)
             {
                 AvancerChoisie();
+                AnimerTeteEtQueue();
+                AjusterTaille();
+                return;
+            }
+            // (2026-12-30) une vache de race met bas, et les autres laissent la place au veau (BovinNaissance)
+            if (VivreLeTravail() || FaireDeLaPlace())
+            {
                 AnimerTeteEtQueue();
                 AjusterTaille();
                 return;
@@ -1832,13 +1840,14 @@ namespace Ranch
         void EvoluerAvecLeTemps(float minutes)
         {
             soif = Mathf.Max(0f, soif - BaisseSoifParMinute * minutes);
-            faim = Mathf.Max(0f, faim - BaisseFaimParMinute * minutes);
+            faim = Mathf.Max(0f, faim - BaisseFaimParMinute * Appetit * minutes);
 
             sante = Mathf.Clamp(sante + SanteGagnee(minutes, reglages.seuilBienNourri, reglages.gainSanteParMinute,
                 reglages.perteSante, reglages.secondesPerteUneJaugeVide, reglages.secondesPerteDeuxJaugesVides), Immortelles ? 1f : 0f, 100f);
 
             ageMinutes += minutes * RythmeCroissance;
             SuivreJauges(minutes);
+            if (race) EvoluerSelonLaRace();
         }
 
         // Sa santé change à cause du lieu où elle vit (FumierPaturage : trop de fumier, ou bien propre).
@@ -1856,11 +1865,12 @@ namespace Ranch
         {
             // Avec le joueur (licol, camionnette), tout est en pause : pas de naissance dans la benne.
             if (sexe != Sexe.Vache || !EstAdulte || AvecLeJoueur || GestationEnPause) return;
+            if (enTravail) return;   // (elle attend le joueur : BovinNaissance)
             if (gestationRestante > 0f)
             {
                 // Plafonné au réglage : si on raccourcit la gestation, une vache déjà pleine en profite tout de suite.
                 gestationRestante = Mathf.Min(gestationRestante, MinutesGestation) - minutes;
-                if (gestationRestante <= 0f) MettreBas();
+                if (gestationRestante <= 0f && !CommencerLeTravail()) MettreBas();
                 return;
             }
             if (reposRestant > 0f) reposRestant = Mathf.Min(reposRestant, MinutesRepos) - minutes;
@@ -1912,7 +1922,7 @@ namespace Ranch
         // Au bout du lasso, dans son pâturage (2026-12-20 ; avant, sur une bête libre). Null : elle n'y est pas.
         ActionColonne ActionReproduire()
         {
-            if (!DansSonPaturage) return null;
+            if (!DansSonPaturage || race) return null;   // (une bête de race : dans l'enclos, EnclosCroisement)
             string refus = RefusReproduction(out Bovin autre);
             if (ResisteAuLasso) refus = "elle se débat";
             // La colonne grise la ligne sans dire pourquoi (aucun texte d'aide à l'écran) : la raison va dans la console, une fois par changement.
@@ -2078,17 +2088,20 @@ namespace Ranch
         // Appelé juste après Instantiate (avant Start) : le pâturage où elle vivra.
         public void PreparerPaturage(Paturage paturageDeDepart) => paturage = paturageDeDepart;
 
-        Bovin MettreBas()
+        // (sexe et place choisis d'avance : le mini-jeu de naissance)
+        Bovin MettreBas(Sexe? sexeVoulu = null, Vector3? place = null, Quaternion? sens = null)
         {
             gestationRestante = 0f;
             reposRestant = MinutesRepos;
             // Le veau est du prefab de son sexe (avec ses propres réglages) ; sans prefab renseigné, une copie de la mère.
-            var sexeDuVeau = Random.value < 0.5f ? Sexe.Vache : Sexe.Taureau;
+            var sexeDuVeau = sexeVoulu ?? (Random.value < 0.5f ? Sexe.Vache : Sexe.Taureau);
+            Vector3 ou = place ?? PlaceDuVeau();
+            var cap = sens ?? transform.rotation;
             var modele = ModelePour(sexeDuVeau);
-            var veau = modele ? Instantiate(modele, transform.position - transform.forward * 1.5f, transform.rotation)
-                              : Instantiate(this, transform.position - transform.forward * 1.5f, transform.rotation);
+            var veau = modele ? Instantiate(modele, ou, cap) : Instantiate(this, ou, cap);
             if (modele) veau.PreparerPaturage(paturage);
             veau.PreparerNaissance(sexeDuVeau);
+            NaitreDeRace(veau);
             DernierVeau = veau;
             return veau;
         }
@@ -2124,6 +2137,7 @@ namespace Ranch
         void ChoisirActivite()
         {
             PointDisparu();
+            if (ChoisirLeMelange()) return;   // (une bête de race dans l'enclos des croisements : BovinRace)
             switch (activite)
             {
                 case Activite.VersAbreuvoir:
@@ -2318,7 +2332,7 @@ namespace Ranch
                 {
                     Regarder(transform.position - ratelier.transform.forward);
                     var nourriture = ratelier.Contenu.nourriture;
-                    if (!nourriture) break;
+                    if (!nourriture || MangerLeMelange(nourriture)) break;
                     // Le râtelier se vide selon la consommation réglée (kgFoinParMinute),
                     // sans changer ce que la nourriture apporte à la bête.
                     float parPoint = FoinParPointDeFaim;
@@ -2339,6 +2353,7 @@ namespace Ranch
             if (unites <= 0f) return;
             faim += unites * nourriture.valeurNutritive;
             NoterRepas(nourriture, unites, reglages.NoteNourriture(nourriture));
+            if (race) return;   // (son poids : celui de sa race, BovinRace)
             poids += PoidsPris(unites * nourriture.gainPoids * reglages.multiplicateurPrisePoids
                      * (EstAdulte ? 1f : reglages.multiplicateurCroissanceVeau), poids, Mathf.Max(1f, PoidsMax));
         }

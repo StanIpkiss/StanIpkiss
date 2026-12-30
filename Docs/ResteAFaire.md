@@ -3,6 +3,15 @@
 Règle : 100 lignes au plus, une ligne courte par point, pas d'historique. Fini ou refusé : la ligne sort. À lire seulement si Benjamin demande ce qui reste.
 Le détail d'avant, avec tous ses mots : `Archives/EnCours_2026-12-28.md`.
 
+## En pause pendant le prototype des croisements (2026-12-30)
+
+- **Se mettre d'accord sur le jeu entier** : tableau « La ligne directrice » de son site, une question à la fois, puis `Vision.md`.
+  Prochaine : comment on peut perdre « les bêtes et les hommes » au ranch ; ensuite : à qui on vend, les briques.
+- **La ferme du père et l'abattoir** (carte principale, posé le 12-29, à essayer : « TOUT LANCER : livrer à l'abattoir ») :
+  le bâtiment ouvert, « une boutique Sam » (compris : un local du même genre, à confirmer), l'abattoir à l'ancienne place du père,
+  la durée de la livraison (« trop long, trop court », chronométrée). L'histoire change : attendre son explication.
+- **La caméra du pick-up** (codée le 12-29, à essayer) : elle recule dans les pentes ; `Suivi Pente`, `Douceur Regard Pente`.
+
 ## Codé, à essayer en jeu
 
 - Livraison à protéger : au K.O., la fidélité ne bouge plus

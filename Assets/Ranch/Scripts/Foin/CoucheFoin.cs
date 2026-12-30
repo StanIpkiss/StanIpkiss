@@ -14,6 +14,7 @@ namespace Ranch
         Quaternion sensCharge;
         float debut, entiere, montree = 1f;
         bool posee;
+        MouvementPaille.Brins brins;
 
         public float Quantite { get; private set; }
         public Bounds Boite => rendu.bounds;
@@ -28,7 +29,7 @@ namespace Ranch
             c.Quantite = c.entiere = quantite;
             c.charge = fourchee.Rendu.transform;
             c.debut = Time.time;
-            var b = fourchee.Brins;
+            var b = c.brins = fourchee.Brins;
             c.chute = new ChutePaille(b);
             c.chute.Lancer(Quaternion.Inverse(c.transform.rotation) * retournee, c.charge.lossyScale.x, x, part, pleinApres, sol);
             c.mesh = new Mesh { name = "Fourchée de foin", hideFlags = HideFlags.DontSave };
@@ -55,6 +56,29 @@ namespace Ranch
             float pris = Mathf.Min(quantite, Quantite);
             Quantite -= pris;
             return pris;
+        }
+
+        // Mêlée à une autre nourriture (la mangeoire des croisements) : des brins prennent la couleur de l'autre, jusqu'à la moitié.
+        // melange : 0 à 1. Faux : elle tombe encore, à refaire.
+        public bool Meler(Color mienne, Color autre, float melange)
+        {
+            if (!posee) return false;
+            mienne = mienne.linear;   // (les couleurs des sommets sont en linéaire)
+            autre = autre.linear;
+            var couleurs = new Color[brins.couleurs.Length];
+            for (int k = 0; k < brins.corps; k++) couleurs[k] = brins.couleurs[k] * Color.Lerp(mienne, autre, 0.5f * melange);
+            for (int i = 0; i < brins.centres.Length; i++)
+            {
+                int debut = brins.debuts[i];
+                float tirage = Mathf.Repeat(i * 0.61803f, 1f);   // (toujours les mêmes brins : ils changent un à un)
+                var teinte = tirage < 0.5f * melange ? autre : mienne;
+                for (int k = debut; k < brins.debuts[i + 1]; k++) couleurs[k] = brins.couleurs[k] * teinte;
+            }
+            mesh.SetColors(couleurs);
+            var bloc = new MaterialPropertyBlock();
+            bloc.SetColor("_Teinte", Color.white);
+            rendu.SetPropertyBlock(bloc);
+            return true;
         }
 
         void LateUpdate()

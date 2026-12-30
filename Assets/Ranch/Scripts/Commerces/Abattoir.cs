@@ -10,7 +10,9 @@ namespace Ranch
         [SerializeField, Min(0f)] float poidsMin = 350f;
         public float PoidsMin => poidsMin;
 
-        public override string Refus(Bovin bete) => bete.EstAdulte && bete.Poids < poidsMin ? $"Trop légère : {poidsMin:0} kg et plus" : null;
+        // (2026-12-30, prototype des croisements) une bête de race : adulte et en bonne santé, quel que soit son poids ; plus elle est grosse, plus elle paie.
+        public override string Refus(Bovin bete) => bete.Race ? RefusDeRace(bete) : bete.EstAdulte && bete.Poids < poidsMin ? $"Trop légère : {poidsMin:0} kg et plus" : null;
+        static string RefusDeRace(Bovin bete) => !bete.EstAdulte ? "Trop jeune" : bete.Sante < bete.Race.reglages.santeMin ? "Pas en bonne santé" : null;
         protected override bool PoidsRempliAuPalier(Bovin bete, Boucher.Palier p) => Refus(bete) == null;
         protected override string TexteExigencePropre(int critere, Boucher.Palier p) =>
             critere == 1 && poidsMin > 0f ? $"{poidsMin:0} kg et plus" : base.TexteExigencePropre(critere, p);

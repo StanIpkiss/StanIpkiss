@@ -8,7 +8,9 @@ namespace Ranch
         // (2026-12-16) pas une nourriture : le fumier voyage dans la brouette comme un lot de foin (FumierPaturage)
         Fumier,
         // (2026-12-16) le fumier mélangé à du foin, chauffé dans le bac (BacCompost)
-        Compost }
+        Compost,
+        // (2026-12-30) les deux autres fourrages des croisements (MangeoireMelange) : comme du foin, à la fourche, chacun sa couleur
+        Luzerne, Trefle }
     public enum QualiteNourriture { Faible, Moyenne, Elevee }
     public enum EffetSante { Positif, Neutre, NegatifALaLongue }
 
@@ -44,6 +46,9 @@ namespace Ranch
             : qualite == QualiteNourriture.Elevee ? new Color(0.35f, 0.75f, 0.2f)
             : new Color(0.9f, 0.78f, 0.25f);
 
+        // Se montre en vraie paille (FormePaille), à sa couleur.
+        public bool EnPaille => type == TypeNourriture.Foin || type == TypeNourriture.Luzerne || type == TypeNourriture.Trefle;
+
         // Ni à manger, ni pour un râtelier : pour la terre.
         public bool PourLaTerre => type == TypeNourriture.Fumier || type == TypeNourriture.Compost;
 
@@ -53,6 +58,8 @@ namespace Ranch
             {
                 if (type == TypeNourriture.Fumier) return "fumier";
                 if (type == TypeNourriture.Compost) return "compost";
+                if (type == TypeNourriture.Luzerne) return "luzerne";
+                if (type == TypeNourriture.Trefle) return "trèfle";
                 string nom = type == TypeNourriture.Herbe ? "herbe" : type == TypeNourriture.Cereales ? "céréales"
                     : type == TypeNourriture.Graines ? "graines" : "foin";
                 if (type == TypeNourriture.Herbe) return nom;

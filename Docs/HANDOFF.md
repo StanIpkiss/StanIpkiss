@@ -1,48 +1,47 @@
-# Passation — 2026-12-29 au soir (un seul ranch, l'abattoir dans la carte, la caméra du pick-up, le but du jeu)
+# Passation — 2026-12-30 (croiser des bovins : la mangeoire et la naissance)
 
-Dernier commit : « Un seul ranch au sud de la carte… », poussé avec cette passation. Code pas relu avant le commit. Rien d'autre à commiter.
-Laissé de côté : les nouvelles copies de `Sauvegardes/` (nos outils) ; et, pas de nous : 23 copies supprimées dans `Sauvegardes/`, les icônes Brouette, maison et source, la police LiberationSans.
+Dernier commit : 879809e « Un seul ranch au sud de la carte, enclos et quai de l'abattoir : validés ». Pas encore commité : tout le prototype des croisements et ses fiches.
+Laissé de côté : les nouvelles copies de `Sauvegardes/`, les scripts `Tools/Hogarth/` du 12-29 ; et, pas de nous : 23 copies supprimées dans `Sauvegardes/`, les icônes Brouette, maison et source, `BonbonnePlastique.mat`.
 
 ## En cours
 
-- **Dans le jeu** : tester la livraison du ranch à l'abattoir, dans la carte principale (« est-ce que c'est trop long, est-ce que c'est trop court »).
-- La ferme du père est posée au ranch, l'abattoir à l'ancienne place du père. Il a lancé l'outil à 18 h 22, sans dire ce qu'il en pense.
-- **Prochaine action** : son avis sur la caméra du pick-up, puis sur la livraison. Lire `Logs/Tests/livraison_abattoir.txt` (aucun trajet complet dedans pour l'instant).
-- **Le jeu entier** : la discussion est en pause, rien d'autre ne se code sans accord. Tableau « La ligne directrice » sur son site, une question à la fois.
-- Où la discussion s'est arrêtée : comment on peut perdre « les bêtes et les hommes » au ranch. Ensuite : à qui on vend.
+- **Croiser des bovins** (scène d'essai à part) : la boucle est validée. Il réfléchit aux caractéristiques des bêtes.
+- **Prochaine action** : lire `Croisement.md`, « La nouvelle règle », et lui demander quelles caractéristiques il a choisies (2 ou 3), et de quel mélange. Ensuite seulement, coder.
+- La nouvelle règle n'est pas codée : aujourd'hui c'est encore la nourriture qui choisit la race (Black, Blue ou Golden Baldy).
+- **En pause, le jeu entier** : tableau « La ligne directrice » sur son site, une question à la fois. Arrêté sur : comment on peut perdre « les bêtes et les hommes » au ranch ; ensuite : à qui on vend.
 - Il doit expliquer la nouvelle histoire (le père au ranch, « on sera à 2 »). Ne rien inventer.
 
 ## Codé, PAS encore vu en jeu
 
-- **Caméra du pick-up** : la même pente en montée et en descente. Réglages sur le pick-up : `Suivi Pente` (1), `Douceur Regard Pente` (6).
-- **La ferme du père et l'abattoir** : « TOUT LANCER : livrer à l'abattoir » (onglet Tester). Entrer dans le bâtiment, reculer au quai, être payé.
+- **Livrer à l'abattoir, carte principale** : « TOUT LANCER : livrer à l'abattoir ». La ferme du père, le bâtiment, le quai, la paie ; « est-ce que c'est trop long, trop court ». Mesures : `Logs/Tests/livraison_abattoir.txt`.
 - L'outil a écrit « ATTENTION, sur le chemin : Cloture, Carre 0 2 » : sans doute une fausse alerte, voir si le van bute en reculant.
+- **Caméra du pick-up** : la même pente en montée et en descente. Réglages sur le pick-up : `Suivi Pente` (1), `Douceur Regard Pente` (6).
 - Livraison à protéger : le K.O. (vente annulée, renégocier, contrat), le retour des voitures. Le reste : `ResteAFaire.md`.
 
 ## Validé en jeu (depuis la dernière passation)
 
-- Le ranch du sud devenu celui de John, avec sa forêt, sa clôture blanche et son lac réduit : « Ok parfait ».
-- L'enclos et le quai de l'abattoir dans la carte : « c'est nickel » (à son ancienne place, au sud de la ville).
+- **La boucle des croisements** : mener les deux bêtes, mélanger deux nourritures à la fourche, faire naître le veau, découvrir sa race. « Franchement, c'est nickel. »
+- **L'interaction dans le creux de la mangeoire** : les races, les deux cases, le symbole pour mélanger, puis plus rien.
+- **La naissance** : la vache se couche, on tire le veau par les pattes, la poche, le séchage tout doux.
 
 ## Décisions de design prises (le détail est dans les fiches)
 
-- Un seul ranch pendant tout le jeu ; plus d'achat de terrains aux Fox → `Vision.md`, « Le ranch ».
-- Le thème, le ressenti, les piliers farmer / livrer / protéger ; le but : « bâtir son empire » → `Vision.md`, « La ligne directrice ».
-- Quatre besoins : argent, espace, main-d'œuvre, protection → `Vision.md`, « Ce dont le joueur a besoin ».
-- Le sens : on développe dans le ranch, la ville sert à vendre, pas à acheter → `Vision.md`, « Ce que fait le joueur ».
-- L'enjeu : perdre les bêtes et les hommes, pas les bâtiments → `Vision.md`.
-- La ferme du père est au ranch, l'abattoir à son ancienne place, pour avoir plusieurs routes → `Vision.md`, `Abattoir.md`.
-- Refusé : l'essai « Le ranch qui grandit » (« non ya rien qui va j'aime pas ») → `RanchQuiGrandit.md`.
-- Refusé : John qui coupe lui-même les arbres ; dépasser les Hill comme but ; juger un gameplay sur une page web → `Vision.md`.
-- Refusé : le hangar fermé de l'abattoir → `Abattoir.md`.
+- Race + race = nouvelle race ; ingrédient + ingrédient = caractéristique ; les deux ensemble = « un nouveau veau » → `Croisement.md`.
+- Le test se fait avec 2 ou 3 bêtes, « pas plus », pareil pour les mélanges → `Croisement.md`.
+- À quoi ça sert : remplir les besoins des commerçants, comme dans *Schedule I* → `Croisement.md`.
+- Des races de bêtes, chacune avec une conséquence sur ce que fait le joueur → `Vision.md`.
+- Refusé : pancarte, noms au-dessus des bêtes, interface sur l'écran du joueur, plein écran, bouton « Mélanger », écran noir → `Croisement.md`.
+- Refusé : à la naissance, la corde, le symbole de souris, essuyer le veau à la paille → `Croisement.md`.
 
 ## Questions ouvertes
 
-- « Une boutique Sam » : compris comme un local ouvert du même genre. Ou aussi la vraie boutique de Sam en ville ?
-- L'abattoir paye lui-même le joueur (choix de Claude) : d'accord ?
-- Ce qui bloque la forêt et ce qui l'ouvre ; à quoi sert la ville ; l'économie de Beckwood.
+- L'entretien des caractéristiques : « je te dis pas non, mais à réfléchir » (des bêtes mélangées au même pâturage).
+- Un client qui veut « une race précise » ; comment s'y retrouver avec beaucoup de races.
+- Le mini-jeu de naissance à chaque veau, ou seulement pour une race jamais née ? Un son pour la naissance ?
+- « Une boutique Sam » pour l'abattoir : un local du même genre, ou aussi sa vraie boutique en ville ? L'abattoir paye lui-même : d'accord ?
+- Ce qui bloque la forêt et l'ouvre ; à quoi sert la ville ; comment obtenir bêtes, hommes et place autrement qu'en payant (`Vision.md`).
 - Les deux essais du ranch : que garder, que supprimer ?
-- Livraison : une mise en jeu perdue au K.O., le pistolet pendant la garde, un salarié pas payé. Le détail : `ResteAFaire.md`.
+- Livraison : une mise perdue au K.O., le pistolet pendant la garde, un salarié pas payé (`ResteAFaire.md`).
 
 ## À régler plus tard (noté par Benjamin)
 
@@ -50,18 +49,21 @@ Laissé de côté : les nouvelles copies de `Sauvegardes/` (nos outils) ; et, pa
 - Le stock de foin ; débloquer les commerçants ; l'employé qui livre seul ; les textures des remorques ; les rênes et la vraie selle.
 
 Repéré par Claude, pas corrigé :
+- **Croisements : rien n'est sauvegardé** (race, vache pleine, naissance, mangeoire, découvertes). Proposé : le coder avec les caractéristiques ; il n'a pas répondu.
+- Le debug des croisements (fenêtre « Croiser : en direct », journal, boutons) : à retirer quand le prototype entier est fini.
 - La route du ranch n'est pas dans le réseau de circulation : les Hill ne peuvent pas encore y rouler.
 - Le tutoriel et le dialogue du père parlent encore de l'ancienne ferme.
-- Des textes du 2026-12-28 sans traduction ; des € dans les boutiques et le bilan ; « Payer la banque » s'affiche par-dessus les menus.
-- Pas sauvegardé : la négociation en cours, les vitrines, la tournée du camion, les bêtes choisies, la place et la porte de la remorque.
+- Des textes du 12-28 sans traduction ; des € dans les boutiques et le bilan ; « Payer la banque » s'affiche par-dessus les menus.
+- Pas sauvegardé non plus : la négociation en cours, les vitrines, la tournée du camion, les bêtes choisies, la place et la porte de la remorque.
 - `PiloteTrajet.Etat` plante s'il est lu avant le premier trajet. `GardeDuCorps` écrit encore des lignes de mesure.
 - `C:\Users\benja\DontTouchMyRanch_Banc` : regarder dedans et demander avant de supprimer.
 
 ## Pièges
 
+- **Croisements** : ne rien ajouter qu'il n'a pas demandé (symbole, corde, paille : tous refusés). Lui faire valider l'idée avant de coder.
 - **CartePrincipale est ouverte dans son éditeur** : ne jamais modifier la scène sur le disque, passer par un outil qu'il clique.
-- Relancer l'outil de la ferme du père refait l'abattoir à neuf : une retouche à la main dans son groupe serait perdue.
-- Ne pas relancer le générateur du tutoriel sur la nouvelle carte : il vise l'ancienne ferme.
+- Unity ne recompile que quand il revient sur l'éditeur, hors du Play : sinon il essaie l'ancienne version.
+- Relancer l'outil de la ferme du père refait l'abattoir à neuf. Ne pas relancer le générateur du tutoriel : il vise l'ancienne ferme.
 - L'abattoir de la carte est tourné d'un demi-tour : un point `p` du plan est en `OrigineAbattoir - p`.
 - Le corps d'un véhicule ne penche jamais, seul le modèle penche : tout point de la cabine passe par `DansLaCabine` ou `CorrigerYeux`.
 - Les copies `Sauvegardes/Avant-…_2026-12-29` pèsent environ 370 Mo : ne pas les commiter.
